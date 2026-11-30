@@ -975,6 +975,7 @@ fn switch_panels_match_infest02_and_infest03() {
             &player,
             which,
             [centre[0], centre[1]],
+            None,
         )
         .unwrap();
         let models: Vec<Vec<i32>> = ops
@@ -1731,6 +1732,7 @@ fn online(mode: u32, score: HudScore) -> HudInputs {
     let mut inputs = call_5();
     inputs.world.network = Some(HudNetwork {
         mode,
+        vehicle_choice: 0,
         holds_ball: false,
         score,
     });

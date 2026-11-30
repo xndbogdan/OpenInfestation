@@ -1316,6 +1316,7 @@ fn hud_network(
     };
     Ok(HudNetwork {
         mode,
+        vehicle_choice: process.settings[0x18 / 4],
         holds_ball,
         score,
     })

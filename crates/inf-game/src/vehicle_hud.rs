@@ -331,6 +331,8 @@ pub struct HudWorld {
 pub struct HudNetwork {
     /// Settings `+10`, the game's mode.
     pub mode: u32,
+    /// Settings `+18`, the vehicle choice.
+    pub vehicle_choice: u32,
     /// Powerball's ball (`005468D0`) is held by this vehicle (its `+14C`
     /// the vehicle's `+84`).
     pub holds_ball: bool,
@@ -1152,6 +1154,7 @@ fn weapon_switch_panel(
     player: &HudPlayer,
     panel: SwitchPanel,
     [icon_x, icon_y]: [i32; 2],
+    network: Option<HudNetwork>,
 ) -> Result<(), VehicleHudError> {
     let (index, start, selected): (usize, i32, i8) = match panel {
         SwitchPanel::Primary => (0, 0, vehicle.weapons.primary),
@@ -1213,8 +1216,16 @@ fn weapon_switch_panel(
                 toward(sine * 7 / 8 + to_centre[0], scale),
                 toward(to_centre[1] - cosine * 7 / 8, scale),
             ];
+            // 0041A7C9..0041A7E0: online in mode 0 with vehicle choice 2,
+            // weapon 2 reads H0 0x2FF.
+            let name = match network {
+                Some(network) if i == 2 && network.mode == 0 && network.vehicle_choice == 2 => {
+                    0x2ff
+                }
+                _ => WEAPON_NAME_STRINGS[i as usize],
+            };
             ops.push(HudOp::PanelText {
-                text: HudText::String(WEAPON_NAME_STRINGS[i as usize]),
+                text: HudText::String(name),
                 position: HudTextPosition::CentredOn([
                     icon_x + text_offset[0],
                     icon_y + text_offset[1],
@@ -1564,6 +1575,7 @@ fn weapons_and_counters(
             player,
             SwitchPanel::Secondary,
             secondary,
+            world.network,
         )?;
     } else {
         // 0041DC92: Powerball's secondary is the ball (0x271) on the vehicle
@@ -1616,7 +1628,15 @@ fn weapons_and_counters(
     if powerball {
         // As above.
     } else if vehicle.switching[0] != 0 {
-        weapon_switch_panel(ops, frame, vehicle, player, SwitchPanel::Primary, primary)?;
+        weapon_switch_panel(
+            ops,
+            frame,
+            vehicle,
+            player,
+            SwitchPanel::Primary,
+            primary,
+            world.network,
+        )?;
     } else {
         ops.push(HudOp::WeaponModel {
             model: weapon_model(weapons.primary)?,
