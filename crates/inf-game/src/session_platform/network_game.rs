@@ -1075,6 +1075,10 @@ impl GameMessageHost for WorldGameHost<'_, '_, '_> {
             }
             // 0048E980: a bit of them.
             GameCall::WorldBit { bit } => {
+                // 0048E985: index -1 marks nothing.
+                if bit == u32::MAX {
+                    return Ok(0);
+                }
                 let mission = &mut *self.owners.mission;
                 let at = mission.current_world_a0 as usize * 4 + (bit as usize / 32);
                 *mission_b0_word(mission, at)? |= 1 << (bit % 32);
