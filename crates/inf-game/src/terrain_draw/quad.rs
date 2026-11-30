@@ -153,7 +153,9 @@ pub(super) fn submit_tile<'a, H: TerrainDrawHost<'a>>(
                 },
                 texture,
                 orientation: blend.orientation_word,
-                sort_bias: request.sort_bias as i16,
+                // 0044BC30 copies the raised bias to the context (+62), and
+                // 0044E8E0 reads it: the clipped tile takes the same bias.
+                sort_bias: bias,
                 material: request.material,
             })
             .map_err(TerrainDrawError::Host)?;

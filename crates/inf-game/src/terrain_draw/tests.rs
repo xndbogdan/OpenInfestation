@@ -369,7 +369,8 @@ fn terrain_clipped_tile_resolves_material_before_required_clip_service() {
     };
     assert!(!quad::submit_tile(strip, corners, coordinates, &mut host).unwrap());
     assert_eq!(host.events, ["H3/1276", "clip"]);
-    assert_eq!(host.clips[0].sort_bias, 0); // No direct-quad spacing adjustment.
+    // The context bias (0044BC30) carries the spacing adjustment: 256*5656/4000.
+    assert_eq!(host.clips[0].sort_bias, 361);
     assert_eq!(
         host.clips[0].eye_relative,
         [[256, 0, 0], [512, 0, 256], [512, 0, 256], [768, 0, 0]]

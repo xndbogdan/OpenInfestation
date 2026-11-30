@@ -35,7 +35,8 @@ pub struct TerrainClipRequest<'a> {
     pub context: TerrainClipContext,
     pub texture: Option<RenderResource<'a>>,
     pub orientation: u32,
-    /// Original context+62; E150 adds64, without the direct-quad spacing bias.
+    /// Original context+62 (with the spacing bias, tripled in the far pass);
+    /// E150 adds 64.
     pub sort_bias: i16,
     pub material: u32,
 }
