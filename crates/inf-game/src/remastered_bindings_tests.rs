@@ -200,18 +200,18 @@ fn analog_rows_exist_only_where_retail_authored_them() {
         RemasteredScreen::TextEntry,
         RemasteredScreen::Gameplay,
         RemasteredScreen::GameplaySub,
+        RemasteredScreen::Map,
     ] {
         assert!(
             built(screen).1.analog[NATIVE_TYPE].is_some(),
             "{screen:?} has authored analog rows"
         );
     }
-    // The pause and map constructors snapshot runtime cells, so the parser has
-    // no analog tables for them; the task keeps that gap.
+    // The pause constructor snapshots the same cells, which this port has not
+    // yet encoded for it.
     for screen in [
         RemasteredScreen::Results,
         RemasteredScreen::InWorldPause,
-        RemasteredScreen::Map,
         RemasteredScreen::Startup,
         RemasteredScreen::KeyConfig,
         RemasteredScreen::Title,

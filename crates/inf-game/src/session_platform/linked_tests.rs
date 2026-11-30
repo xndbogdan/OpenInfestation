@@ -505,7 +505,9 @@ impl CpuFrame<'_, '_, '_> {
                 };
                 match call {
                     Call::Poll => linked.poll_key_config(pass, &mut key_config, exit_requested),
-                    Call::Tick(tick) => linked.tick_key_config(tick, adapter, &mut key_config),
+                    Call::Tick(tick) => {
+                        linked.tick_key_config(tick, adapter, None, &mut key_config)
+                    }
                 }
                 .map_err(TestError::KeyConfigLinked)
             }

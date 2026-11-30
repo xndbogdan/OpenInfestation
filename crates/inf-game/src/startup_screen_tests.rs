@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use super::*;
 use crate::frontend_renderer::FrontendRenderContext;
 use crate::frontend_scene::SceneProjection;
-use crate::input::DeviceButtons;
+use crate::input::{DeviceButtons, DeviceId, DeviceSnapshot, InputHost};
 use crate::residency::ResourceSelection;
 use crate::{Installation, ResidencyRequest, ResidentRuntime};
 
@@ -16,6 +16,7 @@ struct FactoryHost {
     pauses: usize,
     enumerations: usize,
     title_requests: usize,
+    pad: Option<DeviceId>,
 }
 
 impl StartupFactoryHost for FactoryHost {
@@ -32,10 +33,29 @@ impl StartupFactoryHost for FactoryHost {
         let source = input
             .create_device(DeviceButtons::default())
             .map_err(|_| "device failed")?;
-        Ok(vec![FrontendDevice {
-            native_type: 0,
-            source,
-        }])
+        let pad = input
+            .create_device(DeviceButtons::default())
+            .map_err(|_| "device failed")?;
+        for axis in 0..2 {
+            input
+                .set_axis_transform(
+                    pad,
+                    axis,
+                    crate::platform_input::joystick_axis_transform(10),
+                )
+                .map_err(|_| "axis failed")?;
+        }
+        self.pad = Some(pad);
+        Ok(vec![
+            FrontendDevice {
+                native_type: 0,
+                source,
+            },
+            FrontendDevice {
+                native_type: 2,
+                source: pad,
+            },
+        ])
     }
     fn request_title(&mut self) {
         self.title_requests += 1;
@@ -277,6 +297,44 @@ fn turns_wait_for_the_fade_in_then_wrap_and_ease() {
     assert_eq!(screen.state().selection, 5);
     assert_eq!(screen.state().angle, (9_556 - 10_922) * 7 / 8);
     assert_eq!(effects.title_requests, 0);
+}
+
+struct Discard;
+
+impl InputHost for Discard {
+    type Error = &'static str;
+    fn clock_micros(&mut self) -> Result<u64, Self::Error> {
+        Ok(0)
+    }
+    fn callback(&mut self, _: InputCallback, _: &mut InputRuntime) -> Result<(), Self::Error> {
+        Ok(())
+    }
+}
+
+/// `00432500` binds the joystick menu axes in slot 2: a deflected X axis
+/// turns the carousel like the arrow keys.
+#[test]
+fn a_joystick_axis_turns_the_carousel() {
+    let mut h = harness();
+    let mut screen = construct(&mut h, loaded(5));
+    let mut effects = Effects::default();
+    screen
+        .tick(&h.input, tick(1_100_000), &mut effects)
+        .unwrap();
+    assert_eq!(screen.state().selection, 5);
+    h.input
+        .update_device(
+            h.host.pad.unwrap(),
+            DeviceSnapshot {
+                buttons: DeviceButtons::default(),
+                axes: [0xffff, 0x8000, 0, 0, 0, 0, 0, 0],
+            },
+            &mut Discard,
+        )
+        .unwrap();
+    h.input.poll(&mut Discard).unwrap();
+    screen.tick(&h.input, tick(125_000), &mut effects).unwrap();
+    assert_ne!(screen.state().selection, 5);
 }
 
 #[test]

@@ -366,9 +366,9 @@ impl RemasteredScreen {
         retail: &ScreenInputTables,
     ) -> Result<Option<AnalogInputTable>, RemasteredBindingError> {
         // A screen with no authored type-9 analog rows keeps none: the port
-        // does not add the runtime-snapshot cells retail's constructors use
-        // for the pause and map screens, nor analog to menus that never had
-        // it (results, startup, key configuration, title).
+        // does not add the cells retail's constructors use for the pause
+        // screen, nor analog to menus that never had it (results, startup,
+        // key configuration, title). The map has them (`00451020`).
         let Some(source) = retail.analog[9].as_ref() else {
             return Ok(None);
         };

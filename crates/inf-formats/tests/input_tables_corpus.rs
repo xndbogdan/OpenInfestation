@@ -1168,3 +1168,34 @@ fn retail_key_name_table_covers_0xde_scan_codes() {
         26
     );
 }
+
+/// 00432500, 00451020 and 00444BD0 read the cells 00533398/005333E8, which
+/// hold the frontend joystick and pad menu axes tables.
+#[test]
+fn startup_map_and_key_config_bind_the_menu_axes_tables() {
+    let bytes = executable();
+    let source = FrontendExecutable::parse(&bytes).unwrap();
+    let addresses = |tables: inf_formats::ScreenInputTables| {
+        tables
+            .analog
+            .each_ref()
+            .map(|table| table.as_ref().map(|v| v.virtual_address))
+    };
+    let mut joystick = [None; 12];
+    joystick[2] = Some(0x533350);
+    assert_eq!(
+        addresses(inf_formats::parse_startup_input_tables(source).unwrap()),
+        joystick
+    );
+    assert_eq!(
+        addresses(inf_formats::parse_phase12_input_tables(source).unwrap()),
+        joystick
+    );
+    let mut map = joystick;
+    map[8] = Some(0x5333a0);
+    map[9] = Some(0x5333a0);
+    assert_eq!(
+        addresses(inf_formats::parse_phase7_input_tables(source).unwrap()),
+        map
+    );
+}

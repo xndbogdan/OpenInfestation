@@ -271,6 +271,9 @@ impl<'t> AppFrame<'_, 't, '_, '_> {
                     let adapter = keyboard
                         .as_ref()
                         .map(|keyboard| keyboard.frontend_device().source);
+                    let joystick = keyboard
+                        .as_ref()
+                        .and_then(|keyboard| keyboard.joystick_adapter());
                     let process = linked.process;
                     let owner_byte = linked.owner_byte;
                     let mut effects = KeyConfigSessionEffects {
@@ -291,7 +294,7 @@ impl<'t> AppFrame<'_, 't, '_, '_> {
                             &mut frontend.exit_requested,
                         ),
                         LinkedCall::Tick(tick) => {
-                            linked.tick_key_config(tick, adapter, &mut effects)
+                            linked.tick_key_config(tick, adapter, joystick, &mut effects)
                         }
                     }
                     .map_err(AppFrameError::KeyConfigLinked)?;
@@ -487,9 +490,9 @@ impl<'t> AppFrame<'_, 't, '_, '_> {
                                     .map_err(|error| AppFrameError::Gameplay(error.to_string()))?;
                                 if stop_song {
                                     // 00487230 -> 004F7500
-                                    frontend.music.pause(&mut frontend.audio).map_err(
-                                        |error| AppFrameError::Gameplay(error.to_string()),
-                                    )?;
+                                    frontend.music.pause(&mut frontend.audio).map_err(|error| {
+                                        AppFrameError::Gameplay(error.to_string())
+                                    })?;
                                 }
                             } else {
                                 io.notifications.clear();

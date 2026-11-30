@@ -245,6 +245,15 @@ impl SdlInput {
         })
     }
 
+    /// Retail's adapter cache slot 2 (`00439610(2)`): the pad's raw buttons,
+    /// when it plays as the type-2 joystick and a screen's sets made it.
+    pub fn joystick_adapter(&self) -> Option<DeviceId> {
+        self.pad
+            .as_ref()
+            .filter(|pad| pad.adapter && pad.native_type == 2)
+            .map(|pad| pad.source)
+    }
+
     /// `00439A20`'s pad: its adapter exists and, for a PlayStation pad, its
     /// status input (`005222B0` binds code 0x1F, the failed read, for types 1
     /// and 6 to 9) is not held. Type 2 binds none, so an unplugged joystick

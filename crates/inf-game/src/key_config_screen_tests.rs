@@ -12,6 +12,7 @@ fn root() -> PathBuf {
 #[derive(Debug, Default)]
 struct FactoryHost {
     keyboard: Option<DeviceId>,
+    joystick: Option<DeviceId>,
 }
 
 impl KeyConfigFactoryHost for FactoryHost {
@@ -24,10 +25,20 @@ impl KeyConfigFactoryHost for FactoryHost {
             .create_device(DeviceButtons::default())
             .map_err(|_| "device failed")?;
         self.keyboard = Some(source);
-        Ok(vec![FrontendDevice {
-            native_type: 0,
-            source,
-        }])
+        let pad = input
+            .create_device(DeviceButtons::default())
+            .map_err(|_| "device failed")?;
+        self.joystick = Some(pad);
+        Ok(vec![
+            FrontendDevice {
+                native_type: 0,
+                source,
+            },
+            FrontendDevice {
+                native_type: 2,
+                source: pad,
+            },
+        ])
     }
 }
 
@@ -142,6 +153,7 @@ impl Harness {
                     elapsed_micros: 125_000,
                 },
                 self.host.keyboard,
+                self.host.joystick,
                 &mut self.effects,
             )
             .unwrap();
@@ -162,6 +174,23 @@ impl Harness {
                 .unwrap();
             self.tick();
         }
+    }
+
+    fn hold_pad(&mut self, codes: &[u8]) {
+        let mut buttons = DeviceButtons::default();
+        for code in codes {
+            buttons.0[usize::from(*code / 32)] |= 1 << (code % 32);
+        }
+        self.input
+            .update_device(
+                self.host.joystick.unwrap(),
+                DeviceSnapshot {
+                    buttons,
+                    axes: [0; 8],
+                },
+                &mut Discard,
+            )
+            .unwrap();
     }
 
     fn hold(&mut self, codes: &[u8]) {
@@ -284,6 +313,49 @@ fn a_capture_waits_for_release_then_binds_the_held_codes() {
         h.effects.bindings.record(1).unwrap().codes,
         [0x25, 0x2a, 0, 0]
     );
+}
+
+/// `00444E80`: a joystick button pressed during a capture binds the row's
+/// action to it and unbinds its other holder; code 17 binds nothing.
+#[test]
+fn a_joystick_button_in_a_capture_binds_the_action() {
+    let mut h = Harness::new();
+    h.press(NEXT); // Row 2: Down, action 1.
+    let descriptor = h.effects.tables.action_descriptors[1];
+    let start = |h: &mut Harness| {
+        h.screen
+            .digital_callback(
+                InputCallback {
+                    address: CONFIRM,
+                    context: KEY_CONFIG_CALLBACK_CONTEXT,
+                    value: 1,
+                    timestamp_micros: 0,
+                },
+                &mut h.effects,
+            )
+            .unwrap();
+        h.tick();
+        h.tick(); // Nothing held: armed.
+        assert!(h.screen.capture().unwrap().armed);
+    };
+    start(&mut h);
+    h.hold_pad(&[7]);
+    h.tick();
+    assert_eq!(h.screen.capture(), None);
+    assert!(!h.screen.row_capturing(1));
+    assert_eq!(h.effects.bindings.buttons()[6], descriptor);
+    assert_eq!(h.effects.bindings.button_for(descriptor), Some(6));
+    // The keyboard record is untouched.
+    assert_eq!(
+        h.effects.bindings.record(1).unwrap(),
+        h.effects.tables.initial[1]
+    );
+    h.hold_pad(&[]);
+    start(&mut h);
+    h.hold_pad(&[17]);
+    h.tick();
+    assert_eq!(h.screen.capture(), None);
+    assert_eq!(h.effects.bindings.button_for(descriptor), Some(6));
 }
 
 #[test]

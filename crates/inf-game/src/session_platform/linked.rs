@@ -657,11 +657,13 @@ impl PortLinked<'_> {
     }
 
     /// Key configuration linked +04 `00444E80` under the context guard.
-    /// `keyboard` is the process adapter in cache slot 0.
+    /// `keyboard` is the process adapter in cache slot 0, `joystick` the one
+    /// in slot 2.
     pub fn tick_key_config<E: KeyConfigEffects>(
         &mut self,
         tick: SchedulerTick,
         keyboard: Option<DeviceId>,
+        joystick: Option<DeviceId>,
         effects: &mut E,
     ) -> Result<(), KeyConfigLinkedError> {
         let owner = self.attachment.context_owner;
@@ -682,7 +684,7 @@ impl PortLinked<'_> {
             }
             let screen = key_config.as_deref_mut().expect("checked key config");
             screen
-                .tick(input, tick, keyboard, effects)
+                .tick(input, tick, keyboard, joystick, effects)
                 .map_err(|error| KeyConfigLinkedError::KeyConfig(error.to_string()))
         });
         match result {

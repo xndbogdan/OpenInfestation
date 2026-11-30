@@ -341,8 +341,11 @@ pub fn parse_phase5_input_tables(
 pub const PHASE12_DIGITAL_TABLE_ADDRESSES: [u32; INPUT_DEVICE_SLOTS] =
     [0x0052_4b90, 0, 0x0052_4c70, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
-/// No analog table is encoded for the 00444BD0 key configuration screen.
-pub const PHASE12_ANALOG_TABLE_POINTERS: [u32; INPUT_DEVICE_SLOTS] = [0; INPUT_DEVICE_SLOTS];
+/// 00444BD0 stores the contents of `00533398` (a read-only cell holding the
+/// joystick menu axes table `00533350`) in analog slot 2 (`00444C44`); every
+/// other analog cell is zero.
+pub const PHASE12_ANALOG_TABLE_POINTERS: [u32; INPUT_DEVICE_SLOTS] =
+    [0, 0, 0x0053_3398, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 /// Resolve the 00444BD0 key configuration constructor policy.
 pub fn parse_phase12_input_tables(
@@ -611,16 +614,30 @@ pub fn parse_phase8_input_tables(
     )
 }
 
-/// Analog slot 2 of the 00432500 startup screen snapshots the runtime cell
-/// `00533398`, the same calibration boundary as the gameplay screen, so no
-/// analog table is encoded; every other analog cell is zero.
-pub const STARTUP_ANALOG_TABLE_POINTERS: [u32; INPUT_DEVICE_SLOTS] = [0; INPUT_DEVICE_SLOTS];
+/// Analog slot 2 of the 00432500 startup screen snapshots the cell
+/// `00533398` (read-only, holding the menu axes table `00533350`, as on the
+/// frontend); every other analog cell is zero.
+pub const STARTUP_ANALOG_TABLE_POINTERS: [u32; INPUT_DEVICE_SLOTS] =
+    [0, 0, 0x0053_3398, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
-/// The 00451020 map screen's analog slots 2 and 8/9 snapshot the runtime
-/// cells `00533398` and `005333E8`, the same calibration boundary as the
-/// gameplay screen, so no analog table is encoded; every other analog cell
-/// is zero.
-pub const PHASE7_ANALOG_TABLE_POINTERS: [u32; INPUT_DEVICE_SLOTS] = [0; INPUT_DEVICE_SLOTS];
+/// The 00451020 map screen's analog slots 2 and 8/9 snapshot the cells
+/// `00533398` and `005333E8` (read-only, holding the joystick table
+/// `00533350` and the pad table `005333A0`, as on the frontend); every
+/// other analog cell is zero.
+pub const PHASE7_ANALOG_TABLE_POINTERS: [u32; INPUT_DEVICE_SLOTS] = [
+    0,
+    0,
+    0x0053_3398,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0x0053_33e8,
+    0x0053_33e8,
+    0,
+    0,
+];
 
 /// Resolve the 00451020 map screen constructor policy.
 pub fn parse_phase7_input_tables(

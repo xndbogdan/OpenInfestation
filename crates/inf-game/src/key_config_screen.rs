@@ -323,17 +323,19 @@ impl KeyConfigScreen {
         Ok(())
     }
 
-    /// Tick `00444E80`. `keyboard` is adapter slot 0 (`00439610(0)`); the
-    /// port has no joystick adapter in slot 2.
+    /// Tick `00444E80`. `keyboard` is adapter slot 0 (`00439610(0)`);
+    /// `joystick` is adapter slot 2 (`00439610(2)`), present only for a
+    /// native type-2 pad (the PC layout).
     pub fn tick<E: KeyConfigEffects>(
         &mut self,
         input: &InputRuntime,
         tick: SchedulerTick,
         keyboard: Option<DeviceId>,
+        joystick: Option<DeviceId>,
         effects: &mut E,
     ) -> Result<(), KeyConfigScreenError<std::convert::Infallible>> {
         self.require_lifecycle(ScreenLifecycle::Ready)?;
-        let result = self.tick_inner(input, tick, keyboard, effects);
+        let result = self.tick_inner(input, tick, keyboard, joystick, effects);
         if result.is_err() {
             self.lifecycle = ScreenLifecycle::Stopped;
         }
@@ -345,6 +347,7 @@ impl KeyConfigScreen {
         input: &InputRuntime,
         tick: SchedulerTick,
         keyboard: Option<DeviceId>,
+        joystick: Option<DeviceId>,
         effects: &mut E,
     ) -> Result<(), KeyConfigScreenError<std::convert::Infallible>> {
         let analog = self.bindings.analog_values(input)?;
@@ -373,8 +376,13 @@ impl KeyConfigScreen {
                 None => DeviceButtons::default(),
             };
             let any = keys.0.iter().any(|word| *word != 0);
+            let pad = match joystick {
+                Some(device) => Some(input.device_buttons(device)?),
+                None => None,
+            };
+            let pad_any = pad.is_some_and(|pad| pad.0.iter().any(|word| *word != 0));
             if !capture.armed {
-                if !any {
+                if !any && !pad_any {
                     self.capture = Some(KeyCapture {
                         armed: true,
                         ..capture
@@ -385,6 +393,16 @@ impl KeyConfigScreen {
                 let (tables, bindings) = effects.bindings();
                 let action = tables.rows[capture.row].action_index;
                 bindings.set_codes(action, codes)?;
+                self.capture_rows[capture.row] = false;
+                self.capture = None;
+            } else if let Some(pad) = pad.filter(|_| pad_any) {
+                // The first held code less one binds that joystick button;
+                // a code past 16 binds nothing, yet the capture ends.
+                let button = usize::from(list_codes(pad)?[0].wrapping_sub(1));
+                let (tables, bindings) = effects.bindings();
+                let action = tables.rows[capture.row].action_index;
+                let descriptor = tables.action_descriptors[usize::from(action)];
+                let _ = bindings.bind_button(button, descriptor, (button + 1) as u8);
                 self.capture_rows[capture.row] = false;
                 self.capture = None;
             }
