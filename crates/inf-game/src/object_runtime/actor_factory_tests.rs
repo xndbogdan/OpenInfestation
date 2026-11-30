@@ -3433,3 +3433,38 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
         ]
     );
 }
+
+/// 004542E0, the spawner network +40: a placed spawner off the host (no
+/// 0055F3A0) is queued for disposal; on the host, or unplaced, it only
+/// clears its dirty word.
+#[test]
+fn selector43_network_slot_disposes_a_placed_spawner_off_the_host() {
+    let runtime = retail_runtime();
+    let slot = resource_with_selector(&runtime, 43);
+    let math = math();
+    for (placement, gate, disposed) in [(7, false, true), (7, true, false), (u32::MAX, false, false)]
+    {
+        let mut arena = arena();
+        let mut listeners = CreationListeners::new();
+        let mut effects = RejectCallbacks {
+            calls: 0,
+            register_before_failure: false,
+        };
+        let mut input = inputs(&math, &mut listeners, &mut effects);
+        input.network_world_active = gate;
+        let mut request = request(slot);
+        request.context.placement_index = placement;
+        request.network_active = true;
+        request.actor = Some(input);
+        let id = constructed(construct_world_object(&mut arena, &runtime, request));
+        let queued = arena
+            .list(ObjectList::Disposal)
+            .iter()
+            .any(|node| node.object == id);
+        assert_eq!(queued, disposed);
+        assert_eq!(
+            arena.object(id).unwrap().base.dirty_word & 0x8000 != 0,
+            disposed
+        );
+    }
+}

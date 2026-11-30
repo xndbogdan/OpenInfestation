@@ -180,7 +180,7 @@ pub enum ObjectConstructionError {
     MissingVehicleNetworkSettings,
     #[error("the selector-16 camera requires the live First Person/Camera Style settings")]
     MissingCameraSettings,
-    #[error("the selector-43 spawner's network +40 004542E0 is not ported")]
+    #[error("the selector-43 spawner's network +40 004542E0 needs the 0055F3A0 actor inputs")]
     Selector43NetworkBoundary,
     #[error("the selector-16 camera's 0040F7D0 commands are not ported")]
     Selector16Boundary,
@@ -1079,11 +1079,22 @@ fn initialize_object(
     }
     arena.clear_dirty(object)?;
     if request.network_active {
-        // 00525730's +40 is its own 004542E0, which can dispose it.
+        // 00525730's +40 is its own 004542E0: clear the dirty word, then a
+        // placed spawner on a machine without 0055F3A0 queues its disposal.
         if selector == 43 {
-            return Err(ObjectConstructionError::Selector43NetworkBoundary);
+            let gate = request
+                .actor
+                .as_ref()
+                .map(|inputs| inputs.network_world_active)
+                .ok_or(ObjectConstructionError::Selector43NetworkBoundary)?;
+            arena.clear_dirty(object)?;
+            if arena.object(object)?.base.placement_word != u16::MAX && !gate {
+                arena.owned_mut(object)?.state.base.dirty_word = 0x8000;
+                arena.dispose(object)?;
+            }
+        } else {
+            arena.clear_dirty(object)?; // Exact +40 = 0047E320.
         }
-        arena.clear_dirty(object)?; // Exact +40 = 0047E320.
     }
     // These actor queries return null, so no creation listener is visited.
     arena.mark_initialized(object)?;
