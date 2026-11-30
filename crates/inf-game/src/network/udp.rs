@@ -208,6 +208,13 @@ impl SessionSearch {
             let _ = self
                 .socket
                 .send_to(&query, SocketAddrV4::new(Ipv4Addr::BROADCAST, DEFAULT_PORT));
+            // The limited broadcast leaves by one adapter, which a VPN or
+            // virtual one can win; each adapter's own subnet is asked too.
+            for address in subnet_broadcasts() {
+                let _ = self
+                    .socket
+                    .send_to(&query, SocketAddrV4::new(address, DEFAULT_PORT));
+            }
         }
         for address in &self.target.addresses {
             let _ = self.socket.send_to(&query, address);
@@ -218,6 +225,55 @@ impl SessionSearch {
             .filter(|info| usize::from(info.players) < usize::from(info.max_players))
             .collect()
     }
+}
+
+/// The subnet broadcast of an address and its mask.
+fn subnet_broadcast(address: Ipv4Addr, mask: Ipv4Addr) -> Ipv4Addr {
+    Ipv4Addr::from(u32::from(address) | !u32::from(mask))
+}
+
+/// One subnet broadcast per IPv4 adapter address, loopback and host-only
+/// (/32) entries left out. Windows only (`GetIpAddrTable`); elsewhere the
+/// limited broadcast alone goes out.
+#[cfg(windows)]
+fn subnet_broadcasts() -> Vec<Ipv4Addr> {
+    #[link(name = "iphlpapi")]
+    extern "system" {
+        fn GetIpAddrTable(table: *mut u8, size: *mut u32, order: i32) -> u32;
+    }
+    let mut size = 0u32;
+    // SAFETY: a null table asks for the size; the buffer is then that big.
+    let mut buffer = unsafe {
+        GetIpAddrTable(std::ptr::null_mut(), &mut size, 0);
+        vec![0u8; size as usize]
+    };
+    // SAFETY: the buffer holds `size` bytes, which the call keeps within.
+    if size < 4 || unsafe { GetIpAddrTable(buffer.as_mut_ptr(), &mut size, 0) } != 0 {
+        return Vec::new();
+    }
+    // MIB_IPADDRTABLE: a count, then 24-byte rows of address, index, mask,
+    // broadcast bit, reassembly size, unused and type.
+    let count = u32::from_le_bytes(buffer[..4].try_into().unwrap()) as usize;
+    let mut found = Vec::new();
+    for row in buffer[4..].chunks_exact(24).take(count) {
+        let word =
+            |at: usize| Ipv4Addr::from(u32::from_be_bytes(row[at..at + 4].try_into().unwrap()));
+        let (address, mask) = (word(0), word(8));
+        let broadcast = subnet_broadcast(address, mask);
+        if !address.is_loopback()
+            && !address.is_unspecified()
+            && mask != Ipv4Addr::BROADCAST
+            && !found.contains(&broadcast)
+        {
+            found.push(broadcast);
+        }
+    }
+    found
+}
+
+#[cfg(not(windows))]
+fn subnet_broadcasts() -> Vec<Ipv4Addr> {
+    Vec::new()
 }
 
 /// The next waiting datagram. Windows reports an earlier send to a closed

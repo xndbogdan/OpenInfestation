@@ -325,3 +325,28 @@ fn a_closed_port_does_not_end_the_read_loop() {
     let (length, _) = settle(|| next_datagram(&reader, &mut buffer));
     assert_eq!(&buffer[..length], &[7]);
 }
+
+/// A subnet's broadcast is the address with the mask's host bits set.
+#[test]
+fn a_subnet_broadcast_sets_the_host_bits() {
+    let broadcast = |a: [u8; 4], m: [u8; 4]| subnet_broadcast(a.into(), m.into());
+    assert_eq!(
+        broadcast([192, 168, 1, 23], [255, 255, 255, 0]),
+        Ipv4Addr::new(192, 168, 1, 255)
+    );
+    assert_eq!(
+        broadcast([10, 8, 0, 2], [255, 255, 0, 0]),
+        Ipv4Addr::new(10, 8, 255, 255)
+    );
+}
+
+/// Every adapter broadcast the host reports is a usable, distinct one.
+#[cfg(windows)]
+#[test]
+fn the_adapters_subnet_broadcasts_leave_out_loopback_and_repeats() {
+    let found = subnet_broadcasts();
+    for (at, address) in found.iter().enumerate() {
+        assert!(!address.is_loopback() && !address.is_unspecified());
+        assert!(!found[..at].contains(address));
+    }
+}
