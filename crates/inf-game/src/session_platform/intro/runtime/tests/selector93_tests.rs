@@ -71,8 +71,7 @@ fn select_next(world: &mut WorldSession, referent: ObjectId) -> u32 {
     let count = after_disposal.len();
     for seed in 0..1_000_000_u32 {
         let mut after = seed;
-        // 004401D1: actor 0 is never picked.
-        if (name_entry_rng_next(&mut after) & 0xffff) as usize % (count - 1) + 1 == index {
+        if (name_entry_rng_next(&mut after) & 0xffff) as usize % count == index {
             world.rng = seed;
             return after;
         }

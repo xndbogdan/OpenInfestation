@@ -70,12 +70,10 @@ impl ObjectArena {
         if target.is_none() {
             let count = self.actor_list().len() as i32;
             let random = name_entry_rng_next(process_rng) & 0xffff;
-            // 004401D1: `Rand16() % (count - 1) + 1`, so actor 0 is never
-            // picked; retail faults on the divide at count 1.
-            if count < 2 {
+            if count == 0 {
                 return Err(Selector93UpdateError::EmptyActorList);
             }
-            let index = (random as i32 % (count - 1) + 1) as usize;
+            let index = (random as i32 % count) as usize;
             //The original rereads G48 after the pure shared RNG draw. No
             //self/lifecycle/flag/class filter or preselection belongs here.
             let selected = self.actor_list()[index];
