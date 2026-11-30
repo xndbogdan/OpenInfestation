@@ -845,8 +845,8 @@ pub struct PortSession<P> {
     /// G+0, the recharging grenades' countdown: 2 s from the game object's
     /// constructor (00487BE0), then 4 s each grant.
     network_recharge: i32,
-    /// A stopped network tick is logged once.
-    network_stop_logged: bool,
+    /// Each distinct stopped network tick's error is logged once.
+    network_errors_logged: Vec<String>,
     /// 0054ED18, the network keys' countdown.
     network_key_countdown: u32,
     /// `0054E71C`, each slot's initials as the game protocol holds them,
@@ -1079,7 +1079,7 @@ impl<P> PortSession<P> {
             network_recharge: 2_000_000,
             network_initials: [[0; 6]; crate::network::game::SLOTS],
             network_team_flag: 0,
-            network_stop_logged: false,
+            network_errors_logged: Vec::new(),
             network_key_countdown: 0,
             particles:
                 crate::process_particles::ProcessParticleRuntime::fresh_pool_zero_approximation(),

@@ -132,22 +132,27 @@ impl NetTransport {
     }
 
     /// `00492830`: the received frames queued on the receive ring, each on
-    /// channel 0 or 1 to that channel's protocol (`00492630`).
+    /// channel 0 or 1 to that channel's protocol (`00492630`). The call has
+    /// no error result and always pops (`00492899`): a failed frame is
+    /// dropped and the rest still drain; the first error is returned after.
     pub fn drain_received(
         &mut self,
         protocols: [&mut dyn NetProtocol; 2],
     ) -> Result<(), TransportError> {
+        let mut first = Ok(());
         while let Some(slot) = self.receive_ring.read_slot() {
             let length = usize::from(u16::from_le_bytes([slot[0], slot[1]])).min(slot.len());
             let frame = slot[..length.max(4)].to_vec();
+            self.receive_ring.pop();
             let channel = usize::from(frame[2]);
             if channel < 2 {
                 let protocol: &mut dyn NetProtocol = &mut *protocols[channel];
-                self.dispatch(protocol, &frame)?;
+                if let Err(error) = self.dispatch(protocol, &frame) {
+                    first = first.and(Err(error));
+                }
             }
-            self.receive_ring.pop();
         }
-        Ok(())
+        first
     }
 
     /// `00493CC0`'s body: one committed frame from each send ring in turn,

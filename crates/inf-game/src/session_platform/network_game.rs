@@ -63,10 +63,20 @@ impl<P: PortPlatform> PortSession<P> {
         if self.factory_process.network_flag == 0 {
             return;
         }
-        if let Err(error) = self.run_network_tick(delta, state) {
-            if !self.network_stop_logged {
+        let result = self.run_network_tick(delta, state);
+        // 004878E3: the lost or migrated session is tested every tick, after
+        // the drain, whatever the phases returned.
+        if let Some(network) = PortSessionServices::network_platform(&mut self.platform) {
+            let transport = &network.link.transport.state;
+            if transport.host_changed || transport.session_lost {
+                // 004391B0(2) and 00438380: back to the frontend.
+                let _ = state.request_phase(SessionPhase::Frontend);
+            }
+        }
+        if let Err(error) = result {
+            if !self.network_errors_logged.contains(&error) {
                 eprintln!("Network game stopped after reached writes: {error}");
-                self.network_stop_logged = true;
+                self.network_errors_logged.push(error);
             }
         }
     }
@@ -327,11 +337,6 @@ impl<P: PortPlatform> PortSession<P> {
             protocol
                 .drain(transport, &mut link.table)
                 .map_err(|error| error.to_string())?;
-            drop(protocol);
-            if transport.state.host_changed || transport.state.session_lost {
-                // 004391B0(2) and 00438380: back to the frontend.
-                let _ = state.request_phase(SessionPhase::Frontend);
-            }
         }
         Ok(Some(NetworkPass {
             disposed,

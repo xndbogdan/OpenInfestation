@@ -143,3 +143,25 @@ fn received_frames_route_or_wait_on_the_ring() {
     .unwrap();
     assert!(host.receive_ring.read_slot().is_none());
 }
+
+/// 00492899: the drain pops even when the frame's dispatch fails, so the
+/// frame does not fail every later drain.
+#[test]
+fn a_failed_frame_is_popped() {
+    let mut host = started(HOST, true);
+    // The total claims 64 bytes; the frame holds 8.
+    let frame = [64, 0, 1, 2, 0xff, 0xff, 0xff, 0xff];
+    host.receive_message(
+        [
+            &mut PlayerTableProtocol::default(),
+            &mut SequenceProtocol::default(),
+        ],
+        &frame,
+    )
+    .unwrap();
+    let _ = host.drain_received([
+        &mut PlayerTableProtocol::default(),
+        &mut SequenceProtocol::default(),
+    ]);
+    assert!(host.receive_ring.read_slot().is_none());
+}
