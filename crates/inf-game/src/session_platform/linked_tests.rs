@@ -619,7 +619,11 @@ impl CpuFrame<'_, '_, '_> {
                         0,
                         true,
                     )
-                    .map(|_| ())
+                    .map(|stop_song| {
+                        if stop_song {
+                            effects.push(Effect::PauseMusic);
+                        }
+                    })
                     .map_err(|error| TestError::Gameplay(error.to_string())),
                 Call::Tick(tick) => linked
                     .tick_gameplay(state, tick, world.as_mut())
@@ -3592,4 +3596,77 @@ fn the_map_screen_opens_over_gameplay_and_returns_to_it() {
         .collect();
     assert!(phases.contains(&(SessionPhase::Gameplay, SessionPhase::Phase7)));
     assert!(phases.contains(&(SessionPhase::Phase7, SessionPhase::Gameplay)));
+}
+
+/// A deactivated window in play: the gameplay screen's deselect `00440BA0`
+/// stops the song and requests phase 5. The in-world menu's own deselect
+/// (`00494810`) does neither, so a second loss there changes nothing.
+#[test]
+fn losing_focus_in_play_stops_the_song_and_opens_the_in_world_menu() {
+    let (mut ctx, tables, startup) = setup("focus-loss");
+    let run = |ctx: &mut Ctx, keys: &[(&str, bool)]| {
+        step_rebinding(ctx, &tables, &startup, keys).unwrap();
+    };
+    for _ in 0..100 {
+        run(&mut ctx, &[]);
+    }
+    run(&mut ctx, &[("Return", true)]);
+    run(&mut ctx, &[("Return", false)]);
+    for _ in 0..80 {
+        if top_profile(&ctx).is_some() {
+            break;
+        }
+        run(&mut ctx, &[]);
+    }
+    for _ in 0..40 {
+        run(&mut ctx, &[]);
+    }
+    for _ in 0..16 {
+        if top_profile(&ctx).unwrap().base().selection() == 2 {
+            break;
+        }
+        run(&mut ctx, &[("Down", true)]);
+        run(&mut ctx, &[("Down", false)]);
+    }
+    run(&mut ctx, &[("Return", true)]);
+    run(&mut ctx, &[("Return", false)]);
+    for _ in 0..40 {
+        if ctx.session.briefing_screen().is_some() {
+            break;
+        }
+        run(&mut ctx, &[]);
+    }
+    for _ in 0..120 {
+        if ctx.session.gameplay_screen().is_some() {
+            break;
+        }
+        run(&mut ctx, &[("Escape", true)]);
+        run(&mut ctx, &[("Escape", false)]);
+    }
+    assert!(ctx.session.gameplay_screen().is_some());
+    assert_eq!(ctx.driver.state().current_phase(), SessionPhase::Gameplay);
+    let pauses = |ctx: &Ctx| {
+        ctx.session
+            .platform()
+            .effects
+            .iter()
+            .filter(|effect| **effect == Effect::PauseMusic)
+            .count()
+    };
+    let before = pauses(&ctx);
+    ctx.notifications.push(InputNotification::FocusLost);
+    run(&mut ctx, &[]);
+    for _ in 0..4 {
+        if ctx.driver.state().current_phase() == SessionPhase::Phase5 {
+            break;
+        }
+        run(&mut ctx, &[]);
+    }
+    assert_eq!(ctx.driver.state().current_phase(), SessionPhase::Phase5);
+    assert_eq!(pauses(&ctx), before + 1);
+    // In the menu the loss only deselects input.
+    ctx.notifications.push(InputNotification::FocusLost);
+    run(&mut ctx, &[]);
+    assert_eq!(ctx.driver.state().current_phase(), SessionPhase::Phase5);
+    assert_eq!(pauses(&ctx), before + 1);
 }

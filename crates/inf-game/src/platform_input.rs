@@ -162,6 +162,9 @@ pub struct SdlInput {
     /// A pad that was read and then failed: it was just removed. Taken once
     /// by the gameplay input pass, which pauses as on the PlayStation release.
     pad_removed: bool,
+    /// The window was deactivated: taken once by the gameplay input pass,
+    /// which runs the screen's deselect `00440BA0`.
+    focus_lost: bool,
     last_input: LastInput,
     /// Whether the first player's message was shown at the last gameplay poll
     /// (the factory's shop, the computer, a hint). Its first frame releases
@@ -179,6 +182,7 @@ impl SdlInput {
             source: input.create_device(DeviceButtons::default())?,
             pad: None,
             pad_removed: false,
+            focus_lost: false,
             last_input: LastInput::Keyboard,
             message_shown: false,
         })
@@ -388,7 +392,10 @@ impl SdlInput {
                 key_pressed = pressed && !previous.pressed(code);
                 buttons.set(code, pressed);
             }
-            InputNotification::FocusLost => buttons = DeviceButtons::default(),
+            InputNotification::FocusLost => {
+                buttons = DeviceButtons::default();
+                self.focus_lost = true;
+            }
             InputNotification::Pad { .. } => unreachable!("handled above"),
         }
         input.update_device(
@@ -415,6 +422,11 @@ impl SdlInput {
     /// the one-shot flag; a pad re-added and removed again reports again.
     pub fn take_pad_removed(&mut self) -> bool {
         std::mem::take(&mut self.pad_removed)
+    }
+
+    /// A deactivation since the last call; taking it clears the flag.
+    pub fn take_focus_lost(&mut self) -> bool {
+        std::mem::take(&mut self.focus_lost)
     }
 
     /// The Remastered pad's right stick (axes 2 and 3), bytes centred on

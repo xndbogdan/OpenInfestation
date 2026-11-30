@@ -469,7 +469,7 @@ impl<'t> AppFrame<'_, 't, '_, '_> {
                                     .menu_cheat_word(frontend.settings.words()[0x84 / 4]);
                                 let factory_dock_releases_pad =
                                     frontend.settings.fixes().factory_dock_releases_pad;
-                                linked
+                                let stop_song = linked
                                     .poll_gameplay(
                                         state,
                                         PortInputPass {
@@ -485,6 +485,12 @@ impl<'t> AppFrame<'_, 't, '_, '_> {
                                         factory_dock_releases_pad,
                                     )
                                     .map_err(|error| AppFrameError::Gameplay(error.to_string()))?;
+                                if stop_song {
+                                    // 00487230 -> 004F7500
+                                    frontend.music.pause(&mut frontend.audio).map_err(
+                                        |error| AppFrameError::Gameplay(error.to_string()),
+                                    )?;
+                                }
                             } else {
                                 io.notifications.clear();
                             }
@@ -600,6 +606,9 @@ impl<'t> AppFrame<'_, 't, '_, '_> {
                     // A pad lost outside play is not Esc; the flag must not
                     // outlive the frame. In gameplay poll_gameplay took it.
                     keyboard.take_pad_removed();
+                    // Likewise a deactivation: only the gameplay screen's
+                    // deselect (00440BA0) acts on it.
+                    keyboard.take_focus_lost();
                 }
             }
             result

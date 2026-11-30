@@ -15,6 +15,8 @@ use crate::world_completion::{
 use crate::world_mission::WorldMission;
 
 impl PortLinked<'_> {
+    /// Returns whether a window deactivation made the screen stop the song
+    /// (`00440BA0` calling `00487230`), which the caller carries out.
     pub fn poll_gameplay(
         &mut self,
         state: &mut SessionState,
@@ -25,7 +27,7 @@ impl PortLinked<'_> {
         settings: &mut [u32; crate::frontend_settings::SETTINGS_WORDS],
         cheats_84: u32,
         factory_dock_releases_pad: bool,
-    ) -> Result<(), GameplayLinkedError> {
+    ) -> Result<bool, GameplayLinkedError> {
         let owner = self.attachment.context_owner;
         let screen = self
             .gameplay
@@ -71,10 +73,11 @@ impl PortLinked<'_> {
                 cheats_84,
                 clock,
             };
-            if deliver(pass, input, &mut router)? {
+            let (pad_removed, focus_lost) = deliver(pass, input, &mut router)?;
+            if pad_removed {
                 router.pad_removed(input)?;
             }
-            Ok(())
+            Ok(focus_lost && router.deselect())
         });
         flatten_registry(result)
     }
@@ -192,17 +195,19 @@ pub(super) fn flatten_registry<T>(
 }
 
 /// Deliver this poll's notifications and run the selected-input poll. Reports
-/// whether the live pad was removed by them, for the gameplay screen's pause.
+/// whether the live pad was removed by them, for the gameplay screen's pause,
+/// and whether the window was deactivated.
 pub(super) fn deliver(
     pass: PortInputPass<'_>,
     input: &mut InputRuntime,
     router: &mut impl InputHost<Error = GameplayLinkedError>,
-) -> Result<bool, GameplayLinkedError> {
+) -> Result<(bool, bool), GameplayLinkedError> {
     let flatten = |error| match error {
         InputError::State(error) => GameplayLinkedError::Tick(error.to_string()),
         InputError::Host(error) => error,
     };
     let mut pad_removed = false;
+    let mut focus_lost = false;
     if !pass.notifications.is_empty() {
         let keyboard = pass
             .keyboard
@@ -215,9 +220,10 @@ pub(super) fn deliver(
         // A pad lost while the player drives from the keyboard is no reason
         // to stop the game (user, 2026-11-20).
         pad_removed = keyboard.take_pad_removed() && keyboard.last_input_is_pad();
+        focus_lost = keyboard.take_focus_lost();
     }
     input.poll(router).map_err(flatten)?;
-    Ok(pad_removed)
+    Ok((pad_removed, focus_lost))
 }
 
 pub(super) fn system_callback(event: InputCallback, exit: &mut bool) -> bool {
@@ -510,6 +516,30 @@ impl InputHost for GameplayRouter<'_> {
 }
 
 impl GameplayRouter<'_> {
+    /// The window was deactivated: the gameplay screen's deselect `00440BA0`
+    /// (reached from `0x4F4980` through `0x494430` and `0x4946D0`). Offline,
+    /// in a world that is not 22 and not the attract demo it stops the song
+    /// (`00487230`; the caller does it when this is true) and requests phase
+    /// 5. The in-world menu's own deselect is the base `00494810`, which only
+    /// deselects its input, and its select `004947F0` on return restores
+    /// that, so the menu stays as it is.
+    fn deselect(&mut self) -> bool {
+        if self.screen.serves_in_world_menu() {
+            return false;
+        }
+        let Some(effects) = crate::gameplay_menu::deselect_effects(
+            self.factory_process.network_flag != 0,
+            self.world.mission.current_world_a0,
+            *self.attract,
+        ) else {
+            return false;
+        };
+        if let Some(phase) = effects.menu_request {
+            let _ = self.state.request_phase(phase);
+        }
+        effects.prepare_step
+    }
+
     /// A pad lost this poll runs Esc's menu key (`00443700` -> `00443070`)
     /// through the same callback, so the port pauses exactly where the key
     /// would. Only the menu request does anything: a network game, attract,

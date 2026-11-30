@@ -952,7 +952,11 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                             if let Some(pads) = pads.as_mut() {
                                 pads.release(&mut notifications);
                             }
-                            Some(InputNotification::FocusLost)
+                            // 0x4F4980 deactivation reaches the screen's +14.
+                            // A hidden probe or scripted run has no user to
+                            // leave, so the host's focus events never count.
+                            (!request.hidden && request.input_replay.is_empty())
+                                .then_some(InputNotification::FocusLost)
                         }
                         _ => None,
                     };
