@@ -59,11 +59,22 @@ pub struct RadarActor {
     pub kind: RadarActorKind,
 }
 
+/// A territory (selector 46) as the radar reads it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RadarTerritory {
+    /// X and Z, `+32` and `+36`.
+    pub position_words: [u16; 2],
+    /// `+90`: its holder's slot, 0 when none.
+    pub holder: u8,
+}
+
 /// The walk's inputs from `004723F0`'s frame.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RadarBlipPass {
-    /// The actor list `G+48` in order.
+    /// The actor list `G+48` in order; empty when the walk's skip byte is set.
     pub actors: Vec<RadarActor>,
+    /// The territory list `0055EF10` in link order, walked whatever the skip.
+    pub territories: Vec<RadarTerritory>,
     /// The eye's X and Z WORDs.
     pub eye_words: [u16; 2],
     /// The radar's top left (its centre less its half size), signed WORDs.
@@ -155,6 +166,39 @@ pub fn radar_blips(
     let [origin_x, origin_y] = inputs.origin;
     let mut style = None;
     let mut blips = Vec::new();
+    // 004725F7..00472735: an offset's place on the radar, shared by the
+    // actors and the territories; None when the rim's blink hides it.
+    let place = |dx: i32, dz: i32, blink: &mut u32| -> Option<([i32; 2], bool)> {
+        // The quartered squares' root, doubled.
+        let span = (isqrt_48efc0((dz.wrapping_mul(dz) >> 2).wrapping_add(dx.wrapping_mul(dx) >> 2))
+            as u32)
+            << 1;
+        let turned_x = i32::from((dx.wrapping_mul(c) >> 15) as i16)
+            - i32::from((dz.wrapping_mul(s) >> 15) as i16);
+        let turned_z = i32::from((dx.wrapping_mul(s) >> 15) as i16)
+            + i32::from((dz.wrapping_mul(c) >> 15) as i16);
+        let (reach, divisor, pinned) = if span >= 0x4000 {
+            // 00472654..004726BC: the rim's blink.
+            *blink = ((*blink & 1) << 15) + ((*blink & 0xffff) >> 1) + (*blink & 0xffff_0000);
+            if odd_sevenths(inputs.clock) == (*blink & 0xffff) as i32 % 2 {
+                return None;
+            }
+            (0x4000, span as i32 / 2, true)
+        } else {
+            (sine_q15(span as i32, sine_quarter), span as i32, false)
+        };
+        let position = if divisor == 0 {
+            [origin_x + width, origin_y + height]
+        } else {
+            let across = i32::from((reach.wrapping_mul(turned_x) >> 15) as i16);
+            let up = i32::from((reach.wrapping_mul(turned_z) >> 15) as i16);
+            [
+                origin_x + width + across.wrapping_mul(width) / divisor,
+                origin_y - up.wrapping_mul(height) / divisor + height,
+            ]
+        };
+        Some((position, pinned))
+    };
     for (index, actor) in inputs.actors.iter().enumerate() {
         let spawner = matches!(actor.kind, RadarActorKind::Spawner { .. });
         let banner = actor.kind == RadarActorKind::Banner;
@@ -177,33 +221,8 @@ pub fn radar_blips(
             dx = i32::from((next(rng) as i32 % quarter + dx) as i16);
             dz = i32::from((next(rng) as i32 % quarter + dz) as i16);
         }
-        // 004725F7..00472643: the quartered squares' root, doubled.
-        let span = (isqrt_48efc0((dz.wrapping_mul(dz) >> 2).wrapping_add(dx.wrapping_mul(dx) >> 2))
-            as u32)
-            << 1;
-        let turned_x = i32::from((dx.wrapping_mul(c) >> 15) as i16)
-            - i32::from((dz.wrapping_mul(s) >> 15) as i16);
-        let turned_z = i32::from((dx.wrapping_mul(s) >> 15) as i16)
-            + i32::from((dz.wrapping_mul(c) >> 15) as i16);
-        let (reach, divisor, pinned) = if span >= 0x4000 {
-            // 00472654..004726BC: the rim's blink.
-            blink = ((blink & 1) << 15) + ((blink & 0xffff) >> 1) + (blink & 0xffff_0000);
-            if odd_sevenths(inputs.clock) == (blink & 0xffff) as i32 % 2 {
-                continue;
-            }
-            (0x4000, span as i32 / 2, true)
-        } else {
-            (sine_q15(span as i32, sine_quarter), span as i32, false)
-        };
-        let position = if divisor == 0 {
-            [origin_x + width, origin_y + height]
-        } else {
-            let across = i32::from((reach.wrapping_mul(turned_x) >> 15) as i16);
-            let up = i32::from((reach.wrapping_mul(turned_z) >> 15) as i16);
-            [
-                origin_x + width + across.wrapping_mul(width) / divisor,
-                origin_y - up.wrapping_mul(height) / divisor + height,
-            ]
+        let Some((position, pinned)) = place(dx, dz, &mut blink) else {
+            continue;
         };
         match actor.kind {
             RadarActorKind::Spawner { kind, count } => {
@@ -237,6 +256,27 @@ pub fn radar_blips(
                 pinned,
             }),
         }
+    }
+    // 00472B08..00472CF1: each territory (list 0055EF10), placed the same way
+    // with no jam, as one dot in its holder's team colour: the unheld in H7
+    // slot 0x59, which team 0 reaches.
+    for area in &inputs.territories {
+        let [x, z] = area.position_words;
+        let dx = i32::from(x.wrapping_sub(inputs.eye_words[0]) as i16);
+        let dz = i32::from(z.wrapping_sub(inputs.eye_words[1]) as i16);
+        let Some((position, pinned)) = place(dx, dz, &mut blink) else {
+            continue;
+        };
+        blips.push(RadarBlip::Dot {
+            position,
+            team: if area.holder != 0 {
+                i32::from(area.holder) + 1
+            } else {
+                0
+            },
+            dim: false,
+            pinned,
+        });
     }
     Ok(blips)
 }

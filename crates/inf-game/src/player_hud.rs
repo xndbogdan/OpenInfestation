@@ -1139,18 +1139,15 @@ fn draw_vehicle_hud<'r>(
             // once, then the walk draws while jammed and writes its blips.
             HudOp::RadarContents(pass) => {
                 let blink = crate::name_entry::name_entry_rng_next(&mut world.rng);
-                match pass {
-                    Some(pass) => crate::radar_blips::radar_blips(
-                        &pass,
-                        executor.inputs.sine_quarter,
-                        blink,
-                        &mut world.rng,
-                        crate::name_entry::name_entry_rng_next,
-                    )
-                    .map_err(|error| error.to_string())
-                    .and_then(|blips| executor.radar_blips(&blips)),
-                    None => Ok(()),
-                }
+                crate::radar_blips::radar_blips(
+                    &pass,
+                    executor.inputs.sine_quarter,
+                    blink,
+                    &mut world.rng,
+                    crate::name_entry::name_entry_rng_next,
+                )
+                .map_err(|error| error.to_string())
+                .and_then(|blips| executor.radar_blips(&blips))
             }
             op => executor.draw(world, op),
         };
@@ -1233,6 +1230,10 @@ fn vehicle_hud_inputs(
             radar_actors: world
                 .arena
                 .hud_radar_actors()
+                .map_err(|error| error.to_string())?,
+            radar_territories: world
+                .arena
+                .hud_radar_territories()
                 .map_err(|error| error.to_string())?,
             radar_jitter: inputs
                 .radar_jitter

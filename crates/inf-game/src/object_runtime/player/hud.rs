@@ -100,6 +100,8 @@ pub enum PlayerHudError {
     CarrySlot(ObjectId),
     #[error("map annotation {0:?} has no position for the radar")]
     AnnotationPosition(ObjectId),
+    #[error("territory {0:?} has no position for the radar")]
+    TerritoryPosition(ObjectId),
     #[error("the sight's fire direction (0041FF20) stopped: {0}")]
     Sight(#[from] VehicleDriveError<std::convert::Infallible>),
     #[error("free look's target actor {0:?} has no written name +76")]
@@ -521,6 +523,26 @@ impl ObjectArena {
             });
         }
         Ok(actors)
+    }
+
+    /// The territory list `0055EF10` in link order, for the radar's dots: each
+    /// one's X/Z words (`+32`, `+36`) and holder (`+90`).
+    pub fn hud_radar_territories(
+        &self,
+    ) -> Result<Vec<crate::radar_blips::RadarTerritory>, PlayerHudError> {
+        let mut territories = Vec::new();
+        for &id in self.territories() {
+            let position = self
+                .object(id)?
+                .base
+                .position_words
+                .ok_or(PlayerHudError::TerritoryPosition(id))?;
+            territories.push(crate::radar_blips::RadarTerritory {
+                position_words: [position[0], position[2]],
+                holder: self.selector46(id)?.owner_90,
+            });
+        }
+        Ok(territories)
     }
 
     /// `0041CDCC`/`0041CE49`: the reticle countdown the HUD raises.

@@ -20,6 +20,7 @@ fn actor(flags: u32, x: u16, z: u16, team: i32, kind: RadarActorKind) -> RadarAc
 fn inputs(actors: &[RadarActor]) -> RadarBlipPass {
     RadarBlipPass {
         actors: actors.to_vec(),
+        territories: Vec::new(),
         eye_words: [1000, 2000],
         origin: [800, 600],
         size: [76, 76],
@@ -33,6 +34,47 @@ fn inputs(actors: &[RadarActor]) -> RadarBlipPass {
 
 fn no_rng(_: &mut u32) -> u32 {
     panic!("an unjammed walk draws nothing")
+}
+
+/// 0x472B08..0x472CF1: a territory on the eye lands at the centre as a dot in
+/// its holder's team (0 unheld), and the walk takes them with no actors.
+#[test]
+fn territories_draw_one_dot_each_in_their_holders_colour() {
+    let sine = sine();
+    let mut pass = inputs(&[]);
+    pass.territories = vec![
+        RadarTerritory {
+            position_words: [1000, 2000],
+            holder: 0,
+        },
+        RadarTerritory {
+            position_words: [1000, 2000],
+            holder: 4,
+        },
+    ];
+    let mut rng = 0;
+    let blips = radar_blips(&pass, &sine, 0, &mut rng, no_rng).unwrap();
+    let dot = |team| RadarBlip::Dot {
+        position: [876, 676],
+        team,
+        dim: false,
+        pinned: false,
+    };
+    assert_eq!(blips, [dot(0), dot(5)]);
+    // Far away (2r past 0x4000) a territory is pinned to the rim and takes the
+    // blink the actors' walk would have rotated.
+    pass.territories = vec![RadarTerritory {
+        position_words: [1000 + 0x4000, 2000],
+        holder: 1,
+    }];
+    // The clock's sevenths are even: a blink word rotating to an odd one shows.
+    let shown = radar_blips(&pass, &sine, 0x0002, &mut rng, no_rng).unwrap();
+    let hidden = radar_blips(&pass, &sine, 0x8000, &mut rng, no_rng).unwrap();
+    assert!(hidden.is_empty());
+    let [RadarBlip::Dot { pinned, team, .. }] = shown[..] else {
+        panic!("one rim dot")
+    };
+    assert_eq!((pinned, team), (true, 2));
 }
 
 /// 0x4723F0: a banner enters on flag 1 alone, blinks on even fifteenths of
@@ -300,6 +342,7 @@ fn walks_match_infest03() {
         assert_eq!(int(&walk["skip"]), 0);
         let pass = RadarBlipPass {
             actors: actors.clone(),
+            territories: Vec::new(),
             eye_words: [int(&walk["eye"][0]) as u16, int(&walk["eye"][1]) as u16],
             origin: [int(&walk["origin"][0]), int(&walk["origin"][1])],
             size: [76, 76],

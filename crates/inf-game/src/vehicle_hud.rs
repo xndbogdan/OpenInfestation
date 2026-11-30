@@ -39,9 +39,10 @@
 //!
 //! Not planned, reported as an omission when reached: the first-person
 //! layouts (any layout but 0, including the cockpit prefix). The radar's
-//! list at `0055EF10` (save chunk 38) has no port owner and is never
-//! populated: it starts empty (`004755E0`), and only the network's
-//! territory (`00475610`) adds to it; it is empty throughout Infest01.
+//! list at `0055EF10` (save chunk 38) starts empty (`004755E0`), and only
+//! the network's territory (`00475610`, [`crate::object_runtime`]'s
+//! selector 46) adds to it; the radar's contents draw one dot for each
+//! (`00472B08..00472CF1`), in the holder's team colour.
 //!
 //! Online (`0055F448`, [`HudNetwork`]) the radar is always the terrain
 //! radar, the counter gauges give way to the score line (`0041E7A3`: the
@@ -60,7 +61,7 @@ use crate::{
     model_projection::ModelProjectionBackend,
     model_vertices::{ModelVertexInput, ModelVertexProjection, ModelVertexProjector},
     object_runtime::native_trunc_low32 as ftol,
-    radar_blips::{RadarActor, RadarBlipPass},
+    radar_blips::{RadarActor, RadarBlipPass, RadarTerritory},
     scene_sprite::{DirectSpriteMode, DirectSpriteQuad},
     terrain_radar::{terrain_heading_rotation, terrain_radar_origin},
 };
@@ -320,6 +321,8 @@ pub struct HudWorld {
     pub annotations: Vec<HudAnnotation>,
     /// The actor list `G+48`, for the radar's blips.
     pub radar_actors: Vec<RadarActor>,
+    /// The territory list `0055EF10`, which the radar always walks.
+    pub radar_territories: Vec<RadarTerritory>,
     /// The map's jitter `+24`, which jams the radar.
     pub radar_jitter: i32,
     /// The network game's words, None offline.
@@ -464,10 +467,10 @@ pub enum HudOp {
     },
     /// `004A4460`.
     Flush,
-    /// `004723F0`'s walk: one process RNG draw (`00472409`), then, with the
-    /// pass, the actors' blips ([`crate::radar_blips::radar_blips`]), which
-    /// draw more while jammed.
-    RadarContents(Option<RadarBlipPass>),
+    /// `004723F0`'s walk: one process RNG draw (`00472409`), then the actors'
+    /// and the territories' blips ([`crate::radar_blips::radar_blips`]),
+    /// which draw more while jammed.
+    RadarContents(RadarBlipPass),
     /// The terrain radar's pixels ([`crate::terrain_radar::terrain_radar`]),
     /// written straight into the frame.
     TerrainRadar(TerrainRadarOp),
@@ -1316,8 +1319,15 @@ fn radar(
     };
     let rotation = crate::radar_blips::heading_rotation(basis[0]);
     let contents = |walk: bool, origin: [i32; 2]| {
-        HudOp::RadarContents(walk.then(|| RadarBlipPass {
-            actors: world.radar_actors.clone(),
+        // Without the walk (the skip byte) the actor loop runs over nothing;
+        // the territories follow it either way.
+        HudOp::RadarContents(RadarBlipPass {
+            actors: if walk {
+                world.radar_actors.clone()
+            } else {
+                Vec::new()
+            },
+            territories: world.radar_territories.clone(),
             eye_words,
             origin,
             size,
@@ -1325,7 +1335,7 @@ fn radar(
             jitter: world.radar_jitter,
             clock: frame.clock,
             resource_scanner,
-        }))
+        })
     };
     // 0041E343..0041E359: the Radar, or online play, draws the terrain
     // radar instead.

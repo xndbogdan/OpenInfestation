@@ -187,6 +187,7 @@ fn infest01(
                 })
                 .to_vec(),
             radar_actors: Vec::new(),
+            radar_territories: Vec::new(),
             radar_jitter: 0,
             network: None,
         },
@@ -459,7 +460,7 @@ fn quads_match_infest01_call_5() {
     assert_eq!(planned, expected);
     assert_eq!(
         ops.iter()
-            .filter(|op| **op == HudOp::RadarContents(None))
+            .filter(|op| matches!(op, HudOp::RadarContents(pass) if pass.actors.is_empty()))
             .count(),
         1
     );
@@ -709,7 +710,7 @@ fn the_scanner_walks_the_actors_and_the_radar_draws_the_terrain() {
     let pass = ops
         .iter()
         .find_map(|op| match op {
-            HudOp::RadarContents(Some(pass)) => Some(pass),
+            HudOp::RadarContents(pass) => Some(pass),
             _ => None,
         })
         .unwrap();
@@ -742,7 +743,7 @@ fn the_scanner_walks_the_actors_and_the_radar_draws_the_terrain() {
     let pass = ops
         .iter()
         .find_map(|op| match op {
-            HudOp::RadarContents(Some(pass)) => Some(pass),
+            HudOp::RadarContents(pass) => Some(pass),
             _ => None,
         })
         .unwrap();
@@ -866,6 +867,17 @@ fn a_widescreen_hud_keeps_retails_clusters_against_its_edges() {
                 HudOp::RadarLabel { position, .. },
             ) => {
                 assert_eq!([x + 341, *y], *position);
+            }
+            // The radar's contents sit with its frame, which moves right.
+            (HudOp::RadarContents(a), HudOp::RadarContents(b)) => {
+                assert_eq!([a.origin[0] + 341, a.origin[1]], b.origin);
+                assert_eq!(
+                    RadarBlipPass {
+                        origin: b.origin,
+                        ..a.clone()
+                    },
+                    *b
+                );
             }
             (a, b) => assert_eq!(a, b),
         }
