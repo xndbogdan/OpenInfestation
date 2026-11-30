@@ -570,6 +570,7 @@ impl<E: FrontendEffects> NetworkMenuServices for NetworkServices<'_, '_, E> {
         Ok(self.0.catalog.menu_data(address)?)
     }
     fn connections(&mut self) -> Result<Vec<String>, Self::Error> {
+        self.link()?.clear_session_flags();
         Ok(NetworkLink::connections().map(str::to_string).to_vec())
     }
     fn initialize_connection(&mut self, target: SearchTarget) -> Result<(), Self::Error> {

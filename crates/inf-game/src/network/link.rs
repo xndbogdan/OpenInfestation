@@ -80,6 +80,15 @@ impl NetworkLink {
         [CONNECTION_NAME]
     }
 
+    /// `00493F90` also zeroes the moved-host and lost-session words
+    /// (`0055F3A4`, `0055F3A8`; `00493FA1`, `00493FA7`) each time the
+    /// connection list is built (`0045FA31`), so an earlier session's flags
+    /// do not send the next game back to the frontend.
+    pub fn clear_session_flags(&mut self) {
+        self.transport.state.host_changed = false;
+        self.transport.state.session_lost = false;
+    }
+
     /// `00494160`: the chosen connection, searching where `target` says.
     pub fn initialize_connection(&mut self, target: SearchTarget) {
         self.search = None;

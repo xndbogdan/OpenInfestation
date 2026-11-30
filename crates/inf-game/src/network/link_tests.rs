@@ -4,6 +4,17 @@ use std::time::Duration;
 use super::super::transport::SequenceProtocol;
 use super::*;
 
+/// 00493FA1, 00493FA7: building the connection list clears the lost and
+/// moved-host flags.
+#[test]
+fn the_connection_list_clears_the_session_flags() {
+    let mut link = NetworkLink::default();
+    link.transport.state.host_changed = true;
+    link.transport.state.session_lost = true;
+    link.clear_session_flags();
+    assert!(!link.transport.state.host_changed && !link.transport.state.session_lost);
+}
+
 /// Two machines over loopback: a search finds the host, the guest joins
 /// while the host's frame runs, and the heartbeats and player tables give
 /// each a slot, the host 1 and the guest 2.
