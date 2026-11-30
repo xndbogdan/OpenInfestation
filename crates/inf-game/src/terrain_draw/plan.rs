@@ -165,8 +165,10 @@ pub fn terrain_draw_plan(
     ];
     // The bias is the saved caller forward dotted with one of the two
     // read-only integer vectors at536FA8/536FB8: [128,0,+/-128].
-    let direction = if f(9) > 0.0 { 128.0 } else { -128.0 };
-    let bias_word = ftol_low32(128.0 * f(7) + 0.0 * f(8) + direction * f(9));
+    // 0044AA10 dots them with the flattened, oriented basis's forward row.
+    let p = |word: usize| f64::from(f32::from_bits(planar.words[word]));
+    let direction = if p(9) > 0.0 { 128.0 } else { -128.0 };
+    let bias_word = ftol_low32(128.0 * p(7) + 0.0 * p(8) + direction * p(9));
     let sort_bias = i32::from(grid.spacing).wrapping_mul(bias_word) / 256;
     let near_fade = [far.wrapping_mul(30) / 100, far.wrapping_mul(55) / 100];
     let mut near_corners = first;
@@ -178,7 +180,7 @@ pub fn terrain_draw_plan(
     near_corners[1] = [width(near_fade[1], near_edge), near_edge as i16];
     let far_fade = [far.wrapping_mul(5) / 4, far.wrapping_mul(3) / 2];
     let back_z = near_fade[1]
-        - if ftol_low32(f(9) * 64.0) < 0 && ftol_low32(f(7) * 64.0).wrapping_abs() < 48 {
+        - if ftol_low32(p(9) * 64.0) < 0 && ftol_low32(p(7) * 64.0).wrapping_abs() < 48 {
             0x600
         } else {
             0x200

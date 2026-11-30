@@ -590,6 +590,35 @@ fn widescreen_footprints_keep_every_row_at_the_full_draw_distance() {
     }
 }
 
+/// 0044AA10 dots the bias weights with the flattened forward, so pitching the
+/// view without turning it leaves the strips' sort bias alone.
+#[test]
+fn the_sort_bias_follows_the_flattened_forward() {
+    let grid = TerrainGrid {
+        spacing: 128,
+        mask: 127,
+    };
+    let bias = |forward: [f32; 3]| {
+        let mut words = [0u32; 10];
+        for (i, v) in [0.0f32, 0.0, -1.0, 0.0, 1.0, 0.0]
+            .into_iter()
+            .chain(forward)
+            .enumerate()
+        {
+            words[1 + i] = v.to_bits();
+        }
+        terrain_draw_plan(
+            MenuBasis { words },
+            [0x2000, 0x3100],
+            grid,
+            TerrainFootprintWidth::Retail,
+        )
+        .unwrap()
+        .sort_bias
+    };
+    assert_eq!(bias([0.6, 0.0, 0.8]), bias([0.45, 0.4, 0.6]));
+}
+
 /// The footprints reach as far as the view, not only as far as its aspect:
 /// retail's tier at its own focal (or zoomed in) keeps retail's; the
 /// Remastered camera's 100 degrees across a 4:3 frame (focal 430 on the
