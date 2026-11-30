@@ -2449,6 +2449,15 @@ impl<P: PortPlatform> SessionHost for PortSession<P> {
                 // follow actor/collision/camera work, before elapsed accounting.
                 self.tick_process_particles(delta_micros, state);
                 self.apply_terrain_event();
+                // 004877A6..004877BA: with the player list (G+60) empty,
+                // every update asks for phase 2 (00438380(2)).
+                if self
+                    .world
+                    .as_ref()
+                    .is_some_and(|world| world.arena.first_player().is_none())
+                {
+                    let _ = state.request_phase(SessionPhase::Frontend);
+                }
                 // `PortFixes::paced_doom`: the shake dust emits at retail's
                 // 30 fps rate while the shake holds. The emission runs per
                 // drawn frame, so unpaced it scales with the display rate.
