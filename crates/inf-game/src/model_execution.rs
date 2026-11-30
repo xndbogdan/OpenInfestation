@@ -1232,9 +1232,7 @@ impl<'a, 't> Run<'a, '_, 't> {
             return Err(ModelExecutionError::Record(instruction.span.start));
         };
         // Resource lookup precedes transform/origin access at 004A0E70.
-        let resource = self
-            .resolve(i32::from(instance.model.raw()))?
-            .ok_or(ModelExecutionError::InvalidChild(instance.model.raw()))?;
+        let resource = self.resolve(i32::from(instance.model.raw()))?;
         let &slot = instance
             .state_words
             .first()
@@ -1251,6 +1249,14 @@ impl<'a, 't> Run<'a, '_, 't> {
             Err(fault) => return Err(vertex_fault(fault)),
         };
         let context = frame.context.child(position, instance.orientation.raw());
+        let Some(resource) = resource else {
+            // 004A0ED0 with a null child: the child's transform is still
+            // published twice, nothing is drawn, and the parent republishes.
+            self.publish(&context, host)?;
+            self.publish(&context, host)?;
+            self.publish(&frame.context, host)?;
+            return Ok(());
+        };
         let mut values = frame
             .values
             .child_invocation()

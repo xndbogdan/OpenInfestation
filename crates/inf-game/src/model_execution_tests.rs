@@ -508,7 +508,9 @@ fn saved_child_basis_world_origin_and_four_word_inheritance_compose() {
 #[test]
 fn invalid_child_fails_before_origin_or_transform_and_failed_child_does_not_restore() {
     let runtime = resident();
-    for (child, origin, fail) in [(65535, 65535, false), (751, 0, true)] {
+    // A null child (0x4A0ED0) draws nothing: it publishes the child twice
+    // and the parent once more, and the walk goes on.
+    for (child, origin, fail) in [(65535, 0, false), (751, 0, true)] {
         let scratch = ProcessModelScratch::isolated_unknown_fixture();
         let mut executor = executor(&runtime, 10000);
         let (model, source) = custom_model(
@@ -548,16 +550,18 @@ fn invalid_child_fails_before_origin_or_transform_and_failed_child_does_not_rest
         if fail {
             assert!(matches!(result, Err(ModelExecutionError::Host(_))));
         } else {
-            assert!(matches!(result, Err(ModelExecutionError::InvalidChild(-1))));
+            assert!(result.is_ok());
         }
         assert!(host.events.contains(&Event::Begin(7600, false)));
-        assert!(!host.events.contains(&Event::End));
+        if fail {
+            assert!(!host.events.contains(&Event::End));
+        }
         assert_eq!(
             host.events
                 .iter()
                 .filter(|e| matches!(e, Event::Publish(_)))
                 .count(),
-            if fail { 3 } else { 1 }
+            if fail { 3 } else { 4 }
         );
         assert_eq!(
             host.events
