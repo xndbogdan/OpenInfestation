@@ -273,7 +273,7 @@ fn secondary_boundary_retains_near_far_primary_pixels_and_policy() {
                     assert_eq!(backend.stats.textured_triangles, 1);
                     assert!(backend.stats.fragments > 0);
                     if mode == 0x20 && flags == 0x202 {
-                        assert_eq!(backend.frame.pixel_rgba(3, 1), Some([128, 64, 31, 255]));
+                        assert_eq!(backend.frame.pixel_rgba(3, 1), Some([128, 64, 32, 255]));
                     }
                     (
                         backend.stats.fragments,

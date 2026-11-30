@@ -342,6 +342,21 @@ fn upload(
     state: NativeTextureUploadState,
     allocation_id: TextureAllocationId,
 ) -> Result<CpuTexture, TextureUploadError> {
+    let mut texture = upload_kernel(descriptor, source, state, allocation_id)?;
+    for texel in &mut texture.rgba {
+        *texel = widen_5bit(*texel);
+    }
+    Ok(texture)
+}
+
+/// The 32-bit kernels' own output (the receipts pin it); retail never makes
+/// a 32-bit page for display, so `upload` widens it to 5 bits a channel.
+fn upload_kernel(
+    descriptor: &SpriteVariant,
+    source: &[u8],
+    state: NativeTextureUploadState,
+    allocation_id: TextureAllocationId,
+) -> Result<CpuTexture, TextureUploadError> {
     if state.global_policy & 8 == 0 {
         return Err(TextureUploadError::GlobalPolicy(state.global_policy));
     }
@@ -453,6 +468,13 @@ pub(crate) fn test_texture(
         content_key: OnceCell::new(),
         device_name: Default::default(),
     }
+}
+
+/// Retail only makes 16-bit texture pages (`0x50D100`), so each channel is five
+/// bits and the card widens it by repeating its top three bits.
+fn widen_5bit([r, g, b, a]: [u8; 4]) -> [u8; 4] {
+    let w = |c: u8| (c & 0xf8) | (c >> 5);
+    [w(r), w(g), w(b), a]
 }
 
 fn convert_word(mut word: u32, flags: u16, state: NativeTextureUploadState) -> [u8; 4] {

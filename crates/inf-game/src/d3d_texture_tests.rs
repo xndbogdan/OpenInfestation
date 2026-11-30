@@ -82,6 +82,13 @@ fn native_argb8888_upload_uses_live_source_shifts_and_no_bit_replication() {
 }
 
 #[test]
+fn pages_are_five_bit_widened_like_a_sixteen_bit_card() {
+    let white = widen_5bit(convert_word(0x7fff, 0, state()));
+    assert_eq!(white, [255, 255, 255, 255]);
+    assert_eq!(widen_5bit([0x80, 0xf8, 0, 255]), [132, 255, 0, 255]);
+}
+
+#[test]
 fn masked_index_zero_differs_from_black_palette_words_and_direct_high_bit() {
     let (v, source) = descriptor(3, 1, 1, &[0, 1, 2], &[0x7fff, 0, 0x8000]);
     let texture = upload(&v, &source, state(), TextureAllocationId(0)).unwrap();
@@ -92,7 +99,7 @@ fn masked_index_zero_differs_from_black_palette_words_and_direct_high_bit() {
     let texture = upload(&v, &source, state(), TextureAllocationId(1)).unwrap();
     assert_eq!(texture.texel(1, 1), Some([0; 4]));
     assert_eq!(texture.texel(2, 1), Some([0, 0, 0, 255]));
-    assert_eq!(texture.texel(3, 1), Some([255, 255, 248, 255]));
+    assert_eq!(texture.texel(3, 1), Some([255, 255, 255, 255]));
 }
 
 #[test]

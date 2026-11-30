@@ -363,16 +363,16 @@ fn secondary_boundary_keeps_four_primary_pixel_paths_and_clipped_away_prefix() {
 
 #[test]
 fn far_white_fade_and_vertex_fog_make_distinct_cpu_pixels() {
-    // The native upload of RGB555 0x7fff is [255, 255, 248], without
+    // The native upload of RGB555 0x7fff is [255, 255, 255] (5 bits widened), without
     // low-bit replication (d3d_texture's native upload regression). White
     // diffuse preserves that texel; fog127 either modulates by 128/255 or
     // blends toward the decoded magenta fog color [255, 0, 255].
     for callback in [CALLBACKS[1], CALLBACKS[3]] {
         for (flags, fog, expected) in [
-            (2, 0, [255, 255, 248, 255]),
-            (0x12, 0, [255, 255, 248, 255]),
-            (0x12, 127, [128, 128, 124, 255]),
-            (2, 127, [255, 128, 251, 255]),
+            (2, 0, [255, 255, 255, 255]),
+            (0x12, 0, [255, 255, 255, 255]),
+            (0x12, 127, [128, 128, 128, 255]),
+            (2, 127, [255, 128, 255, 255]),
         ] {
             let entry = sprite([0; 2], &[flags]);
             let mut frame = SoftwareFrame::new(8, 8, [0, 0, 0, 255]);

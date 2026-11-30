@@ -447,7 +447,7 @@ fn all_four_callbacks_submit_real_nonwhite_texture_pixels() {
             )
             .unwrap();
         assert!(backend.stats.fragments > 0);
-        assert_eq!(backend.frame.pixel_rgba(3, 1), Some([128, 64, 31, 255]));
+        assert_eq!(backend.frame.pixel_rgba(3, 1), Some([128, 64, 32, 255]));
         let (count, _) = shape(callback);
         assert_eq!(
             [
@@ -493,7 +493,7 @@ fn secondary_boundary_retains_primary_pixels_and_failed_queue_packet_prefix() {
         assert!(queue.state().stopped);
         assert_eq!(queue.state().last_flush_completed, 0);
         assert!(backend.stats.fragments > 0);
-        assert_eq!(backend.frame.pixel_rgba(3, 1), Some([128, 64, 31, 255]));
+        assert_eq!(backend.frame.pixel_rgba(3, 1), Some([128, 64, 32, 255]));
         assert_eq!(
             backend.stats.shared_shade_uv_triangles + backend.stats.shared_shade_uv_quads,
             1

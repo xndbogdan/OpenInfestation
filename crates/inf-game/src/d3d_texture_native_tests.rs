@@ -19,7 +19,7 @@ fn original_executable_kernel_0() {
         source_rgb_shifts: [10, 5, 0],
         global_policy: 8,
     };
-    let texture = upload(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
+    let texture = upload_kernel(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
     let expected = [
         0xfffffff8, 0xfffffff8, 0xff000000, 0xff000000, 0xfffffff8, 0xfffffff8, 0xff000000,
         0xff000000, 0xffd7e6c8, 0xffd7e6c8, 0xff8365b8, 0xff8365b8, 0xff825b70, 0xff825b70,
@@ -51,7 +51,7 @@ fn original_executable_kernel_1() {
         source_rgb_shifts: [7, 0, 11],
         global_policy: 8,
     };
-    let texture = upload(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
+    let texture = upload_kernel(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
     let expected = [
         0xff2450b2, 0xff2450b2, 0xff13e8a1, 0xff13e8a1, 0xff2450b2, 0xff2450b2, 0xff13e8a1,
         0xff13e8a1, 0x00000000, 0x00000000, 0xff5278e5, 0xff5278e5, 0x00000000, 0x00000000,
@@ -83,7 +83,7 @@ fn original_executable_kernel_2() {
         source_rgb_shifts: [1, 9, 18],
         global_policy: 8,
     };
-    let texture = upload(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
+    let texture = upload_kernel(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
     let expected = [
         0xfff8ff01, 0xfff8ff01, 0xfff8ff01, 0xfff8ff01, 0xfff8ff01, 0xfff8ff01, 0xff000000,
         0xff000000, 0xff000000, 0xfff8ff03, 0xfff8ff03, 0xfff8ff03, 0xfff8ff03, 0xfff8ff03,
@@ -115,7 +115,7 @@ fn original_executable_kernel_3() {
         source_rgb_shifts: [27, 14, 20],
         global_policy: 8,
     };
-    let texture = upload(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
+    let texture = upload_kernel(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
     let expected = [
         0xff001f00, 0xff001f00, 0xff001f00, 0xff001f00, 0xff001f00, 0xff001f00, 0xff001f00,
         0xff001f00, 0xff003500, 0xff003500, 0xff003400, 0xff003400, 0xff003f00, 0xff003f00,
@@ -147,7 +147,7 @@ fn original_executable_kernel_4() {
         source_rgb_shifts: [10, 5, 0],
         global_policy: 8,
     };
-    let texture = upload(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
+    let texture = upload_kernel(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
     let expected = [
         0xffea47f8, 0xffea47f8, 0xffcec818, 0xff000000, 0xff000000, 0xffea47f8, 0xffea47f8,
         0xffcec818, 0xff000000, 0xff000000, 0xfffffff8, 0xfffffff8, 0xff000000, 0xffe81a40,
@@ -179,7 +179,7 @@ fn original_executable_kernel_5() {
         source_rgb_shifts: [10, 5, 0],
         global_policy: 8,
     };
-    let texture = upload(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
+    let texture = upload_kernel(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
     let expected = [
         0xffe13930, 0xffe13930, 0xffe13930, 0xffe13930, 0xffe13930, 0xffe13930, 0xffadadb8,
         0xffadadb8, 0xffadadb8, 0xffadadb8, 0xffadadb8, 0xffadadb8,
@@ -210,7 +210,7 @@ fn original_executable_kernel_6() {
         source_rgb_shifts: [10, 5, 0],
         global_policy: 8,
     };
-    let texture = upload(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
+    let texture = upload_kernel(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
     let expected = [
         0xff825810, 0xff825810, 0xffea5920, 0xfffffff0, 0xfffffff0, 0xff825810, 0xff825810,
         0xffea5920, 0xfffffff0, 0xfffffff0, 0xffea5920, 0xffea5920, 0xfffec480, 0xffda5810,
@@ -242,7 +242,7 @@ fn original_executable_kernel_7() {
         source_rgb_shifts: [10, 5, 0],
         global_policy: 8,
     };
-    let texture = upload(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
+    let texture = upload_kernel(&descriptor, &source, state, TextureAllocationId(0)).unwrap();
     let expected = [
         0xff8c8120, 0xff8c8120, 0xff8c8120, 0xff8c8120, 0xff8c8120, 0xff8c8120, 0xff8c8120,
         0xff8c8120, 0xff8c8120,

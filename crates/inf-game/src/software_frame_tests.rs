@@ -213,10 +213,10 @@ fn ordinary_far_quad_pixels_keep_literal_fade_and_vertex_fog_policies() {
         global_index: 0,
     };
     for (flags, fog, expected, writes_depth) in [
-        (2u16, 0u8, [255, 255, 248, 255], true),
+        (2u16, 0u8, [255, 255, 255, 255], true),
         (2, 255, [0, 0, 255, 255], true),
         // Literal255-fog yields128, not the129 of the effect-RGB kernel.
-        (0x12, 127, [138, 148, 154, 255], false),
+        (0x12, 127, [138, 148, 158, 255], false),
         (0x12, 255, [10, 20, 30, 255], false),
         (0x22, 255, [10, 20, 30, 0], false),
         (0x0a, 255, [5, 10, 143, 191], false),

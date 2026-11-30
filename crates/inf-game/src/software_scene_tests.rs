@@ -234,13 +234,13 @@ fn world_flash_over_unknown_carry_fills_the_display_and_leaves_the_carry_unknown
         .submit_inner(ResolvedSceneCommand::FlushBatch)
         .unwrap();
     assert_eq!(scene.queue.state().last_flush_completed, 1);
-    // Sprite 554's one texel, 7FFF without bit replication, at full diffuse.
+    // Sprite 554's one texel, 7FFF widened to 255, at full diffuse.
     let frame = &scene.pixels.frame;
     for y in 0..480 {
         for x in 0..640 {
             assert_eq!(
                 frame.pixel_rgba(x, y),
-                Some([255, 255, 248, 255]),
+                Some([255, 255, 255, 255]),
                 "{x},{y}"
             );
         }

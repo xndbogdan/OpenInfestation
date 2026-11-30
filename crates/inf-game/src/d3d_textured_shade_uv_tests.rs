@@ -411,7 +411,7 @@ fn both_callbacks_reach_shaded_texture_pixels_and_keep_primary_on_secondary_fail
                 assert!(result.is_ok());
                 assert_eq!(queue.state().last_flush_completed, 1);
             }
-            assert_eq!(backend.frame.pixel_rgba(3, 1), Some([128, 64, 31, 255]));
+            assert_eq!(backend.frame.pixel_rgba(3, 1), Some([128, 64, 32, 255]));
             assert_eq!(backend.stats.textured_shade_uv_quads, 1);
             assert!(backend.stats.fragments > 0);
             assert_eq!(

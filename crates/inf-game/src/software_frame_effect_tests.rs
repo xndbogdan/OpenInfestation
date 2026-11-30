@@ -250,7 +250,7 @@ fn effect_secondary_boundary_retains_near_far_primary_pixels_and_device_policy()
                 assert_eq!(backend.pipeline.depth_write, expected_pipeline.depth_write);
                 assert_eq!(backend.stats.skipped, 0);
                 if flags == 0x202 && mode == 0x20 {
-                    assert_eq!(backend.frame.pixel_rgba(3, 2), Some([128, 64, 31, 255]));
+                    assert_eq!(backend.frame.pixel_rgba(3, 2), Some([128, 64, 32, 255]));
                 }
             }
         }

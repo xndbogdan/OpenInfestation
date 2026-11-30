@@ -306,7 +306,7 @@ fn both_d6_callbacks_retain_primary_pixels_counts_and_depth_before_secondary_err
                 );
                 assert_eq!(backend.pipeline.depth_write, expected_pipeline.depth_write);
                 if flags == 0x202 && mode == 0x20 {
-                    assert_eq!(backend.frame.pixel_rgba(3, 2), Some([128, 64, 31, 255]));
+                    assert_eq!(backend.frame.pixel_rgba(3, 2), Some([128, 64, 32, 255]));
                 }
             }
         }
