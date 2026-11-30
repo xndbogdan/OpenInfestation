@@ -3027,70 +3027,69 @@
 <rect x="632" y="502" width="8" height="8" fill="#8e3b46"/>
 <rect x="642" y="502" width="8" height="8" fill="#8e3b46"/>
 </g>
-<g><title>Results: 32/34 validated</title>
-<text x="726" y="449" fill="#8b949e" font-size="9">Results</text>
+<g><title>Camera: 18/19 validated</title>
+<text x="726" y="449" fill="#8b949e" font-size="9">Camera</text>
 <rect x="726" y="452" width="8" height="8" fill="#388bfd"/>
 <rect x="736" y="452" width="8" height="8" fill="#388bfd"/>
 <rect x="746" y="452" width="8" height="8" fill="#8e3b46"/>
 <rect x="756" y="452" width="8" height="8" fill="#8e3b46"/>
-<rect x="766" y="452" width="8" height="8" fill="#388bfd"/>
-<rect x="776" y="452" width="8" height="8" fill="#388bfd"/>
-<rect x="786" y="452" width="8" height="8" fill="#388bfd"/>
-<rect x="796" y="452" width="8" height="8" fill="#388bfd"/>
-<rect x="726" y="462" width="8" height="8" fill="#388bfd"/>
-<rect x="736" y="462" width="8" height="8" fill="#388bfd"/>
-<rect x="746" y="462" width="8" height="8" fill="#388bfd"/>
-<rect x="756" y="462" width="8" height="8" fill="#388bfd"/>
-<rect x="766" y="462" width="8" height="8" fill="#388bfd"/>
-<rect x="776" y="462" width="8" height="8" fill="#2ea043"/>
-<rect x="786" y="462" width="8" height="8" fill="#388bfd"/>
-<rect x="796" y="462" width="8" height="8" fill="#388bfd"/>
-<rect x="726" y="472" width="8" height="8" fill="#388bfd"/>
-<rect x="736" y="472" width="8" height="8" fill="#388bfd"/>
+<rect x="766" y="452" width="8" height="8" fill="#8e3b46"/>
+<rect x="776" y="452" width="8" height="8" fill="#8e3b46"/>
+<rect x="786" y="452" width="8" height="8" fill="#8e3b46"/>
+<rect x="796" y="452" width="8" height="8" fill="#8e3b46"/>
+<rect x="726" y="462" width="8" height="8" fill="#8e3b46"/>
+<rect x="736" y="462" width="8" height="8" fill="#8e3b46"/>
+<rect x="746" y="462" width="8" height="8" fill="#8e3b46"/>
+<rect x="756" y="462" width="8" height="8" fill="#8e3b46"/>
+<rect x="766" y="462" width="8" height="8" fill="#8e3b46"/>
+<rect x="776" y="462" width="8" height="8" fill="#8e3b46"/>
+<rect x="786" y="462" width="8" height="8" fill="#8e3b46"/>
+<rect x="796" y="462" width="8" height="8" fill="#8e3b46"/>
+<rect x="726" y="472" width="8" height="8" fill="#8e3b46"/>
+<rect x="736" y="472" width="8" height="8" fill="#8e3b46"/>
 <rect x="746" y="472" width="8" height="8" fill="#388bfd"/>
 <rect x="756" y="472" width="8" height="8" fill="#388bfd"/>
 <rect x="766" y="472" width="8" height="8" fill="#388bfd"/>
 <rect x="776" y="472" width="8" height="8" fill="#388bfd"/>
-<rect x="786" y="472" width="8" height="8" fill="#388bfd"/>
+<rect x="786" y="472" width="8" height="8" fill="#2ea043"/>
 <rect x="796" y="472" width="8" height="8" fill="#388bfd"/>
 <rect x="726" y="482" width="8" height="8" fill="#388bfd"/>
 <rect x="736" y="482" width="8" height="8" fill="#388bfd"/>
 <rect x="746" y="482" width="8" height="8" fill="#388bfd"/>
 <rect x="756" y="482" width="8" height="8" fill="#388bfd"/>
 <rect x="766" y="482" width="8" height="8" fill="#388bfd"/>
-<rect x="776" y="482" width="8" height="8" fill="#2ea043"/>
+<rect x="776" y="482" width="8" height="8" fill="#388bfd"/>
 <rect x="786" y="482" width="8" height="8" fill="#388bfd"/>
 <rect x="796" y="482" width="8" height="8" fill="#388bfd"/>
 <rect x="726" y="492" width="8" height="8" fill="#388bfd"/>
 <rect x="736" y="492" width="8" height="8" fill="#388bfd"/>
 <rect x="746" y="492" width="8" height="8" fill="#388bfd"/>
-<rect x="756" y="492" width="8" height="8" fill="#388bfd"/>
 </g>
-<g><title>Camera: 18/19 validated</title>
-<text x="820" y="449" fill="#8b949e" font-size="9">Camera</text>
+<g><title>Results: 32/33 validated</title>
+<text x="820" y="449" fill="#8b949e" font-size="9">Results</text>
 <rect x="820" y="452" width="8" height="8" fill="#388bfd"/>
 <rect x="830" y="452" width="8" height="8" fill="#388bfd"/>
 <rect x="840" y="452" width="8" height="8" fill="#8e3b46"/>
 <rect x="850" y="452" width="8" height="8" fill="#8e3b46"/>
-<rect x="860" y="452" width="8" height="8" fill="#8e3b46"/>
-<rect x="870" y="452" width="8" height="8" fill="#8e3b46"/>
-<rect x="880" y="452" width="8" height="8" fill="#8e3b46"/>
-<rect x="890" y="452" width="8" height="8" fill="#8e3b46"/>
-<rect x="820" y="462" width="8" height="8" fill="#8e3b46"/>
-<rect x="830" y="462" width="8" height="8" fill="#8e3b46"/>
-<rect x="840" y="462" width="8" height="8" fill="#8e3b46"/>
-<rect x="850" y="462" width="8" height="8" fill="#8e3b46"/>
-<rect x="860" y="462" width="8" height="8" fill="#8e3b46"/>
-<rect x="870" y="462" width="8" height="8" fill="#8e3b46"/>
-<rect x="880" y="462" width="8" height="8" fill="#8e3b46"/>
-<rect x="890" y="462" width="8" height="8" fill="#8e3b46"/>
-<rect x="820" y="472" width="8" height="8" fill="#8e3b46"/>
-<rect x="830" y="472" width="8" height="8" fill="#8e3b46"/>
+<rect x="860" y="452" width="8" height="8" fill="#388bfd"/>
+<rect x="870" y="452" width="8" height="8" fill="#388bfd"/>
+<rect x="880" y="452" width="8" height="8" fill="#388bfd"/>
+<rect x="890" y="452" width="8" height="8" fill="#388bfd"/>
+<rect x="820" y="462" width="8" height="8" fill="#388bfd"/>
+<rect x="830" y="462" width="8" height="8" fill="#388bfd"/>
+<rect x="840" y="462" width="8" height="8" fill="#388bfd"/>
+<rect x="850" y="462" width="8" height="8" fill="#388bfd"/>
+<rect x="860" y="462" width="8" height="8" fill="#388bfd"/>
+<rect x="870" y="462" width="8" height="8" fill="#2ea043"/>
+<rect x="880" y="462" width="8" height="8" fill="#388bfd"/>
+<rect x="890" y="462" width="8" height="8" fill="#388bfd"/>
+<rect x="820" y="472" width="8" height="8" fill="#388bfd"/>
+<rect x="830" y="472" width="8" height="8" fill="#388bfd"/>
 <rect x="840" y="472" width="8" height="8" fill="#388bfd"/>
 <rect x="850" y="472" width="8" height="8" fill="#388bfd"/>
 <rect x="860" y="472" width="8" height="8" fill="#388bfd"/>
 <rect x="870" y="472" width="8" height="8" fill="#388bfd"/>
-<rect x="880" y="472" width="8" height="8" fill="#2ea043"/>
+<rect x="880" y="472" width="8" height="8" fill="#388bfd"/>
 <rect x="890" y="472" width="8" height="8" fill="#388bfd"/>
 <rect x="820" y="482" width="8" height="8" fill="#388bfd"/>
 <rect x="830" y="482" width="8" height="8" fill="#388bfd"/>
@@ -3267,24 +3266,24 @@
 <rect x="142" y="568" width="8" height="8" fill="#388bfd"/>
 <rect x="152" y="568" width="8" height="8" fill="#388bfd"/>
 </g>
-<g><title>Save format: 24/25 validated</title>
+<g><title>Save format: 24/26 validated</title>
 <text x="183" y="535" fill="#8b949e" font-size="9">Save format</text>
 <rect x="183" y="538" width="8" height="8" fill="#388bfd"/>
 <rect x="193" y="538" width="8" height="8" fill="#388bfd"/>
 <rect x="203" y="538" width="8" height="8" fill="#388bfd"/>
 <rect x="213" y="538" width="8" height="8" fill="#8e3b46"/>
 <rect x="223" y="538" width="8" height="8" fill="#388bfd"/>
-<rect x="233" y="538" width="8" height="8" fill="#388bfd"/>
+<rect x="233" y="538" width="8" height="8" fill="#2ea043"/>
 <rect x="243" y="538" width="8" height="8" fill="#388bfd"/>
 <rect x="183" y="548" width="8" height="8" fill="#388bfd"/>
 <rect x="193" y="548" width="8" height="8" fill="#388bfd"/>
 <rect x="203" y="548" width="8" height="8" fill="#388bfd"/>
-<rect x="213" y="548" width="8" height="8" fill="#2ea043"/>
-<rect x="223" y="548" width="8" height="8" fill="#388bfd"/>
+<rect x="213" y="548" width="8" height="8" fill="#388bfd"/>
+<rect x="223" y="548" width="8" height="8" fill="#2ea043"/>
 <rect x="233" y="548" width="8" height="8" fill="#388bfd"/>
 <rect x="243" y="548" width="8" height="8" fill="#388bfd"/>
-<rect x="183" y="558" width="8" height="8" fill="#8e3b46"/>
-<rect x="193" y="558" width="8" height="8" fill="#388bfd"/>
+<rect x="183" y="558" width="8" height="8" fill="#388bfd"/>
+<rect x="193" y="558" width="8" height="8" fill="#8e3b46"/>
 <rect x="203" y="558" width="8" height="8" fill="#388bfd"/>
 <rect x="213" y="558" width="8" height="8" fill="#388bfd"/>
 <rect x="223" y="558" width="8" height="8" fill="#388bfd"/>
@@ -3296,6 +3295,7 @@
 <rect x="213" y="568" width="8" height="8" fill="#388bfd"/>
 <rect x="223" y="568" width="8" height="8" fill="#388bfd"/>
 <rect x="233" y="568" width="8" height="8" fill="#388bfd"/>
+<rect x="243" y="568" width="8" height="8" fill="#388bfd"/>
 </g>
 <g><title>Target: 25/26 validated</title>
 <text x="267" y="535" fill="#8b949e" font-size="9">Target</text>

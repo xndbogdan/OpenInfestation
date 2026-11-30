@@ -52,6 +52,13 @@ first-valid-copy recovery; it does not require unused backups to match.
 `encode_save_records` emits canonical redundant copies for a deliberate
 mutation. A verbatim import retains the original file bytes separately.
 
+The game itself does not use the strict import. Retail reads the save only
+when the directory is asked for (`00449CE0`): it tries the open up to four
+times, then scans with keep-prefix (`0044A170`), so a damaged file lists the
+profiles before the first failed record and the game starts; a failed open
+lists none. The port's `ProfileStore` does the same, and a save that rewrites
+a damaged file first copies it beside it as `Infest.sav.damaged`.
+
 ## Logical payload and serializer boundaries
 
 The profile begins with a variable-length, NUL-terminated byte name. Save

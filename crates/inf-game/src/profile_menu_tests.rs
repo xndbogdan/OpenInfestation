@@ -415,7 +415,7 @@ fn load_io_failure_is_caught_and_timer_expiry_still_requires_draw() {
         m.tick(1_001_000, false, &mut f.store, &mut s).unwrap(),
         ProfileTickOutcome::OperationFailed {
             operation: ProfileOperation::Load,
-            error: ProfileStoreError::Format { .. }
+            error: ProfileStoreError::Slot { .. }
         }
     ));
     assert_eq!(m.state.timer().unwrap().kind, ProfileTimerKind::LoadFailure);
@@ -425,12 +425,10 @@ fn load_io_failure_is_caught_and_timer_expiry_still_requires_draw() {
     m.tick(2_000_000, false, &mut f.store, &mut s).unwrap();
     assert!(m.state.busy());
     assert_eq!(m.state.timer(), None);
-    // Expiry itself cannot rebuild and encounter the corrupt sidecar.
+    // Expiry itself cannot rebuild; the rebuild then lists the readable
+    // prefix of the damaged sidecar (none here) and goes on.
     m.finish_draw();
-    assert!(matches!(
-        m.tick(1_000, false, &mut f.store, &mut s),
-        Err(ProfileMenuError::Store(ProfileStoreError::Format { .. }))
-    ));
+    assert!(m.tick(1_000, false, &mut f.store, &mut s).is_ok());
 }
 
 #[test]

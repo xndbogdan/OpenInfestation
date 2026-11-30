@@ -70,6 +70,10 @@ are:
 | 5 | Call `0044A570`, then save owner `+28=1`, `+2C=0`, `+44=3` |
 | 6 | Save owner `+30=index`, `+34=-1`; controller virtual `+04` |
 
+In the `index >= slot_count` arm retail also leaves the operation's error
+frame pushed (it never reaches the frame's pop); the port has no such
+frame and keeps its clean handling, so only the `+61` clear is shared.
+
 Operation 1's phase-3 request enters `00487380` from the frontend. Like
 New Game's `00487410`, it sets owner byte `+5C2` and constructs the player
 through `00469D60`. It does not write `+5D8`, and it calls `0048EBA0(G+1E0, 0)`,

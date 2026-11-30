@@ -185,15 +185,14 @@ impl ProfileStore {
         Self::open(scratch)
     }
 
-    /// The save at `path`, after complete format validation: none there is
-    /// an empty list, and reading creates nothing. Invalid data is an error,
-    /// and the file is left as it is.
+    /// The save at `path`: none there is an empty list, and reading creates
+    /// nothing. A damaged file lists the profiles before the damage (as
+    /// `0044A170` does) and is left as it is until a save replaces it, which
+    /// first copies it aside ([`Self::write_records`]).
     pub fn open(path: impl AsRef<Path>) -> Result<Self, ProfileStoreError> {
         let path = path.as_ref();
-        let source = read_save(path)?;
-        let records = parse(path, source.as_deref().unwrap_or_default())?
-            .records()
-            .to_vec();
+        let source = read_save_retrying(path);
+        let records = listed_records(path, source.as_deref().unwrap_or_default());
         Ok(Self {
             path: path.to_path_buf(),
             source_bytes: source,
@@ -279,14 +278,13 @@ impl ProfileStore {
     /// the shared working buffer. The desktop media-change callback is RET 0.
     /// A read that fails ends the native scan in its error frame, where
     /// 00449DF0 sets status 3 just as a complete scan does.
-    /// Strict portable-file errors propagate instead of silently truncating
-    /// the sidecar to the native directory scanner's accepted prefix.
+    /// The native directory scanner's accepted prefix is the list: a damaged
+    /// record ends it, and a file that cannot be opened (after the retries)
+    /// lists none.
     pub fn query(&mut self, force: bool) -> Result<ProfileDirectory, ProfileStoreError> {
         if force || self.directory.is_none() {
-            let bytes = read_save(&self.path)?;
-            let records = parse(&self.path, bytes.as_deref().unwrap_or_default())?
-                .records()
-                .to_vec();
+            let bytes = read_save_retrying(&self.path);
+            let records = listed_records(&self.path, bytes.as_deref().unwrap_or_default());
             // 0044A3E0's summary: the name, then the mission and time DWORDs
             // at the formatted name's length plus one, the NUL offset for
             // every name the entry grid (00537C48, without %) can spell.
@@ -565,6 +563,20 @@ impl ProfileStore {
 
     fn write_records(&mut self, records: Vec<SaveRecord>) -> Result<(), ProfileStoreError> {
         let bytes = encode_save_records(&records)?;
+        // The write replaces the file with the listed profiles only: keep a
+        // damaged one (the part after the damage) beside it first.
+        if let Some(previous) = self
+            .source_bytes
+            .as_deref()
+            .filter(|previous| SaveArchive::parse(previous).is_err())
+        {
+            let mut aside = self.path.as_os_str().to_os_string();
+            aside.push(".damaged");
+            let aside = PathBuf::from(aside);
+            if !aside.exists() {
+                fs::write(&aside, previous).map_err(|source| io_error(&aside, source))?;
+            }
+        }
         self.write_attempted = true;
         self.directory = None;
         match atomic_write(&self.path, &bytes, self.source_bytes.as_deref()) {
@@ -602,6 +614,19 @@ fn copy_name(name: &[u8]) -> Vec<u8> {
     renamed
 }
 
+/// `0044A170`'s open: up to four tries, then no file. The player sees an
+/// empty list, and a later save cannot replace what was never read (the write
+/// checks the file against the bytes read).
+fn read_save_retrying(path: &Path) -> Option<Vec<u8>> {
+    for attempt in 1..=4 {
+        match read_save(path) {
+            Ok(bytes) => return bytes,
+            Err(error) => eprintln!("Profile file open, try {attempt} of 4: {error}"),
+        }
+    }
+    None
+}
+
 /// The save file's bytes, none when there is no file.
 fn read_save(path: &Path) -> Result<Option<Vec<u8>>, ProfileStoreError> {
     match fs::read(path) {
@@ -611,11 +636,21 @@ fn read_save(path: &Path) -> Result<Option<Vec<u8>>, ProfileStoreError> {
     }
 }
 
-fn parse(path: &Path, bytes: &[u8]) -> Result<SaveArchive, ProfileStoreError> {
-    SaveArchive::parse(bytes).map_err(|source| ProfileStoreError::Format {
-        path: path.to_path_buf(),
-        source,
-    })
+/// The profiles `0044A170` lists (keep-prefix): those before the first record
+/// that fails (both copies of a block bad, or a zero first name byte). A
+/// damaged file lists what precedes the damage, as retail does, and the game
+/// starts.
+fn listed_records(path: &Path, bytes: &[u8]) -> Vec<SaveRecord> {
+    let scan = SaveArchive::scan_directory(bytes);
+    if !matches!(scan.end, inf_formats::SaveDirectoryEnd::EndOfFile) {
+        eprintln!(
+            "Profile file {}: the list ends at profile {} ({:?}); the profiles before it stay listed",
+            path.display(),
+            scan.records.len() + 1,
+            scan.end
+        );
+    }
+    scan.records
 }
 
 fn io_error(path: &Path, source: io::Error) -> ProfileStoreError {
