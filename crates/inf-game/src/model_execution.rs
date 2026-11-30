@@ -473,6 +473,10 @@ impl<'a> ModelExecutor<'a> {
             let Some(resource) = run.resolve(request.model_argument)? else {
                 return Ok(());
             };
+            // ...and for an entry with no command words (0x49FED3).
+            if resource.model.header.command_word_count == 0 {
+                return Ok(());
+            }
             let sine_table = Arc::clone(&run.executor.sine_table);
             let mut values = match run.executor.stack_registers {
                 ModelStackRegisterPolicy::FurnitureRootCarry => {
