@@ -154,6 +154,10 @@ pub struct FrontendAppRequest {
     /// gains its lagoon, crystals, return gate and factory stock. None
     /// retains the saved setting, which is on by default.
     pub pelagia_rework: Option<bool>,
+    /// The port's L key cycling infrared and headlights
+    /// ([`crate::frontend_settings::PortFixes`]). None retains the saved
+    /// setting, which is on by default.
+    pub lamps_cycle: Option<bool>,
     /// Port-only renderer: OpenGL, falling back to the CPU raster, or one
     /// of them explicitly. Software keeps frames deterministic. None retains
     /// the saved renderer, Auto by default.
@@ -455,6 +459,11 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
     if let Some(on) = request.pelagia_rework {
         let mut fixes = settings.fixes();
         fixes.pelagia_rework = on;
+        settings.set_fixes(fixes);
+    }
+    if let Some(on) = request.lamps_cycle {
+        let mut fixes = settings.fixes();
+        fixes.lamps_cycle = on;
         settings.set_fixes(fixes);
     }
     // Port option: with Pelagia on, a game saved there loads into it.
@@ -2014,6 +2023,7 @@ mod tests {
             all_cheats: None,
             prototype_world: None,
             pelagia_rework: None,
+            lamps_cycle: None,
             renderer: Some(RendererChoice::Software),
             controller_layout: None,
             controller_hints: None,

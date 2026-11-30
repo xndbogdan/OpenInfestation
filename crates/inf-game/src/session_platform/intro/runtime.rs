@@ -4850,11 +4850,14 @@ fn tick_world_player(
             match outcome {
                 Ok(report) => {
                     // 00417922..00417932: infrared vision's request.
-                    if report.toggles_infrared {
+                    // Both lamps owned with the port's cycle off: retail's
+                    // infrared toggle.
+                    if report.toggles_infrared
+                        || (report.steps_lamps && !context.inputs.lamps_cycle)
+                    {
                         let globals = context.camera_globals;
                         globals.infrared_5c4.set(!globals.infrared_5c3);
-                    }
-                    if report.steps_lamps {
+                    } else if report.steps_lamps {
                         if let Err(error) = arena.step_vehicle_lamps(actor, context.camera_globals)
                         {
                             eprintln!("The lamps' step skipped: {error}");

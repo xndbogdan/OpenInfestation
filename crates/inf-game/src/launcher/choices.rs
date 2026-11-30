@@ -52,8 +52,9 @@ pub(super) const FIX_LABELS: [&str; FIXES] = [
     "The computer's Cheats Menu shows every cheat",
     "Pelagia: a scientist wakes the Command Centre's dead warpgate",
     "Pelagia rework: the lagoon, crystals, return gate and factories reshape world 1",
+    "L cycles infrared and headlights",
 ];
-pub(super) const FIXES: usize = 16;
+pub(super) const FIXES: usize = 17;
 /// Options' crash reports row ([`inf_game::crash_reports`]).
 pub(super) const CRASH_REPORTS_LABEL: &str = "Send crash reports";
 /// Its tooltip: what a report carries.
@@ -86,11 +87,12 @@ pub(super) fn fix_values(fixes: PortFixes) -> [bool; FIXES] {
         fixes.all_cheats,
         fixes.prototype_world,
         fixes.pelagia_rework,
+        fixes.lamps_cycle,
     ]
 }
 
 pub(super) fn fixes_from(values: [bool; FIXES]) -> PortFixes {
-    let [vehicle_position_carry, vehicle_gun_mounts, hovercraft_fans, exact_world_ticks, database_models, exact_frontend_ticks, guided_mounts, completion_bonus, paced_actors, paced_doom, splash_voice_cap, mission_completion, factory_dock_releases_pad, all_cheats, prototype_world, pelagia_rework] =
+    let [vehicle_position_carry, vehicle_gun_mounts, hovercraft_fans, exact_world_ticks, database_models, exact_frontend_ticks, guided_mounts, completion_bonus, paced_actors, paced_doom, splash_voice_cap, mission_completion, factory_dock_releases_pad, all_cheats, prototype_world, pelagia_rework, lamps_cycle] =
         values;
     PortFixes {
         vehicle_position_carry,
@@ -109,6 +111,7 @@ pub(super) fn fixes_from(values: [bool; FIXES]) -> PortFixes {
         all_cheats,
         prototype_world,
         pelagia_rework,
+        lamps_cycle,
     }
 }
 
@@ -211,22 +214,22 @@ mod tests {
         }
         let fixes = fixes_from([
             false, true, true, true, true, true, true, true, true, true, true, true, true, false,
-            true, true,
+            true, true, true,
         ]);
         assert!(!fixes.vehicle_position_carry && fixes.completion_bonus);
         let fixes = fixes_from([
             true, true, true, true, true, true, true, false, true, true, true, true, true, false,
-            true, true,
+            true, true, true,
         ]);
         assert!(fixes.vehicle_position_carry && !fixes.completion_bonus);
         let fixes = fixes_from([
             true, true, true, true, true, true, true, true, true, true, false, true, true, false,
-            true, true,
+            true, true, true,
         ]);
         assert!(!fixes.splash_voice_cap && fixes.paced_actors && fixes.paced_doom);
         assert!(fixes_from([true; FIXES]).all_cheats);
-        assert!(!fixes_from(std::array::from_fn(|index| index != FIXES - 1)).pelagia_rework);
-        assert!(fixes_from(std::array::from_fn(|index| index != FIXES - 1)).prototype_world);
+        assert!(!fixes_from(std::array::from_fn(|index| index != FIX_PELAGIA_REWORK)).pelagia_rework);
+        assert!(fixes_from(std::array::from_fn(|index| index != FIX_PELAGIA_REWORK)).prototype_world);
         // The rework row sits below the gate row it needs.
         assert!(FIX_PROTOTYPE_WORLD < FIX_PELAGIA_REWORK);
         assert!(FIX_PELAGIA_REWORK < FIXES);

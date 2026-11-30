@@ -292,6 +292,12 @@ struct Args {
     #[arg(long, value_name = "BOOL", action = clap::ArgAction::Set)]
     pelagia_rework: Option<bool>,
 
+    /// Port option, on unless saved off: with Infrared vision and the
+    /// Headlights both owned, L cycles through them. `false` is retail's:
+    /// L toggles infrared alone; either value replaces the saved setting.
+    #[arg(long, value_name = "BOOL", action = clap::ArgAction::Set)]
+    lamps_cycle: Option<bool>,
+
     /// Renderer: auto (OpenGL, falling back to software), opengl, or
     /// software. Software is the CPU pixel reference: identical frames on
     /// every machine, for snapshots and decompilation checks. Replaces the
@@ -598,6 +604,9 @@ fn run(args: Args, sessions: SessionRequests) -> Result<(), Box<dyn std::error::
     if args.mode != Mode::Frontend && args.pelagia_rework.is_some() {
         return Err("--pelagia-rework requires frontend mode".into());
     }
+    if args.mode != Mode::Frontend && args.lamps_cycle.is_some() {
+        return Err("--lamps-cycle requires frontend mode".into());
+    }
     if args.mode != Mode::Frontend && args.renderer.is_some() {
         return Err("--renderer requires frontend mode".into());
     }
@@ -689,6 +698,7 @@ fn run(args: Args, sessions: SessionRequests) -> Result<(), Box<dyn std::error::
             all_cheats: args.all_cheats,
             prototype_world: args.prototype_world,
             pelagia_rework: args.pelagia_rework,
+            lamps_cycle: args.lamps_cycle,
             renderer: args.renderer,
             controller_layout: args.controller_layout,
             controller_hints: args.controller_hints,

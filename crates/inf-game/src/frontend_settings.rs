@@ -386,6 +386,11 @@ pub struct PortFixes {
     /// See [`crate::pelagia`].
     #[serde(default = "fix_enabled")]
     pub pelagia_rework: bool,
+    /// With both Infrared vision and the Headlights owned, L steps through
+    /// them (off, headlights, infrared, off). Off, L is retail's: it toggles
+    /// infrared alone (`00417922`) and the headlights stay unreachable.
+    #[serde(default = "fix_enabled")]
+    pub lamps_cycle: bool,
 }
 
 /// Settings +84's bit for the campaign's completion bonus: while it is set,
@@ -437,6 +442,7 @@ impl Default for PortFixes {
             all_cheats: false,
             prototype_world: true,
             pelagia_rework: true,
+            lamps_cycle: true,
         }
     }
 }

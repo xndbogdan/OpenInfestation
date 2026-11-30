@@ -165,6 +165,7 @@ fn request(screen: &Screen, tag: &str, size: [u32; 2]) -> (FrontendAppRequest, P
             all_cheats: None,
             prototype_world: None,
             pelagia_rework: None,
+            lamps_cycle: None,
             renderer: Some(RendererChoice::Software),
             controller_layout: None,
             controller_hints: None,

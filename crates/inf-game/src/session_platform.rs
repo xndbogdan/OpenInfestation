@@ -421,6 +421,9 @@ pub struct WorldTickPlatformInputs {
     /// the pad's analog block, while the same brake stops the keyboard. See
     /// [`PortFixes::factory_dock_releases_pad`](crate::frontend_settings::PortFixes).
     pub factory_dock_releases_pad: bool,
+    /// Port fix, not a retail setting: L steps through the lamps when both
+    /// are owned ([`PortFixes::lamps_cycle`](crate::frontend_settings::PortFixes)).
+    pub lamps_cycle: bool,
     /// Port fix, not a retail setting: the vehicle drive's position step.
     pub vehicle_position_step: crate::object_runtime::VehiclePositionStep,
     /// Port setting: the Remastered pad layout, whose jump rolls only on a

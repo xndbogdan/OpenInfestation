@@ -96,7 +96,8 @@ pub struct VehicleUpdateReport {
     /// the world manager's +5C4 to `!+5C3`, as nothing between reads either.
     pub toggles_infrared: bool,
     /// Port fix: L with both Infrared vision and the Headlights owned; the
-    /// caller steps through the lamps (`step_lamps`).
+    /// caller steps through the lamps (`step_lamps`), or with
+    /// `PortFixes::lamps_cycle` off toggles infrared as retail does.
     pub steps_lamps: bool,
     /// The prefix's status retired the vehicle: the wreck's branch
     /// `0041625C` ends this update, run by the caller through
@@ -507,8 +508,9 @@ impl ObjectArena {
         // 004178FB..00417953: L (the block's +39, player +3D) toggles
         // Infrared vision (upgrade 0x3D, the world's +5C4 against its +5C3)
         // when owned, else the Headlights (0x14, +208); both are read first.
-        // Port fix (2026-10-23): with both owned, L steps through
-        // them, where retail's toggled infrared alone over the headlights.
+        // Port fix (2026-10-23, `PortFixes::lamps_cycle`): with both owned,
+        // L steps through them, where retail's toggled infrared alone over
+        // the headlights; the caller runs the retail toggle with it off.
         if let Some(player) = player {
             if controls.byte(0x3d) != 0 {
                 let infrared = self.player_upgrade_owned(player, INFRARED_VISION)?;

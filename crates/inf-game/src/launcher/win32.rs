@@ -239,6 +239,7 @@ unsafe extern "system" {
     pub fn GetWindow(window: Handle, command: u32) -> Handle;
     pub fn InvalidateRect(window: Handle, rect: *const Rect, erase: i32) -> i32;
     pub fn SetFocus(window: Handle) -> Handle;
+    pub fn GetSysColor(index: i32) -> u32;
     pub fn SendMessageW(window: Handle, message: u32, wparam: usize, lparam: isize) -> isize;
     pub fn SetTimer(window: Handle, id: usize, milliseconds: u32, callback: *const c_void)
         -> usize;

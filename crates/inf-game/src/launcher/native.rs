@@ -46,6 +46,77 @@ const TBM_SETRANGE: u32 = 0x0406;
 const TBS_AUTOTICKS: u32 = 0x0001;
 const TBS_TOOLTIPS: u32 = 0x0100;
 const ICC_BAR_CLASSES: u32 = 0x0004;
+const ICC_LISTVIEW_CLASSES: u32 = 0x0001;
+const WM_NOTIFY: u32 = 0x004e;
+const WS_BORDER: u32 = 0x0080_0000;
+const WS_VSCROLL: u32 = 0x0020_0000;
+/// `LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOCOLUMNHEADER`.
+const FIX_LIST_STYLE: u32 = 0x4000 | 0x0004 | 0x0008 | 0x0001;
+const LVM_SETCOLUMNWIDTH: u32 = 0x101e;
+const LVM_SETITEMSTATE: u32 = 0x102b;
+const LVM_GETITEMSTATE: u32 = 0x102c;
+const LVM_SETEXTENDEDLISTVIEWSTYLE: u32 = 0x1036;
+const LVM_INSERTITEMW: u32 = 0x104d;
+const LVM_INSERTCOLUMNW: u32 = 0x1061;
+/// `LVS_EX_CHECKBOXES | LVS_EX_FULLROWSELECT`.
+const FIX_LIST_EX_STYLE: usize = 0x0004 | 0x0020;
+const LVIF_TEXT: u32 = 0x0001;
+const LVIS_STATEIMAGEMASK: u32 = 0xf000;
+const LVSCW_AUTOSIZE_USEHEADER: isize = -2;
+const LVN_ITEMCHANGED: i32 = -101;
+const NM_CUSTOMDRAW: i32 = -12;
+const CDDS_PREPAINT: u32 = 1;
+const CDDS_ITEMPREPAINT: u32 = 0x10001;
+const CDRF_NEWFONT: isize = 2;
+const CDRF_NOTIFYITEMDRAW: isize = 0x20;
+const COLOR_GRAYTEXT: i32 = 17;
+
+/// `LVITEMW` up to `lParam`.
+#[repr(C)]
+struct ListItem {
+    mask: u32,
+    item: i32,
+    sub_item: i32,
+    state: u32,
+    state_mask: u32,
+    text: *mut u16,
+    text_max: i32,
+    image: i32,
+    param: isize,
+}
+
+/// `LVCOLUMNW` up to `iSubItem`.
+#[repr(C)]
+struct ListColumn {
+    mask: u32,
+    format: i32,
+    width: i32,
+    text: *mut u16,
+    text_max: i32,
+    sub_item: i32,
+}
+
+/// `NMHDR`.
+#[repr(C)]
+struct NotifyHeader {
+    from: Handle,
+    id: usize,
+    code: i32,
+}
+
+/// `NMLVCUSTOMDRAW` through `clrTextBk`.
+#[repr(C)]
+struct ListDraw {
+    header: NotifyHeader,
+    stage: u32,
+    dc: Handle,
+    rect: Rect,
+    item: usize,
+    item_state: u32,
+    item_param: isize,
+    text: u32,
+    background: u32,
+}
 const WS_POPUP: u32 = 0x8000_0000;
 const EX_TOPMOST: u32 = 0x0000_0008;
 /// `TTS_ALWAYSTIP | TTS_NOPREFIX`: shown over an inactive window too.
@@ -136,31 +207,27 @@ const WORKER_TIMER: usize = 1;
 const HEADER_TIMER: usize = 2;
 /// Logical sizes of the two windows' client areas.
 const MAIN_SIZE: [i32; 2] = [660, 439];
-const OPTIONS_SIZE: [i32; 2] = [560, BUTTON_TOP + 44];
+const OPTIONS_SIZE: [i32; 2] = [560, BUTTON_TOP + 40];
 /// The Vulkan group's height: hiding it lifts everything below by this,
 /// and the Options window shrinks by it.
 const VULKAN_GROUP_LIFT: i32 = 178;
-/// Options rows at and below the Fixes group move down one 25px row per
-/// bug-fix row: the Fixes box clears its last row's text with room to
-/// spare, the Cheats box keeps clear gaps above and below its title, and
-/// the window grows with them, so a new row never overlaps the boxes
-/// below it.
+/// The two fix boxes each hold a list that scrolls by itself: their heights
+/// are fixed, so the window fits a 1080p screen at 125% however many rows
+/// the lists hold.
 const FIX_BOX_TOP: i32 = 540;
-/// The first row clears the Fixes box's title, as the Cheats box's does.
-const FIX_ROW_TOP: i32 = FIX_BOX_TOP + 22;
-const FIX_ROW_PITCH: i32 = 25;
-const FIX_BOX_CLEAR: i32 = 20;
-const FIXES_GROUP_HEIGHT: i32 =
-    FIX_ROW_TOP + FIX_ROW_PITCH * (BUG_FIX_ROWS as i32 - 1) + FIX_BOX_CLEAR - FIX_BOX_TOP;
-const GROUP_GAP: i32 = 12;
-const CHEATS_GROUP_TOP: i32 = FIX_BOX_TOP + FIXES_GROUP_HEIGHT + GROUP_GAP;
-const CHEATS_GROUP_HEIGHT: i32 = 100;
-const CHEAT_ROW_TOP: i32 = CHEATS_GROUP_TOP + 22;
-const SKIP_TOP: i32 = CHEATS_GROUP_TOP + CHEATS_GROUP_HEIGHT + GROUP_GAP;
-const SKIP_NOTE_TOP: i32 = SKIP_TOP + 26;
-const CRASH_REPORTS_TOP: i32 = SKIP_NOTE_TOP + 26;
-const PROGRESS_TOP: i32 = CRASH_REPORTS_TOP + 28;
-const BUTTON_TOP: i32 = PROGRESS_TOP + 28;
+const FIX_BOX_HEIGHT: i32 = 74;
+/// A list sits inside its box, clear of the box's title.
+const FIX_LIST_OFFSET: i32 = 16;
+const FIX_LIST_HEIGHT: i32 = 52;
+const GROUP_GAP: i32 = 6;
+const CHEATS_BOX_TOP: i32 = FIX_BOX_TOP + FIX_BOX_HEIGHT + GROUP_GAP;
+const CHEATS_BOX_HEIGHT: i32 = 62;
+const CHEATS_LIST_HEIGHT: i32 = 40;
+const SKIP_TOP: i32 = CHEATS_BOX_TOP + CHEATS_BOX_HEIGHT + 6;
+const SKIP_NOTE_TOP: i32 = SKIP_TOP + 20;
+const CRASH_REPORTS_TOP: i32 = SKIP_NOTE_TOP + 20;
+const PROGRESS_TOP: i32 = CRASH_REPORTS_TOP + 24;
+const BUTTON_TOP: i32 = PROGRESS_TOP + 24;
 
 struct WindowHost(RefCell<WindowState>);
 
@@ -198,7 +265,10 @@ struct OptionControls {
     controller: Handle,
     controller_hints: Handle,
     camera: Handle,
-    fixes: [Handle; FIXES],
+    /// The fix rows: the bug fixes' list, then the Cheats and extras'.
+    fixes: [Handle; 2],
+    fixes_group: Handle,
+    cheats_group: Handle,
     skip: Handle,
     crash_reports: Handle,
     /// The crash reports row's tooltip over its place, while this build
@@ -226,8 +296,6 @@ struct OptionControls {
     controller_hints_label: Handle,
     ambience_label: Handle,
     camera_label: Handle,
-    fixes_group: Handle,
-    cheats_group: Handle,
     skip_note: Handle,
 }
 
@@ -385,7 +453,7 @@ unsafe fn run_native(request: LauncherRequest) -> Result<Option<PathBuf>, String
     // The volume sliders are comctl32's trackbars.
     InitCommonControlsEx(&InitCommonControls {
         size: std::mem::size_of::<InitCommonControls>() as u32,
-        classes: ICC_BAR_CLASSES,
+        classes: ICC_BAR_CLASSES | ICC_LISTVIEW_CLASSES,
     });
     // The process is per-monitor aware for the game; the launcher lays out
     // at the system DPI, scaled by GetDpiForSystem.
@@ -642,6 +710,7 @@ unsafe extern "system" fn options_procedure(
                     state.display_choice_changed(wparam & 0xffff);
                     return 0;
                 }
+                WM_NOTIFY => return fix_list_notify(&state, lparam),
                 WM_CLOSE => {
                     state.close_options();
                     return 0;
@@ -1116,29 +1185,15 @@ impl WindowState {
             ID_EXTRACT if self.can_extract_music() => self.extract_music(),
             ID_SAVE if !self.busy => self.save_options(),
             ID_CANCEL => self.close_options(),
-            id if (ID_FIXES..ID_FIXES + FIXES).contains(&id) => {
-                if self.options_window != 0 {
-                    Self::refresh_pelagia_row(&self.option_controls.fixes);
-                }
-            }
             _ => {}
         }
     }
 
     /// Pelagia's rework needs its gate: while the gate row is off, the
-    /// rework row goes dark and off with it. Takes the row handles
-    /// explicitly, so a fresh dialog syncs from its own rows.
-    unsafe fn refresh_pelagia_row(fixes: &[Handle; FIXES]) {
-        let prototype = fixes[FIX_PROTOTYPE_WORLD];
-        let rework = fixes[FIX_PELAGIA_REWORK];
-        if prototype == 0 || rework == 0 {
-            return;
-        }
-        if checked(prototype) {
-            EnableWindow(rework, 1);
-        } else {
-            SendMessageW(rework, BM_SETCHECK, 0, 0);
-            EnableWindow(rework, 0);
+    /// rework row stays off (and draws dark, [`fix_list_notify`]).
+    unsafe fn refresh_pelagia_row(lists: [Handle; 2]) {
+        if lists[1] != 0 && !fix_checked(lists, FIX_PROTOTYPE_WORLD) {
+            set_fix_checked(lists, FIX_PELAGIA_REWORK, false);
         }
     }
 
@@ -1700,33 +1755,57 @@ impl WindowState {
             12,
             FIX_BOX_TOP,
             536,
-            FIXES_GROUP_HEIGHT,
+            FIX_BOX_HEIGHT,
         );
         let cheats_group = self.group(
             window,
             " Cheats and extras (off is retail) ",
             12,
-            CHEATS_GROUP_TOP,
+            CHEATS_BOX_TOP,
             536,
-            CHEATS_GROUP_HEIGHT,
+            CHEATS_BOX_HEIGHT,
         );
         let values = fix_values(settings.fixes());
-        let mut fixes = [0; FIXES];
-        for (index, control) in fixes.iter_mut().enumerate() {
-            let y = if index < BUG_FIX_ROWS {
-                FIX_ROW_TOP + FIX_ROW_PITCH * index as i32
-            } else {
-                CHEAT_ROW_TOP + FIX_ROW_PITCH * (index - BUG_FIX_ROWS) as i32
-            };
-            *control = self.checkbox(
+        let mut fixes = [0; 2];
+        for (which, (top, height, first, last)) in [
+            (FIX_BOX_TOP, FIX_LIST_HEIGHT, 0, BUG_FIX_ROWS),
+            (CHEATS_BOX_TOP, CHEATS_LIST_HEIGHT, BUG_FIX_ROWS, FIXES),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let list = self.control(
                 window,
-                FIX_LABELS[index],
-                ID_FIXES + index,
-                24,
-                y,
-                512,
-                values[index],
+                "SysListView32",
+                "",
+                WS_TABSTOP | WS_BORDER | WS_VSCROLL | FIX_LIST_STYLE,
+                ID_FIXES + which,
+                22,
+                top + FIX_LIST_OFFSET,
+                516,
+                height,
             );
+            SendMessageW(
+                list,
+                LVM_SETEXTENDEDLISTVIEWSTYLE,
+                FIX_LIST_EX_STYLE,
+                FIX_LIST_EX_STYLE as isize,
+            );
+            let mut column = ListColumn {
+                mask: 0,
+                format: 0,
+                width: 0,
+                text: null_mut(),
+                text_max: 0,
+                sub_item: 0,
+            };
+            SendMessageW(list, LVM_INSERTCOLUMNW, 0, &mut column as *mut ListColumn as isize);
+            for index in first..last {
+                insert_fix_item(list, (index - first) as i32, FIX_LABELS[index]);
+                set_state_image(list, index - first, if values[index] { 2 } else { 1 });
+            }
+            SendMessageW(list, LVM_SETCOLUMNWIDTH, 0, LVSCW_AUTOSIZE_USEHEADER);
+            fixes[which] = list;
         }
         let skip = self.checkbox(
             window,
@@ -1794,6 +1873,8 @@ impl WindowState {
             controller_hints,
             camera,
             fixes,
+            fixes_group,
+            cheats_group,
             skip,
             crash_reports,
             crash_tip,
@@ -1819,11 +1900,9 @@ impl WindowState {
             controller_hints_label,
             ambience_label,
             camera_label,
-            fixes_group,
-            cheats_group,
             skip_note,
         };
-        Self::refresh_pelagia_row(&self.option_controls.fixes);
+        Self::refresh_pelagia_row(self.option_controls.fixes);
         layout_modern_rows(&self.option_controls, window, self.scale);
         self.options = Some(PendingOptions {
             settings,
@@ -1976,7 +2055,9 @@ impl WindowState {
         let words = settings.words_mut();
         words[0] = slider_position(controls.effects).min(15);
         words[1] = slider_position(controls.music).min(15);
-        settings.set_fixes(fixes_from(controls.fixes.map(|control| checked(control))));
+        settings.set_fixes(fixes_from(std::array::from_fn(|index| {
+            fix_checked(controls.fixes, index)
+        })));
         if let Err(error) = settings.persist() {
             notice(
                 self.options_window,
@@ -2067,7 +2148,9 @@ unsafe fn layout_modern_rows(controls: &OptionControls, window: Handle, scale: f
         (controls.camera_label, 24, 496),
         (controls.camera, 136, 492),
         (controls.fixes_group, 12, FIX_BOX_TOP),
-        (controls.cheats_group, 12, CHEATS_GROUP_TOP),
+        (controls.fixes[0], 22, FIX_BOX_TOP + FIX_LIST_OFFSET),
+        (controls.cheats_group, 12, CHEATS_BOX_TOP),
+        (controls.fixes[1], 22, CHEATS_BOX_TOP + FIX_LIST_OFFSET),
         (controls.skip, 16, SKIP_TOP),
         (controls.skip_note, 34, SKIP_NOTE_TOP),
         (controls.crash_reports, 16, CRASH_REPORTS_TOP),
@@ -2081,22 +2164,6 @@ unsafe fn layout_modern_rows(controls: &OptionControls, window: Handle, scale: f
             control,
             0,
             pixel(scale, x),
-            pixel(scale, y - lift),
-            0,
-            0,
-            SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
-        );
-    }
-    for (index, control) in controls.fixes.iter().enumerate() {
-        let y = if index < BUG_FIX_ROWS {
-            FIX_ROW_TOP + FIX_ROW_PITCH * index as i32
-        } else {
-            CHEAT_ROW_TOP + FIX_ROW_PITCH * (index - BUG_FIX_ROWS) as i32
-        };
-        SetWindowPosW(
-            *control,
-            0,
-            pixel(scale, 24),
             pixel(scale, y - lift),
             0,
             0,
@@ -2126,6 +2193,89 @@ unsafe fn layout_modern_rows(controls: &OptionControls, window: Handle, scale: f
         bounds.bottom - bounds.top,
         SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE,
     );
+}
+
+unsafe fn insert_fix_item(list: Handle, item: i32, text: &str) {
+    let mut text = wide(text);
+    let row = ListItem {
+        mask: LVIF_TEXT,
+        item,
+        sub_item: 0,
+        state: 0,
+        state_mask: 0,
+        text: text.as_mut_ptr(),
+        text_max: 0,
+        image: 0,
+        param: 0,
+    };
+    SendMessageW(list, LVM_INSERTITEMW, 0, &row as *const ListItem as isize);
+}
+
+unsafe fn set_state_image(list: Handle, item: usize, image: u32) {
+    let state = ListItem {
+        mask: 0,
+        item: 0,
+        sub_item: 0,
+        state: image << 12,
+        state_mask: LVIS_STATEIMAGEMASK,
+        text: null_mut(),
+        text_max: 0,
+        image: 0,
+        param: 0,
+    };
+    SendMessageW(list, LVM_SETITEMSTATE, item, &state as *const ListItem as isize);
+}
+
+/// The list and item of fix row `index`.
+fn fix_slot(lists: [Handle; 2], index: usize) -> (Handle, usize) {
+    if index < BUG_FIX_ROWS {
+        (lists[0], index)
+    } else {
+        (lists[1], index - BUG_FIX_ROWS)
+    }
+}
+
+unsafe fn fix_checked(lists: [Handle; 2], index: usize) -> bool {
+    let (list, item) = fix_slot(lists, index);
+    let state = SendMessageW(list, LVM_GETITEMSTATE, item, LVIS_STATEIMAGEMASK as isize);
+    (state as u32 >> 12) == 2
+}
+
+unsafe fn set_fix_checked(lists: [Handle; 2], index: usize, on: bool) {
+    let (list, item) = fix_slot(lists, index);
+    set_state_image(list, item, if on { 2 } else { 1 });
+}
+
+/// The fix lists' notifications: Pelagia's rework stays off without its
+/// gate, and that row draws dark then. Returns the window procedure's result.
+unsafe fn fix_list_notify(state: &WindowState, lparam: isize) -> isize {
+    let header = &*(lparam as *const NotifyHeader);
+    let lists = state.option_controls.fixes;
+    if lists[1] == 0 || !lists.contains(&header.from) {
+        return 0;
+    }
+    match header.code {
+        LVN_ITEMCHANGED => {
+            WindowState::refresh_pelagia_row(lists);
+            0
+        }
+        NM_CUSTOMDRAW => {
+            let draw = &mut *(lparam as *mut ListDraw);
+            match draw.stage {
+                CDDS_PREPAINT => CDRF_NOTIFYITEMDRAW,
+                CDDS_ITEMPREPAINT
+                    if header.from == lists[1]
+                        && draw.item == FIX_PELAGIA_REWORK - BUG_FIX_ROWS
+                        && !fix_checked(lists, FIX_PROTOTYPE_WORLD) =>
+                {
+                    draw.text = GetSysColor(COLOR_GRAYTEXT);
+                    CDRF_NEWFONT
+                }
+                _ => 0,
+            }
+        }
+        _ => 0,
+    }
 }
 
 /// The tool [`WindowState::tooltip`] added to `window`, over `rect`.
@@ -2382,37 +2532,19 @@ unsafe fn choose_folder(owner: Handle, prompt: &str, initial: Option<&Path>) -> 
 mod layout_tests {
     use super::*;
 
-    /// The fix rows clear their boxes for any bug-fix count: each box
-    /// clears its last row, boxes do not overlap, and everything below
-    /// the Fixes group follows it down.
+    /// The two fix boxes have fixed heights, whatever their lists hold, and
+    /// the rows below follow them down.
     #[test]
-    fn fix_rows_clear_their_boxes() {
-        let bug_tops: Vec<i32> = (0..BUG_FIX_ROWS as i32)
-            .map(|index| FIX_ROW_TOP + FIX_ROW_PITCH * index)
-            .collect();
-        let cheat_count = FIXES as i32 - BUG_FIX_ROWS as i32;
-        let cheat_tops: Vec<i32> = (0..cheat_count)
-            .map(|index| CHEAT_ROW_TOP + FIX_ROW_PITCH * index)
-            .collect();
-        let fixes_bottom = FIX_BOX_TOP + FIXES_GROUP_HEIGHT;
-        let cheats_bottom = CHEATS_GROUP_TOP + CHEATS_GROUP_HEIGHT;
-        // The Fixes box clears its last row's text with room to spare, and
-        // the Cheats title clears the row above it.
-        assert!(FIX_BOX_CLEAR >= 18);
-        assert!(bug_tops[0] - FIX_BOX_TOP >= 22);
-        assert_eq!(fixes_bottom - bug_tops[BUG_FIX_ROWS - 1], FIX_BOX_CLEAR);
-        assert_eq!(CHEATS_GROUP_TOP - fixes_bottom, GROUP_GAP);
-        assert!(GROUP_GAP >= 12);
-        assert!(cheat_tops[0] - CHEATS_GROUP_TOP >= 22);
-        // The Cheats box holds all of its rows with room to spare.
-        assert!(cheat_tops[(cheat_count - 1) as usize] + 16 <= cheats_bottom);
-        // The rows below follow the Cheats box down with its gaps.
-        assert_eq!(SKIP_TOP, cheats_bottom + GROUP_GAP);
-        assert_eq!(SKIP_NOTE_TOP, SKIP_TOP + 26);
-        assert_eq!(CRASH_REPORTS_TOP, SKIP_NOTE_TOP + 26);
-        assert_eq!(PROGRESS_TOP, CRASH_REPORTS_TOP + 28);
-        assert_eq!(BUTTON_TOP, PROGRESS_TOP + 28);
+    fn the_fix_lists_scroll_inside_fixed_boxes() {
+        assert!(FIX_LIST_OFFSET + FIX_LIST_HEIGHT < FIX_BOX_HEIGHT);
+        assert!(FIX_LIST_OFFSET + CHEATS_LIST_HEIGHT < CHEATS_BOX_HEIGHT);
+        assert_eq!(CHEATS_BOX_TOP, FIX_BOX_TOP + FIX_BOX_HEIGHT + GROUP_GAP);
+        assert_eq!(SKIP_TOP, CHEATS_BOX_TOP + CHEATS_BOX_HEIGHT + 6);
         // The window holds the buttons with the designed margin.
-        assert_eq!(OPTIONS_SIZE[1], BUTTON_TOP + 32 + 12);
+        assert_eq!(OPTIONS_SIZE[1], BUTTON_TOP + 32 + 8);
+        let lists = [1, 2];
+        assert_eq!(fix_slot(lists, BUG_FIX_ROWS - 1), (1, BUG_FIX_ROWS - 1));
+        assert_eq!(fix_slot(lists, BUG_FIX_ROWS), (2, 0));
+        assert_eq!(fix_slot(lists, FIXES - 1), (2, FIXES - 1 - BUG_FIX_ROWS));
     }
 }
