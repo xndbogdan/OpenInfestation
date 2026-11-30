@@ -189,11 +189,19 @@ impl NetworkLink {
         let Some(session) = self.session.as_mut() else {
             return Ok(());
         };
+        // One bad datagram or heartbeat skips only itself; the first error
+        // is reported once the frame's sends have gone out.
+        let mut failure = None;
         while let Some(received) = session.receive(now) {
             match received {
-                Received::Game { data, .. } => self
-                    .transport
-                    .receive_message([&mut self.table, &mut *game], &data)?,
+                Received::Game { data, .. } => {
+                    if let Err(error) = self
+                        .transport
+                        .receive_message([&mut self.table, &mut *game], &data)
+                    {
+                        failure.get_or_insert(error);
+                    }
+                }
                 Received::System(message) => self.transport.system_message(&message),
             }
         }
@@ -202,12 +210,14 @@ impl NetworkLink {
             .get_or_insert(now_micros + HEARTBEAT_MICROS);
         if now_micros >= due {
             self.heartbeat_due = Some(now_micros + HEARTBEAT_MICROS);
-            self.transport.heartbeat(&mut self.table)?;
+            if let Err(error) = self.transport.heartbeat(&mut self.table) {
+                failure.get_or_insert(error);
+            }
         }
         for frame in self.transport.take_outgoing() {
             session.send_all(&frame);
         }
-        Ok(())
+        failure.map_or(Ok(()), Err)
     }
 
     /// `00493CC0`'s drain alone: the committed frames go out now.

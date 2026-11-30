@@ -64,6 +64,21 @@ fn a_hosted_session_is_found_joined_and_slots_both_players() {
     assert_eq!(guest.transport.state.local_slot, 2);
     let guest_id = guest.session().unwrap().local_id();
     assert_eq!(host.transport.state.players[2], guest_id);
+    // A frame that claims entries it does not carry fails the pump, but the
+    // frame's heartbeat still runs.
+    guest.session().unwrap().send_all(&[8, 0, 0, 0]);
+    let mut failed = false;
+    for _ in 0..500 {
+        clock += HEARTBEAT_MICROS;
+        let beats = host.transport.state.heartbeats;
+        failed = host.pump(clock, Instant::now(), &mut host_game).is_err();
+        if failed {
+            assert_eq!(host.transport.state.heartbeats, beats + 1);
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert!(failed, "the bad datagram should be reported");
     guest.close();
     assert!(!guest.transport.state.network_active);
     host.close();
