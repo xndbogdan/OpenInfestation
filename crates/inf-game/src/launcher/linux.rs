@@ -570,7 +570,8 @@ impl Launcher {
         let words = settings.words_mut();
         words[0] = pending.effects;
         words[1] = pending.music;
-        settings.set_fixes(fixes_from(pending.fixes));
+        let saved = settings.fixes();
+        settings.set_fixes(keep_unlisted(fixes_from(pending.fixes), saved));
         if let Err(error) = settings.persist() {
             let text = format!("The game's settings could not be saved:\n\n{error}");
             return self.notice("Save Infestation options", &text, false);

@@ -10,6 +10,8 @@
 //! packets only. The near raster backend is already owned, so near
 //! edges reach real pixels; far packets await the far pixel path.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use inf_formats::{native_basis::isqrt_48efc0, ModelInstructionKind, ModelSlotRef};
 
 use super::{
@@ -93,19 +95,11 @@ pub fn prepare_edge<'a, H: PrimitiveHost<'a>>(
     let (d0, d1) = (vertex_depth(request, v0)?, vertex_depth(request, v1)?);
     // Squared components wrap mod 2^32 exactly like the native imuls, so
     // screen-extent edges degenerate to length zero there and here.
-    let dx = x1.wrapping_sub(x0);
-    let dy = y1.wrapping_sub(y0);
-    let squared = (dx as u32)
-        .wrapping_mul(dx as u32)
-        .wrapping_add((dy as u32).wrapping_mul(dy as u32)) as i32;
-    let length = isqrt_48efc0(squared);
-    // The length-plus-one truncates to a signed word exactly like the
-    // native movsx unit (negative past 32767px; zero is unreachable
-    // since isqrt tops out at 46340), so all downstream divisions use
-    // the truncated value.
-    let unit = (length.wrapping_add(1) as u16 as i16) as i32;
-    let unit_dy = (dy.wrapping_shl(15).wrapping_div(unit) as i16) as i32;
-    let unit_dx = dx.wrapping_shl(15).wrapping_div(unit);
+    let (unit, unit_dx, unit_dy) = edge_direction(
+        x1.wrapping_sub(x0),
+        y1.wrapping_sub(y0),
+        EDGE_WIDE_SPANS.load(Ordering::Relaxed),
+    );
     // A negative or over-count material id faults retail (null deref);
     // a null entry would fault or take an unowned lazy callback.
     let material_id = i32::from(edge.edge_type as i16);
@@ -295,6 +289,37 @@ pub fn prepare_edge<'a, H: PrimitiveHost<'a>>(
 pub(crate) fn edge_right_bound(viewport: [i32; 2]) -> i32 {
     let four_three = viewport[1].saturating_mul(4) / 3;
     0x3ff + viewport[0].saturating_sub(four_three).max(0)
+}
+
+/// `PortFixes::edge_wide_spans`, set once at startup. On, the endpoint
+/// differences keep 32 bits; off, retail's 16-bit subtraction and unit X
+/// narrowing.
+pub static EDGE_WIDE_SPANS: AtomicBool = AtomicBool::new(true);
+
+/// The edge's length-plus-one and unit vector from the endpoint differences:
+/// `(unit, unit_dx, unit_dy)`. Retail (`00495CE1..00495CF8`, `0049620C`)
+/// subtracts as words and narrows unit X (`00495D7E`); `wide` keeps the full
+/// differences and leaves unit X as it came.
+fn edge_direction(dx: i32, dy: i32, wide: bool) -> (i32, i32, i32) {
+    let (dx, dy) = if wide {
+        (dx, dy)
+    } else {
+        (i32::from(dx as i16), i32::from(dy as i16))
+    };
+    // Squared components wrap mod 2^32 exactly like the native imuls.
+    let squared = (dx as u32)
+        .wrapping_mul(dx as u32)
+        .wrapping_add((dy as u32).wrapping_mul(dy as u32)) as i32;
+    let length = isqrt_48efc0(squared);
+    // The length-plus-one truncates to a signed word exactly like the
+    // native movsx unit (negative past 32767px; zero is unreachable
+    // since isqrt tops out at 46340), so all downstream divisions use
+    // the truncated value.
+    let unit = (length.wrapping_add(1) as u16 as i16) as i32;
+    let unit_dy = (dy.wrapping_shl(15).wrapping_div(unit) as i16) as i32;
+    let unit_dx = dx.wrapping_shl(15).wrapping_div(unit);
+    let unit_dx = if wide { unit_dx } else { i32::from(unit_dx as i16) };
+    (unit, unit_dx, unit_dy)
 }
 
 /// x87 `ROUND` to an unsigned DWORD: nearest-even with the indefinite

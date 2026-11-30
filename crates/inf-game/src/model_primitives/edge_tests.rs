@@ -851,3 +851,18 @@ fn a_widescreen_frame_moves_the_windows_right_bound_out_by_its_extra_width() {
         );
     }
 }
+
+/// 00495CE1..00495CF8: retail subtracts the endpoints as words, so a span
+/// past 32,767 px wraps; `edge_wide_spans` keeps the full difference.
+#[test]
+fn a_span_past_a_word_wraps_only_in_retails_arithmetic() {
+    // 40000 as a word is -25536: length 25536, unit 25537, unit X -32766.
+    assert_eq!(edge_direction(40000, 0, false), (25537, -32766, 0));
+    // Wide: length 40000, whose plus-one narrows to the word -25535.
+    assert_eq!(edge_direction(40000, 0, true).0, -25535);
+    // Within a word the two agree.
+    assert_eq!(
+        edge_direction(300, -400, false),
+        edge_direction(300, -400, true)
+    );
+}

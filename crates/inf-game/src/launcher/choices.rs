@@ -112,6 +112,16 @@ pub(super) fn fixes_from(values: [bool; FIXES]) -> PortFixes {
         prototype_world,
         pelagia_rework,
         lamps_cycle,
+        ..PortFixes::default()
+    }
+}
+
+/// Fixes without a launcher row yet keep their saved value when Options
+/// saves.
+pub(super) fn keep_unlisted(chosen: PortFixes, saved: PortFixes) -> PortFixes {
+    PortFixes {
+        edge_wide_spans: saved.edge_wide_spans,
+        ..chosen
     }
 }
 

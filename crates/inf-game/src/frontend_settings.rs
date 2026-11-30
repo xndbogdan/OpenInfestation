@@ -391,6 +391,14 @@ pub struct PortFixes {
     /// infrared alone (`00417922`) and the headlights stay unreachable.
     #[serde(default = "fix_enabled")]
     pub lamps_cycle: bool,
+    /// Expand an edge (opcode 07, `00495CA0` near, `004961A0` far) between
+    /// vertices more than 32,767 pixels apart with 32-bit differences. Retail
+    /// subtracts the endpoints as 16-bit words (`00495CE1..00495CF8`,
+    /// `0049620C`) and narrows the unit X (`00495D7E`), so such an edge
+    /// wraps and draws wrong. Off is retail's 16-bit arithmetic exactly. No
+    /// launcher row yet.
+    #[serde(default = "fix_enabled")]
+    pub edge_wide_spans: bool,
 }
 
 /// Settings +84's bit for the campaign's completion bonus: while it is set,
@@ -443,6 +451,7 @@ impl Default for PortFixes {
             prototype_world: true,
             pelagia_rework: true,
             lamps_cycle: true,
+            edge_wide_spans: true,
         }
     }
 }

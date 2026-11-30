@@ -2070,9 +2070,13 @@ impl WindowState {
         let words = settings.words_mut();
         words[0] = slider_position(controls.effects).min(15);
         words[1] = slider_position(controls.music).min(15);
-        settings.set_fixes(fixes_from(std::array::from_fn(|index| {
-            fix_checked(controls.fixes, index)
-        })));
+        let saved = settings.fixes();
+        settings.set_fixes(keep_unlisted(
+            fixes_from(std::array::from_fn(|index| {
+                fix_checked(controls.fixes, index)
+            })),
+            saved,
+        ));
         if let Err(error) = settings.persist() {
             notice(
                 self.options_window,

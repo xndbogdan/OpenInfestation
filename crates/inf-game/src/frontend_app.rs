@@ -466,6 +466,10 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
         fixes.lamps_cycle = on;
         settings.set_fixes(fixes);
     }
+    crate::model_primitives::edge::EDGE_WIDE_SPANS.store(
+        settings.fixes().edge_wide_spans,
+        std::sync::atomic::Ordering::Relaxed,
+    );
     // Port option: with Pelagia on, a game saved there loads into it.
     profiles.set_pelagia_loads(settings.fixes().prototype_world);
     if settings.fixes().completion_bonus {

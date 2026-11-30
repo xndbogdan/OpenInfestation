@@ -1302,7 +1302,8 @@ fn port_fixes_default_on_and_older_sidecars_load_with_them_on() {
             "all_cheats": false,
             "prototype_world": true,
             "pelagia_rework": true,
-            "lamps_cycle": true
+            "lamps_cycle": true,
+            "edge_wide_spans": true
         })
     );
     // A sidecar saved before the gun mount fix keeps the carry it chose.
@@ -1355,6 +1356,7 @@ fn a_fix_switched_off_persists_and_selects_the_retail_step() {
         prototype_world: false,
         pelagia_rework: false,
         lamps_cycle: false,
+        edge_wide_spans: false,
     });
     settings.persist().unwrap();
     let reloaded = fixture.load().unwrap();
@@ -1398,7 +1400,8 @@ fn a_fix_switched_off_persists_and_selects_the_retail_step() {
             "all_cheats": false,
             "prototype_world": false,
             "pelagia_rework": false,
-            "lamps_cycle": false
+            "lamps_cycle": false,
+            "edge_wide_spans": false
         })
     );
     let mut unknown = fixture.json();
