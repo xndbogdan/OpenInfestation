@@ -230,7 +230,16 @@ pub fn draw_player_huds<'r>(
                 owner
             }
             PlayerHudUnit::Missile { missile, owner } => {
-                draw_missile_view(world, scene, resources, menu_state, inputs, missile, owner);
+                draw_missile_view(
+                    world,
+                    scene,
+                    resources,
+                    menu_state,
+                    inputs,
+                    missile,
+                    owner,
+                    network.as_deref_mut(),
+                );
                 continue;
             }
             PlayerHudUnit::Vehicle { .. } => continue,
@@ -491,6 +500,7 @@ fn draw_missile_view<'r>(
     inputs: &PlayerHudInputs<'_, 'r>,
     missile: ObjectId,
     owner: Option<PlayerId>,
+    mut network: Option<&mut crate::network::link::NetworkLink>,
 ) {
     let planned = (|| -> Result<_, String> {
         let source = world
@@ -563,6 +573,19 @@ fn draw_missile_view<'r>(
             MissileViewCall::SharedView | MissileViewCall::PlayerHud => {
                 if let Some(owner) = owner {
                     draw_player_message(world, scene, resources, menu_state, inputs, owner);
+                    // Each of the two 0046BE00 calls draws the network texts
+                    // online (0046C010) and ages the lines (0045C1D0).
+                    if inputs.factory_process.network_flag != 0 {
+                        draw_network_texts(
+                            world,
+                            scene,
+                            resources,
+                            menu_state,
+                            inputs,
+                            owner,
+                            network.as_deref_mut(),
+                        );
+                    }
                 }
                 Ok(())
             }
