@@ -1076,10 +1076,11 @@ fn buying_the_truck_starts_production() {
     let (fixture, mut level) = level1();
     let mut host = docked(&fixture, &mut level);
     let factory = level.factory;
+    // The sounds play at the docked vehicle (0x431740), not the factory.
     let position = level
         .world
         .arena
-        .object(factory)
+        .object(level.vehicle)
         .unwrap()
         .base
         .position_words
@@ -1130,7 +1131,7 @@ fn an_unaffordable_product_is_refused() {
     let position = level
         .world
         .arena
-        .object(factory)
+        .object(level.vehicle)
         .unwrap()
         .base
         .position_words
@@ -1166,7 +1167,7 @@ fn a_short_staffed_factory_refuses() {
     let position = level
         .world
         .arena
-        .object(factory)
+        .object(level.vehicle)
         .unwrap()
         .base
         .position_words

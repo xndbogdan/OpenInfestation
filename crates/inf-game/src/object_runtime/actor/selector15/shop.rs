@@ -346,9 +346,11 @@ impl ObjectArena {
             .product(kind, index)?;
         let player = self.factory_player(factory, host.process())?;
         // 0043176F..00431783: the docked vehicle's +64 view, whose result
-        // is unused; a vehicle that no longer resolves would fault.
+        // is where the sounds play (its +32); a vehicle that no longer
+        // resolves would fault.
         let handle = self.selector15(factory)?.handle_188;
-        self.resolve_actor_handle(handle)
+        let docked = self
+            .resolve_actor_handle(handle)
             .map_err(|_| ObjectError::MissingActorRegistry)?
             .ok_or(FactoryError::Unwritten {
                 factory,
@@ -358,10 +360,10 @@ impl ObjectArena {
             return Ok(());
         };
         let position = self
-            .object(factory)?
+            .object(docked)?
             .base
             .position_words
-            .ok_or(ObjectError::ActorPositionUnknown(factory))?;
+            .ok_or(ObjectError::ActorPositionUnknown(docked))?;
         let sound = |arena: &ObjectArena, host: &mut H, sound, pitch, address| {
             host.sound(arena, sound, position, FULL, pitch)
                 .map_err(|error| FactoryError::Host { address, error })
