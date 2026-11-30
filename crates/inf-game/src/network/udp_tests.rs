@@ -307,3 +307,21 @@ fn a_full_session_is_not_listed_and_refuses_a_join() {
         Err(NetSessionError::Refused(_))
     ));
 }
+
+/// A send to a closed port makes Windows fail the next read with
+/// `ConnectionReset`; the datagrams behind it are still read.
+#[test]
+fn a_closed_port_does_not_end_the_read_loop() {
+    let reader = UdpSocket::bind("127.0.0.1:0").unwrap();
+    reader.set_nonblocking(true).unwrap();
+    let closed = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let closed_address = closed.local_addr().unwrap();
+    drop(closed);
+    reader.send_to(&[1], closed_address).unwrap();
+    std::thread::sleep(Duration::from_millis(50));
+    let sender = UdpSocket::bind("127.0.0.1:0").unwrap();
+    sender.send_to(&[7], reader.local_addr().unwrap()).unwrap();
+    let mut buffer = [0u8; 8];
+    let (length, _) = settle(|| next_datagram(&reader, &mut buffer));
+    assert_eq!(&buffer[..length], &[7]);
+}

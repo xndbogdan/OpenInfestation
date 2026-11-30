@@ -168,7 +168,7 @@ impl SessionSearch {
     /// oldest first.
     pub fn refresh(&mut self, now: Instant) -> Vec<SessionInfo> {
         let mut buffer = [0u8; MAX_DATAGRAM];
-        while let Ok((length, from)) = self.socket.recv_from(&mut buffer) {
+        while let Some((length, from)) = next_datagram(&self.socket, &mut buffer) {
             if let Some(Packet::Session {
                 nonce,
                 instance,
@@ -217,6 +217,19 @@ impl SessionSearch {
             .map(|(info, _)| info.clone())
             .filter(|info| usize::from(info.players) < usize::from(info.max_players))
             .collect()
+    }
+}
+
+/// The next waiting datagram. Windows reports an earlier send to a closed
+/// port as `ConnectionReset` on the read; that is not the end of the queue
+/// (DirectPlay's `Receive`, `00493C59`, goes on), only `WouldBlock` is.
+fn next_datagram(socket: &UdpSocket, buffer: &mut [u8]) -> Option<(usize, SocketAddr)> {
+    loop {
+        match socket.recv_from(buffer) {
+            Ok(received) => return Some(received),
+            Err(error) if error.kind() == io::ErrorKind::ConnectionReset => {}
+            Err(_) => return None,
+        }
     }
 }
 
@@ -284,8 +297,16 @@ impl NetSession {
         let mut buffer = [0u8; MAX_DATAGRAM];
         while start.elapsed() < JOIN_TIMEOUT {
             socket.send_to(&request, session.address)?;
-            let Ok((length, from)) = socket.recv_from(&mut buffer) else {
-                continue;
+            let (length, from) = match socket.recv_from(&mut buffer) {
+                Ok(received) => received,
+                Err(error) => {
+                    // A closed port answers at once (10054 on Windows): wait
+                    // out the retry period as a silent one does.
+                    if error.kind() == io::ErrorKind::ConnectionReset {
+                        std::thread::sleep(JOIN_RETRY);
+                    }
+                    continue;
+                }
             };
             match Packet::decode(&buffer[..length]) {
                 Some(Packet::Welcome {
@@ -382,7 +403,7 @@ impl NetSession {
             return;
         }
         let mut buffer = [0u8; MAX_DATAGRAM];
-        while let Ok((length, from)) = self.socket.recv_from(&mut buffer) {
+        while let Some((length, from)) = next_datagram(&self.socket, &mut buffer) {
             if let Some(packet) = Packet::decode(&buffer[..length]) {
                 self.handle(packet, from, now);
             }
