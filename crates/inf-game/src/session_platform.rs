@@ -1283,7 +1283,11 @@ impl<P> PortSession<P> {
     }
 
     /// 004945D5..004945E3: the selected input object 0055F4B0 belongs to
-    /// this session.
+    /// this session. Retail tests `g_current && g_current->+10 == session`;
+    /// 004947F0 sets 0055F4B0 to the screen (whose +10 is its session, set
+    /// by 004946F0), and 00494810 and the link's destructor clear it, as
+    /// the registry's `select_input`, `deselect_input` and `remove_screen`
+    /// do with `selected_screen` and the screen's attachment.
     pub fn input_is_selected(&self) -> bool {
         self.registry.selected_screen().is_some_and(|screen| {
             self.registry.screen(screen).is_ok_and(|registration| {
