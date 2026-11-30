@@ -31,7 +31,7 @@ covers (865 not needed are [omitted](docs/progress/README.md#omitted)),
 **2,916 (100.0%)** by its code or RE notes.
 [How this is measured](docs/progress/README.md).
 
-[![Map of the retail functions by RE note and state](docs/progress/treemap.svg)](docs/progress/README.md#map)
+[![Map of the retail functions, one square each](docs/progress/map.svg)](docs/progress/README.md#map)
 <!-- progress:end -->
 
 ## Playing

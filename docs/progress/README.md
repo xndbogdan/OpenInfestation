@@ -12,6 +12,7 @@ OpenV2K's report does for V2000.
 |---|---:|---:|
 | Game functions in retail `Infest.exe` | 3,781 | |
 | Marked not needed (excluded below) | 865 | |
+| Validated against retail (not skipped) | 2,551 | |
 | **Referenced by port code** | **2,916** | **100.0%** |
 | Referenced by code or RE notes | 2,916 | 100.0% |
 | Library functions (CRT, SEH funclets; not counted) | 799 | |
@@ -30,11 +31,14 @@ start. Run `scripts/progress.ps1 -ListUnresolved` to list them.
 
 ## Map
 
-![Treemap of retail Infest.exe's game functions by owning RE note and state](treemap.svg)
+![Map of retail Infest.exe's game functions, one square each](map.svg)
 
-Each rectangle is the RE note that cites its functions most often, sized by
-their bytes and split by state; its label gives the share of its functions the
-port's code references. A function only catalog notes cite (small functions,
+Each square is one retail function, in address order inside the RE note that
+cites its functions most often (hover a group for its validated count).
+Blue is validated against retail, green is ported (referenced by port code),
+gray is not looked into, and muted red is skipped (`not-needed`). Validated
+means a private audit compared the function with retail and no open divergence
+still cites it ([`validated.csv`](validated.csv)). A function only catalog notes cite (small functions,
 native receipts, routine notes) joins its nearest neighbour's note; most of
 those are compiler stubs that construct and free C++ globals.
 
