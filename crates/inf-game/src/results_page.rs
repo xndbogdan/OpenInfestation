@@ -470,27 +470,31 @@ impl<'r, R: ResultsPageResources, H: ResultsPageHost> Lines<'_, 'r, R, H> {
         Ok(i32::from(measure_text_width(self.font, text)? as i16))
     }
 
-    /// 004A3B20 with descriptor flags 2 (`Timed`) or 0 (`Complete`).
+    /// 004A3B20 with descriptor flags 2 (`Timed`) or 0 (`Complete`). It
+    /// writes the end X and Y back into the descriptor; returned here, as the
+    /// page places its later lines from that Y.
     fn draw(
         &mut self,
         text: &[u8],
         position_pixels: [i32; 2],
         width_pixels: i32,
         reveal: MenuTextReveal,
-    ) -> PageResult<(), R, H> {
+    ) -> PageResult<[i32; 2], R, H> {
+        let mut request = RawMenuTextRequest {
+            text,
+            font: self.font,
+            position_pixels,
+            width_pixels,
+            color: self.color,
+            base_color: self.base,
+            context_origin_pixels: [0, 0],
+            emission: MenuTextEmission::Draw,
+            reveal,
+        };
         self.host
-            .raw_text(&mut RawMenuTextRequest {
-                text,
-                font: self.font,
-                position_pixels,
-                width_pixels,
-                color: self.color,
-                base_color: self.base,
-                context_origin_pixels: [0, 0],
-                emission: MenuTextEmission::Draw,
-                reveal,
-            })
-            .map_err(ResultsPageError::Backend)
+            .raw_text(&mut request)
+            .map_err(ResultsPageError::Backend)?;
+        Ok(request.position_pixels)
     }
 
     /// A line right-aligned at `right`, revealed from `age_millis`.
@@ -504,6 +508,7 @@ impl<'r, R: ResultsPageResources, H: ResultsPageHost> Lines<'_, 'r, R, H> {
     ) -> PageResult<(), R, H> {
         let x = right.wrapping_sub(self.measure(text)?);
         self.draw(text, [x, y], width, MenuTextReveal::Timed { age_millis })
+            .map(drop)
     }
 }
 
@@ -753,11 +758,13 @@ fn third_panel<R: ResultsPageResources, H: ResultsPageHost>(
         let wrap = width.wrapping_shl(2) / 5;
         let measured = lines.measure(&text)?;
         let x = right.wrapping_sub(if wrap < measured { wrap } else { measured });
-        lines.draw(&text, [x, y], wrap, reveal(age))?;
+        // The record's Y is left where the wrapped text ended.
+        y = lines.draw(&text, [x, y], wrap, reveal(age))?[1];
         if let Some(id) = second {
             let text = format(&lines.prompt(id)?, &[])?;
             let x = right.wrapping_sub(lines.measure(&text)?);
-            lines.draw(&text, [x, y.wrapping_sub(step)], wrap, reveal(age))?;
+            y = lines.draw(&text, [x, y.wrapping_sub(step)], wrap, reveal(age))?[1]
+                .wrapping_add(step);
         }
     }
     let text = format(&lines.prompt(CONTINUE_TEXT)?, &[])?;
@@ -767,7 +774,9 @@ fn third_panel<R: ResultsPageResources, H: ResultsPageHost>(
         .wrapping_sub(if wrap < measured { wrap } else { measured })
         .max(width.wrapping_shl(1) / 5);
     y = y.wrapping_add(step);
-    lines.draw(&text, [x, y], wrap, reveal(age.wrapping_sub(300)))
+    lines
+        .draw(&text, [x, y], wrap, reveal(age.wrapping_sub(300)))
+        .map(drop)
 }
 
 /// 0042CC3C..0042CCAC: the save line's H0 text (blinking while saving),
@@ -893,7 +902,7 @@ fn final_text<R: ResultsPageResources, H: ResultsPageHost>(
         } else {
             right.wrapping_sub(wrap)
         };
-        lines.draw(&text, [x, y], wrap, reveal)?;
+        let y = lines.draw(&text, [x, y], wrap, reveal)?[1];
         if let Some(id) = second {
             let text = format(&lines.prompt(id)?, &[])?;
             let x = width.wrapping_sub(lines.measure(&text)?) / 2;

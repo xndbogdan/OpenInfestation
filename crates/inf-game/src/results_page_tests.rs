@@ -22,6 +22,8 @@ struct Recorder {
     models: Vec<(i16, MenuBasis)>,
     commands: Vec<&'static str>,
     sprites: Vec<DirectSpriteQuad>,
+    /// A text whose wrap ends this many rows lower, as 004A3B20 writes back.
+    wrapped: Option<(&'static str, i32)>,
 }
 
 impl FrontendSceneHost for Recorder {
@@ -72,6 +74,11 @@ impl ResultsPageHost for Recorder {
                 MenuTextReveal::Complete => None,
             },
         ));
+        if let Some((text, rows)) = self.wrapped {
+            if request.text == text.as_bytes() {
+                request.position_pixels[1] += rows;
+            }
+        }
         Ok(())
     }
     fn line_text(&mut self, request: &mut LineTextRequest<'_>) -> Result<(), Self::Error> {
@@ -155,6 +162,14 @@ fn draw(state: ResultsPageState) -> Recorder {
 }
 
 fn draw_with(state: ResultsPageState, credits: Option<&FinalCredits>) -> Recorder {
+    draw_wrapped(state, credits, None)
+}
+
+fn draw_wrapped(
+    state: ResultsPageState,
+    credits: Option<&FinalCredits>,
+    wrapped: Option<(&'static str, i32)>,
+) -> Recorder {
     let (assets, runtime) = resident();
     let resources = RenderResources::new(&runtime);
     let startup = frontend_startup(
@@ -180,7 +195,10 @@ fn draw_with(state: ResultsPageState, credits: Option<&FinalCredits>) -> Recorde
         pad_wording: crate::control_hints::PadWording::Retail,
         language: 0,
     };
-    let mut recorder = Recorder::default();
+    let mut recorder = Recorder {
+        wrapped,
+        ..Recorder::default()
+    };
     draw_results_page(
         &page,
         &resources,
@@ -235,6 +253,16 @@ fn infest02_saved_page_matches_the_trace() {
         batch,
         ["begin", "reset", "model 98", "model 98", "frame", "frame", "frame", "flush"]
     );
+}
+
+/// 004A3B20 writes the wrapped text's end Y back into the record, and
+/// 0042C2B0 places the prompt from it: a save line that wraps one row
+/// pushes the prompt down by that row.
+#[test]
+fn the_prompt_follows_the_wrapped_save_lines_end() {
+    let recorder = draw_wrapped(saved_state(), None, Some(("Game Saved", 38)));
+    let prompt = recorder.texts.last().unwrap();
+    assert_eq!(prompt.1, [0x21a, 0x29b + 38]);
 }
 
 /// The draw at 4ED669 (age 5668): the save is in flight, so its line blinks
