@@ -31,6 +31,9 @@ pub enum FamilyEvadeEntryKind {
     Common128,
     /// Selector35 final+128=43DE00, with the late +234/+230 suffix.
     Selector35128,
+    /// Selector34 final+128=434080: the shared suffix without the +208 store,
+    /// then +230/+234 = 500.
+    Selector34128,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -87,6 +90,9 @@ impl ObjectArena {
             FamilyEvadeEntryKind::Selector35128 => {
                 self.selector35_actor(actor)?;
             }
+            FamilyEvadeEntryKind::Selector34128 => {
+                self.selector34_actor(actor)?;
+            }
         }
         self.family428650_actor_mut(actor)?.word_228 = 0x0053_0d30;
         let target = if let Some(reference) = self
@@ -117,11 +123,18 @@ impl ObjectArena {
         let random = name_entry_rng_next(rng) & 0xffff;
         let family = self.family428650_actor_mut(actor)?;
         family.byte_22c = 0;
-        family.words_204_208[1] = Some(0);
+        if request.kind != FamilyEvadeEntryKind::Selector34128 {
+            family.words_204_208[1] = Some(0);
+        }
         family.words_188_19c[3] = Some((random >> 5).wrapping_add(2000));
         if request.kind == FamilyEvadeEntryKind::Selector35128 {
             //43DE93/43DE99: these stores follow the complete shared suffix.
             let state = self.selector35_actor_mut(actor)?;
+            state.word_234 = 500;
+            state.word_230 = 500;
+        }
+        if request.kind == FamilyEvadeEntryKind::Selector34128 {
+            let state = self.selector34_actor_mut(actor)?;
             state.word_234 = 500;
             state.word_230 = 500;
         }

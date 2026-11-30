@@ -249,6 +249,59 @@ fn family_evade_false_low_byte_and_null_allocation_do_not_read_unavailable_sourc
     assert_eq!(arena.object(actor).unwrap().base.position_words, None);
 }
 
+/// 00434080, the +128 of selector 34: the shared suffix without the +208
+/// store, then +230/+234 = 500.
+#[test]
+fn selector34_evade_entry_leaves_208_alone_and_sets_230_234() {
+    let mut arena = ObjectArena::with_actor_registry(ActorRegistryConfig {
+        owner_count: 2,
+        initial_capacity: 8,
+        null_handle: ActorHandle::from_raw(0),
+    })
+    .unwrap();
+    let actor = arena
+        .allocate_selector34_actor(
+            DerivedActorConstructionRequest {
+                actor: ActorConstructionRequest {
+                    constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
+                    allocation_position: None,
+                    owner: 1,
+                    terrain: ActorTerrainInputs {
+                        terrain: None,
+                        coordinate_shift: 8,
+                        clock: 0,
+                        world_flags: None,
+                        sine_quarter: &[0; 4096],
+                    },
+                },
+                world_mask_limits: [3; 2],
+            },
+            &mut 0,
+        )
+        .unwrap();
+    arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(7);
+    arena
+        .actor_service_heap_mut()
+        .script([FixtureActorServiceAllocation::Null]);
+    arena
+        .change_family_evade(
+            actor,
+            FamilyEvadeEntryRequest {
+                kind: FamilyEvadeEntryKind::Selector34128,
+                entering: 1,
+                constructor_null: WeightedTargetConstructorNull::Supplied(None),
+            },
+            &mut 0,
+        )
+        .unwrap();
+    assert_eq!(
+        arena.family428650_actor(actor).unwrap().words_204_208[1],
+        Some(7)
+    );
+    let state = arena.selector34_actor(actor).unwrap();
+    assert_eq!((state.word_230, state.word_234), (500, 500));
+}
+
 #[test]
 fn family_evade_entry_full_native_bodies_and_actual_class_virtuals_are_guarded() {
     use sha2::{Digest, Sha256};

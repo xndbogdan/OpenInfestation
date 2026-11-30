@@ -123,7 +123,10 @@ impl ObjectArena {
         if request == (Selector35DescriptorRequest::ChangeObject { entering: false }) {
             return Ok(());
         }
-        self.selector35_actor(actor)?;
+        // 0043DB90 is also selector 34's +124 and reads only the family's fields.
+        if !matches!(request, Selector35DescriptorRequest::UpdateEvade { .. }) {
+            self.selector35_actor(actor)?;
+        }
         match request {
             Selector35DescriptorRequest::ChangeObject { .. } => {
                 self.family428650_actor_mut(actor)?.word_228 = 0x0053_11f0;

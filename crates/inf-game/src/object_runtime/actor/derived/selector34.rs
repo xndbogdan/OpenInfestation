@@ -117,7 +117,7 @@ impl ObjectArena {
         }
     }
 
-    fn selector34_actor_mut(
+    pub(super) fn selector34_actor_mut(
         &mut self,
         object: ObjectId,
     ) -> Result<&mut Selector34State, DerivedActorError> {

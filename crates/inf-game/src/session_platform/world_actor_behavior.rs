@@ -427,7 +427,9 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
             0x0043_5150
                 if matches!(
                     profile,
-                    FamilyBehaviorProfile::Family4236d0 { .. } | FamilyBehaviorProfile::Selector35
+                    FamilyBehaviorProfile::Family4236d0 { .. }
+                        | FamilyBehaviorProfile::Selector35
+                        | FamilyBehaviorProfile::Selector34
                 ) =>
             {
                 arena
@@ -436,6 +438,8 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                         crate::object_runtime::FamilyEvadeEntryRequest {
                             kind: if matches!(profile, FamilyBehaviorProfile::Selector35) {
                                 crate::object_runtime::FamilyEvadeEntryKind::Selector35128
+                            } else if matches!(profile, FamilyBehaviorProfile::Selector34) {
+                                crate::object_runtime::FamilyEvadeEntryKind::Selector34128
                             } else {
                                 crate::object_runtime::FamilyEvadeEntryKind::Common128
                             },
@@ -688,14 +692,20 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                         microseconds,
                     },
                 ),
-            0x0043_5170 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
-                .selector35_descriptor(
+            0x0043_5170
+                if matches!(
+                    profile,
+                    FamilyBehaviorProfile::Selector35 | FamilyBehaviorProfile::Selector34
+                ) =>
+            {
+                self.selector35_descriptor(
                     arena,
                     actor,
                     crate::object_runtime::Selector35DescriptorRequest::UpdateEvade {
                         microseconds,
                     },
-                ),
+                )
+            }
             address @ (0x0043_5170 | 0x0042_5d90)
                 if matches!(profile, FamilyBehaviorProfile::Family4236d0 { .. }) =>
             {
