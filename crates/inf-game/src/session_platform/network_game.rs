@@ -176,8 +176,25 @@ impl<P: PortPlatform> PortSession<P> {
         Ok(())
     }
 
-    /// One part of `004875A0`'s network work, each after the queued sends.
+    /// One part of `004875A0`'s network work, then the committed frames go
+    /// out: retail's send thread is signalled by each finished frame
+    /// (`00493616`) and drains at once (`00493CE8`), so the four-slot ring
+    /// never holds a tick's frames.
     fn run_network_phase(
+        &mut self,
+        delta: u32,
+        state: &mut SessionState,
+        phase: NetworkPhase,
+    ) -> Result<Option<NetworkPass>, String> {
+        let result = self.network_phase(delta, state, phase);
+        if let Some(network) = PortSessionServices::network_platform(&mut self.platform) {
+            network.link.send_outgoing();
+        }
+        result
+    }
+
+    /// One part of `004875A0`'s network work, each after the queued sends.
+    fn network_phase(
         &mut self,
         delta: u32,
         state: &mut SessionState,

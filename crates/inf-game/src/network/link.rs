@@ -200,6 +200,16 @@ impl NetworkLink {
         Ok(())
     }
 
+    /// `00493CC0`'s drain alone: the committed frames go out now.
+    pub fn send_outgoing(&mut self) {
+        let Some(session) = self.session.as_mut() else {
+            return;
+        };
+        for frame in self.transport.take_outgoing() {
+            session.send_all(&frame);
+        }
+    }
+
     /// `00493650`: the session left, and the connection released.
     pub fn close(&mut self) {
         if let Some(session) = self.session.take() {
