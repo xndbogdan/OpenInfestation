@@ -591,7 +591,7 @@ impl<E: FrontendEffects> NetworkMenuServices for NetworkServices<'_, '_, E> {
         match self.link()?.join(session) {
             Ok(()) => Ok(true),
             Err(error) => {
-                eprintln!("Network: joining {:?} failed: {error}", session.name);
+                tell(&format!("Joining {:?} failed: {error}", session.name));
                 Ok(false)
             }
         }
@@ -600,7 +600,7 @@ impl<E: FrontendEffects> NetworkMenuServices for NetworkServices<'_, '_, E> {
         match self.link()?.host(std::time::Instant::now()) {
             Ok(()) => Ok(true),
             Err(error) => {
-                eprintln!("Network: hosting failed: {error}");
+                tell(&format!("Hosting failed: {error}"));
                 Ok(false)
             }
         }
@@ -677,9 +677,25 @@ impl<E: FrontendEffects> NetworkMenuServices for NetworkServices<'_, '_, E> {
             .map_err(FrontendDispatchError::Effect)
     }
     fn report(&mut self, message: &str) -> Result<(), Self::Error> {
-        eprintln!("Network: {message}");
+        tell(message);
         Ok(())
     }
+}
+
+/// `004390A0`'s message box: the log, and in a shown run a message box.
+fn tell(message: &str) {
+    eprintln!("Network: {message}");
+    if let Some(show) = NETWORK_NOTICE.get() {
+        show(message);
+    }
+}
+
+/// How a shown run displays a network error; the executable sets it, and a
+/// hidden probe sets none, so it never blocks.
+static NETWORK_NOTICE: std::sync::OnceLock<fn(&str)> = std::sync::OnceLock::new();
+
+pub fn set_network_notice(show: fn(&str)) {
+    let _ = NETWORK_NOTICE.set(show);
 }
 
 fn network_error<E>(error: NetworkMenuError<FrontendDispatchError<E>>) -> FrontendDispatchError<E> {

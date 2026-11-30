@@ -1245,6 +1245,9 @@ fn main() -> ExitCode {
     // Any failure from here on leaves a crash log (infest-crash-log-<time>.txt).
     inf_game::crash_log::install(crash_context(&args, &raw, None));
     inf_game::crash_log::set_notifier(launcher::show_error);
+    if !args.hidden {
+        inf_game::frontend_dispatch::set_network_notice(launcher::show_error);
+    }
     let desktop = is_desktop_start(&args);
     if desktop {
         // Before the launcher's first window.
