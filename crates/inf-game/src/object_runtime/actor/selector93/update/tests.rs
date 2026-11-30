@@ -195,7 +195,7 @@ impl ActorTerrainHost for Terrain<'_> {
 }
 
 #[test]
-fn one_actor_can_select_self_and_near_bypasses_required_terrain_and_up() {
+fn one_actor_selects_itself_where_retail_faults_and_near_bypasses_terrain() {
     let (mut arena, actor) = fixture(Some([0x8000, 0xffff, 9]));
     let handle = arena.actor(actor).unwrap().handle;
     arena.resolve_actor_handle(handle).unwrap();
@@ -213,23 +213,23 @@ fn one_actor_can_select_self_and_near_bypasses_required_terrain_and_up() {
 }
 
 #[test]
-fn selection_uses_the_whole_current_fifo_without_lifecycle_or_self_filter() {
+fn selection_skips_actor_zero_and_uses_the_rest_without_lifecycle_filter() {
     let (mut arena, actor) = fixture(Some([0, 1500, 0]));
     let first = arena
         .allocate_actor(allocation(Some([0, 1500, 4000])))
         .unwrap();
-    let second = arena
-        .allocate_actor(allocation(Some([0, 1500, 5000])))
-        .unwrap();
     let selected = arena
         .allocate_actor(allocation(Some([0, 1500, 6000])))
+        .unwrap();
+    let second = arena
+        .allocate_actor(allocation(Some([0, 1500, 5000])))
         .unwrap();
     arena.actor_mut(selected).unwrap().word_c4 = 7;
     let others = [first, second, selected].map(|id| arena.object(id).unwrap().clone());
     let flat = patch_terrain([0, 0], 0);
     let mut terrain = Terrain::new(&flat);
     terrain.fail_at = Some(0);
-    let mut rng = 0; //First draw lowWORD19;19%4 selects the fourth FIFO actor.
+    let mut rng = 0; //First draw lowWORD19; 19%(4-1)+1 selects the third FIFO actor.
     assert_eq!(
         arena.tick_selector93(actor, request(0, None), &mut rng, &mut terrain),
         Err(Selector93UpdateError::Terrain("required H12/0"))
@@ -250,16 +250,16 @@ fn selection_uses_the_whole_current_fifo_without_lifecycle_or_self_filter() {
 fn stopped_construction_random_target_preserves_full_divisor_rng_and_has_no_allocation() {
     let (mut arena, actor) = fixture(Some([0, 1500, 0]));
     let first = arena.allocate_actor(allocation(Some([0; 3]))).unwrap();
-    let second = arena.allocate_actor(allocation(Some([0; 3]))).unwrap();
     let stopped = arena.allocate_actor(allocation(None)).unwrap();
+    let second = arena.allocate_actor(allocation(Some([0; 3]))).unwrap();
     arena.stop_object_construction(stopped).unwrap();
     let nodes = arena.actor_list().to_vec();
-    assert_eq!(nodes, [actor, first, second, stopped]);
+    assert_eq!(nodes, [actor, first, stopped, second]);
     let before = arena_owners(&arena);
     let allocations = arena.actor_service_heap().attempts().len();
     let flat = patch_terrain([0, 0], 0);
     let mut terrain = Terrain::new(&flat);
-    let mut rng = 0; // Native first draw 19, full count 4, selected index 3.
+    let mut rng = 0; // Native first draw 19, full count 4, selected index 2.
 
     assert_eq!(
         arena.tick_selector93(actor, request(0, None), &mut rng, &mut terrain),
@@ -277,8 +277,8 @@ fn stopped_construction_random_target_preserves_full_divisor_rng_and_has_no_allo
 fn stopped_disposal_random_target_preserves_rng_index_and_has_no_allocation() {
     let (mut arena, actor) = fixture(Some([0, 1500, 0]));
     let first = arena.allocate_actor(allocation(Some([0; 3]))).unwrap();
-    let second = arena.allocate_actor(allocation(Some([0; 3]))).unwrap();
     let stopped = arena.allocate_actor(allocation(None)).unwrap();
+    let second = arena.allocate_actor(allocation(Some([0; 3]))).unwrap();
     arena.dispose(stopped).unwrap();
     arena.owned_mut(stopped).unwrap().disposal_stop =
         Some(crate::object_runtime::ObjectDisposalStop {
@@ -287,12 +287,12 @@ fn stopped_disposal_random_target_preserves_rng_index_and_has_no_allocation() {
             reason: "supplied destructor stop".into(),
         });
     let nodes = arena.actor_list().to_vec();
-    assert_eq!(nodes, [actor, first, second, stopped]);
+    assert_eq!(nodes, [actor, first, stopped, second]);
     let before = arena_owners(&arena);
     let allocations = arena.actor_service_heap().attempts().len();
     let flat = patch_terrain([0, 0], 0);
     let mut terrain = Terrain::new(&flat);
-    let mut rng = 0; // Native lowWORD19, count4, selected index3.
+    let mut rng = 0; // Native lowWORD19, count4, selected index 19%3+1=2.
     assert_eq!(
         arena.tick_selector93(actor, request(0, None), &mut rng, &mut terrain),
         Err(Selector93UpdateError::Object(

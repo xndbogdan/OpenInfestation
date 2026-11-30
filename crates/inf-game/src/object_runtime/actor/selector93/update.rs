@@ -73,7 +73,12 @@ impl ObjectArena {
             if count == 0 {
                 return Err(Selector93UpdateError::EmptyActorList);
             }
-            let index = (random as i32 % count) as usize;
+            // 004401D1: `Rand16() % (count - 1) + 1`, never actor 0; retail divides by zero at count 1, the port picks index 0.
+            let index = if count == 1 {
+                0
+            } else {
+                (random as i32 % (count - 1) + 1) as usize
+            };
             //The original rereads G48 after the pure shared RNG draw. No
             //self/lifecycle/flag/class filter or preselection belongs here.
             let selected = self.actor_list()[index];
