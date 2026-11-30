@@ -9,8 +9,8 @@
 //!   own actor sets the map's jitter to 0x3FFF; otherwise a nonzero range
 //!   `argument` sets it to (range - distance) * 0xFFFF / range.
 //! - 0xD: +200 = 1,000,000.
-//! - 0x11..0x13: online with a player, the grants 0xAA, 0xAB and 0xAC
-//!   (0046B2B0).
+//! - 0x11..0x13: online with a player, the grants 0xAA, 0xAB and 0xAC, one
+//!   each (0046B2B0).
 //! - 0x17: the second HUD notice +20B (H0 string 0x16D), which a turret or
 //!   target near the vehicle sends.
 //!
@@ -55,6 +55,11 @@ pub enum VehicleMessageEffect {
     },
     /// Codes 0xB/0xC: the map owner's jitter, G+1B4 +24.
     MapJitter(WorldMapJitterWrite),
+    /// Codes 0x11..0x13 online: 0046B2B0(id, 1) on the player.
+    Grant {
+        player: PlayerId,
+        id: u16,
+    },
 }
 
 #[derive(Debug, Error)]
@@ -65,10 +70,6 @@ pub enum VehicleMessageError {
     Derived(#[from] DerivedActorError),
     #[error(transparent)]
     Lookup(#[from] PlayerActorLookupError),
-    /// Codes 0x11..0x13 online grant through 0046B2B0, outside the port's
-    /// offline session.
-    #[error("vehicle message {0:#x} grants online (0046B2B0)")]
-    OnlineGrant(i32),
 }
 
 impl ObjectArena {
@@ -126,9 +127,10 @@ impl ObjectArena {
                 self.selector2_actor_mut(vehicle)?.dwords_200_204[0] = 1_000_000;
                 VehicleMessageEffect::None
             }
-            (0x11..=0x13, Some(_)) if network_active => {
-                return Err(VehicleMessageError::OnlineGrant(message.code))
-            }
+            (0x11..=0x13, Some(player)) if network_active => VehicleMessageEffect::Grant {
+                player,
+                id: 0xaa + (message.code - 0x11) as u16,
+            },
             (0x17, _) => {
                 self.selector2_actor_mut(vehicle)?.bytes_20a_20c[1] = 1;
                 VehicleMessageEffect::None

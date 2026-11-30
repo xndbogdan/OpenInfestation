@@ -93,11 +93,21 @@ fn vehicle_messages_follow_each_native_arm() {
         assert_eq!(send(arena, message(code, 7)), VehicleMessageEffect::None);
     }
     assert_eq!(arena.selector2_actor(vehicle).unwrap(), &expected);
-    // Online, the grants stop at the port's offline boundary.
-    assert!(matches!(
-        arena.vehicle_message(vehicle, message(0x12, 0), context, true),
-        Err(VehicleMessageError::OnlineGrant(0x12))
-    ));
+    // Online, 0x11..0x13 grant 0xAA..0xAC, one each; other codes still do not.
+    for (code, id) in [(0x11, 0xaa), (0x12, 0xab), (0x13, 0xac)] {
+        assert_eq!(
+            arena
+                .vehicle_message(vehicle, message(code, 0), context, true)
+                .unwrap(),
+            VehicleMessageEffect::Grant { player, id }
+        );
+    }
+    assert_eq!(
+        arena
+            .vehicle_message(vehicle, message(0x14, 0), context, true)
+            .unwrap(),
+        VehicleMessageEffect::None
+    );
     // A vehicle no player drives has no text or jam; the rest still act.
     arena.world_player_mut(player).unwrap().handle_d4 = null;
     assert_eq!(send(arena, message(4, 0x16d)), VehicleMessageEffect::None);

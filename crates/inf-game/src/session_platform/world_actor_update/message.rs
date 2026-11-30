@@ -9,8 +9,9 @@
 use crate::{
     object_runtime::{
         ActorMessage, ActorMessageReply, ActorMessageWalk, GrantOwner, LiveGrantContext,
-        LiveGrantOperation, LiveGrantRequest, ObjectArena, ObjectError, ObjectId,
-        PlayerActorLookupContext, VehicleMessageEffect, POWERBALL_PARTNER_RESOURCE,
+        LiveGrantOperation, LiveGrantRequest, ObjectArena, ObjectError, ObjectId, PickupDelivery,
+        PickupTables, PlayerActorLookupContext, PlayerCommandContext, PlayerId,
+        VehicleMessageEffect, POWERBALL_PARTNER_RESOURCE,
     },
     session_platform::intro::retirement::ProductionRetirementHost,
     session_platform::particles::damage::{apply_world_actor_damage, WorldDamageOwners},
@@ -44,6 +45,54 @@ pub(crate) fn release_world_barrier(
     arena
         .dispose(barrier)
         .map_err(|error| format!("00411D30 00479FA0: {error}"))
+}
+
+/// 0046B2B0(id, 1) as the vehicle's online message runs it. Online the
+/// notices, the full row and the messages stay silent, so only the grant and
+/// its command are left.
+fn online_grant(
+    arena: &mut ObjectArena,
+    player: PlayerId,
+    id: u16,
+    owners: &WorldDamageOwners<'_, '_>,
+) -> Result<(), String> {
+    let executable = owners.executable;
+    let grants = inf_formats::parse_grant_table(executable).map_err(|e| e.to_string())?;
+    let texts = inf_formats::parse_grant_texts(executable).map_err(|e| e.to_string())?;
+    let limits =
+        inf_formats::parse_vehicle_upgrade_limits(executable).map_err(|e| e.to_string())?;
+    let outcome = arena
+        .grant_player_pickup(
+            player,
+            id,
+            1,
+            PickupTables {
+                grants: &grants,
+                texts: &texts,
+                upgrade_limits: &limits,
+                network_active: true,
+            },
+        )
+        .map_err(|error| format!("0046B2B0({id:#x}, 1): {error}"))?;
+    let commands = PlayerCommandContext {
+        process: Some(&*owners.factory_process),
+        executable: Some(executable),
+        resident: Some(owners.residency),
+    };
+    arena
+        .deliver_pickup_outcome(
+            player,
+            outcome,
+            &PickupDelivery {
+                online: true,
+                flags: &[],
+                residency: owners.residency,
+                text: None,
+                commands: &commands,
+                clock: 0,
+            },
+        )
+        .map_err(|error| format!("0046B2B0({id:#x}) delivery: {error}"))
 }
 
 pub(crate) fn deliver_world_actor_message(
@@ -87,6 +136,9 @@ pub(crate) fn receive_world_actor_message(
                 VehicleMessageEffect::Damage { packet, source } => {
                     apply_world_actor_damage(arena, target, packet, source, owners, rng)
                         .map_err(|error| format!("0047C6E0: {error}"))?
+                }
+                VehicleMessageEffect::Grant { player, id } => {
+                    online_grant(arena, player, id, owners)?
                 }
                 VehicleMessageEffect::MapJitter(write) => map
                     .or(owners.map.as_deref_mut())
