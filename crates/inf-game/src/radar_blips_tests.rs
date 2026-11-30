@@ -35,6 +35,38 @@ fn no_rng(_: &mut u32) -> u32 {
     panic!("an unjammed walk draws nothing")
 }
 
+/// 0x4723F0: a banner enters on flag 1 alone, blinks on even fifteenths of
+/// the clock and draws four dots about its point.
+#[test]
+fn a_banner_blinks_and_draws_four_dots() {
+    let sine = sine();
+    let banner = [actor(1, 1000, 2000, 1, RadarActorKind::Banner)];
+    let mut rng = 0;
+    let blips = radar_blips(&inputs(&banner), &sine, 0, &mut rng, no_rng).unwrap();
+    let dot = |position| RadarBlip::Dot {
+        position,
+        team: 1,
+        dim: false,
+        pinned: false,
+    };
+    assert_eq!(
+        blips,
+        [
+            dot([875, 675]),
+            dot([877, 677]),
+            dot([877, 675]),
+            dot([875, 677])
+        ]
+    );
+    let off = RadarBlipPass {
+        clock: 15,
+        ..inputs(&banner)
+    };
+    assert!(radar_blips(&off, &sine, 0, &mut rng, no_rng)
+        .unwrap()
+        .is_empty());
+}
+
 /// Only flags 0x21 without 0x10000 enter; a spawner enters whatever its
 /// flags, but shows only with the Resource scanner.
 #[test]

@@ -6,7 +6,8 @@
 //!
 //! - An actor enters when its flags have 0x21 without 0x10000, or its `+70`
 //!   answers (the pickup spawners, selector 53, whatever their flags). The
-//!   `+B8` arm, which would draw four dots, is null on every class.
+//!   banner (selector 40, `+B8`) enters on flag 1 alone, blinks on even
+//!   fifteenths of the clock and draws four dots.
 //! - The vehicle (`+64`) shows on even sevenths of the clock only.
 //! - Its offset from the eye's X/Z WORDs is jammed while the map's jitter
 //!   exceeds 7: each axis gains a process RNG draw modulo a quarter of the
@@ -39,6 +40,9 @@ pub enum RadarActorKind {
         kind: i8,
         count: i8,
     },
+    /// `+B8` answers: a banner (selector 40). It enters on flag 1 alone,
+    /// blinks on even fifteenths of the clock and draws four dots.
+    Banner,
     Other,
 }
 
@@ -153,10 +157,14 @@ pub fn radar_blips(
     let mut blips = Vec::new();
     for (index, actor) in inputs.actors.iter().enumerate() {
         let spawner = matches!(actor.kind, RadarActorKind::Spawner { .. });
-        if actor.flags & 0x10021 != 0x21 && !spawner {
+        let banner = actor.kind == RadarActorKind::Banner;
+        if actor.flags & 0x10021 != 0x21 && !(banner && actor.flags & 1 != 0) && !spawner {
             continue;
         }
         if actor.kind == RadarActorKind::Vehicle && odd_sevenths(inputs.clock) != 0 {
+            continue;
+        }
+        if banner && (inputs.clock / 15) % 2 != 0 {
             continue;
         }
         let [x, z] = actor
@@ -210,6 +218,17 @@ pub fn radar_blips(
                     half_size: i32::from(count),
                     style: style.ok_or(RadarBlipError::SpawnerStyle { kind })?,
                 });
+            }
+            RadarActorKind::Banner => {
+                // 004724F4..00472899: four dots about the point.
+                for [dx, dy] in [[-1, -1], [1, 1], [1, -1], [-1, 1]] {
+                    blips.push(RadarBlip::Dot {
+                        position: [position[0] + dx, position[1] + dy],
+                        team: actor.team,
+                        dim: actor.flags & 0x8000 != 0,
+                        pinned,
+                    });
+                }
             }
             _ => blips.push(RadarBlip::Dot {
                 position,

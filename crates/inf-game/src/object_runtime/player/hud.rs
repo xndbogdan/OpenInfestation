@@ -508,6 +508,8 @@ impl ObjectArena {
                 }
             } else if self.selector2_actor(id).is_ok() {
                 RadarActorKind::Vehicle
+            } else if map_actor.banner {
+                RadarActorKind::Banner
             } else {
                 RadarActorKind::Other
             };
