@@ -241,8 +241,60 @@ struct Peer {
     heard: Instant,
 }
 
+/// The keep-alive pings, sent from a thread beside the game loop as
+/// DirectPlay's own are (`0x493459`, `0x493475`, `0x49348E`): a world load
+/// that stalls the loop for longer than [`TIMEOUT`] no longer drops the
+/// peers, which read the queued pings once the loop polls again.
+struct Pinger {
+    targets: std::sync::Arc<std::sync::Mutex<Vec<SocketAddr>>>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Pinger {
+    fn start(socket: &UdpSocket, instance: u64, local: u32) -> io::Result<Self> {
+        use std::sync::atomic::Ordering;
+        let socket = socket.try_clone()?;
+        let targets = std::sync::Arc::new(std::sync::Mutex::new(Vec::<SocketAddr>::new()));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let ping = Packet::Ping {
+            instance,
+            from: local,
+        }
+        .encode();
+        let (thread_targets, thread_stop) = (targets.clone(), stop.clone());
+        std::thread::spawn(move || {
+            let mut last = Instant::now();
+            while !thread_stop.load(Ordering::Relaxed) {
+                std::thread::sleep(Duration::from_millis(100));
+                if last.elapsed() >= KEEPALIVE {
+                    last = Instant::now();
+                    if let Ok(targets) = thread_targets.lock() {
+                        for address in targets.iter() {
+                            let _ = socket.send_to(&ping, address);
+                        }
+                    }
+                }
+            }
+        });
+        Ok(Self { targets, stop })
+    }
+
+    fn set(&self, peers: &[Peer]) {
+        if let Ok(mut targets) = self.targets.lock() {
+            *targets = peers.iter().map(|peer| peer.address).collect();
+        }
+    }
+}
+
+impl Drop for Pinger {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
 /// An open session: `Open` plus the player `CreatePlayer` made.
 pub struct NetSession {
+    pinger: Pinger,
     socket: UdpSocket,
     instance: u64,
     name: String,
@@ -267,9 +319,11 @@ impl NetSession {
         let socket = UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, port))?;
         socket.set_nonblocking(true)?;
         let local = random_id(&[]);
+        let instance = u64::from(random_u32()) << 32 | u64::from(random_u32());
         Ok(Self {
+            pinger: Pinger::start(&socket, instance, local)?,
             socket,
-            instance: u64::from(random_u32()) << 32 | u64::from(random_u32()),
+            instance,
             name: limit(session),
             local,
             local_name: limit(player),
@@ -319,6 +373,7 @@ impl NetSession {
                     socket.set_nonblocking(true)?;
                     let now = Instant::now();
                     let mut joined = Self {
+                        pinger: Pinger::start(&socket, instance, local)?,
                         socket,
                         instance,
                         name: session.name.clone(),
@@ -410,19 +465,12 @@ impl NetSession {
         }
         if now.saturating_duration_since(self.keepalive) >= KEEPALIVE {
             self.keepalive = now;
-            let ping = Packet::Ping {
-                instance: self.instance,
-                from: self.local,
-            }
-            .encode();
-            for peer in &self.peers {
-                let _ = self.socket.send_to(&ping, peer.address);
-            }
             if self.is_host() {
                 self.send_roster();
             }
         }
         self.expire(now);
+        self.pinger.set(&self.peers);
     }
 
     /// Leaves the session (`00493650`'s `DestroyPlayer` and `Close`).
