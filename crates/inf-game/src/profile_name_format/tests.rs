@@ -26,18 +26,17 @@ fn empty_and_first_nul_bypass_unavailable_classification() {
 }
 
 #[test]
-fn raw_unsigned_bytes_and_escaped_percent_preserve_format_custody() {
+fn raw_unsigned_bytes_and_percent_are_shown_literally() {
     let format = b"\x80\xffA%%B\0unused%s";
     let mut owner = ProfileNameClassification {
         high_bytes: Some([None; 256]),
     };
-    for byte in [0x80, 0xff, b'A', b'%', b'B'] {
-        owner.high_bytes.as_mut().unwrap()[usize::from(byte)] = Some(0x7f);
+    for byte in [0x80, 0xff, b'A', b'%', b'B'] {        owner.high_bytes.as_mut().unwrap()[usize::from(byte)] = Some(0x7f);
     }
     let before = owner.clone();
     let output = format_profile_name(Some(format), &owner).unwrap();
-    assert_eq!(output.bytes_with_nul(), b"\x80\xffA%B\0");
-    assert_eq!(output.length(), 5);
+    assert_eq!(output.bytes_with_nul(), b"\x80\xffA%%B\0");
+    assert_eq!(output.length(), 6);
     assert_eq!(owner, before);
     assert_eq!(format, b"\x80\xffA%%B\0unused%s");
 }
@@ -46,8 +45,7 @@ fn raw_unsigned_bytes_and_escaped_percent_preserve_format_custody() {
 fn current_classification_is_borrowed_afresh_and_prior_result_is_owned() {
     let mut owner = known_classification();
     let first = format_profile_name(Some(b"A%%B\0"), &owner).unwrap();
-    assert_eq!(first.length() + 1, 4);
-    assert_eq!(b"A%%B\0".len(), 5, "raw codec/source cursor is distinct");
+    assert_eq!(first.length() + 1, 5);
     owner.high_bytes.as_mut().unwrap()[usize::from(b'A')] = Some(0x80);
     assert_eq!(
         format_profile_name(Some(b"A\0"), &owner),
@@ -65,7 +63,7 @@ fn current_classification_is_borrowed_afresh_and_prior_result_is_owned() {
             byte: b'A',
         })
     );
-    assert_eq!(first.bytes_with_nul(), b"A%B\0");
+    assert_eq!(first.bytes_with_nul(), b"A%%B\0");
 }
 
 #[test]
@@ -74,7 +72,7 @@ fn unavailable_binding_byte_and_bit80_have_distinct_reached_errors() {
     assert_eq!(
         format_profile_name(Some(b"%%\0"), &owner),
         Err(ProfileNameFormatError::MissingClassificationBinding {
-            offset: 1,
+            offset: 0,
             byte: b'%',
         })
     );
@@ -105,19 +103,13 @@ fn unavailable_binding_byte_and_bit80_have_distinct_reached_errors() {
 }
 
 #[test]
-fn directive_and_trailing_percent_are_explicit_narrower_admission() {
-    let owner = ProfileNameClassification { high_bytes: None };
-    for (format, byte) in [(b"%s\0".as_slice(), b's'), (b"%*s\0", b'*')] {
-        assert_eq!(
-            format_profile_name(Some(format), &owner),
-            Err(ProfileNameFormatError::FormatBoundary { offset: 1, byte })
-        );
+fn directives_and_trailing_percent_are_shown_literally() {
+    let owner = known_classification();
+    for name in [b"%s\0".as_slice(), b"%*s\0", b"%\0", b"100%\0"] {
+        let output = format_profile_name(Some(name), &owner).unwrap();
+        assert_eq!(output.bytes_with_nul(), name);
+        assert_eq!(output.length() as usize, name.len() - 1);
     }
-    assert_eq!(
-        format_profile_name(Some(b"%\0"), &owner),
-        Err(ProfileNameFormatError::TrailingPercentBoundary { offset: 0 }),
-        "native NUL-before-state would complete; this is only our domain boundary"
-    );
     assert_eq!(
         format_profile_name(Some(b"%"), &owner),
         Err(ProfileNameFormatError::Unterminated { offset: 1 })
@@ -127,11 +119,11 @@ fn directive_and_trailing_percent_are_explicit_narrower_admission() {
 #[test]
 fn bound_counts_emitted_bytes_and_keeps_later_data_errors_lazy() {
     let mut owner = known_classification();
-    let mut escaped = b"%%".repeat(31);
-    escaped.push(0);
-    let text = format_profile_name(Some(&escaped), &owner).unwrap();
+    let mut full = b"%".repeat(31);
+    full.push(0);
+    let text = format_profile_name(Some(&full), &owner).unwrap();
     assert_eq!(text.length(), 31);
-    assert_eq!(text.bytes_with_nul(), [b"%".repeat(31), vec![0]].concat());
+    assert_eq!(text.bytes_with_nul(), full);
     let mut longer = vec![b'A'; 31];
     longer.extend_from_slice(b"B\0");
     owner.high_bytes.as_mut().unwrap()[usize::from(b'B')] = None;

@@ -1707,18 +1707,18 @@ fn nonzero_restore_with_no_player_still_persists_the_completed_name_and_keeps_in
         let mut fixture = Fixture::new();
         fixture.mission.bytes_14_16 = Some([0x31, mode, 0x73]);
         let mut saved_mission = MissionSaveState::new_game();
-        // A%%B emits cursor4. Its raw NUL overlaps the first mission byte;
-        // zero here preserves both the genuine FORMAT and emitted cursor.
+        // A%%B is shown as typed: its raw NUL ends the name at cursor 4.
         saved_mission.mission_selection = 0x8000_0100;
         saved_mission.elapsed_seconds = 731;
         saved_mission.owner_b0[19] = 0xf123_4567;
         let saved_player = inf_formats::PlayerSaveState::new_player([0x7654_3210; 6]);
-        let emitted =
-            inf_formats::SaveRecord::from_state(b"A%B", &saved_mission, &saved_player, &[0xa7; 28])
-                .unwrap();
-        let mut payload = *emitted.payload();
-        payload[..5].copy_from_slice(b"A%%B\0");
-        let original = inf_formats::SaveRecord::from_payload(payload).unwrap();
+        let original = inf_formats::SaveRecord::from_state(
+            b"A%%B",
+            &saved_mission,
+            &saved_player,
+            &[0xa7; 27],
+        )
+        .unwrap();
         let files = ProfileFiles::new();
         files.supply_record(&original);
         fixture.host.profiles = Some(files.open(b"Prior current"));
@@ -1752,7 +1752,7 @@ fn nonzero_restore_with_no_player_still_persists_the_completed_name_and_keeps_in
         assert_eq!(fixture.screen.lifecycle(), ScreenLifecycle::Ready);
         assert_eq!(fixture.registry.selected_screen(), fixture.screen.id());
         let store = fixture.host.profiles.as_ref().unwrap();
-        assert_eq!(store.current_name(), Some(b"A%B".as_slice()));
+        assert_eq!(store.current_name(), Some(b"A%%B".as_slice()));
         assert_eq!(store.working_record(), Some(&original));
         assert_eq!(store.selected(), selected);
         assert_eq!(store.control_token(), control);
@@ -1763,7 +1763,7 @@ fn nonzero_restore_with_no_player_still_persists_the_completed_name_and_keeps_in
         assert_eq!(owners.settings.words(), &words);
         assert_eq!(
             owners.settings.stored_player_name(),
-            Some(b"A%B".as_slice())
+            Some(b"A%%B".as_slice())
         );
         assert_eq!(
             owners.settings.stored_net_player_name(),
@@ -1779,7 +1779,7 @@ fn nonzero_restore_with_no_player_still_persists_the_completed_name_and_keeps_in
             &fixture.assets,
         )
         .unwrap();
-        assert_eq!(saved.stored_player_name(), Some(b"A%B".as_slice()));
+        assert_eq!(saved.stored_player_name(), Some(b"A%%B".as_slice()));
         assert_eq!(saved.stored_player_initials(), Some(b"OLD".as_slice()));
         assert_eq!(
             fixture.host.calls,
@@ -1788,7 +1788,7 @@ fn nonzero_restore_with_no_player_still_persists_the_completed_name_and_keeps_in
                 Call::ProfileLoan,
                 Call::Identity {
                     target: IdentityTarget::PlayerName,
-                    name: b"A%B".to_vec(),
+                    name: b"A%%B".to_vec(),
                     initials: None,
                 },
             ]
@@ -1802,6 +1802,8 @@ fn reached_restore_format_error_is_labelled_and_does_not_call_the_late_writer() 
     fixture.mission.bytes_14_16 = Some([0x71, 0xff, 0x92]);
     fixture.player(0xffff, [0, 4, 0]);
     let expected = expected_players(&fixture, true);
+    // A byte whose class has bit 80 is outside the name's admission.
+    fixture.classification.high_bytes.as_mut().unwrap()[usize::from(b'%')] = Some(0x80);
     let files = ProfileFiles::new();
     let original = inf_formats::SaveRecord::from_state(
         b"%s",
@@ -1887,7 +1889,7 @@ fn mode_zero_serializes_the_actual_current_mission_elapsed_and_first_player() {
     fixture.initialize(Some(&process), 18).unwrap();
     let store = fixture.host.profiles.as_ref().unwrap();
     let working = store.working_record().unwrap();
-    assert_eq!(working.name(), b"A%B");
+    assert_eq!(working.name(), b"A%%B");
     let mut expected_mission = mission_before.save.clone();
     expected_mission.elapsed_seconds = 987;
     assert_eq!(working.mission(), expected_mission);
@@ -1920,6 +1922,7 @@ fn reached_serialize_error_is_reported_after_the_loan_and_keeps_screen_ready() {
     fixture.mission.bytes_14_16 = Some([0x71, 0, 0x92]);
     fixture.player(0xffff, [0, 4, 0]);
     let expected = expected_players(&fixture, true);
+    fixture.classification.high_bytes.as_mut().unwrap()[usize::from(b'%')] = Some(0x80);
     let files = ProfileFiles::new();
     fixture.host.profiles = Some(files.open(b"%s"));
     let working_before = fixture

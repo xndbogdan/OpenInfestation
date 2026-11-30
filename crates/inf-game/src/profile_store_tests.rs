@@ -155,11 +155,28 @@ fn an_empty_save_is_an_empty_list_and_invalid_data_is_left_as_it_is() {
     fs::write(&files.save, []).unwrap();
     assert_eq!(files.open().query(false).unwrap().count, 0);
     fs::write(&files.save, b"invalid existing file").unwrap();
-    assert!(matches!(
-        ProfileStore::open(&files.save),
-        Err(ProfileStoreError::Format { .. })
-    ));
+    // A file that does not parse lists nothing, and the game still starts.
+    assert_eq!(files.open().query(false).unwrap().count, 0);
     assert_eq!(fs::read(&files.save).unwrap(), b"invalid existing file");
+}
+
+/// 0044A170 keeps the profiles before the first record that fails; saving
+/// then copies the damaged file aside before replacing it.
+#[test]
+fn a_damaged_save_lists_the_profiles_before_the_damage_and_is_copied_aside_on_save() {
+    let files = Files::new(&[record(b"One", 2, 60), record(b"Two", 3, 70)]);
+    let mut damaged = fs::read(&files.save).unwrap();
+    damaged[inf_formats::SAVE_RECORD_BYTES..].fill(0xa5);
+    fs::write(&files.save, &damaged).unwrap();
+    let mut store = files.open();
+    assert_eq!(store.query(false).unwrap().count, 1);
+    assert_eq!(store.load(0).unwrap().name(), b"One");
+    assert_eq!(fs::read(&files.save).unwrap(), damaged);
+    store.save_working().unwrap();
+    let mut aside = files.save.as_os_str().to_os_string();
+    aside.push(".damaged");
+    assert_eq!(fs::read(PathBuf::from(aside)).unwrap(), damaged);
+    assert_eq!(files.disk().len(), 1);
 }
 
 /// No save yet: an empty list, and reading creates nothing; the first save
@@ -391,11 +408,13 @@ fn live_serialize_uses_emitted_cursor_current_elapsed_and_preserves_absent_playe
         })
         .unwrap();
     let working = store.working_record().unwrap();
-    assert_eq!(working.name(), b"A%B");
+    assert_eq!(working.name(), b"A%%B");
     let mut expected_mission = mission.clone();
     expected_mission.elapsed_seconds = 123;
     assert_eq!(working.mission(), expected_mission);
-    assert_eq!(&working.payload()[914..], &before.payload()[914..]);
+    // The state starts after the name's raw NUL, one byte later than a
+    // formatted `A%B` would put it.
+    assert_eq!(&working.payload()[915..], &before.payload()[915..]);
     assert_eq!(store.current_name(), Some(b"A%%B".as_slice()));
     assert_eq!(mission, source_mission);
     assert_eq!(classification.high_bytes, class_before);
@@ -508,19 +527,6 @@ fn live_serialize_distinguishes_unwritten_name_and_contains_unadmitted_formattin
         ))
     ));
     assert_eq!(store.working_record(), Some(&before));
-    store.prepare_new_name(b"A%s").unwrap();
-    assert!(matches!(
-        store.serialize_current_working(WorkingProfileSerializeRequest {
-            mission: &mission,
-            elapsed_seconds: 1,
-            arena: &arena,
-            classification: &classification,
-        }),
-        Err(WorkingProfileStateError::Format(
-            ProfileNameFormatError::FormatBoundary { .. }
-        ))
-    ));
-    assert_eq!(store.working_record(), Some(&before));
     store.prepare_new_name(b"AB").unwrap();
     classification.high_bytes.as_mut().unwrap()[b'B' as usize] = None;
     assert!(matches!(
@@ -580,18 +586,17 @@ fn live_restore_reads_original_percent_source_at_emitted_cursor_without_a_player
             classification: &classification,
         })
         .unwrap();
-    assert_eq!(name, b"A%B");
-    assert_eq!(store.current_name(), Some(b"A%B".as_slice()));
+    assert_eq!(name, b"A%%B");
+    assert_eq!(store.current_name(), Some(b"A%%B".as_slice()));
     assert_eq!(original.mission().mission_selection, 0x1122_3344);
-    // Original offset4 is the raw NUL, followed by three selection bytes.
-    assert_eq!(mission.mission_selection, 0x2233_4400);
-    assert_eq!(mission.elapsed_seconds, 0x7766_5511);
-    assert_eq!(mission.owner_b0[0], 0xa7a7_a788);
-    assert_eq!(&mission.owner_b0[1..], &[0xa7a7_a7a7; 99]);
+    // The name is read as typed, so the state starts after its raw NUL.
+    assert_eq!(mission.mission_selection, 0x1122_3344);
+    assert_eq!(mission.elapsed_seconds, 0x8877_6655);
+    assert_eq!(&mission.owner_b0, &[0xa7a7_a7a7; 100]);
     assert_eq!(mission.owner_240, [0xa7a7_a7a7; 100]);
     assert_eq!(mission.owner_3c, [0xa7a7_a7a7; 25]);
     assert_eq!(mission.owner_a4, 0xa7a7);
-    expected_state.restore_mission_elapsed_seconds(0x7766_5511);
+    expected_state.restore_mission_elapsed_seconds(0x8877_6655);
     assert_eq!(state, expected_state);
     assert!(arena.first_player().is_none());
     assert_eq!(store.working_record(), Some(&original));
@@ -702,6 +707,7 @@ fn live_restore_admission_failure_keeps_current_name_and_actual_destinations() {
     store.load(0).unwrap();
     store.name = Some(b"Prior".to_vec());
     let original = store.working_record().unwrap().clone();
+    classification.high_bytes.as_mut().unwrap()[usize::from(b'A')] = Some(0x80);
     assert!(matches!(
         store.restore_current_working(WorkingProfileRestoreRequest {
             mission: &mut mission,
@@ -710,7 +716,7 @@ fn live_restore_admission_failure_keeps_current_name_and_actual_destinations() {
             classification: &classification,
         }),
         Err(WorkingProfileStateError::Format(
-            ProfileNameFormatError::FormatBoundary { .. }
+            ProfileNameFormatError::ClassificationBoundary { .. }
         ))
     ));
     classification.high_bytes = None;

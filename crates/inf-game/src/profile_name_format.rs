@@ -1,9 +1,10 @@
 //! Completed zero-vararg profile-name formatting from 00511B56/00514598.
 //!
-//! This owns only literal raw bytes and `%%` within the caller's 32-byte
-//! buffer. Directive, bit80 and missing-data branches are admission errors;
-//! they do not describe native faults or expose native partial output. The
-//! current raw FORMAT and intrinsic save-codec cursor remain distinct.
+//! Retail (`00449B80`) hands the saved name to `sprintf` as the format
+//! string, so a `%` in a name is a directive there. The port shows the name
+//! literally as typed, a `%` included. This owns the raw bytes within the
+//! caller's 32-byte buffer; bit80 and missing-data branches are admission
+//! errors, not native faults or partial output.
 
 use inf_formats::{FrontendExecutable, FrontendExecutableError};
 use thiserror::Error;
@@ -52,12 +53,6 @@ pub(crate) enum ProfileNameFormatError {
     CurrentNameUnavailable,
     #[error("profile-name FORMAT has no reached NUL at offset {offset}")]
     Unterminated { offset: usize },
-    #[error("trailing percent at offset {offset} is outside the literal/%% admission domain")]
-    TrailingPercentBoundary { offset: usize },
-    #[error(
-        "profile-name FORMAT byte {byte:#04x} at offset {offset} requires an unowned directive"
-    )]
-    FormatBoundary { offset: usize, byte: u8 },
     #[error("profile-name byte {byte:#04x} at offset {offset} requires current 00545C74 binding")]
     MissingClassificationBinding { offset: usize, byte: u8 },
     #[error("profile-name byte {byte:#04x} at offset {offset} has unavailable classification")]
@@ -89,11 +84,9 @@ impl FormattedProfileName {
     }
 }
 
-/// Consume FORMAT incrementally through its first NUL, without interpreting
-/// UTF-8 or escaping it automatically. Empty output succeeds independently of
-/// the outer save record's nonempty-name admission. A lone trailing percent is
-/// excluded by this narrower domain; native NUL-before-state dispatch completes
-/// that input rather than raising this error.
+/// Copy the name through its first NUL, without interpreting UTF-8 or any
+/// `%`. Empty output succeeds independently of the outer save record's
+/// nonempty-name admission.
 pub(crate) fn format_profile_name(
     format: Option<&[u8]>,
     classification: &ProfileNameClassification,
@@ -102,30 +95,15 @@ pub(crate) fn format_profile_name(
     let mut output = Vec::new();
     let mut offset = 0;
     loop {
-        let mut byte = *format
+        let byte = *format
             .get(offset)
             .ok_or(ProfileNameFormatError::Unterminated { offset })?;
         if byte == 0 {
             output.push(0);
             return Ok(FormattedProfileName { bytes: output });
         }
-        if byte == b'%' {
-            let percent_offset = offset;
-            offset += 1;
-            byte = *format
-                .get(offset)
-                .ok_or(ProfileNameFormatError::Unterminated { offset })?;
-            if byte == 0 {
-                return Err(ProfileNameFormatError::TrailingPercentBoundary {
-                    offset: percent_offset,
-                });
-            }
-            if byte != b'%' {
-                return Err(ProfileNameFormatError::FormatBoundary { offset, byte });
-            }
-        }
         // 00514737/00514743 use unsigned BYTE indexing for each emitted
-        // literal. The first '%' changes parser state and does not read ctype.
+        // literal.
         let high_bytes = classification
             .high_bytes
             .as_ref()
