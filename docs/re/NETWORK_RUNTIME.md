@@ -29,7 +29,7 @@ is set when a session starts. The player ids live in a table of sixteen at
 | Thread | Does |
 | --- | --- |
 | `00493C00`, receive | Waits on its two events; on the first, loops Receive (`+64`) into a ring slot (`00492770`): a system message (from 0) goes to `00493A50`, a game message larger than three bytes to its channel's queue (`004926E0`), committed with `00492790` |
-| `00493CC0`, send | Waits on its two events; on the first, drains both send rings (`00492720` peek, `00492740` pop) through Send (`+68`) to the session's id, counting failures at `0055F394` (with the error's text, `004928C0`) and successes at `0055F398` |
+| `00493CC0`, send | Waits on its two events; on the first, drains both send rings (`00492720` peek, `00492740` pop) through Send (`+68`) with the sender id (`idFrom` = `[0055F3B8]`) and `idTo` 0 (all players), counting failures at `0055F394` (with the error's text, `004928C0`) and successes at `0055F398` |
 | `004934C0`, heartbeat | Every second until its event is set, while the network flag and the session stand: counts `0055F390`, and with `0055F3BC` set and no slot yet finds the local id in the table or takes the first free entry |
 
 ## Messages and rings

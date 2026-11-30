@@ -967,8 +967,9 @@ fn world_view<'r>(
     let terrain_residency = camera.residency;
     // View setup first: the worker reads the published focals.
     //0040FD10 publishes +5C5 before mode-specific camera targets. Draw reads
-    // that retained state even when a later camera feature fails. Production
-    // supplies constructor-zero +5C0 until player look/zoom input is connected.
+    // that retained state even when a later camera feature fails. 004883B1
+    // (`movsx`, in 00488380) reads the live +5C0, as the session passes it
+    // (`frame.scale_5c0`, the word the free look writes).
     let decay = !frame.special_view_active;
     world.view_focals = view_focals(world.view_focals, frame.focal_src, decay, frame.scale_5c0);
     let focals = if frame.focal_kick == 1.0 {

@@ -251,7 +251,7 @@ pub fn draw_player_huds<'r>(
         draw_player_message(world, scene, resources, menu_state, inputs, owner);
         // The rest of 0046BE00 has two gates: H14 world flag 0x800
         // (0046BEF4, 0048EDE0) shows a count of the world's type 0x12/0x13
-        // objects as "%s %d" with H0 0x112, which no retail world sets
+        // objects as "%s:%d" (`0053A4BC`) with H0 0x112, which no retail world sets
         // (leaves 1 and 3..43), and online play (0055F448, 0046C010) the
         // network texts.
         if inputs.factory_process.network_flag != 0 {

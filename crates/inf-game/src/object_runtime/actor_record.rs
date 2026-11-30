@@ -28,9 +28,11 @@ pub mod flags {
     pub const HOLDER: u16 = 0x8;
     /// `+44`, the basis's three angles.
     pub const BASIS: u16 = 0x10;
-    /// `+94..+9C`, the velocity.
+    /// `+94..+9C`. Retail's spin (`0047B470` adds into it); the port names it
+    /// the velocity.
     pub const VELOCITY: u16 = 0x20;
-    /// `+8E..+92`.
+    /// `+8E..+92`. Retail's velocity (`0047B510` adds into it); the port names
+    /// it the spin.
     pub const SPIN: u16 = 0x40;
     /// `+32..+37`.
     pub const POSITION: u16 = 0x80;
@@ -40,7 +42,7 @@ pub mod flags {
     pub const SYNC: u16 = 0x200;
     /// The receiver sets `+39` bit 2 (`+38` bit 10).
     pub const DRIFT: u16 = 0x400;
-    /// The velocity is zero and not carried.
+    /// `+94..+9C` are zero and not carried.
     pub const STILL: u16 = 0x800;
     /// `+8E..+92` are zero and not carried.
     pub const STILL_SPIN: u16 = 0x1000;

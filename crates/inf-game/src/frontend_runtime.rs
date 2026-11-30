@@ -396,12 +396,13 @@ impl<D: FrontendDisplayHost> FrontendEffects for FrontendPlatformEffects<'_, D> 
         Ok(())
     }
     /// NetworkMenuRefusalApproximation: native 0045FD40 pushes the derived
-    /// network menu 0045F9C0(false). Network play has no port owner, so the
-    /// row refuses like a completed profile slot (004391D0(4)) and keeps the
-    /// root menu; the dispatcher's confirmation sound follows as usual.
+    /// network menu 0045F9C0(false). With a network link the dispatcher takes
+    /// the real menu (`frontend_dispatch`); this runs only with no link, where
+    /// the row refuses like a completed profile slot (004391D0(4)) and keeps
+    /// the root menu; the dispatcher's confirmation sound follows as usual.
     fn open_network_menu(&mut self, _: &mut MenuStack) -> Result<(), Self::Error> {
         eprintln!(
-            "NetworkMenuRefusalApproximation: 0045FD40's network menu is unported; \
+            "NetworkMenuRefusalApproximation: 0045FD40 ran with no network link; \
              the row plays refusal sound 4 and keeps the root menu"
         );
         self.play_sound(4)

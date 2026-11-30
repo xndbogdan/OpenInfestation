@@ -152,20 +152,15 @@ The passage `004769F0`: with `+178` set and the actor of the field's team
 alien is near; then, with a key grant, an actor whose player owns it
 (`0046BDC0`) switches it off for 2 s.
 
-### The scans' residue
+### The scans' best score
 
-`00475F50` writes its best actor (the scanner's `+8`) only for a candidate. The
-passage and the secured notice test that slot, which nothing initializes;
-the edge's scan tests the best score `+C`, which `00475F50` zeroes first.
-With no alien near, retail's notice therefore reads whatever an earlier
-call left on the stack: at Infest03's and Infest04's 4,690 field updates
-the slot held `0047FD0F` (a return address) 2,144 times, `0x1E848` 2,180
-times and zero 83 times (`force-field.js` `residue()`). Every field there is
-alien, so neither test ran. Only world 3's field reaches the notice, and no
-placed field the passage's scan (it needs `+178` and a non-alien field).
-Selector18ScanResidueApproximation reads zero, as for a scan that found
-nothing: the port tells the area is secured on the first update in range,
-where retail waits for an update whose leftover is zero.
+The passage (`004769F0`, test `00476A73`) and the secured notice
+(`0047705A`, test `004770A5`) test the scanner's best score `+0C`, which
+`00475F5E` zeroes before the walk, as the edge's scan does; they do not read
+the best-actor slot `+8`. With no alien near the tests therefore read zero in
+retail too, and the port's scan answering "none" is exact. (An earlier
+reading took `+8` as unwritten stack residue; the values seen there are that
+slot's leftovers, which nothing tests.)
 
 ## Messages, capture and scan score
 
@@ -227,7 +222,7 @@ cleanup unbind it with the creation list they are lent.
 
 - `force-field.js` over Infest03 and Infest04: constructions, switches,
   pushes (all ten replay, `the_recorded_pushes_replay`), link messages,
-  listener marks, teams, the scans' residue, and each field's first update
+  listener marks, teams, the scans' best score, and each field's first update
   (`tests/fixtures/force_fields_infest.json`, which loaded worlds 9 and 11
   match field for field).
 - check_selector18_draw.py runs the

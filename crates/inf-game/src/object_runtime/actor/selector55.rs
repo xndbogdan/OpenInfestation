@@ -61,7 +61,7 @@ pub struct Selector55State {
     pub range_144: u32,
 }
 
-/// 00473D70..00473D94: `((delta >> 10) * 0x6000) / 20000` through the
+/// 00473D70..00473D94: `((delta >> 10) * 0x6000) / 5000` through the
 /// multiply-high 0xD1B71759 and `>> 12`, the product wrapping as a DWORD.
 fn beamer_charge_step(delta: u32) -> u32 {
     let scaled = ((delta >> 10).wrapping_mul(3)) << 13;

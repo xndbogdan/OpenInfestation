@@ -79,26 +79,6 @@ const ALIEN_TEAM: u32 = 0x12;
 const SMALL_FIELD: u32 = 1000;
 /// 004771E7: a released field comes back on after 2 s.
 const RELEASE_OFF: i32 = 2_000_000;
-/// Selector18ScanResidueApproximation: the best-actor slot +8 of the
-/// scanner the passage (004769F0) and the secured notice (0047705A) build
-/// on the stack. 00475F50 writes it only for a candidate, so when no alien
-/// is near they test whatever an earlier call left in that stack DWORD.
-/// At Infest03's and Infest04's 4,690 field updates it held 0047FD0F (a
-/// return address) in 2,144, 1E848 in 2,180 and zero in 83 (`ff_scans.js`
-/// residue); every field there is alien (team 0x12), so neither test ran.
-/// Of the 26 placed fields only world 3's placement 12 (team 1) reaches the
-/// notice, and none the passage's scan (it needs +178 and another team).
-/// Retail tells that area is secured only on an update whose leftover is
-/// zero; the port reads zero, as for a scan that found nothing.
-pub const SELECTOR18_SCAN_RESIDUE_APPROXIMATION: u32 = 0;
-
-fn log_scan_residue_approximation() {
-    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-        eprintln!("Selector18ScanResidueApproximation: a Force Field's scan found no alien and 004769F0/0047705A test the scanner's unwritten +8; the port reads 0 (SELECTOR18_RUNTIME.md)");
-    }
-}
-
 /// 0055EF2C's three bytes as 00476750 writes them, the signed RGB the
 /// light 00478910 deposits: green 0xF.
 pub const FORCE_FIELD_LIGHT_RGB: [i8; 3] = [0, 0xf, 0];
@@ -564,14 +544,12 @@ impl ObjectArena {
         Ok(best)
     }
 
-    /// The passage's and the secured notice's tests: the scanner's best
-    /// actor +8, which 00475F50 writes only for a candidate.
+    /// The passage's and the secured notice's tests (`004769F0`, `0047705A`,
+    /// at `00476A73` and `004770A5`): the scanner's best score `+0C`, which
+    /// `00475F5E` zeroes before the walk, so a scan with no candidate tests
+    /// zero.
     fn selector18_alien_found(&self, field: ObjectId) -> Result<bool, ObjectError> {
-        if self.selector18_scan(field)?.is_some() {
-            return Ok(true);
-        }
-        log_scan_residue_approximation();
-        Ok(SELECTOR18_SCAN_RESIDUE_APPROXIMATION != 0)
+        Ok(self.selector18_scan(field)?.is_some())
     }
 
     /// 004768D0 before the shared destructor: off, then the bit back to the

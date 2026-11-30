@@ -46,9 +46,10 @@ and destroys the base `00438080`. There is no video handle to close.
 7. Menu construction: base menu `00452310` over `0052F1B0`, `004137D0`,
    derived menu `0040D560` over `0052F0D0`, push `00453440`, `004502C0`,
    shared animation reset `00439530`.
-8. A conditional early return reads gameplay bytes (`+0x1EC` indexed by
-   `+0x250`): unless bits 2 and 8 are both clear it returns without the
-   final `0040D510`. The port preserves those status masks as explicit gates.
+8. The constructor's last step reads gameplay bytes (`+0x1EC` indexed by
+   `+0x250`): when bit 2 or bit 8 is set it calls `0040D510`, which skips
+   the briefing (`0040A9C8..0040A9E6`); with both clear it does not. The
+   port preserves those status masks as explicit gates.
 
 The five sub-objects own map (`+108`), terrain (`+174`), model (`+1E4`),
 text (`+244`) and header (`+2A4`) animation. `briefing_runtime.rs` owns their
