@@ -207,23 +207,24 @@ const WORKER_TIMER: usize = 1;
 const HEADER_TIMER: usize = 2;
 /// Logical sizes of the two windows' client areas.
 const MAIN_SIZE: [i32; 2] = [660, 439];
-const OPTIONS_SIZE: [i32; 2] = [560, BUTTON_TOP + 40];
+const OPTIONS_SIZE: [i32; 2] = [RIGHT_X + RIGHT_WIDTH + 12, BUTTON_TOP + 40];
 /// The Vulkan group's height: hiding it lifts everything below by this,
 /// and the Options window shrinks by it.
 const VULKAN_GROUP_LIFT: i32 = 178;
-/// The two fix boxes each hold a list that scrolls by itself: their heights
-/// are fixed, so the window fits a 1080p screen at 125% however many rows
-/// the lists hold.
-const FIX_BOX_TOP: i32 = 540;
-const FIX_BOX_HEIGHT: i32 = 74;
+/// The right column holds the fix boxes beside the left column's groups:
+/// from the top to the Sound group's bottom, the Cheats box below the Fixes
+/// box. Hiding the Vulkan group shortens both lists by its lift, so each
+/// list scrolls by itself only when it must.
+const RIGHT_X: i32 = 560;
+const RIGHT_WIDTH: i32 = 480;
+const COLUMN_TOP: i32 = 12;
+const COLUMN_BOTTOM: i32 = 532;
 /// A list sits inside its box, clear of the box's title.
-const FIX_LIST_OFFSET: i32 = 16;
-const FIX_LIST_HEIGHT: i32 = 52;
-const GROUP_GAP: i32 = 6;
-const CHEATS_BOX_TOP: i32 = FIX_BOX_TOP + FIX_BOX_HEIGHT + GROUP_GAP;
-const CHEATS_BOX_HEIGHT: i32 = 62;
-const CHEATS_LIST_HEIGHT: i32 = 40;
-const SKIP_TOP: i32 = CHEATS_BOX_TOP + CHEATS_BOX_HEIGHT + 6;
+const FIX_LIST_OFFSET: i32 = 18;
+const FIX_LIST_MARGIN: i32 = 8;
+const GROUP_GAP: i32 = 8;
+const CHEATS_BOX_HEIGHT: i32 = 100;
+const SKIP_TOP: i32 = COLUMN_BOTTOM + 8;
 const SKIP_NOTE_TOP: i32 = SKIP_TOP + 20;
 const CRASH_REPORTS_TOP: i32 = SKIP_NOTE_TOP + 20;
 const PROGRESS_TOP: i32 = CRASH_REPORTS_TOP + 24;
@@ -1688,15 +1689,15 @@ impl WindowState {
         let music_label = self.label(window, "&Music volume:", 222, 398, 92, 20);
         let music = self.slider(window, words[1], 15, ID_MUSIC, 314, 392, 84);
         // The placed sounds for each ear (Vulkan).
-        let headphones_label = self.label(window, "&Headphones:", 406, 398, 76, 20);
+        let headphones_label = self.label(window, "&Headphones:", 400, 398, 90, 20);
         let headphones = self.combo(
             window,
             &strings(&["Off", "On"]),
             usize::from(modern.headphones),
             ID_HEADPHONES,
-            482,
+            492,
             392,
-            58,
+            48,
         );
         let controller_label = self.label(window, "&Controller layout:", 24, 432, 106, 20);
         let controller = self.combo(
@@ -1752,25 +1753,23 @@ impl WindowState {
         let fixes_group = self.group(
             window,
             " Fixes for retail bugs (off restores retail) ",
-            12,
-            FIX_BOX_TOP,
-            536,
-            FIX_BOX_HEIGHT,
+            RIGHT_X,
+            COLUMN_TOP,
+            RIGHT_WIDTH,
+            100,
         );
         let cheats_group = self.group(
             window,
             " Cheats and extras (off is retail) ",
-            12,
-            CHEATS_BOX_TOP,
-            536,
+            RIGHT_X,
+            COLUMN_TOP,
+            RIGHT_WIDTH,
             CHEATS_BOX_HEIGHT,
         );
         let values = fix_values(settings.fixes());
         let mut fixes = [0; 2];
-        for (which, (top, height, first, last)) in [
-            (FIX_BOX_TOP, FIX_LIST_HEIGHT, 0, BUG_FIX_ROWS),
-            (CHEATS_BOX_TOP, CHEATS_LIST_HEIGHT, BUG_FIX_ROWS, FIXES),
-        ]
+        // `layout_modern_rows` places and sizes the boxes and lists.
+        for (which, (first, last)) in [(0, BUG_FIX_ROWS), (BUG_FIX_ROWS, FIXES)]
         .into_iter()
         .enumerate()
         {
@@ -1780,10 +1779,10 @@ impl WindowState {
                 "",
                 WS_TABSTOP | WS_BORDER | WS_VSCROLL | FIX_LIST_STYLE,
                 ID_FIXES + which,
-                22,
-                top + FIX_LIST_OFFSET,
-                516,
-                height,
+                RIGHT_X + 10,
+                COLUMN_TOP,
+                RIGHT_WIDTH - 20,
+                50,
             );
             SendMessageW(
                 list,
@@ -1852,8 +1851,24 @@ impl WindowState {
             120,
             32,
         );
-        let save = self.button(window, "Save", ID_SAVE, 308, BUTTON_TOP, 112, 32);
-        let cancel = self.button(window, "Cancel", ID_CANCEL, 436, BUTTON_TOP, 112, 32);
+        let save = self.button(
+            window,
+            "Save",
+            ID_SAVE,
+            RIGHT_X + RIGHT_WIDTH - 232,
+            BUTTON_TOP,
+            112,
+            32,
+        );
+        let cancel = self.button(
+            window,
+            "Cancel",
+            ID_CANCEL,
+            RIGHT_X + RIGHT_WIDTH - 112,
+            BUTTON_TOP,
+            112,
+            32,
+        );
         self.option_controls = OptionControls {
             display: display_combo,
             resolution,
@@ -2147,18 +2162,14 @@ unsafe fn layout_modern_rows(controls: &OptionControls, window: Handle, scale: f
         (controls.controller_hints, 136, 462),
         (controls.camera_label, 24, 496),
         (controls.camera, 136, 492),
-        (controls.fixes_group, 12, FIX_BOX_TOP),
-        (controls.fixes[0], 22, FIX_BOX_TOP + FIX_LIST_OFFSET),
-        (controls.cheats_group, 12, CHEATS_BOX_TOP),
-        (controls.fixes[1], 22, CHEATS_BOX_TOP + FIX_LIST_OFFSET),
         (controls.skip, 16, SKIP_TOP),
         (controls.skip_note, 34, SKIP_NOTE_TOP),
         (controls.crash_reports, 16, CRASH_REPORTS_TOP),
         (controls.progress, 16, PROGRESS_TOP),
         (controls.verify, 12, BUTTON_TOP),
         (controls.extract, 180, BUTTON_TOP),
-        (controls.save, 308, BUTTON_TOP),
-        (controls.cancel, 436, BUTTON_TOP),
+        (controls.save, RIGHT_X + RIGHT_WIDTH - 232, BUTTON_TOP),
+        (controls.cancel, RIGHT_X + RIGHT_WIDTH - 112, BUTTON_TOP),
     ] {
         SetWindowPosW(
             control,
@@ -2168,6 +2179,38 @@ unsafe fn layout_modern_rows(controls: &OptionControls, window: Handle, scale: f
             0,
             0,
             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+        );
+    }
+    // The right column: the Fixes box takes what the Cheats box leaves.
+    let column = COLUMN_BOTTOM - lift - COLUMN_TOP;
+    let fixes_height = column - GROUP_GAP - CHEATS_BOX_HEIGHT;
+    let cheats_top = COLUMN_TOP + fixes_height + GROUP_GAP;
+    for (control, x, y, width, height) in [
+        (controls.fixes_group, RIGHT_X, COLUMN_TOP, RIGHT_WIDTH, fixes_height),
+        (
+            controls.fixes[0],
+            RIGHT_X + 10,
+            COLUMN_TOP + FIX_LIST_OFFSET,
+            RIGHT_WIDTH - 20,
+            fixes_height - FIX_LIST_OFFSET - FIX_LIST_MARGIN,
+        ),
+        (controls.cheats_group, RIGHT_X, cheats_top, RIGHT_WIDTH, CHEATS_BOX_HEIGHT),
+        (
+            controls.fixes[1],
+            RIGHT_X + 10,
+            cheats_top + FIX_LIST_OFFSET,
+            RIGHT_WIDTH - 20,
+            CHEATS_BOX_HEIGHT - FIX_LIST_OFFSET - FIX_LIST_MARGIN,
+        ),
+    ] {
+        SetWindowPosW(
+            control,
+            0,
+            pixel(scale, x),
+            pixel(scale, y),
+            pixel(scale, width),
+            pixel(scale, height),
+            SWP_NOZORDER | SWP_NOACTIVATE,
         );
     }
     let row = Rect {
@@ -2532,14 +2575,17 @@ unsafe fn choose_folder(owner: Handle, prompt: &str, initial: Option<&Path>) -> 
 mod layout_tests {
     use super::*;
 
-    /// The two fix boxes have fixed heights, whatever their lists hold, and
-    /// the rows below follow them down.
+    /// The fix boxes fill the right column beside the left one, with or
+    /// without the Vulkan group, and the rows below follow the columns.
     #[test]
-    fn the_fix_lists_scroll_inside_fixed_boxes() {
-        assert!(FIX_LIST_OFFSET + FIX_LIST_HEIGHT < FIX_BOX_HEIGHT);
-        assert!(FIX_LIST_OFFSET + CHEATS_LIST_HEIGHT < CHEATS_BOX_HEIGHT);
-        assert_eq!(CHEATS_BOX_TOP, FIX_BOX_TOP + FIX_BOX_HEIGHT + GROUP_GAP);
-        assert_eq!(SKIP_TOP, CHEATS_BOX_TOP + CHEATS_BOX_HEIGHT + 6);
+    fn the_fix_boxes_fill_the_right_column() {
+        for lift in [0, VULKAN_GROUP_LIFT] {
+            let fixes = COLUMN_BOTTOM - lift - COLUMN_TOP - GROUP_GAP - CHEATS_BOX_HEIGHT;
+            // The Fixes list shows at least ten rows' height of 17 px.
+            assert!(fixes - FIX_LIST_OFFSET - FIX_LIST_MARGIN >= 10 * 17);
+        }
+        assert!(CHEATS_BOX_HEIGHT - FIX_LIST_OFFSET - FIX_LIST_MARGIN >= 4 * 17);
+        assert_eq!(SKIP_TOP, COLUMN_BOTTOM + 8);
         // The window holds the buttons with the designed margin.
         assert_eq!(OPTIONS_SIZE[1], BUTTON_TOP + 32 + 8);
         let lists = [1, 2];
