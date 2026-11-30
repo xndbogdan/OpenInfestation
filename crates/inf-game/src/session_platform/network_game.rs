@@ -1450,10 +1450,18 @@ impl GameFrameHost for WorldGameHost<'_, '_, '_> {
             .base
             .word_3c as i32)
     }
-    /// The shared actor's `0047ECF0`; selector 41's `00401310` does
-    /// nothing, and that class is not built.
+    /// The shared actor's `0047ECF0`; the banner's (`005260A0`) and the
+    /// base's (`005267E0`) `+C8` is `00401310`, which does nothing.
     fn expire(&mut self, handle: u32) -> Result<bool, String> {
         let actor = self.actor(handle)?;
+        let extension = &self.arena.actor(actor).map_err(|e| e.to_string())?.extension;
+        if matches!(
+            extension,
+            crate::object_runtime::ActorExtension::Selector40(_)
+                | crate::object_runtime::ActorExtension::Selector41
+        ) {
+            return Ok(false);
+        }
         self.arena
             .set_actor_deadline(actor, self.clock.wrapping_add(200))
             .map_err(|error| error.to_string())?;
