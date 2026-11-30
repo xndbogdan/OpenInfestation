@@ -523,24 +523,31 @@ fn the_message_timer_needs_its_fields_only_when_a_request_is_queued() {
 fn command_3_charges_12c_every_eight_seconds() {
     let (mut arena, player) = player();
     // Without command 3 nothing counts.
-    arena.finish_player_update(player, 9_000_000).unwrap();
+    arena.finish_player_update(player, 9_000_000, None).unwrap();
     let state = arena.world_player(player).unwrap();
     assert_eq!((state.dword_f8, state.dword_12c), (0, 0));
 
     arena.world_player_mut(player).unwrap().bits_100[0] |= 1 << 3;
-    arena.finish_player_update(player, 8_000_000).unwrap();
+    arena.finish_player_update(player, 8_000_000, None).unwrap();
     let state = arena.world_player(player).unwrap();
     assert_eq!((state.dword_f8, state.dword_12c), (8_000_000, 0));
-    arena.finish_player_update(player, 1).unwrap();
+    arena.finish_player_update(player, 1, None).unwrap();
     let state = arena.world_player(player).unwrap();
     assert_eq!((state.dword_f8, state.dword_12c), (0, 1));
 
     // 0046A81B..0046A83E: a count of 3 still rises to 4; above that, 3.
     arena.world_player_mut(player).unwrap().dword_12c = 3;
-    arena.finish_player_update(player, 8_000_001).unwrap();
+    arena.finish_player_update(player, 8_000_001, None).unwrap();
     assert_eq!(arena.world_player(player).unwrap().dword_12c, 4);
-    arena.finish_player_update(player, 8_000_001).unwrap();
+    arena.finish_player_update(player, 8_000_001, None).unwrap();
     assert_eq!(arena.world_player(player).unwrap().dword_12c, 3);
+
+    // 0046A7F2..0046A802: network mode 4 returns the charge after 5 s.
+    arena.world_player_mut(player).unwrap().dword_12c = 0;
+    arena
+        .finish_player_update(player, 5_000_001, Some(4))
+        .unwrap();
+    assert_eq!(arena.world_player(player).unwrap().dword_12c, 1);
 }
 
 /// 0046A27D..0046A2BE: under a shown message, held Fire presses message

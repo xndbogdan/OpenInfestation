@@ -581,18 +581,25 @@ impl ObjectArena {
     }
 
     /// 0046A7C9..0046A85A, after the vehicle call: while command 3 is owned,
-    /// +F8 counts the delta and every 8 s adds a +12C charge (an owned count
+    /// +F8 counts the delta and every 8 s (5 s in network mode 4;
+    /// `network_mode` is settings +10 in a network game) adds a +12C charge (an owned count
     /// above 3 resets to 3). Then 00413870(delta, 0) updates the message.
     pub fn finish_player_update(
         &mut self,
         player: PlayerId,
         delta_micros: i32,
+        network_mode: Option<u32>,
     ) -> Result<(), PlayerUpdateError> {
         // 0046BDC0(3): bit 3 of the first +100 DWORD.
         if self.world_player(player)?.bits_100[0] & 1 << 3 != 0 {
             let state = self.world_player_mut(player)?;
             state.dword_f8 = state.dword_f8.wrapping_add(delta_micros);
-            if state.dword_f8 > 8_000_000 {
+            let period = if network_mode == Some(4) {
+                5_000_000
+            } else {
+                8_000_000
+            };
+            if state.dword_f8 > period {
                 state.dword_f8 = 0;
                 let old = state.dword_12c as i32;
                 state.dword_12c = if old <= 3 { old + 1 } else { 3 } as u32;

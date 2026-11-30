@@ -4928,7 +4928,12 @@ fn tick_world_player(
         }
         _ => {}
     }
-    if let Err(error) = arena.finish_player_update(player, context.microseconds as i32) {
+    if let Err(error) = arena.finish_player_update(
+        player,
+        context.microseconds as i32,
+        (context.factory_process.network_flag != 0)
+            .then(|| context.factory_process.settings[0x10 / 4]),
+    ) {
         let line =
             format!("World player update stopped after its vehicle call: {player:?} {error}");
         eprintln!("{line}");
