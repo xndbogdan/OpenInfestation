@@ -231,9 +231,7 @@ pub(super) fn system_callback(event: InputCallback, exit: &mut bool) -> bool {
         NOOP_CALLBACK => true,
         FULLSCREEN_TOGGLE_CALLBACK => {
             if event.value != 0 {
-                eprintln!(
-                    "Gameplay fullscreen toggle skipped: display callback owner remains open"
-                );
+                super::request_fullscreen_toggle();
             }
             true
         }

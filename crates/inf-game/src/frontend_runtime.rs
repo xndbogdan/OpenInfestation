@@ -271,8 +271,20 @@ impl<D: FrontendDisplayHost> FrontendPlatformEffects<'_, D> {
                 new = modes.select_mode(old, mode);
             }
         }
+        self.reset_to(old, new, modes.desktop, device)
+    }
+
+    /// Stores `new`, resets the display to it, and restores `old` when the
+    /// reset fails.
+    fn reset_to(
+        &mut self,
+        old: DisplaySelection,
+        new: DisplaySelection,
+        desktop: Option<[u32; 2]>,
+        device: i32,
+    ) -> Result<(), FrontendRuntimeError> {
         self.platform.settings.set_display_selection(new);
-        let variant = new.tier(modes.desktop);
+        let variant = new.tier(desktop);
         let result = self.display.reset(
             VideoResetRequest {
                 variant,
@@ -288,6 +300,18 @@ impl<D: FrontendDisplayHost> FrontendPlatformEffects<'_, D> {
             }
             Err(_) => {}
         }
+        self.finish_reset(result)
+    }
+
+    /// `00437D30` (Alt+Enter): toggle full screen (`+40`), rebuild the
+    /// display, and undo the toggle when the rebuild fails.
+    pub fn toggle_full_screen(&mut self) -> Result<(), FrontendRuntimeError> {
+        let device = self.platform.video.published_device();
+        let modes = self.display.monitor_modes(device);
+        self.platform.settings.set_desktop(modes.desktop);
+        let old = self.platform.settings.display_selection();
+        let new = modes.select_mode(old, old.mode.toggled());
+        let result = self.reset_to(old, new, modes.desktop, device);
         self.finish_reset(result)
     }
 

@@ -324,3 +324,10 @@ fn startup_order_descends_each_mode_like_00438ad0() {
         .iter()
         .all(|selection| selection.mode != Borderless));
 }
+
+#[test]
+fn alt_enter_flips_the_shared_word() {
+    assert_eq!(DisplayMode::Window.toggled(), DisplayMode::FullScreen);
+    assert_eq!(DisplayMode::FullScreen.toggled(), DisplayMode::Window);
+    assert_eq!(DisplayMode::Borderless.toggled(), DisplayMode::Window);
+}

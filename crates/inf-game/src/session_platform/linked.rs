@@ -57,6 +57,21 @@ pub const NOOP_CALLBACK: u32 = 0x0044_51D0;
 /// Its display owner is not connected here.
 pub const FULLSCREEN_TOGGLE_CALLBACK: u32 = 0x0043_7D30;
 
+thread_local! {
+    static FULLSCREEN_TOGGLE_REQUESTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// 00437D30 on press: the screens' callbacks have no display owner, so they
+/// leave the request here and the app frame rebuilds the display right after
+/// the pass ([`take_fullscreen_toggle`]).
+pub fn request_fullscreen_toggle() {
+    FULLSCREEN_TOGGLE_REQUESTED.with(|flag| flag.set(true));
+}
+
+pub fn take_fullscreen_toggle() -> bool {
+    FULLSCREEN_TOGGLE_REQUESTED.with(|flag| flag.replace(false))
+}
+
 #[derive(Debug, Error)]
 pub enum LinkedScreenError {
     #[error(transparent)]
@@ -912,11 +927,10 @@ impl InputHost for BriefingRouter<'_> {
                 }
             }
             NOOP_CALLBACK => {}
-            FULLSCREEN_TOGGLE_CALLBACK if event.value == 0 => {}
             FULLSCREEN_TOGGLE_CALLBACK => {
-                return Err(BriefingLinkedError::Tick(
-                    "fullscreen callback owner is unconnected".into(),
-                ))
+                if event.value != 0 {
+                    request_fullscreen_toggle();
+                }
             }
             _ => self.cues.extend(
                 self.screen
@@ -1073,11 +1087,12 @@ impl<V: TitleVideoHost> TitleRouter<'_, V> {
             }),
             NOOP_CALLBACK => Some(Ok(())),
             // 00437D30 acts on press only; its release is a no-op.
-            FULLSCREEN_TOGGLE_CALLBACK => Some(if event.value == 0 {
-                Ok(())
-            } else {
-                Err(TitleLinkedError::SystemCallback(event.address))
-            }),
+            FULLSCREEN_TOGGLE_CALLBACK => {
+                if event.value != 0 {
+                    request_fullscreen_toggle();
+                }
+                Some(Ok(()))
+            }
             _ => None,
         }
     }
@@ -1133,8 +1148,12 @@ impl<E: StartupEffects> InputHost for StartupRouter<'_, E> {
     ) -> Result<(), Self::Error> {
         match event.address {
             // 00437D30 acts on press only; its release is a no-op.
-            FULLSCREEN_TOGGLE_CALLBACK if event.value == 0 => Ok(()),
-            FULLSCREEN_TOGGLE_CALLBACK => Err(StartupLinkedError::SystemCallback(event.address)),
+            FULLSCREEN_TOGGLE_CALLBACK => {
+                if event.value != 0 {
+                    request_fullscreen_toggle();
+                }
+                Ok(())
+            }
             _ => self
                 .screen
                 .digital_callback(event, self.effects)
@@ -1173,8 +1192,12 @@ impl<E: KeyConfigEffects> InputHost for KeyConfigRouter<'_, E> {
             }
             NOOP_CALLBACK => Ok(()),
             // 00437D30 acts on press only; its release is a no-op.
-            FULLSCREEN_TOGGLE_CALLBACK if event.value == 0 => Ok(()),
-            FULLSCREEN_TOGGLE_CALLBACK => Err(KeyConfigLinkedError::SystemCallback(event.address)),
+            FULLSCREEN_TOGGLE_CALLBACK => {
+                if event.value != 0 {
+                    request_fullscreen_toggle();
+                }
+                Ok(())
+            }
             _ => self
                 .screen
                 .digital_callback(event, self.effects)
@@ -1223,11 +1246,12 @@ impl<E: FrontendEffects, N: TextEntryPlatform> Router<'_, '_, E, N> {
             }),
             NOOP_CALLBACK => Some(Ok(())),
             // 00437D30 acts on press only; its release is a no-op.
-            FULLSCREEN_TOGGLE_CALLBACK => Some(if event.value == 0 {
-                Ok(())
-            } else {
-                Err(PortLinkedError::SystemCallback(event.address))
-            }),
+            FULLSCREEN_TOGGLE_CALLBACK => {
+                if event.value != 0 {
+                    request_fullscreen_toggle();
+                }
+                Some(Ok(()))
+            }
             _ => None,
         }
     }

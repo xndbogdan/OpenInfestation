@@ -68,6 +68,8 @@ pub enum AppFrameError {
     Briefing(String),
     #[error("gameplay tick failed: {0}")]
     Gameplay(String),
+    #[error("the full-screen toggle failed: {0}")]
+    Display(String),
     #[error(transparent)]
     Screen(#[from] LinkedScreenError),
     #[error(transparent)]
@@ -568,6 +570,27 @@ impl<'t> AppFrame<'_, 't, '_, '_> {
                     Ok(())
                 }
             };
+            // Alt+Enter (00437D30): the pass left a request; rebuild now.
+            if crate::session_platform::linked::take_fullscreen_toggle() {
+                let mut display = SdlDisplayReset {
+                    model_process: io.model_process.clone(),
+                    active: residency,
+                    pending: &mut pending,
+                    output: &mut *io.output,
+                    creator: io.creator,
+                    tables: io.tables,
+                    inherited: io.inherited,
+                    successful_resets: &mut *io.successful_resets,
+                    scaling: frontend.settings.scaling(),
+                    frame_pin: frontend.settings.frame_pin(),
+                };
+                FrontendPlatformEffects {
+                    platform: frontend,
+                    display: &mut display,
+                }
+                .toggle_full_screen()
+                .map_err(|error| AppFrameError::Display(error.to_string()))?;
+            }
             if matches!(call, LinkedCall::Poll) {
                 // The Pad notifications the poll just drained may have made a
                 // device the screen was built without: its sets join the live

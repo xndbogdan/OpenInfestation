@@ -65,6 +65,15 @@ impl DisplayMode {
         }
     }
 
+    /// `00437D30` flips `+40`: a window goes to full screen, and anything
+    /// that covers the display (full screen, Borderless) goes back to a window.
+    pub const fn toggled(self) -> Self {
+        match self {
+            Self::Window => Self::FullScreen,
+            Self::FullScreen | Self::Borderless => Self::Window,
+        }
+    }
+
     /// `00438AD0` increments `+40` and wraps after each pass.
     const fn next(self) -> Self {
         Self::from_index((self.index() + 1) % Self::ALL.len() as u32)
