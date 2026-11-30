@@ -190,6 +190,8 @@ fn infest01(
             radar_territories: Vec::new(),
             radar_jitter: 0,
             network: None,
+            tint: [0xff; 3],
+            ground_cell: 0x8000,
         },
     }
 }
@@ -353,10 +355,6 @@ fn a_first_person_layout_centres_the_radar_on_the_vehicle() {
     assert_eq!(radar.eye_words, [0x5c19, 0x3476]);
     // The camera copied the vehicle's X row; only the centre moves.
     assert_eq!(radar.rotation, terrain_heading_rotation(vehicle_x));
-    assert_eq!(
-        plan_vehicle_hud(&infest04_first_person(2)).unwrap(),
-        vec![HudOp::Omission(HudOmission::FirstPerson { layout: 2 })]
-    );
 }
 
 /// Call 300's target is a terrain point (type 8, `0051F154`), which the
@@ -764,26 +762,79 @@ fn the_scanner_walks_the_actors_and_the_radar_draws_the_terrain() {
     assert!(!ops.iter().any(|op| matches!(op, HudOp::RadarContents(_))));
 }
 
+/// The cockpit block's flicker ops in `ops`, by their dark flag.
+fn cockpit_dark_ops(ops: &[HudOp]) -> Vec<bool> {
+    ops.iter()
+        .filter_map(|op| match op {
+            HudOp::CockpitDark { dark } => Some(*dark),
+            _ => None,
+        })
+        .collect()
+}
+
 /// `0041C4B9..0041C4D1`: layout 2, or an undrawn vehicle, which forces it,
-/// reaches the cockpit prefix and stops; layout 1 draws the HUD.
+/// runs the cockpit block (one flicker op offline) and then the whole HUD at
+/// the cockpit's places; layouts 0 and 1 have no block.
 #[test]
-fn the_cockpit_layout_stops_before_drawing() {
+fn the_cockpit_layout_draws_the_hud_with_its_block() {
     let mut inputs = call_5();
     inputs.frame.layout = 1;
-    let ops = plan_vehicle_hud(&inputs).unwrap();
-    assert!(!ops.iter().any(|op| matches!(op, HudOp::Omission(_))));
-    assert!(ops.iter().any(|op| matches!(op, HudOp::Quad(_))));
+    let first = plan_vehicle_hud(&inputs).unwrap();
+    assert!(cockpit_dark_ops(&first).is_empty());
     inputs.frame.layout = 2;
-    assert_eq!(
-        plan_vehicle_hud(&inputs).unwrap(),
-        [HudOp::Omission(HudOmission::FirstPerson { layout: 2 })]
-    );
+    let cockpit = plan_vehicle_hud(&inputs).unwrap();
+    // Full light (tint 0xFF, cell level 8): not dark.
+    assert_eq!(cockpit_dark_ops(&cockpit), [false]);
+    assert!(!cockpit.iter().any(|op| matches!(op, HudOp::Omission(_))));
+    assert!(cockpit.iter().any(|op| matches!(op, HudOp::Quad(_))));
+    // One block, the rest of the HUD as layout 1's, moved to the cockpit's
+    // places: the radar has no bare twin.
+    assert_ne!(first, cockpit);
+    // An undrawn vehicle forces layout 2 whatever the frame says.
     inputs.frame.layout = 0;
     inputs.vehicle.drawn = false;
-    assert_eq!(
-        plan_vehicle_hud(&inputs).unwrap(),
-        [HudOp::Omission(HudOmission::FirstPerson { layout: 2 })]
-    );
+    assert_eq!(plan_vehicle_hud(&inputs).unwrap(), cockpit);
+    // Online the block takes no draw.
+    inputs.world.network = Some(HudNetwork {
+        mode: 1,
+        vehicle_choice: 0,
+        holds_ball: false,
+        score: HudScore::None,
+    });
+    assert!(cockpit_dark_ops(&plan_vehicle_hud(&inputs).unwrap()).is_empty());
+}
+
+/// `0041C685..0041C6E5`: the tint scaled by the ground's light (the cell's
+/// high nibble, 8 at most) is dark under 0x40 in every channel.
+#[test]
+fn the_cockpit_is_dark_when_every_shaded_channel_is_under_0x40() {
+    assert!(!cockpit_is_dark([0xff; 3], 0xf000));
+    assert!(cockpit_is_dark([0x3f; 3], 0x8000));
+    assert!(!cockpit_is_dark([0x3f, 0x3f, 0x40], 0x8000));
+    // Half the ground light halves the tint.
+    assert!(cockpit_is_dark([0x7f; 3], 0x4000));
+    assert!(!cockpit_is_dark([0x80; 3], 0x4000));
+    assert!(cockpit_is_dark([0xff; 3], 0x1000));
+    assert!(cockpit_is_dark([0xff; 3], 0x0000));
+}
+
+/// `0041C70E..0041C7F5`: the counter climbs to 30 in the dark, falls to 0
+/// otherwise, and draws once per frame while it is 20..=29 in the dark.
+#[test]
+fn the_dark_counter_draws_between_twenty_and_thirty() {
+    let mut frames = 0;
+    let mut draws = Vec::new();
+    for _ in 0..32 {
+        let (next, draw) = cockpit_dark_step(frames, true);
+        frames = next;
+        draws.push(draw);
+    }
+    assert_eq!(frames, 30);
+    assert_eq!(draws.iter().filter(|&&draw| draw).count(), 10);
+    assert!(draws[19..29].iter().all(|&draw| draw));
+    assert_eq!(cockpit_dark_step(30, false), (29, false));
+    assert_eq!(cockpit_dark_step(0, false), (0, false));
+    assert_eq!(cockpit_dark_step(25, false), (24, false));
 }
 
 /// At 16:9 each cluster keeps retail's 1024x768 shapes and spacing and moves

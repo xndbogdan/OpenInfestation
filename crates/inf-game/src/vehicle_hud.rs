@@ -37,12 +37,14 @@
 //!   counter "+11C/total", the compass ring (`0041BF60`) around the radar,
 //!   the mission clock and the deep-water notice (+20A).
 //!
-//! Not planned, reported as an omission when reached: the first-person
-//! layouts (any layout but 0, including the cockpit prefix). The radar's
-//! list at `0055EF10` (save chunk 38) starts empty (`004755E0`), and only
-//! the network's territory (`00475610`, [`crate::object_runtime`]'s
-//! selector 46) adds to it; the radar's contents draw one dot for each
-//! (`00472B08..00472CF1`), in the holder's team colour.
+//! The cockpit layout 2 (an undrawn vehicle, or First Person set to 2) runs
+//! the block `0041C4D7..0041C92E`, whose one effect beyond renderer state is
+//! the dark counter `+584` and its random draw (`CockpitDark`), then draws
+//! the same HUD at the cockpit's places. The radar's list at `0055EF10`
+//! (save chunk 38) starts empty (`004755E0`), and only the network's
+//! territory (`00475610`, [`crate::object_runtime`]'s selector 46) adds to
+//! it; the radar's contents draw one dot for each (`00472B08..00472CF1`),
+//! in the holder's team colour.
 //!
 //! Online (`0055F448`, [`HudNetwork`]) the radar is always the terrain
 //! radar, the counter gauges give way to the score line (`0041E7A3`: the
@@ -327,6 +329,41 @@ pub struct HudWorld {
     pub radar_jitter: i32,
     /// The network game's words, None offline.
     pub network: Option<HudNetwork>,
+    /// The world's tint `005474E0` as red, green and blue BYTEs, which the
+    /// cockpit block shades by the ground (`0041C635..0041C6E5`).
+    pub tint: [u8; 3],
+    /// The terrain cell WORD under the vehicle's X/Z (`0041C685`).
+    pub ground_cell: u16,
+}
+
+/// `0041C685..0041C6E5`: the cockpit's shade, the tint scaled by the ground's
+/// light (the cell's high nibble, 8 at most, 8 being full), is dark when
+/// every channel is under 0x40.
+pub fn cockpit_is_dark(tint: [u8; 3], cell: u16) -> bool {
+    let level = i32::from(cell >> 12).min(8);
+    tint.iter()
+        .all(|&byte| (i32::from(byte) * level) >> 3 < 0x40)
+}
+
+/// `0041C70E..0041C7F5`: the dark counter `+584` climbs to 30 while the
+/// light is dark and falls back to 0 otherwise. Between 20 and 29 in the
+/// dark the flicker takes one random draw (`0041C7EC`); the returned flag
+/// says whether it is drawn.
+pub fn cockpit_dark_step(frames: i32, dark: bool) -> (i32, bool) {
+    let frames = if dark {
+        (frames < 30) as i32 + frames
+    } else {
+        frames - (frames > 0) as i32
+    };
+    (frames, frames < 30 && dark && frames >= 20)
+}
+
+/// `hud_x` for an element at `numerator / denominator` that moves with the
+/// one at `anchor`, so a cluster keeps retail's spacing on a wide surface.
+fn cluster_x(surface: [i32; 2], numerator: i32, denominator: i32, anchor: (i32, i32)) -> i32 {
+    let layout = layout_width(surface);
+    scale(layout, numerator, denominator) + hud_x(surface, anchor.0, anchor.1)
+        - scale(layout, anchor.0, anchor.1)
 }
 
 /// What the HUD reads online (`0055F448` set).
@@ -399,10 +436,6 @@ pub enum HudText {
 /// What the HUD reaches but the port does not draw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum HudOmission {
-    /// Layout 2 (`0041C4BF` forces it for an undrawn vehicle): the cockpit
-    /// prefix `0041C4D7..0041C92E` and the cockpit placements. The HUD
-    /// stops.
-    FirstPerson { layout: u8 },
     /// [`HudScore::Unwritten`]: the line is left out.
     ScoreBuffer,
 }
@@ -489,6 +522,11 @@ pub enum HudOp {
     PlayerCommand(u32),
     /// A drawn notice clears its flag (`0041EC87`, `0041ED19`).
     ClearNotice(usize),
+    /// The cockpit block's flicker (`0041C70E..0041C7F5`): steps the vehicle's
+    /// dark counter `+584` and takes its random draw.
+    CockpitDark {
+        dark: bool,
+    },
     Omission(HudOmission),
 }
 
@@ -1267,18 +1305,30 @@ fn weapon_switch_panel(
 /// Infest02's and Infest03's draws read these centres at 1024 by 768:
 /// (72, 683), (106, 645) and (140, 683). Port widescreen: the row keeps
 /// its 4:3 position against the left edge.
-fn carried_actors(ops: &mut Vec<HudOp>, frame: &HudFrame, vehicle: &HudVehicle, basis_angle: i32) {
+fn carried_actors(
+    ops: &mut Vec<HudOp>,
+    frame: &HudFrame,
+    vehicle: &HudVehicle,
+    basis_angle: i32,
+    layout: u8,
+) {
     let [_, height] = frame.surface;
     let width = layout_width(frame.surface);
     for (slot, carried) in vehicle.carried.iter().enumerate() {
         let Some(carried) = carried else { continue };
         let index = slot as i32;
-        // 0041D6A8..0041D6DF and 0041D6E2..0041D72F: signed divisions.
-        let x = index.wrapping_mul(width) / 30 + width.wrapping_mul(18) / 256;
-        let y = if slot == 1 {
-            scale(height, 84, 100)
+        // 0041D6A8..0041D6DF and 0041D6E2..0041D72F: signed divisions. The
+        // cockpit layout's row is W / 22 apart from 8/100 W, at 94/100 H.
+        let (x, y) = if layout == 2 {
+            (
+                index.wrapping_mul(width) / 22 + width.wrapping_mul(8) / 100,
+                scale(height, 94, 100),
+            )
         } else {
-            scale(height, 89, 100)
+            (
+                index.wrapping_mul(width) / 30 + width.wrapping_mul(18) / 256,
+                scale(height, if slot == 1 { 84 } else { 89 }, 100),
+            )
         };
         ops.push(HudOp::CarriedActor {
             actor: carried.actor,
@@ -1306,9 +1356,14 @@ fn radar(
 ) -> Result<(), VehicleHudError> {
     let [_, height] = frame.surface;
     let size = frame.radar_size;
-    let y = scale(height, 85, 100);
     let [scanner, terrain, resource_scanner] = player.radar_upgrades;
-    let centre = [hud_x(frame.surface, 230, 256), y];
+    // 0041E2A0: the cockpit layout puts the radar at the bottom centre, with
+    // no bare twin.
+    let centre = if layout == 2 {
+        [hud_x(frame.surface, 1, 2), scale(height, 68, 100)]
+    } else {
+        [hud_x(frame.surface, 230, 256), scale(height, 85, 100)]
+    };
     let (eye_words, basis) = if layout == 0 {
         (world.eye_words, frame.view_basis)
     } else {
@@ -1369,7 +1424,9 @@ fn radar(
         ops.push(contents(scanner, origin));
         radar_labels(ops, frame, world, eye_words, rotation, origin)?;
     }
-    radar_frame(ops, [hud_x(frame.surface, 26, 256), y], size);
+    if layout != 2 {
+        radar_frame(ops, [hud_x(frame.surface, 26, 256), centre[1]], size);
+    }
     Ok(())
 }
 
@@ -1449,9 +1506,14 @@ pub fn plan_vehicle_hud(inputs: &HudInputs) -> Result<Vec<HudOp>, VehicleHudErro
     // Any other layout draws the third-person HUD, a nonzero one with its
     // first-person sizes and radar.
     let layout = if vehicle.drawn { frame.layout } else { 2 };
-    if layout == 2 {
-        ops.push(HudOp::Omission(HudOmission::FirstPerson { layout }));
-        return Ok(ops);
+    // The reticle reads the forced layout too.
+    let frame = &HudFrame { layout, ..*frame };
+    // 0041C4D7..0041C92E: the cockpit's light flickers in the dark, which
+    // takes one random draw while it ramps up (online it draws none).
+    if layout == 2 && world.network.is_none() {
+        ops.push(HudOp::CockpitDark {
+            dark: cockpit_is_dark(world.tint, world.ground_cell),
+        });
     }
 
     // 0041C940, 0041D065, 0041D3FF, 0041DD88 and 0041DEDA: Powerball's
@@ -1465,14 +1527,14 @@ pub fn plan_vehicle_hud(inputs: &HudInputs) -> Result<Vec<HudOp>, VehicleHudErro
 
     // 0041D07D: the health gauge and the mode icon.
     if !powerball {
-        health_gauge(&mut ops, frame, vehicle)?;
+        health_gauge(&mut ops, frame, vehicle, layout)?;
     }
 
     // 0041D2BB: the models' light, then the carried actors (0041D59A).
     ops.push(HudOp::WeaponLight);
     let basis_angle = frame.clock.wrapping_mul(400);
     if !powerball {
-        carried_actors(&mut ops, frame, vehicle, basis_angle);
+        carried_actors(&mut ops, frame, vehicle, basis_angle, layout);
     }
     weapons_and_counters(
         &mut ops,
@@ -1492,6 +1554,7 @@ fn health_gauge(
     ops: &mut Vec<HudOp>,
     frame: &HudFrame,
     vehicle: &HudVehicle,
+    layout: u8,
 ) -> Result<(), VehicleHudError> {
     let [_, height] = frame.surface;
     let focal = frame.focal;
@@ -1501,7 +1564,12 @@ fn health_gauge(
     )?;
     let green = (fraction.wrapping_mul(255) >> 15) as u8;
     let red = 0xffu8.wrapping_sub(green);
-    let centre = [hud_x(frame.surface, 203, 256), scale(height, 200, 256)];
+    // The cockpit layout puts it at the bottom centre.
+    let centre = if layout == 2 {
+        [hud_x(frame.surface, 1, 2), scale(height, 220, 256)]
+    } else {
+        [hud_x(frame.surface, 203, 256), scale(height, 200, 256)]
+    };
     gauge(
         ops,
         focal,
@@ -1555,10 +1623,17 @@ fn weapons_and_counters(
     let weapons = vehicle.weapons;
     let small_gauge = scale(height, 4, 100);
     let gauge_y = scale(height, 92, 100);
-    let ammo_y = scale(height, 96, 100);
+    // The cockpit layout sets the icons at 62% and 38% W, 82% H, with the
+    // gauges and counts on one row at 92% H (0041DA0D, 0041DE2D).
+    let cockpit = layout == 2;
+    let ammo_y = scale(height, if cockpit { 92 } else { 96 }, 100);
 
     // 0041DA34: the secondary weapon, with the +218 gauge before it.
-    let secondary = [hud_x(frame.surface, 197, 256), scale(height, 90, 100)];
+    let secondary = if cockpit {
+        [hud_x(frame.surface, 62, 100), scale(height, 82, 100)]
+    } else {
+        [hud_x(frame.surface, 197, 256), scale(height, 90, 100)]
+    };
     if vehicle.dword_218 != 0 {
         let value = vehicle.dword_218;
         let percent = if value <= 200_000 {
@@ -1571,7 +1646,14 @@ fn weapons_and_counters(
         gauge(
             ops,
             focal,
-            [hud_x(frame.surface, 177, 256), gauge_y],
+            [
+                if cockpit {
+                    cluster_x(frame.surface, 57, 100, (62, 100))
+                } else {
+                    hud_x(frame.surface, 177, 256)
+                },
+                gauge_y,
+            ],
             small_gauge,
             (percent << 15) / 100,
             styles.frame,
@@ -1623,13 +1705,24 @@ fn weapons_and_counters(
     }
 
     // 0041DE68: the primary, with its charge gauge (0048D7D0) before it.
-    let primary = [hud_x(frame.surface, 59, 256), scale(height, 90, 100)];
+    let primary = if cockpit {
+        [hud_x(frame.surface, 38, 100), scale(height, 82, 100)]
+    } else {
+        [hud_x(frame.surface, 59, 256), scale(height, 90, 100)]
+    };
     // 0041DEDA: Powerball shows no primary.
     if !powerball && weapons.primary_charge > 3 {
         gauge(
             ops,
             focal,
-            [hud_x(frame.surface, 79, 256), gauge_y],
+            [
+                if cockpit {
+                    cluster_x(frame.surface, 33, 100, (38, 100))
+                } else {
+                    hud_x(frame.surface, 79, 256)
+                },
+                gauge_y,
+            ],
             small_gauge,
             (weapons.primary_charge << 15) / 100,
             styles.turbo,
@@ -1684,7 +1777,7 @@ fn weapons_and_counters(
         // the turbo follows it (0041E9E6).
         score_line(ops, frame, network.score);
         turbo_gauge(ops)?;
-        return compass_and_clock(ops, frame, vehicle, world);
+        return compass_and_clock(ops, frame, vehicle, world, layout);
     }
     for (index, (&count, [x, y])) in player
         .counters
@@ -1713,7 +1806,7 @@ fn weapons_and_counters(
         ),
         position: HudTextPosition::At([hud_x(frame.surface, 20, 256), scale(height, 94, 100)]),
     });
-    compass_and_clock(ops, frame, vehicle, world)
+    compass_and_clock(ops, frame, vehicle, world, layout)
 }
 
 /// `0041E7A3..0041E9DB`, online: the score line.
@@ -1748,11 +1841,17 @@ fn compass_and_clock(
     frame: &HudFrame,
     vehicle: &HudVehicle,
     world: &HudWorld,
+    layout: u8,
 ) -> Result<(), VehicleHudError> {
     let [_, height] = frame.surface;
 
-    // 0041EAAC: the compass ring around the radar, the clock, the notices.
-    let ring_centre = [hud_x(frame.surface, 230, 256), scale(height, 85, 100)];
+    // 0041EAAC: the compass ring around the radar, the clock, the notices;
+    // the cockpit layout's ring is at the bottom centre.
+    let ring_centre = if layout == 2 {
+        [hud_x(frame.surface, 1, 2), scale(height, 174, 256)]
+    } else {
+        [hud_x(frame.surface, 230, 256), scale(height, 85, 100)]
+    };
     compass(
         ops,
         frame,

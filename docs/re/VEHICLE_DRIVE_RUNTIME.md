@@ -1738,9 +1738,22 @@ drawn, draws the same HUD with the reticle's brackets half again as large
 the vehicle's X/Z WORDs and turned by its own basis (`+48`, `0041E2CB..0041E33E`)
 instead of the eye and the view: Infest04's first-person radar calls read
 the vehicle's (`5C0C`, `3485`) where the eye stood at (`5C19`, `3476`).
-Layout 2, the cockpit prefix `0041C4D7..0041C92E` and its placements, which
-an undrawn vehicle forces, is logged once and not drawn; no recording
-reaches it.
+Layout 2 is forced when the vehicle's `+2C` bit 1 is clear (it is out of the
+update list) and is otherwise the First Person byte 2, which the options
+(maximum 1) and F12 cannot set. It runs the cockpit block
+`0041C4D7..0041C92E`, whose only effect beyond renderer state is offline:
+the shade (the tint `005474E0` scaled by the ground cell's high nibble, 8 at
+most, over 8) steps the vehicle's dark counter `+584` (up to 30 while every
+channel is under 0x40, else down to 0), and at 20..29 in the dark takes one
+`0048F060` draw (`0041C7EC`). It then draws the same HUD at the cockpit's
+places: the health gauge at (W/2, 220/256 H); the carried row at 8/100 W plus
+W/22 a slot, 94/100 H; the secondary icon at (62/100 W, 82/100 H) and the
+primary at (38/100 W, 82/100 H), their gauges at 57/100 and 33/100 W and
+their counts at 92/100 H; the radar at (W/2, 68/100 H) with no bare twin; the
+compass ring at (W/2, 174/256 H). No recording reaches it, but the lab does
+with the saved First Person word 2 (Level 1, first start): retail's frames at
+640x480 and the port's differ only inside the radar sphere (158 and 96 pixels
+over 140,800 of the lower band); the gauges, icons, texts and ring match.
 
 ### The reticle `0041C92E`
 

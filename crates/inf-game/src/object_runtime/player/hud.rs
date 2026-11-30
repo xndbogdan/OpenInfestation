@@ -555,6 +555,21 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// `0041C7B1..0041C7E5`: steps the cockpit's dark counter `+584` and
+    /// says whether the flicker takes its random draw
+    /// ([`crate::vehicle_hud::cockpit_dark_step`]).
+    pub fn step_vehicle_hud_dark(
+        &mut self,
+        vehicle: ObjectId,
+        dark: bool,
+    ) -> Result<bool, PlayerHudError> {
+        let state = self.selector2_actor_mut(vehicle)?;
+        let (frames, draws) =
+            crate::vehicle_hud::cockpit_dark_step(state.dwords_580_584[1] as i32, dark);
+        state.dwords_580_584[1] = frames as u32;
+        Ok(draws)
+    }
+
     /// The reticle's eased corners +5B4..+5BF.
     pub fn set_vehicle_hud_corners(
         &mut self,

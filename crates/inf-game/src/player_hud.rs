@@ -1105,6 +1105,16 @@ fn draw_vehicle_hud<'r>(
                     .map(|_| ())
                     .map_err(|error| error.to_string())
             }
+            // 0041C7EC: Rand16, whose result only picks the flicker's frame.
+            HudOp::CockpitDark { dark } => world
+                .arena
+                .step_vehicle_hud_dark(vehicle, dark)
+                .map(|draws| {
+                    if draws {
+                        crate::name_entry::name_entry_rng_next(&mut world.rng);
+                    }
+                })
+                .map_err(|error| error.to_string()),
             HudOp::ClearNotice(index) => world
                 .arena
                 .clear_vehicle_hud_notice(vehicle, index)
@@ -1238,6 +1248,14 @@ fn vehicle_hud_inputs(
             radar_jitter: inputs
                 .radar_jitter
                 .ok_or("the radar needs the world map's jitter")?,
+            tint: {
+                let [red, green, blue, _] = world.presentation.tint_word.to_le_bytes();
+                [red, green, blue]
+            },
+            ground_cell: world
+                .terrain
+                .cell_at([hud_vehicle.position[0], hud_vehicle.position[2]])
+                .raw(),
         },
     })
 }
@@ -1452,6 +1470,7 @@ impl HudExecutor<'_, '_, '_, '_, '_, '_> {
             | HudOp::SetReticleCorners(_)
             | HudOp::PlayerCommand(_)
             | HudOp::ClearNotice(_)
+            | HudOp::CockpitDark { .. }
             | HudOp::RadarContents(_)
             | HudOp::TerrainRadar(_)
             | HudOp::CarriedActor { .. } => Ok(()),
