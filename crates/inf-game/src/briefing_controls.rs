@@ -160,10 +160,16 @@ impl BriefingControls {
                     // clearing that predecessor: camera/visibility records
                     // must not republish the preceding detail's text.
                     if let Some(id) = runtime.menu_text_id() {
-                        self.templates.detail.records_mut().items[0].draw_arguments[0] =
-                            u32::from(id);
-                        self.templates.list.records_mut().items[0].draw_arguments[0] =
-                            u32::from(id);
+                        // The menu's current row, as `m5C` is read at 0040D5B0.
+                        let row = self
+                            .text
+                            .current()
+                            .map_or(0, |menu| menu.selection().max(0) as usize);
+                        for data in [&self.templates.detail, &self.templates.list] {
+                            if let Some(item) = data.records_mut().items.get_mut(row) {
+                                item.draw_arguments[0] = u32::from(id);
+                            }
+                        }
                     }
                     if let Some(menu) = self.text.current_mut() {
                         menu.reset_ages();

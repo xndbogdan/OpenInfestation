@@ -2,6 +2,17 @@ use super::*;
 use inf_formats::{parse_briefing_program, parse_overlay, parse_world_bank, Preload};
 use std::{fs, path::Path};
 
+/// 0040D5B0 writes row `m5C`; the port writes row 0, which is the same row
+/// only while the detail and list menus have a single row.
+#[test]
+fn the_detail_and_list_menus_have_one_row() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail");
+    let assets = FrontendAssets::open(&root).expect("retail Infestation data required");
+    let templates = BriefingMenuTemplates::parse(&assets).unwrap();
+    assert_eq!(templates.detail.records().initial_selection, 0);
+    assert_eq!(templates.list.records().initial_selection, 0);
+}
+
 #[test]
 fn authored_detail_panes_keep_the_native_tick_owner_across_menu_replacement() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail");
