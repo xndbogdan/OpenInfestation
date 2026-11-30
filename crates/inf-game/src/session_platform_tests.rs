@@ -1491,7 +1491,7 @@ fn boot_title_builds_the_real_screen_and_yields_to_frontend() {
     let title = session.title_screen().expect("title screen");
     assert!(!title.finished());
     assert!(!title.video_present());
-    assert!(!session.title_process().title_seen);
+    assert!(session.title_process().title_seen);
     assert!(session.frontend_screen().is_none());
     // The absent video makes no phase request from the factory itself.
     assert!(!controller.state().transition_pending());

@@ -233,11 +233,13 @@ impl TitleScreen {
     }
 
     /// Factory `00404A10` after construction: when the process global is set,
-    /// finish immediately; otherwise open the video and set the global.
+    /// finish immediately; otherwise open the video and set the global
+    /// (`mov byte [005468D8], 1` follows the call unconditionally).
     ///
     /// A failed open (`None`) leaves the handle clear and makes no phase
-    /// request, matching `00404890` returning with `+F0 == 0`. A host open
-    /// error is reported without fabricating a phase request.
+    /// request, matching `00404890` returning with `+F0 == 0`; the global
+    /// is set all the same, so a later title screen finishes at once. A host
+    /// open error is reported without fabricating a phase request.
     pub fn factory<H: TitleEffects>(
         &mut self,
         process: &mut TitleProcessState,
@@ -249,8 +251,9 @@ impl TitleScreen {
         }
         if host.open_title().map_err(TitleScreenError::Host)?.is_some() {
             self.video_present = true;
-            process.title_seen = true;
         }
+        // 00404A10 sets the global after the call whether or not it opened.
+        process.title_seen = true;
         Ok(())
     }
 

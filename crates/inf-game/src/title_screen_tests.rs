@@ -237,7 +237,8 @@ fn failed_open_leaves_the_handle_clear_without_a_phase_request() {
     let mut screen = ready_screen(&mut h);
     assert!(!screen.video_present());
     assert!(!screen.finished());
-    assert!(!h.process.title_seen);
+    // 00404A10 sets the global whether or not the open worked.
+    assert!(h.process.title_seen);
     assert!(h.host.requests.is_empty());
     // The failed open leaves the first tick to finish.
     let outcome = screen.tick(&mut h.host).unwrap();
