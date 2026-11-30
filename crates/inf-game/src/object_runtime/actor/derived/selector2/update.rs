@@ -1013,7 +1013,13 @@ impl ObjectArena {
             return Ok(());
         }
         let deep = match self.selector2_actor(vehicle)?.dwords_1e8_1f4[0] {
-            1 => i32::from(terrain.raw_height_at([position[0], position[2]])) < plane,
+            // 00416CBB..00416CC5: the buggy compares both as DWORDs, the
+            // plane without the word cut the other tests make (the cell's
+            // height, a signed byte shifted by 4 or 5, fits a word).
+            1 => {
+                i32::from(terrain.raw_height_at([position[0], position[2]]))
+                    < terrain.plane_base() >> terrain.plane_shift()
+            }
             2 => i32::from(terrain.height_at([position[0], position[2]])) + 0x50 < plane,
             _ => false,
         };
