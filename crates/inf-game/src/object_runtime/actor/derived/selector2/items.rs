@@ -296,6 +296,11 @@ impl ObjectArena {
         {
             return Ok(true);
         }
+        // 00464930, the Alien Brain attack's (selector 62) and the brain's
+        // (85): runs the actor's +24 with the delta, answers 1. Foldrak
+        // Noir's attacks are takeable (flags 0x67, team 0); the brain's team
+        // 0x12 is never. Held: the update needs the world's damage owners,
+        // which the vehicle's host does not carry (HOLD_ITEMS.md).
         if self.selector12_actor(actor).is_err() {
             return Err(VehicleDriveError::Unported {
                 vehicle,

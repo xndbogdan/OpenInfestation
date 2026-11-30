@@ -310,6 +310,30 @@ port builds answers `+5C` (`00404610`); the rest bind `00401300`, as a test
 checks. The `+04` code 16 is not ported; nothing the factory builds sends
 one.
 
+## A carried Alien Brain attack (selector 62) and the brain (85)
+
+Their `+90` is `00464930`: it runs the actor's own `+24` with the delta and
+answers 1. The port's hold stops at `0041243F` for both. Reachability, over
+the eight `00421810` callers: the evacuation's (`00488C31`), the scientist's
+contact (`004681FC`), the cheat's and the evacuation's spawns (`00414A29`,
+`0040DDA9`: resource kind 2, the people) and the factory's items
+(`0042E996`: the products above) take other classes, and the respawn's items
+(`0046AD40`, `0046AD7D`) are the vehicle's hold carried across worlds, so
+they only repeat what an earlier take put there. The pickup `0041789B` takes
+any actor with flags `0x60` set, `0x80` clear and a team other than `0x12`
+(scanner `00475F50`, filter `004155C0`). Loaded worlds show Foldrak Noir
+(world 14) placing three attacks with flags `0x67` and team 0, so a vehicle
+that comes within its pickup range of one can take it while it idles (state
+0, or 4 again, which restores `0x40`; state 1 to 3 clears it); the brain
+(selector 85, flags `0x2F`, team `0x12`, no other writer of its `+B4`) fails
+the filter. So the attack's `+90` is reachable and the brain's is not.
+
+Porting it runs the attack's update (`tick_selector62`) from the vehicle's
+hold, which needs its ribbons, child factory, radius blasts and world flash.
+The world's damage owners carry those; the vehicle's update host
+(`WorldVehicleHost`) holds neither the furniture queue nor mutable terrain
+and is built at seven sites, so it is held until those owners are lent to it.
+
 ## Remaining work
 
 The Bomb, the mining rig, the ECM Unit, the Remote Beamer and the Prison
