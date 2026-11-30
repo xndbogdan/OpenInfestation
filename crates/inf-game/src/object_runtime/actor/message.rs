@@ -365,8 +365,13 @@ impl ObjectArena {
             },
             Receiver::Selector49 => family40de70(code),
             Receiver::Selector37 => match code {
-                2 | 3 => Err(unported(0x0040_a180)),
-                _ => family40de70(code),
+                7 | 8 => family40de70(code),
+                // 0040A180 restarts +170 for 2 (+167 clear) or 3 (+167 set),
+                // then the family's 0040DE70 answers 0.
+                _ => {
+                    self.selector37_message(actor, code)?;
+                    Ok(ActorMessageReply::Done(0))
+                }
             },
             Receiver::Selector39 => match code {
                 0xb | 0xc => {

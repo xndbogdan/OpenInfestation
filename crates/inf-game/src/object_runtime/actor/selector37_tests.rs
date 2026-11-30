@@ -120,3 +120,25 @@ fn link_messages_lock_from_state_two_and_unlock_after_the_last_release() {
         0xff
     );
 }
+
+/// The runtime dispatcher answers 2 and 3 through 0040A180 (reply 0).
+#[test]
+fn the_dispatcher_runs_the_bridge_restart() {
+    let (mut arena, object) = arena_with_bridge();
+    arena.selector37_mut(object).unwrap().word_170 = 77;
+    let reply = arena
+        .receive_actor_message(
+            object,
+            crate::object_runtime::ActorMessage {
+                sender: None,
+                distance_squared: 0,
+                code: 2,
+                argument: 0,
+            },
+            crate::object_runtime::PlayerActorLookupContext { process: None },
+            false,
+        )
+        .unwrap();
+    assert_eq!(reply, crate::object_runtime::ActorMessageReply::Done(0));
+    assert_eq!(arena.selector37(object).unwrap().word_170, 4);
+}
