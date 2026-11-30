@@ -146,7 +146,7 @@ fn frame_uses_authored_center_focal_rotation_and_closed_gate() {
     };
     assert_eq!(
         direction,
-        [-2365.0 / 4096.0, 2356.0 / 4096.0, -2356.0 / 4096.0]
+        [-2356.0 / 4096.0, 2356.0 / 4096.0, -2365.0 / 4096.0]
     );
     assert_eq!(rgb, [128; 3]);
     let SceneCommand::Setup(setup) = host.0[2] else {
@@ -191,7 +191,7 @@ fn preview_keeps_signed_payload_units_and_decoration_uses_style_bytes() {
     let SceneCommand::Setup(setup) = host.0[2] else {
         unreachable!()
     };
-    assert_eq!(setup.center, [170, 113]);
+    assert_eq!(setup.center, [170, -7]); // the vertical shift is subtracted (0x40B840)
     assert_eq!(setup.fade, [400, 1300]);
     assert!(host
         .0

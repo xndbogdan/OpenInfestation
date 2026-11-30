@@ -123,7 +123,7 @@ pub fn draw_briefing_model_preview<H: FrontendSceneHost>(
             .wrapping_add(
                 frame.projection.viewport[1]
                     .wrapping_mul(i32::from(authored.screen_shift_per_thousand[1]))
-                    / 1000,
+                    / -1000, // 0x40B840 divides the vertical shift by -1000
             )
             .wrapping_add(frame.projection.viewport[1].wrapping_mul(-25) / 100),
     ];

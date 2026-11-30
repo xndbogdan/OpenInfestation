@@ -121,11 +121,11 @@ pub fn draw_panel_frame<H: FrontendSceneHost>(
     if !panel_visible(state) {
         return Ok(());
     }
-    // Unlike 0043B5D0, this draw uses +2356/-2356 for the last two values.
+    // Unlike 0043B5D0, this draw uses -2356/+2356/-2365 (x first, 0x402690).
     // 00402680 constructs stored floats from signed integers /4096;
     // 00402690 is a vector constructor, not a normalization operation.
     host.submit(SceneCommand::DirectionalLight {
-        direction: [-2365.0 / 4096.0, 2356.0 / 4096.0, -2356.0 / 4096.0],
+        direction: [-2356.0 / 4096.0, 2356.0 / 4096.0, -2365.0 / 4096.0],
         rgb: [128; 3],
     })?;
     host.submit(SceneCommand::AmbientLight([32; 3]))?;
