@@ -623,7 +623,9 @@ impl ProcessSoundVoices {
                 return Err(VoiceExecutionError::Required(e));
             }
         }
-        b.operation(VoicePlaybackRequest::Release { voice: r })?;
+        // 004F416D calls the release and 004F4172 overwrites EAX: the
+        // result is ignored and the voice is unlinked either way.
+        let _ = b.operation(VoicePlaybackRequest::Release { voice: r });
         let row = self.voices[i].snapshot.expect("linked voice");
         if let Some(next) = row.next {
             let n = self.index(next)?;
