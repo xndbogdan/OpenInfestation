@@ -13,7 +13,7 @@
 //!   crossing it against its facing is told it goes the wrong way (`+19C`
 //!   on its player, `0046D200`).
 //! - Selector 72, a gate (`0046F9E0`, `00527428`), in the gate list
-//!   `0054ED58` (newest first): its number `+6C`, the next gate's `+70`,
+//!   `0054ED58` (oldest first): its number `+6C`, the next gate's `+70`,
 //!   its half width `+74` and its depth `+78`. Its draw is `0046FB50`.
 //! - Selector 92, Powerball's goal (`00403EC0`, `0051F2B0`: selector 71's
 //!   table but for its commands `00404420`, payload `00403EF0` and update
@@ -406,7 +406,7 @@ impl ObjectArena {
         self.race
     }
 
-    /// `0054ED58`, the gates, newest first. Its static initializer
+    /// `0054ED58`, the gates, oldest first. Its static initializer
     /// `0046F9B0` sets the list up empty, as each world's starts here.
     pub fn race_gates(&self) -> &[ObjectId] {
         &self.race_gates

@@ -404,9 +404,12 @@ fn racers_pass_their_gates_and_count_laps() {
     assert_eq!(record.flags_20, 1);
     // Slot 1 expected gate 99: inside gate 1, whose next is not 99.
     assert_eq!(state.records[1].flags_20 & 2, 2);
+    // The list walks oldest first (0046E9F9), so the gate after the line is
+    // visited after it and its distance is already measured.
+    assert_ne!(record.distance_14, 0x7fff);
     assert_eq!(
         record.key_1c,
-        ((2 << 24) + (1 << 16) - 0x7fff + 0xffff) as i32
+        ((2 << 24) + (1 << 16) - i32::from(record.distance_14) + 0xffff) as i32
     );
 }
 

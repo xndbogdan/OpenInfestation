@@ -946,7 +946,7 @@ pub struct ObjectArena {
     spawn_markers: Vec<ObjectId>,
     /// The territory list `0055EF10`.
     territories: Vec<ObjectId>,
-    /// `0054ED70`, the race; `0054ED58`, its gates, newest first.
+    /// `0054ED70`, the race; `0054ED58`, its gates, oldest first.
     race: Option<ObjectId>,
     race_gates: Vec<ObjectId>,
     /// `0054ED74`, the race's microseconds: a process global, carried like
@@ -1206,8 +1206,8 @@ impl ObjectArena {
             self.territories.push(object);
         }
         if class == ObjectClassKind::Selector72 {
-            // 0046F9E0 inserts +7C at the gate list's head.
-            self.race_gates.insert(0, object);
+            // 0046F9E0 appends +7C before the list's tail (0046F9FC).
+            self.race_gates.push(object);
         }
         if class == ObjectClassKind::MapAnnotation {
             // 0048C710 inserts +40 before the current head.next. Unlike
