@@ -108,8 +108,9 @@ impl NetworkLink {
     /// `00494230`: a session named for this computer, with this user's
     /// player, then `00493300`'s start.
     pub fn host(&mut self, now: Instant) -> Result<(), NetLinkError> {
-        let session = NetSession::host(&computer_name(), &user_name(), DEFAULT_PORT, now)
-            .or_else(|_| NetSession::host(&computer_name(), &user_name(), 0, now))?;
+        // One create; its error is returned and shown (`004942C2`), not
+        // retried on another port a search would never ask.
+        let session = NetSession::host(&computer_name(), &user_name(), DEFAULT_PORT, now)?;
         self.start(session)
     }
 
