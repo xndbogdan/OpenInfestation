@@ -72,7 +72,10 @@ fn the_mode_reset_clears_the_carried_fractions() {
         .selector2_actor_mut(vehicle)
         .unwrap()
         .dwords_1e8_1f4 = [1, 0xffff, 1, 0];
-    world.arena.reset_vehicle_ground_drive(vehicle).unwrap();
+    world
+        .arena
+        .reset_vehicle_ground_drive(vehicle, None)
+        .unwrap();
     assert_eq!(
         world
             .arena
@@ -82,6 +85,33 @@ fn the_mode_reset_clears_the_carried_fractions() {
             .position_remainder,
         [0; 3]
     );
+}
+
+/// 004184B0 (00418536..00418597): a networked buggy takes 0x530450 for its
+/// power, a race's 0x530460 with grip 0x530490; a networked truck 0x5304D8.
+#[test]
+fn the_mode_reset_picks_the_network_tables() {
+    let (_, _, mut world) = loaded(18, TerrainSpacing::Units128);
+    let vehicle = world.respawn.as_ref().unwrap().vehicle.unwrap();
+    for (mode, network, expected) in [
+        (1, Some(0), [0x530438, 0x530450, 0x530430, 0x530498]),
+        (1, Some(3), [0x530490, 0x530460, 0x530430, 0x530498]),
+        (2, Some(0), [0x5304c0, 0x5304d8, 0x5304b8, 0x5304f8]),
+    ] {
+        world
+            .arena
+            .selector2_actor_mut(vehicle)
+            .unwrap()
+            .dwords_1e8_1f4 = [mode, 0xffff, 1, 0];
+        world
+            .arena
+            .reset_vehicle_ground_drive(vehicle, network)
+            .unwrap();
+        assert_eq!(
+            world.arena.selector2_actor(vehicle).unwrap().words_188_194,
+            expected
+        );
+    }
 }
 
 struct Host<'a> {
@@ -173,7 +203,7 @@ fn drive(delta: u32, seconds: u32, turn_every: Option<u32>, step: VehiclePositio
     let vehicle = world.respawn.as_ref().unwrap().vehicle.unwrap();
     let arena = &mut world.arena;
     arena.selector2_actor_mut(vehicle).unwrap().dwords_1e8_1f4 = [1, 0xffff, 1, 0];
-    arena.reset_vehicle_ground_drive(vehicle).unwrap();
+    arena.reset_vehicle_ground_drive(vehicle, None).unwrap();
     let mut elapsed = 0u64;
     let mut last = arena.object(vehicle).unwrap().base.position_words.unwrap();
     let mut path = 0.0;

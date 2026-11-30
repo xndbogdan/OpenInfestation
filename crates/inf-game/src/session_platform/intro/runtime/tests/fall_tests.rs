@@ -124,7 +124,10 @@ fn fall(delta: u32, step: VehiclePositionStep, height: u16) -> Fall {
         .selector2_actor_mut_for_tests(vehicle)
         .unwrap()
         .dwords_1e8_1f4 = [1, 0xffff, 1, 0];
-    world.arena.reset_vehicle_ground_drive(vehicle).unwrap();
+    world
+        .arena
+        .reset_vehicle_ground_drive(vehicle, None)
+        .unwrap();
     let mut position = world
         .arena
         .object(vehicle)

@@ -805,7 +805,7 @@ impl ObjectArena {
                 state.dwords_1e8_1f4[3] = current;
                 state.dwords_1e8_1f4[0] = requested;
                 self.restore_vehicle_hull_height(vehicle)?;
-                self.reset_vehicle_ground_drive(vehicle)?;
+                self.reset_vehicle_ground_drive(vehicle, network_mode)?;
             }
             return Ok(());
         }
@@ -853,7 +853,7 @@ impl ObjectArena {
         }
         // 004169DF's table: each mode's entry.
         match requested {
-            1 | 2 => self.reset_vehicle_ground_drive(vehicle)?,
+            1 | 2 => self.reset_vehicle_ground_drive(vehicle, network_mode)?,
             3 => self.reset_vehicle_hover(vehicle, network_mode)?,
             4 => self.switch_vehicle_vtol(vehicle, true, host)?,
             5 => self.switch_vehicle_skimmer(vehicle, true, camera, null)?,

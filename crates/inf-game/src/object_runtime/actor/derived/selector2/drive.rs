@@ -248,11 +248,12 @@ fn i16_of(word: u16) -> i32 {
 
 impl ObjectArena {
     /// 004184B0: the reset a vehicle receives when it enters mode 1 or 2.
-    /// The +188..+194 tables are the offline ones; the network variants are
-    /// not admitted.
+    /// `network_mode` is settings +10 in a network game (`0055F448` set), the
+    /// word `00418536` reads for the +188..+194 tables.
     pub fn reset_vehicle_ground_drive(
         &mut self,
         vehicle: ObjectId,
+        network_mode: Option<u32>,
     ) -> Result<(), DerivedActorError> {
         let state = self.selector2_actor_mut(vehicle)?;
         let previous = state.dwords_1e8_1f4[3];
@@ -273,10 +274,23 @@ impl ObjectArena {
         // mode (see VehiclePositionStep).
         state.drive.position_remainder = [0; 3];
         if state.dwords_1e8_1f4[0] == 1 {
-            state.words_188_194 = [0x0053_0438, 0x0053_0440, 0x0053_0430, 0x0053_0498];
+            state.words_188_194 = match network_mode {
+                None => [0x0053_0438, 0x0053_0440, 0x0053_0430, 0x0053_0498],
+                Some(3) => [0x0053_0490, 0x0053_0460, 0x0053_0430, 0x0053_0498],
+                Some(_) => [0x0053_0438, 0x0053_0450, 0x0053_0430, 0x0053_0498],
+            };
             return Ok(());
         }
-        state.words_188_194 = [0x0053_04c0, 0x0053_04c8, 0x0053_04b8, 0x0053_04f8];
+        state.words_188_194 = [
+            0x0053_04c0,
+            if network_mode.is_some() {
+                0x0053_04d8
+            } else {
+                0x0053_04c8
+            },
+            0x0053_04b8,
+            0x0053_04f8,
+        ];
         let word_184 = state.word_184;
         // 004185BD: +8C = +184 << 1.
         let word_184 = word_184.ok_or(DerivedActorError::NotSelector2(vehicle))?;
@@ -359,10 +373,16 @@ impl ObjectArena {
                 state.dwords_220_224[1] = timer_224.wrapping_sub(delta as i32) as u32;
             } else {
                 state.dwords_220_224[1] = 0;
-                state.words_188_194[1] = if state.dwords_1e8_1f4[0] == 1 {
-                    0x0053_0440
-                } else {
-                    0x0053_04c8
+                // 00419918..00419975: the boost's end.
+                state.words_188_194[1] = match (
+                    request.network.map(|network| network.mode),
+                    state.dwords_1e8_1f4[0] == 1,
+                ) {
+                    (None, true) => 0x0053_0440,
+                    (None, false) => 0x0053_04c8,
+                    (Some(3), true) => 0x0053_0460,
+                    (Some(_), true) => 0x0053_0450,
+                    (Some(_), false) => 0x0053_04d8,
                 };
             }
         } else if thrust != 0 {
@@ -575,7 +595,13 @@ impl ObjectArena {
             }
             if slip != 0 {
                 // 0047B4B0: the skid rolls the hull about its local Z.
-                self.add_local_angular(vehicle, [0, 0, slip.wrapping_neg().wrapping_mul(8)])?;
+                // 00419E7D: a race rolls half as hard.
+                let roll = if request.network.is_some_and(|network| network.mode == 3) {
+                    4
+                } else {
+                    8
+                };
+                self.add_local_angular(vehicle, [0, 0, slip.wrapping_neg().wrapping_mul(roll)])?;
             }
         }
 
@@ -768,10 +794,11 @@ impl ObjectArena {
             self.selector2_actor_mut(vehicle)?.dwords_220_224[1] = 2_000_000;
         } else {
             let state = self.selector2_actor_mut(vehicle)?;
-            state.words_188_194[1] = if state.dwords_1e8_1f4[0] == 1 {
-                0x0053_04a8
-            } else {
-                0x0053_04e8
+            // 00419844..00419886: a race's buggy boosts to 0x530470.
+            state.words_188_194[1] = match state.dwords_1e8_1f4[0] {
+                1 if request.network.is_some_and(|network| network.mode == 3) => 0x0053_0470,
+                1 => 0x0053_04a8,
+                _ => 0x0053_04e8,
             };
             state.dwords_220_224[1] = 3_000_000;
         }
