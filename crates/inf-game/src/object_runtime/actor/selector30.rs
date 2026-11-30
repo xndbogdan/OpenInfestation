@@ -464,6 +464,18 @@ impl ObjectArena {
         Ok(count < 1)
     }
 
+    /// 0048C4C6, 0048C470's code 0x14: the argument's low WORD is added to
+    /// +164 (wrapping); the reply is 0.
+    pub(super) fn selector30_count_up(
+        &mut self,
+        object: ObjectId,
+        argument: u32,
+    ) -> Result<(), ObjectError> {
+        let state = self.selector30_actor_mut(object)?;
+        state.word_164 = state.word_164.wrapping_add(argument as u16);
+        Ok(())
+    }
+
     /// 0048C470, selector 30's +98. Codes 0xD, 0x14 and 0x15 have their own
     /// arms, which stay boundaries here; every other code, the link messages
     /// among them, runs the family's 0040DE70.

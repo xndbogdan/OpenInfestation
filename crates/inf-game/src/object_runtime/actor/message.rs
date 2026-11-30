@@ -342,7 +342,11 @@ impl ObjectArena {
             },
             Receiver::Selector30 => match code {
                 0xd => Ok(ActorMessageReply::Done(0)),
-                0x14 | 0x15 => Err(unported(0x0048_c470)),
+                0x14 => {
+                    self.selector30_count_up(actor, message.argument)?;
+                    Ok(ActorMessageReply::Done(0))
+                }
+                0x15 => Err(unported(0x0048_c470)),
                 _ => family40de70(code),
             },
             Receiver::Selector15 => match code {

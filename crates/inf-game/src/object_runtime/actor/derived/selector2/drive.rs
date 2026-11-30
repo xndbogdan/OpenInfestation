@@ -398,6 +398,8 @@ impl ObjectArena {
                 && steer > -0xc000
                 && turn_220 != 0
             {
+                // 00419AB2/00419AB9 reread velocity after the jump roll's lift.
+                let velocity = self.actor(vehicle)?.words_8e_92.map(i16_of);
                 let planar = velocity[0]
                     .wrapping_mul(velocity[0])
                     .wrapping_add(velocity[2].wrapping_mul(velocity[2]));

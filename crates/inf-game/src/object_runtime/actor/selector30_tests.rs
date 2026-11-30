@@ -399,3 +399,13 @@ fn afterload_signed_index_uses_c_division_and_only_resolves_nonzero_placement() 
         );
     }
 }
+
+/// 0048C4C6: message 0x14 adds the argument's low WORD to +164, wrapping.
+#[test]
+fn message_0x14_adds_the_low_word_wrapping() {
+    let mut arena = arena();
+    let object = arena.allocate_selector30_actor(request(None)).unwrap();
+    arena.selector30_actor_mut(object).unwrap().word_164 = 0xfffe;
+    arena.selector30_count_up(object, 0x0001_0005).unwrap();
+    assert_eq!(arena.selector30_actor(object).unwrap().word_164, 3);
+}

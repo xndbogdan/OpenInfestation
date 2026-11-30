@@ -19,7 +19,10 @@ use crate::{
     process_sound::ProcessSoundRuntime,
     ResidentRuntime,
 };
-use inf_formats::{native_basis::NativeBasis, FrontendExecutable, FrontendExecutableError};
+use inf_formats::{
+    native_basis::{NativeBasis, NativeBasisMath, RotationPlane},
+    FrontendExecutable, FrontendExecutableError,
+};
 use thiserror::Error;
 
 pub struct Selector10MotionRequest<'a> {
@@ -122,11 +125,15 @@ impl ObjectArena {
                 },
             )?;
         }
+        // 00425581: with alignment the normal is turned into the actor frame in
+        // place, and the kick at 004257C8 reads that slot.
+        let mut kick_normal = normal;
         //FreshC4 after contact/alignment; the contact H12/H14 hosts may have
         //changed the live actor, so the earlier contact gate is not reused.
         if (self.actor(actor)?.word_c4 as i32) > 1 {
             if alignment != 0 {
                 let local = inverse_floats(self.actor(actor)?.rotating.basis, normal);
+                kick_normal = local;
                 if local[1] > 0.0 {
                     let mut power =
                         ftol(f64::from(contact.motor.unwrap() as i32) * f64::from(local[1]));
@@ -244,9 +251,11 @@ impl ObjectArena {
                     let impulse =
                         u32::from(contact.impulse.unwrap()).wrapping_mul(completed) as i32 >> 3;
                     let power = f64::from(impulse as i16);
-                    let increment = normal.map(|v| ftol(power * f64::from(v)) as u16);
+                    let increment = kick_normal.map(|v| ftol(power * f64::from(v)) as u16);
                     self.add_actor_linear_velocity(actor, increment)?;
-                    self.owned_mut(actor)?.state.base.flags |= 0x400;
+                    // 0047A720(0x400): a turn in the Y-Z plane.
+                    let math = NativeBasisMath::new(*request.environment.sine_quarter);
+                    self.rotate_visual(actor, RotationPlane::Yz, 0x400, &math)?;
                 }
             }
         }
