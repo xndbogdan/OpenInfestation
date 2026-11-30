@@ -1174,6 +1174,21 @@ impl ObjectArena {
                 self.vehicle_behavior_mut(vehicle)?.byte_11 = (secondary_request - 2) as u8;
                 host.play_sound(self, vehicle, 0x16, 0x5555, 0x10000)
                     .map_err(VehicleDriveError::Sound)?;
+                // 00417605..00417659: online, an unowned pick cycles on
+                // until the selection is owned.
+                if request.drive.network.is_some() {
+                    let mut index = (secondary_request - 2) as usize;
+                    while !self.player_upgrade_owned(
+                        player,
+                        read_word(
+                            executable,
+                            WEAPON_UPGRADES.wrapping_add((index * 2) as u32),
+                        )?,
+                    )? {
+                        self.step_secondary_weapon(vehicle, 1)?;
+                        index = usize::from(self.vehicle_behavior(vehicle)?.byte_11 as i8 as u8);
+                    }
+                }
             }
             controls.dword_2c = 0;
         }
