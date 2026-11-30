@@ -35,6 +35,8 @@ impl<P: PortPlatform> PortSession<P> {
         let Some(network) = PortSessionServices::network_platform(&mut self.platform) else {
             return;
         };
+        // 0045D350 and 0045D8F0 read the mode from settings +10.
+        network.link.game.game_mode = network.settings.words()[0x10 / 4];
         world
             .arena
             .lend_network_game(Box::new(crate::network::notices::NetworkGameHold {
@@ -318,6 +320,7 @@ impl<P: PortPlatform> PortSession<P> {
         };
         let mut protocol = GameProtocol::new(&mut link.game, &mut host);
         let transport = &mut link.transport;
+        protocol.state.game_mode = game_mode;
         // World code's sends went into the open frame as it ran.
         for (id, send) in queued {
             protocol
