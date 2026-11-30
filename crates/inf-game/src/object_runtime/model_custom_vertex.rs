@@ -215,6 +215,10 @@ impl ObjectArena {
             {
                 return self.cached_selector60_model_vertex(request);
             }
+            //480CFF..: every other selector, the ground under the actor.
+            Some(ObjectCustomCallbackOrigin::Selector60Cached480cf0) => {
+                return self.ground_model_vertex(request);
+            }
             _ => {
                 return Err(ObjectCustomVertexError::Unowned {
                     object: source,
@@ -223,7 +227,12 @@ impl ObjectArena {
             }
         }
         let selector = request.compute.selector & 0xff;
-        if !matches!(selector, 2 | 10) {
+        // 004260C0's default arm is the ground under the actor; its low byte 3
+        // (a ray point along +54) is unported and not reached by any model.
+        if !matches!(selector, 2 | 3 | 10) {
+            return self.ground_model_vertex(request);
+        }
+        if selector == 3 {
             return Err(ObjectCustomVertexError::Unowned {
                 object: source,
                 selector: request.compute.selector,

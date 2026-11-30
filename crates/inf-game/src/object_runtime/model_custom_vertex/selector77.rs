@@ -11,10 +11,7 @@ impl ObjectArena {
         let source = request.source;
         let selector = request.compute.selector & 0xff;
         if !matches!(selector, 2 | 10) {
-            return Err(ObjectCustomVertexError::Unowned {
-                object: source,
-                selector: request.compute.selector,
-            });
+            return self.ground_model_vertex(request); // 4074E0's default arm
         }
         let index = request.compute.extras.first().copied().ok_or(
             ObjectCustomVertexError::RequiredExtra {

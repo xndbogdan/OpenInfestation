@@ -348,7 +348,7 @@ fn selector77_output_before_y_error_and_real_behavior_normal_completion() {
 }
 
 #[test]
-fn selector77_other_lowbytes_leave_the_default_terrain_arm_explicitly_unowned() {
+fn selector77_other_lowbytes_take_the_ground_arm() {
     let mut arena = arena();
     let source = subject77(&mut arena, false);
     let before = format!("{arena:?}");
@@ -363,9 +363,9 @@ fn selector77_other_lowbytes_leave_the_default_terrain_arm_explicitly_unowned() 
                 &ModelVertices::new_invocation(0),
                 &mut output
             ),
-            Err(ObjectCustomVertexError::Unowned {
+            Err(ObjectCustomVertexError::RequiredField {
                 object: source,
-                selector
+                offset: 0x32
             })
         );
         assert_eq!(output, Some([7, 8, 9]));

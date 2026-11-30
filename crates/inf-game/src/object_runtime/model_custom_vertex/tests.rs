@@ -689,7 +689,7 @@ fn supported_policy_comes_from_actual_nested_class_and_excludes_other_final_call
             .allocate_selector60_actor(allocation(), &mut rng)
             .unwrap(),
     ];
-    for source in excluded {
+    for source in excluded.iter().copied() {
         let before = format!("{arena:?}");
         for selector in [2, 10, 0x010a] {
             let mut output = None;
@@ -702,9 +702,18 @@ fn supported_policy_comes_from_actual_nested_class_and_excludes_other_final_call
                     &vertices([1, 2, 3]),
                     &mut output
                 ),
-                Err(ObjectCustomVertexError::Unowned {
-                    object: source,
-                    selector
+                // A plain base stays unowned; class 60's default arm is the
+                // ground, which needs the position.
+                Err(if source == excluded[0] {
+                    ObjectCustomVertexError::Unowned {
+                        object: source,
+                        selector,
+                    }
+                } else {
+                    ObjectCustomVertexError::RequiredField {
+                        object: source,
+                        offset: 0x32,
+                    }
                 })
             );
             assert_eq!(output, None);
@@ -1144,9 +1153,9 @@ fn family_height_row_errors_precede_required_y_and_preserve_full_custody() {
     assert_eq!(format!("{objects:?}"), before);
     assert_eq!(
         compute(&mut objects, source, 0x010b, &[], &rows, &mut output),
-        Err(ObjectCustomVertexError::Unowned {
+        Err(ObjectCustomVertexError::RequiredField {
             object: source,
-            selector: 0x010b
+            offset: 0x32
         })
     );
     assert_eq!(output, Some([7, 8, 9]));
@@ -1172,7 +1181,7 @@ fn selector36_wrapper_keeps_forwarded_family_aliases_unowned() {
     for selector in [0x010b, i32::from(0xff0bu16 as i16), 9] {
         assert_eq!(
             compute(&mut objects, source, selector, &[], &rows, &mut output),
-            Err(ObjectCustomVertexError::Unowned {
+            Err(ObjectCustomVertexError::RequiredEffects {
                 object: source,
                 selector
             }),
@@ -1359,9 +1368,9 @@ fn selector36_exact11_row_errors_retain_the_earlier_bit_old_capture_and_output()
     for alias in [0x010b, i32::from(0xff0bu16 as i16)] {
         assert_eq!(
             compute(&mut objects, source, alias, &[], &rows, &mut output),
-            Err(ObjectCustomVertexError::Unowned {
+            Err(ObjectCustomVertexError::RequiredField {
                 object: source,
-                selector: alias
+                offset: 0x32
             })
         );
         assert_eq!(format!("{objects:?}"), before);
@@ -1372,9 +1381,9 @@ fn selector36_exact11_row_errors_retain_the_earlier_bit_old_capture_and_output()
     let before = format!("{objects:?}");
     assert_eq!(
         compute(&mut objects, direct, 11, &[], &rows, &mut output),
-        Err(ObjectCustomVertexError::Unowned {
+        Err(ObjectCustomVertexError::RequiredField {
             object: direct,
-            selector: 11
+            offset: 0x32
         })
     );
     assert_eq!(format!("{objects:?}"), before);
@@ -1524,9 +1533,9 @@ fn selector60_full9_missing_first_extra_retains_flag_but_other_full_selectors_st
                 &crate::model_vertices::ModelVertices::new_invocation(0),
                 &mut output
             ),
-            Err(ObjectCustomVertexError::Unowned {
+            Err(ObjectCustomVertexError::RequiredField {
                 object: source,
-                selector
+                offset: 0x32
             })
         );
         assert_eq!(arena.selector60_actor(source).unwrap().byte_184, 0);
@@ -1591,9 +1600,9 @@ fn selector60_full9_any_nonzero_flag_uses_only_actual_cache_and_other_class_is_u
             &vertices([1, 2, 3]),
             &mut output
         ),
-        Err(ObjectCustomVertexError::Unowned {
+        Err(ObjectCustomVertexError::RequiredField {
             object: family,
-            selector: 9
+            offset: 0x32
         })
     );
     assert_eq!(output, Some([7, 8, 9]));
@@ -1813,9 +1822,9 @@ fn selector30_other_selectors_need_the_ground_and_other_classes_stay_unowned() {
     ] {
         let mut output = Some([91, 82, 73]);
         let expected = if source == family {
-            ObjectCustomVertexError::Unowned {
+            ObjectCustomVertexError::RequiredField {
                 object: source,
-                selector,
+                offset: 0x32,
             }
         } else {
             ObjectCustomVertexError::RequiredEffects {
