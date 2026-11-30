@@ -60,8 +60,14 @@ pub trait Selector11UpdateHost: FamilyUpdateHost + Selector11ScanHost {
         distance_squared: u32,
     ) -> Result<(), Self::Error>;
     /// Virtual +4C, 00402530, with a null out-slot and the given position:
-    /// 0047AAF0 alone, as its turn of the child by the yaw +18C and pitch
-    /// +188 needs the out-slot.
+    /// 0047AAF0 alone. Its turn of the child by the yaw +18C and pitch +188
+    /// needs a non-null out-slot, and none reaches it: 00402530 is bound only
+    /// in vtable 0051F080 and nothing calls it directly; of the 21 `+4C`
+    /// call sites, the turret's own (00401C3A, 00401C7E) push EBX = 0 and
+    /// eleven others push 0; the five with an out-slot (004086FF in the
+    /// eye's 00408560, 0042E955 in the factory's 0042E570, 0046AD26 and
+    /// 0046AD6F on the respawn's new vehicle, 0044372E in a thunk of vtable
+    /// 00534280) have receivers that are not this class.
     fn create_child(
         &mut self,
         arena: &mut ObjectArena,
