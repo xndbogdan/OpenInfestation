@@ -79,7 +79,8 @@ impl ObjectArena {
             .expect("same unlinked published record")
             .message_88
             .destroy_known_empty()?;
-        // 004131F0 deleted the live boxes.
+        // 004131F0 deleted the live boxes and the shown menu.
+        self.destroy_shown_menu(construction.player);
         self.players
             .message_boxes
             .retain(|(player, _)| *player != construction.player);

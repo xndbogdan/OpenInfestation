@@ -138,8 +138,9 @@ impl PlayerMessageState {
             (0x08, self.children_04_08_0c[1]),
             (0x38, self.backing_38),
         ] {
-            // A live box or text is deleted; its owner drops the boxes.
-            let deletable = field != 0x0c && custody == Some(MessageAllocationCustody::Live);
+            // A live box, text or shown menu is deleted; its owner drops them
+            // (the destructor removes the menu, `destroy_shown_menu`).
+            let deletable = custody == Some(MessageAllocationCustody::Live);
             if custody != Some(MessageAllocationCustody::Null) && !deletable {
                 return Err(PlayerMessageError::RequiredDestructionStorage {
                     recipient: self.identity,
@@ -907,7 +908,7 @@ impl ObjectArena {
 
     /// Drop a destroyed controller; its menus' owners wait for their
     /// destructors.
-    fn destroy_shown_menu(&mut self, player: PlayerId) {
+    pub(super) fn destroy_shown_menu(&mut self, player: PlayerId) {
         let menus = &mut self.players.shown_menus;
         if let Some(index) = menus.iter().position(|(owner, _)| *owner == player) {
             let (_, menu) = menus.remove(index);
