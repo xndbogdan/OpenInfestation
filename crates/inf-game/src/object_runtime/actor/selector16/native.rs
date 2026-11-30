@@ -112,10 +112,14 @@ impl ObjectArena {
                 continue;
             }
             let actor = self.actor(object)?;
-            // +60 returns self only for Selector16. All admitted +B8 slots
-            // are 00401300; neither path consumes the score RNG draw.
+            // +60 returns self only for Selector16; +B8 only for the banner
+            // (00404610). Neither path consumes the score RNG draw.
             let score = if matches!(actor.extension, ActorExtension::Selector16(_)) {
                 1
+            } else if self.banner_of(object).is_some() {
+                // 0040FBAE..0040FBBD: the banner's +B8 returns itself, which
+                // scores 2 with no RNG draw.
+                2
             } else {
                 let mut score = name_entry_rng_next(rng);
                 if actor.word_b4 == 0x12 {
