@@ -858,9 +858,21 @@ impl FrontendSettings {
     /// and writes both back after its 34-DWORD copy. The port's Detail Level
     /// default is High ([`DETAIL_DEFAULT`]), where retail's authored +70 is
     /// Low; this is the port's one-word departure from 00463B70's copy. Its
-    /// network-session branch copies a fixed subset, which the offline port
-    /// never reaches. Nothing is persisted here.
-    pub fn restore_startup_defaults(&mut self) {
+    /// network-session branch (`in_session`, `0055F448` set; `00463B8B`)
+    /// copies only +00..+0C, +38..+44, +50 and +54..+80, so a session's mode,
+    /// state, arena and flags stay. Nothing is persisted here.
+    pub fn restore_startup_defaults(&mut self, in_session: bool) {
+        if in_session {
+            for index in (0..4)
+                .chain(0x38 / 4..=0x44 / 4)
+                .chain([0x50 / 4])
+                .chain(0x54 / 4..=0x80 / 4)
+            {
+                self.words[index] = self.startup_defaults[index];
+            }
+            self.display = DisplayPreference::authored(self.words[0x0c / 4]);
+            return;
+        }
         let kept = [0x64 / 4, 0x84 / 4].map(|index| (index, self.words[index]));
         self.words = self.startup_defaults;
         for (index, value) in kept {

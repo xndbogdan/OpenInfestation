@@ -446,7 +446,8 @@ impl<D: FrontendDisplayHost> FrontendEffects for FrontendPlatformEffects<'_, D> 
     /// current device levels until their own rows adjust them.
     fn restore_default_settings(&mut self) -> Result<(), Self::Error> {
         let old_display = self.platform.settings.display_selection();
-        self.platform.settings.restore_startup_defaults();
+        let in_session = self.platform.network.transport.state.network_active;
+        self.platform.settings.restore_startup_defaults(in_session);
         let variant = self.platform.settings.words()[3];
         let device = self.platform.video.published_device();
         let display = self.platform.settings.display_selection();

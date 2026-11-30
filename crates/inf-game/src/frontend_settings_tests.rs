@@ -133,6 +133,29 @@ fn a_fresh_install_starts_borderless_and_a_saved_display_keeps_its_own() {
     );
 }
 
+/// 00463B8B: in a session the restore leaves the mode (+10), state (+14),
+/// the flags (+1C..+34) and the arena (+4C).
+#[test]
+fn restoring_defaults_in_a_session_keeps_the_session_words() {
+    let fixture = Fixture::new();
+    let mut settings = fixture.load().unwrap();
+    let defaults = *settings.words();
+    for (index, value) in settings.words_mut().iter_mut().enumerate() {
+        *value = 0x100 + index as u32;
+    }
+    settings.restore_startup_defaults(true);
+    for offset in [0x10, 0x14, 0x1c, 0x2c, 0x34, 0x4c] {
+        assert_eq!(settings.words()[offset / 4], 0x100 + offset as u32 / 4);
+    }
+    for offset in [0x00, 0x38, 0x44, 0x50, 0x54, 0x64, 0x80] {
+        assert_eq!(
+            settings.words()[offset / 4],
+            defaults[offset / 4],
+            "{offset:x}"
+        );
+    }
+}
+
 /// 00463B70's offline branch copies all 34 authored words but writes the
 /// saved language (+64) and cheat word (+84) back; it persists nothing.
 #[test]
@@ -143,7 +166,7 @@ fn restoring_defaults_keeps_language_and_cheat_word() {
     for (index, value) in settings.words_mut().iter_mut().enumerate() {
         *value = 0x100 + index as u32;
     }
-    settings.restore_startup_defaults();
+    settings.restore_startup_defaults(false);
     let mut expected = defaults;
     expected[0x64 / 4] = 0x100 + 0x64 / 4;
     expected[0x84 / 4] = 0x100 + 0x84 / 4;
@@ -641,7 +664,7 @@ fn display_round_trip_keeps_retail_words_and_partial_write_checkpoint() {
 
     // Restore Defaults: the authored tier's own size, Borderless cleared.
     settings.set_display_selection(borderless);
-    settings.restore_startup_defaults();
+    settings.restore_startup_defaults(false);
     assert_eq!(
         settings.display_selection(),
         DisplaySelection {
