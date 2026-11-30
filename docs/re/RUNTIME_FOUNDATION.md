@@ -720,9 +720,8 @@ sound service. The furniture queue runs before actors and clears at the owned
 approximation. [Output scaling](PRESENTATION_POLICY.md) enlarges
 the authored framebuffer consistently across screens when the resolution is
 not an original size, and retains native defaults. No
-profile disk save is reported. Idle demo playback is skipped through the named
-[AttractDemoDeferredApproximation](ATTRACT_DEMO_RUNTIME.md#attractdemodeferredapproximation)
-before screen teardown, retaining the live menu across subsequent idle intervals.
+profile disk save is reported. The idle request plays the
+[production demo](ATTRACT_DEMO_RUNTIME.md#production-demo).
 The [complete constructor93 update](ATTRACT_DEMO_RUNTIME.md#constructor-93-movement)
 uses shared actor, current-terrain, angular-response and physics owners through
 the actual callback class. Its [direct factory](ATTRACT_DEMO_RUNTIME.md#direct-demo-factory)

@@ -2981,7 +2981,7 @@
 <rect x="578" y="492" width="8" height="8" fill="#388bfd"/>
 <rect x="588" y="492" width="8" height="8" fill="#388bfd"/>
 </g>
-<g><title>Attract demo: 15/20 validated</title>
+<g><title>Attract demo: 15/21 validated</title>
 <text x="632" y="449" fill="#8b949e" font-size="9">Attract demo</text>
 <rect x="632" y="452" width="8" height="8" fill="#388bfd"/>
 <rect x="642" y="452" width="8" height="8" fill="#388bfd"/>
@@ -3016,14 +3016,15 @@
 <rect x="692" y="482" width="8" height="8" fill="#8e3b46"/>
 <rect x="702" y="482" width="8" height="8" fill="#8e3b46"/>
 <rect x="632" y="492" width="8" height="8" fill="#2ea043"/>
-<rect x="642" y="492" width="8" height="8" fill="#388bfd"/>
-<rect x="652" y="492" width="8" height="8" fill="#8e3b46"/>
-<rect x="662" y="492" width="8" height="8" fill="#2ea043"/>
-<rect x="672" y="492" width="8" height="8" fill="#388bfd"/>
+<rect x="642" y="492" width="8" height="8" fill="#2ea043"/>
+<rect x="652" y="492" width="8" height="8" fill="#388bfd"/>
+<rect x="662" y="492" width="8" height="8" fill="#8e3b46"/>
+<rect x="672" y="492" width="8" height="8" fill="#2ea043"/>
 <rect x="682" y="492" width="8" height="8" fill="#388bfd"/>
 <rect x="692" y="492" width="8" height="8" fill="#388bfd"/>
-<rect x="702" y="492" width="8" height="8" fill="#8e3b46"/>
+<rect x="702" y="492" width="8" height="8" fill="#388bfd"/>
 <rect x="632" y="502" width="8" height="8" fill="#8e3b46"/>
+<rect x="642" y="502" width="8" height="8" fill="#8e3b46"/>
 </g>
 <g><title>Results: 32/34 validated</title>
 <text x="726" y="449" fill="#8b949e" font-size="9">Results</text>
@@ -3997,42 +3998,41 @@
 <rect x="453" y="736" width="8" height="8" fill="#388bfd"/>
 <rect x="463" y="736" width="8" height="8" fill="#388bfd"/>
 </g>
-<g><title>Player construction: 3/4 validated</title>
-<text x="544" y="723" fill="#8b949e" font-size="9">Player constr…</text>
+<g><title>Task relations: 4/4 validated</title>
+<text x="544" y="723" fill="#8b949e" font-size="9">Task relations</text>
 <rect x="544" y="726" width="8" height="8" fill="#388bfd"/>
 <rect x="554" y="726" width="8" height="8" fill="#388bfd"/>
-<rect x="564" y="726" width="8" height="8" fill="#8e3b46"/>
-<rect x="544" y="736" width="8" height="8" fill="#388bfd"/>
-<rect x="554" y="736" width="8" height="8" fill="#2ea043"/>
+<rect x="564" y="726" width="8" height="8" fill="#388bfd"/>
+<rect x="544" y="736" width="8" height="8" fill="#8e3b46"/>
+<rect x="554" y="736" width="8" height="8" fill="#388bfd"/>
 </g>
-<g><title>Task relations: 4/4 validated</title>
-<text x="635" y="723" fill="#8b949e" font-size="9">Task relations</text>
+<g><title>Water rendering: 5/5 validated</title>
+<text x="635" y="723" fill="#8b949e" font-size="9">Water renderi…</text>
 <rect x="635" y="726" width="8" height="8" fill="#388bfd"/>
 <rect x="645" y="726" width="8" height="8" fill="#388bfd"/>
 <rect x="655" y="726" width="8" height="8" fill="#388bfd"/>
-<rect x="635" y="736" width="8" height="8" fill="#8e3b46"/>
+<rect x="635" y="736" width="8" height="8" fill="#388bfd"/>
 <rect x="645" y="736" width="8" height="8" fill="#388bfd"/>
 </g>
-<g><title>Water rendering: 5/5 validated</title>
-<text x="726" y="723" fill="#8b949e" font-size="9">Water renderi…</text>
+<g><title>Family helper history: 4/4 validated</title>
+<text x="726" y="723" fill="#8b949e" font-size="9">Family helper…</text>
 <rect x="726" y="726" width="8" height="8" fill="#388bfd"/>
 <rect x="736" y="726" width="8" height="8" fill="#388bfd"/>
 <rect x="746" y="726" width="8" height="8" fill="#388bfd"/>
 <rect x="726" y="736" width="8" height="8" fill="#388bfd"/>
-<rect x="736" y="736" width="8" height="8" fill="#388bfd"/>
 </g>
-<g><title>Family helper history: 4/4 validated</title>
-<text x="817" y="723" fill="#8b949e" font-size="9">Family helper…</text>
+<g><title>Hidden goodies: 4/4 validated</title>
+<text x="817" y="723" fill="#8b949e" font-size="9">Hidden goodies</text>
 <rect x="817" y="726" width="8" height="8" fill="#388bfd"/>
 <rect x="827" y="726" width="8" height="8" fill="#388bfd"/>
 <rect x="837" y="726" width="8" height="8" fill="#388bfd"/>
 <rect x="817" y="736" width="8" height="8" fill="#388bfd"/>
 </g>
-<g><title>Hidden goodies: 4/4 validated</title>
-<text x="908" y="723" fill="#8b949e" font-size="9">Hidden goodies</text>
+<g><title>Player construction: 3/3 validated</title>
+<text x="908" y="723" fill="#8b949e" font-size="9">Player constr…</text>
 <rect x="908" y="726" width="8" height="8" fill="#388bfd"/>
 <rect x="918" y="726" width="8" height="8" fill="#388bfd"/>
-<rect x="928" y="726" width="8" height="8" fill="#388bfd"/>
+<rect x="928" y="726" width="8" height="8" fill="#8e3b46"/>
 <rect x="908" y="736" width="8" height="8" fill="#388bfd"/>
 </g>
 <g><title>Grant difference: 3/3 validated</title>

@@ -414,7 +414,7 @@ Its required allocation service, enclosing camera acquisition/lifetime,
 initial state availability, preparation/loading and later phase8/return transitions
 remain separate production owners. The following cycle composes setup without
 enabling idle admission or proving original demo execution or retail acceptance;
-[AttractDemoDeferredApproximation](#attractdemodeferredapproximation) remains intact.
+the [production demo](#production-demo) attaches it.
 
 ## Supplied-state attract cycle
 
@@ -508,7 +508,7 @@ the current handle/timer and captured camera lifetime, phase9 completion,
 attract loading/handshakes, general phase8 successor and input/cleanup return
 remain separate. Neither this cycle nor its constructor-field initializer
 attaches production demo admission;
-[AttractDemoDeferredApproximation](#attractdemodeferredapproximation) remains required.
+the [production demo](#production-demo) attaches the cycle.
 
 ## Constructor 93 movement
 
@@ -589,38 +589,34 @@ bit2; shared target refresh can update the registry cache on a stale referent.
 Native mallocNULL, arbitrary virtual overrides, raw aliases/partial faults and
 whole original attract playback are outside this complete typed callback claim.
 
-## AttractDemoDeferredApproximation
+## Production demo
 
-The production session currently defers exactly a **pending Frontend ->
-Phase9 request with attract set**, before destructive transition callbacks.
-It requires the actual ready frontend, resets only that controller's idle
-counter, clears the attract flag and logs the named approximation once per
-eligible idle interval. Missing/invalid frontend ownership remains an error.
-This keeps the current screen, input context, resources, profile, music and
-native tick callback alive; tick, draw and presentation continue in the same
-scheduler iteration.
+The idle request is no longer deferred. Frontend phase 2 to phase 9 with the
+attract byte set is admitted like New Game; `00487410` takes `00488C90`'s next
+entry (the first request selects world 2), the text entry's attract tick
+completes at once, and the load, briefing (attract finishes it) and gameplay
+screens follow as for any offline world. The attract byte stays set through the
+demo worlds.
 
-Shared `SessionTransitionAdmission::{Proceed, Deferred}` makes this decision
-explicit. Only the driver cancels the deferred pending request and restores
-requested phase to current phase. Admission errors still stop and retain their
-failure prefix. Pure `PortSession::admit_transition` continues to report the
-missing native capability; the consumed frame-admission policy owns this
-separate approximation. Normal offline New Game and all other boundaries keep
-their existing decisions. Native idle timing and first-request arbitration
-are unchanged.
+[`tick_attract`](../../crates/inf-game/src/session_platform/attract.rs) runs
+`tick_attract_cycle` in the world update after the network branch and before
+the music service (`00487982..00487B2E`), with the camera the same update
+captured (`00487758`), the world's terrain, listeners and process owners, and
+the session's sound queue as the completion service. After 30,000,000 us the
+world ends into the next list entry (`0048E820`, phase 8); phase 8's attract
+head requests phase 3 and the next demo world loads. A pending key press runs
+`00443070`, which clears attract and requests the frontend.
 
-The approximation skips demo playback; it never claims native preparation,
-completed transitions or retail acceptance. Its replacement owner is the
-session/world runtime: establish actual initial player/state preparation,
-phase-9 completion, attract loader/interface effects, demo-actor camera/task
-lifetime, and general next-demo/return transitions before removing
-the deferral. Share the existing terrain, actor and presentation owners where
-their contracts match; do not special-case one selected world.
+**FreshHeapAttractHandleApproximation.** Game `+5DC` is written by no part of
+the constructor, so the first cycle reads heap residue. The retail lab's heap
+holds `0F0F0F0F` there and the first update spawns the subject, so the residue
+names no live actor. The port supplies that value once. Any handle that names
+no actor behaves the same; the timer needs no approximation, since the first
+cycle writes it (`004879A5`). A reached cycle error stops only the demo's
+updates for the run (logged), leaving the loaded world playing.
 
-Focused driver and linked-session tests cover explicit cancellation, error
-prefixes, repeated idle intervals, retained screen/input/resource/profile/audio
-custody and subsequent navigation/New Game. The release SDL smoke crosses
-multiple idle deadlines, then exercises both Quit and ordinary New Game through
-physical key translation. Those checks establish menu recovery, not original
-demo fidelity. Complete demo acceptance requires matched original entry,
-selected-world playback, automatic next-demo handoff and input return.
+Checked against retail's idle frontend in the scenario lab: the demo starts
+after the 60 s idle, the first world is 2 with the chaser camera, and the world
+ends 30 s of game time after it begins. Not owned: native heap history, so the
+residue above, and the demo's per-actor residue reads, which stay as in every
+other world.

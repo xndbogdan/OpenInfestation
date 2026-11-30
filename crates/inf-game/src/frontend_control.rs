@@ -298,11 +298,6 @@ impl FrontendControl {
     pub fn idle_millis(&self) -> i32 {
         self.state.idle_millis
     }
-    /// Port-only AttractDemoDeferredApproximation: restart one eligible idle
-    /// period after the actual native request was deferred before transition.
-    pub(crate) fn reset_idle_after_attract_deferral(&mut self) {
-        self.state.idle_millis = 0;
-    }
     pub fn timer_0120_millis(&self) -> i32 {
         self.state.timer_0120_millis
     }

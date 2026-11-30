@@ -1638,19 +1638,14 @@ fn key_config_factory_remembers_the_phase_it_was_built_from() {
 }
 
 #[test]
-fn attract_prepare_keeps_its_explicit_application_admission() {
+fn attract_prepare_is_admitted() {
     let (mut session, mut controller) = fixture();
     session.boot_frontend().unwrap();
     assert!(controller.request_phase(SessionPhase::Frontend));
     controller.transition(&mut session).unwrap();
     session.attract = true;
     assert!(controller.request_phase(SessionPhase::Phase9));
-    assert_eq!(
-        session.admit_transition(controller.state()),
-        Err(SessionBoundary::AttractDemo)
-    );
-    assert!(!session.owner_byte());
-    assert!(session.pending_world.is_none());
+    assert_eq!(session.admit_transition(controller.state()), Ok(()));
 }
 
 /// A network session's new game is admitted; its world comes from the

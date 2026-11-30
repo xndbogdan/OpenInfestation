@@ -874,9 +874,7 @@ its **previous** value exceeds 1000 ms; an empty profile starts a 3000 ms pop
 countdown that is decremented in that same tick. A single-menu stack accumulates
 uncapped scheduler elapsed time and requests phase 9 strictly after 60,000 ms.
 Other stack sizes reset idle time without clearing the process attract flag.
-The production session retains this timer but defers unavailable demo playback
-through the named [attract approximation](ATTRACT_DEMO_RUNTIME.md#attractdemodeferredapproximation)
-before screen teardown, keeping the menu usable across repeated idle deadlines.
+The request enters the [production demo](ATTRACT_DEMO_RUNTIME.md#production-demo).
 
 Factory `004838A0` has distinct construction and selection phases. Base
 `00437F90` attaches the scheduler member, creates its input context, acquires analog
@@ -1281,9 +1279,8 @@ Remaining work includes the first-run boot through phase 0, other
 specialized settings/actions, required world pixel families, live player and
 world simulation, and matched retail frames. The title backend and offline
 New Game now reach the bounded [engine intro and mission briefing](INTRO_SEQUENCE.md);
-complete gameplay remains open. The native 60-second idle request currently
-uses [AttractDemoDeferredApproximation](ATTRACT_DEMO_RUNTIME.md#attractdemodeferredapproximation)
-to skip unavailable demo playback while preserving the menu. Native demo
+complete gameplay remains open. The native 60-second idle request plays the
+[production demo](ATTRACT_DEMO_RUNTIME.md#production-demo). Native demo
 selection, loading and camera ownership have their separate source bounds in
 [attract runtime](ATTRACT_DEMO_RUNTIME.md). The app does not claim a playable
 mission or complete frontend acceptance. Continue from static consumers; use

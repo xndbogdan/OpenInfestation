@@ -250,18 +250,6 @@ impl FrontendScreen {
         });
     }
 
-    /// The port's labelled demo deferral only operates on a live Ready screen.
-    pub(crate) fn reset_idle_after_attract_deferral(&mut self) -> bool {
-        if self.phase != ScreenLifecycle::Ready {
-            return false;
-        }
-        let Some(control) = self.control.as_mut() else {
-            return false;
-        };
-        control.reset_idle_after_attract_deferral();
-        true
-    }
-
     pub fn tick<E: FrontendEffects>(
         &mut self,
         input: &mut InputRuntime,

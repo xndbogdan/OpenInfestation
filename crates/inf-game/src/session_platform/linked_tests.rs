@@ -1660,8 +1660,8 @@ fn options_controls_rebinds_a_key_and_returns_to_a_frontend_that_saves_it() {
 }
 
 #[test]
-fn repeated_idle_demo_deferral_retains_the_menu_and_allows_new_game() {
-    let (mut ctx, tables, startup) = setup("deferred-attract");
+fn idle_frontend_enters_the_demo_with_the_first_listed_world() {
+    let (mut ctx, tables, startup) = setup("idle-attract");
     let snapshot = ctx.session.residency().clone();
     let resources = RenderResources::new(&snapshot);
     let mut frame = SoftwareFrame::new(640, 480, startup.clear_rgba);
@@ -1676,189 +1676,25 @@ fn repeated_idle_demo_deferral_retains_the_menu_and_allows_new_game() {
     for _ in 0..100 {
         step(&mut ctx, &mut scene, resources, &[]).unwrap();
     }
-    let screen = ctx.session.frontend_screen().unwrap().id().unwrap();
-    let registration = ctx.session.registry.screen(screen).unwrap();
-    let screens = ctx
-        .session
-        .registry
-        .screens(ctx.session.attachment.session)
-        .unwrap()
-        .to_vec();
-    let scheduler_members = ctx
-        .session
-        .registry
-        .scheduler_members(ctx.session.attachment.session)
-        .unwrap()
-        .to_vec();
-    let bindings = format!("{:?}", ctx.session.frontend_screen().unwrap().bindings());
-    let epoch = ctx.epoch;
-    let transitions = ctx.driver.transitions().to_vec();
-    let effects = ctx.session.platform().effects.clone();
-    let settings = *ctx.session.platform().settings.words();
-    let working = ctx.session.platform().profiles.working_record().cloned();
-    let current_name = ctx
-        .session
-        .platform()
-        .profiles
-        .current_name()
-        .map(<[u8]>::to_vec);
-    let cached_count = ctx.session.platform().profiles.cached_count();
-    let settings_bytes = std::fs::read(ctx.directory.join("settings.json")).unwrap();
-    let profile_bytes = std::fs::read(ctx.directory.join("profiles.sav")).ok();
-    let renderer = scene.id();
-    let process = ctx.session.factory_process;
-
-    for _ in 0..3 {
-        // A real scheduler gap supplies raw elapsed to the unchanged native
-        // root-menu timeout, while animation still receives the capped delta.
-        ctx.now += 60_000_000;
-        step(&mut ctx, &mut scene, resources, &[]).unwrap();
-        assert!(ctx.driver.state().transition_pending());
-        assert_eq!(ctx.driver.state().requested_phase(), SessionPhase::Phase9);
-        assert!(ctx.session.attract);
-        assert!(
-            ctx.session
-                .frontend_screen()
-                .unwrap()
-                .control()
-                .unwrap()
-                .idle_millis()
-                > 60000
-        );
-        // Pure native capability still reports the actual unowned demo.
-        assert_eq!(
-            ctx.session.admit_transition(ctx.driver.state()),
-            Err(crate::session_platform::SessionBoundary::AttractDemo)
-        );
-        step(&mut ctx, &mut scene, resources, &[]).unwrap();
-        assert!(!ctx.driver.state().transition_pending());
-        assert_eq!(ctx.driver.state().current_phase(), SessionPhase::Frontend);
-        assert_eq!(ctx.driver.state().requested_phase(), SessionPhase::Frontend);
-        assert!(!ctx.session.attract);
-        assert_eq!(
-            ctx.session
-                .frontend_screen()
-                .unwrap()
-                .control()
-                .unwrap()
-                .idle_millis(),
-            125
-        );
-        assert_eq!(ctx.session.frontend_screen().unwrap().id(), Some(screen));
-        assert_eq!(ctx.session.registry.screen(screen).unwrap(), registration);
-        assert_eq!(
-            ctx.session
-                .registry
-                .screens(ctx.session.attachment.session)
-                .unwrap(),
-            screens
-        );
-        assert_eq!(
-            ctx.session
-                .registry
-                .scheduler_members(ctx.session.attachment.session)
-                .unwrap(),
-            scheduler_members
-        );
-        assert_eq!(ctx.session.registry.selected_screen(), Some(screen));
-        assert!(ctx.session.input_is_selected());
-        assert_eq!(
-            format!("{:?}", ctx.session.frontend_screen().unwrap().bindings()),
-            bindings
-        );
-        assert_eq!(ctx.epoch, epoch);
-        assert_eq!(ctx.driver.transitions(), transitions);
-        assert_eq!(ctx.session.platform().keyboard_attaches, 1);
-        assert_eq!(ctx.session.platform().enumerated.len(), 1);
-        assert_eq!(ctx.session.platform().effects, effects);
-        assert_eq!(ctx.session.platform().settings.words(), &settings);
-        assert_eq!(
-            ctx.session.platform().profiles.working_record(),
-            working.as_ref()
-        );
-        assert_eq!(
-            ctx.session.platform().profiles.current_name(),
-            current_name.as_deref()
-        );
-        assert_eq!(ctx.session.platform().profiles.cached_count(), cached_count);
-        assert!(!ctx.session.platform().profiles.write_attempted());
-        assert_eq!(
-            std::fs::read(ctx.directory.join("settings.json")).unwrap(),
-            settings_bytes
-        );
-        assert_eq!(
-            std::fs::read(ctx.directory.join("profiles.sav")).ok(),
-            profile_bytes
-        );
-        assert_eq!(ctx.session.factory_process, process);
-        assert!(!ctx.session.owner_byte());
-        assert!(ctx.session.offline_game().is_none());
-        assert!(ctx.session.world().is_none());
-        assert_eq!(scene.id(), renderer);
-        assert_eq!(ctx.presented.last().unwrap().screen, PortScreen::Frontend);
-    }
-    let selection = ctx
-        .session
-        .frontend_screen()
-        .unwrap()
-        .control()
-        .unwrap()
-        .menus()
-        .current()
-        .unwrap()
-        .selection();
-    press(&mut ctx, &mut scene, resources, "Down");
-    assert_ne!(
-        ctx.session
-            .frontend_screen()
-            .unwrap()
-            .control()
-            .unwrap()
-            .menus()
-            .current()
-            .unwrap()
-            .selection(),
-        selection
-    );
-    press(&mut ctx, &mut scene, resources, "Up");
-    assert_eq!(
-        ctx.session
-            .frontend_screen()
-            .unwrap()
-            .control()
-            .unwrap()
-            .menus()
-            .current()
-            .unwrap()
-            .selection(),
-        selection
-    );
-    enter_name_entry_from_root(&mut ctx, &mut scene, resources);
-    assert_eq!(ctx.driver.state().current_phase(), SessionPhase::Phase9);
-    assert!(ctx.session.text_screen().is_some());
-    assert!(ctx.session.offline_game().is_some());
-    assert!(ctx.session.owner_byte());
-    assert_eq!(ctx.session.platform().keyboard_attaches, 1);
-}
-
-#[test]
-fn attract_deferral_requires_the_actual_ready_frontend_owner() {
-    let (mut ctx, _, _) = setup("attract-without-frontend");
-    assert!(ctx.driver.request_phase(SessionPhase::Phase9));
-    ctx.session.attract = true;
-    // Real owned teardown leaves no screen to retain. Admission must not
-    // turn this missing-owner boundary into a deferred successful frame.
-    ctx.session.shutdown().unwrap();
-    assert!(ctx.session.frontend_screen().is_none());
-    let effects = ctx.session.platform().effects.clone();
-    assert_eq!(
-        ctx.session.admit_frame_transition(ctx.driver.state()),
-        Err(crate::session_platform::SessionBoundary::AttractDemo)
-    );
+    // A real scheduler gap supplies raw elapsed to the native root-menu
+    // timeout (00484F41..00484F7D): attract set, phase 9 requested.
+    ctx.now += 60_000_000;
+    step(&mut ctx, &mut scene, resources, &[]).unwrap();
     assert!(ctx.driver.state().transition_pending());
     assert_eq!(ctx.driver.state().requested_phase(), SessionPhase::Phase9);
     assert!(ctx.session.attract);
-    assert_eq!(ctx.session.platform().effects, effects);
+    step(&mut ctx, &mut scene, resources, &[]).unwrap();
+    assert_eq!(ctx.driver.state().current_phase(), SessionPhase::Phase9);
+    // 00487410 takes 00488C90's first entry, world 2, and keeps attract set.
+    assert_eq!(
+        ctx.session
+            .offline_game()
+            .unwrap()
+            .mission
+            .mission_selection,
+        2
+    );
+    assert!(ctx.session.attract);
 }
 
 /// A network session's new game passes the admission; without the

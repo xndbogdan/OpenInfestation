@@ -64,6 +64,7 @@ use crate::title_screen::{
 use crate::world_backend::{WorldBackendError, WorldSession};
 use crate::ResidentRuntime;
 
+mod attract;
 mod camera;
 mod cheats;
 mod countdown;
@@ -513,8 +514,6 @@ pub enum SessionBoundary {
         previous: SessionPhase,
         requested: SessionPhase,
     },
-    /// 2->9 with the frontend attract flag 0055F14C: 00487410's demo branch.
-    AttractDemo,
     /// 0055F448 set: 00487410's network mission-selection branch.
     Network,
 }
@@ -821,6 +820,8 @@ pub struct PortSession<P> {
     player_analog: crate::player_input_source::PlayerAnalogDescriptors,
     player_callback_next: u32,
     player_cycle: crate::attract_cycle::AttractCycleState,
+    /// The attract cycle's reached error; it ends the demo's own updates.
+    attract_stop: Option<String>,
     player_prepare_stopped: Option<String>,
     player_leave_state: world_owners::PlayerLeaveState,
     player_audio_5d0: world_owners::GameAudioCustody,
@@ -1064,6 +1065,7 @@ impl<P> PortSession<P> {
             player_analog,
             player_callback_next: world_owners::PLAYER_CALLBACK_CONTEXT_START,
             player_cycle: crate::attract_cycle::AttractCycleState::from_native_constructor_fields(),
+            attract_stop: None,
             player_prepare_stopped: None,
             player_leave_state: world_owners::PlayerLeaveState::NotStarted,
             player_audio_5d0: world_owners::GameAudioCustody::ConstructorAbsent,
@@ -1357,8 +1359,8 @@ impl<P> PortSession<P> {
 
     /// Port-only admission (see `SessionFrameHost::admit_transition`): the
     /// transitions whose effects and factories exist. Phase 2 from the
-    /// port's reachable phases, 2->9 without the attract or network branches
-    /// of 00487410 (checked in attract-then-network order), 9->3 via the
+    /// port's reachable phases, 2->9 with the attract or network branches
+    /// of 00487410 (taken in attract-then-network order), 9->3 via the
     /// fresh-heap world backend, 3->4 via authored briefing completion, and
     /// the bounded intro-only 4->8->3 continuation. Other world phases stay
     /// explicit boundaries.
@@ -1374,15 +1376,9 @@ impl<P> PortSession<P> {
             // Options > Controls row 3 (00453C70 with 0x0C); its Back returns
             // to phase 2 through the frontend arm above.
             SessionPhase::Phase12 if previous == SessionPhase::Frontend => Ok(()),
-            // 00487410 takes the network world (host: its arena's, guest:
-            // the host's) where a session runs.
-            SessionPhase::Phase9 if previous == SessionPhase::Frontend => {
-                if self.attract {
-                    Err(SessionBoundary::AttractDemo)
-                } else {
-                    Ok(())
-                }
-            }
+            // 00487410 takes the demo's world (attract) or the network world
+            // (host: its arena's, guest: the host's) where a session runs.
+            SessionPhase::Phase9 if previous == SessionPhase::Frontend => Ok(()),
             // Name entry → world load → briefing, with fresh-heap WORDs as an
             // explicit labeled approximation (allocator history is a follow-up).
             // Requires the offline game published by 00487410.
@@ -1476,29 +1472,12 @@ impl<P> PortSession<P> {
         }
     }
 
-    /// AttractDemoDeferredApproximation: keep the live menu usable while the
-    /// initial attract player preparation, world load and gameplay owners
-    /// remain unavailable. Only this pending idle-demo request is deferred; other
-    /// transition boundaries still fail before native screen teardown.
+    /// Frame-level admission: every transition proceeds or stops at its own
+    /// boundary before native screen teardown.
     pub fn admit_frame_transition(
         &mut self,
         state: &SessionState,
     ) -> Result<SessionTransitionAdmission, SessionBoundary> {
-        if state.transition_pending()
-            && state.current_phase() == SessionPhase::Frontend
-            && state.requested_phase() == SessionPhase::Phase9
-            && self.attract
-            && self
-                .frontend
-                .as_mut()
-                .is_some_and(FrontendScreen::reset_idle_after_attract_deferral)
-        {
-            self.attract = false;
-            eprintln!(
-                "Infestation: idle attract demo deferred (AttractDemoDeferredApproximation); native demo preparation is not owned"
-            );
-            return Ok(SessionTransitionAdmission::Deferred);
-        }
         self.admit_transition(state)
             .map(|()| SessionTransitionAdmission::Proceed)
     }
@@ -2485,6 +2464,14 @@ impl<P: PortPlatform> SessionHost for PortSession<P> {
                 self.return_network_game();
                 // 004878A0..00487982: the network branch.
                 self.tick_network(delta_micros as u32, state);
+                // 00487982..00487B2E: the attract demo's subject and timer.
+                self.tick_attract(
+                    crate::scheduler::SchedulerTick {
+                        delta_micros,
+                        elapsed_micros,
+                    },
+                    state,
+                );
                 // 00487B2E..00487B41: every update ends in the music service.
                 self.platform
                     .session_music(SessionMusicRequest::Service)
