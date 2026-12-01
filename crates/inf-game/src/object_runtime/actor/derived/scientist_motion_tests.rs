@@ -145,8 +145,7 @@ fn live_snap_publishes_y_before_sub32_delta_division_trap() {
 fn airborne_live_actor_bypasses_alignment_and_table_reads_but_executes_physics() {
     let (mut arena, actor) = fixture(Some([10, 120, 30]));
     arena.actor_mut(actor).unwrap().velocity = [0, 1000, 0];
-    let ProbeUnitClass::Scientist(state) =
-        &mut arena.probe_unit_actor_mut(actor).unwrap().class
+    let ProbeUnitClass::Scientist(state) = &mut arena.probe_unit_actor_mut(actor).unwrap().class
     else {
         unreachable!()
     };
@@ -193,8 +192,7 @@ fn snap_velocity_is_integrated_after_alignment_without_an_extra_ground_clamp() {
 #[test]
 fn later_table_failure_retains_alignment_and_completed_forward_velocity() {
     let (mut arena, actor) = fixture(Some([10, 100, 30]));
-    let ProbeUnitClass::Scientist(state) =
-        &mut arena.probe_unit_actor_mut(actor).unwrap().class
+    let ProbeUnitClass::Scientist(state) = &mut arena.probe_unit_actor_mut(actor).unwrap().class
     else {
         unreachable!()
     };

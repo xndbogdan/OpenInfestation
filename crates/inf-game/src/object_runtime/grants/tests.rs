@@ -286,11 +286,7 @@ fn owner_authentication_precedes_adjacent_mask_and_full_network_bypasses_records
 fn scientist_null_and_unrepresented_binding_remain_late_offline_policies() {
     let mut arena = arena();
     let actor = scientist(&mut arena);
-    arena
-        .scientist_actor_mut(actor)
-        .unwrap()
-        .grants_24c
-        .mask_04 = high_owned();
+    arena.scientist_actor_mut(actor).unwrap().grants_24c.mask_04 = high_owned();
     arena
         .scientist_actor_mut(actor)
         .unwrap()

@@ -5,7 +5,7 @@
 use inf_formats::{grant_is_owned, GrantClosureError, TerrainCell};
 use thiserror::Error;
 
-use super::super::{ProbeUnitClass, FamilyBehaviorProfile, FamilyPeriodicProbeRequest};
+use super::super::{FamilyBehaviorProfile, FamilyPeriodicProbeRequest, ProbeUnitClass};
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 use crate::terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSpacing};
 
@@ -245,8 +245,7 @@ impl ObjectArena {
                     host,
                 )?;
                 if grant != 0 {
-                    let ProbeUnitClass::Scientist(state) =
-                        &self.probe_unit_actor(actor)?.class
+                    let ProbeUnitClass::Scientist(state) = &self.probe_unit_actor(actor)?.class
                     else {
                         return Err(ObjectError::NotScientist(actor).into());
                     };

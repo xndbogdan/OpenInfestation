@@ -114,10 +114,7 @@ fn source_component_108_follows_the_final_family_tables() {
         let notified = source == probe_unit;
         assert_eq!(helper, Some(if notified { 0 } else { 7 }), "{source:?}");
     }
-    assert_eq!(
-        arena.probe_unit_actor(probe_unit).unwrap().word_238,
-        3000
-    );
+    assert_eq!(arena.probe_unit_actor(probe_unit).unwrap().word_238, 3000);
     assert_eq!(
         arena.source_component_108(target, base),
         Err(ObjectError::NotDerivedActor(target))

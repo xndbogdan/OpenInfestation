@@ -281,7 +281,8 @@ impl Actual {
             state.team = number(&data["classification_b4"]);
             state.life_state = number(&data["lifecycle_c4"]);
             if binding == "selector12" {
-                let selector = scientist_in_state(&mut actual.arena.owned_mut(actor).unwrap().state);
+                let selector =
+                    scientist_in_state(&mut actual.arena.owned_mut(actor).unwrap().state);
                 selector.grants_24c.mask_04 = mask(&data["grants6"]);
                 selector.lacks_grant = number(&data["byte29d"]).try_into().unwrap();
             }
@@ -369,8 +370,8 @@ impl Actual {
                     });
                 }
                 (0x29d, 1) => {
-                    scientist_in_state(&mut self.arena.owned_mut(actor).unwrap().state).lacks_grant =
-                        data[0].unwrap();
+                    scientist_in_state(&mut self.arena.owned_mut(actor).unwrap().state)
+                        .lacks_grant = data[0].unwrap();
                 }
                 _ => panic!(
                     "unadmitted actor patch {region}+{offset:x}, {} bytes",

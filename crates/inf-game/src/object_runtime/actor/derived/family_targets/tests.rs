@@ -281,11 +281,7 @@ fn every_native_pair_uses_one_shared_publication_owner_and_real_constructor_null
 fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_class_state() {
     let mut arena = arena();
     let mut actors = vec![];
-    actors.push(
-        arena
-            .allocate_ground_unit_actor(request(), &mut 0)
-            .unwrap(),
-    );
+    actors.push(arena.allocate_ground_unit_actor(request(), &mut 0).unwrap());
     actors.push(arena.allocate_selector35_actor(request(), &mut 0).unwrap());
     let table = inf_formats::GrantTable {
         virtual_address: 0,
@@ -386,9 +382,7 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
 #[test]
 fn destruction_releases_owned_resources_but_invalid_exit_boundary_retains_them() {
     let mut arena = arena();
-    let owner = arena
-        .allocate_ground_unit_actor(request(), &mut 0)
-        .unwrap();
+    let owner = arena.allocate_ground_unit_actor(request(), &mut 0).unwrap();
     let referent = arena
         .allocate_family428650_actor(request(), &mut 0)
         .unwrap();
@@ -638,9 +632,7 @@ fn clear_wrappers_match_eight_original_native_instruction_receipts() {
             0x429460 => arena
                 .allocate_family428650_actor(request(), &mut 0)
                 .unwrap(),
-            0x425b70 => arena
-                .allocate_ground_unit_actor(request(), &mut 0)
-                .unwrap(),
+            0x425b70 => arena.allocate_ground_unit_actor(request(), &mut 0).unwrap(),
             0x468de0 => arena
                 .allocate_scientist_actor(
                     request(),

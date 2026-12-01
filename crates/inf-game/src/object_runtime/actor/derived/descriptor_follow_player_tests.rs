@@ -62,9 +62,7 @@ fn case(input: &Value) -> Case {
         null_handle: ActorHandle::from_raw(0x1234_5678),
     })
     .unwrap();
-    let actor = arena
-        .allocate_ground_unit_actor(request(), &mut 0)
-        .unwrap();
+    let actor = arena.allocate_ground_unit_actor(request(), &mut 0).unwrap();
     arena.owned_mut(actor).unwrap().state.base.position_words = Some(words(&input["position"]));
     arena.derived_actor_mut(actor).unwrap().radius = u(&input["radius"]) as i32;
     for (index, key) in [(0, "target_1d4"), (4, "target_1f4")] {

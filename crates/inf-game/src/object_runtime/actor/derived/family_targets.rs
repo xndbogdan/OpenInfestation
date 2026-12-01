@@ -94,8 +94,7 @@ impl ObjectArena {
                 }
             }
             TargetStorage::Scientist(index) => {
-                let ProbeUnitClass::Scientist(state) = &self.probe_unit_actor(actor)?.class
-                else {
+                let ProbeUnitClass::Scientist(state) = &self.probe_unit_actor(actor)?.class else {
                     return Err(ObjectError::NotScientist(actor));
                 };
                 NativeWeightedTarget {
@@ -129,8 +128,7 @@ impl ObjectArena {
                 family.words_1d8_200[index] = pair.score;
             }
             TargetStorage::Scientist(index) => {
-                let ProbeUnitClass::Scientist(state) =
-                    &mut self.probe_unit_actor_mut(actor)?.class
+                let ProbeUnitClass::Scientist(state) = &mut self.probe_unit_actor_mut(actor)?.class
                 else {
                     return Err(ObjectError::NotScientist(actor).into());
                 };

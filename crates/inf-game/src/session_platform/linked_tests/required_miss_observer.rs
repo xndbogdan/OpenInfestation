@@ -290,8 +290,7 @@ fn replay(armed: bool) -> Replay {
             .iter()
             .find(|stop| stop.actor == packet.actor)
             .expect("original stop remains retained");
-        let crate::world_backend::FamilyPrefixStopReason::ScientistTailFailed(error) =
-            &stop.reason
+        let crate::world_backend::FamilyPrefixStopReason::ScientistTailFailed(error) = &stop.reason
         else {
             panic!("observation must not replace the actual typed stop")
         };

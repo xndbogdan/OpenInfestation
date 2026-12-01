@@ -29,11 +29,11 @@ fn fixture(class: FamilyUpdateClass) -> (ObjectArena, ObjectId) {
         world_mask_limits: [3; 2],
     };
     let actor = match class {
-        FamilyUpdateClass::GroundUnit => {
-            arena.allocate_ground_unit_actor(request, &mut 0).unwrap()
-        }
+        FamilyUpdateClass::GroundUnit => arena.allocate_ground_unit_actor(request, &mut 0).unwrap(),
         FamilyUpdateClass::Walker => arena.allocate_walker_actor(request, &mut 0).unwrap(),
-        FamilyUpdateClass::TrackedTank => arena.allocate_tracked_tank_actor(request, &mut 0).unwrap(),
+        FamilyUpdateClass::TrackedTank => {
+            arena.allocate_tracked_tank_actor(request, &mut 0).unwrap()
+        }
         FamilyUpdateClass::Selector35 => arena.allocate_selector35_actor(request, &mut 0).unwrap(),
         FamilyUpdateClass::Selector34 => arena.allocate_selector34_actor(request, &mut 0).unwrap(),
         FamilyUpdateClass::Scientist => arena

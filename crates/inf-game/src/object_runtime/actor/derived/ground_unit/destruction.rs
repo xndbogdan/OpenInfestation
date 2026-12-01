@@ -3,7 +3,7 @@
 //! installs00520B84 before dispatch, independently of the live final subclass.
 
 use crate::object_runtime::{
-    GroundUnitClass, FamilyBehaviorProfile, ObjectArena, ObjectError, ObjectId,
+    FamilyBehaviorProfile, GroundUnitClass, ObjectArena, ObjectError, ObjectId,
 };
 
 /// Descriptor change bodies whose false (exit) arm writes nothing: under the

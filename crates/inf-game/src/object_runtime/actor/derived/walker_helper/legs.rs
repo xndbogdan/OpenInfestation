@@ -654,10 +654,7 @@ pub fn helper_vertex_4463e0<S: WalkerCustomServices + ?Sized>(
         .and_then(|slot| helper.children_14.get_mut(slot))
         .and_then(Option::as_deref_mut)
         .ok_or(WalkerLegError::MissingChild { index })?;
-    let extended = matches!(
-        child.class,
-        WalkerHelperChildClass::Extended446bc0 { .. }
-    );
+    let extended = matches!(child.class, WalkerHelperChildClass::Extended446bc0 { .. });
     let mut child = Child { child, index };
     let flags = child.child.word_14;
     if flags & 3 != 3 {
@@ -902,12 +899,11 @@ pub fn walker_custom_425870<S: WalkerCustomServices + ?Sized>(
     let dividend = inputs
         .word_188
         .ok_or(WalkerLegError::ActorField { offset: 0x188 })? as i32;
-    let quotient =
-        dividend
-            .checked_div((entry as i32) >> 16)
-            .ok_or(WalkerLegError::Division {
-                site: "00425870 trail",
-            })?;
+    let quotient = dividend
+        .checked_div((entry as i32) >> 16)
+        .ok_or(WalkerLegError::Division {
+            site: "00425870 trail",
+        })?;
     let particle_type = match inputs.word_240 {
         0 => {
             if second <= quotient {

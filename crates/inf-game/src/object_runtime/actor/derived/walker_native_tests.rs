@@ -410,9 +410,7 @@ fn walker_matches_native_heap_boundary_receipts() {
                     arena.derived_actor_mut(objects[&id]).unwrap().byte_13d =
                         Some(word(&step["mode_byte"]) as u8);
                 }
-                "post_initialize" => arena
-                    .finish_walker_initialization(objects[&id])
-                    .unwrap(),
+                "post_initialize" => arena.finish_walker_initialization(objects[&id]).unwrap(),
                 "set_mode" => {
                     let GroundUnitClass::Walker(state) =
                         &mut arena.ground_unit_actor_mut(objects[&id]).unwrap().class

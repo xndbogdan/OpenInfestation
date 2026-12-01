@@ -58,9 +58,7 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>) {
         arena
             .allocate_ground_unit_actor(request(), &mut rng)
             .unwrap(),
-        arena
-            .allocate_walker_actor(request(), &mut rng)
-            .unwrap(),
+        arena.allocate_walker_actor(request(), &mut rng).unwrap(),
         arena
             .allocate_selector34_actor(request(), &mut rng)
             .unwrap(),

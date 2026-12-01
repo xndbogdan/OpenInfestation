@@ -112,10 +112,9 @@ impl ObjectArena {
         }
         let index = self.family428650_actor(actor)?.word_184;
         if index != -1 {
-            let descriptor =
-                crate::object_runtime::FamilyBehaviorProfile::GroundUnit { mode: old }
-                    .descriptor(index)
-                    .ok_or(ObjectError::FamilyBehaviorDestructionBoundary(actor))?;
+            let descriptor = crate::object_runtime::FamilyBehaviorProfile::GroundUnit { mode: old }
+                .descriptor(index)
+                .ok_or(ObjectError::FamilyBehaviorDestructionBoundary(actor))?;
             if !super::ground_unit::exit_writes_nothing(descriptor.change_address) {
                 return Err(ObjectError::FamilyBehaviorDestructionBoundary(actor));
             }

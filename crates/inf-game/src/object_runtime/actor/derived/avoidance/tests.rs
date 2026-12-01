@@ -63,8 +63,7 @@ fn mutate(arena: &mut ObjectArena, actor: ObjectId, mutation: &Value) {
                     value.as_u64().unwrap() as u16
             }
             "timer" => {
-                arena.probe_unit_actor_mut(actor).unwrap().word_238 =
-                    value.as_u64().unwrap() as u16
+                arena.probe_unit_actor_mut(actor).unwrap().word_238 = value.as_u64().unwrap() as u16
             }
             "size" => {
                 arena.owned_mut(actor).unwrap().state.base.size = value.as_u64().unwrap() as u16

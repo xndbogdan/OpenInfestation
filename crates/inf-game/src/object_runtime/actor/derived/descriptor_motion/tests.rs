@@ -49,9 +49,7 @@ fn fixture(profile: FamilyBehaviorProfile) -> (ObjectArena, ObjectId) {
     let mut arena = arena();
     let actor = match profile {
         FamilyBehaviorProfile::GroundUnit { mode } => {
-            let actor = arena
-                .allocate_ground_unit_actor(request(), &mut 0)
-                .unwrap();
+            let actor = arena.allocate_ground_unit_actor(request(), &mut 0).unwrap();
             arena.ground_unit_actor_mut(actor).unwrap().word_266 = mode;
             actor
         }

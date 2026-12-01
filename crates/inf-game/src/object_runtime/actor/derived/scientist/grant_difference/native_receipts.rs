@@ -14,8 +14,8 @@ use sha2::{Digest, Sha256};
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorExtension, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-    DerivedActorClass, DerivedActorConstructionRequest, Family428650Class, ProbeUnitClass,
-    ObjectClass, ObjectState, ScientistGrantContext, ScientistState,
+    DerivedActorClass, DerivedActorConstructionRequest, Family428650Class, ObjectClass,
+    ObjectState, ProbeUnitClass, ScientistGrantContext, ScientistState,
 };
 
 const DIAGNOSTICS: [&str; 6] = [

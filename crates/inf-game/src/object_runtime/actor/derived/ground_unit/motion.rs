@@ -67,10 +67,7 @@ impl ObjectArena {
         terrain: &mut T,
         header: &mut H,
     ) -> Result<(), GroundUnitMotionError<T::Error, H::Error>> {
-        if !matches!(
-            self.ground_unit_actor(actor)?.class,
-            GroundUnitClass::Base
-        ) {
+        if !matches!(self.ground_unit_actor(actor)?.class, GroundUnitClass::Base) {
             return Err(DerivedActorError::NotFamilyUpdate424830(actor).into());
         }
         let step = request.microseconds >> 5;

@@ -35,9 +35,7 @@ fn nemian() -> (ObjectArena, ObjectId) {
         null_handle: ActorHandle::from_raw(0x1234),
     })
     .unwrap();
-    let actor = arena
-        .allocate_nemian_actor(construction(), &mut 0)
-        .unwrap();
+    let actor = arena.allocate_nemian_actor(construction(), &mut 0).unwrap();
     (arena, actor)
 }
 
@@ -78,9 +76,7 @@ fn the_swings_turn_back_at_0x1000_with_drawn_speeds() {
     ];
     let mut next = 0;
     for update in 1..=400 {
-        arena
-            .tick_nemian_swing(actor, 125_000, &mut rng)
-            .unwrap();
+        arena.tick_nemian_swing(actor, 125_000, &mut rng).unwrap();
         if checkpoints[next].0 == update {
             let (_, a, b, speed_b, speed_a, after) = checkpoints[next];
             let swing = swing(&arena, actor);
@@ -108,9 +104,7 @@ fn only_a_live_nemian_swings() {
     for state in [0, 1, 2, 4] {
         arena.actor_mut(actor).unwrap().life_state = state;
         let mut rng = 7;
-        arena
-            .tick_nemian_swing(actor, 125_000, &mut rng)
-            .unwrap();
+        arena.tick_nemian_swing(actor, 125_000, &mut rng).unwrap();
         assert_eq!((swing(&arena, actor), rng), (NemianSwing::INITIAL, 7));
     }
 }
@@ -131,13 +125,8 @@ fn model_values_one_and_two_are_the_swings() {
     assert_eq!(values, [None, Some(0xfffe), Some(0x2345), None]);
     let (arena, plain) = {
         let (mut arena, _) = nemian();
-        let plain = arena
-            .allocate_walker_actor(construction(), &mut 0)
-            .unwrap();
+        let plain = arena.allocate_walker_actor(construction(), &mut 0).unwrap();
         (arena, plain)
     };
-    assert_eq!(
-        nemian_value(arena.walker_actor(plain).unwrap(), 1),
-        None
-    );
+    assert_eq!(nemian_value(arena.walker_actor(plain).unwrap(), 1), None);
 }

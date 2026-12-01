@@ -8,7 +8,7 @@
 use thiserror::Error;
 
 use super::{
-    ActorExtension, ActorState, DerivedActorClass, GroundUnitClass, Family428650Class,
+    ActorExtension, ActorState, DerivedActorClass, Family428650Class, GroundUnitClass,
     ProbeUnitClass, ScientistGrantDifferenceError, ScientistGrantDifferenceRequest,
 };
 use crate::object_runtime::{

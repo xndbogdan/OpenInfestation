@@ -167,10 +167,7 @@ fn the_family_motion_drives_as_selector_10s_without_its_mode_and_helper() {
             for (flags, boost) in [(0, 0), (0x80000, 0), (0, 0x20)] {
                 let (mut family, family_actor) = family_fixture();
                 let (mut class10, class10_actor) = fixture();
-                class10
-                    .walker_actor_mut(class10_actor)
-                    .unwrap()
-                    .word_268 = Some(1);
+                class10.walker_actor_mut(class10_actor).unwrap().word_268 = Some(1);
                 class10.owned_mut(class10_actor).unwrap().state.base.size = 1024;
                 for (arena, actor) in [(&mut family, family_actor), (&mut class10, class10_actor)] {
                     arena.owned_mut(actor).unwrap().state.base.flags |= flags;

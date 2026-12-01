@@ -75,8 +75,7 @@ fn old_target(f: &mut Fixture, owner: ObjectId, slot: FamilyTargetSlot) {
 }
 
 fn scientist_mut(f: &mut Fixture, actor: ObjectId) -> &mut ScientistState {
-    let ProbeUnitClass::Scientist(state) =
-        &mut f.arena.probe_unit_actor_mut(actor).unwrap().class
+    let ProbeUnitClass::Scientist(state) = &mut f.arena.probe_unit_actor_mut(actor).unwrap().class
     else {
         unreachable!("actual scientist constructor")
     };

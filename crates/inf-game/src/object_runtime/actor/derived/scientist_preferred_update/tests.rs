@@ -476,11 +476,7 @@ fn already_owned_setter_bypasses_sources_but_notification_reads_current_player_m
     let (mut arena, actor) = fixture();
     follow(&mut arena, actor, 1);
     carries(&mut arena, actor, 0, 0, 0);
-    arena
-        .scientist_actor_mut(actor)
-        .unwrap()
-        .grants_24c
-        .mask_04[0] = 2;
+    arena.scientist_actor_mut(actor).unwrap().grants_24c.mask_04[0] = 2;
     let player = arena.add_world_player([0; 6]);
     let mut host = Host::empty();
     update(&mut arena, actor, 0, &absent(), &mut host).unwrap();
@@ -495,9 +491,7 @@ fn single_grant_no_player_bypasses_receiver_and_adjacent_query_stops_before29d()
     let mut arena = arena();
     let base = arena.allocate(ObjectClassKind::Base);
     let before = format!("{arena:?}");
-    arena
-        .notify_scientist_single_grant(base, u32::MAX)
-        .unwrap();
+    arena.notify_scientist_single_grant(base, u32::MAX).unwrap();
     assert_eq!(format!("{arena:?}"), before);
     let actor = subject(&mut arena);
     let player = arena.add_world_player([0; 6]);

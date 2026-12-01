@@ -3,9 +3,7 @@
 //! at their reached native reads, and no child/vector state is seeded here.
 mod walker;
 use super::super::DerivedActorError;
-use super::{
-    WalkerHelper, WalkerHelperChild, WalkerHelperChildClass, WalkerHelperClass,
-};
+use super::{WalkerHelper, WalkerHelperChild, WalkerHelperChildClass, WalkerHelperClass};
 use crate::{
     object_runtime::{ObjectArena, ObjectError, ObjectId},
     platform_audio::ResidentSoundResource,
@@ -213,9 +211,7 @@ impl ObjectArena {
     ) -> Result<u32, WalkerHelperTickError> {
         match self.walker_helper_ref(actor, 0x42572a)?.class {
             WalkerHelperClass::Family445ae0 => self.tick_common_445cd0(actor, request),
-            WalkerHelperClass::Family446bc0 { .. } => {
-                self.tick_walker_walker(actor, request)
-            }
+            WalkerHelperClass::Family446bc0 { .. } => self.tick_walker_walker(actor, request),
         }
     }
     ///00445CD0, which 004476D0 also runs at gait 0.
@@ -247,12 +243,8 @@ impl ObjectArena {
             } else {
                 rotated
             };
-            if self.walker_child_step(
-                actor,
-                selected,
-                request.microseconds,
-                request.executable,
-            )? != 0
+            if self.walker_child_step(actor, selected, request.microseconds, request.executable)?
+                != 0
             {
                 //Same physical local: +0C before PUSH EDI, +10 during loop.
                 completed = completed.wrapping_add(1);

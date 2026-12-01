@@ -1,8 +1,8 @@
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorExtension, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-    DerivedActorClass, DerivedActorConstructionRequest, Family428650Class, ProbeUnitClass,
-    ObjectClass, ObjectError, ObjectState, ScientistGrantContext, ScientistState,
+    DerivedActorClass, DerivedActorConstructionRequest, Family428650Class, ObjectClass,
+    ObjectError, ObjectState, ProbeUnitClass, ScientistGrantContext, ScientistState,
 };
 use inf_formats::{GrantTable, GRANT_MASK_WORDS, GRANT_TABLE_ADDRESS};
 
@@ -155,11 +155,7 @@ fn actor_source_extra_and_player_target_extra_are_intentionally_asymmetric() {
     let (mut arena, actor) = fixture(&[5, 96], 0xfe);
     arena.add_world_player(mask(&[5]));
     notify(&mut arena, actor, 1);
-    arena
-        .scientist_actor_mut(actor)
-        .unwrap()
-        .grants_24c
-        .mask_04 = mask(&[5]);
+    arena.scientist_actor_mut(actor).unwrap().grants_24c.mask_04 = mask(&[5]);
     arena.players.list[0].grants_9c = mask(&[5, 96]);
     notify(&mut arena, actor, 0);
 }
@@ -227,11 +223,7 @@ fn id_zero_bypasses_invalid_owners_and_source_failure_precedes_target() {
     // The invalid target is an actual PlayerId from another arena, with no
     // corresponding live player here. Empty source skips its nonzero queries.
     assert!(!grant_difference(&arena, GrantOwner::ScientistActor24c(actor), target).unwrap());
-    arena
-        .scientist_actor_mut(actor)
-        .unwrap()
-        .grants_24c
-        .mask_04 = mask(&[1]);
+    arena.scientist_actor_mut(actor).unwrap().grants_24c.mask_04 = mask(&[1]);
     assert!(matches!(
         grant_difference(&arena, GrantOwner::ScientistActor24c(actor), target),
         Err(ScientistGrantDifferenceError::Player(PlayerAttachError::UnknownPlayer(id)))

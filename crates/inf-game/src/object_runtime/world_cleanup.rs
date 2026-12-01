@@ -16,10 +16,10 @@ use thiserror::Error;
 
 use super::{
     ActorExtension, ActorVehicleCleanupNotificationError, ActorVehicleCleanupNotificationRequest,
-    DerivedActorClass, DerivedActorError, GroundUnitClass, Family428650Class, ProbeUnitClass,
-    GrantOwner, LiveGrantContext, LiveGrantError, LiveGrantOperation, LiveGrantRequest,
-    ObjectArena, ObjectClass, ObjectError, ObjectId, ObjectList, ObjectNode, ObjectNodeKind,
-    PlayerActorLookupContext, PlayerAttachError, PlayerId, PlayerMessageError,
+    DerivedActorClass, DerivedActorError, Family428650Class, GrantOwner, GroundUnitClass,
+    LiveGrantContext, LiveGrantError, LiveGrantOperation, LiveGrantRequest, ObjectArena,
+    ObjectClass, ObjectError, ObjectId, ObjectList, ObjectNode, ObjectNodeKind,
+    PlayerActorLookupContext, PlayerAttachError, PlayerId, PlayerMessageError, ProbeUnitClass,
 };
 use crate::world_mission::{PlacementDeathRequest, WorldMission, WorldMissionError};
 
@@ -346,9 +346,7 @@ fn callback(class: &ObjectClass) -> Callback {
                             | GroundUnitClass::Walker(_)
                             | GroundUnitClass::TrackedTank(_) => Callback::Common,
                         },
-                        ProbeUnitClass::Base | ProbeUnitClass::Scientist(_) => {
-                            Callback::Common
-                        }
+                        ProbeUnitClass::Base | ProbeUnitClass::Scientist(_) => Callback::Common,
                     },
                     Family428650Class::Base | Family428650Class::Selector34(_) => Callback::Common,
                 },

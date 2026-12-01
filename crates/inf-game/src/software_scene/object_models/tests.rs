@@ -1860,8 +1860,8 @@ fn special11_service_source(arena: &mut ObjectArena) -> ObjectId {
 
 fn special11_service_custody_except_capture(arena: &ObjectArena, source: ObjectId) -> String {
     use crate::object_runtime::{
-        ActorExtension, DerivedActorClass, GroundUnitClass, Family428650Class, ProbeUnitClass,
-        ObjectClass,
+        ActorExtension, DerivedActorClass, Family428650Class, GroundUnitClass, ObjectClass,
+        ProbeUnitClass,
     };
     let current = arena.object(source).unwrap();
     let exact = format!("{current:?}");

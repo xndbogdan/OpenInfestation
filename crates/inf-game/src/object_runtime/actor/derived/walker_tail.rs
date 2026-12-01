@@ -83,8 +83,7 @@ impl ObjectArena {
                         address: 0x42490a,
                     },
                 )?;
-                let (world, distance) =
-                    self.walker_geometry::<H::Error>(actor, fresh, 0x424923)?;
+                let (world, distance) = self.walker_geometry::<H::Error>(actor, fresh, 0x424923)?;
                 self.derived_actor_mut(actor)?.secondary_distance = Some(distance);
                 let local = self.actor(actor)?.rotating.basis.inverse_words(world);
                 let forward = i32::from(local[2]) / 2;
@@ -117,8 +116,7 @@ impl ObjectArena {
                         address: 0x4249eb,
                     },
                 )?;
-                let (world, distance) =
-                    self.walker_geometry::<H::Error>(actor, fresh, 0x424a04)?;
+                let (world, distance) = self.walker_geometry::<H::Error>(actor, fresh, 0x424a04)?;
                 self.derived_actor_mut(actor)?.target_distance = Some(distance);
                 let local = self.actor(actor)?.rotating.basis.inverse_words(world);
                 let spacing = self.family428650_actor(actor)?.words_204_208[1].ok_or(

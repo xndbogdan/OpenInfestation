@@ -236,12 +236,13 @@ impl ObjectArena {
             if timer == 0 && self.object(actor)?.base.flags & 0x0200_0000 != 0 {
                 if (distance as i32).wrapping_mul(4) < range.wrapping_mul(3) {
                     let random = crate::name_entry::name_entry_rng_next(request.random_state);
-                    self.tracked_tank_tail_state_mut::<H::Error>(actor)?.word_27e =
-                        ((random as u16) >> 6).wrapping_add(1000);
+                    self.tracked_tank_tail_state_mut::<H::Error>(actor)?
+                        .word_27e = ((random as u16) >> 6).wrapping_add(1000);
                 }
             } else if timer as i16 > 0 {
                 let value = timer.wrapping_sub((request.microseconds >> 10) as u16);
-                self.tracked_tank_tail_state_mut::<H::Error>(actor)?.word_27e = value;
+                self.tracked_tank_tail_state_mut::<H::Error>(actor)?
+                    .word_27e = value;
                 if value as i16 <= 0 {
                     self.spawn_tracked_tank_child(actor, request.child, request.random_state)
                         .map_err(TrackedTankTailPrefixError::Child)?;

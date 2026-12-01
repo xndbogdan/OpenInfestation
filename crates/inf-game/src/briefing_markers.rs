@@ -7,8 +7,8 @@ use thiserror::Error;
 use crate::{
     name_entry::name_entry_rng_next,
     object_runtime::{
-        native_trunc_low32, ActorExtension, DerivedActorClass, GroundUnitClass,
-        Family428650Class, ProbeUnitClass, ObjectArena, ObjectError, ObjectId,
+        native_trunc_low32, ActorExtension, DerivedActorClass, Family428650Class, GroundUnitClass,
+        ObjectArena, ObjectError, ObjectId, ProbeUnitClass,
     },
     scene_sprite::{DirectSpriteMode, DirectSpriteQuad},
 };

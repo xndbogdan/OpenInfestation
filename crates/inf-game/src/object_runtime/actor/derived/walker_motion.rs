@@ -107,12 +107,13 @@ impl ObjectArena {
             .alignment
             .expect("alignment published on contact return");
         if alignment != 0 {
-            let mode = self.walker_actor(actor)?.word_268.ok_or(
-                WalkerMotionError::RequiredMode {
-                    actor,
-                    address: 0x42544c,
-                },
-            )? as i32;
+            let mode =
+                self.walker_actor(actor)?
+                    .word_268
+                    .ok_or(WalkerMotionError::RequiredMode {
+                        actor,
+                        address: 0x42544c,
+                    })? as i32;
             let basis = self.actor(actor)?.rotating.basis;
             let desired_axis =
                 alignment_axis(mode, self.actor(actor)?.life_state as i32, normal, basis);
@@ -232,12 +233,13 @@ impl ObjectArena {
                     sounds: request.sounds,
                 },
             )?;
-            let mode = self.walker_actor(actor)?.word_268.ok_or(
-                WalkerMotionError::RequiredMode {
-                    actor,
-                    address: 0x42572f,
-                },
-            )? as i32;
+            let mode =
+                self.walker_actor(actor)?
+                    .word_268
+                    .ok_or(WalkerMotionError::RequiredMode {
+                        actor,
+                        address: 0x42572f,
+                    })? as i32;
             if (3..=4).contains(&mode)
                 && completed != 0
                 && alignment != 0

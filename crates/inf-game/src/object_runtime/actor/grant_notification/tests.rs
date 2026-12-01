@@ -168,9 +168,7 @@ fn canonical_actors() -> (ObjectArena, Vec<(&'static str, ObjectId)>) {
         ),
         (
             "selector10",
-            arena
-                .allocate_walker_actor(request(), &mut rng)
-                .unwrap(),
+            arena.allocate_walker_actor(request(), &mut rng).unwrap(),
         ),
         (
             "selector34",

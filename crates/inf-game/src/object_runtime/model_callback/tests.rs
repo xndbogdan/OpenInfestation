@@ -5,8 +5,8 @@ use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
         ActorTerrainSurface, CameraSettings, DerivedActorConstructionRequest, GroundUnitState,
-        ProbeUnitState, ObjectClassKind, Selector11State, ScientistGrantContext,
-        ScientistState, TrackedTankState, Selector60State, Selector77State,
+        ObjectClassKind, ProbeUnitState, ScientistGrantContext, ScientistState, Selector11State,
+        Selector60State, Selector77State, TrackedTankState,
     },
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
 };

@@ -601,13 +601,12 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_scientis
                 assert_eq!(reached[0].class, FamilyUpdateClass::Walker);
                 use crate::object_runtime::{
                     FamilyAvoidanceError, FamilyObstacleScanError, FamilyTerrainProbeMissError,
-                    FurnitureCollisionPrefixError, WalkerTailPrefixError,
-                    ScientistTailProbeError,
+                    FurnitureCollisionPrefixError, ScientistTailProbeError, WalkerTailPrefixError,
                 };
                 // This fixture has not run the renderer's projection selection.
                 // The new tail reaches its real first avoidance/collision query.
-                let FamilyPrefixStopReason::WalkerTailFailed(
-                    WalkerTailPrefixError::Avoidance(FamilyAvoidanceError::Host {
+                let FamilyPrefixStopReason::WalkerTailFailed(WalkerTailPrefixError::Avoidance(
+                    FamilyAvoidanceError::Host {
                         error:
                             FamilyObstacleScanError::Host {
                                 ordinal: 1,
@@ -618,8 +617,8 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_scientis
                                     },
                             },
                         ..
-                    }),
-                ) = &reached[0].reason
+                    },
+                )) = &reached[0].reason
                 else {
                     panic!(
                         "expected the actual class10 collision prefix: {:#?}",
@@ -1139,9 +1138,7 @@ fn ordinary_selected_water_returns_and_alternate_callbacks_preserve_the_followin
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| {
-            world.arena.family_update_class(actor) == Ok(FamilyUpdateClass::Scientist)
-        })
+        .filter(|&actor| world.arena.family_update_class(actor) == Ok(FamilyUpdateClass::Scientist))
         .collect();
     assert!(!water.is_empty());
     // Explicit healthy constructor fixture; the loaded selector35 awaiting

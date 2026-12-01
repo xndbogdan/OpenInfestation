@@ -97,9 +97,15 @@ impl Fixture {
             world_mask_limits: [3; 2],
         };
         let mut rng = 0;
-        let parent = arena.allocate_tracked_tank_actor(request, &mut rng).unwrap();
-        let child = arena.allocate_tracked_tank_actor(request, &mut rng).unwrap();
-        let raw = arena.allocate_tracked_tank_actor(request, &mut rng).unwrap();
+        let parent = arena
+            .allocate_tracked_tank_actor(request, &mut rng)
+            .unwrap();
+        let child = arena
+            .allocate_tracked_tank_actor(request, &mut rng)
+            .unwrap();
+        let raw = arena
+            .allocate_tracked_tank_actor(request, &mut rng)
+            .unwrap();
         supply(&mut arena, parent, &case["before"]);
         supply(&mut arena, child, &case["before_child"]);
         let input = &case["input"];

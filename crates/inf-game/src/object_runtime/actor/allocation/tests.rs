@@ -299,9 +299,7 @@ fn selection_is_once_and_survives_an_empty_arena_after_actual_actor_retirement()
         Err(ActorAllocationPolicyError::AlreadyStarted { policy })
     );
     assert_eq!(format!("{arena:?}"), before);
-    let later = arena
-        .allocate_probe_unit_actor(request(), &mut 0)
-        .unwrap();
+    let later = arena.allocate_probe_unit_actor(request(), &mut 0).unwrap();
     assert_eq!(arena.family428650_actor(later).unwrap().word_220, Some(0));
     assert_eq!(arena.probe_unit_actor(later).unwrap().word_230, Some(0));
 }
@@ -402,9 +400,7 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
     arena
         .select_actor_allocation_policy(ActorAllocationPolicy::FreshHeapZeroCarryApproximation)
         .unwrap();
-    let family = arena
-        .allocate_probe_unit_actor(request(), &mut 0)
-        .unwrap();
+    let family = arena.allocate_probe_unit_actor(request(), &mut 0).unwrap();
     let eye = arena.allocate_selector77_actor(request(), &mut 0).unwrap();
     // Explicit supplied post-construction history. These stores do not stand
     // in for an unimplemented Eye update or captured original heap values.
@@ -421,9 +417,7 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
     state.word_1a0 = Some(0xffff_ff00);
     let before_family = arena.object(family).unwrap().clone();
     let before_eye = arena.object(eye).unwrap().clone();
-    let later_family = arena
-        .allocate_probe_unit_actor(request(), &mut 0)
-        .unwrap();
+    let later_family = arena.allocate_probe_unit_actor(request(), &mut 0).unwrap();
     let later_eye = arena.allocate_selector77_actor(request(), &mut 0).unwrap();
     assert_eq!(arena.object(family).unwrap(), &before_family);
     assert_eq!(arena.object(eye).unwrap(), &before_eye);
@@ -441,10 +435,7 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
         (later.word_19e, later.word_1ac, later.position_192),
         (None, None, None)
     );
-    assert_eq!(
-        arena.probe_unit_actor(later_family).unwrap().word_23a,
-        None
-    );
+    assert_eq!(arena.probe_unit_actor(later_family).unwrap().word_23a, None);
     assert_eq!(
         arena.family428650_actor(later_family).unwrap().position_222,
         None
@@ -494,9 +485,7 @@ fn the_selected_carry_is_read_and_mutated_by_the_real_water_consumer() {
         )
         .unwrap();
     assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, Some(2));
-    arena
-        .allocate_probe_unit_actor(request(), &mut 0)
-        .unwrap();
+    arena.allocate_probe_unit_actor(request(), &mut 0).unwrap();
     assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, Some(2));
     // No damage or random callback was supplied successfully. The actual
     // previous<=4000 submerged branch only writes its low-WORD timer.

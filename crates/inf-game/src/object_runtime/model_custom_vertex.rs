@@ -10,9 +10,9 @@
 use thiserror::Error;
 
 use super::{
-    walker_custom_425870, ActorExtension, DerivedActorClass, DerivedActorError,
-    GroundUnitClass, Family428650Class, ProbeUnitClass, ObjectArena, ObjectClass, ObjectError,
-    ObjectId, WalkerCustomInputs, WalkerCustomServices, WalkerLegError,
+    walker_custom_425870, ActorExtension, DerivedActorClass, DerivedActorError, Family428650Class,
+    GroundUnitClass, ObjectArena, ObjectClass, ObjectError, ObjectId, ProbeUnitClass,
+    WalkerCustomInputs, WalkerCustomServices, WalkerLegError,
 };
 use crate::model_vertices::{
     FurnitureCustomTrail, ModelCustomVertexRequest, ModelVertexFault, ModelVertices,
@@ -662,7 +662,7 @@ enum ObjectCustomCallbackOrigin {
 
 fn object_custom_callback_origin(class: &DerivedActorClass) -> Option<ObjectCustomCallbackOrigin> {
     use ObjectCustomCallbackOrigin::{
-        Direct4260c0, TrackedTankWrapper4823f0, Selector60Cached480cf0,
+        Direct4260c0, Selector60Cached480cf0, TrackedTankWrapper4823f0,
     };
     match class {
         DerivedActorClass::Base | DerivedActorClass::Turret(_) => Some(Direct4260c0),

@@ -191,20 +191,14 @@ fn drowning_reads_current_process_null_only_after_water_timer_and_health_guards(
         .tick_actor_water(actor, 1024, PLANE, &mut host)
         .unwrap();
     assert_eq!(host.reads.get(), 0);
-    assert_eq!(
-        arena.probe_unit_actor(actor).unwrap().word_230,
-        Some(4001)
-    );
+    assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, Some(4001));
     assert_eq!(
         arena.tick_actor_water(actor, 0, PLANE, &mut host),
         Err(FamilyUpdateError::MissingProcessNullHandle(actor))
     );
     assert_eq!(host.reads.get(), 1);
     assert!(host.inner.effects.is_empty());
-    assert_eq!(
-        arena.probe_unit_actor(actor).unwrap().word_230,
-        Some(4001)
-    );
+    assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, Some(4001));
     let source = ActorHandle::from_raw(0x8765_4321);
     assert_ne!(source, arena.actor_handles().unwrap().null_handle());
     host.source = Some(source);
@@ -262,10 +256,7 @@ fn water_has_strict_half_size_threshold_masked_shift_and_word_wrap() {
             &mut host,
         )
         .unwrap();
-    assert_eq!(
-        arena.probe_unit_actor(actor).unwrap().word_230,
-        Some(4001)
-    );
+    assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, Some(4001));
     assert!(host.effects.is_empty());
     arena
         .tick_actor_water(actor, 1024, PLANE, &mut host)
@@ -280,10 +271,7 @@ fn water_has_strict_half_size_threshold_masked_shift_and_word_wrap() {
             period_microseconds: 4_000_000,
         })]
     );
-    assert_eq!(
-        arena.probe_unit_actor(actor).unwrap().word_230,
-        Some(4001)
-    );
+    assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, Some(4001));
 }
 
 #[test]
@@ -296,10 +284,7 @@ fn shallow_timer_increment_wraps_and_damage_failure_preserves_prior_word() {
     arena
         .tick_actor_water(actor, 65_535 << 10, PLANE, &mut host)
         .unwrap();
-    assert_eq!(
-        arena.probe_unit_actor(actor).unwrap().word_230,
-        Some(3999)
-    );
+    assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, Some(3999));
     arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(u16::MAX);
     let effect = FamilyUpdateEffect::Drowning(ActorWaterDamage {
         amount: 1000,

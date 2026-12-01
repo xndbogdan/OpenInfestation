@@ -1,8 +1,7 @@
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorRegistryConfig, ActorTerrainInputs,
-    DerivedActorConstructionRequest, ObjectList, ObjectNode, ObjectNodeKind,
-    ScientistGrantContext,
+    DerivedActorConstructionRequest, ObjectList, ObjectNode, ObjectNodeKind, ScientistGrantContext,
 };
 
 const REGISTRY_NULL: ActorHandle = ActorHandle::from_raw(0x0801_0000);

@@ -4,8 +4,8 @@ use super::{WorldFamilyBehaviorError, WorldFamilyBehaviorHost};
 use crate::{
     object_runtime::{
         ActorHandle, ActorStateChangeEffect, ActorStateChangeHost, ActorStateChangeQuery,
-        ActorStateChangeRequest, ObjectArena, ObjectId, ScientistDyingHost,
-        ScientistDyingRequest, TargetNullHandleSource,
+        ActorStateChangeRequest, ObjectArena, ObjectId, ScientistDyingHost, ScientistDyingRequest,
+        TargetNullHandleSource,
     },
     process_particles::{
         births::{ParticleBirthInputs, ParticleBurst, ParticleBurstRequest},

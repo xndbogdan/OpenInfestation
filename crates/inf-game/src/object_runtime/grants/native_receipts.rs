@@ -17,7 +17,7 @@ use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorExtension, ActorHandle, ActorRegistryConfig,
         ActorTerrainInputs, DerivedActorClass, DerivedActorConstructionRequest, Family428650Class,
-        ProbeUnitClass, ObjectClass, ObjectClassKind, ObjectState, ScientistGrantContext,
+        ObjectClass, ObjectClassKind, ObjectState, ProbeUnitClass, ScientistGrantContext,
         ScientistState, WorldPlayer,
     },
     HandlerResources, Installation, ResidencyRequest,
@@ -350,11 +350,8 @@ impl Owners {
         let first = arena.add_world_player(supplied_mask(&input["first"]));
         let second = arena.add_world_player(supplied_mask(&input["second"]));
         let actor = allocate_scientist(&mut arena);
-        arena
-            .scientist_actor_mut(actor)
-            .unwrap()
-            .grants_24c
-            .mask_04 = supplied_mask(&input["actor"]);
+        arena.scientist_actor_mut(actor).unwrap().grants_24c.mask_04 =
+            supplied_mask(&input["actor"]);
         for (name, player) in [("first", first), ("second", second)] {
             let byte = number(&input["suppression"][name]);
             assert!(

@@ -1150,8 +1150,8 @@ impl ObjectArena {
                 self.hold_missile(actor, camera, factory.settings)?;
             }
             ActorExtension::Derived(_)
-                if self.ground_unit_actor(actor).is_ok()
-                    || self.scientist_actor(actor).is_ok() => {}
+                if self.ground_unit_actor(actor).is_ok() || self.scientist_actor(actor).is_ok() => {
+            }
             _ => return Ok(false),
         }
         self.world_player_mut(player)?.remote_unit_handle = handle;

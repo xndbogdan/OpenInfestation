@@ -40,10 +40,7 @@ fn word(exe: FrontendExecutable<'_>, address: u32) -> Result<u16, WalkerHelperTi
     Ok(table_word(exe, address)?)
 }
 
-fn signed_byte(
-    exe: FrontendExecutable<'_>,
-    address: u32,
-) -> Result<i32, WalkerHelperTickError> {
+fn signed_byte(exe: FrontendExecutable<'_>, address: u32) -> Result<i32, WalkerHelperTickError> {
     Ok(i32::from(exe.mapped(address, 1)?.bytes[0] as i8))
 }
 
@@ -143,11 +140,7 @@ fn phase_step(
 
 impl ObjectArena {
     /// The helper's +34, which neither 00446BC0 nor 00445A90 writes.
-    fn walker_phase(
-        &self,
-        actor: ObjectId,
-        address: u32,
-    ) -> Result<u16, WalkerHelperTickError> {
+    fn walker_phase(&self, actor: ObjectId, address: u32) -> Result<u16, WalkerHelperTickError> {
         match self.walker_helper_ref(actor, address)?.class {
             super::WalkerHelperClass::Family446bc0 {
                 phase_34: Some(phase),

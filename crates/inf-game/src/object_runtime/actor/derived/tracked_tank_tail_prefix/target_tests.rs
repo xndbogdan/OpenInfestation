@@ -102,7 +102,9 @@ fn following(
     let mut request = construction();
     let p = arena.object(actor).unwrap().base.position_words.unwrap();
     request.actor.allocation_position = Some(std::array::from_fn(|i| p[i].wrapping_add(delta[i])));
-    let referent = arena.allocate_tracked_tank_actor(request, &mut rng).unwrap();
+    let referent = arena
+        .allocate_tracked_tank_actor(request, &mut rng)
+        .unwrap();
     arena.actor_mut(referent).unwrap().size_eighth = 0;
     arena.actor_mut(referent).unwrap().life_state = status;
     let handle = arena.actor(referent).unwrap().handle;
@@ -487,7 +489,10 @@ fn actual_weapon_failure_follows_counter_writes_and_precedes_fresh148_avoidance(
             }
         ))
     ));
-    assert_eq!(arena.tracked_tank_actor(actor).unwrap().word_270, 0x4000_4000);
+    assert_eq!(
+        arena.tracked_tank_actor(actor).unwrap().word_270,
+        0x4000_4000
+    );
     assert_eq!(
         arena
             .derived_actor(actor)
@@ -518,7 +523,10 @@ fn real_primary_counter_then_shared_avoidance_retains_installed_cache_on_first_r
         arena.derived_actor(actor).unwrap().target_distance,
         Some(500)
     );
-    assert_eq!(arena.tracked_tank_actor(actor).unwrap().word_270, 0x4000_4000);
+    assert_eq!(
+        arena.tracked_tank_actor(actor).unwrap().word_270,
+        0x4000_4000
+    );
     assert!(arena.probe_unit_actor(actor).unwrap().probe_234.is_some());
     // Constructor-zero cache words plus genuine preparation, never a
     // fabricated successful collision result. The failed miss encoded no cell.

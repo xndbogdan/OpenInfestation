@@ -43,9 +43,7 @@ pub struct WalkerHelperChild {
 impl WalkerHelperChild {
     fn new(class: WalkerHelperClass) -> Self {
         let (vtable_00, class) = match class {
-            WalkerHelperClass::Family445ae0 => {
-                (0x0052_4e88, WalkerHelperChildClass::Base445a70)
-            }
+            WalkerHelperClass::Family445ae0 => (0x0052_4e88, WalkerHelperChildClass::Base445a70),
             WalkerHelperClass::Family446bc0 { .. } => (
                 0x0052_4eb8,
                 WalkerHelperChildClass::Extended446bc0 {

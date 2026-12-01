@@ -94,9 +94,7 @@ impl ObjectArena {
         target: ObjectId,
     ) -> Result<(), ObjectError> {
         match &self.family428650_actor(component)?.class {
-            Family428650Class::ProbeUnit(_) => {
-                self.notify_family_projectile_hit(component, target)
-            }
+            Family428650Class::ProbeUnit(_) => self.notify_family_projectile_hit(component, target),
             Family428650Class::Base
             | Family428650Class::Selector34(_)
             | Family428650Class::Selector35(_) => Ok(()),

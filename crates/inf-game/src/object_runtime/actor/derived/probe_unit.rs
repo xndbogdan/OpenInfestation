@@ -3,7 +3,7 @@
 //! family cleanup.
 
 use super::{
-    ground_unit::GroundUnitState, family428650::Family428650Class, scientist::ScientistState,
+    family428650::Family428650Class, ground_unit::GroundUnitState, scientist::ScientistState,
     terrain_probe::TerrainProbeAllocation, DerivedActorConstructionRequest,
 };
 use crate::object_runtime::{ActorConstructionError, ObjectArena, ObjectError, ObjectId};

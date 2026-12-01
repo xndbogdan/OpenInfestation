@@ -627,9 +627,7 @@ fn supported_policy_comes_from_actual_nested_class_and_excludes_other_final_call
             .allocate_tracked_tank_actor(allocation(), &mut rng)
             .unwrap(),
         // 00425870 forwards every low byte but 0, 1 and 5 to 004260C0.
-        arena
-            .allocate_walker_actor(allocation(), &mut rng)
-            .unwrap(),
+        arena.allocate_walker_actor(allocation(), &mut rng).unwrap(),
     ];
     for source in sources {
         // Numeric B4 and resource identity cannot select a callback policy.

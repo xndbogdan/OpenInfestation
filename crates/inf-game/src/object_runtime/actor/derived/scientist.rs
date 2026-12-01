@@ -21,7 +21,7 @@ use inf_formats::{
 
 use super::super::allocation::ActorAllocationDwordCarry;
 use super::{
-    DerivedActorConstructionRequest, DerivedActorError, ProbeUnitClass, FamilyHelper482ff0,
+    DerivedActorConstructionRequest, DerivedActorError, FamilyHelper482ff0, ProbeUnitClass,
     RetainedActorAllocation, TerrainProbeAllocation, TerrainProbeCache,
 };
 use crate::{
@@ -142,23 +142,19 @@ impl ObjectArena {
         if (before ^ base.flags) & 0x1ff != 0 {
             base.dirty_word |= 2;
         }
-        let ProbeUnitClass::Scientist(state) = &mut self.probe_unit_actor_mut(object)?.class
-        else {
+        let ProbeUnitClass::Scientist(state) = &mut self.probe_unit_actor_mut(object)?.class else {
             unreachable!("class just installed")
         };
         state.grants_24c.mask_04 = merged_mask;
         self.family428650_actor_mut(object)?.word_22e |= 0x0c;
-        self.probe_unit_actor_mut(object)?.probe_234 = Some(Box::new(
-            TerrainProbeAllocation::new(TerrainProbeCache::new(8)),
-        ));
+        self.probe_unit_actor_mut(object)?.probe_234 = Some(Box::new(TerrainProbeAllocation::new(
+            TerrainProbeCache::new(8),
+        )));
         self.family428650_actor_mut(object)?.words_188_19c[0] = Some(0);
         Ok(object)
     }
 
-    pub fn scientist_actor(
-        &self,
-        object: ObjectId,
-    ) -> Result<&ScientistState, DerivedActorError> {
+    pub fn scientist_actor(&self, object: ObjectId) -> Result<&ScientistState, DerivedActorError> {
         match &self.probe_unit_actor(object)?.class {
             ProbeUnitClass::Scientist(state) => Ok(state),
             _ => Err(DerivedActorError::NotScientist(object)),

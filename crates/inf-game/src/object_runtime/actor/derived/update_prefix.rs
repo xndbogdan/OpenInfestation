@@ -5,7 +5,7 @@
 
 use thiserror::Error;
 
-use super::{GroundUnitClass, Family428650Class, ProbeUnitClass};
+use super::{Family428650Class, GroundUnitClass, ProbeUnitClass};
 use crate::object_runtime::{ActorHandle, ObjectArena, ObjectError, ObjectId};
 
 mod status_visual;
@@ -362,7 +362,8 @@ impl ObjectArena {
                 self.derived_actor_mut(actor)?.word_17a = if (next as i16) < 0 { 0 } else { next };
             }
         }
-        if class != FamilyUpdateClass::TrackedTank && self.derived_actor(actor)?.behavior.is_some() {
+        if class != FamilyUpdateClass::TrackedTank && self.derived_actor(actor)?.behavior.is_some()
+        {
             self.family_update_effect(
                 actor,
                 FamilyUpdateEffect::WeaponTick { microseconds },

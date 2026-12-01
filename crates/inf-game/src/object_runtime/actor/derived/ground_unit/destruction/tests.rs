@@ -2,7 +2,7 @@ use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorServiceHeapError,
     ActorServiceResourceState, ActorTerrainInputs, DerivedActorConstructionRequest,
-    FamilyTargetSlot, ObjectDestructionRequest, WalkerHelper, SoundTeardownService,
+    FamilyTargetSlot, ObjectDestructionRequest, SoundTeardownService, WalkerHelper,
     WeightedTargetConstructorNull, WeightedTargetReferent, WeightedTargetRequest,
 };
 
@@ -40,9 +40,7 @@ fn fixture(class: &str, mode: u16, index: i32, helper: bool) -> (ObjectArena, Ob
     .unwrap();
     arena.ground_unit_actor_mut(actor).unwrap().word_266 = mode;
     arena.family428650_actor_mut(actor).unwrap().word_184 = index;
-    if let GroundUnitClass::Walker(state) =
-        &mut arena.ground_unit_actor_mut(actor).unwrap().class
-    {
+    if let GroundUnitClass::Walker(state) = &mut arena.ground_unit_actor_mut(actor).unwrap().class {
         state.helper_26c = helper.then(|| WalkerHelper::for_selector(1).unwrap());
     }
     (arena, actor)

@@ -15,8 +15,8 @@ use thiserror::Error;
 
 use super::{
     AcamVehicleState, ActorExtension, ActorState, DerivedActorClass, DerivedActorState,
-    GroundUnitClass, Family428650Class, ProbeUnitClass, ObjectArena, ObjectClass, ObjectError,
-    ObjectId, Selector30State, Selector39State,
+    Family428650Class, GroundUnitClass, ObjectArena, ObjectClass, ObjectError, ObjectId,
+    ProbeUnitClass, Selector30State, Selector39State,
 };
 use crate::frontend_camera::AnimationClockSource;
 

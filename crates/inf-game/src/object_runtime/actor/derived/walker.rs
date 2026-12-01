@@ -98,9 +98,7 @@ impl ObjectArena {
         rng: &mut u32,
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_walker_actor(request, rng)?;
-        if let GroundUnitClass::Walker(state) =
-            &mut self.ground_unit_actor_mut(object)?.class
-        {
+        if let GroundUnitClass::Walker(state) = &mut self.ground_unit_actor_mut(object)?.class {
             state.swing = Some(NemianSwing::INITIAL);
         }
         Ok(object)
@@ -147,10 +145,7 @@ impl ObjectArena {
         Ok(())
     }
 
-    pub fn walker_actor(
-        &self,
-        object: ObjectId,
-    ) -> Result<&WalkerState, DerivedActorError> {
+    pub fn walker_actor(&self, object: ObjectId) -> Result<&WalkerState, DerivedActorError> {
         match &self.ground_unit_actor(object)?.class {
             GroundUnitClass::Walker(state) => Ok(state),
             _ => Err(DerivedActorError::NotWalker(object)),
@@ -218,9 +213,7 @@ impl ObjectArena {
             .word_268
             .ok_or(DerivedActorError::MissingWalkerPayload)?;
         if selector <= 4 && state.helper_26c.is_some() {
-            return Err(DerivedActorError::WalkerHelperReplacementBoundary(
-                object,
-            ));
+            return Err(DerivedActorError::WalkerHelperReplacementBoundary(object));
         }
         if let Some(mut helper) = WalkerHelper::for_selector(selector) {
             // 00446BC0 never writes the walker's stride phase +34, nor most

@@ -5,7 +5,7 @@
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
-use super::{DerivedActorError, Family428650Class, ProbeUnitClass, FamilyBehaviorDescriptor};
+use super::{DerivedActorError, Family428650Class, FamilyBehaviorDescriptor, ProbeUnitClass};
 use crate::object_runtime::{
     ActorConstructionError, ActorHandle, ObjectArena, ObjectError, ObjectId, RuntimeAllocation,
 };

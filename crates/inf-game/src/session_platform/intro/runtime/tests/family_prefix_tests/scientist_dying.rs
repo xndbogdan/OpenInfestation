@@ -305,10 +305,7 @@ fn production_tracked_tank_dying_entry_runs_the_attached_effect_until_manager_di
         .find(|&actor| world.arena.family_update_class(actor) == Ok(FamilyUpdateClass::TrackedTank))
         .unwrap();
     let profile = world.arena.family_behavior_profile(actor).unwrap();
-    assert!(matches!(
-        profile,
-        FamilyBehaviorProfile::GroundUnit { .. }
-    ));
+    assert!(matches!(profile, FamilyBehaviorProfile::GroundUnit { .. }));
     assert_eq!(profile.descriptor(1).unwrap().change_address, 0x0043_fe40);
     assert_eq!(profile.descriptor(1).unwrap().update_address, 0x0043_5240);
     let mut owners = TickOwners::new(&assets, &mut world, &runtime);

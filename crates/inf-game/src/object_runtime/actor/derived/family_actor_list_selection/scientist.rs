@@ -349,8 +349,7 @@ impl ObjectArena {
                     let id = u32::from(self.actor(candidate)?.grant_id);
                     // Native signed wrapped Y <512; negative Y has no abs gate.
                     if id != 0 && delta[1] < 512 {
-                        let ProbeUnitClass::Scientist(state) =
-                            &self.probe_unit_actor(actor)?.class
+                        let ProbeUnitClass::Scientist(state) = &self.probe_unit_actor(actor)?.class
                         else {
                             return Err(ObjectError::NotScientist(actor).into());
                         };

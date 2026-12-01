@@ -16,9 +16,9 @@ use inf_formats::{native_basis::NativeBasisMath, InstanceCommandTarget, Instance
 use super::super::allocation::ActorAllocationDwordCarry;
 use super::{
     probe_unit::ProbeUnitClass,
-    walker::WalkerState,
-    tracked_tank::TrackedTankState,
     terrain_probe::{TerrainProbeAllocation, TerrainProbeCache},
+    tracked_tank::TrackedTankState,
+    walker::WalkerState,
     DerivedActorConstructionRequest, DerivedActorError, FamilyHelper482ff0,
 };
 use crate::{

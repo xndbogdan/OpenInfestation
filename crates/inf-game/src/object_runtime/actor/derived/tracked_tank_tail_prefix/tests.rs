@@ -249,7 +249,10 @@ fn signed_velocity_ftol_and_negative_angular_sar_retain_native_word_results() {
     }
     visit(&mut arena, actor, &process, 0).unwrap();
     //3.75→FTOL3;49152/300 truncates163; angular32→16.
-    assert_eq!(arena.tracked_tank_actor(actor).unwrap().word_270, 0x00b3_0093);
+    assert_eq!(
+        arena.tracked_tank_actor(actor).unwrap().word_270,
+        0x00b3_0093
+    );
     arena
         .tracked_tank_tail_state_mut::<&'static str>(actor)
         .unwrap()
@@ -258,7 +261,10 @@ fn signed_velocity_ftol_and_negative_angular_sar_retain_native_word_results() {
     arena.actor_mut(actor).unwrap().spin[1] = (-33_i32) as u32;
     visit(&mut arena, actor, &process, 0).unwrap();
     //-5.25→FTOL-5; signed /300→-273; angular-33 arithmeticSAR→-17.
-    assert_eq!(arena.tracked_tank_actor(actor).unwrap().word_270, 0xfede_ff00);
+    assert_eq!(
+        arena.tracked_tank_actor(actor).unwrap().word_270,
+        0xfede_ff00
+    );
 }
 
 #[test]
@@ -331,7 +337,10 @@ fn actual_behavior_presence_consumes_real_weapon_tick_after_counter_prefix() {
         visit(&mut arena, actor, &process, 0).unwrap(),
         TrackedTankTailNextPhase::Motion { controls: [0; 2] }
     );
-    assert_eq!(arena.tracked_tank_actor(actor).unwrap().word_270, 0x4000_4000);
+    assert_eq!(
+        arena.tracked_tank_actor(actor).unwrap().word_270,
+        0x4000_4000
+    );
     assert_eq!(arena.derived_actor(actor).unwrap().behavior, before);
 }
 

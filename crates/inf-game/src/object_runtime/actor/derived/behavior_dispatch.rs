@@ -7,8 +7,8 @@
 use thiserror::Error;
 
 use super::{
-    DerivedActorError, Family428650Class, ProbeUnitClass, FamilyHelperHistoryError,
-    FamilyHelperHistoryInputs,
+    DerivedActorError, Family428650Class, FamilyHelperHistoryError, FamilyHelperHistoryInputs,
+    ProbeUnitClass,
 };
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 
