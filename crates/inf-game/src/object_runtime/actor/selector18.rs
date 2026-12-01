@@ -292,7 +292,7 @@ impl ObjectArena {
         let object = self.allocate_actor(request)?;
         let bit = self.force_field_bits.allocate();
         self.actor_mut(object)?.extension =
-            ActorExtension::Selector18(Box::new(Selector18State::new(bit)));
+            ActorExtension::ForceField(Box::new(Selector18State::new(bit)));
         self.owned_mut(object)?.state.base.size = FORCE_FIELD_RADIUS as u16;
         self.switch_selector18(object, true, 0)?;
         listeners.register(object, CreationListenerInterface::Selector18);
@@ -301,14 +301,14 @@ impl ObjectArena {
 
     pub fn selector18(&self, object: ObjectId) -> Result<&Selector18State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector18(state) => Ok(state),
+            ActorExtension::ForceField(state) => Ok(state),
             _ => Err(ObjectError::NotSelector18(object)),
         }
     }
 
     fn selector18_mut(&mut self, object: ObjectId) -> Result<&mut Selector18State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector18(state) => Ok(state),
+            ActorExtension::ForceField(state) => Ok(state),
             _ => Err(ObjectError::NotSelector18(object)),
         }
     }

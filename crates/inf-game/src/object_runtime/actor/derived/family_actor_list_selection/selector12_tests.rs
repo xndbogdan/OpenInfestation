@@ -241,8 +241,7 @@ fn interaction_self54_uses_zero_distance_and_strict_close_boundary() {
         let mut f = Fixture::new();
         let owner = vehicle(&mut f, Some([0; 3]), 3, 1000);
         let candidate = resource(&mut f, [x, 0, 0], 3);
-        let ActorExtension::Selector30(state) =
-            &mut f.arena.actor_mut(candidate).unwrap().extension
+        let ActorExtension::Warpgate(state) = &mut f.arena.actor_mut(candidate).unwrap().extension
         else {
             unreachable!()
         };

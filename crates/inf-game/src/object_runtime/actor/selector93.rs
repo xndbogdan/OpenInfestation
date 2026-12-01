@@ -46,20 +46,20 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
         self.actor_mut(object)?.extension =
-            ActorExtension::Selector93(Box::new(Selector93State::new()));
+            ActorExtension::AttractDemoActor(Box::new(Selector93State::new()));
         Ok(object)
     }
 
     pub fn selector93(&self, object: ObjectId) -> Result<&Selector93State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector93(state) => Ok(state),
+            ActorExtension::AttractDemoActor(state) => Ok(state),
             _ => Err(ObjectError::NotSelector93(object)),
         }
     }
 
     fn selector93_mut(&mut self, object: ObjectId) -> Result<&mut Selector93State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector93(state) => Ok(state),
+            ActorExtension::AttractDemoActor(state) => Ok(state),
             _ => Err(ObjectError::NotSelector93(object)),
         }
     }

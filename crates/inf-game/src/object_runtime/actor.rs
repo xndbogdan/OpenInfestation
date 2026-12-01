@@ -537,62 +537,91 @@ impl ActorState {
 pub enum ActorExtension {
     Shared,
     Derived(Box<DerivedActorState>),
-    Selector15(Box<Selector15State>),
-    Selector16(Box<Selector16State>),
-    Selector30(Box<Selector30State>),
-    Selector37(Box<Selector37State>),
-    Selector39(Box<Selector39State>),
-    Selector53(Box<Selector53State>),
+    /// Class 15 (constructor 0042E250, table 00521940): the factory and its shop screens.
+    Factory(Box<Selector15State>),
+    /// Class 16 (constructor 0040F590, table 005204D0): the world camera.
+    WorldCamera(Box<Selector16State>),
+    /// Class 30 (constructor 0048B170): the Warpgate.
+    Warpgate(Box<Selector30State>),
+    /// Class 37 (constructor 004099A0, table 0051FF54): the terrain bridge.
+    TerrainBridge(Box<Selector37State>),
+    /// Class 39 (constructor 0043B6D0, table 00522398): the destructible course target.
+    CourseTarget(Box<Selector39State>),
+    /// Class 53 (table 00526648): the pickup spawner.
+    PickupSpawner(Box<Selector53State>),
+    /// Class 52 (constructor 004110E0, table 00526714): the portable mining rig.
     /// The portable mining rig: 00526714 over the shared table.
-    Selector52(Box<Selector52State>),
+    MiningRig(Box<Selector52State>),
+    /// Class 73 (table 005262CC): the ECM Unit.
     /// The ECM Unit: 005262CC over the shared table.
-    Selector73(Box<Selector73State>),
+    EcmUnit(Box<Selector73State>),
+    /// Class 55 (constructor 00473D10, table 005274C4): the Remote Beamer.
     /// The Remote Beamer: 005274C4 over the shared table.
-    Selector55(Box<Selector55State>),
+    RemoteBeamer(Box<Selector55State>),
+    /// Class 17 (constructor 0046E120, table 005272A0): the Prison Unit.
     /// The Prison Unit: 005272A0 over the shared table, with its one-slot
     /// hold at +144.
-    Selector17(Box<Selector17State>),
+    PrisonUnit(Box<Selector17State>),
+    /// Class 56 (table 00526530): the receiver, sibling of the Remote Beamer.
     /// The Remote Beamer's receiver: 00526530 over the shared table, with
     /// no fields of its own.
-    Selector56,
+    Receiver,
+    /// Class 74 (table 00521764): Helniazine's zone.
     /// Helniazine's zone: 00521764 over the shared table.
-    Selector74(Box<Selector74State>),
+    HelniazineZone(Box<Selector74State>),
+    /// Class 61 (constructor 004128C0, table 00520700): the Pursuit Ship.
     /// The Pursuit Ship: 00520700 over the shared table.
-    Selector61(Box<Selector61State>),
+    PursuitShip(Box<Selector61State>),
+    /// Class 62 (constructor 00463F60, table 00526DC8): the Alien Brain's attack.
     /// The Alien Brain's attack: 00526DC8 over the shared table.
-    Selector62(Box<Selector62State>),
+    AlienAttack(Box<Selector62State>),
+    /// Class 84 (constructor 0043C070, table 00522488): the Alien Brain's capture node.
     /// The Alien Brain's capture node: 00522488 over the shared table.
-    Selector84(Selector84State),
+    CaptureNode(Selector84State),
+    /// Class 78 (constructor 00406640, table 0051FA9C): the Alien Brain's ending director.
     /// The Alien Brain's ending director: 0051FA9C over the shared table,
     /// with the creation listener 0051FA98 at +138.
-    Selector78(Box<Selector78State>),
+    EndingDirector(Box<Selector78State>),
+    /// Class 47 (constructor 0047FA40, table 00527CD4): the Siren.
     /// The Siren: 00527CD4 over the 0040D800 family.
-    Selector47(Box<Selector47State>),
+    Siren(Box<Selector47State>),
+    /// Class 44 (constructor 00453E70, table 00525648): the falling rock.
     /// The falling rock: 00525648 over the shared table.
-    Selector44(Box<Selector44State>),
+    FallingRock(Box<Selector44State>),
+    /// Class 57 (table 00526464): the Powerball.
     /// The Powerball: 00526464 over the shared table, with no fields of
     /// its own.
-    Selector57,
+    Powerball,
+    /// Class 40 (constructor 0045B4A0, table 005260A0): Capture the Banner's banner.
     /// Capture the Banner's banner: 005260A0 over the shared table.
-    Selector40(Box<Selector40State>),
+    Banner(Box<Selector40State>),
+    /// Class 41 (table 005267E0): Capture the Banner's base.
     /// Capture the Banner's base: 005267E0 over the shared table, with no
     /// fields of its own.
-    Selector41,
+    BannerBase,
+    /// Class 59 (constructor 00405780, table 0051F900): the Boulders.
     /// The Boulders: 0051F900 over the shared table.
-    Selector59(Box<Selector59State>),
+    Boulders(Box<Selector59State>),
+    /// Class 18 (constructor 00476750, table 005279E0): the Force Field dome.
     /// The Force Field: 005279E0 over the shared table, with the creation
     /// listener 005279DC at +138.
-    Selector18(Box<Selector18State>),
+    ForceField(Box<Selector18State>),
+    /// Class 69 (table 005205D8): the barrier.
     /// The barrier: 005205D8 over the shared table.
-    Selector69(Box<Selector69State>),
+    Barrier(Box<Selector69State>),
+    /// Class 49 (constructor 00476380, table 00527908): the Seismic Stabiliser.
     /// The Seismic Stabiliser: 00527908 over the 0040D800 family.
-    Selector49(Box<Selector49State>),
-    Selector66(Box<Selector66State>),
+    SeismicStabiliser(Box<Selector49State>),
+    /// Class 66 (constructor 00405170): the temporary model and effect owner of a dying actor.
+    DyingEffect(Box<Selector66State>),
     /// Selectors 25..28, 31, 32, 38 and 68, built only by 0048D820.
     BehaviorResource(Box<BehaviorResourceState>),
-    Selector88(Box<Selector88State>),
-    Selector90(Box<Selector90State>),
-    Selector93(Box<Selector93State>),
+    /// Class 88 (constructor 00443890, table 00524AC0): the intro-sequence stage actor.
+    IntroStage(Box<Selector88State>),
+    /// Class 90 (constructor 00462660, table 00526B50): the cinematic movement helper.
+    CinematicHelper(Box<Selector90State>),
+    /// Class 93 (constructor 00440010, table 005228F0): the demo actor of the attract cycle.
+    AttractDemoActor(Box<Selector93State>),
 }
 
 impl ObjectArena {
@@ -645,35 +674,35 @@ impl ObjectArena {
                 | DerivedActorClass::Selector77(_) => Some(actor),
             },
             ActorExtension::Shared
-            | ActorExtension::Selector78(_)
-            | ActorExtension::Selector61(_)
-            | ActorExtension::Selector62(_)
-            | ActorExtension::Selector16(_)
-            | ActorExtension::Selector30(_)
-            | ActorExtension::Selector15(_)
-            | ActorExtension::Selector37(_)
-            | ActorExtension::Selector47(_)
-            | ActorExtension::Selector49(_)
-            | ActorExtension::Selector39(_)
-            | ActorExtension::Selector88(_)
-            | ActorExtension::Selector66(_)
-            | ActorExtension::Selector90(_)
-            | ActorExtension::Selector53(_)
-            | ActorExtension::Selector52(_)
-            | ActorExtension::Selector73(_)
-            | ActorExtension::Selector55(_)
-            | ActorExtension::Selector17(_)
-            | ActorExtension::Selector56
-            | ActorExtension::Selector74(_)
-            | ActorExtension::Selector84(_)
-            | ActorExtension::Selector57
-            | ActorExtension::Selector40(_)
-            | ActorExtension::Selector41
-            | ActorExtension::Selector44(_)
-            | ActorExtension::Selector59(_)
-            | ActorExtension::Selector18(_)
-            | ActorExtension::Selector69(_)
-            | ActorExtension::Selector93(_)
+            | ActorExtension::EndingDirector(_)
+            | ActorExtension::PursuitShip(_)
+            | ActorExtension::AlienAttack(_)
+            | ActorExtension::WorldCamera(_)
+            | ActorExtension::Warpgate(_)
+            | ActorExtension::Factory(_)
+            | ActorExtension::TerrainBridge(_)
+            | ActorExtension::Siren(_)
+            | ActorExtension::SeismicStabiliser(_)
+            | ActorExtension::CourseTarget(_)
+            | ActorExtension::IntroStage(_)
+            | ActorExtension::DyingEffect(_)
+            | ActorExtension::CinematicHelper(_)
+            | ActorExtension::PickupSpawner(_)
+            | ActorExtension::MiningRig(_)
+            | ActorExtension::EcmUnit(_)
+            | ActorExtension::RemoteBeamer(_)
+            | ActorExtension::PrisonUnit(_)
+            | ActorExtension::Receiver
+            | ActorExtension::HelniazineZone(_)
+            | ActorExtension::CaptureNode(_)
+            | ActorExtension::Powerball
+            | ActorExtension::Banner(_)
+            | ActorExtension::BannerBase
+            | ActorExtension::FallingRock(_)
+            | ActorExtension::Boulders(_)
+            | ActorExtension::ForceField(_)
+            | ActorExtension::Barrier(_)
+            | ActorExtension::AttractDemoActor(_)
             | ActorExtension::BehaviorResource(_) => None,
         })
     }
@@ -702,35 +731,35 @@ impl ObjectArena {
                 | DerivedActorClass::Selector77(_) => None,
             },
             ActorExtension::Shared
-            | ActorExtension::Selector78(_)
-            | ActorExtension::Selector61(_)
-            | ActorExtension::Selector62(_)
-            | ActorExtension::Selector16(_)
-            | ActorExtension::Selector30(_)
-            | ActorExtension::Selector15(_)
-            | ActorExtension::Selector37(_)
-            | ActorExtension::Selector47(_)
-            | ActorExtension::Selector49(_)
-            | ActorExtension::Selector39(_)
-            | ActorExtension::Selector88(_)
-            | ActorExtension::Selector66(_)
-            | ActorExtension::Selector90(_)
-            | ActorExtension::Selector53(_)
-            | ActorExtension::Selector52(_)
-            | ActorExtension::Selector73(_)
-            | ActorExtension::Selector55(_)
-            | ActorExtension::Selector17(_)
-            | ActorExtension::Selector56
-            | ActorExtension::Selector74(_)
-            | ActorExtension::Selector84(_)
-            | ActorExtension::Selector57
-            | ActorExtension::Selector40(_)
-            | ActorExtension::Selector41
-            | ActorExtension::Selector44(_)
-            | ActorExtension::Selector59(_)
-            | ActorExtension::Selector18(_)
-            | ActorExtension::Selector69(_)
-            | ActorExtension::Selector93(_)
+            | ActorExtension::EndingDirector(_)
+            | ActorExtension::PursuitShip(_)
+            | ActorExtension::AlienAttack(_)
+            | ActorExtension::WorldCamera(_)
+            | ActorExtension::Warpgate(_)
+            | ActorExtension::Factory(_)
+            | ActorExtension::TerrainBridge(_)
+            | ActorExtension::Siren(_)
+            | ActorExtension::SeismicStabiliser(_)
+            | ActorExtension::CourseTarget(_)
+            | ActorExtension::IntroStage(_)
+            | ActorExtension::DyingEffect(_)
+            | ActorExtension::CinematicHelper(_)
+            | ActorExtension::PickupSpawner(_)
+            | ActorExtension::MiningRig(_)
+            | ActorExtension::EcmUnit(_)
+            | ActorExtension::RemoteBeamer(_)
+            | ActorExtension::PrisonUnit(_)
+            | ActorExtension::Receiver
+            | ActorExtension::HelniazineZone(_)
+            | ActorExtension::CaptureNode(_)
+            | ActorExtension::Powerball
+            | ActorExtension::Banner(_)
+            | ActorExtension::BannerBase
+            | ActorExtension::FallingRock(_)
+            | ActorExtension::Boulders(_)
+            | ActorExtension::ForceField(_)
+            | ActorExtension::Barrier(_)
+            | ActorExtension::AttractDemoActor(_)
             | ActorExtension::BehaviorResource(_) => None,
         })
     }
@@ -753,36 +782,36 @@ impl ObjectArena {
                 | DerivedActorClass::Selector77(_) => state.behavior.is_some(),
             },
             // 00413130 returns the Pursuit Ship's +138.
-            ActorExtension::Selector61(ship) => ship.behavior_138.is_some(),
+            ActorExtension::PursuitShip(ship) => ship.behavior_138.is_some(),
             ActorExtension::Shared
-            | ActorExtension::Selector78(_)
-            | ActorExtension::Selector16(_)
-            | ActorExtension::Selector30(_)
-            | ActorExtension::Selector15(_)
-            | ActorExtension::Selector37(_)
-            | ActorExtension::Selector47(_)
-            | ActorExtension::Selector49(_)
-            | ActorExtension::Selector39(_)
-            | ActorExtension::Selector88(_)
-            | ActorExtension::Selector66(_)
-            | ActorExtension::Selector90(_)
-            | ActorExtension::Selector53(_)
-            | ActorExtension::Selector52(_)
-            | ActorExtension::Selector73(_)
-            | ActorExtension::Selector55(_)
-            | ActorExtension::Selector17(_)
-            | ActorExtension::Selector56
-            | ActorExtension::Selector74(_)
-            | ActorExtension::Selector84(_)
-            | ActorExtension::Selector57
-            | ActorExtension::Selector40(_)
-            | ActorExtension::Selector41
-            | ActorExtension::Selector44(_)
-            | ActorExtension::Selector59(_)
-            | ActorExtension::Selector18(_)
-            | ActorExtension::Selector69(_)
-            | ActorExtension::Selector62(_)
-            | ActorExtension::Selector93(_)
+            | ActorExtension::EndingDirector(_)
+            | ActorExtension::WorldCamera(_)
+            | ActorExtension::Warpgate(_)
+            | ActorExtension::Factory(_)
+            | ActorExtension::TerrainBridge(_)
+            | ActorExtension::Siren(_)
+            | ActorExtension::SeismicStabiliser(_)
+            | ActorExtension::CourseTarget(_)
+            | ActorExtension::IntroStage(_)
+            | ActorExtension::DyingEffect(_)
+            | ActorExtension::CinematicHelper(_)
+            | ActorExtension::PickupSpawner(_)
+            | ActorExtension::MiningRig(_)
+            | ActorExtension::EcmUnit(_)
+            | ActorExtension::RemoteBeamer(_)
+            | ActorExtension::PrisonUnit(_)
+            | ActorExtension::Receiver
+            | ActorExtension::HelniazineZone(_)
+            | ActorExtension::CaptureNode(_)
+            | ActorExtension::Powerball
+            | ActorExtension::Banner(_)
+            | ActorExtension::BannerBase
+            | ActorExtension::FallingRock(_)
+            | ActorExtension::Boulders(_)
+            | ActorExtension::ForceField(_)
+            | ActorExtension::Barrier(_)
+            | ActorExtension::AlienAttack(_)
+            | ActorExtension::AttractDemoActor(_)
             | ActorExtension::BehaviorResource(_) => false,
         })
     }

@@ -155,7 +155,7 @@ impl ObjectArena {
             .ok_or(ActorConstructionError::MissingRegistry)?
             .null_handle();
         let object = self.allocate_actor(request)?;
-        self.actor_mut(object)?.extension = ActorExtension::Selector17(Box::new(Selector17State {
+        self.actor_mut(object)?.extension = ActorExtension::PrisonUnit(Box::new(Selector17State {
             radius_138: radius,
             arming_13c: ARMING_MICROSECONDS,
             scan_140: 0,
@@ -178,7 +178,7 @@ impl ObjectArena {
 
     pub fn selector17(&self, object: ObjectId) -> Result<&Selector17State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector17(state) => Ok(state),
+            ActorExtension::PrisonUnit(state) => Ok(state),
             _ => Err(ObjectError::NotSelector17(object)),
         }
     }
@@ -188,7 +188,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector17State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector17(state) => Ok(state),
+            ActorExtension::PrisonUnit(state) => Ok(state),
             _ => Err(ObjectError::NotSelector17(object)),
         }
     }

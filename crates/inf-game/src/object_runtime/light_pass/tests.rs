@@ -245,7 +245,7 @@ fn selector30_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector30S
     let ObjectClass::Actor(actor) = &mut arena.owned_mut(object).unwrap().state.class else {
         panic!("actual actor allocation")
     };
-    let ActorExtension::Selector30(state) = &mut actor.extension else {
+    let ActorExtension::Warpgate(state) = &mut actor.extension else {
         panic!("actual selector30 constructor")
     };
     state
@@ -732,7 +732,7 @@ fn selector30_unsigned_clamp_precedes_disabled_and_late_unknown_xyz_paths() {
         let ObjectClass::Actor(actor) = &mut expected.class else {
             unreachable!()
         };
-        let ActorExtension::Selector30(state) = &mut actor.extension else {
+        let ActorExtension::Warpgate(state) = &mut actor.extension else {
             unreachable!()
         };
         state.word_178 = if value == 0 { 0 } else { 256 };
@@ -788,7 +788,7 @@ fn selector30_uses_clamped_shifted_radius_and_only_low_three_color_bytes() {
     let ObjectClass::Actor(actor) = &mut expected.class else {
         unreachable!()
     };
-    let ActorExtension::Selector30(state) = &mut actor.extension else {
+    let ActorExtension::Warpgate(state) = &mut actor.extension else {
         unreachable!()
     };
     state.word_178 = 256;
@@ -1017,7 +1017,7 @@ fn approximation_omits_only_current_callback_then_drains_and_exchanges_headers()
     let ObjectClass::Actor(value) = &mut expected[2].1.class else {
         unreachable!()
     };
-    let ActorExtension::Selector30(value) = &mut value.extension else {
+    let ActorExtension::Warpgate(value) = &mut value.extension else {
         unreachable!()
     };
     value.word_178 = 256;

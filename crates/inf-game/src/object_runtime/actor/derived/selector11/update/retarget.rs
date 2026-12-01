@@ -360,7 +360,7 @@ fn occluded<'a>(
 fn actor_virtual_74(arena: &ObjectArena, actor: ObjectId) -> Result<bool, ObjectError> {
     Ok(matches!(
         represented_actor(arena, actor)?,
-        ActorExtension::Selector44(_)
+        ActorExtension::FallingRock(_)
     ))
 }
 
@@ -368,7 +368,7 @@ fn actor_virtual_74(arena: &ObjectArena, actor: ObjectId) -> Result<bool, Object
 fn actor_virtual_54(arena: &ObjectArena, actor: ObjectId) -> Result<bool, ObjectError> {
     Ok(matches!(
         represented_actor(arena, actor)?,
-        ActorExtension::Selector30(_)
+        ActorExtension::Warpgate(_)
     ))
 }
 

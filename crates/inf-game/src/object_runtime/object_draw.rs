@@ -936,18 +936,18 @@ impl ObjectArena {
                 Ok(())
             }
             ObjectClass::Actor(actor) => {
-                if matches!(&actor.extension, ActorExtension::Selector66(_)) {
+                if matches!(&actor.extension, ActorExtension::DyingEffect(_)) {
                     return self.draw_selector66(source, request, outcome);
                 }
                 // 0045BB50, the banner's +2C: where its carrier is, then the
                 // visual's 0047AFC0.
-                if matches!(&actor.extension, ActorExtension::Selector40(_)) {
+                if matches!(&actor.extension, ActorExtension::Banner(_)) {
                     self.place_banner_for_draw(source)?;
                     return self.draw_common_visual(source, request, outcome);
                 }
                 // 00403D30, the ball's +2C: a held ball at its holder's
                 // reach (00403750), then the visual's 0047AFC0.
-                if matches!(&actor.extension, ActorExtension::Selector59(state) if state.ball_148.is_some())
+                if matches!(&actor.extension, ActorExtension::Boulders(state) if state.ball_148.is_some())
                 {
                     let stopped = |reason: String| {
                         unowned(source, ObjectDrawCallbackBoundary::BallDraw { reason })
@@ -963,21 +963,21 @@ impl ObjectArena {
                         })?;
                     return self.draw_common_visual(source, request, outcome);
                 }
-                if matches!(&actor.extension, ActorExtension::Selector69(_)) {
+                if matches!(&actor.extension, ActorExtension::Barrier(_)) {
                     return self.draw_selector69(source, request);
                 }
-                if matches!(&actor.extension, ActorExtension::Selector74(_)) {
+                if matches!(&actor.extension, ActorExtension::HelniazineZone(_)) {
                     return self.draw_selector74(source, request);
                 }
-                if matches!(&actor.extension, ActorExtension::Selector18(_)) {
+                if matches!(&actor.extension, ActorExtension::ForceField(_)) {
                     return self.draw_selector18(source, request);
                 }
-                if matches!(&actor.extension, ActorExtension::Selector44(_)) {
+                if matches!(&actor.extension, ActorExtension::FallingRock(_)) {
                     return self.draw_selector44(source, request, outcome);
                 }
                 // 0046E480, the Prison Unit's +2C: the common 0047D910, then
                 // its hold's 004126E0, each held actor's own +2C.
-                if let ActorExtension::Selector17(prison) = &actor.extension {
+                if let ActorExtension::PrisonUnit(prison) = &actor.extension {
                     let held = prison.hold_144.handles.clone();
                     self.draw_common_actor(source, request, outcome)?;
                     for handle in held {

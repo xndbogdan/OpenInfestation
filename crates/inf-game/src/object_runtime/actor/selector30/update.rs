@@ -369,7 +369,7 @@ impl ObjectArena {
             .map_err(|_| Selector30Error::InvalidObject(actor))?
             .extension
         {
-            ActorExtension::Selector30(state) => Ok(state),
+            ActorExtension::Warpgate(state) => Ok(state),
             _ => Err(Selector30Error::NotSelector30(actor)),
         }
     }

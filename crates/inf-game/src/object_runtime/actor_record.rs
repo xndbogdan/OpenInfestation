@@ -238,14 +238,14 @@ impl ObjectArena {
 
     fn class_sync(&self, actor: ObjectId) -> Result<ClassSync, ObjectError> {
         Ok(match &self.actor(actor)?.extension {
-            ActorExtension::Selector15(_) => ClassSync::Factory,
-            ActorExtension::Selector40(_) => ClassSync::Banner,
-            ActorExtension::Selector59(state) if state.ball_148.is_some() => ClassSync::Ball,
-            ActorExtension::Selector30(_)
-            | ActorExtension::Selector37(_)
-            | ActorExtension::Selector39(_)
-            | ActorExtension::Selector47(_)
-            | ActorExtension::Selector49(_) => ClassSync::Family40d800,
+            ActorExtension::Factory(_) => ClassSync::Factory,
+            ActorExtension::Banner(_) => ClassSync::Banner,
+            ActorExtension::Boulders(state) if state.ball_148.is_some() => ClassSync::Ball,
+            ActorExtension::Warpgate(_)
+            | ActorExtension::TerrainBridge(_)
+            | ActorExtension::CourseTarget(_)
+            | ActorExtension::Siren(_)
+            | ActorExtension::SeismicStabiliser(_) => ClassSync::Family40d800,
             ActorExtension::BehaviorResource(state) => match state.selector {
                 31 | 32 => ClassSync::Shot,
                 27 => ClassSync::Charge,

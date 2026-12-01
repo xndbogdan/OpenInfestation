@@ -159,7 +159,7 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>) {
 }
 
 fn selector30_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut Selector30State {
-    let ActorExtension::Selector30(state) = &mut arena.actor_mut(actor).unwrap().extension else {
+    let ActorExtension::Warpgate(state) = &mut arena.actor_mut(actor).unwrap().extension else {
         panic!("actual selector30 constructor");
     };
     state
@@ -205,7 +205,7 @@ fn component_query_modes_preserve_canonical_identity_and_payload() {
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
         let is_selector30 = matches!(
             &arena.actor(actor).unwrap().extension,
-            ActorExtension::Selector30(_)
+            ActorExtension::Warpgate(_)
         );
         let before = arena.object(actor).unwrap().clone();
         for (mode, expected) in [

@@ -142,14 +142,14 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
         self.actor_mut(object)?.extension =
-            ActorExtension::Selector16(Box::new(Selector16State::new(settings)));
+            ActorExtension::WorldCamera(Box::new(Selector16State::new(settings)));
         self.set_camera_view_mode(object, settings.first_person as u8)?;
         Ok(object)
     }
 
     pub fn selector16(&self, object: ObjectId) -> Result<&Selector16State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector16(state) => Ok(state),
+            ActorExtension::WorldCamera(state) => Ok(state),
             _ => Err(ObjectError::NotSelector16(object)),
         }
     }
@@ -159,7 +159,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector16State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector16(state) => Ok(state),
+            ActorExtension::WorldCamera(state) => Ok(state),
             _ => Err(ObjectError::NotSelector16(object)),
         }
     }
@@ -174,35 +174,35 @@ impl ObjectArena {
     ) -> Result<bool, ObjectError> {
         let policy = match &self.actor(object)?.extension {
             ActorExtension::Shared
-            | ActorExtension::Selector78(_)
-            | ActorExtension::Selector61(_)
-            | ActorExtension::Selector62(_)
-            | ActorExtension::Selector16(_)
-            | ActorExtension::Selector30(_)
-            | ActorExtension::Selector15(_)
-            | ActorExtension::Selector37(_)
-            | ActorExtension::Selector47(_)
-            | ActorExtension::Selector49(_)
-            | ActorExtension::Selector39(_)
-            | ActorExtension::Selector88(_)
-            | ActorExtension::Selector66(_)
-            | ActorExtension::Selector90(_)
-            | ActorExtension::Selector53(_)
-            | ActorExtension::Selector52(_)
-            | ActorExtension::Selector73(_)
-            | ActorExtension::Selector55(_)
-            | ActorExtension::Selector17(_)
-            | ActorExtension::Selector56
-            | ActorExtension::Selector74(_)
-            | ActorExtension::Selector84(_)
-            | ActorExtension::Selector57
-            | ActorExtension::Selector40(_)
-            | ActorExtension::Selector41
-            | ActorExtension::Selector44(_)
-            | ActorExtension::Selector59(_)
-            | ActorExtension::Selector18(_)
-            | ActorExtension::Selector69(_)
-            | ActorExtension::Selector93(_) => ActorViewModePolicy::ModeZeroOnly,
+            | ActorExtension::EndingDirector(_)
+            | ActorExtension::PursuitShip(_)
+            | ActorExtension::AlienAttack(_)
+            | ActorExtension::WorldCamera(_)
+            | ActorExtension::Warpgate(_)
+            | ActorExtension::Factory(_)
+            | ActorExtension::TerrainBridge(_)
+            | ActorExtension::Siren(_)
+            | ActorExtension::SeismicStabiliser(_)
+            | ActorExtension::CourseTarget(_)
+            | ActorExtension::IntroStage(_)
+            | ActorExtension::DyingEffect(_)
+            | ActorExtension::CinematicHelper(_)
+            | ActorExtension::PickupSpawner(_)
+            | ActorExtension::MiningRig(_)
+            | ActorExtension::EcmUnit(_)
+            | ActorExtension::RemoteBeamer(_)
+            | ActorExtension::PrisonUnit(_)
+            | ActorExtension::Receiver
+            | ActorExtension::HelniazineZone(_)
+            | ActorExtension::CaptureNode(_)
+            | ActorExtension::Powerball
+            | ActorExtension::Banner(_)
+            | ActorExtension::BannerBase
+            | ActorExtension::FallingRock(_)
+            | ActorExtension::Boulders(_)
+            | ActorExtension::ForceField(_)
+            | ActorExtension::Barrier(_)
+            | ActorExtension::AttractDemoActor(_) => ActorViewModePolicy::ModeZeroOnly,
             ActorExtension::BehaviorResource(state) => {
                 if matches!(state.selector, 25 | 28 | 68) {
                     // 004575E0: a missile a player holds.

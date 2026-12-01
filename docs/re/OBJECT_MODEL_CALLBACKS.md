@@ -400,7 +400,7 @@ reach.
 
 ## Selector30 exact8 capture
 
-Actual `ActorExtension::Selector30` selects table `005289C0/+10=0048B290`.
+Actual `ActorExtension::Warpgate` selects table `005289C0/+10=0048B290`.
 `0048B295` compares the complete DWORD with8; exact8 takes
 `0048B2EA..0048B327`. It reads unsigned extra0, passes the actual
 `+16C/+16E/+170` row to `00439E10` at `0048B300`, then publishes its signed

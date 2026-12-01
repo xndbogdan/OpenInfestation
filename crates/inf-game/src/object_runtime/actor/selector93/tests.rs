@@ -187,7 +187,7 @@ fn constructor93_extends_the_actual_shared_constructor_without_extra_inputs() {
     let demo = arena.allocate_selector93(allocation(None)).unwrap();
     let mut expected = arena.actor(shared).unwrap().clone();
     expected.handle = arena.actor(demo).unwrap().handle;
-    expected.extension = ActorExtension::Selector93(Box::new(Selector93State::new()));
+    expected.extension = ActorExtension::AttractDemoActor(Box::new(Selector93State::new()));
     assert_eq!(arena.actor(demo).unwrap(), &expected);
     assert_eq!(
         arena.object(demo).unwrap().base,
@@ -217,7 +217,7 @@ fn shared_packed_position_copy_preserves_whole_actor_and_arena_custody() {
     let helper = arena.allocate_selector90(allocation(None)).unwrap();
     let demo = arena.allocate_selector93(allocation(None)).unwrap();
     {
-        let ActorExtension::Selector93(state) = &mut arena.actor_mut(demo).unwrap().extension
+        let ActorExtension::AttractDemoActor(state) = &mut arena.actor_mut(demo).unwrap().extension
         else {
             unreachable!()
         };
@@ -279,7 +279,8 @@ fn destruction_releases_real_type2_child_without_destroying_its_referent() {
     let demo_handle = arena.actor(demo).unwrap().handle;
     let target =
         arena.import_fixture_target(crate::object_runtime::NativeTarget::ActorFollow(target));
-    let ActorExtension::Selector93(state) = &mut arena.actor_mut(demo).unwrap().extension else {
+    let ActorExtension::AttractDemoActor(state) = &mut arena.actor_mut(demo).unwrap().extension
+    else {
         unreachable!()
     };
     state.target_148 = Some(target);

@@ -88,13 +88,13 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
         self.actor_mut(object)?.extension =
-            ActorExtension::Selector52(Box::new(Selector52State::new()));
+            ActorExtension::MiningRig(Box::new(Selector52State::new()));
         Ok(object)
     }
 
     pub fn selector52(&self, object: ObjectId) -> Result<&Selector52State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector52(state) => Ok(state),
+            ActorExtension::MiningRig(state) => Ok(state),
             _ => Err(ObjectError::NotSelector52(object)),
         }
     }
@@ -104,7 +104,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector52State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector52(state) => Ok(state),
+            ActorExtension::MiningRig(state) => Ok(state),
             _ => Err(ObjectError::NotSelector52(object)),
         }
     }

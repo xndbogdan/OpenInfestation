@@ -165,28 +165,28 @@ impl super::actor::ActorStateChangeHost for LoadUnlockHost<'_> {
             // null-returning 00401300 at +68.
             super::actor::ActorStateChangeQuery::ExcludesAttribution68 => match extension {
                 ActorExtension::Shared
-                | ActorExtension::Selector78(_)
+                | ActorExtension::EndingDirector(_)
                 | ActorExtension::Derived(_)
-                | ActorExtension::Selector53(_)
-                | ActorExtension::Selector52(_)
-                | ActorExtension::Selector73(_)
-                | ActorExtension::Selector74(_)
-                | ActorExtension::Selector61(_)
-                | ActorExtension::Selector62(_)
-                | ActorExtension::Selector84(_)
-                | ActorExtension::Selector57
-                | ActorExtension::Selector40(_)
-                | ActorExtension::Selector41
-                | ActorExtension::Selector44(_)
-                | ActorExtension::Selector59(_)
-                | ActorExtension::Selector18(_)
-                | ActorExtension::Selector69(_)
-                | ActorExtension::Selector15(_)
-                | ActorExtension::Selector30(_)
-                | ActorExtension::Selector37(_)
-                | ActorExtension::Selector47(_)
-                | ActorExtension::Selector49(_)
-                | ActorExtension::Selector39(_) => Ok(false),
+                | ActorExtension::PickupSpawner(_)
+                | ActorExtension::MiningRig(_)
+                | ActorExtension::EcmUnit(_)
+                | ActorExtension::HelniazineZone(_)
+                | ActorExtension::PursuitShip(_)
+                | ActorExtension::AlienAttack(_)
+                | ActorExtension::CaptureNode(_)
+                | ActorExtension::Powerball
+                | ActorExtension::Banner(_)
+                | ActorExtension::BannerBase
+                | ActorExtension::FallingRock(_)
+                | ActorExtension::Boulders(_)
+                | ActorExtension::ForceField(_)
+                | ActorExtension::Barrier(_)
+                | ActorExtension::Factory(_)
+                | ActorExtension::Warpgate(_)
+                | ActorExtension::TerrainBridge(_)
+                | ActorExtension::Siren(_)
+                | ActorExtension::SeismicStabiliser(_)
+                | ActorExtension::CourseTarget(_) => Ok(false),
                 _ => Err(LoadUnlockError::AttributionPolicy(actor)),
             },
         }
@@ -397,12 +397,12 @@ impl ObjectArena {
     pub fn actor_completion_kept(&self, actor: ObjectId) -> Result<bool, ObjectError> {
         Ok(matches!(
             self.actor(actor)?.extension,
-            ActorExtension::Selector15(_)
-                | ActorExtension::Selector30(_)
-                | ActorExtension::Selector37(_)
-                | ActorExtension::Selector47(_)
-                | ActorExtension::Selector49(_)
-                | ActorExtension::Selector39(_)
+            ActorExtension::Factory(_)
+                | ActorExtension::Warpgate(_)
+                | ActorExtension::TerrainBridge(_)
+                | ActorExtension::Siren(_)
+                | ActorExtension::SeismicStabiliser(_)
+                | ActorExtension::CourseTarget(_)
         ))
     }
 

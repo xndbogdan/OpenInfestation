@@ -99,7 +99,7 @@ impl ObjectArena {
         request: super::ActorConstructionRequest<'_>,
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
-        self.actor_mut(object)?.extension = ActorExtension::Selector84(Selector84State {
+        self.actor_mut(object)?.extension = ActorExtension::CaptureNode(Selector84State {
             link_138: u32::MAX,
             clock_13c: 0,
         });
@@ -108,14 +108,14 @@ impl ObjectArena {
 
     pub fn selector84(&self, object: ObjectId) -> Result<&Selector84State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector84(state) => Ok(state),
+            ActorExtension::CaptureNode(state) => Ok(state),
             _ => Err(ObjectError::NotSelector84(object)),
         }
     }
 
     fn selector84_mut(&mut self, object: ObjectId) -> Result<&mut Selector84State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector84(state) => Ok(state),
+            ActorExtension::CaptureNode(state) => Ok(state),
             _ => Err(ObjectError::NotSelector84(object)),
         }
     }

@@ -123,7 +123,7 @@ impl ObjectArena {
         {
             return Err(Selector88IntroError::NotFreshAttachment);
         }
-        let ActorExtension::Selector88(state) = &mut self.actor_mut(object)?.extension else {
+        let ActorExtension::IntroStage(state) = &mut self.actor_mut(object)?.extension else {
             unreachable!()
         };
         state.word_140 = Some(0);
@@ -153,7 +153,7 @@ impl ObjectArena {
         if current.word_138.is_some() || current.word_140.is_some() || current.word_150.is_some() {
             return Err(Selector88IntroError::AllocationAlreadySupplied);
         }
-        let ActorExtension::Selector88(state) = &mut self.actor_mut(object)?.extension else {
+        let ActorExtension::IntroStage(state) = &mut self.actor_mut(object)?.extension else {
             unreachable!()
         };
         state.word_138 = Some(allocation.elapsed_138 as u32);
@@ -210,7 +210,7 @@ impl ObjectArena {
             return Err(Selector88IntroError::WrongController);
         }
         self.selector88(object)?;
-        let ActorExtension::Selector88(state) = &mut self.actor_mut(object)?.extension else {
+        let ActorExtension::IntroStage(state) = &mut self.actor_mut(object)?.extension else {
             unreachable!()
         };
         state.word_138 = Some(sequence.elapsed_138 as u32);

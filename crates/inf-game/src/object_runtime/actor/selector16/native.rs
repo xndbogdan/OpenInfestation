@@ -114,7 +114,7 @@ impl ObjectArena {
             let actor = self.actor(object)?;
             // +60 returns self only for Selector16; +B8 only for the banner
             // (00404610). Neither path consumes the score RNG draw.
-            let score = if matches!(actor.extension, ActorExtension::Selector16(_)) {
+            let score = if matches!(actor.extension, ActorExtension::WorldCamera(_)) {
                 1
             } else if self.banner_of(object).is_some() {
                 // 0040FBAE..0040FBBD: the banner's +B8 returns itself, which

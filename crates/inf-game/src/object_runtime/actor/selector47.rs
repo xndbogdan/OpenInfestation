@@ -179,13 +179,13 @@ impl ObjectArena {
             .actor_allocation
             .initial_extended_word()
             .map(|word| word as u8);
-        self.actor_mut(object)?.extension = ActorExtension::Selector47(Box::new(state));
+        self.actor_mut(object)?.extension = ActorExtension::Siren(Box::new(state));
         Ok(object)
     }
 
     pub fn selector47(&self, object: ObjectId) -> Result<&Selector47State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector47(state) => Ok(state),
+            ActorExtension::Siren(state) => Ok(state),
             _ => Err(ObjectError::NotSelector47(object)),
         }
     }
@@ -195,7 +195,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector47State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector47(state) => Ok(state),
+            ActorExtension::Siren(state) => Ok(state),
             _ => Err(ObjectError::NotSelector47(object)),
         }
     }

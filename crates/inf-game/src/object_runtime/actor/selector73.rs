@@ -137,7 +137,7 @@ impl ObjectArena {
             .null_handle();
         let object = self.allocate_actor(request)?;
         log_glow_phase_approximation();
-        self.actor_mut(object)?.extension = ActorExtension::Selector73(Box::new(Selector73State {
+        self.actor_mut(object)?.extension = ActorExtension::EcmUnit(Box::new(Selector73State {
             position_138: None,
             rest_140: 0,
             holder_144: null,
@@ -148,14 +148,14 @@ impl ObjectArena {
 
     pub fn selector73(&self, object: ObjectId) -> Result<&Selector73State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector73(state) => Ok(state),
+            ActorExtension::EcmUnit(state) => Ok(state),
             _ => Err(ObjectError::NotSelector73(object)),
         }
     }
 
     fn selector73_mut(&mut self, object: ObjectId) -> Result<&mut Selector73State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector73(state) => Ok(state),
+            ActorExtension::EcmUnit(state) => Ok(state),
             _ => Err(ObjectError::NotSelector73(object)),
         }
     }

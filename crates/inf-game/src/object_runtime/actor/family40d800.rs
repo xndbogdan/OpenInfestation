@@ -169,12 +169,12 @@ impl ObjectArena {
 
     pub fn family40d800(&self, object: ObjectId) -> Result<&Actor40d800State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector15(state) => Ok(&state.intermediate),
-            ActorExtension::Selector30(state) => Ok(&state.intermediate),
-            ActorExtension::Selector37(state) => Ok(&state.intermediate),
-            ActorExtension::Selector39(state) => Ok(&state.intermediate),
-            ActorExtension::Selector49(state) => Ok(&state.intermediate),
-            ActorExtension::Selector47(state) => Ok(&state.intermediate),
+            ActorExtension::Factory(state) => Ok(&state.intermediate),
+            ActorExtension::Warpgate(state) => Ok(&state.intermediate),
+            ActorExtension::TerrainBridge(state) => Ok(&state.intermediate),
+            ActorExtension::CourseTarget(state) => Ok(&state.intermediate),
+            ActorExtension::SeismicStabiliser(state) => Ok(&state.intermediate),
+            ActorExtension::Siren(state) => Ok(&state.intermediate),
             _ => Err(ObjectError::NotFamily40d800(object)),
         }
     }
@@ -184,12 +184,12 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Actor40d800State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector15(state) => Ok(&mut state.intermediate),
-            ActorExtension::Selector30(state) => Ok(&mut state.intermediate),
-            ActorExtension::Selector37(state) => Ok(&mut state.intermediate),
-            ActorExtension::Selector39(state) => Ok(&mut state.intermediate),
-            ActorExtension::Selector49(state) => Ok(&mut state.intermediate),
-            ActorExtension::Selector47(state) => Ok(&mut state.intermediate),
+            ActorExtension::Factory(state) => Ok(&mut state.intermediate),
+            ActorExtension::Warpgate(state) => Ok(&mut state.intermediate),
+            ActorExtension::TerrainBridge(state) => Ok(&mut state.intermediate),
+            ActorExtension::CourseTarget(state) => Ok(&mut state.intermediate),
+            ActorExtension::SeismicStabiliser(state) => Ok(&mut state.intermediate),
+            ActorExtension::Siren(state) => Ok(&mut state.intermediate),
             _ => Err(ObjectError::NotFamily40d800(object)),
         }
     }

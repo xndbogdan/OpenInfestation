@@ -98,20 +98,20 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
         self.actor_mut(object)?.extension =
-            ActorExtension::Selector90(Box::new(Selector90State::new()));
+            ActorExtension::CinematicHelper(Box::new(Selector90State::new()));
         Ok(object)
     }
 
     pub fn selector90(&self, object: ObjectId) -> Result<&Selector90State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector90(state) => Ok(state),
+            ActorExtension::CinematicHelper(state) => Ok(state),
             _ => Err(ObjectError::NotSelector90(object)),
         }
     }
 
     fn selector90_mut(&mut self, object: ObjectId) -> Result<&mut Selector90State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector90(state) => Ok(state),
+            ActorExtension::CinematicHelper(state) => Ok(state),
             _ => Err(ObjectError::NotSelector90(object)),
         }
     }

@@ -282,7 +282,7 @@ fn supply_actor(arena: &mut ObjectArena, id: ObjectId, table: u32, input: &Value
     }
     match table {
         0x0052_89c0 => {
-            let ActorExtension::Selector30(state) = &mut arena.actor_mut(id).unwrap().extension
+            let ActorExtension::Warpgate(state) = &mut arena.actor_mut(id).unwrap().extension
             else {
                 panic!("actual selector30 constructor")
             };

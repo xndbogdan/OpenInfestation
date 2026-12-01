@@ -65,11 +65,11 @@ impl ObjectArena {
         let actor = self.actor(object)?;
         let shared_dispatch = command.target == InstanceCommandTarget::SharedActor;
         let selector88_delegation = command.target == InstanceCommandTarget::Constructor(88)
-            && matches!(actor.extension, ActorExtension::Selector88(_))
+            && matches!(actor.extension, ActorExtension::IntroStage(_))
             && command.code.value <= 15;
         // 00454A30, the pickup spawner's +04, passes codes through 15 on.
         let selector53_delegation = command.target == InstanceCommandTarget::Constructor(53)
-            && matches!(actor.extension, ActorExtension::Selector53(_))
+            && matches!(actor.extension, ActorExtension::PickupSpawner(_))
             && command.code.value <= 15;
         // 00458C40, the Bomb's +04, passes codes through 15 on.
         let selector29_delegation = command.target == InstanceCommandTarget::Constructor(29)
@@ -77,59 +77,59 @@ impl ObjectArena {
             && command.code.value <= 15;
         // 00454880, the mining rig's +04, passes codes through 15 on.
         let selector52_delegation = command.target == InstanceCommandTarget::Constructor(52)
-            && matches!(actor.extension, ActorExtension::Selector52(_))
+            && matches!(actor.extension, ActorExtension::MiningRig(_))
             && command.code.value <= 15;
         // 00405D10, the Boulders' +04, passes codes through 15 on.
         let selector59_delegation = command.target == InstanceCommandTarget::Constructor(59)
-            && matches!(actor.extension, ActorExtension::Selector59(_))
+            && matches!(actor.extension, ActorExtension::Boulders(_))
             && command.code.value <= 15;
         // 0042D6F0, the zone's +04, passes codes through 15 on.
         let selector74_delegation = command.target == InstanceCommandTarget::Constructor(74)
-            && matches!(actor.extension, ActorExtension::Selector74(_))
+            && matches!(actor.extension, ActorExtension::HelniazineZone(_))
             && command.code.value <= 15;
         // 0043C2A0, the capture node's +04, passes codes through 15 on.
         let selector84_delegation = command.target == InstanceCommandTarget::Constructor(84)
-            && matches!(actor.extension, ActorExtension::Selector84(_))
+            && matches!(actor.extension, ActorExtension::CaptureNode(_))
             && command.code.value <= 15;
         // 00478860, the Force Field's +04, passes codes through 15 on.
         let selector18_delegation = command.target == InstanceCommandTarget::Constructor(18)
-            && matches!(actor.extension, ActorExtension::Selector18(_))
+            && matches!(actor.extension, ActorExtension::ForceField(_))
             && command.code.value <= 15;
         // 0046E4F0, the Prison Unit's +04, passes codes through 15 on; its
         // code 16, the radius, is not ported.
         let selector17_delegation = command.target == InstanceCommandTarget::Constructor(17)
-            && matches!(actor.extension, ActorExtension::Selector17(_))
+            && matches!(actor.extension, ActorExtension::PrisonUnit(_))
             && command.code.value <= 15;
         // 00473F70, the Remote Beamer's +04, passes codes through 15 on;
         // its code 16, the range, is not ported.
         let selector55_delegation = command.target == InstanceCommandTarget::Constructor(55)
-            && matches!(actor.extension, ActorExtension::Selector55(_))
+            && matches!(actor.extension, ActorExtension::RemoteBeamer(_))
             && command.code.value <= 15;
         // 00411100, the barrier's +04, passes codes through 15 on.
         let selector69_delegation = command.target == InstanceCommandTarget::Constructor(69)
-            && matches!(actor.extension, ActorExtension::Selector69(_))
+            && matches!(actor.extension, ActorExtension::Barrier(_))
             && command.code.value <= 15;
         // 0048BBF0, 0040A1D0 and 0043B7D0 reach 0047ADA0 through 0040D9C0.
         let family40d800_delegation = matches!(
             (command.target, &actor.extension),
             (
                 InstanceCommandTarget::Constructor(15),
-                ActorExtension::Selector15(_)
+                ActorExtension::Factory(_)
             ) | (
                 InstanceCommandTarget::Constructor(30),
-                ActorExtension::Selector30(_)
+                ActorExtension::Warpgate(_)
             ) | (
                 InstanceCommandTarget::Constructor(37),
-                ActorExtension::Selector37(_)
+                ActorExtension::TerrainBridge(_)
             ) | (
                 InstanceCommandTarget::Constructor(39),
-                ActorExtension::Selector39(_)
+                ActorExtension::CourseTarget(_)
             ) | (
                 InstanceCommandTarget::Constructor(47),
-                ActorExtension::Selector47(_)
+                ActorExtension::Siren(_)
             ) | (
                 InstanceCommandTarget::Constructor(49),
-                ActorExtension::Selector49(_)
+                ActorExtension::SeismicStabiliser(_)
             )
         ) && command.code.value <= 15;
         let derived_delegation = matches!(

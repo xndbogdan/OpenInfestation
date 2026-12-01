@@ -524,7 +524,7 @@ fn linked_gates_retire_turrets_and_release_barriers() {
         for (gate, target) in linked_gates(arena) {
             if matches!(
                 arena.actor(target).unwrap().extension,
-                ActorExtension::Selector30(_)
+                ActorExtension::Warpgate(_)
             ) {
                 continue;
             }

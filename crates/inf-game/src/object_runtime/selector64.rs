@@ -293,7 +293,7 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<(), Selector64PassError> {
         match &self.actor(target)?.extension {
-            ActorExtension::Selector30(_) => {
+            ActorExtension::Warpgate(_) => {
                 if self.selector30_count_down(target, argument)? {
                     if let Some(first) = self.first_player() {
                         self.apply_player_command(

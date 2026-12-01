@@ -147,20 +147,20 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
         self.actor_mut(object)?.extension =
-            ActorExtension::Selector44(Box::new(Selector44State::new()));
+            ActorExtension::FallingRock(Box::new(Selector44State::new()));
         Ok(object)
     }
 
     pub fn selector44(&self, rock: ObjectId) -> Result<&Selector44State, ObjectError> {
         match &self.actor(rock)?.extension {
-            ActorExtension::Selector44(state) => Ok(state),
+            ActorExtension::FallingRock(state) => Ok(state),
             _ => Err(ObjectError::NotSelector44(rock)),
         }
     }
 
     fn selector44_mut(&mut self, rock: ObjectId) -> Result<&mut Selector44State, ObjectError> {
         match &mut self.actor_mut(rock)?.extension {
-            ActorExtension::Selector44(state) => Ok(state),
+            ActorExtension::FallingRock(state) => Ok(state),
             _ => Err(ObjectError::NotSelector44(rock)),
         }
     }

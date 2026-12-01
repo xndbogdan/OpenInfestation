@@ -107,13 +107,13 @@ impl ObjectArena {
         request: ActorConstructionRequest<'_>,
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
-        self.actor_mut(object)?.extension = ActorExtension::Selector57;
+        self.actor_mut(object)?.extension = ActorExtension::Powerball;
         Ok(object)
     }
 
     pub fn selector57(&self, object: ObjectId) -> Result<(), ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector57 => Ok(()),
+            ActorExtension::Powerball => Ok(()),
             _ => Err(ObjectError::NotSelector57(object)),
         }
     }

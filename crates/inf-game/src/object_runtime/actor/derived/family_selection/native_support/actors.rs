@@ -86,7 +86,7 @@ pub(super) fn supply_actor_fields(
     actor.damage_table = ActorDamageTable::Payload(Arc::clone(&responses));
     if layout == FixtureLayout::Selector12ActorList104 {
         actor.grant_id = number(&supplied["grant_word7a"]) as u16;
-        if let crate::object_runtime::ActorExtension::Selector30(state) = &mut actor.extension {
+        if let crate::object_runtime::ActorExtension::Warpgate(state) = &mut actor.extension {
             state.byte_18e = number(&supplied["interaction_byte18e"]) as u8;
         }
     }

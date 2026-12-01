@@ -128,13 +128,13 @@ impl ObjectArena {
                 .null_handle(),
         };
         self.actor_mut(object)?.extension =
-            ActorExtension::Selector15(Box::new(Selector15State::new(null)));
+            ActorExtension::Factory(Box::new(Selector15State::new(null)));
         Ok(object)
     }
 
     pub fn selector15(&self, object: ObjectId) -> Result<&Selector15State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector15(state) => Ok(state),
+            ActorExtension::Factory(state) => Ok(state),
             _ => Err(ObjectError::NotSelector15(object)),
         }
     }
@@ -144,7 +144,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector15State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector15(state) => Ok(state),
+            ActorExtension::Factory(state) => Ok(state),
             _ => Err(ObjectError::NotSelector15(object)),
         }
     }

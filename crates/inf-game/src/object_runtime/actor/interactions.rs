@@ -97,36 +97,36 @@ fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
             | DerivedActorClass::Selector60(_)
             | DerivedActorClass::Selector77(_) => CanonicalBinding::NullComponentNoOp,
         },
-        ActorExtension::Selector15(_) => CanonicalBinding::Factory,
-        ActorExtension::Selector30(_)
-        | ActorExtension::Selector37(_)
-        | ActorExtension::Selector47(_)
-        | ActorExtension::Selector49(_)
-        | ActorExtension::Selector39(_) => CanonicalBinding::Family40d800,
+        ActorExtension::Factory(_) => CanonicalBinding::Factory,
+        ActorExtension::Warpgate(_)
+        | ActorExtension::TerrainBridge(_)
+        | ActorExtension::Siren(_)
+        | ActorExtension::SeismicStabiliser(_)
+        | ActorExtension::CourseTarget(_) => CanonicalBinding::Family40d800,
         ActorExtension::Shared
-        | ActorExtension::Selector78(_)
-        | ActorExtension::Selector61(_)
-        | ActorExtension::Selector62(_)
-        | ActorExtension::Selector16(_)
-        | ActorExtension::Selector88(_)
-        | ActorExtension::Selector66(_)
-        | ActorExtension::Selector90(_)
-        | ActorExtension::Selector53(_)
-        | ActorExtension::Selector52(_)
-        | ActorExtension::Selector73(_)
-        | ActorExtension::Selector55(_)
-        | ActorExtension::Selector17(_)
-        | ActorExtension::Selector56
-        | ActorExtension::Selector74(_)
-        | ActorExtension::Selector84(_)
-        | ActorExtension::Selector57
-        | ActorExtension::Selector40(_)
-        | ActorExtension::Selector41
-        | ActorExtension::Selector44(_)
-        | ActorExtension::Selector59(_)
-        | ActorExtension::Selector18(_)
-        | ActorExtension::Selector69(_)
-        | ActorExtension::Selector93(_)
+        | ActorExtension::EndingDirector(_)
+        | ActorExtension::PursuitShip(_)
+        | ActorExtension::AlienAttack(_)
+        | ActorExtension::WorldCamera(_)
+        | ActorExtension::IntroStage(_)
+        | ActorExtension::DyingEffect(_)
+        | ActorExtension::CinematicHelper(_)
+        | ActorExtension::PickupSpawner(_)
+        | ActorExtension::MiningRig(_)
+        | ActorExtension::EcmUnit(_)
+        | ActorExtension::RemoteBeamer(_)
+        | ActorExtension::PrisonUnit(_)
+        | ActorExtension::Receiver
+        | ActorExtension::HelniazineZone(_)
+        | ActorExtension::CaptureNode(_)
+        | ActorExtension::Powerball
+        | ActorExtension::Banner(_)
+        | ActorExtension::BannerBase
+        | ActorExtension::FallingRock(_)
+        | ActorExtension::Boulders(_)
+        | ActorExtension::ForceField(_)
+        | ActorExtension::Barrier(_)
+        | ActorExtension::AttractDemoActor(_)
         | ActorExtension::BehaviorResource(_) => CanonicalBinding::NullComponentNoOp,
     }
 }
@@ -161,12 +161,12 @@ impl ObjectArena {
         // The component's +CC with the source. The factory, the bridge and
         // the course target answer with 0040E090, their free staff.
         let state = match &self.actor(request.component)?.extension {
-            ActorExtension::Selector30(state) => state,
-            ActorExtension::Selector15(_)
-            | ActorExtension::Selector37(_)
-            | ActorExtension::Selector47(_)
-            | ActorExtension::Selector49(_)
-            | ActorExtension::Selector39(_) => {
+            ActorExtension::Warpgate(state) => state,
+            ActorExtension::Factory(_)
+            | ActorExtension::TerrainBridge(_)
+            | ActorExtension::Siren(_)
+            | ActorExtension::SeismicStabiliser(_)
+            | ActorExtension::CourseTarget(_) => {
                 return Ok(self.free_staff(request.component, request.source)?);
             }
             _ => return Err(ActorInteractionError::NotSelector30(request.component)),

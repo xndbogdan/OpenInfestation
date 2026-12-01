@@ -943,7 +943,7 @@ fn load_offline_world_inner(
             .map_err(WorldLoaderError::Object)?;
         if matches!(
             &actor.extension,
-            crate::object_runtime::ActorExtension::Selector88(controller)
+            crate::object_runtime::ActorExtension::IntroStage(controller)
                 if controller.retained_13c.is_some()
         ) {
             drive_policy =

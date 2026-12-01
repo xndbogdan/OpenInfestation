@@ -1468,8 +1468,8 @@ impl GameFrameHost for WorldGameHost<'_, '_, '_> {
             .extension;
         if matches!(
             extension,
-            crate::object_runtime::ActorExtension::Selector40(_)
-                | crate::object_runtime::ActorExtension::Selector41
+            crate::object_runtime::ActorExtension::Banner(_)
+                | crate::object_runtime::ActorExtension::BannerBase
         ) {
             return Ok(false);
         }

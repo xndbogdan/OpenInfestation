@@ -333,13 +333,13 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
         self.actor_mut(object)?.extension =
-            ActorExtension::Selector69(Box::new(Selector69State::new()));
+            ActorExtension::Barrier(Box::new(Selector69State::new()));
         Ok(object)
     }
 
     pub fn selector69(&self, object: ObjectId) -> Result<&Selector69State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector69(state) => Ok(state),
+            ActorExtension::Barrier(state) => Ok(state),
             _ => Err(ObjectError::NotSelector69(object)),
         }
     }
@@ -349,7 +349,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector69State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector69(state) => Ok(state),
+            ActorExtension::Barrier(state) => Ok(state),
             _ => Err(ObjectError::NotSelector69(object)),
         }
     }

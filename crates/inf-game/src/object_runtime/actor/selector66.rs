@@ -92,19 +92,20 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
         let previous_position_144 = self.actor_allocation.initial_selector66_position();
-        self.actor_mut(object)?.extension = ActorExtension::Selector66(Box::new(Selector66State {
-            saved_flags_138: None,
-            elapsed_13c: 0,
-            idle_140: 0,
-            previous_position_144,
-            update_stopped: false,
-            draw_stopped: false,
-        }));
+        self.actor_mut(object)?.extension =
+            ActorExtension::DyingEffect(Box::new(Selector66State {
+                saved_flags_138: None,
+                elapsed_13c: 0,
+                idle_140: 0,
+                previous_position_144,
+                update_stopped: false,
+                draw_stopped: false,
+            }));
         Ok(object)
     }
     pub fn selector66(&self, actor: ObjectId) -> Result<&Selector66State, ObjectError> {
         match &self.actor(actor)?.extension {
-            ActorExtension::Selector66(state) => Ok(state),
+            ActorExtension::DyingEffect(state) => Ok(state),
             _ => Err(ObjectError::NotSelector66(actor)),
         }
     }
@@ -113,7 +114,7 @@ impl ObjectArena {
         actor: ObjectId,
     ) -> Result<&mut Selector66State, ObjectError> {
         match &mut self.actor_mut(actor)?.extension {
-            ActorExtension::Selector66(state) => Ok(state),
+            ActorExtension::DyingEffect(state) => Ok(state),
             _ => Err(ObjectError::NotSelector66(actor)),
         }
     }

@@ -64,7 +64,7 @@ fn camera_state(
     let ObjectClass::Actor(actor) = &mut object.class else {
         panic!("actor fixture")
     };
-    let crate::object_runtime::ActorExtension::Selector16(state) = &mut actor.extension else {
+    let crate::object_runtime::ActorExtension::WorldCamera(state) = &mut actor.extension else {
         panic!("camera fixture")
     };
     state
@@ -259,7 +259,7 @@ fn deletion_reads_neither_stale_referent_nor_unknown_target_vectors() {
     let ObjectClass::Actor(actor) = retired.class else {
         panic!("camera")
     };
-    let crate::object_runtime::ActorExtension::Selector16(state) = actor.extension else {
+    let crate::object_runtime::ActorExtension::WorldCamera(state) = actor.extension else {
         panic!("camera")
     };
     assert_eq!(

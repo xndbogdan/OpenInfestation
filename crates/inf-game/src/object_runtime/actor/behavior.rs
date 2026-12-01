@@ -142,7 +142,7 @@ impl crate::object_runtime::ObjectArena {
         &self,
         actor: crate::object_runtime::ObjectId,
     ) -> Result<&Option<ActorBehaviorState>, crate::object_runtime::ObjectError> {
-        if let super::ActorExtension::Selector61(ship) = &self.actor(actor)?.extension {
+        if let super::ActorExtension::PursuitShip(ship) = &self.actor(actor)?.extension {
             return Ok(&ship.behavior_138);
         }
         Ok(&self.derived_actor(actor)?.behavior)

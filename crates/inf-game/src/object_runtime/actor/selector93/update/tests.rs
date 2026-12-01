@@ -725,7 +725,8 @@ fn complete_zero_delta_changes_only_documented_target_basis_velocity_and_dirty_f
     };
     expected_actor.rotating.basis.words[0] = 1;
     expected_actor.velocity = [0, 0, (-16_i16) as u16];
-    let super::super::ActorExtension::Selector93(state) = &mut expected_actor.extension else {
+    let super::super::ActorExtension::AttractDemoActor(state) = &mut expected_actor.extension
+    else {
         panic!("constructor93");
     };
     let mut expected_target = arena

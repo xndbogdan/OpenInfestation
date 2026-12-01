@@ -113,7 +113,7 @@ impl ObjectArena {
             });
         };
         // 0047FA80, the Siren's +10: its position, whatever the selector.
-        if matches!(actor.extension, ActorExtension::Selector47(_)) {
+        if matches!(actor.extension, ActorExtension::Siren(_)) {
             let position = self.object(source)?.base.position_words.ok_or(
                 ObjectCustomVertexError::RequiredField {
                     object: source,
@@ -126,7 +126,7 @@ impl ObjectArena {
         // 00413060, the Pursuit Ship's +10: low byte 2 publishes the row
         // extra 0, which 0048CF70 first captures into behavior group extra 1
         // while +138 is held; every other selector, the ground under it.
-        if matches!(actor.extension, ActorExtension::Selector61(_)) {
+        if matches!(actor.extension, ActorExtension::PursuitShip(_)) {
             if request.compute.selector & 0xff != 2 {
                 return self.ground_model_vertex(request);
             }
@@ -147,12 +147,10 @@ impl ObjectArena {
             return Ok(());
         }
         let origin = match &actor.extension {
-            ActorExtension::Selector30(_) => {
+            ActorExtension::Warpgate(_) => {
                 Some(ObjectCustomCallbackOrigin::Selector30Capture48b290)
             }
-            ActorExtension::Selector15(_) => {
-                Some(ObjectCustomCallbackOrigin::Selector15Factory42e3d0)
-            }
+            ActorExtension::Factory(_) => Some(ObjectCustomCallbackOrigin::Selector15Factory42e3d0),
             ActorExtension::Derived(derived) => object_custom_callback_origin(&derived.class),
             // The shared table and every other actor class keep its +10.
             _ => Some(ObjectCustomCallbackOrigin::Shared47a240),
@@ -351,7 +349,7 @@ impl ObjectArena {
             },
         )?;
         let world = request.vertices.row_words_439e10(index)?;
-        let ActorExtension::Selector30(state) = &mut self.actor_mut(source)?.extension else {
+        let ActorExtension::Warpgate(state) = &mut self.actor_mut(source)?.extension else {
             unreachable!("actual source callback checked");
         };
         //48B2F0/300 pass the retained row to439E10;48B305..320 read its

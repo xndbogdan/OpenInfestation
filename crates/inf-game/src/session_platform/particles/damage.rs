@@ -491,41 +491,41 @@ impl ProcessActorDamageServices for DamageServices<'_, '_> {
             }
             // 005228F0+B4 is 0047CBC0 itself.
             ActorExtension::Shared
-            | ActorExtension::Selector78(_)
-            | ActorExtension::Selector61(_)
-            | ActorExtension::Selector62(_)
-            | ActorExtension::Selector16(_)
-            | ActorExtension::Selector88(_)
-            | ActorExtension::Selector66(_)
-            | ActorExtension::Selector90(_)
-            | ActorExtension::Selector53(_)
-            | ActorExtension::Selector52(_)
-            | ActorExtension::Selector73(_)
-            | ActorExtension::Selector55(_)
-            | ActorExtension::Selector17(_)
-            | ActorExtension::Selector56
-            | ActorExtension::Selector74(_)
-            | ActorExtension::Selector84(_)
-            | ActorExtension::Selector57
-            | ActorExtension::Selector40(_)
-            | ActorExtension::Selector41
-            | ActorExtension::Selector44(_)
-            | ActorExtension::Selector59(_)
-            | ActorExtension::Selector18(_)
-            | ActorExtension::Selector69(_)
-            | ActorExtension::Selector93(_) => arena
+            | ActorExtension::EndingDirector(_)
+            | ActorExtension::PursuitShip(_)
+            | ActorExtension::AlienAttack(_)
+            | ActorExtension::WorldCamera(_)
+            | ActorExtension::IntroStage(_)
+            | ActorExtension::DyingEffect(_)
+            | ActorExtension::CinematicHelper(_)
+            | ActorExtension::PickupSpawner(_)
+            | ActorExtension::MiningRig(_)
+            | ActorExtension::EcmUnit(_)
+            | ActorExtension::RemoteBeamer(_)
+            | ActorExtension::PrisonUnit(_)
+            | ActorExtension::Receiver
+            | ActorExtension::HelniazineZone(_)
+            | ActorExtension::CaptureNode(_)
+            | ActorExtension::Powerball
+            | ActorExtension::Banner(_)
+            | ActorExtension::BannerBase
+            | ActorExtension::FallingRock(_)
+            | ActorExtension::Boulders(_)
+            | ActorExtension::ForceField(_)
+            | ActorExtension::Barrier(_)
+            | ActorExtension::AttractDemoActor(_) => arena
                 .react_actor_damage(actor, callback, self.rng, &mut host)
                 .map_err(|error| owner("0047CBC0 shared reaction", error)),
             // 00521940, 005289C0 and 0051FF54 share +B4=0040E030.
-            ActorExtension::Selector15(_)
-            | ActorExtension::Selector30(_)
-            | ActorExtension::Selector37(_)
-            | ActorExtension::Selector47(_) => arena
+            ActorExtension::Factory(_)
+            | ActorExtension::Warpgate(_)
+            | ActorExtension::TerrainBridge(_)
+            | ActorExtension::Siren(_) => arena
                 .react_family40d800_damage(actor, callback, self.rng, &mut host)
                 .map_err(|error| owner("0040E030 family reaction", error)),
             // 00527908+B4=00476720 admits the shared 0047CBC0 only at the
             // stabiliser's full height.
-            ActorExtension::Selector49(_) => {
+            ActorExtension::SeismicStabiliser(_) => {
                 if arena
                     .selector49_admits_damage(actor)
                     .map_err(|error| owner("00476720 stabiliser gate", error))?
@@ -538,7 +538,7 @@ impl ProcessActorDamageServices for DamageServices<'_, '_> {
                 }
             }
             // 00522398+B4=0043BD90 guards the family's 0040E030.
-            ActorExtension::Selector39(_) => arena
+            ActorExtension::CourseTarget(_) => arena
                 .react_selector39_damage(actor, callback, self.rng, &mut host)
                 .map_err(|error| owner("0043BD90 course target reaction", error)),
         }

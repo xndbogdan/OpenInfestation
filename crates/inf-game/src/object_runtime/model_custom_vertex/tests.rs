@@ -1701,7 +1701,7 @@ fn selector30_custody_except_capture(
     let ObjectClass::Actor(actor) = &mut normalized.class else {
         panic!("actual actor required");
     };
-    let ActorExtension::Selector30(state) = &mut actor.extension else {
+    let ActorExtension::Warpgate(state) = &mut actor.extension else {
         panic!("actual selector30 required");
     };
     state.position_16c = prior;

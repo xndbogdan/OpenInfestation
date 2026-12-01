@@ -376,7 +376,7 @@ fn level1() -> (Fixture, Level1) {
         .filter(|&actor| {
             matches!(
                 world.arena.actor(actor).unwrap().extension,
-                ActorExtension::Selector15(_)
+                ActorExtension::Factory(_)
             )
         })
         .find(|actor| actor.slot == TRUCK_FACTORY_SLOT)

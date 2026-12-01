@@ -193,7 +193,7 @@ fn length(square: i32) -> i32 {
 impl ObjectArena {
     pub fn ball(&self, object: ObjectId) -> Result<&BallState, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector59(state) => state
+            ActorExtension::Boulders(state) => state
                 .ball_148
                 .as_deref()
                 .ok_or(ObjectError::NotBall(object)),
@@ -206,7 +206,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut BallState, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector59(state) => state
+            ActorExtension::Boulders(state) => state
                 .ball_148
                 .as_deref_mut()
                 .ok_or(ObjectError::NotBall(object)),
@@ -266,7 +266,7 @@ impl ObjectArena {
         null: ActorHandle,
     ) -> Result<(), ObjectError> {
         match &mut self.actor_mut(ball)?.extension {
-            ActorExtension::Selector59(state) => {
+            ActorExtension::Boulders(state) => {
                 state.ball_148 = Some(Box::new(BallState::new(null)));
             }
             _ => return Err(ObjectError::NotBall(ball)),

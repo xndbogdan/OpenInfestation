@@ -225,20 +225,21 @@ impl ObjectArena {
             word_34: None,
             word_38: 0,
         };
-        self.actor_mut(object)?.extension = ActorExtension::Selector61(Box::new(Selector61State {
-            behavior_138: Some(behavior),
-            bank_up_13c,
-            bank_140: 0,
-            keep_144,
-            target_148: None,
-            speed_14c: 0,
-        }));
+        self.actor_mut(object)?.extension =
+            ActorExtension::PursuitShip(Box::new(Selector61State {
+                behavior_138: Some(behavior),
+                bank_up_13c,
+                bank_140: 0,
+                keep_144,
+                target_148: None,
+                speed_14c: 0,
+            }));
         Ok(object)
     }
 
     pub fn selector61(&self, ship: ObjectId) -> Result<&Selector61State, ObjectError> {
         match &self.actor(ship)?.extension {
-            ActorExtension::Selector61(state) => Ok(state),
+            ActorExtension::PursuitShip(state) => Ok(state),
             _ => Err(ObjectError::NotSelector61(ship)),
         }
     }
@@ -248,7 +249,7 @@ impl ObjectArena {
         ship: ObjectId,
     ) -> Result<&mut Selector61State, ObjectError> {
         match &mut self.actor_mut(ship)?.extension {
-            ActorExtension::Selector61(state) => Ok(state),
+            ActorExtension::PursuitShip(state) => Ok(state),
             _ => Err(ObjectError::NotSelector61(ship)),
         }
     }

@@ -86,7 +86,7 @@ impl ObjectArena {
         let word_158 = self
             .actor_allocation
             .initial_dword(super::allocation::ActorAllocationDwordCarry::Selector30Handle158);
-        self.actor_mut(object)?.extension = ActorExtension::Selector30(Box::new(Selector30State {
+        self.actor_mut(object)?.extension = ActorExtension::Warpgate(Box::new(Selector30State {
             intermediate: Actor40d800State {
                 word_158,
                 ..Actor40d800State::new()
@@ -209,7 +209,7 @@ impl ObjectArena {
             .map_err(|_| Selector30Error::NotSelector30(object))?
             .extension
         {
-            ActorExtension::Selector30(state) => Ok(state),
+            ActorExtension::Warpgate(state) => Ok(state),
             _ => Err(Selector30Error::NotSelector30(object)),
         }
     }
@@ -223,7 +223,7 @@ impl ObjectArena {
             .map_err(|_| Selector30Error::NotSelector30(object))?
             .extension
         {
-            ActorExtension::Selector30(state) => Ok(state),
+            ActorExtension::Warpgate(state) => Ok(state),
             _ => Err(Selector30Error::NotSelector30(object)),
         }
     }
@@ -295,7 +295,7 @@ impl ObjectArena {
         context: ActorCommandContext<'_>,
     ) -> Result<bool, ActorCommandError> {
         if command.target != InstanceCommandTarget::Constructor(30)
-            || !matches!(self.actor(object)?.extension, ActorExtension::Selector30(_))
+            || !matches!(self.actor(object)?.extension, ActorExtension::Warpgate(_))
         {
             return Err(ActorCommandError::WrongTarget);
         }
@@ -303,7 +303,7 @@ impl ObjectArena {
         if code <= 15 {
             return self.apply_actor_command(object, command, context);
         }
-        let ActorExtension::Selector30(state) = &mut self.actor_mut(object)?.extension else {
+        let ActorExtension::Warpgate(state) = &mut self.actor_mut(object)?.extension else {
             unreachable!()
         };
         use InstanceCommandPayload::*;

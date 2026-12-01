@@ -192,29 +192,30 @@ impl ObjectArena {
                 .ok_or(ActorConstructionError::MissingRegistry)?
                 .null_handle(),
         };
-        self.actor_mut(object)?.extension = ActorExtension::Selector78(Box::new(Selector78State {
-            routes_154: None,
-            clock_158: 0,
-            victim_clock_15c: None,
-            state_160: 0,
-            helper_164: None,
-            helper_168: None,
-            victim_16c: null,
-        }));
+        self.actor_mut(object)?.extension =
+            ActorExtension::EndingDirector(Box::new(Selector78State {
+                routes_154: None,
+                clock_158: 0,
+                victim_clock_15c: None,
+                state_160: 0,
+                helper_164: None,
+                helper_168: None,
+                victim_16c: null,
+            }));
         listeners.register(object, CreationListenerInterface::Selector78);
         Ok(object)
     }
 
     pub fn selector78(&self, object: ObjectId) -> Result<&Selector78State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector78(state) => Ok(state),
+            ActorExtension::EndingDirector(state) => Ok(state),
             _ => Err(ObjectError::NotSelector78(object)),
         }
     }
 
     fn selector78_mut(&mut self, object: ObjectId) -> Result<&mut Selector78State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector78(state) => Ok(state),
+            ActorExtension::EndingDirector(state) => Ok(state),
             _ => Err(ObjectError::NotSelector78(object)),
         }
     }

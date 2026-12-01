@@ -120,7 +120,7 @@ impl ObjectArena {
         request: ActorConstructionRequest<'_>,
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
-        self.actor_mut(object)?.extension = ActorExtension::Selector41;
+        self.actor_mut(object)?.extension = ActorExtension::BannerBase;
         Ok(object)
     }
 
@@ -133,7 +133,7 @@ impl ObjectArena {
         let object = self.allocate_actor(request)?;
         // 0045B4C4 reads 0054E894 again, as 0047A7A0 did for +88.
         let null = self.actor(object)?.owner_handle;
-        self.actor_mut(object)?.extension = ActorExtension::Selector40(Box::new(Selector40State {
+        self.actor_mut(object)?.extension = ActorExtension::Banner(Box::new(Selector40State {
             away_138: 0,
             carried_139: 0,
             capturing_13a: 0,
@@ -149,21 +149,21 @@ impl ObjectArena {
 
     pub fn selector40(&self, object: ObjectId) -> Result<&Selector40State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector40(state) => Ok(state),
+            ActorExtension::Banner(state) => Ok(state),
             _ => Err(ObjectError::NotSelector40(object)),
         }
     }
 
     fn selector40_mut(&mut self, object: ObjectId) -> Result<&mut Selector40State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector40(state) => Ok(state),
+            ActorExtension::Banner(state) => Ok(state),
             _ => Err(ObjectError::NotSelector40(object)),
         }
     }
 
     pub fn is_selector41(&self, object: ObjectId) -> bool {
         self.actor(object)
-            .is_ok_and(|actor| matches!(actor.extension, ActorExtension::Selector41))
+            .is_ok_and(|actor| matches!(actor.extension, ActorExtension::BannerBase))
     }
 
     /// `00479DD0`: onto the ground under it.

@@ -61,7 +61,7 @@ pub(crate) fn tick_simple_object_callback(
     let shared = arena.actor(object).is_ok_and(|actor| {
         matches!(
             actor.extension,
-            ActorExtension::Shared | ActorExtension::Selector56
+            ActorExtension::Shared | ActorExtension::Receiver
         )
     });
     if !alternate_3c && (shared || arena.selector16(object).is_ok()) {

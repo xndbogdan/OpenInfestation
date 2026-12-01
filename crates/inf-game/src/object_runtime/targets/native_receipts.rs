@@ -192,7 +192,7 @@ fn owned_target_methods_and_live_callers_match_original_bytecode() {
                     } else {
                         NativeTarget::ActorFollow(follow)
                     });
-                    let ActorExtension::Selector90(state) =
+                    let ActorExtension::CinematicHelper(state) =
                         &mut arena.actor_mut(helper).unwrap().extension
                     else {
                         unreachable!()
@@ -245,7 +245,7 @@ fn owned_target_methods_and_live_callers_match_original_bytecode() {
                     .then(|| arena.import_fixture_target(NativeTarget::ActorFollow(follow)));
                 let new = (case["has_new"] == true)
                     .then(|| arena.import_fixture_target(NativeTarget::ActorFollow(follow)));
-                if let ActorExtension::Selector16(state) =
+                if let ActorExtension::WorldCamera(state) =
                     &mut arena.actor_mut(camera).unwrap().extension
                 {
                     state.mode_188 = 7;

@@ -1007,7 +1007,7 @@ fn seed_camera(arena: &mut ObjectArena, camera: ObjectId, referent: ObjectId) {
         })
         .unwrap();
     let secondary = arena.import_fixture_target(NativeTarget::ActorFollow(secondary));
-    let ActorExtension::Selector16(state) = &mut arena.actor_mut(camera).unwrap().extension else {
+    let ActorExtension::WorldCamera(state) = &mut arena.actor_mut(camera).unwrap().extension else {
         panic!("genuine camera")
     };
     state.byte_184 = 0x80;
@@ -1037,7 +1037,7 @@ fn expected_camera(before: &ObjectState, target: Option<NativeHeapRef>, mode: u3
     let ObjectClass::Actor(actor) = &mut expected.class else {
         panic!("camera actor")
     };
-    let ActorExtension::Selector16(state) = &mut actor.extension else {
+    let ActorExtension::WorldCamera(state) = &mut actor.extension else {
         panic!("selector16")
     };
     state.target_18c = target;
@@ -1465,7 +1465,7 @@ fn replacement_errors_do_not_reach_attract_byte_or_parameter_stores() {
     let ObjectClass::Actor(actor) = &mut camera_expected.class else {
         panic!("camera")
     };
-    let ActorExtension::Selector16(state) = &mut actor.extension else {
+    let ActorExtension::WorldCamera(state) = &mut actor.extension else {
         panic!("selector16")
     };
     state.target_18c = Some(new_target);

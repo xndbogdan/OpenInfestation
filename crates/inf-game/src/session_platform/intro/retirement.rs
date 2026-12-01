@@ -174,7 +174,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                             .retire_selector11(actor, source, &mut self.owners, &mut *self.rng)
                             .map_err(|error| format!("{error:?}"))
                     }
-                    ActorExtension::Selector39(_) => arena
+                    ActorExtension::CourseTarget(_) => arena
                         .retire_selector39(
                             actor,
                             &mut crate::session_platform::world_actor_update::TargetDeathHost {
@@ -214,32 +214,32 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                     // The camera's 005204D0, the banner's 005260A0 and the
                     // base's 005267E0 too.
                     ActorExtension::Shared
-                    | ActorExtension::Selector16(_)
-                    | ActorExtension::Selector40(_)
-                    | ActorExtension::Selector41
-                    | ActorExtension::Selector78(_)
-                    | ActorExtension::Selector69(_)
-                    | ActorExtension::Selector52(_)
-                    | ActorExtension::Selector74(_)
-                    | ActorExtension::Selector62(_)
-                    | ActorExtension::Selector84(_)
-                    | ActorExtension::Selector53(_)
-                    | ActorExtension::Selector59(_)
-                    | ActorExtension::Selector18(_)
-                    | ActorExtension::Selector55(_)
-                    | ActorExtension::Selector56
-                    | ActorExtension::Selector17(_) => arena
+                    | ActorExtension::WorldCamera(_)
+                    | ActorExtension::Banner(_)
+                    | ActorExtension::BannerBase
+                    | ActorExtension::EndingDirector(_)
+                    | ActorExtension::Barrier(_)
+                    | ActorExtension::MiningRig(_)
+                    | ActorExtension::HelniazineZone(_)
+                    | ActorExtension::AlienAttack(_)
+                    | ActorExtension::CaptureNode(_)
+                    | ActorExtension::PickupSpawner(_)
+                    | ActorExtension::Boulders(_)
+                    | ActorExtension::ForceField(_)
+                    | ActorExtension::RemoteBeamer(_)
+                    | ActorExtension::Receiver
+                    | ActorExtension::PrisonUnit(_) => arena
                         .dispose(actor)
                         .map_err(|error| format!("00404600 shared death: {error}")),
                     // 005262CC+AC = 0042DA90: the ECM Unit's holder loses
                     // the ECM, then the same disposal.
-                    ActorExtension::Selector73(_) => arena
+                    ActorExtension::EcmUnit(_) => arena
                         .retire_selector73(actor)
                         .map_err(|error| format!("0042DA90 ECM Unit death: {error}")),
                     // 00526464+AC = 00486420: the Powerball's visual 0x36
                     // (+4C), burst, message 0xC to the actors within 2000
                     // and disposal.
-                    ActorExtension::Selector57 => arena
+                    ActorExtension::Powerball => arena
                         .retire_selector57(
                             actor,
                             &mut crate::session_platform::world_actor_update::PowerballDeathHost {
@@ -283,7 +283,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                     }
                     // 00520700+AC = 00412FA0: the Pursuit Ship's visual 0x37,
                     // burst, blast, explosion and disposal.
-                    ActorExtension::Selector61(_) => arena
+                    ActorExtension::PursuitShip(_) => arena
                         .retire_selector61(
                             actor,
                             &mut crate::session_platform::world_actor_update::PursuitShipDeathHost {
@@ -293,7 +293,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                         .map_err(|error| format!("00412FA0 Pursuit Ship death: {error}")),
                     // 00525648+AC = 00453F30: the rock's blasts, burst,
                     // visuals 0x36 and 0x37 and disposal.
-                    ActorExtension::Selector44(_) => arena
+                    ActorExtension::FallingRock(_) => arena
                         .retire_selector44(
                             actor,
                             &mut crate::session_platform::world_actor_update::RockDeathHost {
@@ -324,20 +324,20 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                             .map_err(|error| format!("00408560 eye death: {error}"))
                     }
                     // 005289C0+AC = 0048C630: the gate shuts to model 0x11E.
-                    ActorExtension::Selector30(_) => arena
+                    ActorExtension::Warpgate(_) => arena
                         .retire_selector30(actor, self.owners.residency)
                         .map_err(|error| format!("0048C630 gate death: {error}")),
                     // 00527CD4+AC = 0047FAB0: the Siren starts its 2 s death.
-                    ActorExtension::Selector47(_) => arena
+                    ActorExtension::Siren(_) => arena
                         .retire_selector47(actor)
                         .map_err(|error| format!("0047FAB0 Siren death: {error}")),
                     // 005203C0+AC = 0040DE20 on the factory (00521940) and the
                     // terrain bridge (0051FF54).
-                    ActorExtension::Selector15(_) | ActorExtension::Selector37(_) => arena
+                    ActorExtension::Factory(_) | ActorExtension::TerrainBridge(_) => arena
                         .retire_family40d800(actor, self)
                         .map_err(|error| format!("{error}")),
                     // 00527908+AC = 00476520, the stabiliser's death.
-                    ActorExtension::Selector49(_) => arena
+                    ActorExtension::SeismicStabiliser(_) => arena
                         .retire_selector49(
                             actor,
                             &mut crate::session_platform::world_actor_update::StabiliserDeathHost {
@@ -409,28 +409,28 @@ pub(crate) fn lifecycle_query(
                 // These tables bind the null 00401300 at +68 (the camera's
                 // 005204D0 too).
                 crate::object_runtime::ActorExtension::Shared
-                | crate::object_runtime::ActorExtension::Selector16(_)
-                | crate::object_runtime::ActorExtension::Selector78(_)
-                | crate::object_runtime::ActorExtension::Selector15(_)
-                | crate::object_runtime::ActorExtension::Selector30(_)
-                | crate::object_runtime::ActorExtension::Selector37(_)
-                | crate::object_runtime::ActorExtension::Selector47(_)
-                | crate::object_runtime::ActorExtension::Selector49(_)
-                | crate::object_runtime::ActorExtension::Selector39(_)
-                | crate::object_runtime::ActorExtension::Selector53(_)
-                | crate::object_runtime::ActorExtension::Selector52(_)
-                | crate::object_runtime::ActorExtension::Selector73(_)
-                | crate::object_runtime::ActorExtension::Selector74(_)
-                | crate::object_runtime::ActorExtension::Selector61(_)
-                | crate::object_runtime::ActorExtension::Selector62(_)
-                | crate::object_runtime::ActorExtension::Selector84(_)
-                | crate::object_runtime::ActorExtension::Selector57
-                | crate::object_runtime::ActorExtension::Selector40(_)
-                | crate::object_runtime::ActorExtension::Selector41
-                | crate::object_runtime::ActorExtension::Selector44(_)
-                | crate::object_runtime::ActorExtension::Selector59(_)
-                | crate::object_runtime::ActorExtension::Selector18(_)
-                | crate::object_runtime::ActorExtension::Selector69(_)
+                | crate::object_runtime::ActorExtension::WorldCamera(_)
+                | crate::object_runtime::ActorExtension::EndingDirector(_)
+                | crate::object_runtime::ActorExtension::Factory(_)
+                | crate::object_runtime::ActorExtension::Warpgate(_)
+                | crate::object_runtime::ActorExtension::TerrainBridge(_)
+                | crate::object_runtime::ActorExtension::Siren(_)
+                | crate::object_runtime::ActorExtension::SeismicStabiliser(_)
+                | crate::object_runtime::ActorExtension::CourseTarget(_)
+                | crate::object_runtime::ActorExtension::PickupSpawner(_)
+                | crate::object_runtime::ActorExtension::MiningRig(_)
+                | crate::object_runtime::ActorExtension::EcmUnit(_)
+                | crate::object_runtime::ActorExtension::HelniazineZone(_)
+                | crate::object_runtime::ActorExtension::PursuitShip(_)
+                | crate::object_runtime::ActorExtension::AlienAttack(_)
+                | crate::object_runtime::ActorExtension::CaptureNode(_)
+                | crate::object_runtime::ActorExtension::Powerball
+                | crate::object_runtime::ActorExtension::Banner(_)
+                | crate::object_runtime::ActorExtension::BannerBase
+                | crate::object_runtime::ActorExtension::FallingRock(_)
+                | crate::object_runtime::ActorExtension::Boulders(_)
+                | crate::object_runtime::ActorExtension::ForceField(_)
+                | crate::object_runtime::ActorExtension::Barrier(_)
                 | crate::object_runtime::ActorExtension::Derived(_) => {}
                 _ => return Err("required actor virtual+68 attribution policy".into()),
             }

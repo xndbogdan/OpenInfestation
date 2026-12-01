@@ -415,7 +415,7 @@ impl Services {
                         return;
                     }
                     (0x18e, 1) => {
-                        let crate::object_runtime::ActorExtension::Selector30(state) =
+                        let crate::object_runtime::ActorExtension::Warpgate(state) =
                             &mut arena.actor_mut(id).unwrap().extension
                         else {
                             panic!("actual selector30 byte owner")
@@ -1082,7 +1082,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
                 word(&raw[0x7a..0x7c]),
                 "{name} grant WORD"
             );
-            if let crate::object_runtime::ActorExtension::Selector30(state) = &actor.extension {
+            if let crate::object_runtime::ActorExtension::Warpgate(state) = &actor.extension {
                 assert_eq!(
                     Some(state.byte_18e),
                     raw[0x18e],

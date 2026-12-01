@@ -13,7 +13,7 @@ fn capture30_service_custody(arena: &ObjectArena, source: ObjectId) -> String {
     let crate::object_runtime::ObjectClass::Actor(actor) = &mut normalized.class else {
         panic!("actual actor");
     };
-    let crate::object_runtime::ActorExtension::Selector30(state) = &mut actor.extension else {
+    let crate::object_runtime::ActorExtension::Warpgate(state) = &mut actor.extension else {
         panic!("actual constructor30");
     };
     state.position_16c = None;

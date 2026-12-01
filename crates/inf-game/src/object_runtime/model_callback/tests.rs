@@ -175,7 +175,7 @@ fn selector77_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector77S
 }
 
 fn selector30_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector30State {
-    let ActorExtension::Selector30(state) = &mut actor_mut(arena, object).extension else {
+    let ActorExtension::Warpgate(state) = &mut actor_mut(arena, object).extension else {
         panic!("actual selector30 constructor")
     };
     state
@@ -782,7 +782,7 @@ fn selector39_target_callback_follows_its_destruction_timer() {
         .unwrap();
     let value = |arena: &ObjectArena, selector| {
         let actor = arena.actor(object).unwrap();
-        let ActorExtension::Selector39(state) = &actor.extension else {
+        let ActorExtension::CourseTarget(state) = &actor.extension else {
             unreachable!()
         };
         selector39_value(actor, state, selector)
@@ -793,7 +793,7 @@ fn selector39_target_callback_follows_its_destruction_timer() {
     assert_eq!(value(&arena, 0), 0);
     assert_eq!(value(&arena, 3), 0);
     let set = |arena: &mut ObjectArena, seconds: u8, timer: u32| {
-        let ActorExtension::Selector39(state) = &mut arena.actor_mut(object).unwrap().extension
+        let ActorExtension::CourseTarget(state) = &mut arena.actor_mut(object).unwrap().extension
         else {
             unreachable!()
         };

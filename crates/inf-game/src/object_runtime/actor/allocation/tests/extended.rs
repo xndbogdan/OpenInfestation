@@ -99,8 +99,7 @@ fn extended_constructor_matrix_changes_only_the_old_carries_distance_and_family_
                 state.word_19c = Some(0);
             }
         }
-        if let ActorExtension::Selector30(state) =
-            &mut strict.actor_mut(expected).unwrap().extension
+        if let ActorExtension::Warpgate(state) = &mut strict.actor_mut(expected).unwrap().extension
         {
             // Selector30 +158, the gate's held handle, is its only extended carry.
             let word = extended

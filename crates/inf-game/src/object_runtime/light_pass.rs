@@ -323,7 +323,7 @@ impl ObjectArena {
             ObjectClass::Actor(actor) => actor,
             _ => return Ok(None),
         };
-        let ActorExtension::Selector39(target) = &actor.extension else {
+        let ActorExtension::CourseTarget(target) = &actor.extension else {
             return Ok(None);
         };
         if target.byte_165 != 0 || (actor.life_state as i32) < 3 {
@@ -372,7 +372,7 @@ impl ObjectArena {
         let ObjectClass::Actor(actor) = &self.owned(object)?.state.class else {
             return Ok(None);
         };
-        let ActorExtension::Selector15(factory) = &actor.extension else {
+        let ActorExtension::Factory(factory) = &actor.extension else {
             return Ok(None);
         };
         if super::actor::selector15_light_is_idle(factory) {
@@ -421,7 +421,7 @@ impl ObjectArena {
         }
         if !matches!(
             &self.owned(object)?.state.class,
-            ObjectClass::Actor(actor) if matches!(actor.extension, ActorExtension::Selector69(_))
+            ObjectClass::Actor(actor) if matches!(actor.extension, ActorExtension::Barrier(_))
         ) {
             return Ok(None);
         }
@@ -543,15 +543,15 @@ impl ObjectArena {
             }
             ObjectClass::Actor(actor) => match &mut actor.extension {
                 // 0042DAE0, the ECM Unit's glow.
-                ActorExtension::Selector73(_) => {
+                ActorExtension::EcmUnit(_) => {
                     return Ok(self.selector73_glow(object, world_delta, sine_quarter)?);
                 }
                 // 004647E0, the attack's light at its target point.
-                ActorExtension::Selector62(_) => {
+                ActorExtension::AlienAttack(_) => {
                     return Ok(self.selector62_light(object)?);
                 }
                 // 00454040 keeps flag 08000000: the rock's glow beneath it.
-                ActorExtension::Selector44(_) => {
+                ActorExtension::FallingRock(_) => {
                     let terrain =
                         terrain.ok_or_else(|| unowned(ObjectLightCallbackBoundary::RockTerrain))?;
                     return self
@@ -568,7 +568,7 @@ impl ObjectArena {
                             _ => unowned(ObjectLightCallbackBoundary::Position),
                         });
                 }
-                ActorExtension::Selector30(light) => {
+                ActorExtension::Warpgate(light) => {
                     // 48BD40: unsigned clamp store precedes both fresh gates.
                     if light.word_178 > 256 {
                         light.word_178 = 256;
@@ -604,7 +604,7 @@ impl ObjectArena {
                 },
                 // 0043B8A0 keeps flag 08000000: a target with its radiation
                 // off (+165), or below state 3, lights nothing.
-                ActorExtension::Selector39(target) => {
+                ActorExtension::CourseTarget(target) => {
                     if target.byte_165 != 0 || (actor.life_state as i32) < 3 {
                         return Ok(None);
                     }
@@ -612,7 +612,7 @@ impl ObjectArena {
                 }
                 // 00431DC0 returns at once outside production states 4..6;
                 // the pass lights those itself when it was lent the RNG.
-                ActorExtension::Selector15(factory) => {
+                ActorExtension::Factory(factory) => {
                     if super::actor::selector15_light_is_idle(factory) {
                         return Ok(None);
                     }
@@ -622,12 +622,12 @@ impl ObjectArena {
                     return Err(unowned(ObjectLightCallbackBoundary::BehaviorResource));
                 }
                 // The pass deposits the barrier's two pulses before this.
-                ActorExtension::Selector69(_) => {
+                ActorExtension::Barrier(_) => {
                     return Err(unowned(ObjectLightCallbackBoundary::BarrierPulses));
                 }
                 // 00478910 keeps flag 08000000: a field that is on lights
                 // the ground green, radius (+154 * 5) >> 2 (unsigned).
-                ActorExtension::Selector18(field) => {
+                ActorExtension::ForceField(field) => {
                     if !field.on_176 {
                         return Ok(None);
                     }
@@ -638,27 +638,27 @@ impl ObjectArena {
                 }
                 // 0051FF54 keeps the shared +28 = 00401350.
                 ActorExtension::Shared
-                | ActorExtension::Selector55(_)
-                | ActorExtension::Selector17(_)
-                | ActorExtension::Selector56
-                | ActorExtension::Selector78(_)
-                | ActorExtension::Selector61(_)
-                | ActorExtension::Selector16(_)
-                | ActorExtension::Selector37(_)
-                | ActorExtension::Selector47(_)
-                | ActorExtension::Selector49(_)
-                | ActorExtension::Selector88(_)
-                | ActorExtension::Selector66(_)
-                | ActorExtension::Selector90(_)
-                | ActorExtension::Selector53(_)
-                | ActorExtension::Selector52(_)
-                | ActorExtension::Selector74(_)
-                | ActorExtension::Selector84(_)
-                | ActorExtension::Selector57
-                | ActorExtension::Selector40(_)
-                | ActorExtension::Selector41
-                | ActorExtension::Selector59(_)
-                | ActorExtension::Selector93(_) => {
+                | ActorExtension::RemoteBeamer(_)
+                | ActorExtension::PrisonUnit(_)
+                | ActorExtension::Receiver
+                | ActorExtension::EndingDirector(_)
+                | ActorExtension::PursuitShip(_)
+                | ActorExtension::WorldCamera(_)
+                | ActorExtension::TerrainBridge(_)
+                | ActorExtension::Siren(_)
+                | ActorExtension::SeismicStabiliser(_)
+                | ActorExtension::IntroStage(_)
+                | ActorExtension::DyingEffect(_)
+                | ActorExtension::CinematicHelper(_)
+                | ActorExtension::PickupSpawner(_)
+                | ActorExtension::MiningRig(_)
+                | ActorExtension::HelniazineZone(_)
+                | ActorExtension::CaptureNode(_)
+                | ActorExtension::Powerball
+                | ActorExtension::Banner(_)
+                | ActorExtension::BannerBase
+                | ActorExtension::Boulders(_)
+                | ActorExtension::AttractDemoActor(_) => {
                     let flags = state.base.flags & !0x0800_0000;
                     mark_flag_change(&mut state.base, flags);
                     return Ok(None);

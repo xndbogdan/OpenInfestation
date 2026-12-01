@@ -495,7 +495,7 @@ fn late_setup_terrain_error_retains_published_actor_and_unticked_arm() {
     let published = owner.state.publication.object_5e0.unwrap();
     assert!(matches!(
         owner.arena.actor(published).unwrap().extension,
-        ActorExtension::Selector93(_)
+        ActorExtension::AttractDemoActor(_)
     ));
     assert_eq!(
         owner.state.publication.handle_5dc,

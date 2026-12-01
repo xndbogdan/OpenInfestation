@@ -243,7 +243,7 @@ impl ObjectArena {
         // 0041B95B: a gate (resource 0xF) names its destination +15C.
         let gate = match self.object(object)?.base.resource_word {
             0xf => match &framed.extension {
-                crate::object_runtime::ActorExtension::Selector30(gate) => Some(gate.word_15c),
+                crate::object_runtime::ActorExtension::Warpgate(gate) => Some(gate.word_15c),
                 _ => return Err(PlayerHudError::GateDestination(object)),
             },
             _ => None,

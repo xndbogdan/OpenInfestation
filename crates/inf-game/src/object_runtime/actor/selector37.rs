@@ -74,20 +74,20 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
         self.actor_mut(object)?.extension =
-            ActorExtension::Selector37(Box::new(Selector37State::new()));
+            ActorExtension::TerrainBridge(Box::new(Selector37State::new()));
         Ok(object)
     }
 
     pub fn selector37(&self, object: ObjectId) -> Result<&Selector37State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector37(state) => Ok(state),
+            ActorExtension::TerrainBridge(state) => Ok(state),
             _ => Err(ObjectError::NotSelector37(object)),
         }
     }
 
     fn selector37_mut(&mut self, object: ObjectId) -> Result<&mut Selector37State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector37(state) => Ok(state),
+            ActorExtension::TerrainBridge(state) => Ok(state),
             _ => Err(ObjectError::NotSelector37(object)),
         }
     }

@@ -74,20 +74,20 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
         self.actor_mut(object)?.extension =
-            ActorExtension::Selector53(Box::new(Selector53State::new()));
+            ActorExtension::PickupSpawner(Box::new(Selector53State::new()));
         Ok(object)
     }
 
     pub fn selector53(&self, object: ObjectId) -> Result<&Selector53State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector53(state) => Ok(state),
+            ActorExtension::PickupSpawner(state) => Ok(state),
             _ => Err(ObjectError::NotSelector53(object)),
         }
     }
 
     fn selector53_mut(&mut self, object: ObjectId) -> Result<&mut Selector53State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector53(state) => Ok(state),
+            ActorExtension::PickupSpawner(state) => Ok(state),
             _ => Err(ObjectError::NotSelector53(object)),
         }
     }

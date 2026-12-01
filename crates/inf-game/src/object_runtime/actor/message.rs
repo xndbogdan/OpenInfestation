@@ -166,37 +166,35 @@ impl ObjectArena {
                 },
             },
             ActorExtension::Shared
-            | ActorExtension::Selector78(_)
-            | ActorExtension::Selector61(_)
-            | ActorExtension::Selector62(_)
-            | ActorExtension::Selector16(_)
-            | ActorExtension::Selector88(_)
-            | ActorExtension::Selector59(_)
-            | ActorExtension::Selector73(_)
-            | ActorExtension::Selector55(_)
-            | ActorExtension::Selector56
-            | ActorExtension::Selector84(_)
-            | ActorExtension::Selector90(_)
-            | ActorExtension::Selector93(_) => Some(Receiver::Shared4045f0),
-            ActorExtension::Selector53(_) => Some(Receiver::Selector53),
-            ActorExtension::Selector52(_) => Some(Receiver::Selector52),
-            ActorExtension::Selector17(_) => Some(Receiver::Selector17),
-            ActorExtension::Selector74(_) => Some(Receiver::Selector74),
-            ActorExtension::Selector18(_) => Some(Receiver::Selector18),
-            ActorExtension::Selector44(_) => Some(Receiver::Selector44),
-            ActorExtension::Selector57 => Some(Receiver::Selector57),
+            | ActorExtension::EndingDirector(_)
+            | ActorExtension::PursuitShip(_)
+            | ActorExtension::AlienAttack(_)
+            | ActorExtension::WorldCamera(_)
+            | ActorExtension::IntroStage(_)
+            | ActorExtension::Boulders(_)
+            | ActorExtension::EcmUnit(_)
+            | ActorExtension::RemoteBeamer(_)
+            | ActorExtension::Receiver
+            | ActorExtension::CaptureNode(_)
+            | ActorExtension::CinematicHelper(_)
+            | ActorExtension::AttractDemoActor(_) => Some(Receiver::Shared4045f0),
+            ActorExtension::PickupSpawner(_) => Some(Receiver::Selector53),
+            ActorExtension::MiningRig(_) => Some(Receiver::Selector52),
+            ActorExtension::PrisonUnit(_) => Some(Receiver::Selector17),
+            ActorExtension::HelniazineZone(_) => Some(Receiver::Selector74),
+            ActorExtension::ForceField(_) => Some(Receiver::Selector18),
+            ActorExtension::FallingRock(_) => Some(Receiver::Selector44),
+            ActorExtension::Powerball => Some(Receiver::Selector57),
             // The banner's and the base's tables keep the shared +98.
-            ActorExtension::Selector40(_) | ActorExtension::Selector41 => {
-                Some(Receiver::Shared4045f0)
-            }
-            ActorExtension::Selector47(_) => Some(Receiver::Selector47),
-            ActorExtension::Selector69(_) => Some(Receiver::Selector69),
-            ActorExtension::Selector49(_) => Some(Receiver::Selector49),
-            ActorExtension::Selector66(_) => Some(Receiver::Selector66),
-            ActorExtension::Selector30(_) => Some(Receiver::Selector30),
-            ActorExtension::Selector15(_) => Some(Receiver::Selector15),
-            ActorExtension::Selector37(_) => Some(Receiver::Selector37),
-            ActorExtension::Selector39(_) => Some(Receiver::Selector39),
+            ActorExtension::Banner(_) | ActorExtension::BannerBase => Some(Receiver::Shared4045f0),
+            ActorExtension::Siren(_) => Some(Receiver::Selector47),
+            ActorExtension::Barrier(_) => Some(Receiver::Selector69),
+            ActorExtension::SeismicStabiliser(_) => Some(Receiver::Selector49),
+            ActorExtension::DyingEffect(_) => Some(Receiver::Selector66),
+            ActorExtension::Warpgate(_) => Some(Receiver::Selector30),
+            ActorExtension::Factory(_) => Some(Receiver::Selector15),
+            ActorExtension::TerrainBridge(_) => Some(Receiver::Selector37),
+            ActorExtension::CourseTarget(_) => Some(Receiver::Selector39),
             ActorExtension::BehaviorResource(_) => None,
         })
     }

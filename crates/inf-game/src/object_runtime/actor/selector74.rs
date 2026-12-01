@@ -136,21 +136,22 @@ impl ObjectArena {
         let timer_13c = self
             .actor_allocation
             .initial_dword(super::allocation::ActorAllocationDwordCarry::Selector74Timer13c);
-        self.actor_mut(object)?.extension = ActorExtension::Selector74(Box::new(Selector74State {
-            radius2_138: None,
-            timer_13c,
-            circle_140: None,
-            count_144: None,
-            linked_148: 0,
-            links_14c: 0,
-            extents_150: None,
-        }));
+        self.actor_mut(object)?.extension =
+            ActorExtension::HelniazineZone(Box::new(Selector74State {
+                radius2_138: None,
+                timer_13c,
+                circle_140: None,
+                count_144: None,
+                linked_148: 0,
+                links_14c: 0,
+                extents_150: None,
+            }));
         Ok(object)
     }
 
     pub fn selector74(&self, object: ObjectId) -> Result<&Selector74State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector74(state) => Ok(state),
+            ActorExtension::HelniazineZone(state) => Ok(state),
             _ => Err(ObjectError::NotSelector74(object)),
         }
     }
@@ -160,7 +161,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector74State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector74(state) => Ok(state),
+            ActorExtension::HelniazineZone(state) => Ok(state),
             _ => Err(ObjectError::NotSelector74(object)),
         }
     }
@@ -281,35 +282,35 @@ impl ObjectArena {
                 | DerivedActorClass::Selector77(_) => false,
             },
             ActorExtension::Shared
-            | ActorExtension::Selector78(_)
-            | ActorExtension::Selector61(_)
-            | ActorExtension::Selector62(_)
-            | ActorExtension::Selector15(_)
-            | ActorExtension::Selector16(_)
-            | ActorExtension::Selector30(_)
-            | ActorExtension::Selector37(_)
-            | ActorExtension::Selector39(_)
-            | ActorExtension::Selector53(_)
-            | ActorExtension::Selector52(_)
-            | ActorExtension::Selector73(_)
-            | ActorExtension::Selector55(_)
-            | ActorExtension::Selector17(_)
-            | ActorExtension::Selector56
-            | ActorExtension::Selector74(_)
-            | ActorExtension::Selector84(_)
-            | ActorExtension::Selector47(_)
-            | ActorExtension::Selector44(_)
-            | ActorExtension::Selector57
-            | ActorExtension::Selector40(_)
-            | ActorExtension::Selector41
-            | ActorExtension::Selector59(_)
-            | ActorExtension::Selector18(_)
-            | ActorExtension::Selector69(_)
-            | ActorExtension::Selector49(_)
-            | ActorExtension::Selector66(_)
-            | ActorExtension::Selector88(_)
-            | ActorExtension::Selector90(_)
-            | ActorExtension::Selector93(_) => false,
+            | ActorExtension::EndingDirector(_)
+            | ActorExtension::PursuitShip(_)
+            | ActorExtension::AlienAttack(_)
+            | ActorExtension::Factory(_)
+            | ActorExtension::WorldCamera(_)
+            | ActorExtension::Warpgate(_)
+            | ActorExtension::TerrainBridge(_)
+            | ActorExtension::CourseTarget(_)
+            | ActorExtension::PickupSpawner(_)
+            | ActorExtension::MiningRig(_)
+            | ActorExtension::EcmUnit(_)
+            | ActorExtension::RemoteBeamer(_)
+            | ActorExtension::PrisonUnit(_)
+            | ActorExtension::Receiver
+            | ActorExtension::HelniazineZone(_)
+            | ActorExtension::CaptureNode(_)
+            | ActorExtension::Siren(_)
+            | ActorExtension::FallingRock(_)
+            | ActorExtension::Powerball
+            | ActorExtension::Banner(_)
+            | ActorExtension::BannerBase
+            | ActorExtension::Boulders(_)
+            | ActorExtension::ForceField(_)
+            | ActorExtension::Barrier(_)
+            | ActorExtension::SeismicStabiliser(_)
+            | ActorExtension::DyingEffect(_)
+            | ActorExtension::IntroStage(_)
+            | ActorExtension::CinematicHelper(_)
+            | ActorExtension::AttractDemoActor(_) => false,
         })
     }
 

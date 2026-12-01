@@ -170,26 +170,27 @@ impl ObjectArena {
         request: ActorConstructionRequest<'_>,
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
-        self.actor_mut(object)?.extension = ActorExtension::Selector62(Box::new(Selector62State {
-            state_138: 0,
-            clock_13c: 0,
-            point_140: None,
-            offset_146: None,
-            reach_14c: 4000,
-            lift_150: 4000,
-            blast_154: None,
-            blasts_158: 0,
-            target_15c: None,
-            may_target_160: 1,
-            ribbons_164: [None; 5],
-            brain: None,
-        }));
+        self.actor_mut(object)?.extension =
+            ActorExtension::AlienAttack(Box::new(Selector62State {
+                state_138: 0,
+                clock_13c: 0,
+                point_140: None,
+                offset_146: None,
+                reach_14c: 4000,
+                lift_150: 4000,
+                blast_154: None,
+                blasts_158: 0,
+                target_15c: None,
+                may_target_160: 1,
+                ribbons_164: [None; 5],
+                brain: None,
+            }));
         Ok(object)
     }
 
     pub fn selector62(&self, actor: ObjectId) -> Result<&Selector62State, ObjectError> {
         match &self.actor(actor)?.extension {
-            ActorExtension::Selector62(state) => Ok(state),
+            ActorExtension::AlienAttack(state) => Ok(state),
             _ => Err(ObjectError::NotSelector62(actor)),
         }
     }
@@ -199,7 +200,7 @@ impl ObjectArena {
         actor: ObjectId,
     ) -> Result<&mut Selector62State, ObjectError> {
         match &mut self.actor_mut(actor)?.extension {
-            ActorExtension::Selector62(state) => Ok(state),
+            ActorExtension::AlienAttack(state) => Ok(state),
             _ => Err(ObjectError::NotSelector62(actor)),
         }
     }

@@ -1228,11 +1228,11 @@ impl ObjectArena {
             || self.is_carryable_attack(actor)
             || matches!(
                 self.actor(actor)?.extension,
-                crate::object_runtime::ActorExtension::Selector17(_)
-                    | crate::object_runtime::ActorExtension::Selector52(_)
-                    | crate::object_runtime::ActorExtension::Selector55(_)
-                    | crate::object_runtime::ActorExtension::Selector56
-                    | crate::object_runtime::ActorExtension::Selector73(_)
+                crate::object_runtime::ActorExtension::PrisonUnit(_)
+                    | crate::object_runtime::ActorExtension::MiningRig(_)
+                    | crate::object_runtime::ActorExtension::RemoteBeamer(_)
+                    | crate::object_runtime::ActorExtension::Receiver
+                    | crate::object_runtime::ActorExtension::EcmUnit(_)
             );
         if item {
             return Ok(None);

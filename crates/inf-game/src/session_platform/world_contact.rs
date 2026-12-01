@@ -196,37 +196,37 @@ pub(in crate::session_platform) fn pair_class(
         return Some(PairClass::Ball);
     }
     match &arena.actor(actor).ok()?.extension {
-        ActorExtension::Selector66(_) => Some(PairClass::Selector66),
-        ActorExtension::Selector30(_) => Some(PairClass::Selector30),
-        ActorExtension::Selector15(_) => Some(PairClass::Selector15),
+        ActorExtension::DyingEffect(_) => Some(PairClass::Selector66),
+        ActorExtension::Warpgate(_) => Some(PairClass::Selector30),
+        ActorExtension::Factory(_) => Some(PairClass::Selector15),
         // The stabiliser 00527908 has the bridge's contact slots and +D0.
-        ActorExtension::Selector37(_)
-        | ActorExtension::Selector49(_)
-        | ActorExtension::Selector47(_) => Some(PairClass::Selector37),
-        ActorExtension::Selector39(_) => Some(PairClass::Selector39),
-        ActorExtension::Selector59(_) => Some(PairClass::Selector59),
-        ActorExtension::Selector44(_) => Some(PairClass::Rock),
-        ActorExtension::Selector84(_) => Some(PairClass::Selector84),
+        ActorExtension::TerrainBridge(_)
+        | ActorExtension::SeismicStabiliser(_)
+        | ActorExtension::Siren(_) => Some(PairClass::Selector37),
+        ActorExtension::CourseTarget(_) => Some(PairClass::Selector39),
+        ActorExtension::Boulders(_) => Some(PairClass::Selector59),
+        ActorExtension::FallingRock(_) => Some(PairClass::Rock),
+        ActorExtension::CaptureNode(_) => Some(PairClass::Selector84),
         ActorExtension::Shared
-        | ActorExtension::Selector78(_)
-        | ActorExtension::Selector16(_)
-        | ActorExtension::Selector53(_)
-        | ActorExtension::Selector52(_)
-        | ActorExtension::Selector73(_)
-        | ActorExtension::Selector55(_)
-        | ActorExtension::Selector17(_)
-        | ActorExtension::Selector56
-        | ActorExtension::Selector74(_)
-        | ActorExtension::Selector61(_)
-        | ActorExtension::Selector62(_)
-        | ActorExtension::Selector57
-        | ActorExtension::Selector40(_)
-        | ActorExtension::Selector41
-        | ActorExtension::Selector18(_)
-        | ActorExtension::Selector69(_)
-        | ActorExtension::Selector88(_)
-        | ActorExtension::Selector90(_)
-        | ActorExtension::Selector93(_) => Some(PairClass::SharedPrefix),
+        | ActorExtension::EndingDirector(_)
+        | ActorExtension::WorldCamera(_)
+        | ActorExtension::PickupSpawner(_)
+        | ActorExtension::MiningRig(_)
+        | ActorExtension::EcmUnit(_)
+        | ActorExtension::RemoteBeamer(_)
+        | ActorExtension::PrisonUnit(_)
+        | ActorExtension::Receiver
+        | ActorExtension::HelniazineZone(_)
+        | ActorExtension::PursuitShip(_)
+        | ActorExtension::AlienAttack(_)
+        | ActorExtension::Powerball
+        | ActorExtension::Banner(_)
+        | ActorExtension::BannerBase
+        | ActorExtension::ForceField(_)
+        | ActorExtension::Barrier(_)
+        | ActorExtension::IntroStage(_)
+        | ActorExtension::CinematicHelper(_)
+        | ActorExtension::AttractDemoActor(_) => Some(PairClass::SharedPrefix),
         ActorExtension::Derived(derived) => match derived.class {
             DerivedActorClass::Selector2(_) => Some(PairClass::Selector2),
             DerivedActorClass::Selector11(_) => Some(PairClass::Selector11),
@@ -258,35 +258,35 @@ fn unadmitted(arena: &ObjectArena, actor: ObjectId) -> WorldContactPassError {
             DerivedActorClass::Selector77(_) => "selector 77",
         },
         Ok(ActorExtension::Shared) => "shared actor",
-        Ok(ActorExtension::Selector15(_)) => "selector 15",
-        Ok(ActorExtension::Selector16(_)) => "selector 16",
-        Ok(ActorExtension::Selector30(_)) => "selector 30",
-        Ok(ActorExtension::Selector37(_)) => "selector 37",
-        Ok(ActorExtension::Selector47(_)) => "selector 47",
-        Ok(ActorExtension::Selector39(_)) => "selector 39",
-        Ok(ActorExtension::Selector53(_)) => "selector 53",
-        Ok(ActorExtension::Selector52(_)) => "selector 52",
-        Ok(ActorExtension::Selector44(_)) => "selector 44",
-        Ok(ActorExtension::Selector57) => "selector 57",
-        Ok(ActorExtension::Selector40(_)) => "selector 40",
-        Ok(ActorExtension::Selector41) => "selector 41",
-        Ok(ActorExtension::Selector73(_)) => "selector 73",
-        Ok(ActorExtension::Selector55(_)) => "selector 55",
-        Ok(ActorExtension::Selector17(_)) => "selector 17",
-        Ok(ActorExtension::Selector56) => "selector 56",
-        Ok(ActorExtension::Selector74(_)) => "selector 74",
-        Ok(ActorExtension::Selector61(_)) => "selector 61",
-        Ok(ActorExtension::Selector62(_)) => "selector 62",
-        Ok(ActorExtension::Selector84(_)) => "selector 84",
-        Ok(ActorExtension::Selector78(_)) => "selector 78",
-        Ok(ActorExtension::Selector59(_)) => "selector 59",
-        Ok(ActorExtension::Selector18(_)) => "selector 18",
-        Ok(ActorExtension::Selector69(_)) => "selector 69",
-        Ok(ActorExtension::Selector49(_)) => "selector 49",
-        Ok(ActorExtension::Selector66(_)) => "selector 66",
-        Ok(ActorExtension::Selector88(_)) => "selector 88",
-        Ok(ActorExtension::Selector90(_)) => "selector 90",
-        Ok(ActorExtension::Selector93(_)) => "selector 93",
+        Ok(ActorExtension::Factory(_)) => "selector 15",
+        Ok(ActorExtension::WorldCamera(_)) => "selector 16",
+        Ok(ActorExtension::Warpgate(_)) => "selector 30",
+        Ok(ActorExtension::TerrainBridge(_)) => "selector 37",
+        Ok(ActorExtension::Siren(_)) => "selector 47",
+        Ok(ActorExtension::CourseTarget(_)) => "selector 39",
+        Ok(ActorExtension::PickupSpawner(_)) => "selector 53",
+        Ok(ActorExtension::MiningRig(_)) => "selector 52",
+        Ok(ActorExtension::FallingRock(_)) => "selector 44",
+        Ok(ActorExtension::Powerball) => "selector 57",
+        Ok(ActorExtension::Banner(_)) => "selector 40",
+        Ok(ActorExtension::BannerBase) => "selector 41",
+        Ok(ActorExtension::EcmUnit(_)) => "selector 73",
+        Ok(ActorExtension::RemoteBeamer(_)) => "selector 55",
+        Ok(ActorExtension::PrisonUnit(_)) => "selector 17",
+        Ok(ActorExtension::Receiver) => "selector 56",
+        Ok(ActorExtension::HelniazineZone(_)) => "selector 74",
+        Ok(ActorExtension::PursuitShip(_)) => "selector 61",
+        Ok(ActorExtension::AlienAttack(_)) => "selector 62",
+        Ok(ActorExtension::CaptureNode(_)) => "selector 84",
+        Ok(ActorExtension::EndingDirector(_)) => "selector 78",
+        Ok(ActorExtension::Boulders(_)) => "selector 59",
+        Ok(ActorExtension::ForceField(_)) => "selector 18",
+        Ok(ActorExtension::Barrier(_)) => "selector 69",
+        Ok(ActorExtension::SeismicStabiliser(_)) => "selector 49",
+        Ok(ActorExtension::DyingEffect(_)) => "selector 66",
+        Ok(ActorExtension::IntroStage(_)) => "selector 88",
+        Ok(ActorExtension::CinematicHelper(_)) => "selector 90",
+        Ok(ActorExtension::AttractDemoActor(_)) => "selector 93",
         Ok(ActorExtension::BehaviorResource(_)) => "behavior resource",
         Err(_) => "not an actor",
     }
@@ -1102,7 +1102,7 @@ impl<'a> FurnitureCollisionPrefixHost for PassFurnitureHost<'_, 'a, '_> {
         // Selector 66's table (0051F6C0) holds the same 0047BFD0 at +A8.
         if matches!(
             arena.actor(state.actor).map(|actor| &actor.extension),
-            Ok(ActorExtension::Selector66(_))
+            Ok(ActorExtension::DyingEffect(_))
         ) {
             return self.respond(arena, state, contact);
         }

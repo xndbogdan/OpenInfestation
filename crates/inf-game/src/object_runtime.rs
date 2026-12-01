@@ -1412,7 +1412,7 @@ impl ObjectArena {
             .state
             .class
         {
-            if let ActorExtension::Selector90(state) = &mut actor.extension {
+            if let ActorExtension::CinematicHelper(state) = &mut actor.extension {
                 if let Some(reference) = state.route_150 {
                     self.actor_services.release(reference)?;
                 }
@@ -1425,12 +1425,12 @@ impl ObjectArena {
             // the gate's, bridge's and course target's 0048B220, the Siren's
             // 0047FEE0 and the stabiliser's 004763E0.
             let family = match &mut actor.extension {
-                ActorExtension::Selector15(state) => Some(&mut state.intermediate),
-                ActorExtension::Selector30(state) => Some(&mut state.intermediate),
-                ActorExtension::Selector37(state) => Some(&mut state.intermediate),
-                ActorExtension::Selector39(state) => Some(&mut state.intermediate),
-                ActorExtension::Selector47(state) => Some(&mut state.intermediate),
-                ActorExtension::Selector49(state) => Some(&mut state.intermediate),
+                ActorExtension::Factory(state) => Some(&mut state.intermediate),
+                ActorExtension::Warpgate(state) => Some(&mut state.intermediate),
+                ActorExtension::TerrainBridge(state) => Some(&mut state.intermediate),
+                ActorExtension::CourseTarget(state) => Some(&mut state.intermediate),
+                ActorExtension::Siren(state) => Some(&mut state.intermediate),
+                ActorExtension::SeismicStabiliser(state) => Some(&mut state.intermediate),
                 _ => None,
             };
             if let Some(family) = family {
@@ -1461,7 +1461,7 @@ impl ObjectArena {
                     }
                 }
             }
-            if let ActorExtension::Selector93(state) = &mut actor.extension {
+            if let ActorExtension::AttractDemoActor(state) = &mut actor.extension {
                 //00440070 deletes148 before47AA60 without a NULL store.
                 if let Some(reference) = state.target_148 {
                     self.actor_services.release(reference)?;
@@ -1761,34 +1761,34 @@ impl ObjectArena {
                     actor.extension,
                     actor::ActorExtension::Shared
                     | actor::ActorExtension::Derived(_)
-                    | actor::ActorExtension::Selector15(_)
-                    | actor::ActorExtension::Selector16(_)
-                    | actor::ActorExtension::Selector30(_)
-                    | actor::ActorExtension::Selector37(_)
-                    | actor::ActorExtension::Selector47(_)
-                    | actor::ActorExtension::Selector49(_)
-                    | actor::ActorExtension::Selector53(_)
+                    | actor::ActorExtension::Factory(_)
+                    | actor::ActorExtension::WorldCamera(_)
+                    | actor::ActorExtension::Warpgate(_)
+                    | actor::ActorExtension::TerrainBridge(_)
+                    | actor::ActorExtension::Siren(_)
+                    | actor::ActorExtension::SeismicStabiliser(_)
+                    | actor::ActorExtension::PickupSpawner(_)
                     // 00526714 keeps the shared +34, 00401310.
-                    | actor::ActorExtension::Selector52(_)
-                    | actor::ActorExtension::Selector73(_)
-                    | actor::ActorExtension::Selector74(_)
-                    | actor::ActorExtension::Selector61(_)
-                    | actor::ActorExtension::Selector62(_)
-                    | actor::ActorExtension::Selector84(_)
+                    | actor::ActorExtension::MiningRig(_)
+                    | actor::ActorExtension::EcmUnit(_)
+                    | actor::ActorExtension::HelniazineZone(_)
+                    | actor::ActorExtension::PursuitShip(_)
+                    | actor::ActorExtension::AlienAttack(_)
+                    | actor::ActorExtension::CaptureNode(_)
                     // So do the ending director's 0051FA9C, 00526464,
                     // 00525648, 0051F900 and 005279E0.
-                    | actor::ActorExtension::Selector78(_)
-                    | actor::ActorExtension::Selector57
+                    | actor::ActorExtension::EndingDirector(_)
+                    | actor::ActorExtension::Powerball
                     // The banner's 005260A0 and the base's 005267E0 too.
-                    | actor::ActorExtension::Selector40(_)
-                    | actor::ActorExtension::Selector41
-                    | actor::ActorExtension::Selector44(_)
-                    | actor::ActorExtension::Selector59(_)
-                    | actor::ActorExtension::Selector18(_)
-                    | actor::ActorExtension::Selector69(_)
-                    | actor::ActorExtension::Selector66(_)
-                    | actor::ActorExtension::Selector90(_)
-                    | actor::ActorExtension::Selector93(_)
+                    | actor::ActorExtension::Banner(_)
+                    | actor::ActorExtension::BannerBase
+                    | actor::ActorExtension::FallingRock(_)
+                    | actor::ActorExtension::Boulders(_)
+                    | actor::ActorExtension::ForceField(_)
+                    | actor::ActorExtension::Barrier(_)
+                    | actor::ActorExtension::DyingEffect(_)
+                    | actor::ActorExtension::CinematicHelper(_)
+                    | actor::ActorExtension::AttractDemoActor(_)
                 )
             {
                 return Err(ObjectError::ActorAfterLoadBoundary(object));

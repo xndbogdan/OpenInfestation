@@ -1254,7 +1254,7 @@ fn drive_policy_follows_the_retained_intro_controller() {
     };
     assert!(matches!(
         intro.arena.actor(controller).unwrap().extension,
-        crate::object_runtime::ActorExtension::Selector88(_)
+        crate::object_runtime::ActorExtension::IntroStage(_)
     ));
     let vehicle = intro.respawn.as_ref().unwrap().vehicle.unwrap();
     // The loader respawns after selector 88's after-load attachment; its

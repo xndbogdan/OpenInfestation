@@ -152,16 +152,16 @@ impl ObjectModelCallbacks<'_> {
     ) -> Result<u16, ObjectModelCallbackError> {
         match &actor.extension {
             ActorExtension::Derived(derived) => self.derived_value(actor, derived, selector),
-            ActorExtension::Selector15(state) => super::actor::selector15_value(state, selector)
+            ActorExtension::Factory(state) => super::actor::selector15_value(state, selector)
                 .ok_or(ObjectModelCallbackError::RequiredField {
                     object: self.source,
                     offset: 0x172_u32.wrapping_add(selector.wrapping_mul(2)),
                 }),
-            ActorExtension::Selector30(state) => Ok(selector30_value(state, selector)),
-            ActorExtension::Selector39(state) => Ok(selector39_value(actor, state, selector)),
+            ActorExtension::Warpgate(state) => Ok(selector30_value(state, selector)),
+            ActorExtension::CourseTarget(state) => Ok(selector39_value(actor, state, selector)),
             ActorExtension::BehaviorResource(state) => Ok(state.model_value_14(selector)),
             // 0047FAA0: the Siren's WORD at +158 plus twice the selector.
-            ActorExtension::Selector47(state) => {
+            ActorExtension::Siren(state) => {
                 state
                     .model_value(selector)
                     .ok_or(ObjectModelCallbackError::RequiredField {
@@ -170,13 +170,11 @@ impl ObjectModelCallbacks<'_> {
                     })
             }
             // 00454720 over the mining rig's level.
-            ActorExtension::Selector52(state) => {
-                Ok(super::actor::selector52_value(state, selector))
-            }
+            ActorExtension::MiningRig(state) => Ok(super::actor::selector52_value(state, selector)),
             // 0043C200 over the capture clock.
-            ActorExtension::Selector84(state) => Ok(state.model_value(selector)),
+            ActorExtension::CaptureNode(state) => Ok(state.model_value(selector)),
             // The brain's 00406630; the attack keeps the shared 0047A020.
-            ActorExtension::Selector62(state) => match &state.brain {
+            ActorExtension::AlienAttack(state) => match &state.brain {
                 Some(brain) => {
                     brain
                         .model_value(selector)
@@ -187,19 +185,19 @@ impl ObjectModelCallbacks<'_> {
                 }
                 None => Ok(0),
             },
-            ActorExtension::Selector17(state) => {
+            ActorExtension::PrisonUnit(state) => {
                 Ok(super::actor::selector17_value(state, selector))
             }
             // 00473D50, the Remote Beamer's: query 1 is its charge; any
             // other DWORD comes back as asked.
-            ActorExtension::Selector55(state) => Ok(if selector == 1 {
+            ActorExtension::RemoteBeamer(state) => Ok(if selector == 1 {
                 state.charge_138
             } else {
                 selector as u16
             }),
             // 004045C0, the ball's: query 1 is 0xFFFF but while the ball is
             // held ahead (state 3); any other is 0.
-            ActorExtension::Selector59(state) if state.ball_148.is_some() => {
+            ActorExtension::Boulders(state) if state.ball_148.is_some() => {
                 Ok(match state.ball_148.as_deref() {
                     Some(ball) if selector == 1 && ball.state_148 != 3 => 0xffff,
                     _ => 0,
@@ -207,27 +205,27 @@ impl ObjectModelCallbacks<'_> {
             }
             // 0051FF54, 005262CC and the receiver's 00526530 keep the shared
             // +14 = 0047A020.
-            ActorExtension::Selector56
+            ActorExtension::Receiver
             | ActorExtension::Shared
-            | ActorExtension::Selector78(_)
-            | ActorExtension::Selector61(_)
-            | ActorExtension::Selector16(_)
-            | ActorExtension::Selector73(_)
-            | ActorExtension::Selector74(_)
-            | ActorExtension::Selector37(_)
-            | ActorExtension::Selector49(_)
-            | ActorExtension::Selector88(_)
-            | ActorExtension::Selector66(_)
-            | ActorExtension::Selector90(_)
-            | ActorExtension::Selector53(_)
-            | ActorExtension::Selector57
-            | ActorExtension::Selector40(_)
-            | ActorExtension::Selector41
-            | ActorExtension::Selector44(_)
-            | ActorExtension::Selector59(_)
-            | ActorExtension::Selector18(_)
-            | ActorExtension::Selector69(_)
-            | ActorExtension::Selector93(_) => Ok(0),
+            | ActorExtension::EndingDirector(_)
+            | ActorExtension::PursuitShip(_)
+            | ActorExtension::WorldCamera(_)
+            | ActorExtension::EcmUnit(_)
+            | ActorExtension::HelniazineZone(_)
+            | ActorExtension::TerrainBridge(_)
+            | ActorExtension::SeismicStabiliser(_)
+            | ActorExtension::IntroStage(_)
+            | ActorExtension::DyingEffect(_)
+            | ActorExtension::CinematicHelper(_)
+            | ActorExtension::PickupSpawner(_)
+            | ActorExtension::Powerball
+            | ActorExtension::Banner(_)
+            | ActorExtension::BannerBase
+            | ActorExtension::FallingRock(_)
+            | ActorExtension::Boulders(_)
+            | ActorExtension::ForceField(_)
+            | ActorExtension::Barrier(_)
+            | ActorExtension::AttractDemoActor(_) => Ok(0),
         }
     }
 

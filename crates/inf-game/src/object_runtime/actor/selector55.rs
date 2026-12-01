@@ -120,18 +120,19 @@ impl ObjectArena {
         range: u16,
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
-        self.actor_mut(object)?.extension = ActorExtension::Selector55(Box::new(Selector55State {
-            charge_138: 0,
-            receiver_13c: None,
-            distance_140: None,
-            range_144: u32::from(range) * u32::from(range),
-        }));
+        self.actor_mut(object)?.extension =
+            ActorExtension::RemoteBeamer(Box::new(Selector55State {
+                charge_138: 0,
+                receiver_13c: None,
+                distance_140: None,
+                range_144: u32::from(range) * u32::from(range),
+            }));
         Ok(object)
     }
 
     pub fn selector55(&self, object: ObjectId) -> Result<&Selector55State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector55(state) => Ok(state),
+            ActorExtension::RemoteBeamer(state) => Ok(state),
             _ => Err(ObjectError::NotSelector55(object)),
         }
     }
@@ -141,7 +142,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector55State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector55(state) => Ok(state),
+            ActorExtension::RemoteBeamer(state) => Ok(state),
             _ => Err(ObjectError::NotSelector55(object)),
         }
     }
@@ -152,13 +153,13 @@ impl ObjectArena {
         request: ActorConstructionRequest<'_>,
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
-        self.actor_mut(object)?.extension = ActorExtension::Selector56;
+        self.actor_mut(object)?.extension = ActorExtension::Receiver;
         Ok(object)
     }
 
     pub fn is_selector56(&self, object: ObjectId) -> bool {
         self.actor(object)
-            .is_ok_and(|actor| matches!(actor.extension, ActorExtension::Selector56))
+            .is_ok_and(|actor| matches!(actor.extension, ActorExtension::Receiver))
     }
 
     /// Virtual +5C over the actor list: selector 12's table answers itself

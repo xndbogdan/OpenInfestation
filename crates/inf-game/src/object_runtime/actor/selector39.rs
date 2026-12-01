@@ -90,13 +90,13 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_actor(request)?;
         self.actor_mut(object)?.extension =
-            ActorExtension::Selector39(Box::new(Selector39State::new()));
+            ActorExtension::CourseTarget(Box::new(Selector39State::new()));
         Ok(object)
     }
 
     pub fn selector39(&self, object: ObjectId) -> Result<&Selector39State, ObjectError> {
         match &self.actor(object)?.extension {
-            ActorExtension::Selector39(state) => Ok(state),
+            ActorExtension::CourseTarget(state) => Ok(state),
             _ => Err(ObjectError::NotSelector39(object)),
         }
     }
@@ -106,7 +106,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector39State, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
-            ActorExtension::Selector39(state) => Ok(state),
+            ActorExtension::CourseTarget(state) => Ok(state),
             _ => Err(ObjectError::NotSelector39(object)),
         }
     }
@@ -267,62 +267,62 @@ impl ObjectArena {
         };
         use super::DerivedActorClass;
         let change = match &self.actor(target)?.extension {
-            ActorExtension::Selector15(_) => self.selector15_message(target, code)?,
-            ActorExtension::Selector30(_) => self.selector30_message(target, code)?,
-            ActorExtension::Selector37(_) => self.selector37_message(target, code)?,
+            ActorExtension::Factory(_) => self.selector15_message(target, code)?,
+            ActorExtension::Warpgate(_) => self.selector30_message(target, code)?,
+            ActorExtension::TerrainBridge(_) => self.selector37_message(target, code)?,
             // 0047FE10 passes links 7 and 8 to the family's 0040DE70.
-            ActorExtension::Selector47(_) => self.family40d800_message(target, code)?,
-            ActorExtension::Selector39(_) => self.selector39_message(target, code)?,
+            ActorExtension::Siren(_) => self.family40d800_message(target, code)?,
+            ActorExtension::CourseTarget(_) => self.selector39_message(target, code)?,
             // 004546F0: the mining rig's links.
-            ActorExtension::Selector52(_) => {
+            ActorExtension::MiningRig(_) => {
                 self.selector52_message(target, code)?;
                 FamilyLinkChange::None
             }
             // 0042D6B0: the zone's links.
-            ActorExtension::Selector74(_) => {
+            ActorExtension::HelniazineZone(_) => {
                 self.selector74_message(target, code)?;
                 FamilyLinkChange::None
             }
             // 004787E0: the Force Field's links.
-            ActorExtension::Selector18(_) => {
+            ActorExtension::ForceField(_) => {
                 self.selector18_message(target, code)?;
                 FamilyLinkChange::None
             }
             // 004864B0 retires the Powerball on 5 alone.
-            ActorExtension::Selector57 if code == super::POWERBALL_RETIRE_MESSAGE => {
+            ActorExtension::Powerball if code == super::POWERBALL_RETIRE_MESSAGE => {
                 return Err(ObjectError::LinkMessageBoundary(target).into())
             }
-            ActorExtension::Selector57 => FamilyLinkChange::None,
+            ActorExtension::Powerball => FamilyLinkChange::None,
             // 00454160 retires the rock on 5 alone.
-            ActorExtension::Selector44(_) if code == super::ROCK_RETIRE_MESSAGE => {
+            ActorExtension::FallingRock(_) if code == super::ROCK_RETIRE_MESSAGE => {
                 return Err(ObjectError::LinkMessageBoundary(target).into())
             }
-            ActorExtension::Selector44(_) => FamilyLinkChange::None,
+            ActorExtension::FallingRock(_) => FamilyLinkChange::None,
             // 00527908 keeps the family's own +98, 0040DE70.
-            ActorExtension::Selector49(_) => self.family40d800_message(target, code)?,
-            ActorExtension::Selector69(_) => match self.selector69_message(target, code)? {
+            ActorExtension::SeismicStabiliser(_) => self.family40d800_message(target, code)?,
+            ActorExtension::Barrier(_) => match self.selector69_message(target, code)? {
                 super::Selector69Message::Done => FamilyLinkChange::None,
                 super::Selector69Message::Release { grant } => FamilyLinkChange::Release { grant },
             },
             // 004045F0, the shared and selector-16/59/73/84/88/90/93 +98,
             // returns zero; the spawner's 00454AB0 acts on 0xF only.
             ActorExtension::Shared
-            | ActorExtension::Selector78(_)
-            | ActorExtension::Selector61(_)
-            | ActorExtension::Selector62(_)
-            | ActorExtension::Selector16(_)
-            | ActorExtension::Selector59(_)
-            | ActorExtension::Selector73(_)
-            | ActorExtension::Selector55(_)
-            | ActorExtension::Selector17(_)
-            | ActorExtension::Selector56
-            | ActorExtension::Selector84(_)
-            | ActorExtension::Selector88(_)
-            | ActorExtension::Selector90(_)
-            | ActorExtension::Selector53(_)
-            | ActorExtension::Selector40(_)
-            | ActorExtension::Selector41
-            | ActorExtension::Selector93(_) => FamilyLinkChange::None,
+            | ActorExtension::EndingDirector(_)
+            | ActorExtension::PursuitShip(_)
+            | ActorExtension::AlienAttack(_)
+            | ActorExtension::WorldCamera(_)
+            | ActorExtension::Boulders(_)
+            | ActorExtension::EcmUnit(_)
+            | ActorExtension::RemoteBeamer(_)
+            | ActorExtension::PrisonUnit(_)
+            | ActorExtension::Receiver
+            | ActorExtension::CaptureNode(_)
+            | ActorExtension::IntroStage(_)
+            | ActorExtension::CinematicHelper(_)
+            | ActorExtension::PickupSpawner(_)
+            | ActorExtension::Banner(_)
+            | ActorExtension::BannerBase
+            | ActorExtension::AttractDemoActor(_) => FamilyLinkChange::None,
             ActorExtension::Derived(derived) => match &derived.class {
                 DerivedActorClass::Selector11(_) => self.selector11_link_message(target, code)?,
                 DerivedActorClass::Selector60(_) => self.selector60_link_message(target, code)?,
@@ -336,7 +336,7 @@ impl ObjectArena {
                     return Err(ObjectError::LinkMessageBoundary(target).into())
                 }
             },
-            ActorExtension::Selector66(_) | ActorExtension::BehaviorResource(_) => {
+            ActorExtension::DyingEffect(_) | ActorExtension::BehaviorResource(_) => {
                 return Err(ObjectError::LinkMessageBoundary(target).into())
             }
         };

@@ -683,11 +683,11 @@ fn direct_class_is_fixed_while_generic_dispatch_uses_the_same_shared_header_tag(
     };
     assert!(matches!(
         arena.actor(direct).unwrap().extension,
-        ActorExtension::Selector93(_)
+        ActorExtension::AttractDemoActor(_)
     ));
     assert!(matches!(
         arena.actor(generic).unwrap().extension,
-        ActorExtension::Selector90(_)
+        ActorExtension::CinematicHelper(_)
     ));
     let direct_actor = arena.actor(direct).unwrap();
     let generic_actor = arena.actor(generic).unwrap();
