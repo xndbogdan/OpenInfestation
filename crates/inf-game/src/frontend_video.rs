@@ -515,8 +515,8 @@ pub enum PlayingDisplayRow {
     Modern(ModernRow),
     /// Filtering (`+3C`): it moves from what it draws, from the next frame.
     Filtering,
-    /// Resolution, colour depth and display mode need a display reset,
-    /// which waits for the frontend.
+    /// Resolution, colour depth, display mode and device need a display
+    /// reset, which the app frame runs after the pass.
     Frontend,
 }
 

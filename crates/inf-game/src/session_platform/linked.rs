@@ -73,6 +73,46 @@ pub fn take_fullscreen_toggle() -> bool {
     FULLSCREEN_TOGGLE_REQUESTED.with(|flag| flag.replace(false))
 }
 
+thread_local! {
+    static DISPLAY_ROW_REQUESTED: std::cell::Cell<Option<DisplayRowRequest>> = const { std::cell::Cell::new(None) };
+}
+
+/// A display row the in-world Options moved (`00462F40`): the row's cell
+/// address, its command and its maximum.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DisplayRowRequest {
+    pub address: u32,
+    pub command: crate::menu::MenuCommand,
+    pub max: u32,
+}
+
+/// The session has no display owner, so a Resolution, Colour Depth, Display
+/// Mode or Device row leaves its request here and the app frame runs the
+/// frontend's display adjust right after the pass ([`take_display_row`]).
+pub fn request_display_row(request: crate::menu::MenuActionRequest) {
+    let [max, address] = request.arguments;
+    let request = DisplayRowRequest {
+        address,
+        command: request.command,
+        max: crate::settings_row::row_most(address, max),
+    };
+    DISPLAY_ROW_REQUESTED.with(|cell| cell.set(Some(request)));
+}
+
+/// The display row moved since last asked.
+pub fn take_display_row() -> Option<DisplayRowRequest> {
+    DISPLAY_ROW_REQUESTED.with(|cell| cell.take())
+}
+
+/// Whether a display row waits for [`take_display_row`].
+pub fn display_row_pending() -> bool {
+    DISPLAY_ROW_REQUESTED.with(|cell| {
+        let request = cell.take();
+        cell.set(request);
+        request.is_some()
+    })
+}
+
 /// Why a screen is not linked to the session.
 #[derive(Debug, Error)]
 pub enum LinkedScreenError {

@@ -319,6 +319,17 @@ impl<D: FrontendDisplayHost> FrontendPlatformEffects<'_, D> {
         self.finish_reset(result)
     }
 
+    /// A Resolution, Colour Depth, Display Mode or Device row the in-world
+    /// Options moved (`00462F40`, `00463000`): the frontend's display adjust,
+    /// then the save the other in-world rows make at once.
+    pub fn apply_shown_display_row(&mut self) -> Result<(), FrontendRuntimeError> {
+        let Some(row) = crate::session_platform::linked::take_display_row() else {
+            return Ok(());
+        };
+        self.adjust_display_setting(row.address, row.command, row.max)?;
+        Ok(self.platform.settings.persist()?)
+    }
+
     /// `00437D30` (Alt+Enter): toggle full screen (`+40`), rebuild the
     /// display, and undo the toggle when the rebuild fails.
     pub fn toggle_full_screen(&mut self) -> Result<(), FrontendRuntimeError> {
@@ -828,8 +839,9 @@ impl PortSessionServices for SdlPlatform {
     /// rows that reset the display (`00462F40`), Filtering and the Vulkan
     /// rows move as the frontend's do and take effect from the next frame
     /// (the app applies them, user 2026-10-22); a resolution, display mode,
-    /// colour depth or device (`00463000`, `00463B70`) still waits for the
-    /// frontend.
+    /// colour depth or device (`00463000`, `00463B70`) is left for the app
+    /// frame, which resets the display as the frontend's row does
+    /// ([`FrontendPlatformEffects::apply_shown_display_row`]).
     fn shown_menu_setting(
         &mut self,
         request: crate::menu::MenuActionRequest,
@@ -883,7 +895,11 @@ impl PortSessionServices for SdlPlatform {
                         *cell = (*cell).min(most);
                         crate::settings_row::adjust_value(request.command, most, cell);
                     }
-                    PlayingDisplayRow::Frontend => return Ok(false),
+                    // The app frame runs the frontend's reset after the pass.
+                    PlayingDisplayRow::Frontend => {
+                        crate::session_platform::linked::request_display_row(request);
+                        return Ok(true);
+                    }
                 }
             }
             _ => return Ok(false),
@@ -1122,3 +1138,7 @@ impl TextEntryPlatform for SettingsTextEntryPlatform<'_> {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "frontend_runtime_tests.rs"]
+mod tests;

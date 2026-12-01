@@ -602,8 +602,10 @@ impl<'t> AppFrame<'_, 't, '_, '_> {
                     Ok(())
                 }
             };
-            // Alt+Enter (00437D30): the pass left a request; rebuild now.
-            if crate::session_platform::linked::take_fullscreen_toggle() {
+            // Alt+Enter (00437D30) or a display row of the in-world Options
+            // (00462F40): the pass left a request; rebuild now.
+            let toggle = crate::session_platform::linked::take_fullscreen_toggle();
+            if toggle || crate::session_platform::linked::display_row_pending() {
                 let mut display = SdlDisplayReset {
                     model_process: io.model_process.clone(),
                     active: residency,
@@ -616,11 +618,15 @@ impl<'t> AppFrame<'_, 't, '_, '_> {
                     scaling: frontend.settings.scaling(),
                     frame_pin: frontend.settings.frame_pin(),
                 };
-                FrontendPlatformEffects {
+                let mut effects = FrontendPlatformEffects {
                     platform: frontend,
                     display: &mut display,
+                };
+                if toggle {
+                    effects.toggle_full_screen()
+                } else {
+                    effects.apply_shown_display_row()
                 }
-                .toggle_full_screen()
                 .map_err(|error| AppFrameError::Display(error.to_string()))?;
             }
             if matches!(call, LinkedCall::Poll) {
