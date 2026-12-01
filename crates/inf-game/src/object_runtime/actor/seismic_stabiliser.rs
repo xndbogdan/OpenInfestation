@@ -207,10 +207,10 @@ impl ObjectArena {
         }
         use InstanceCommandPayload::*;
         match (code, &command.payload) {
-            (21, Selector49Word158(value)) => state.word_158 = value.value,
-            (22, Selector49Word15a(value)) => state.word_15a = value.value,
-            (23, Selector49Seconds15c(value)) => state.dword_15c = value.value,
-            (24, Selector49Reference16c(value)) => state.dword_16c = Some(value.value),
+            (21, SeismicStabiliserWord158(value)) => state.word_158 = value.value,
+            (22, SeismicStabiliserWord15a(value)) => state.word_15a = value.value,
+            (23, SeismicStabiliserSeconds15c(value)) => state.dword_15c = value.value,
+            (24, SeismicStabiliserReference16c(value)) => state.dword_16c = Some(value.value),
             (21..=24, _) => return Err(ActorCommandError::Payload(code)),
             _ => return Ok(false),
         }

@@ -124,17 +124,17 @@ impl ObjectArena {
         }
         use InstanceCommandPayload::*;
         match (code, &command.payload) {
-            (21, Selector37Word158(value)) => state.word_158 = u32::from(value.value),
-            (22, Selector37Word15c(value)) => state.word_15c = u32::from(value.value),
-            (23, Selector37SignedWord160(value)) => state.word_160 = i32::from(value.value),
-            (24, Selector37Seconds164(value)) => {
+            (21, TerrainBridgeWord158(value)) => state.word_158 = u32::from(value.value),
+            (22, TerrainBridgeWord15c(value)) => state.word_15c = u32::from(value.value),
+            (23, TerrainBridgeSignedWord160(value)) => state.word_160 = i32::from(value.value),
+            (24, TerrainBridgeSeconds164(value)) => {
                 state.byte_164 = value.value;
                 state.word_170 = u32::from(value.value) * 1_000_000;
             }
-            (25, Selector37Flag166(value)) => state.byte_166 = u8::from(value.value != 0),
-            (26, Selector37Word17c(value)) => state.word_17c = value.value,
-            (27, Selector37Byte165(value)) => state.byte_165 = value.value,
-            (28, Selector37Word17e(value)) => state.word_17e = value.value,
+            (25, TerrainBridgeFlag166(value)) => state.byte_166 = u8::from(value.value != 0),
+            (26, TerrainBridgeWord17c(value)) => state.word_17c = value.value,
+            (27, TerrainBridgeByte165(value)) => state.byte_165 = value.value,
+            (28, TerrainBridgeWord17e(value)) => state.word_17e = value.value,
             (21..=28, _) => return Err(ActorCommandError::Payload(code)),
             _ => return Ok(false),
         }

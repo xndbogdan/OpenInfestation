@@ -157,13 +157,13 @@ fn construction_keeps_five_members_and_commands_set_them() {
         assert!(arena
             .apply_slow_player_spawner_command(
                 spawner,
-                &InstanceCommandPayload::Selector81Count44(dword(3))
+                &InstanceCommandPayload::SlowPlayerSpawnerCount44(dword(3))
             )
             .unwrap());
         assert!(arena
             .apply_slow_player_spawner_command(
                 spawner,
-                &InstanceCommandPayload::Selector81Distance48(dword(700))
+                &InstanceCommandPayload::SlowPlayerSpawnerDistance48(dword(700))
             )
             .unwrap());
         assert!(!arena

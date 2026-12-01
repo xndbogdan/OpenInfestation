@@ -1855,7 +1855,7 @@ fn factory(arena: &mut ObjectArena) -> ObjectId {
 /// 0042E506: exact selector 6 captures the dock row at +190..+194, which
 /// Infest01's factories publish every draw (their selectors 6, 4 and 7).
 #[test]
-fn factory_selector6_captures_the_dock_row() {
+fn factory_plain_actor_captures_the_dock_row() {
     let mut arena = arena();
     let source = factory(&mut arena);
     assert_eq!(arena.factory(source).unwrap().dock_190, None);
@@ -1879,7 +1879,7 @@ fn factory_selector6_captures_the_dock_row() {
 /// 0042E445: with the family's free capacity +13C - +140 at zero, exact 7
 /// births the chimney trail after the load gate (slack / 8192).
 #[test]
-fn factory_selector7_trails_while_the_store_is_full() {
+fn factory_class_7_trails_while_the_store_is_full() {
     let mut arena = arena();
     let source = factory(&mut arena);
     let mut effects = RecordingTrailEffects {

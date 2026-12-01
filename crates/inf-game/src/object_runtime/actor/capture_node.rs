@@ -144,7 +144,7 @@ impl ObjectArena {
             return self.apply_actor_command(node, command, context);
         }
         match (code, &command.payload) {
-            (16, InstanceCommandPayload::Selector84Link(value)) => {
+            (16, InstanceCommandPayload::CaptureNodeLink(value)) => {
                 self.set_capture_node_link(node, value.value)?;
                 Ok(true)
             }

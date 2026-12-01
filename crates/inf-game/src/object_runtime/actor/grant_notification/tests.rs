@@ -91,7 +91,7 @@ fn scientist_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut ScientistStat
 }
 
 fn vehicle(arena: &mut ObjectArena) -> ObjectId {
-    // Actual selector2 construction requires a supplied parsed terrain.
+    // Actual acam_vehicle construction requires a supplied parsed terrain.
     // This flat data is constructor input, not an event22 source or fallback.
     let bytes = vec![0; TERRAIN_ENTRY_FIXED_BYTES];
     let span = ByteSpan::new(0, bytes.len());
@@ -524,7 +524,7 @@ fn stopped_construction_notification_receivers_skip_lookup_and_writes_while_fifo
         arena.stop_object_construction(actor).unwrap();
     }
     let nodes = arena.actor_list().to_vec();
-    // Missing process would fail selector2's lookup. Only the healthy
+    // Missing process would fail acam_vehicle's lookup. Only the healthy
     // scientist receives event22 and changes its grant-difference byte.
     notify(
         &mut arena,

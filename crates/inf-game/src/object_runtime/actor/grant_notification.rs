@@ -1,6 +1,6 @@
 //! Canonical +98 event22/event10 and the zero-radius arm of 0047DAF0.
 //!
-//! Every represented receiver returns full DWORD0. Selector2 nevertheless
+//! Every represented receiver returns full DWORD0. AcamVehicle nevertheless
 //! performs its real actor-handle/player lookup before either event suffix.
 //! Scientist consumes its live grant-difference phase only for event22;
 //! the vehicle-cleanup event10 bypasses that phase and its +29D writes.
@@ -206,7 +206,7 @@ impl NotificationMode for VehicleCleanupMode {
     ) -> Result<u32, Self::Error> {
         let binding = arena.notification_receiver_prefix::<Self::Error>(actor, context)?;
         // 00468BEF excludes event10 before the first-player/grant phase.
-        // Other represented bodies exclude their non-10 arms; selector2's
+        // Other represented bodies exclude their non-10 arms; acam_vehicle's
         // event10 BYTE map 00420D8E=8 reaches 00420D5C after the real lookup.
         if let CanonicalBinding::OwnerEvent10 = binding {
             // 00455801: a nonnull sender other than the +88 owner is refused.
@@ -239,7 +239,7 @@ impl NotificationMode for VehicleCleanupMode {
 impl ObjectArena {
     /// Deliver canonical event22 to one actor or the zero-radius actor list.
     /// No source/XYZ/range input is consumed by this native broadcast arm.
-    /// Only a reached selector2 receiver requires the borrowed process NULL.
+    /// Only a reached acam_vehicle receiver requires the borrowed process NULL.
     ///
     /// The same typed arena represents the captured native G/list owner.
     /// Its FIFO includes parked/disposed actors until actual destruction.
@@ -265,7 +265,7 @@ impl ObjectArena {
     /// notification phase; 00415BB0's common cleanup remains the caller's.
     ///
     /// The source is captured without dereferencing or validating it. Only
-    /// reached FIFO receivers are authenticated; selector2 still requires the
+    /// reached FIFO receivers are authenticated; acam_vehicle still requires the
     /// live process NULL before reading the event. No player/mask/29D phase
     /// occurs at scientist. Earlier callbacks and list/source custody survive
     /// a later error. The same stable arena/process domain as event22 applies.
@@ -375,7 +375,7 @@ impl ObjectArena {
         }
     }
 
-    /// Complete the shared class admission and selector2's mandatory
+    /// Complete the shared class admission and acam_vehicle's mandatory
     /// pre-event lookup. No mode may bypass or move that lookup to request
     /// entry. Each mode owns its distinct suffix after this complete phase.
     fn notification_receiver_prefix<E>(

@@ -86,15 +86,15 @@ impl ObjectArena {
         payload: &InstanceCommandPayload,
     ) -> Result<bool, HintTriggerError> {
         match payload {
-            InstanceCommandPayload::Selector50Radius(radius) => {
+            InstanceCommandPayload::HintTriggerRadius(radius) => {
                 let radius = u32::from(radius.value);
                 self.hint_trigger_mut(object)?.radius_squared_44 = Some(radius * radius);
             }
-            InstanceCommandPayload::Selector50Seconds(seconds) => {
+            InstanceCommandPayload::HintTriggerSeconds(seconds) => {
                 self.hint_trigger_mut(object)?.delay_micros_48 =
                     u32::from(seconds.value).wrapping_mul(1_000_000);
             }
-            InstanceCommandPayload::Selector50Command(command) => {
+            InstanceCommandPayload::HintTriggerCommand(command) => {
                 self.hint_trigger_mut(object)?.command_4c = Some(command.value);
                 let player = self
                     .first_player()
@@ -116,7 +116,7 @@ impl ObjectArena {
                     self.dispose(object)?;
                 }
             }
-            InstanceCommandPayload::Selector50Silent(flag) => {
+            InstanceCommandPayload::HintTriggerSilent(flag) => {
                 self.hint_trigger_mut(object)?.silent_50 = u8::from(flag.value != 0);
             }
             _ => return Ok(false),

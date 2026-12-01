@@ -202,7 +202,7 @@ fn upgrade_0x29_and_the_hit_flash() {
 #[test]
 fn the_selector_70_actor_keeps_one_health() {
     let mut level = level1();
-    level.host.selector70 = true;
+    level.host.race = true;
     level
         .arena
         .world_player_mut(level.player)

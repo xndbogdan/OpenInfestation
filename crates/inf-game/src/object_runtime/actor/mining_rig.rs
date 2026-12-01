@@ -129,7 +129,7 @@ impl ObjectArena {
             return self.apply_actor_command(object, command, context);
         }
         match (code, &command.payload) {
-            (16, InstanceCommandPayload::Selector52Stopped(value)) => {
+            (16, InstanceCommandPayload::MiningRigStopped(value)) => {
                 self.mining_rig_mut(object)?.running_138 = u8::from(value.value == 0);
                 let base = &mut self.owned_mut(object)?.state.base;
                 let flags = base.flags & !0x40;

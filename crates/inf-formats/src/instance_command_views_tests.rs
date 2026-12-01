@@ -41,7 +41,7 @@ fn map_annotation_commands_preserve_numeric_unsigned_widths_and_rejection_reads(
 
 /// 004407E0 code 3 retains its operand's address without reading it.
 #[test]
-fn selector64_gate_link_retains_its_operand_address() {
+fn course_gate_gate_link_retains_its_operand_address() {
     let view = decode(64, 3, &[]).unwrap();
     assert_eq!(view.proven_method, Some(0x0044_07e0));
     assert_eq!(view.payload_consumer, Some(0x0044_07e0));
@@ -63,14 +63,14 @@ fn selector64_gate_link_retains_its_operand_address() {
 
 /// 00401080: codes 3/4 read a WORD, 5/6 one BYTE.
 #[test]
-fn selector42_trigger_commands_read_their_native_widths() {
+fn wake_trigger_trigger_commands_read_their_native_widths() {
     for code in [3, 4] {
         let view = decode(42, code, &[0x2c, 0x01, 0xaa]).unwrap();
         assert_eq!(view.proven_method, Some(0x0040_1080));
         assert_eq!(view.payload_consumer, Some(0x0040_1080));
         let field = match view.payload {
-            InstanceCommandPayload::Selector42Radius(field) if code == 3 => field,
-            InstanceCommandPayload::Selector42WakeRadius(field) if code == 4 => field,
+            InstanceCommandPayload::WakeTriggerRadius(field) if code == 3 => field,
+            InstanceCommandPayload::WakeTriggerWakeRadius(field) if code == 4 => field,
             _ => panic!("wrong selector 42 WORD"),
         };
         assert_eq!(field.value, 300);
@@ -80,8 +80,8 @@ fn selector42_trigger_commands_read_their_native_widths() {
     for code in [5, 6] {
         let view = decode(42, code, &[0x02, 0xaa]).unwrap();
         let field = match view.payload {
-            InstanceCommandPayload::Selector42OnDraw(field) if code == 5 => field,
-            InstanceCommandPayload::Selector42Disabled(field) if code == 6 => field,
+            InstanceCommandPayload::WakeTriggerOnDraw(field) if code == 5 => field,
+            InstanceCommandPayload::WakeTriggerDisabled(field) if code == 6 => field,
             _ => panic!("wrong selector 42 BYTE"),
         };
         assert_eq!(field.value, 2);
@@ -97,14 +97,14 @@ fn selector42_trigger_commands_read_their_native_widths() {
 /// 0043FF40: codes 3/4 read a WORD, 5/6 a DWORD; codes up to 2 keep the
 /// visual base's reads and later codes stay opaque.
 #[test]
-fn selector50_trigger_commands_read_their_native_widths() {
+fn hint_trigger_trigger_commands_read_their_native_widths() {
     for code in [3, 4] {
         let view = decode(50, code, &[0x2c, 0x01, 0xaa]).unwrap();
         assert_eq!(view.proven_method, Some(0x0043_ff40));
         assert_eq!(view.payload_consumer, Some(0x0043_ff40));
         let field = match view.payload {
-            InstanceCommandPayload::Selector50Radius(field) if code == 3 => field,
-            InstanceCommandPayload::Selector50Seconds(field) if code == 4 => field,
+            InstanceCommandPayload::HintTriggerRadius(field) if code == 3 => field,
+            InstanceCommandPayload::HintTriggerSeconds(field) if code == 4 => field,
             _ => panic!("wrong selector 50 WORD"),
         };
         assert_eq!(field.value, 300);
@@ -114,8 +114,8 @@ fn selector50_trigger_commands_read_their_native_widths() {
     for code in [5, 6] {
         let view = decode(50, code, &[0x25, 0, 0, 0x01]).unwrap();
         let field = match view.payload {
-            InstanceCommandPayload::Selector50Command(field) if code == 5 => field,
-            InstanceCommandPayload::Selector50Silent(field) if code == 6 => field,
+            InstanceCommandPayload::HintTriggerCommand(field) if code == 5 => field,
+            InstanceCommandPayload::HintTriggerSilent(field) if code == 6 => field,
             _ => panic!("wrong selector 50 DWORD"),
         };
         assert_eq!(field.value, 0x0100_0025);
@@ -222,7 +222,7 @@ fn model_override_requires_an_audited_command_path_not_a_visual_context_initiali
 /// 00409320, the spawner's +04: codes 2 and 3 read a DWORD each, for +44
 /// and +48; code 4 reads nothing.
 #[test]
-fn selector81_reads_its_count_and_distance_dwords() {
+fn slow_player_spawner_reads_its_count_and_distance_dwords() {
     let field = |value| InstanceField {
         span: ByteSpan::new(13, 17),
         value,
@@ -231,11 +231,11 @@ fn selector81_reads_its_count_and_distance_dwords() {
     assert_eq!(view.payload_consumer, Some(0x0040_9320));
     assert_eq!(
         view.payload,
-        InstanceCommandPayload::Selector81Count44(field(5))
+        InstanceCommandPayload::SlowPlayerSpawnerCount44(field(5))
     );
     assert_eq!(
         decode(81, 3, &700u32.to_le_bytes()).unwrap().payload,
-        InstanceCommandPayload::Selector81Distance48(field(700))
+        InstanceCommandPayload::SlowPlayerSpawnerDistance48(field(700))
     );
     assert!(matches!(
         decode(81, 2, &[5, 0, 0]),
@@ -248,7 +248,7 @@ fn selector81_reads_its_count_and_distance_dwords() {
 }
 
 #[test]
-fn selector86_code2_keeps_signed_rate_and_bounds_the_runtime_write() {
+fn particle_emitter_code2_keeps_signed_rate_and_bounds_the_runtime_write() {
     for rate in [i16::MIN, -1, 0, 1, i16::MAX] {
         let mut payload = [0xab; 8];
         payload[2..4].copy_from_slice(&rate.to_le_bytes());
@@ -257,7 +257,7 @@ fn selector86_code2_keeps_signed_rate_and_bounds_the_runtime_write() {
         assert_eq!(view.payload_consumer, Some(0x0042_dec0));
         assert_eq!(
             view.payload,
-            InstanceCommandPayload::Selector86Data {
+            InstanceCommandPayload::ParticleEmitterData {
                 allocation_offset: 4,
                 rate: InstanceField {
                     span: ByteSpan::new(15, 17),
@@ -607,11 +607,11 @@ fn specialized_fields_follow_the_actual_selector_and_exact_read_width() {
     };
     assert_eq!(
         decode(69, 16, &signed.value.to_le_bytes()).unwrap().payload,
-        InstanceCommandPayload::Selector69DoubledDword14c(signed)
+        InstanceCommandPayload::BarrierDoubledDword14c(signed)
     );
     assert_eq!(
         decode(69, 17, &signed.value.to_le_bytes()).unwrap().payload,
-        InstanceCommandPayload::Selector69Dword144(signed)
+        InstanceCommandPayload::BarrierDword144(signed)
     );
     for selector in [
         2, 7, 8, 9, 10, 11, 12, 13, 21, 33, 34, 35, 36, 60, 77, 79, 80,
@@ -671,7 +671,7 @@ fn specialized_fields_follow_the_actual_selector_and_exact_read_width() {
         decode(15, 22, &0x0102_0304u32.to_le_bytes())
             .unwrap()
             .payload,
-        InstanceCommandPayload::Selector15Dword15c(InstanceField {
+        InstanceCommandPayload::FactoryDword15c(InstanceField {
             span: ByteSpan::new(13, 17),
             value: 0x0102_0304,
         })
@@ -679,7 +679,7 @@ fn specialized_fields_follow_the_actual_selector_and_exact_read_width() {
     for code in 23..=25 {
         assert_eq!(
             decode(15, code, &0x25u16.to_le_bytes()).unwrap().payload,
-            InstanceCommandPayload::Selector15GrantWord(InstanceField {
+            InstanceCommandPayload::FactoryGrantWord(InstanceField {
                 span: ByteSpan::new(13, 15),
                 value: 0x25,
             })
@@ -694,14 +694,14 @@ fn specialized_fields_follow_the_actual_selector_and_exact_read_width() {
     assert_eq!(view.payload_consumer, Some(0x0040_a1d0));
     assert_eq!(
         view.payload,
-        InstanceCommandPayload::Selector37SignedWord160(InstanceField {
+        InstanceCommandPayload::TerrainBridgeSignedWord160(InstanceField {
             span: ByteSpan::new(13, 15),
             value: 0x8001u16 as i16,
         })
     );
     assert_eq!(
         decode(37, 24, &[7]).unwrap().payload,
-        InstanceCommandPayload::Selector37Seconds164(InstanceField {
+        InstanceCommandPayload::TerrainBridgeSeconds164(InstanceField {
             span: ByteSpan::new(13, 14),
             value: 7,
         })
@@ -767,7 +767,7 @@ fn spawn_decode(
 }
 
 #[test]
-fn selector60_dispatch_retains_before_any_header_or_row_read() {
+fn objectives_dispatch_retains_before_any_header_or_row_read() {
     use crate::InstanceCommandReadScope;
     let source = 19_i32.to_le_bytes();
     let request = InstanceCommandRequest {
@@ -969,12 +969,12 @@ fn spawn_pointer_requires_an_exact_relocation_and_rows_stay_inside_main_allocati
 }
 
 #[test]
-fn selector11_commands_keep_the_native_operand_widths_and_all_ten_copy_bytes() {
+fn turret_commands_keep_the_native_operand_widths_and_all_ten_copy_bytes() {
     for (code, operand, expected) in [
         (
             19,
             0x8000_0000_u32.to_le_bytes().to_vec(),
-            InstanceCommandPayload::Selector11Flag02(InstanceField {
+            InstanceCommandPayload::TurretFlag02(InstanceField {
                 span: ByteSpan::new(13, 17),
                 value: 0x8000_0000,
             }),
@@ -982,7 +982,7 @@ fn selector11_commands_keep_the_native_operand_widths_and_all_ten_copy_bytes() {
         (
             20,
             vec![0, 255, 128, 129, 1, 2, 3, 4, 5, 6],
-            InstanceCommandPayload::Selector11Block1a0(InstanceField {
+            InstanceCommandPayload::TurretBlock1a0(InstanceField {
                 span: ByteSpan::new(13, 23),
                 value: [0, 255, 128, 129, 1, 2, 3, 4, 5, 6],
             }),
@@ -990,7 +990,7 @@ fn selector11_commands_keep_the_native_operand_widths_and_all_ten_copy_bytes() {
         (
             21,
             0xffff_0123_u32.to_le_bytes().to_vec(),
-            InstanceCommandPayload::Selector11BehaviorWord04(ConditionalInstanceDword::Available(
+            InstanceCommandPayload::TurretBehaviorWord04(ConditionalInstanceDword::Available(
                 InstanceField {
                     span: ByteSpan::new(13, 17),
                     value: 0xffff_0123,
@@ -1000,7 +1000,7 @@ fn selector11_commands_keep_the_native_operand_widths_and_all_ten_copy_bytes() {
         (
             22,
             0x0100_u16.to_le_bytes().to_vec(),
-            InstanceCommandPayload::Selector11Flag04(InstanceField {
+            InstanceCommandPayload::TurretFlag04(InstanceField {
                 span: ByteSpan::new(13, 15),
                 value: 0x0100,
             }),
@@ -1008,7 +1008,7 @@ fn selector11_commands_keep_the_native_operand_widths_and_all_ten_copy_bytes() {
         (
             23,
             0x8000_u16.to_le_bytes().to_vec(),
-            InstanceCommandPayload::Selector11Flag10(InstanceField {
+            InstanceCommandPayload::TurretFlag10(InstanceField {
                 span: ByteSpan::new(13, 15),
                 value: 0x8000,
             }),
@@ -1026,7 +1026,7 @@ fn selector11_commands_keep_the_native_operand_widths_and_all_ten_copy_bytes() {
 }
 
 #[test]
-fn selector11_conditional_behavior_read_remains_distinct_from_required_operands() {
+fn turret_conditional_behavior_read_remains_distinct_from_required_operands() {
     for (code, width) in [(19, 4), (20, 10), (22, 2), (23, 2)] {
         for length in 0..width {
             assert!(
@@ -1043,7 +1043,7 @@ fn selector11_conditional_behavior_read_remains_distinct_from_required_operands(
         assert_eq!(view.payload_consumer, Some(0x0040_2330));
         assert_eq!(
             view.payload,
-            InstanceCommandPayload::Selector11BehaviorWord04(
+            InstanceCommandPayload::TurretBehaviorWord04(
                 ConditionalInstanceDword::OutsideAllocation {
                     allocation_offset: 4
                 }

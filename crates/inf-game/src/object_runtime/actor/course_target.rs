@@ -195,12 +195,12 @@ impl ObjectArena {
                     *allocation_offset,
                 ));
             }
-            (22, Selector39Dword15c(value)) => state.word_15c = value.value,
-            (23, Selector39Flag(value)) => state.byte_162 = u8::from(value.value != 0),
-            (24, Selector39Byte160(value)) => state.countdown_seconds = value.value,
-            (25, Selector39Flag(value)) => state.byte_163 = u8::from(value.value != 0),
-            (27, Selector39Flag(value)) => state.byte_161 = u8::from(value.value != 0),
-            (28, Selector39Flag(value)) => state.byte_165 = u8::from(value.value != 0),
+            (22, CourseTargetDword15c(value)) => state.word_15c = value.value,
+            (23, CourseTargetFlag(value)) => state.byte_162 = u8::from(value.value != 0),
+            (24, CourseTargetByte160(value)) => state.countdown_seconds = value.value,
+            (25, CourseTargetFlag(value)) => state.byte_163 = u8::from(value.value != 0),
+            (27, CourseTargetFlag(value)) => state.byte_161 = u8::from(value.value != 0),
+            (28, CourseTargetFlag(value)) => state.byte_165 = u8::from(value.value != 0),
             (21..=25 | 27 | 28, _) => return Err(ActorCommandError::Payload(code)),
             _ => return Ok(false),
         }

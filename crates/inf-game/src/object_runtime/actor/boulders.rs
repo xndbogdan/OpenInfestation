@@ -353,10 +353,10 @@ impl ObjectArena {
             return self.apply_actor_command(object, command, context);
         }
         let byte = match (code, &command.payload) {
-            (16, InstanceCommandPayload::Selector59Wake(value))
-            | (17, InstanceCommandPayload::Selector59Crushes144(value))
-            | (18, InstanceCommandPayload::Selector59CrushesAny145(value))
-            | (19, InstanceCommandPayload::Selector59Smokes146(value)) => value.value,
+            (16, InstanceCommandPayload::BouldersWake(value))
+            | (17, InstanceCommandPayload::BouldersCrushes144(value))
+            | (18, InstanceCommandPayload::BouldersCrushesAny145(value))
+            | (19, InstanceCommandPayload::BouldersSmokes146(value)) => value.value,
             (16..=19, _) => return Err(ActorCommandError::Payload(code)),
             _ => return Ok(false),
         };

@@ -245,11 +245,11 @@ fn commands_set_the_phases_and_the_spread() {
         TimedSpawnerState::new()
     );
     for payload in [
-        InstanceCommandPayload::Selector43OnSeconds(field(4)),
-        InstanceCommandPayload::Selector43OffSeconds(field(0xffff)),
-        InstanceCommandPayload::Selector43Spread(field(0x1234)),
-        InstanceCommandPayload::Selector43Ring(field(7)),
-        InstanceCommandPayload::Selector43Byte51(field(0x100)),
+        InstanceCommandPayload::TimedSpawnerOnSeconds(field(4)),
+        InstanceCommandPayload::TimedSpawnerOffSeconds(field(0xffff)),
+        InstanceCommandPayload::TimedSpawnerSpread(field(0x1234)),
+        InstanceCommandPayload::TimedSpawnerRing(field(7)),
+        InstanceCommandPayload::TimedSpawnerByte51(field(0x100)),
     ] {
         assert!(arena.apply_timed_spawner_command(object, &payload).unwrap());
     }

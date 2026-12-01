@@ -127,7 +127,7 @@ fn commands_wake_it_and_set_its_bytes() {
     base.flags |= 0x0420_0000;
     base.dirty_word = 0;
     let flags = base.flags;
-    let wake = |value| view(16, InstanceCommandPayload::Selector59Wake(byte(value)));
+    let wake = |value| view(16, InstanceCommandPayload::BouldersWake(byte(value)));
     assert!(arena
         .apply_boulders_command(boulder, &wake(0), context())
         .unwrap());
@@ -156,9 +156,9 @@ fn commands_wake_it_and_set_its_bytes() {
         (19, 0, [1, 0, 0]),
     ] {
         let payload = match code {
-            17 => InstanceCommandPayload::Selector59Crushes144(byte(value)),
-            18 => InstanceCommandPayload::Selector59CrushesAny145(byte(value)),
-            _ => InstanceCommandPayload::Selector59Smokes146(byte(value)),
+            17 => InstanceCommandPayload::BouldersCrushes144(byte(value)),
+            18 => InstanceCommandPayload::BouldersCrushesAny145(byte(value)),
+            _ => InstanceCommandPayload::BouldersSmokes146(byte(value)),
         };
         assert!(arena
             .apply_boulders_command(boulder, &view(code, payload), context())

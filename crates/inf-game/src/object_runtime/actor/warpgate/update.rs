@@ -125,14 +125,14 @@ pub enum WarpgateUpdateError<E> {
     Player(#[from] PlayerAttachError),
     #[error(transparent)]
     Grant(#[from] inf_formats::GrantClosureError),
-    #[error("selector30 {actor:?} requires {field}")]
+    #[error("warpgate {actor:?} requires {field}")]
     RequiredInput {
         actor: ObjectId,
         field: &'static str,
     },
-    #[error("selector30 sound service failed: {0}")]
+    #[error("warpgate sound service failed: {0}")]
     Sound(E),
-    #[error("selector30 {gate:?} service at {address:08X} failed: {error}")]
+    #[error("warpgate {gate:?} service at {address:08X} failed: {error}")]
     Service {
         gate: ObjectId,
         address: u32,

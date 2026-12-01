@@ -23,7 +23,7 @@ use super::{ObjectArena, ObjectClass, ObjectError, ObjectId, RotatingVisual};
 use crate::network::game::GameNetState;
 use crate::network::lines::format_line;
 use crate::network::protocol::GameSend;
-use inf_formats::{InstanceCommandPayload, Selector46ConstructorPayload};
+use inf_formats::{ArenaTerritoryConstructorPayload, InstanceCommandPayload};
 
 /// `0053B458`: the charge a territory settles to without two players.
 const SETTLED_CHARGE: i32 = 0x8000;
@@ -139,7 +139,7 @@ impl ObjectArena {
     pub(super) fn initialize_arena_territory_payload(
         &mut self,
         object: ObjectId,
-        payload: &Selector46ConstructorPayload,
+        payload: &ArenaTerritoryConstructorPayload,
     ) -> Result<(), ObjectError> {
         let state = self.arena_territory_mut(object)?;
         state.score_6c = payload.score.value.wrapping_shl(2);
@@ -155,10 +155,10 @@ impl ObjectArena {
     ) -> Result<bool, ObjectError> {
         let state = self.arena_territory_mut(object)?;
         match payload {
-            InstanceCommandPayload::Selector46Score(value) => {
+            InstanceCommandPayload::ArenaTerritoryScore(value) => {
                 state.score_6c = (value.value as i32).wrapping_shl(2)
             }
-            InstanceCommandPayload::Selector46Seconds(value) => {
+            InstanceCommandPayload::ArenaTerritorySeconds(value) => {
                 state.period_70 = value.value.wrapping_mul(1_000_000)
             }
             _ => return Ok(false),

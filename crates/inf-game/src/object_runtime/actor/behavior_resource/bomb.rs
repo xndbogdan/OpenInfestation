@@ -130,7 +130,7 @@ impl ObjectArena {
             return self.apply_actor_command(bomb, command, context);
         }
         match (code, &command.payload) {
-            (16, InstanceCommandPayload::Selector29Fuse(value)) => {
+            (16, InstanceCommandPayload::BombFuse(value)) => {
                 self.apply_bomb_fuse(bomb, value.value)?;
                 Ok(true)
             }

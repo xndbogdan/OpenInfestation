@@ -142,8 +142,8 @@ fn retail_constructor_assets_expose_initial_model_bindings_and_shared_actor_fiel
     let mut actor = 0;
     let mut flags = 0;
     let mut terrain_lights = 0;
-    let mut selector86 = 0;
-    let mut selector83 = 0;
+    let mut particle_emitter = 0;
+    let mut sinking_ground = 0;
     let mut point_tables = 0;
     let mut opaque = 0;
     let mut arena = 0;
@@ -261,16 +261,16 @@ fn retail_constructor_assets_expose_initial_model_bindings_and_shared_actor_fiel
                     assert_eq!(field.span.start, prefix.prefix_span.end);
                     flags += 1;
                 }
-                ConstructorPayloadView::Selector86(view) => {
+                ConstructorPayloadView::ParticleEmitter(view) => {
                     assert_eq!(profile.selector, 86);
                     assert_eq!(view.prefix_span.start, prefix.prefix_span.end);
                     assert_eq!(view.prefix_span.len(), 12);
                     assert_eq!(view.retained_offset, prefix.payload_offset + 4);
                     let raw = view.rate.span.get(&bytes).unwrap();
                     assert_eq!(view.rate.value, i16::from_le_bytes(raw.try_into().unwrap()));
-                    selector86 += 1;
+                    particle_emitter += 1;
                 }
-                ConstructorPayloadView::Selector83(view) => {
+                ConstructorPayloadView::SinkingGround(view) => {
                     assert_eq!(profile.selector, 83);
                     assert_eq!(view.prefix_span.start, prefix.prefix_span.end);
                     assert_eq!(view.prefix_span.len(), 16);
@@ -281,7 +281,7 @@ fn retail_constructor_assets_expose_initial_model_bindings_and_shared_actor_fiel
                         [view.depth, view.travel, view.risen, view.sunk].map(|field| field.value),
                         [word(8), word(10), word(12), word(14)]
                     );
-                    selector83 += 1;
+                    sinking_ground += 1;
                 }
                 ConstructorPayloadView::TerrainLight(view) => {
                     assert!(matches!(profile.selector, 19 | 54));
@@ -319,9 +319,8 @@ fn retail_constructor_assets_expose_initial_model_bindings_and_shared_actor_fiel
                     }
                     point_tables += 1;
                 }
-                ConstructorPayloadView::Selector45(_) | ConstructorPayloadView::Selector46(_) => {
-                    arena += 1
-                }
+                ConstructorPayloadView::SpawnMarker(_)
+                | ConstructorPayloadView::ArenaTerritory(_) => arena += 1,
                 ConstructorPayloadView::Goal(view) => {
                     assert_eq!(profile.selector, 92);
                     assert!(matches!(view.side.value, 1 | 2));
@@ -349,8 +348,8 @@ fn retail_constructor_assets_expose_initial_model_bindings_and_shared_actor_fiel
             actor,
             flags,
             terrain_lights,
-            selector86,
-            selector83,
+            particle_emitter,
+            sinking_ground,
             point_tables,
             arena,
             opaque
@@ -394,7 +393,7 @@ fn retail_constructor_assets_expose_initial_model_bindings_and_shared_actor_fiel
 fn derived_actor_native_chains_preserve_the_payload_base_and_sound_read_policy() {
     let exe = fs::read(root().join("Infest.exe")).unwrap();
     let mapped = FrontendExecutable::parse(&exe).unwrap();
-    // Selector10/21's extra operand remains a complete raw DWORD. Its later
+    // Walker/21's extra operand remains a complete raw DWORD. Its later
     // helper switch is unsigned; high bits never alias one of choices 0..4.
     assert_eq!(text_range(&exe, 0x0042_529e, 3), [0x8b, 0x47, 0x74]);
     assert_eq!(

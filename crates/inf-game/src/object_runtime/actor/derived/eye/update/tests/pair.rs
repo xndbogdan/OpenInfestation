@@ -138,7 +138,7 @@ fn command_19_names_the_partner() {
     };
     let mut arena = arena();
     let eye = eye(&mut arena, A, 0, 0);
-    let link = InstanceCommandPayload::Selector79Link(InstanceField {
+    let link = InstanceCommandPayload::LinkedEyeLink(InstanceField {
         span: ByteSpan { start: 4, end: 8 },
         value: 0x5b,
     });

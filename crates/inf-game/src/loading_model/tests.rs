@@ -546,7 +546,7 @@ fn retail_selector_two_preserves_unknown_register_prefix_without_a_seed() {
     let template = LoadingModelTemplate::native_startup(assets.executable_bytes()).unwrap();
     let math = MenuBasisMath::new(assets.sine_table().values);
     let resources = RenderResources::new(&runtime);
-    // Original H8/117 selector2 reaches119, then131 at command+154 whenever
+    // Original H8/117 acam_vehicle reaches119, then131 at command+154 whenever
     // pulse!=FFFF. Child131 queues four edges, then opcode03+40 reads unknown
     // inherited register3. The age operand does not guard this first read.
     for age in [0, 800_000] {

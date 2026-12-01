@@ -45,11 +45,11 @@ pub struct RibbonQuad {
 pub enum RibbonDrawError {
     #[error(transparent)]
     Object(#[from] ObjectError),
-    #[error("selector67 ribbon {0:?} divides by its zero kept length +54")]
+    #[error("engine trail ribbon {0:?} divides by its zero kept length +54")]
     ZeroLength(ObjectId),
-    #[error("selector67 ribbon {0:?} divides by a zero screen length")]
+    #[error("engine trail ribbon {0:?} divides by a zero screen length")]
     ZeroScreenLength(ObjectId),
-    #[error("selector67 ribbon {0:?} reads unwritten projection byte {1}")]
+    #[error("engine trail ribbon {0:?} reads unwritten projection byte {1}")]
     UnwrittenProjection(ObjectId, usize),
 }
 

@@ -135,8 +135,8 @@ impl ObjectArena {
         let derived_delegation = matches!(
             command.target,
             InstanceCommandTarget::DerivedActor
-                | InstanceCommandTarget::Family428650
-                | InstanceCommandTarget::Family4236d0
+                | InstanceCommandTarget::AiUnit
+                | InstanceCommandTarget::GroundUnit
                 | InstanceCommandTarget::Constructor(
                     6 | 7 | 9 | 10 | 11 | 12 | 21 | 33 | 34 | 35 | 36 | 60 | 77
                 )

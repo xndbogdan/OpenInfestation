@@ -164,10 +164,10 @@ fn the_commands_match_the_original() {
             continue;
         }
         let payload = match code {
-            16 => InstanceCommandPayload::Selector74Width(field),
-            17 => InstanceCommandPayload::Selector74Depth(field),
-            18 => InstanceCommandPayload::Selector74Height(field),
-            _ => InstanceCommandPayload::Selector74Refused(field),
+            16 => InstanceCommandPayload::HelniazineZoneWidth(field),
+            17 => InstanceCommandPayload::HelniazineZoneDepth(field),
+            18 => InstanceCommandPayload::HelniazineZoneHeight(field),
+            _ => InstanceCommandPayload::HelniazineZoneRefused(field),
         };
         let accepted = arena
             .apply_helniazine_zone_command(zone, &view(code, payload), context())
@@ -202,7 +202,7 @@ fn the_payload_reads_match_the_original() {
             span: ByteSpan::new(at, at + 4),
             value,
         };
-        let payload = Selector74ConstructorPayload {
+        let payload = HelniazineZoneConstructorPayload {
             word_44: ConstructorField {
                 span: ByteSpan::new(0x44, 0x46),
                 value: number(&input["payload"][0]) as u16,

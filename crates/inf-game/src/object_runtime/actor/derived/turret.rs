@@ -157,7 +157,7 @@ impl ObjectArena {
             let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior else {
                 return Ok(true);
             };
-            let InstanceCommandPayload::Selector11BehaviorWord04(value) = &command.payload else {
+            let InstanceCommandPayload::TurretBehaviorWord04(value) = &command.payload else {
                 return Err(ActorCommandError::Payload(code));
             };
             let value = match value {
@@ -179,8 +179,8 @@ impl ObjectArena {
         };
         use InstanceCommandPayload::*;
         let toggle = match (code, &command.payload) {
-            (19, Selector11Flag02(value)) => Some((2, value.value != 0)),
-            (20, Selector11Block1a0(value)) => {
+            (19, TurretFlag02(value)) => Some((2, value.value != 0)),
+            (20, TurretBlock1a0(value)) => {
                 let bytes = value.value;
                 state.word_1a0 = u16::from_le_bytes([bytes[0], bytes[1]]);
                 state.byte_1a2 = bytes[2];
@@ -190,8 +190,8 @@ impl ObjectArena {
                 state.word_1a8 = u16::from_le_bytes([bytes[8], bytes[9]]);
                 None
             }
-            (22, Selector11Flag04(value)) => Some((4, value.value != 0)),
-            (23, Selector11Flag10(value)) => Some((0x10, value.value != 0)),
+            (22, TurretFlag04(value)) => Some((4, value.value != 0)),
+            (23, TurretFlag10(value)) => Some((0x10, value.value != 0)),
             (19..=23, _) => return Err(ActorCommandError::Payload(code)),
             _ => return Ok(false),
         };

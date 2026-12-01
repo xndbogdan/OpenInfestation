@@ -44,15 +44,16 @@ mod world_assets;
 pub use avi::{AviContainer, AviError, AviInfo};
 pub use constructor_assets::{
     constructor_dispatch, parse_constructor_asset_bank, ActorConstructorPayload,
-    BehaviorResourcePayload, BehaviorResourcePayloadTail, ConstructorAsset, ConstructorAssetBank,
-    ConstructorAssetError, ConstructorDamageResponse, ConstructorDispatch, ConstructorField,
-    ConstructorModelBinding, ConstructorPayloadView, ConstructorSoundBinding,
-    DerivedActorConstructorPayload, Family40d950Payload, Family4236d0Payload, Family425190Payload,
-    Family467070Payload, FlagsWordsConstructorPayload, GoalConstructorPayload,
-    PointTableConstructorPayload, Selector15ConstructorPayload, Selector30ConstructorPayload,
-    Selector34ConstructorPayload, Selector35ConstructorPayload, Selector45ConstructorPayload,
-    Selector46ConstructorPayload, Selector74ConstructorPayload, Selector83ConstructorPayload,
-    Selector86ConstructorPayload, TerrainLightConstructorPayload, CONSTRUCTOR_SELECTOR_COUNT,
+    AlienShipConstructorPayload, ArenaTerritoryConstructorPayload, BehaviorResourcePayload,
+    BehaviorResourcePayloadTail, ConstructorAsset, ConstructorAssetBank, ConstructorAssetError,
+    ConstructorDamageResponse, ConstructorDispatch, ConstructorField, ConstructorModelBinding,
+    ConstructorPayloadView, ConstructorSoundBinding, DerivedActorConstructorPayload,
+    FactoryConstructorPayload, FlagsWordsConstructorPayload, GoalConstructorPayload,
+    GroundUnitPayload, HelniazineZoneConstructorPayload, ParticleEmitterConstructorPayload,
+    PershipConstructorPayload, PointTableConstructorPayload, ScientistPayload,
+    SinkingGroundConstructorPayload, SpawnMarkerConstructorPayload, StructurePayload,
+    TerrainLightConstructorPayload, WalkerPayload, WarpgateConstructorPayload,
+    CONSTRUCTOR_SELECTOR_COUNT,
 };
 pub use error::{Error, Result};
 pub use factory_shop::{

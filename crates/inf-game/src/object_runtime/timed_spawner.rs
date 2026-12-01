@@ -141,17 +141,17 @@ impl ObjectArena {
     ) -> Result<bool, ObjectError> {
         let state = self.timed_spawner_mut(object)?;
         match payload {
-            InstanceCommandPayload::Selector43OnSeconds(seconds) => {
+            InstanceCommandPayload::TimedSpawnerOnSeconds(seconds) => {
                 state.on_44 = u32::from(seconds.value).wrapping_mul(1_000_000)
             }
-            InstanceCommandPayload::Selector43OffSeconds(seconds) => {
+            InstanceCommandPayload::TimedSpawnerOffSeconds(seconds) => {
                 state.off_48 = u32::from(seconds.value).wrapping_mul(1_000_000)
             }
-            InstanceCommandPayload::Selector43Spread(spread) => {
+            InstanceCommandPayload::TimedSpawnerSpread(spread) => {
                 state.spread_4c = u32::from(spread.value)
             }
-            InstanceCommandPayload::Selector43Ring(ring) => state.ring_50 = ring.value,
-            InstanceCommandPayload::Selector43Byte51(value) => {
+            InstanceCommandPayload::TimedSpawnerRing(ring) => state.ring_50 = ring.value,
+            InstanceCommandPayload::TimedSpawnerByte51(value) => {
                 state.byte_51 = u8::from(value.value != 0)
             }
             _ => return Ok(false),

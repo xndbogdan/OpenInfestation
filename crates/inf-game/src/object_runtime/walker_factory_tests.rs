@@ -78,10 +78,7 @@ fn retail_walker_placements_choose_helpers_from_full_authored_dword() {
             let ConstructorPayloadView::SharedActor(payload) = &bank.assets[index].payload else {
                 panic!("actor")
             };
-            Some((
-                placement,
-                payload.family425190.as_ref().unwrap().dword_74.value,
-            ))
+            Some((placement, payload.walker.as_ref().unwrap().dword_74.value))
         })
         .collect();
     assert_eq!(selected.len(), 2);

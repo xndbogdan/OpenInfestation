@@ -44,7 +44,7 @@ impl CreationListenerEffects for Effects {
 }
 
 #[test]
-fn selector6_uses_native_shared_profile_without_derived_inputs() {
+fn plain_actor_uses_native_shared_profile_without_derived_inputs() {
     let runtime = retail_runtime();
     let resource = resource_with_selector(&runtime, 6);
     let resident = runtime.resource(13, resource as u16).unwrap();
@@ -124,7 +124,7 @@ fn selector6_uses_native_shared_profile_without_derived_inputs() {
 }
 
 #[test]
-fn selector6_never_consumes_extra_derived_rng_on_success_rejection_or_listener_failure() {
+fn plain_actor_never_consumes_extra_derived_rng_on_success_rejection_or_listener_failure() {
     let runtime = retail_runtime();
     let resource = resource_with_selector(&runtime, 6);
     let math = math();
@@ -235,7 +235,7 @@ fn owned_health_command() -> (Arc<InstanceCommandAllocation>, PlacementInstanceA
 }
 
 #[test]
-fn selector6_reads_current_owned_count_and_operand_instead_of_original_source() {
+fn plain_actor_reads_current_owned_count_and_operand_instead_of_original_source() {
     let runtime = retail_runtime();
     let resource = resource_with_selector(&runtime, 6);
     let math = math();
@@ -324,7 +324,7 @@ fn derived_base_allocation_keeps_its_additional_constructor_draw() {
 }
 
 #[test]
-fn selector6_rejects_foreign_or_opaque_owned_command_backing_and_cleans_new_actor() {
+fn plain_actor_rejects_foreign_or_opaque_owned_command_backing_and_cleans_new_actor() {
     let runtime = retail_runtime();
     let resource = resource_with_selector(&runtime, 6);
     let math = math();
@@ -387,7 +387,7 @@ fn selector6_rejects_foreign_or_opaque_owned_command_backing_and_cleans_new_acto
 }
 
 #[test]
-fn selector6_shared_network_tail_and_mode1_keep_actual_class_and_registration() {
+fn plain_actor_shared_network_tail_and_mode1_keep_actual_class_and_registration() {
     let runtime = retail_runtime();
     let resource = resource_with_selector(&runtime, 6);
     let math = math();
@@ -444,7 +444,7 @@ fn selector6_shared_network_tail_and_mode1_keep_actual_class_and_registration() 
 }
 
 #[test]
-fn complete_native_selector6_shared_construction_and_virtual_guards_hold() {
+fn complete_native_plain_actor_shared_construction_and_virtual_guards_hold() {
     use sha2::{Digest, Sha256};
     let bytes = std::fs::read(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail/Infest.exe"),

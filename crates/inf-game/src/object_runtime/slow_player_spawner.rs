@@ -176,10 +176,10 @@ impl ObjectArena {
     ) -> Result<bool, ObjectError> {
         let state = self.slow_player_spawner_mut(object)?;
         match payload {
-            inf_formats::InstanceCommandPayload::Selector81Count44(value) => {
+            inf_formats::InstanceCommandPayload::SlowPlayerSpawnerCount44(value) => {
                 state.count_44 = value.value
             }
-            inf_formats::InstanceCommandPayload::Selector81Distance48(value) => {
+            inf_formats::InstanceCommandPayload::SlowPlayerSpawnerDistance48(value) => {
                 state.distance_48 = value.value
             }
             _ => return Ok(false),

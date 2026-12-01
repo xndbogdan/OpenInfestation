@@ -116,9 +116,9 @@ pub enum EngineTrailError<E> {
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
     /// A split ribbon keeps 00486600's unwritten +32, which its +24 reads.
-    #[error("selector67 ribbon {0:?} reads its unwritten position +32")]
+    #[error("engine trail ribbon {0:?} reads its unwritten position +32")]
     UnwrittenPosition(ObjectId),
-    #[error("selector67 ribbon service at {address:08X} failed: {error}")]
+    #[error("engine trail ribbon service at {address:08X} failed: {error}")]
     Service { address: u32, error: E },
 }
 
@@ -134,11 +134,11 @@ pub struct EngineTrailFactoryRequest<'a> {
 
 #[derive(Debug, Error)]
 pub enum EngineTrailFactoryError {
-    #[error("selector67 ribbon construction requires the current process NULL")]
+    #[error("engine trail ribbon construction requires the current process NULL")]
     MissingProcessNull,
     #[error(transparent)]
     Object(#[from] ObjectError),
-    #[error("selector67 ribbon {object:?} admission stopped after publication: {source}")]
+    #[error("engine trail ribbon {object:?} admission stopped after publication: {source}")]
     Admission {
         object: ObjectId,
         #[source]

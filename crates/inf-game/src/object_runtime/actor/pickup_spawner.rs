@@ -116,10 +116,10 @@ impl ObjectArena {
         let state = self.pickup_spawner_mut(object)?;
         use InstanceCommandPayload::*;
         match (code, &command.payload) {
-            (16, Selector53Kind138(value)) => state.kind_138 = value.value,
-            (17, Selector53Count139(value)) => state.count_139 = value.value,
-            (18, Selector53Seconds13a(value)) => state.seconds_13a = value.value,
-            (19, Selector53Repeat13b(value)) => state.repeat_13b = value.value,
+            (16, PickupSpawnerKind138(value)) => state.kind_138 = value.value,
+            (17, PickupSpawnerCount139(value)) => state.count_139 = value.value,
+            (18, PickupSpawnerSeconds13a(value)) => state.seconds_13a = value.value,
+            (19, PickupSpawnerRepeat13b(value)) => state.repeat_13b = value.value,
             (16..=19, _) => return Err(ActorCommandError::Payload(code)),
             _ => return Ok(false),
         }

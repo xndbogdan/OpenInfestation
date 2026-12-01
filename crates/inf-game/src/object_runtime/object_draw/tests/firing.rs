@@ -1,4 +1,4 @@
-//! Actual manager and selector2 consumers with real queue/drain custody.
+//! Actual manager and acam_vehicle consumers with real queue/drain custody.
 //! The recording emitter is an explicit 0048C890 service boundary. It does
 //! not replace production particle/audio acceptance or the native fixtures.
 

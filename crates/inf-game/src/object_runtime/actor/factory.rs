@@ -196,12 +196,12 @@ impl ObjectArena {
         self.factory(object)?;
         let family = request
             .payload
-            .family40d950
+            .structure
             .clone()
             .ok_or(ObjectError::MissingStructurePayload(object))?;
         let dword_50 = request
             .payload
-            .selector15
+            .factory
             .as_ref()
             .ok_or(ObjectError::MissingStructurePayload(object))?
             .dword_50
@@ -242,8 +242,8 @@ impl ObjectArena {
         use InstanceCommandPayload::*;
         match (code, &command.payload) {
             (21, NoPayloadRead) => {}
-            (22, Selector15Dword15c(value)) => state.variant = value.value,
-            (23..=25, Selector15GrantWord(value)) => {
+            (22, FactoryDword15c(value)) => state.variant = value.value,
+            (23..=25, FactoryGrantWord(value)) => {
                 // The owner's notification binding is null, so 004750C0 is
                 // the pure ownership closure.
                 let table = grants.ok_or(ActorCommandError::MissingGrantTable(code))?;

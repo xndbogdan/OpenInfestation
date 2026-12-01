@@ -367,7 +367,7 @@ fn compare(fixture: &Value, ship: bool) {
                             target: if ship {
                                 InstanceCommandTarget::Constructor(35)
                             } else {
-                                InstanceCommandTarget::Family428650
+                                InstanceCommandTarget::AiUnit
                             },
                         })
                         .unwrap();

@@ -160,7 +160,7 @@ impl ObjectArena {
         let payload = request
             .actor
             .payload
-            .selector35
+            .alien_ship
             .as_ref()
             .ok_or(DerivedActorError::MissingAlienShipPayload)?;
         if request.payload_offset.checked_add(0x58) != Some(payload.retained_58_offset) {
@@ -218,7 +218,7 @@ impl ObjectArena {
             return self.apply_ai_unit_command(object, command, context);
         }
         match (code, &command.payload) {
-            (24, InstanceCommandPayload::Selector35Packed240(value)) => {
+            (24, InstanceCommandPayload::AlienShipPacked240(value)) => {
                 let [a, b, c, _] = value.value.to_le_bytes();
                 self.alien_ship_actor_mut(object)?.bytes_240 = [Some(a), Some(b), Some(c), Some(0)];
                 self.owned_mut(object)?.state.base.flags |= 0x1000_0000;

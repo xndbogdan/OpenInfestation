@@ -128,7 +128,7 @@ pub(super) struct DamageServices {
     pub(super) network: bool,
     /// The animation clock; None answers an error.
     pub(super) clock: Option<u32>,
-    pub(super) selector70: bool,
+    pub(super) race: bool,
     pub(super) events: Vec<DamageEvent>,
 }
 
@@ -147,7 +147,7 @@ impl DamageServices {
             process,
             network: false,
             clock: None,
-            selector70: false,
+            race: false,
             events: Vec::new(),
         }
     }
@@ -227,7 +227,7 @@ impl VehicleDamageHost for DamageServices {
         Ok(())
     }
     fn race_alive(&mut self, _: &ObjectArena) -> Result<bool, Self::Error> {
-        Ok(self.selector70)
+        Ok(self.race)
     }
     fn hit_flash(
         &mut self,

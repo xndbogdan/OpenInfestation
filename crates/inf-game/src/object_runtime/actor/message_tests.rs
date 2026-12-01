@@ -51,7 +51,7 @@ fn level_1_receivers_take_the_chain_and_the_alert_by_their_tables() {
     let turret = find(arena, Receiver::Turret);
     let family = find(arena, Receiver::Family4270b0);
     let shared = find(arena, Receiver::Shared4045f0);
-    let vehicle = find(arena, Receiver::Selector2);
+    let vehicle = find(arena, Receiver::AcamVehicle);
 
     let timers = |arena: &ObjectArena, actor: ObjectId| {
         let derived = arena.derived_actor(actor).unwrap();

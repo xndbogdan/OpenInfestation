@@ -370,7 +370,7 @@ fn actor_virtual_54(arena: &ObjectArena, actor: ObjectId) -> Result<bool, Object
     ))
 }
 
-/// Virtual +64: only Selector2's table (00404610) returns itself.
+/// Virtual +64: only AcamVehicle's table (00404610) returns itself.
 fn actor_virtual_64(arena: &ObjectArena, actor: ObjectId) -> Result<Option<ObjectId>, ObjectError> {
     Ok(match represented_actor(arena, actor)? {
         ActorExtension::Derived(derived) => {

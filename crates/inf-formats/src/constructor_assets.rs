@@ -18,10 +18,10 @@ mod derived;
 #[path = "constructor_actor_specialized.rs"]
 mod specialized;
 pub use specialized::{
-    BehaviorResourcePayload, BehaviorResourcePayloadTail, Family40d950Payload, Family4236d0Payload,
-    Family425190Payload, Family467070Payload, Selector15ConstructorPayload,
-    Selector30ConstructorPayload, Selector34ConstructorPayload, Selector35ConstructorPayload,
-    Selector74ConstructorPayload,
+    AlienShipConstructorPayload, BehaviorResourcePayload, BehaviorResourcePayloadTail,
+    FactoryConstructorPayload, GroundUnitPayload, HelniazineZoneConstructorPayload,
+    PershipConstructorPayload, ScientistPayload, StructurePayload, WalkerPayload,
+    WarpgateConstructorPayload,
 };
 
 pub use derived::{ConstructorSoundBinding, DerivedActorConstructorPayload};
@@ -80,10 +80,10 @@ pub enum ConstructorPayloadView {
     Opaque,
     Flags(ConstructorField<u32>),
     TerrainLight(TerrainLightConstructorPayload),
-    Selector86(Selector86ConstructorPayload),
-    Selector83(Selector83ConstructorPayload),
-    Selector45(Selector45ConstructorPayload),
-    Selector46(Selector46ConstructorPayload),
+    ParticleEmitter(ParticleEmitterConstructorPayload),
+    SinkingGround(SinkingGroundConstructorPayload),
+    SpawnMarker(SpawnMarkerConstructorPayload),
+    ArenaTerritory(ArenaTerritoryConstructorPayload),
     FlagsWords(FlagsWordsConstructorPayload),
     Goal(GoalConstructorPayload),
     SharedActor(ActorConstructorPayload),
@@ -94,7 +94,7 @@ pub enum ConstructorPayloadView {
 /// signed rate at +6 and writes the computed interval at +10. The view
 /// preserves authored bytes; the writable interval belongs to runtime state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Selector86ConstructorPayload {
+pub struct ParticleEmitterConstructorPayload {
     pub prefix_span: ByteSpan,
     pub flags: ConstructorField<u32>,
     pub retained_offset: u32,
@@ -105,7 +105,7 @@ pub struct Selector86ConstructorPayload {
 /// itself at +78, whose WORDs +4..+E its update reads (0043C3D0, 0043C4C0,
 /// 0043C620). Authored inputs only.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Selector83ConstructorPayload {
+pub struct SinkingGroundConstructorPayload {
     pub prefix_span: ByteSpan,
     pub flags: ConstructorField<u32>,
     /// +4 and +6: the patch's extent along X and along Z.
@@ -124,7 +124,7 @@ pub struct Selector83ConstructorPayload {
 /// (00479D70), its team (+4: 0 is 1, else one more) and two offsets
 /// (+8, +E) it turns by the marker's basis (0047A6C0).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Selector45ConstructorPayload {
+pub struct SpawnMarkerConstructorPayload {
     pub prefix_span: ByteSpan,
     pub flags: ConstructorField<u32>,
     pub team: ConstructorField<i32>,
@@ -135,7 +135,7 @@ pub struct Selector45ConstructorPayload {
 /// its score (+4, kept four times over at +6C) and the seconds it takes
 /// (+8, kept in microseconds at +70).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Selector46ConstructorPayload {
+pub struct ArenaTerritoryConstructorPayload {
     pub prefix_span: ByteSpan,
     pub flags: ConstructorField<u32>,
     pub score: ConstructorField<i32>,
@@ -219,21 +219,21 @@ pub struct ActorConstructorPayload {
     /// Present only for initializer paths proven to reach 00426C10 unchanged.
     pub derived: Option<Box<DerivedActorConstructorPayload>>,
     /// Present only on the proven 00423850 payload-initializer chains.
-    pub family4236d0: Option<Box<Family4236d0Payload>>,
-    /// The additional 00425290 DWORD on selector10/21's initializer chain.
-    pub family425190: Option<Box<Family425190Payload>>,
-    /// Retained input on the selector12/13 00468330 initializer chain.
-    pub family467070: Option<Box<Family467070Payload>>,
+    pub ground_unit: Option<Box<GroundUnitPayload>>,
+    /// The additional 00425290 DWORD on walker/21's initializer chain.
+    pub walker: Option<Box<WalkerPayload>>,
+    /// Retained input on the scientist/13 00468330 initializer chain.
+    pub scientist: Option<Box<ScientistPayload>>,
     /// 0040D950's maximum and spawn-offset fields on the 0040D920/0042EDD0
-    /// wrappers; selector 30's own wrapper keeps `selector30`.
-    pub family40d950: Option<Box<Family40d950Payload>>,
+    /// wrappers; selector 30's own wrapper keeps `warpgate`.
+    pub structure: Option<Box<StructurePayload>>,
     /// 0042EE00's +50 DWORD on selector 15's 0042EDD0 wrapper.
-    pub selector15: Option<Box<Selector15ConstructorPayload>>,
-    pub selector30: Option<Box<Selector30ConstructorPayload>>,
-    pub selector34: Option<Box<Selector34ConstructorPayload>>,
-    pub selector35: Option<Box<Selector35ConstructorPayload>>,
+    pub factory: Option<Box<FactoryConstructorPayload>>,
+    pub warpgate: Option<Box<WarpgateConstructorPayload>>,
+    pub pership: Option<Box<PershipConstructorPayload>>,
+    pub alien_ship: Option<Box<AlienShipConstructorPayload>>,
     /// 0042D780's reads on selector 74's 0042D760.
-    pub selector74: Option<Box<Selector74ConstructorPayload>>,
+    pub helniazine_zone: Option<Box<HelniazineZoneConstructorPayload>>,
     /// The reads past +42 of the behavior registry's resource classes.
     pub behavior_resource: Option<Box<BehaviorResourcePayload>>,
 }
@@ -313,10 +313,10 @@ pub fn parse_constructor_asset_bank(
             PayloadLayout::Opaque => 0,
             PayloadLayout::Flags => 4,
             PayloadLayout::TerrainLight => 10,
-            PayloadLayout::Selector86 => 12,
-            PayloadLayout::Selector83 => 0x10,
-            PayloadLayout::Selector45 => 0x14,
-            PayloadLayout::Selector46 => 0x0c,
+            PayloadLayout::ParticleEmitter => 12,
+            PayloadLayout::SinkingGround => 0x10,
+            PayloadLayout::SpawnMarker => 0x14,
+            PayloadLayout::ArenaTerritory => 0x0c,
             PayloadLayout::FlagsWords | PayloadLayout::Goal => 8,
             PayloadLayout::SharedActor => 0x42,
             PayloadLayout::PointTable16 => 0x10,
@@ -351,8 +351,8 @@ pub fn parse_constructor_asset_bank(
         let payload = match layout {
             PayloadLayout::Opaque => ConstructorPayloadView::Opaque,
             PayloadLayout::Flags => ConstructorPayloadView::Flags(u32_field(0)),
-            PayloadLayout::Selector86 => {
-                ConstructorPayloadView::Selector86(Selector86ConstructorPayload {
+            PayloadLayout::ParticleEmitter => {
+                ConstructorPayloadView::ParticleEmitter(ParticleEmitterConstructorPayload {
                     prefix_span: ByteSpan::new(start, start + required),
                     flags: u32_field(0),
                     retained_offset: entry.payload_offset.checked_add(4).ok_or(
@@ -367,14 +367,14 @@ pub fn parse_constructor_asset_bank(
                     },
                 })
             }
-            PayloadLayout::Selector45 => {
+            PayloadLayout::SpawnMarker => {
                 let offset = |at: usize| ConstructorField {
                     span: ByteSpan::new(start + at, start + at + 6),
                     value: std::array::from_fn(|k| {
                         i16::from_le_bytes([bytes[at + 2 * k], bytes[at + 2 * k + 1]])
                     }),
                 };
-                ConstructorPayloadView::Selector45(Selector45ConstructorPayload {
+                ConstructorPayloadView::SpawnMarker(SpawnMarkerConstructorPayload {
                     prefix_span: ByteSpan::new(start, start + required),
                     flags: u32_field(0),
                     team: i32_field(4),
@@ -386,8 +386,8 @@ pub fn parse_constructor_asset_bank(
                 flags: u32_field(0),
                 side: i32_field(4),
             }),
-            PayloadLayout::Selector46 => {
-                ConstructorPayloadView::Selector46(Selector46ConstructorPayload {
+            PayloadLayout::ArenaTerritory => {
+                ConstructorPayloadView::ArenaTerritory(ArenaTerritoryConstructorPayload {
                     prefix_span: ByteSpan::new(start, start + required),
                     flags: u32_field(0),
                     score: i32_field(4),
@@ -408,7 +408,7 @@ pub fn parse_constructor_asset_bank(
                     words: [i16_field(4), i16_field(6)],
                 })
             }
-            PayloadLayout::Selector83 => {
+            PayloadLayout::SinkingGround => {
                 let i16_field = |at| {
                     let field = u16_field(at);
                     ConstructorField {
@@ -416,7 +416,7 @@ pub fn parse_constructor_asset_bank(
                         value: field.value as i16,
                     }
                 };
-                ConstructorPayloadView::Selector83(Selector83ConstructorPayload {
+                ConstructorPayloadView::SinkingGround(SinkingGroundConstructorPayload {
                     prefix_span: ByteSpan::new(start, start + required),
                     flags: u32_field(0),
                     extent: [i16_field(4), i16_field(6)],
@@ -467,13 +467,13 @@ pub fn parse_constructor_asset_bank(
                     word_38: u16_field(0x38),
                     word_3c: u32_field(0x3c),
                     word_40: u16_field(0x40),
-                    family4236d0: if dispatch.is_some_and(|d| {
+                    ground_unit: if dispatch.is_some_and(|d| {
                         matches!(
                             d.payload_initializer,
                             0x0042_39c0 | 0x0042_5270 | 0x0048_2480
                         )
                     }) {
-                        Some(Box::new(specialized::family4236d0(
+                        Some(Box::new(specialized::ground_unit(
                             main,
                             prefixes.main_payload,
                             entry,
@@ -481,9 +481,8 @@ pub fn parse_constructor_asset_bank(
                     } else {
                         None
                     },
-                    family425190: if dispatch.is_some_and(|d| d.payload_initializer == 0x0042_5270)
-                    {
-                        Some(Box::new(specialized::family425190(
+                    walker: if dispatch.is_some_and(|d| d.payload_initializer == 0x0042_5270) {
+                        Some(Box::new(specialized::walker(
                             main,
                             prefixes.main_payload,
                             entry,
@@ -491,16 +490,15 @@ pub fn parse_constructor_asset_bank(
                     } else {
                         None
                     },
-                    family467070: if dispatch.is_some_and(|d| d.payload_initializer == 0x0046_8310)
-                    {
-                        Some(Box::new(specialized::family467070(entry)?))
+                    scientist: if dispatch.is_some_and(|d| d.payload_initializer == 0x0046_8310) {
+                        Some(Box::new(specialized::scientist(entry)?))
                     } else {
                         None
                     },
-                    family40d950: if dispatch
+                    structure: if dispatch
                         .is_some_and(|d| matches!(d.payload_initializer, 0x0040_d920 | 0x0042_edd0))
                     {
-                        Some(Box::new(specialized::family40d950(
+                        Some(Box::new(specialized::structure(
                             main,
                             prefixes.main_payload,
                             entry,
@@ -508,8 +506,8 @@ pub fn parse_constructor_asset_bank(
                     } else {
                         None
                     },
-                    selector15: if entry.constructor_selector == 15 {
-                        Some(Box::new(specialized::selector15(
+                    factory: if entry.constructor_selector == 15 {
+                        Some(Box::new(specialized::factory(
                             main,
                             prefixes.main_payload,
                             entry,
@@ -517,8 +515,8 @@ pub fn parse_constructor_asset_bank(
                     } else {
                         None
                     },
-                    selector30: if entry.constructor_selector == 30 {
-                        Some(Box::new(specialized::selector30(
+                    warpgate: if entry.constructor_selector == 30 {
+                        Some(Box::new(specialized::warpgate(
                             main,
                             prefixes.main_payload,
                             entry,
@@ -526,13 +524,13 @@ pub fn parse_constructor_asset_bank(
                     } else {
                         None
                     },
-                    selector34: if entry.constructor_selector == 34 {
-                        Some(Box::new(specialized::selector34(entry)?))
+                    pership: if entry.constructor_selector == 34 {
+                        Some(Box::new(specialized::pership(entry)?))
                     } else {
                         None
                     },
-                    selector35: if entry.constructor_selector == 35 {
-                        Some(Box::new(specialized::selector35(
+                    alien_ship: if entry.constructor_selector == 35 {
+                        Some(Box::new(specialized::alien_ship(
                             main,
                             prefixes.main_payload,
                             entry,
@@ -540,8 +538,10 @@ pub fn parse_constructor_asset_bank(
                     } else {
                         None
                     },
-                    selector74: if dispatch.is_some_and(|d| d.payload_initializer == 0x0042_d760) {
-                        Some(Box::new(specialized::selector74(
+                    helniazine_zone: if dispatch
+                        .is_some_and(|d| d.payload_initializer == 0x0042_d760)
+                    {
+                        Some(Box::new(specialized::helniazine_zone(
                             main,
                             prefixes.main_payload,
                             entry,
@@ -588,10 +588,10 @@ enum PayloadLayout {
     Opaque,
     Flags,
     TerrainLight,
-    Selector86,
-    Selector83,
-    Selector45,
-    Selector46,
+    ParticleEmitter,
+    SinkingGround,
+    SpawnMarker,
+    ArenaTerritory,
     FlagsWords,
     Goal,
     SharedActor,
@@ -603,9 +603,9 @@ fn payload_layout(initializer: u32) -> PayloadLayout {
         // 00448200 -> 004481C0, with the class-data base unchanged; selector
         // 54's 00464A20 -> 004649E0 copies the same ten bytes to +6C.
         0x0044_8200 | 0x0046_4a20 => PayloadLayout::TerrainLight,
-        0x0042_de80 => PayloadLayout::Selector86,
+        0x0042_de80 => PayloadLayout::ParticleEmitter,
         // 0043C3B0 -> 0043C3A0 keeps the payload at +78 after 00479D70.
-        0x0043_c3b0 => PayloadLayout::Selector83,
+        0x0043_c3b0 => PayloadLayout::SinkingGround,
         // 0046E830 -> 0046F300; deliberately not the flags/shared actor layout.
         0x0046_e860 => PayloadLayout::PointTable16,
         // Every listed initializer reaches 0047AC10 with unchanged class-data base.
@@ -615,9 +615,9 @@ fn payload_layout(initializer: u32) -> PayloadLayout {
         | 0x0047_ad70 | 0x0048_2480 | 0x0048_5460 | 0x0048_b390 => PayloadLayout::SharedActor,
         // These initializers reach 00479D70 at the same base without the actor layout.
         // 0045BFA0 -> 0045BFC0: the flags, then the team and two offsets.
-        0x0045_bfa0 => PayloadLayout::Selector45,
+        0x0045_bfa0 => PayloadLayout::SpawnMarker,
         // 004756F0 -> 00475710: the flags, then the score and the seconds.
-        0x0047_56f0 => PayloadLayout::Selector46,
+        0x0047_56f0 => PayloadLayout::ArenaTerritory,
         // 0046F870 -> 0046F890 and 0046FB00 -> 0046FB20: the flags, then
         // two WORDs.
         0x0046_f870 | 0x0046_fb00 => PayloadLayout::FlagsWords,

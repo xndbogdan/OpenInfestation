@@ -98,7 +98,7 @@ fn command_16_stops_or_runs_the_rig_and_clears_flag_40() {
         terrain: None,
     };
     let byte = |value| {
-        InstanceCommandPayload::Selector52Stopped(InstanceField {
+        InstanceCommandPayload::MiningRigStopped(InstanceField {
             span: ByteSpan { start: 4, end: 5 },
             value,
         })

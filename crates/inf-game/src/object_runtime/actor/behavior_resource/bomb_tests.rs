@@ -219,7 +219,7 @@ fn the_commands_match_the_original() {
             .is_some_and(|event| event["kind"] == "shared");
         assert_eq!(shared, code <= 15, "{input}");
         let payload = if code == 16 {
-            InstanceCommandPayload::Selector29Fuse(InstanceField {
+            InstanceCommandPayload::BombFuse(InstanceField {
                 span: ByteSpan { start: 4, end: 8 },
                 value,
             })

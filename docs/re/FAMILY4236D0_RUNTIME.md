@@ -65,7 +65,7 @@ WORD `+6E` copies to `+262`. DWORD `+70` values 1..9 select `+254` from
 `0052FF38, 0052FEE8, 0052FEF8, 0052FF48, 0052FED8, 0052FF08, 0052FF18,
 0052FF28, 0052FF88` respectively. Unmatched inputs preserve the current
 table, including after prior initialization. These are full DWORD switches,
-not truncated WORD selections. Canonical `Family4236d0Payload` preserves
+not truncated WORD selections. Canonical `GroundUnitPayload` preserves
 source values and spans without running these policies.
 
 Command `004239E0` forwards signed codes at most 22 to `004276B0`.

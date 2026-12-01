@@ -229,7 +229,7 @@ fn expanded_profiles_preserve_the_original_signed_forwarding_guard_and_arguments
             "method {method:08x}"
         );
     }
-    // Selector10 and selector21 retain 00425240 in virtual +4. Above the
+    // Walker and nemian retain 00425240 in virtual +4. Above the
     // signed shared limit, only exact code25 accepts, without any operand read.
     assert_eq!(
         text_range(&exe, 0x0042_5257, 13),
@@ -735,12 +735,12 @@ fn installed_sirens_set_their_seconds() {
                     .unwrap();
                     *codes.entry(view.code.value).or_insert(0) += 1;
                     match (view.code.value, &view.payload) {
-                        (22, InstanceCommandPayload::Selector47Seconds16c(value)) => {
+                        (22, InstanceCommandPayload::SirenSeconds16c(value)) => {
                             assert_eq!(view.payload_consumer, Some(0x0047_fdc0));
                             assert_eq!(value.value, source[value.span.start]);
                             seconds = true;
                         }
-                        (23, InstanceCommandPayload::Selector47Radius164(value)) => {
+                        (23, InstanceCommandPayload::SirenRadius164(value)) => {
                             let bytes = value.span.get(&source).unwrap();
                             assert_eq!(value.value, i16::from_le_bytes(bytes.try_into().unwrap()));
                         }

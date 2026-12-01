@@ -371,10 +371,10 @@ impl ObjectArena {
         }
         let state = self.barrier_mut(object)?;
         match (code, &command.payload) {
-            (16, InstanceCommandPayload::Selector69DoubledDword14c(value)) => {
+            (16, InstanceCommandPayload::BarrierDoubledDword14c(value)) => {
                 state.length_14c = value.value.wrapping_shl(1);
             }
-            (17, InstanceCommandPayload::Selector69Dword144(value)) => {
+            (17, InstanceCommandPayload::BarrierDword144(value)) => {
                 state.bolts_144 = value.value;
             }
             (16 | 17, _) => return Err(ActorCommandError::Payload(code)),

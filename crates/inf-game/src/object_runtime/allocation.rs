@@ -38,7 +38,9 @@ pub enum RuntimeAllocationError {
     RuntimePointerScalar { offset: u32, field_offset: u32 },
     #[error("runtime pointer at {offset:#x} has unowned native bits {value:#010x}")]
     UnownedRuntimePointer { offset: u32, value: u32 },
-    #[error("runtime write at {offset:#x} from a draw on a copy of the game, which may change nothing")]
+    #[error(
+        "runtime write at {offset:#x} from a draw on a copy of the game, which may change nothing"
+    )]
     ShownDrawWrite { offset: u32 },
 }
 
@@ -414,7 +416,7 @@ impl ConstructorAllocations {
                     );
                 }
                 let specialized = actor
-                    .selector30
+                    .warpgate
                     .iter()
                     .flat_map(|payload| {
                         [
@@ -426,7 +428,7 @@ impl ConstructorAllocations {
                     })
                     .chain(
                         actor
-                            .selector35
+                            .alien_ship
                             .iter()
                             .flat_map(|payload| [payload.dword_6c.span, payload.dword_70.span]),
                     );

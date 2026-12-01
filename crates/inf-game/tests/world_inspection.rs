@@ -146,10 +146,10 @@ fn all_world_placements_resolve_through_current_residency_with_two_visible_model
                     [17, 16]
                 );
                 assert!(
-                    matches!(&views[0].payload, InstanceCommandPayload::Selector69Dword144(field) if field.value == 8)
+                    matches!(&views[0].payload, InstanceCommandPayload::BarrierDword144(field) if field.value == 8)
                 );
                 assert!(
-                    matches!(&views[1].payload, InstanceCommandPayload::Selector69DoubledDword14c(field) if field.value == 700)
+                    matches!(&views[1].payload, InstanceCommandPayload::BarrierDoubledDword14c(field) if field.value == 700)
                 );
             }
             assert_resident_source(&runtime, &constructor.source);

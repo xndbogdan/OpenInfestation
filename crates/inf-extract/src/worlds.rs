@@ -22,10 +22,14 @@ pub struct WorldExportReport {
     pub constructor_sound_bindings: usize,
     pub flags_only_prefixes: usize,
     pub terrain_light_prefixes: usize,
-    pub selector86_prefixes: usize,
-    pub selector83_prefixes: usize,
-    pub selector45_prefixes: usize,
-    pub selector46_prefixes: usize,
+    #[serde(rename = "selector86_prefixes")]
+    pub particle_emitter_prefixes: usize,
+    #[serde(rename = "selector83_prefixes")]
+    pub sinking_ground_prefixes: usize,
+    #[serde(rename = "selector45_prefixes")]
+    pub spawn_marker_prefixes: usize,
+    #[serde(rename = "selector46_prefixes")]
+    pub arena_territory_prefixes: usize,
     pub flags_words_prefixes: usize,
     pub goal_prefixes: usize,
     pub point_table_prefixes: usize,
@@ -110,17 +114,17 @@ pub fn export(data_root: &Path, output_root: &Path) -> Result<WorldExportReport,
                             ConstructorPayloadView::TerrainLight(_) => {
                                 totals.terrain_light_prefixes += 1
                             }
-                            ConstructorPayloadView::Selector86(_) => {
-                                totals.selector86_prefixes += 1
+                            ConstructorPayloadView::ParticleEmitter(_) => {
+                                totals.particle_emitter_prefixes += 1
                             }
-                            ConstructorPayloadView::Selector83(_) => {
-                                totals.selector83_prefixes += 1
+                            ConstructorPayloadView::SinkingGround(_) => {
+                                totals.sinking_ground_prefixes += 1
                             }
-                            ConstructorPayloadView::Selector45(_) => {
-                                totals.selector45_prefixes += 1
+                            ConstructorPayloadView::SpawnMarker(_) => {
+                                totals.spawn_marker_prefixes += 1
                             }
-                            ConstructorPayloadView::Selector46(_) => {
-                                totals.selector46_prefixes += 1
+                            ConstructorPayloadView::ArenaTerritory(_) => {
+                                totals.arena_territory_prefixes += 1
                             }
                             ConstructorPayloadView::FlagsWords(_) => {
                                 totals.flags_words_prefixes += 1

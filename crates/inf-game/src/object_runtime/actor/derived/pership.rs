@@ -141,7 +141,7 @@ impl ObjectArena {
         let payload = request
             .actor
             .payload
-            .selector34
+            .pership
             .as_ref()
             .ok_or(DerivedActorError::MissingPershipPayload)?;
         if request.payload_offset.checked_add(0x58) != Some(payload.retained_58_offset) {

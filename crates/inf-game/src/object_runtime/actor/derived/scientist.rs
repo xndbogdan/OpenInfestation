@@ -219,7 +219,7 @@ impl ObjectArena {
         let payload = request
             .actor
             .payload
-            .family467070
+            .scientist
             .as_ref()
             .ok_or(DerivedActorError::MissingScientistPayload)?;
         if request.payload_offset.checked_add(0x58) != Some(payload.retained_58_offset) {

@@ -36,7 +36,7 @@ fn commands_store_the_native_fields() {
     };
     assert!(apply(
         &mut arena,
-        InstanceCommandPayload::Selector50Radius(field(300))
+        InstanceCommandPayload::HintTriggerRadius(field(300))
     ));
     assert_eq!(
         arena.hint_trigger(object).unwrap().radius_squared_44,
@@ -44,7 +44,7 @@ fn commands_store_the_native_fields() {
     );
     assert!(apply(
         &mut arena,
-        InstanceCommandPayload::Selector50Radius(field(0xffff))
+        InstanceCommandPayload::HintTriggerRadius(field(0xffff))
     ));
     assert_eq!(
         arena.hint_trigger(object).unwrap().radius_squared_44,
@@ -52,7 +52,7 @@ fn commands_store_the_native_fields() {
     );
     assert!(apply(
         &mut arena,
-        InstanceCommandPayload::Selector50Seconds(field(2))
+        InstanceCommandPayload::HintTriggerSeconds(field(2))
     ));
     assert_eq!(
         arena.hint_trigger(object).unwrap().delay_micros_48,
@@ -60,7 +60,7 @@ fn commands_store_the_native_fields() {
     );
     assert!(apply(
         &mut arena,
-        InstanceCommandPayload::Selector50Seconds(field(0xffff))
+        InstanceCommandPayload::HintTriggerSeconds(field(0xffff))
     ));
     assert_eq!(
         arena.hint_trigger(object).unwrap().delay_micros_48,
@@ -68,12 +68,12 @@ fn commands_store_the_native_fields() {
     );
     assert!(apply(
         &mut arena,
-        InstanceCommandPayload::Selector50Silent(field(0x100))
+        InstanceCommandPayload::HintTriggerSilent(field(0x100))
     ));
     assert_eq!(arena.hint_trigger(object).unwrap().silent_50, 1);
     assert!(apply(
         &mut arena,
-        InstanceCommandPayload::Selector50Silent(field(0))
+        InstanceCommandPayload::HintTriggerSilent(field(0))
     ));
     assert_eq!(arena.hint_trigger(object).unwrap().silent_50, 0);
     assert!(!apply(&mut arena, InstanceCommandPayload::NoPayloadRead));
@@ -87,7 +87,7 @@ fn command_disposes_the_trigger_when_the_first_player_owns_it() {
     assert!(matches!(
         arena.apply_hint_trigger_command(
             object,
-            &InstanceCommandPayload::Selector50Command(field(0x25))
+            &InstanceCommandPayload::HintTriggerCommand(field(0x25))
         ),
         Err(HintTriggerError::MissingFirstPlayer(missing)) if missing == object
     ));
@@ -95,7 +95,7 @@ fn command_disposes_the_trigger_when_the_first_player_owns_it() {
     assert!(arena
         .apply_hint_trigger_command(
             object,
-            &InstanceCommandPayload::Selector50Command(field(0x25))
+            &InstanceCommandPayload::HintTriggerCommand(field(0x25))
         )
         .unwrap());
     assert_eq!(arena.hint_trigger(object).unwrap().command_4c, Some(0x25));
@@ -104,7 +104,7 @@ fn command_disposes_the_trigger_when_the_first_player_owns_it() {
     assert!(arena
         .apply_hint_trigger_command(
             object,
-            &InstanceCommandPayload::Selector50Command(field(0x25))
+            &InstanceCommandPayload::HintTriggerCommand(field(0x25))
         )
         .unwrap());
     assert!(disposed(&arena, object));

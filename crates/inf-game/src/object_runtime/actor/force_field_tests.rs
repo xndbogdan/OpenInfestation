@@ -158,27 +158,27 @@ fn commands_store_the_shape_the_key_and_the_hint() {
     assert!(apply(
         &mut arena,
         0x10,
-        InstanceCommandPayload::Selector18Radius(field_value(0x5dc))
+        InstanceCommandPayload::ForceFieldRadius(field_value(0x5dc))
     ));
     assert!(apply(
         &mut arena,
         0x11,
-        InstanceCommandPayload::Selector18Height(field_value(0x2ee))
+        InstanceCommandPayload::ForceFieldHeight(field_value(0x2ee))
     ));
     assert!(apply(
         &mut arena,
         0x12,
-        InstanceCommandPayload::Selector18KeyGrant(field_value(0x31))
+        InstanceCommandPayload::ForceFieldKeyGrant(field_value(0x31))
     ));
     assert!(apply(
         &mut arena,
         0x13,
-        InstanceCommandPayload::Selector18TeamPasses(field_value(2))
+        InstanceCommandPayload::ForceFieldTeamPasses(field_value(2))
     ));
     assert!(apply(
         &mut arena,
         0x14,
-        InstanceCommandPayload::Selector18Hint(field_value(0x8001_0002))
+        InstanceCommandPayload::ForceFieldHint(field_value(0x8001_0002))
     ));
     assert!(!apply(
         &mut arena,
@@ -194,7 +194,7 @@ fn commands_store_the_shape_the_key_and_the_hint() {
     assert!(apply(
         &mut arena,
         0x13,
-        InstanceCommandPayload::Selector18TeamPasses(field_value(0))
+        InstanceCommandPayload::ForceFieldTeamPasses(field_value(0))
     ));
     assert!(!arena.force_field(field).unwrap().team_passes_178);
 }

@@ -40,7 +40,7 @@ impl ObjectArena {
                 let actor = self
                     .player_actor(player)?
                     .ok_or(WorldCleanupError::RequiredSecondControlledActor(player))?;
-                // The actual borrowed selector2 component's native +64 returns
+                // The actual borrowed acam_vehicle component's native +64 returns
                 // self, so this actor is precisely the copy's vehicle identity.
                 if self.actor_vehicle_component(actor)?.is_some() {
                     self.save_vehicle_into_player(player, actor)?; // 0048E8EF

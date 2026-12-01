@@ -22,7 +22,7 @@ fn command(
 }
 
 #[test]
-fn selector30_copies_exact_byte_word_and_six_byte_widths_without_runtime_coercion() {
+fn warpgate_copies_exact_byte_word_and_six_byte_widths_without_runtime_coercion() {
     use InstanceCommandPayload::*;
     macro_rules! byte {
         ($variant:ident,$value:expr) => {
@@ -53,18 +53,18 @@ fn selector30_copies_exact_byte_word_and_six_byte_widths_without_runtime_coercio
                 value: [0x8001, 0xffff, 7],
             }),
         ),
-        (21, vec![1, 0x80], word!(Selector30Placement180, 0x8001)),
-        (22, vec![0xff], byte!(Selector30Byte15c, 255)),
-        (23, vec![0xfe], byte!(Selector30Byte160, 254)),
-        (24, vec![0xfd], byte!(Selector30Byte164, 253)),
-        (25, vec![0xfc], byte!(Selector30Byte18f, 252)),
-        (26, vec![0xfb], byte!(Selector30Byte167, 251)),
-        (27, vec![0xfa], byte!(Selector30Flag18e, 250)),
-        (28, vec![0xf9], byte!(Selector30Flag166, 249)),
-        (29, vec![0xf8], byte!(Selector30Flag190, 248)),
-        (30, vec![0xf7], byte!(Selector30Flag191, 247)),
-        (31, vec![0xf6], byte!(Selector30Flag192, 246)),
-        (32, vec![1, 0x80], word!(Selector30Word18c, 0x8001)),
+        (21, vec![1, 0x80], word!(WarpgatePlacement180, 0x8001)),
+        (22, vec![0xff], byte!(WarpgateByte15c, 255)),
+        (23, vec![0xfe], byte!(WarpgateByte160, 254)),
+        (24, vec![0xfd], byte!(WarpgateByte164, 253)),
+        (25, vec![0xfc], byte!(WarpgateByte18f, 252)),
+        (26, vec![0xfb], byte!(WarpgateByte167, 251)),
+        (27, vec![0xfa], byte!(WarpgateFlag18e, 250)),
+        (28, vec![0xf9], byte!(WarpgateFlag166, 249)),
+        (29, vec![0xf8], byte!(WarpgateFlag190, 248)),
+        (30, vec![0xf7], byte!(WarpgateFlag191, 247)),
+        (31, vec![0xf6], byte!(WarpgateFlag192, 246)),
+        (32, vec![1, 0x80], word!(WarpgateWord18c, 0x8001)),
     ];
     for (code, bytes, expected) in cases {
         for scope in [
@@ -114,8 +114,8 @@ fn selector30_copies_exact_byte_word_and_six_byte_widths_without_runtime_coercio
 fn family_home_fields_and_placement_word_preserve_raw_bits_and_exact_read_frontiers() {
     use InstanceCommandPayload::*;
     for target in [
-        InstanceCommandTarget::Family428650,
-        InstanceCommandTarget::Family4236d0,
+        InstanceCommandTarget::AiUnit,
+        InstanceCommandTarget::GroundUnit,
         InstanceCommandTarget::Constructor(8),
         InstanceCommandTarget::Constructor(9),
         InstanceCommandTarget::Constructor(10),
@@ -195,10 +195,10 @@ fn family_home_fields_and_placement_word_preserve_raw_bits_and_exact_read_fronti
 }
 
 #[test]
-fn family4236d0_accepts_no_read_code23_and_retains_code24_without_tail_reads() {
+fn ground_unit_accepts_no_read_code23_and_retains_code24_without_tail_reads() {
     use InstanceCommandPayload::*;
     for target in [
-        InstanceCommandTarget::Family4236d0,
+        InstanceCommandTarget::GroundUnit,
         InstanceCommandTarget::Constructor(8),
         InstanceCommandTarget::Constructor(9),
         InstanceCommandTarget::Constructor(10),
@@ -245,7 +245,7 @@ fn family4236d0_accepts_no_read_code23_and_retains_code24_without_tail_reads() {
 }
 
 #[test]
-fn selector12_and13_retain_command23_through_the_exact_shared_consumer() {
+fn scientist_and_class_13_retain_command23_through_the_exact_shared_consumer() {
     use InstanceCommandPayload::*;
     for selector in [12, 13] {
         for scope in [
@@ -269,7 +269,7 @@ fn selector12_and13_retain_command23_through_the_exact_shared_consumer() {
                     allocation_offset: 4
                 }
             );
-            // Selector13's higher overrides remain opaque; no extra reads are inferred.
+            // Class13's higher overrides remain opaque; no extra reads are inferred.
             for code in [i32::MIN, -1, 24, i32::MAX] {
                 let view = command(
                     InstanceCommandTarget::Constructor(selector),
@@ -286,7 +286,7 @@ fn selector12_and13_retain_command23_through_the_exact_shared_consumer() {
 }
 
 #[test]
-fn selector10_and21_command25_accept_without_any_operand_read() {
+fn walker_and_nemian_command25_accept_without_any_operand_read() {
     use InstanceCommandPayload::*;
     for target in [
         InstanceCommandTarget::Constructor(10),
@@ -310,7 +310,7 @@ fn selector10_and21_command25_accept_without_any_operand_read() {
 }
 
 #[test]
-fn selector34_retains_command23_and_rejects_higher_signed_codes_without_reading() {
+fn pership_retains_command23_and_rejects_higher_signed_codes_without_reading() {
     use InstanceCommandPayload::*;
     for scope in [
         InstanceCommandReadScope::Inspection,
@@ -335,7 +335,7 @@ fn selector34_retains_command23_and_rejects_higher_signed_codes_without_reading(
 }
 
 #[test]
-fn selector35_retained_operand_reads_nothing_and_packed_word_remains_unmodified() {
+fn alien_ship_retained_operand_reads_nothing_and_packed_word_remains_unmodified() {
     use InstanceCommandPayload::*;
     for scope in [
         InstanceCommandReadScope::Inspection,
@@ -354,7 +354,7 @@ fn selector35_retained_operand_reads_nothing_and_packed_word_remains_unmodified(
             command(InstanceCommandTarget::Constructor(35), 24, &bytes, scope)
                 .unwrap()
                 .payload,
-            Selector35Packed240(InstanceField {
+            AlienShipPacked240(InstanceField {
                 span: ByteSpan::new(9, 13),
                 value: 0xabcd1234
             })
@@ -371,7 +371,7 @@ fn selector35_retained_operand_reads_nothing_and_packed_word_remains_unmodified(
     }
     assert_eq!(
         command(
-            InstanceCommandTarget::Family428650,
+            InstanceCommandTarget::AiUnit,
             23,
             &[],
             InstanceCommandReadScope::Dispatch
@@ -394,18 +394,18 @@ fn selector35_retained_operand_reads_nothing_and_packed_word_remains_unmodified(
 }
 
 #[test]
-fn selector74_reads_one_word_for_every_code_above_15() {
+fn helniazine_zone_reads_one_word_for_every_code_above_15() {
     use InstanceCommandPayload::*;
     let field = |value| InstanceField {
         span: ByteSpan::new(9, 11),
         value,
     };
     for (code, expected) in [
-        (16, Selector74Width(field(0x8001))),
-        (17, Selector74Depth(field(0x8001))),
-        (18, Selector74Height(field(0x8001))),
-        (19, Selector74Refused(field(0x8001))),
-        (i32::MAX, Selector74Refused(field(0x8001))),
+        (16, HelniazineZoneWidth(field(0x8001))),
+        (17, HelniazineZoneDepth(field(0x8001))),
+        (18, HelniazineZoneHeight(field(0x8001))),
+        (19, HelniazineZoneRefused(field(0x8001))),
+        (i32::MAX, HelniazineZoneRefused(field(0x8001))),
     ] {
         for scope in [
             InstanceCommandReadScope::Inspection,
@@ -441,7 +441,7 @@ fn selector74_reads_one_word_for_every_code_above_15() {
 }
 
 #[test]
-fn selector79_reads_code_19s_partner_and_leaves_lower_codes_to_selector_77() {
+fn linked_eye_reads_code_19s_partner_and_leaves_lower_codes_to_selector_77() {
     use InstanceCommandPayload::*;
     let view = command(
         InstanceCommandTarget::Constructor(79),
@@ -453,7 +453,7 @@ fn selector79_reads_code_19s_partner_and_leaves_lower_codes_to_selector_77() {
     assert_eq!(view.payload_consumer, Some(0x0040_8880));
     assert_eq!(
         view.payload,
-        Selector79Link(InstanceField {
+        LinkedEyeLink(InstanceField {
             span: ByteSpan::new(9, 13),
             value: 0x5b,
         })
@@ -479,7 +479,7 @@ fn selector79_reads_code_19s_partner_and_leaves_lower_codes_to_selector_77() {
 }
 
 #[test]
-fn selector84_reads_code_16s_link_and_refuses_later_codes_unread() {
+fn capture_node_reads_code_16s_link_and_refuses_later_codes_unread() {
     use InstanceCommandPayload::*;
     for scope in [
         InstanceCommandReadScope::Inspection,
@@ -496,7 +496,7 @@ fn selector84_reads_code_16s_link_and_refuses_later_codes_unread() {
         assert_eq!(view.payload_consumer, Some(0x0043_c2a0));
         assert_eq!(
             view.payload,
-            Selector84Link(InstanceField {
+            CaptureNodeLink(InstanceField {
                 span: ByteSpan::new(9, 13),
                 value: 0x8000_0005,
             })
@@ -527,17 +527,17 @@ fn selector84_reads_code_16s_link_and_refuses_later_codes_unread() {
 }
 
 #[test]
-fn selector53_copies_one_byte_per_spawner_field_and_refuses_later_codes_unread() {
+fn pickup_spawner_copies_one_byte_per_spawner_field_and_refuses_later_codes_unread() {
     use InstanceCommandPayload::*;
     let field = |value| InstanceField {
         span: ByteSpan::new(9, 10),
         value,
     };
     for (code, expected) in [
-        (16, Selector53Kind138(field(0x80))),
-        (17, Selector53Count139(field(0x80))),
-        (18, Selector53Seconds13a(field(0x80))),
-        (19, Selector53Repeat13b(field(0x80))),
+        (16, PickupSpawnerKind138(field(0x80))),
+        (17, PickupSpawnerCount139(field(0x80))),
+        (18, PickupSpawnerSeconds13a(field(0x80))),
+        (19, PickupSpawnerRepeat13b(field(0x80))),
     ] {
         for scope in [
             InstanceCommandReadScope::Inspection,

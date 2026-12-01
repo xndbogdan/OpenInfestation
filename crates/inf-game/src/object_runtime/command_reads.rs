@@ -22,46 +22,46 @@ pub(super) fn validate(
     let span = match &command.payload {
         Opaque | NoPayloadRead | RetainedPayloadPointer { .. } | RouteNodeFlagOr { .. } => None,
         ModelSlot(value) => Some(value.raw.span),
-        Selector86Data { rate, .. } => Some(rate.span),
+        ParticleEmitterData { rate, .. } => Some(rate.span),
         TerrainLightChannel { value, .. } => Some(value.span),
         MapAnnotationColor { value, .. } => Some(value.span),
         TerrainLightDrawGate(value)
         | Actor40d800Flag14e(value)
         | Actor40d800Refill(value)
-        | Selector30Byte15c(value)
-        | Selector30Byte160(value)
-        | Selector30Byte164(value)
-        | Selector30Byte18f(value)
-        | Selector30Byte167(value)
-        | Selector30Flag18e(value)
-        | Selector30Flag166(value)
-        | Selector30Flag190(value)
-        | Selector30Flag191(value)
-        | Selector30Flag192(value)
-        | Selector37Seconds164(value)
-        | Selector37Flag166(value)
-        | Selector37Byte165(value)
-        | Selector39Byte160(value)
-        | Selector39Flag(value)
-        | Selector53Kind138(value)
-        | Selector53Count139(value)
-        | Selector53Seconds13a(value)
-        | Selector53Repeat13b(value)
-        | Selector52Stopped(value)
-        | Selector59Wake(value)
-        | Selector59Crushes144(value)
-        | Selector59CrushesAny145(value)
-        | Selector59Smokes146(value)
-        | Selector18TeamPasses(value)
-        | Selector47Seconds16c(value)
-        | Selector42OnDraw(value)
-        | Selector42Disabled(value)
-        | Selector48Relative(value)
-        | Selector43Ring(value) => Some(value.span),
+        | WarpgateByte15c(value)
+        | WarpgateByte160(value)
+        | WarpgateByte164(value)
+        | WarpgateByte18f(value)
+        | WarpgateByte167(value)
+        | WarpgateFlag18e(value)
+        | WarpgateFlag166(value)
+        | WarpgateFlag190(value)
+        | WarpgateFlag191(value)
+        | WarpgateFlag192(value)
+        | TerrainBridgeSeconds164(value)
+        | TerrainBridgeFlag166(value)
+        | TerrainBridgeByte165(value)
+        | CourseTargetByte160(value)
+        | CourseTargetFlag(value)
+        | PickupSpawnerKind138(value)
+        | PickupSpawnerCount139(value)
+        | PickupSpawnerSeconds13a(value)
+        | PickupSpawnerRepeat13b(value)
+        | MiningRigStopped(value)
+        | BouldersWake(value)
+        | BouldersCrushes144(value)
+        | BouldersCrushesAny145(value)
+        | BouldersSmokes146(value)
+        | ForceFieldTeamPasses(value)
+        | SirenSeconds16c(value)
+        | WakeTriggerOnDraw(value)
+        | WakeTriggerDisabled(value)
+        | AltitudeCeilingRelative(value)
+        | TimedSpawnerRing(value) => Some(value.span),
         Actor40d800Maximum(value) => Some(value.span),
-        Selector15Dword15c(value) => Some(value.span),
-        Selector47Radius164(value) => Some(value.span),
-        Selector15GrantWord(value) => Some(value.span),
+        FactoryDword15c(value) => Some(value.span),
+        SirenRadius164(value) => Some(value.span),
+        FactoryGrantWord(value) => Some(value.span),
         TerrainLightRadius(value)
         | PickupKind(value)
         | PickupValue(value)
@@ -74,65 +74,67 @@ pub(super) fn validate(
         | ActorWord7a(value)
         | ActorWord76(value)
         | ActorWord164(value)
-        | Selector11Flag04(value)
-        | Selector11Flag10(value)
+        | TurretFlag04(value)
+        | TurretFlag10(value)
         | Actor40d800Word144(value)
-        | Selector30Placement180(value)
-        | Selector30Word18c(value)
-        | Selector37Word158(value)
-        | Selector37Word15c(value)
-        | Selector37Word17c(value)
-        | Selector37Word17e(value)
-        | Selector42Radius(value)
-        | Selector42WakeRadius(value)
-        | Selector43OnSeconds(value)
-        | Selector43OffSeconds(value)
-        | Selector43Spread(value)
-        | Selector48Ceiling(value)
-        | Selector48Radius(value)
-        | Selector48Grant(value)
-        | Selector50Radius(value)
-        | Selector50Seconds(value)
-        | Selector18Radius(value)
-        | Selector18Height(value)
-        | Selector18KeyGrant(value) => Some(value.span),
-        Selector37SignedWord160(value) => Some(value.span),
+        | WarpgatePlacement180(value)
+        | WarpgateWord18c(value)
+        | TerrainBridgeWord158(value)
+        | TerrainBridgeWord15c(value)
+        | TerrainBridgeWord17c(value)
+        | TerrainBridgeWord17e(value)
+        | WakeTriggerRadius(value)
+        | WakeTriggerWakeRadius(value)
+        | TimedSpawnerOnSeconds(value)
+        | TimedSpawnerOffSeconds(value)
+        | TimedSpawnerSpread(value)
+        | AltitudeCeilingCeiling(value)
+        | AltitudeCeilingRadius(value)
+        | AltitudeCeilingGrant(value)
+        | HintTriggerRadius(value)
+        | HintTriggerSeconds(value)
+        | ForceFieldRadius(value)
+        | ForceFieldHeight(value)
+        | ForceFieldKeyGrant(value) => Some(value.span),
+        TerrainBridgeSignedWord160(value) => Some(value.span),
         RouteNodeMode(value)
         | ActorNegatedDword144(value)
-        | Selector11Flag02(value)
+        | TurretFlag02(value)
         | FamilyPlacementReference(value)
-        | Selector35Packed240(value)
-        | Selector39Dword15c(value)
-        | Selector50Command(value)
-        | Selector50Silent(value)
-        | Selector43Byte51(value)
-        | Selector29Fuse(value)
-        | Selector18Hint(value) => Some(value.span),
-        Selector74Width(value)
-        | Selector74Depth(value)
-        | Selector74Height(value)
-        | Selector74Refused(value) => Some(value.span),
-        Selector84Link(value)
-        | Selector79Link(value)
-        | Selector81Count44(value)
-        | Selector81Distance48(value) => Some(value.span),
+        | AlienShipPacked240(value)
+        | CourseTargetDword15c(value)
+        | HintTriggerCommand(value)
+        | HintTriggerSilent(value)
+        | TimedSpawnerByte51(value)
+        | BombFuse(value)
+        | ForceFieldHint(value) => Some(value.span),
+        HelniazineZoneWidth(value)
+        | HelniazineZoneDepth(value)
+        | HelniazineZoneHeight(value)
+        | HelniazineZoneRefused(value) => Some(value.span),
+        CaptureNodeLink(value)
+        | LinkedEyeLink(value)
+        | SlowPlayerSpawnerCount44(value)
+        | SlowPlayerSpawnerDistance48(value) => Some(value.span),
         ActorWords8e(value) | FamilyHomeTerrainXYZ(value) | Actor40d800Words146(value) => {
             Some(value.span)
         }
-        Selector45Team(value)
-        | Selector46Score(value)
-        | Selector46Seconds(value)
+        SpawnMarkerTeam(value)
+        | ArenaTerritoryScore(value)
+        | ArenaTerritorySeconds(value)
         | RaceDword(value) => Some(value.span),
-        Selector45Offset { words, .. } => Some(words.span),
+        SpawnMarkerOffset { words, .. } => Some(words.span),
         FamilyHomeTerrainXZ(value) => Some(value.span),
         ActorSelectorB4(value)
         | ActorShiftedByte7c(value)
         | ActorShiftedByte7d(value)
         | ActorStateC4(value)
-        | Selector69DoubledDword14c(value)
-        | Selector69Dword144(value) => Some(value.span),
-        Selector49Word158(value) | Selector49Word15a(value) => Some(value.span),
-        Selector49Seconds15c(value) | Selector49Reference16c(value) => Some(value.span),
+        | BarrierDoubledDword14c(value)
+        | BarrierDword144(value) => Some(value.span),
+        SeismicStabiliserWord158(value) | SeismicStabiliserWord15a(value) => Some(value.span),
+        SeismicStabiliserSeconds15c(value) | SeismicStabiliserReference16c(value) => {
+            Some(value.span)
+        }
         ActorDisableUnlessBit(value) | ActorDisableIfBit(value) => {
             let player = match policy {
                 CommandPolicy::SharedActor {
@@ -194,8 +196,8 @@ pub(super) fn validate(
                 _ => None,
             }
         }
-        Selector11Block1a0(value) => Some(value.span),
-        Selector11BehaviorWord04(value) => {
+        TurretBlock1a0(value) => Some(value.span),
+        TurretBehaviorWord04(value) => {
             if arena.derived_actor(object)?.behavior.is_some() {
                 match value {
                     ConditionalInstanceDword::Available(field) => Some(field.span),

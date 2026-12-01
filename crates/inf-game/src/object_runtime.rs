@@ -609,7 +609,7 @@ pub enum ObjectError {
     FurnitureMarkerPosition(ObjectId),
     #[error("object {0:?} is not a selector-59 boulder")]
     NotBoulders(ObjectId),
-    #[error("object {0:?} is not Powerball's ball (selector 91)")]
+    #[error("object {0:?} is not Powerball's ball (powerball ball)")]
     NotBall(ObjectId),
     #[error("object {0:?} is not a selector-18 Force Field")]
     NotForceField(ObjectId),
@@ -641,13 +641,13 @@ pub enum ObjectError {
     NotParticleEmitter(ObjectId),
     #[error("object {0:?} is not a selector-22 fading visual")]
     NotFadingVisual(ObjectId),
-    #[error("object {0:?} is not selector 65")]
+    #[error("object {0:?} is not water splash")]
     NotWaterSplash(ObjectId),
     #[error("object {0:?} is not a selector-43 spawner")]
     NotTimedSpawner(ObjectId),
     #[error("object {0:?} is not a selector-81 spawner")]
     NotSlowPlayerSpawner(ObjectId),
-    #[error("object {0:?} is not the missile launcher (selector 94)")]
+    #[error("object {0:?} is not the missile launcher (banner launcher)")]
     NotBannerLauncher(ObjectId),
     #[error("object {0:?} is not a selector-48 altitude ceiling")]
     NotAltitudeCeiling(ObjectId),

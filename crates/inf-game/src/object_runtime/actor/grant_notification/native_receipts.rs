@@ -67,7 +67,7 @@ fn construct_actor(
         "selector36" => arena.allocate_tracked_tank_actor(request, &mut constructor_rng),
         "selector11" => arena.allocate_turret_actor(request, &mut constructor_rng),
         "selector2" => {
-            // Selector2 really requires supplied H12/origin. This complete
+            // AcamVehicle really requires supplied H12/origin. This complete
             // construction carrier is not a broadcast XYZ/default input.
             let raw = vec![0; TERRAIN_ENTRY_FIXED_BYTES];
             let span = ByteSpan::new(0, raw.len());

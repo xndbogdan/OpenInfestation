@@ -173,7 +173,7 @@ impl ObjectArena {
         let payload = request
             .actor
             .payload
-            .family425190
+            .walker
             .as_ref()
             .ok_or(DerivedActorError::MissingWalkerPayload)?;
         self.initialize_ground_unit_actor(object, request, runtime, math)?;

@@ -224,8 +224,8 @@ impl ObjectArena {
         self.ai_unit_actor(object)?;
         if !matches!(
             command.target,
-            InstanceCommandTarget::Family428650
-                | InstanceCommandTarget::Family4236d0
+            InstanceCommandTarget::AiUnit
+                | InstanceCommandTarget::GroundUnit
                 | InstanceCommandTarget::Constructor(9 | 10 | 12 | 21 | 34 | 35 | 36)
         ) {
             return Err(ActorCommandError::WrongTarget);

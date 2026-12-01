@@ -141,7 +141,7 @@ pub trait AlienAttackHost {
 pub enum AlienAttackError<E> {
     #[error(transparent)]
     Object(#[from] ObjectError),
-    #[error("selector 62 {actor:?} reads its unwritten +{offset:03X} at {address:08X}")]
+    #[error("alien attack {actor:?} reads its unwritten +{offset:03X} at {address:08X}")]
     Unwritten {
         actor: ObjectId,
         offset: u16,
@@ -150,11 +150,11 @@ pub enum AlienAttackError<E> {
     /// 004642B4: without the unit to aim from, a placed attack's swing
     /// offset comes from a stack slot this call never wrote (and the delta's
     /// low WORD); the brain's takes [`BRAIN_RIBBON_AIM_APPROXIMATION`].
-    #[error("selector 62 {actor:?} aims its ribbons from an unwritten stack slot at 004642B4")]
+    #[error("alien attack {actor:?} aims its ribbons from an unwritten stack slot at 004642B4")]
     ResidueDirection { actor: ObjectId },
-    #[error("selector 62 {actor:?} builds a fixed target without the process NULL 0054E894")]
+    #[error("alien attack {actor:?} builds a fixed target without the process NULL 0054E894")]
     MissingProcessNull { actor: ObjectId },
-    #[error("selector 62 {actor:?} service at {address:08X}: {error}")]
+    #[error("alien attack {actor:?} service at {address:08X}: {error}")]
     Host {
         actor: ObjectId,
         address: u32,

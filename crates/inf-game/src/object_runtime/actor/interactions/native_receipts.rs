@@ -125,7 +125,7 @@ fn construct_actor(
         0x0052_7ee0 => arena.allocate_tracked_tank_actor(request, &mut constructor_rng),
         0x0051_f080 => arena.allocate_turret_actor(request, &mut constructor_rng),
         0x0052_0860 => {
-            // Selector2's real constructor requires supplied H12 and origin.
+            // AcamVehicle's real constructor requires supplied H12 and origin.
             // These explicit construction carriers are outside the native
             // callback comparison; no missing service/unknown position is
             // converted to a success inside any tested callback.

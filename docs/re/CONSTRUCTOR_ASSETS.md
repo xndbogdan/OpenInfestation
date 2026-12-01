@@ -148,7 +148,7 @@ it receives the flags and those words
 Selector **86** has a separate twelve-byte prefix: `0042DE80` reaches the
 same flags setter, then `0042DEC0` retains payload `+4`, reads signed WORD
 payload `+6` and writes the normalized interval at payload `+10`.
-`Selector86ConstructorPayload` retains the flags, signed rate, source span
+`ParticleEmitterConstructorPayload` retains the flags, signed rate, source span
 and allocation-relative retained address. Parsing preserves the authored
 interval bytes; the [live allocation owner](OBJECT_RUNTIME.md#selector-86-retained-emitter-data)
 performs the shared write.
@@ -336,7 +336,7 @@ preserve additional proven reads without inferring complete record lengths.
 Selector 30's `0040D950/0048B3C0` reads signed DWORD `+44`, three WORDs
 `+48..+4D`, and full DWORDs `+50/+54`. These are distinct from its later
 BYTE command overrides. The `0040D920` and `0042EDD0` wrappers reach the
-same `0040D950` reads without `+50/+54`; `Family40d950Payload` keeps them for
+same `0040D950` reads without `+50/+54`; `StructurePayload` keeps them for
 selectors 15, 23, 37, 39, 47 and 49 ([the family](FAMILY40D800_RUNTIME.md)). Selector 35's `0043D1C0` retains the allocation
 address at `+58` without reading its ratio WORDs, then reads DWORDs `+6C`
 and `+70`. The parser does not execute scaling, clamping, static-table
@@ -354,7 +354,7 @@ The [004236D0 family](FAMILY4236D0_RUNTIME.md) now has a typed `00423850`
 prefix for selectors 8/9/10/21/36: retained address `+58`, DWORD `+68`,
 WORDs `+6C/+6E` and DWORD `+70`. The common prefix stops at `+74`;
 selector10/21's `00425290` additionally exposes the full DWORD `+74` through
-`Family425190Payload` and requires the prefix through `+78`. This source
+`WalkerPayload` and requires the prefix through `+78`. This source
 selects the later helper without truncating high bits. The parser preserves full switch inputs and WORD bits
 without choosing static tables or reading the later retained ratio. Selector36
 also retains the complete payload at runtime through `00482460`.

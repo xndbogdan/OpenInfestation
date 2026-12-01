@@ -355,13 +355,13 @@ pub enum DerivedActorError {
     MissingGroundUnitPayload,
     #[error("actor {0:?} requires unimplemented family behavior-exit callbacks")]
     FamilyBehaviorBoundary(ObjectId),
-    #[error("derived actor {0:?} is not selector 34")]
+    #[error("derived actor {0:?} is not pership")]
     NotPership(ObjectId),
     #[error("selector-34 payload lacks the 00433C00 retained input")]
     MissingPershipPayload,
     #[error("selector-34 terrain floor requires a resident terrain surface")]
     MissingPershipTerrain,
-    #[error("derived actor {0:?} is not selector 35")]
+    #[error("derived actor {0:?} is not alien ship")]
     NotAlienShip(ObjectId),
     #[error("selector-35 payload lacks the 0043D1C0 extension")]
     MissingAlienShipPayload,
@@ -369,13 +369,13 @@ pub enum DerivedActorError {
     MissingPosition(ObjectId),
     #[error(transparent)]
     Allocation(#[from] crate::object_runtime::RuntimeAllocationError),
-    #[error("derived actor {0:?} is not selector 11")]
+    #[error("derived actor {0:?} is not turret")]
     NotTurret(ObjectId),
-    #[error("derived actor {0:?} is not selector 77")]
+    #[error("derived actor {0:?} is not eye")]
     NotEye(ObjectId),
-    #[error("derived actor {0:?} is not selector 79")]
+    #[error("derived actor {0:?} is not linked eye")]
     NotLinkedEye(ObjectId),
-    #[error("derived actor {0:?} is not selector 80")]
+    #[error("derived actor {0:?} is not spawner member")]
     NotSpawnerMember(ObjectId),
     #[error(transparent)]
     Handles(#[from] ActorConstructionError),
@@ -520,8 +520,8 @@ impl ObjectArena {
         if !matches!(
             command.target,
             InstanceCommandTarget::DerivedActor
-                | InstanceCommandTarget::Family428650
-                | InstanceCommandTarget::Family4236d0
+                | InstanceCommandTarget::AiUnit
+                | InstanceCommandTarget::GroundUnit
                 | InstanceCommandTarget::Constructor(
                     6 | 7 | 9 | 10 | 11 | 12 | 21 | 33 | 34 | 35 | 36 | 60 | 77 | 79 | 80
                 )

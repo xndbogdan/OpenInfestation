@@ -260,14 +260,14 @@ fn commands_set_the_seconds_and_a_signed_radius() {
         )
         .unwrap());
     assert_eq!(arena.siren(siren).unwrap(), &before);
-    let seconds = InstanceCommandPayload::Selector47Seconds16c(InstanceField {
+    let seconds = InstanceCommandPayload::SirenSeconds16c(InstanceField {
         span: ByteSpan { start: 4, end: 5 },
         value: 0xf6,
     });
     assert!(arena
         .apply_siren_command(siren, &view(22, seconds), context())
         .unwrap());
-    let radius = InstanceCommandPayload::Selector47Radius164(InstanceField {
+    let radius = InstanceCommandPayload::SirenRadius164(InstanceField {
         span: ByteSpan { start: 4, end: 6 },
         value: -4096,
     });

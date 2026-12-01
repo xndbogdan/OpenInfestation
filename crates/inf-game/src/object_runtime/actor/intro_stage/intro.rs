@@ -18,15 +18,15 @@ pub enum IntroStageIntroError {
     Object(#[from] ObjectError),
     #[error(transparent)]
     Script(#[from] WorldLoadError),
-    #[error("selector88 {object:?} has no retained intro script")]
+    #[error("intro stage {object:?} has no retained intro script")]
     MissingScript { object: ObjectId },
-    #[error("selector88 {object:?} intro reads unwritten allocation DWORD +{offset:X}")]
+    #[error("intro stage {object:?} intro reads unwritten allocation DWORD +{offset:X}")]
     UnwrittenAllocation { object: ObjectId, offset: u32 },
-    #[error("selector88 intro allocation words have already been supplied")]
+    #[error("intro stage intro allocation words have already been supplied")]
     AllocationAlreadySupplied,
     #[error("fresh intro deadline approximation requires an untouched newly attached controller")]
     NotFreshAttachment,
-    #[error("selector88 intro state belongs to a different actor")]
+    #[error("intro stage intro state belongs to a different actor")]
     WrongController,
 }
 

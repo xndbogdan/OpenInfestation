@@ -334,20 +334,20 @@ impl ObjectArena {
             return self.apply_actor_command(object, command, context);
         }
         match (code, &command.payload) {
-            (0x10, InstanceCommandPayload::Selector18Radius(value)) => {
+            (0x10, InstanceCommandPayload::ForceFieldRadius(value)) => {
                 self.force_field_mut(object)?.radius_154 = u32::from(value.value);
                 self.owned_mut(object)?.state.base.size = value.value;
             }
-            (0x11, InstanceCommandPayload::Selector18Height(value)) => {
+            (0x11, InstanceCommandPayload::ForceFieldHeight(value)) => {
                 self.force_field_mut(object)?.height_158 = u32::from(value.value);
             }
-            (0x12, InstanceCommandPayload::Selector18KeyGrant(value)) => {
+            (0x12, InstanceCommandPayload::ForceFieldKeyGrant(value)) => {
                 self.force_field_mut(object)?.key_grant_17a = value.value;
             }
-            (0x13, InstanceCommandPayload::Selector18TeamPasses(value)) => {
+            (0x13, InstanceCommandPayload::ForceFieldTeamPasses(value)) => {
                 self.force_field_mut(object)?.team_passes_178 = value.value != 0;
             }
-            (0x14, InstanceCommandPayload::Selector18Hint(value)) => {
+            (0x14, InstanceCommandPayload::ForceFieldHint(value)) => {
                 self.force_field_mut(object)?.hint_180 = value.value;
             }
             (0x10..=0x14, _) => return Err(ActorCommandError::Payload(code)),

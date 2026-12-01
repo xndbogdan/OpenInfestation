@@ -14,16 +14,16 @@ pub(super) fn decode(
     if matches!(request.target, InstanceCommandTarget::Constructor(10 | 21)) && code == 25 {
         return Ok(Some((0x0042_5240, NoPayloadRead)));
     }
-    let family4236d0 = matches!(
+    let ground_unit = matches!(
         request.target,
-        InstanceCommandTarget::Family4236d0
+        InstanceCommandTarget::GroundUnit
             | InstanceCommandTarget::Constructor(8 | 9 | 10 | 21 | 36)
     );
-    let family428650 = matches!(
+    let ai_unit = matches!(
         request.target,
-        InstanceCommandTarget::Family428650 | InstanceCommandTarget::Constructor(12 | 13 | 34 | 35)
-    ) || family4236d0;
-    if family428650 && (19..=22).contains(&code) {
+        InstanceCommandTarget::AiUnit | InstanceCommandTarget::Constructor(12 | 13 | 34 | 35)
+    ) || ground_unit;
+    if ai_unit && (19..=22).contains(&code) {
         let value = match code {
             19 => NoPayloadRead,
             20 => FamilyHomeTerrainXZ(words(allocation, offset, "family terrain XZ")?),
@@ -33,7 +33,7 @@ pub(super) fn decode(
         };
         return Ok(Some((0x0042_76b0, value)));
     }
-    if family4236d0 && matches!(code, 23 | 24) {
+    if ground_unit && matches!(code, 23 | 24) {
         let value = if code == 23 {
             NoPayloadRead
         } else {
@@ -65,7 +65,7 @@ pub(super) fn decode(
                 allocation_offset: offset,
             }
         } else {
-            Selector35Packed240(allocation.u32(offset, "selector35 packed240")?)
+            AlienShipPacked240(allocation.u32(offset, "selector35 packed240")?)
         };
         return Ok(Some((0x0043_d270, value)));
     }
@@ -80,10 +80,10 @@ pub(super) fn decode(
     // 19 without a read.
     if request.target == InstanceCommandTarget::Constructor(53) && (16..=19).contains(&code) {
         let value = match code {
-            16 => Selector53Kind138(byte("selector53 kind138")?),
-            17 => Selector53Count139(byte("selector53 count139")?),
-            18 => Selector53Seconds13a(byte("selector53 seconds13A")?),
-            19 => Selector53Repeat13b(byte("selector53 repeat13B")?),
+            16 => PickupSpawnerKind138(byte("selector53 kind138")?),
+            17 => PickupSpawnerCount139(byte("selector53 count139")?),
+            18 => PickupSpawnerSeconds13a(byte("selector53 seconds13A")?),
+            19 => PickupSpawnerRepeat13b(byte("selector53 repeat13B")?),
             _ => unreachable!(),
         };
         return Ok(Some((0x0045_4a30, value)));
@@ -93,7 +93,7 @@ pub(super) fn decode(
     if request.target == InstanceCommandTarget::Constructor(29) && code == 16 {
         return Ok(Some((
             0x0045_8c40,
-            Selector29Fuse(allocation.u32(offset, "selector29 fuse")?),
+            BombFuse(allocation.u32(offset, "selector29 fuse")?),
         )));
     }
     // 0042D6F0, the zone's +04, passes codes through 15 (signed) to 0047ADA0
@@ -101,10 +101,10 @@ pub(super) fn decode(
     if request.target == InstanceCommandTarget::Constructor(74) && code > 15 {
         let value = allocation.u16(offset, "selector74 extent")?;
         let value = match code {
-            16 => Selector74Width(value),
-            17 => Selector74Depth(value),
-            18 => Selector74Height(value),
-            _ => Selector74Refused(value),
+            16 => HelniazineZoneWidth(value),
+            17 => HelniazineZoneDepth(value),
+            18 => HelniazineZoneHeight(value),
+            _ => HelniazineZoneRefused(value),
         };
         return Ok(Some((0x0042_d6f0, value)));
     }
@@ -113,7 +113,7 @@ pub(super) fn decode(
     if request.target == InstanceCommandTarget::Constructor(84) && code == 16 {
         return Ok(Some((
             0x0043_c2a0,
-            Selector84Link(allocation.u32(offset, "selector84 link")?),
+            CaptureNodeLink(allocation.u32(offset, "selector84 link")?),
         )));
     }
     // 00408880, the eye's +04, passes codes through 18 to selector 77's
@@ -121,7 +121,7 @@ pub(super) fn decode(
     if request.target == InstanceCommandTarget::Constructor(79) && code == 19 {
         return Ok(Some((
             0x0040_8880,
-            Selector79Link(allocation.u32(offset, "selector79 link")?),
+            LinkedEyeLink(allocation.u32(offset, "selector79 link")?),
         )));
     }
     // 00454880 passes codes through 15 to 0047ADA0 and refuses codes above
@@ -129,17 +129,17 @@ pub(super) fn decode(
     if request.target == InstanceCommandTarget::Constructor(52) && code == 16 {
         return Ok(Some((
             0x0045_4880,
-            Selector52Stopped(byte("selector52 stopped")?),
+            MiningRigStopped(byte("selector52 stopped")?),
         )));
     }
     // 00405D10, the Boulders' +04, passes codes through 15 to 0047ADA0 and
     // refuses codes above 19 without a read.
     if request.target == InstanceCommandTarget::Constructor(59) && (16..=19).contains(&code) {
         let value = match code {
-            16 => Selector59Wake(byte("selector59 wake")?),
-            17 => Selector59Crushes144(byte("selector59 crushes144")?),
-            18 => Selector59CrushesAny145(byte("selector59 crushes any145")?),
-            19 => Selector59Smokes146(byte("selector59 smokes146")?),
+            16 => BouldersWake(byte("selector59 wake")?),
+            17 => BouldersCrushes144(byte("selector59 crushes144")?),
+            18 => BouldersCrushesAny145(byte("selector59 crushes any145")?),
+            19 => BouldersSmokes146(byte("selector59 smokes146")?),
             _ => unreachable!(),
         };
         return Ok(Some((0x0040_5d10, value)));
@@ -148,22 +148,22 @@ pub(super) fn decode(
     // and refuses codes above 0x14 without a read.
     if request.target == InstanceCommandTarget::Constructor(18) && (0x10..=0x14).contains(&code) {
         let value = match code {
-            0x10 => Selector18Radius(allocation.u16(offset, "selector18 radius")?),
-            0x11 => Selector18Height(allocation.u16(offset, "selector18 height")?),
-            0x12 => Selector18KeyGrant(allocation.u16(offset, "selector18 key grant")?),
-            0x13 => Selector18TeamPasses(byte("selector18 team passes")?),
-            0x14 => Selector18Hint(allocation.u32(offset, "selector18 hint")?),
+            0x10 => ForceFieldRadius(allocation.u16(offset, "selector18 radius")?),
+            0x11 => ForceFieldHeight(allocation.u16(offset, "selector18 height")?),
+            0x12 => ForceFieldKeyGrant(allocation.u16(offset, "selector18 key grant")?),
+            0x13 => ForceFieldTeamPasses(byte("selector18 team passes")?),
+            0x14 => ForceFieldHint(allocation.u32(offset, "selector18 hint")?),
             _ => unreachable!(),
         };
         return Ok(Some((0x0047_8860, value)));
     }
     // 0042F100, 0040A1D0 and 0043B7D0 pass codes below 21 to 0040D9C0, like
     // 0048BBF0.
-    let family40d800 = matches!(
+    let structure = matches!(
         request.target,
         InstanceCommandTarget::Constructor(15 | 23 | 30 | 37 | 39 | 47 | 49)
     );
-    if family40d800 && (16..=20).contains(&code) {
+    if structure && (16..=20).contains(&code) {
         let value = match code {
             16 => {
                 let raw = byte("0040D9C0 signed maximum BYTE")?;
@@ -185,10 +185,10 @@ pub(super) fn decode(
     if request.target == InstanceCommandTarget::Constructor(47) && (21..=23).contains(&code) {
         let value = match code {
             21 => NoPayloadRead,
-            22 => Selector47Seconds16c(byte("selector47 seconds16C")?),
+            22 => SirenSeconds16c(byte("selector47 seconds16C")?),
             23 => {
                 let field = allocation.u16(offset, "selector47 radius164")?;
-                Selector47Radius164(InstanceField {
+                SirenRadius164(InstanceField {
                     span: field.span,
                     value: field.value as i16,
                 })
@@ -200,28 +200,28 @@ pub(super) fn decode(
     if request.target == InstanceCommandTarget::Constructor(15) && (21..=25).contains(&code) {
         let value = match code {
             21 => NoPayloadRead,
-            22 => Selector15Dword15c(allocation.u32(offset, "selector15 dword15C")?),
-            23..=25 => Selector15GrantWord(allocation.u16(offset, "selector15 grant WORD")?),
+            22 => FactoryDword15c(allocation.u32(offset, "selector15 dword15C")?),
+            23..=25 => FactoryGrantWord(allocation.u16(offset, "selector15 grant WORD")?),
             _ => unreachable!(),
         };
         return Ok(Some((0x0042_f100, value)));
     }
     if request.target == InstanceCommandTarget::Constructor(37) && (21..=28).contains(&code) {
         let value = match code {
-            21 => Selector37Word158(allocation.u16(offset, "selector37 word158")?),
-            22 => Selector37Word15c(allocation.u16(offset, "selector37 word15C")?),
+            21 => TerrainBridgeWord158(allocation.u16(offset, "selector37 word158")?),
+            22 => TerrainBridgeWord15c(allocation.u16(offset, "selector37 word15C")?),
             23 => {
                 let raw = allocation.u16(offset, "selector37 signed word160")?;
-                Selector37SignedWord160(InstanceField {
+                TerrainBridgeSignedWord160(InstanceField {
                     span: raw.span,
                     value: raw.value as i16,
                 })
             }
-            24 => Selector37Seconds164(byte("selector37 seconds164 BYTE")?),
-            25 => Selector37Flag166(byte("selector37 flag166 BYTE")?),
-            26 => Selector37Word17c(allocation.u16(offset, "selector37 word17C")?),
-            27 => Selector37Byte165(byte("selector37 byte165")?),
-            28 => Selector37Word17e(allocation.u16(offset, "selector37 word17E")?),
+            24 => TerrainBridgeSeconds164(byte("selector37 seconds164 BYTE")?),
+            25 => TerrainBridgeFlag166(byte("selector37 flag166 BYTE")?),
+            26 => TerrainBridgeWord17c(allocation.u16(offset, "selector37 word17C")?),
+            27 => TerrainBridgeByte165(byte("selector37 byte165")?),
+            28 => TerrainBridgeWord17e(allocation.u16(offset, "selector37 word17E")?),
             _ => unreachable!(),
         };
         return Ok(Some((0x0040_a1d0, value)));
@@ -230,10 +230,10 @@ pub(super) fn decode(
     // DWORDs for 23 and 24; its default returns zero.
     if request.target == InstanceCommandTarget::Constructor(49) && (21..=24).contains(&code) {
         let value = match code {
-            21 => Selector49Word158(allocation.u16(offset, "selector49 word158")?),
-            22 => Selector49Word15a(allocation.u16(offset, "selector49 word15A")?),
-            23 => Selector49Seconds15c(allocation.u32(offset, "selector49 seconds15C")?),
-            24 => Selector49Reference16c(allocation.u32(offset, "selector49 reference16C")?),
+            21 => SeismicStabiliserWord158(allocation.u16(offset, "selector49 word158")?),
+            22 => SeismicStabiliserWord15a(allocation.u16(offset, "selector49 word15A")?),
+            23 => SeismicStabiliserSeconds15c(allocation.u32(offset, "selector49 seconds15C")?),
+            24 => SeismicStabiliserReference16c(allocation.u32(offset, "selector49 reference16C")?),
             _ => unreachable!(),
         };
         return Ok(Some((0x0047_63f0, value)));
@@ -245,9 +245,9 @@ pub(super) fn decode(
             21 => RetainedPayloadPointer {
                 allocation_offset: offset,
             },
-            22 => Selector39Dword15c(allocation.u32(offset, "selector39 dword15C")?),
-            24 => Selector39Byte160(byte("selector39 byte160")?),
-            23 | 25 | 27 | 28 => Selector39Flag(byte("selector39 flag BYTE")?),
+            22 => CourseTargetDword15c(allocation.u32(offset, "selector39 dword15C")?),
+            24 => CourseTargetByte160(byte("selector39 byte160")?),
+            23 | 25 | 27 | 28 => CourseTargetFlag(byte("selector39 flag BYTE")?),
             _ => unreachable!(),
         };
         return Ok(Some((0x0043_b7d0, value)));
@@ -256,18 +256,18 @@ pub(super) fn decode(
         return Ok(None);
     }
     let value = match code {
-        21 => Selector30Placement180(allocation.u16(offset, "selector30 placement180")?),
-        22 => Selector30Byte15c(byte("selector30 byte15C")?),
-        23 => Selector30Byte160(byte("selector30 byte160")?),
-        24 => Selector30Byte164(byte("selector30 byte164")?),
-        25 => Selector30Byte18f(byte("selector30 byte18F")?),
-        26 => Selector30Byte167(byte("selector30 byte167")?),
-        27 => Selector30Flag18e(byte("selector30 flag18E")?),
-        28 => Selector30Flag166(byte("selector30 flag166")?),
-        29 => Selector30Flag190(byte("selector30 flag190")?),
-        30 => Selector30Flag191(byte("selector30 flag191")?),
-        31 => Selector30Flag192(byte("selector30 flag192")?),
-        32 => Selector30Word18c(allocation.u16(offset, "selector30 word18C")?),
+        21 => WarpgatePlacement180(allocation.u16(offset, "selector30 placement180")?),
+        22 => WarpgateByte15c(byte("selector30 byte15C")?),
+        23 => WarpgateByte160(byte("selector30 byte160")?),
+        24 => WarpgateByte164(byte("selector30 byte164")?),
+        25 => WarpgateByte18f(byte("selector30 byte18F")?),
+        26 => WarpgateByte167(byte("selector30 byte167")?),
+        27 => WarpgateFlag18e(byte("selector30 flag18E")?),
+        28 => WarpgateFlag166(byte("selector30 flag166")?),
+        29 => WarpgateFlag190(byte("selector30 flag190")?),
+        30 => WarpgateFlag191(byte("selector30 flag191")?),
+        31 => WarpgateFlag192(byte("selector30 flag192")?),
+        32 => WarpgateWord18c(allocation.u16(offset, "selector30 word18C")?),
         _ => unreachable!(),
     };
     Ok(Some((0x0048_bbf0, value)))

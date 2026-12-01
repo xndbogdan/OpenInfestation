@@ -715,7 +715,7 @@ impl ObjectArena {
         Ok(self.actor_vehicle_component(actor)?.is_some())
     }
 
-    /// Pure canonical virtual +64: Selector2's 00520860 table uses
+    /// Pure canonical virtual +64: AcamVehicle's 00520860 table uses
     /// 00404610 (self); every other admitted actor uses 00401300 (NULL).
     /// The returned actual payload borrow consumes no vehicle fields, B4,
     /// behavior, registry or process state. Nonactor tables and arbitrary

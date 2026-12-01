@@ -191,9 +191,9 @@ pub enum ObjectConstructionError {
     MissingGrantTable { selector: u16 },
     #[error("scientist command 23 requires an owned H14 allocation")]
     MissingScientistCommandOwner,
-    #[error("selector 35 command 23 requires an owned H14 allocation")]
+    #[error("alien ship command 23 requires an owned H14 allocation")]
     MissingAlienShipCommandOwner,
-    #[error("selector 34 command 23 requires an owned H14 allocation")]
+    #[error("pership command 23 requires an owned H14 allocation")]
     MissingPershipCommandOwner,
     #[error("selector {selector} command 24 requires an owned H14 allocation")]
     MissingGroundUnitCommandOwner { selector: u16 },
@@ -268,24 +268,24 @@ enum ConstructionPlan {
     },
     /// The sinking patch: the rotating context, then 0043C3A0 keeps the
     /// payload and 00479D70 applies its flags.
-    Selector83 {
+    SinkingGround {
         model_word: u16,
         flags: u32,
         table: super::SinkingGroundTable,
     },
     /// Class 45: 0045BF00, then 0045BFA0's 0047A610 and 0045BFC0.
-    Selector45 {
+    SpawnMarker {
         model_word: u16,
-        payload: inf_formats::Selector45ConstructorPayload,
+        payload: inf_formats::SpawnMarkerConstructorPayload,
     },
     /// Class 46: 00475610, then 004756F0's 0047A610 and 00475710.
-    Selector46 {
+    ArenaTerritory {
         model_word: u16,
-        payload: inf_formats::Selector46ConstructorPayload,
+        payload: inf_formats::ArenaTerritoryConstructorPayload,
     },
     /// Selector 70: 0046E770, then 0046E860's 0047A610 and 0046E830, which
     /// reads no flags.
-    Selector70 {
+    Race {
         model_word: u16,
         payload: Box<inf_formats::PointTableConstructorPayload>,
     },
@@ -337,7 +337,7 @@ enum ConstructionPlan {
         model_word: u16,
         flags: u32,
     },
-    Selector86 {
+    ParticleEmitter {
         flags: u32,
         allocation: Arc<RuntimeAllocation>,
         data_offset: u32,
@@ -374,10 +374,10 @@ impl ConstructionPlan {
             Self::TimedPickup { .. } => 89,
             Self::PlacedPickup { .. } => 14,
             Self::SavePad { .. } => 58,
-            Self::Selector83 { .. } => 83,
-            Self::Selector45 { .. } => 45,
-            Self::Selector46 { .. } => 46,
-            Self::Selector70 { .. } => 70,
+            Self::SinkingGround { .. } => 83,
+            Self::SpawnMarker { .. } => 45,
+            Self::ArenaTerritory { .. } => 46,
+            Self::Race { .. } => 70,
             Self::RaceMarker { selector, .. } => *selector,
             Self::Goal { .. } => 92,
             Self::Flamethrower { .. } => 76,
@@ -388,7 +388,7 @@ impl ConstructionPlan {
             Self::TimedSpawner { .. } => 43,
             Self::WakeTrigger { .. } => 42,
             Self::CourseGate { .. } => 64,
-            Self::Selector86 { .. } => 86,
+            Self::ParticleEmitter { .. } => 86,
             Self::FurnitureMarker { .. } => 75,
             Self::SlowPlayerSpawner { .. } => 81,
             Self::BannerLauncher { .. } => 94,
@@ -408,10 +408,10 @@ impl ConstructionPlan {
             Self::TimedPickup { .. } => ObjectClassKind::TimedPickup,
             Self::PlacedPickup { .. } => ObjectClassKind::PlacedPickup,
             Self::SavePad { .. } => ObjectClassKind::SavePad,
-            Self::Selector83 { .. } => ObjectClassKind::SinkingGround,
-            Self::Selector45 { .. } => ObjectClassKind::SpawnMarker,
-            Self::Selector46 { .. } => ObjectClassKind::ArenaTerritory,
-            Self::Selector70 { .. } => ObjectClassKind::Race,
+            Self::SinkingGround { .. } => ObjectClassKind::SinkingGround,
+            Self::SpawnMarker { .. } => ObjectClassKind::SpawnMarker,
+            Self::ArenaTerritory { .. } => ObjectClassKind::ArenaTerritory,
+            Self::Race { .. } => ObjectClassKind::Race,
             Self::RaceMarker { selector: 71, .. } => ObjectClassKind::WrongWayZone,
             Self::RaceMarker { .. } => ObjectClassKind::RaceGate,
             Self::Goal { .. } => ObjectClassKind::PowerballGoal,
@@ -423,7 +423,7 @@ impl ConstructionPlan {
             Self::TimedSpawner { .. } => ObjectClassKind::TimedSpawner,
             Self::WakeTrigger { .. } => ObjectClassKind::WakeTrigger,
             Self::CourseGate { .. } => ObjectClassKind::CourseGate,
-            Self::Selector86 { .. } => ObjectClassKind::ParticleEmitter,
+            Self::ParticleEmitter { .. } => ObjectClassKind::ParticleEmitter,
             Self::FurnitureMarker { .. } => ObjectClassKind::FurnitureMarker,
             Self::SlowPlayerSpawner { .. } => ObjectClassKind::SlowPlayerSpawner,
             Self::BannerLauncher { .. } => ObjectClassKind::BannerLauncher,
@@ -807,7 +807,7 @@ fn initialize_object(
             arena.initialize_context(object, request.context)?;
             arena.apply_payload_flags(object, flags)?;
         }
-        ConstructionPlan::Selector86 {
+        ConstructionPlan::ParticleEmitter {
             flags,
             allocation,
             data_offset,
@@ -892,7 +892,7 @@ fn initialize_object(
             )?;
             arena.apply_payload_flags(object, flags)?;
         }
-        ConstructionPlan::Selector45 {
+        ConstructionPlan::SpawnMarker {
             model_word,
             ref payload,
         } => {
@@ -914,7 +914,7 @@ fn initialize_object(
             arena.apply_payload_flags(object, payload.flags.value)?;
             arena.initialize_spawn_marker_payload(object, payload)?;
         }
-        ConstructionPlan::Selector46 {
+        ConstructionPlan::ArenaTerritory {
             model_word,
             ref payload,
         } => {
@@ -936,7 +936,7 @@ fn initialize_object(
             arena.apply_payload_flags(object, payload.flags.value)?;
             arena.initialize_arena_territory_payload(object, payload)?;
         }
-        ConstructionPlan::Selector70 {
+        ConstructionPlan::Race {
             model_word,
             ref payload,
         } => {
@@ -1002,7 +1002,7 @@ fn initialize_object(
             arena.apply_payload_flags(object, payload.flags.value)?;
             arena.initialize_goal_payload(object, payload)?;
         }
-        ConstructionPlan::Selector83 {
+        ConstructionPlan::SinkingGround {
             model_word,
             flags,
             table,
@@ -1919,7 +1919,7 @@ pub(super) fn run_commands(
             InstanceCommandPayload::PickupValue(value) => {
                 arena.timed_pickup_mut(object)?.value_46 = value.value;
             }
-            InstanceCommandPayload::Selector86Data {
+            InstanceCommandPayload::ParticleEmitterData {
                 allocation_offset, ..
             } => {
                 let allocation = allocation
@@ -2141,15 +2141,17 @@ fn construction_plan(
             model_word: prefix.argument_word,
             flags: flags.value,
         }),
-        (45, ConstructorPayloadView::Selector45(payload)) => Ok(ConstructionPlan::Selector45 {
+        (45, ConstructorPayloadView::SpawnMarker(payload)) => Ok(ConstructionPlan::SpawnMarker {
             model_word: prefix.argument_word,
             payload: payload.clone(),
         }),
-        (46, ConstructorPayloadView::Selector46(payload)) => Ok(ConstructionPlan::Selector46 {
-            model_word: prefix.argument_word,
-            payload: payload.clone(),
-        }),
-        (70, ConstructorPayloadView::PointTable16(payload)) => Ok(ConstructionPlan::Selector70 {
+        (46, ConstructorPayloadView::ArenaTerritory(payload)) => {
+            Ok(ConstructionPlan::ArenaTerritory {
+                model_word: prefix.argument_word,
+                payload: payload.clone(),
+            })
+        }
+        (70, ConstructorPayloadView::PointTable16(payload)) => Ok(ConstructionPlan::Race {
             model_word: prefix.argument_word,
             payload: payload.clone(),
         }),
@@ -2164,17 +2166,19 @@ fn construction_plan(
             model_word: prefix.argument_word,
             payload: payload.clone(),
         }),
-        (83, ConstructorPayloadView::Selector83(payload)) => Ok(ConstructionPlan::Selector83 {
-            model_word: prefix.argument_word,
-            flags: payload.flags.value,
-            table: super::SinkingGroundTable {
-                extent: payload.extent.map(|field| field.value),
-                depth: payload.depth.value,
-                travel: payload.travel.value,
-                risen: payload.risen.value,
-                sunk: payload.sunk.value,
-            },
-        }),
+        (83, ConstructorPayloadView::SinkingGround(payload)) => {
+            Ok(ConstructionPlan::SinkingGround {
+                model_word: prefix.argument_word,
+                flags: payload.flags.value,
+                table: super::SinkingGroundTable {
+                    extent: payload.extent.map(|field| field.value),
+                    depth: payload.depth.value,
+                    travel: payload.travel.value,
+                    risen: payload.risen.value,
+                    sunk: payload.sunk.value,
+                },
+            })
+        }
         (58, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::SavePad {
             model_word: prefix.argument_word,
             flags: flags.value,
@@ -2238,11 +2242,13 @@ fn construction_plan(
                 },
             ))
         }
-        (86, ConstructorPayloadView::Selector86(payload)) => Ok(ConstructionPlan::Selector86 {
-            flags: payload.flags.value,
-            allocation,
-            data_offset: payload.retained_offset,
-        }),
+        (86, ConstructorPayloadView::ParticleEmitter(payload)) => {
+            Ok(ConstructionPlan::ParticleEmitter {
+                flags: payload.flags.value,
+                allocation,
+                data_offset: payload.retained_offset,
+            })
+        }
         (
             selector @ (2 | 6 | 7 | 9 | 10 | 11 | 12 | 15 | 17 | 18 | 21 | 30 | 33 | 34 | 35 | 36
             | 37 | 39 | 40 | 41 | 44 | 47 | 49 | 52 | 53 | 55 | 56 | 57 | 59 | 60 | 61

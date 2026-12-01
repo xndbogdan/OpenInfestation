@@ -286,7 +286,8 @@ pub(super) fn initialize_actor(
         // 0042D760: +08 = 0047A610 and 0047AC10, as 0047AD70, then 0042D780's
         // extents.
         arena.initialize_actor(object, initialization, runtime, inputs.math)?;
-        arena.initialize_helniazine_zone_payload(object, plan.payload.selector74.as_deref())?;
+        arena
+            .initialize_helniazine_zone_payload(object, plan.payload.helniazine_zone.as_deref())?;
     } else if matches!(selector, 59 | 82 | 91) {
         // 00405DE0: 0047AD70's two calls, then the rest timer and the
         // sleeping flags (the bursting boulder's table keeps the Boulders' +0C).

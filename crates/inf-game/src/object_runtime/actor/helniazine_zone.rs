@@ -20,8 +20,8 @@
 //! zone with no links left retires itself.
 
 use inf_formats::{
-    InstanceCommandPayload, InstanceCommandTarget, InstanceCommandView,
-    Selector74ConstructorPayload,
+    HelniazineZoneConstructorPayload, InstanceCommandPayload, InstanceCommandTarget,
+    InstanceCommandView,
 };
 use thiserror::Error;
 
@@ -185,7 +185,7 @@ impl ObjectArena {
     pub(in crate::object_runtime) fn initialize_helniazine_zone_payload(
         &mut self,
         zone: ObjectId,
-        payload: Option<&Selector74ConstructorPayload>,
+        payload: Option<&HelniazineZoneConstructorPayload>,
     ) -> Result<(), ObjectError> {
         let payload = payload.ok_or(ObjectError::MissingHelniazineZonePayload(zone))?;
         let half = |value: u32| ((value as i32) / 2) as u16;
@@ -216,11 +216,11 @@ impl ObjectArena {
         }
         let half = |value: u16| ((value as i16) / 2) as u16;
         let (axis, value) = match (code, &command.payload) {
-            (16, InstanceCommandPayload::Selector74Width(value)) => (1, half(value.value)),
-            (17, InstanceCommandPayload::Selector74Depth(value)) => (2, half(value.value)),
-            (18, InstanceCommandPayload::Selector74Height(value)) => (0, value.value),
+            (16, InstanceCommandPayload::HelniazineZoneWidth(value)) => (1, half(value.value)),
+            (17, InstanceCommandPayload::HelniazineZoneDepth(value)) => (2, half(value.value)),
+            (18, InstanceCommandPayload::HelniazineZoneHeight(value)) => (0, value.value),
             (16..=18, _) => return Err(ActorCommandError::Payload(code)),
-            (_, InstanceCommandPayload::Selector74Refused(_)) => return Ok(false),
+            (_, InstanceCommandPayload::HelniazineZoneRefused(_)) => return Ok(false),
             _ => return Err(ActorCommandError::Payload(code)),
         };
         let extents = self

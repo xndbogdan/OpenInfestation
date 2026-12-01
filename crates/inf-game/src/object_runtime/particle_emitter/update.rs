@@ -39,7 +39,7 @@ pub trait ParticleEmitterUpdateHost {
 
 #[derive(Debug, Error)]
 pub enum ParticleEmitterUpdateError<E> {
-    #[error("selector86 {0:?} update previously stopped after reached writes")]
+    #[error("particle emitter {0:?} update previously stopped after reached writes")]
     PreviouslyStopped(ObjectId),
     #[error(transparent)]
     Object(#[from] ObjectError),
@@ -47,19 +47,23 @@ pub enum ParticleEmitterUpdateError<E> {
     Allocation(#[from] RuntimeAllocationError),
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
-    #[error("selector86 {0:?} requires current retained +40 data")]
+    #[error("particle emitter {0:?} requires current retained +40 data")]
     MissingData(ObjectId),
-    #[error("selector86 {object:?} service {phase} failed: {error}")]
+    #[error("particle emitter {object:?} service {phase} failed: {error}")]
     Host {
         object: ObjectId,
         phase: &'static str,
         error: E,
     },
-    #[error("selector86 {0:?} reached native IDIV with radius zero after its first RNG draw")]
+    #[error(
+        "particle emitter {0:?} reached native IDIV with radius zero after its first RNG draw"
+    )]
     ZeroRadius(ObjectId),
-    #[error("selector86 {0:?} reached a zero-period repeated emission after its completed prefix")]
+    #[error(
+        "particle emitter {0:?} reached a zero-period repeated emission after its completed prefix"
+    )]
     NonProgressingZeroPeriod(ObjectId),
-    #[error("selector86 {0:?} cannot sample a point inside its negative radius")]
+    #[error("particle emitter {0:?} cannot sample a point inside its negative radius")]
     NonProgressingNegativeRadius(ObjectId),
 }
 

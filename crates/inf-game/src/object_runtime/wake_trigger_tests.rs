@@ -79,14 +79,14 @@ fn commands_store_squared_radii_and_flags() {
     let object = trigger(&mut arena, [0; 3]);
     for (payload, expected) in [
         (
-            InstanceCommandPayload::Selector42Radius(field(0xffff)),
+            InstanceCommandPayload::WakeTriggerRadius(field(0xffff)),
             WakeTriggerState {
                 radius_squared_44: 0xfffe_0001,
                 ..WakeTriggerState::new()
             },
         ),
         (
-            InstanceCommandPayload::Selector42WakeRadius(field(300)),
+            InstanceCommandPayload::WakeTriggerWakeRadius(field(300)),
             WakeTriggerState {
                 radius_squared_44: 0xfffe_0001,
                 wake_squared_48: 90_000,
@@ -94,7 +94,7 @@ fn commands_store_squared_radii_and_flags() {
             },
         ),
         (
-            InstanceCommandPayload::Selector42OnDraw(field(7)),
+            InstanceCommandPayload::WakeTriggerOnDraw(field(7)),
             WakeTriggerState {
                 radius_squared_44: 0xfffe_0001,
                 wake_squared_48: 90_000,
@@ -103,7 +103,7 @@ fn commands_store_squared_radii_and_flags() {
             },
         ),
         (
-            InstanceCommandPayload::Selector42Disabled(field(0x80)),
+            InstanceCommandPayload::WakeTriggerDisabled(field(0x80)),
             WakeTriggerState {
                 radius_squared_44: 0xfffe_0001,
                 wake_squared_48: 90_000,
@@ -136,11 +136,11 @@ fn firing_wakes_dormant_actors_in_reach_and_disposes_the_trigger() {
     arena
         .apply_wake_trigger_command(
             object,
-            &InstanceCommandPayload::Selector42WakeRadius(field(100)),
+            &InstanceCommandPayload::WakeTriggerWakeRadius(field(100)),
         )
         .unwrap();
     arena
-        .apply_wake_trigger_command(object, &InstanceCommandPayload::Selector42OnDraw(field(1)))
+        .apply_wake_trigger_command(object, &InstanceCommandPayload::WakeTriggerOnDraw(field(1)))
         .unwrap();
     let awake_flags = arena.object(awake).unwrap().base.flags;
     // The briefing (UI state 3) never fires a drawn trigger.
@@ -177,25 +177,31 @@ fn the_update_fires_strictly_inside_the_trigger_radius() {
     let object = trigger(&mut arena, [0; 3]);
     // Exactly on the radius (50 squared) does not fire.
     arena
-        .apply_wake_trigger_command(object, &InstanceCommandPayload::Selector42Radius(field(50)))
+        .apply_wake_trigger_command(
+            object,
+            &InstanceCommandPayload::WakeTriggerRadius(field(50)),
+        )
         .unwrap();
     arena.tick_wake_trigger(object).unwrap();
     assert!(!disposed(&arena, object));
     arena
         .apply_wake_trigger_command(
             object,
-            &InstanceCommandPayload::Selector42Disabled(field(1)),
+            &InstanceCommandPayload::WakeTriggerDisabled(field(1)),
         )
         .unwrap();
     arena
-        .apply_wake_trigger_command(object, &InstanceCommandPayload::Selector42Radius(field(51)))
+        .apply_wake_trigger_command(
+            object,
+            &InstanceCommandPayload::WakeTriggerRadius(field(51)),
+        )
         .unwrap();
     arena.tick_wake_trigger(object).unwrap();
     assert!(!disposed(&arena, object));
     arena
         .apply_wake_trigger_command(
             object,
-            &InstanceCommandPayload::Selector42Disabled(field(0)),
+            &InstanceCommandPayload::WakeTriggerDisabled(field(0)),
         )
         .unwrap();
     arena.tick_wake_trigger(object).unwrap();

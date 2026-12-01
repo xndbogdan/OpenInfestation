@@ -20,9 +20,9 @@ pub enum InstanceCommandTarget {
     /// Intermediate 00425E60 actor, whose virtual command handler is 00426030.
     DerivedActor,
     /// Intermediate 00428650 actor, whose virtual command handler is 004276B0.
-    Family428650,
+    AiUnit,
     /// Intermediate 004236D0 actor, whose virtual command handler is 004239E0.
-    Family4236d0,
+    GroundUnit,
 }
 
 pub struct InstanceCommandRequest<'a> {
@@ -126,7 +126,7 @@ pub enum InstanceCommandPayload {
     },
     /// Selector 86 code 2 retains eight bytes and rewrites the final WORD.
     /// This view reads the signed rate but never applies the runtime write.
-    Selector86Data {
+    ParticleEmitterData {
         allocation_offset: u32,
         rate: InstanceField<i16>,
     },
@@ -186,179 +186,179 @@ pub enum InstanceCommandPayload {
     ActorWord164(InstanceField<u16>),
     /// 00426030 code 18 negates the raw DWORD into object +144.
     ActorNegatedDword144(InstanceField<u32>),
-    Selector11Flag02(InstanceField<u32>),
-    Selector11Block1a0(InstanceField<[u8; 10]>),
-    Selector11BehaviorWord04(ConditionalInstanceDword),
-    Selector11Flag04(InstanceField<u16>),
-    Selector11Flag10(InstanceField<u16>),
+    TurretFlag02(InstanceField<u32>),
+    TurretBlock1a0(InstanceField<[u8; 10]>),
+    TurretBehaviorWord04(ConditionalInstanceDword),
+    TurretFlag04(InstanceField<u16>),
+    TurretFlag10(InstanceField<u16>),
     /// 004276B0 codes20/21 set home position using the terrain sampler.
     FamilyHomeTerrainXZ(InstanceField<[u16; 2]>),
     FamilyHomeTerrainXYZ(InstanceField<[u16; 3]>),
     /// 004276B0 code22 retains the full DWORD at object+20C.
     FamilyPlacementReference(InstanceField<u32>),
     /// 0043D270 code24 copies the DWORD at+240, then separately clears+243.
-    Selector35Packed240(InstanceField<u32>),
+    AlienShipPacked240(InstanceField<u32>),
     /// 0040D9C0 code16 sign-extends one BYTE into object+13C.
     Actor40d800Maximum(InstanceField<i8>),
     Actor40d800Flag14e(InstanceField<u8>),
     Actor40d800Refill(InstanceField<u8>),
     Actor40d800Word144(InstanceField<u16>),
     Actor40d800Words146(InstanceField<[u16; 3]>),
-    Selector30Placement180(InstanceField<u16>),
-    Selector30Byte15c(InstanceField<u8>),
-    Selector30Byte160(InstanceField<u8>),
-    Selector30Byte164(InstanceField<u8>),
-    Selector30Byte18f(InstanceField<u8>),
-    Selector30Byte167(InstanceField<u8>),
-    Selector30Flag18e(InstanceField<u8>),
-    Selector30Flag166(InstanceField<u8>),
-    Selector30Flag190(InstanceField<u8>),
-    Selector30Flag191(InstanceField<u8>),
-    Selector30Flag192(InstanceField<u8>),
-    Selector30Word18c(InstanceField<u16>),
+    WarpgatePlacement180(InstanceField<u16>),
+    WarpgateByte15c(InstanceField<u8>),
+    WarpgateByte160(InstanceField<u8>),
+    WarpgateByte164(InstanceField<u8>),
+    WarpgateByte18f(InstanceField<u8>),
+    WarpgateByte167(InstanceField<u8>),
+    WarpgateFlag18e(InstanceField<u8>),
+    WarpgateFlag166(InstanceField<u8>),
+    WarpgateFlag190(InstanceField<u8>),
+    WarpgateFlag191(InstanceField<u8>),
+    WarpgateFlag192(InstanceField<u8>),
+    WarpgateWord18c(InstanceField<u16>),
     /// 0040A1D0 codes 21/22/26/28: zero-extended WORDs into +158/+15C, and
     /// WORD stores into +17C/+17E.
-    Selector37Word158(InstanceField<u16>),
+    TerrainBridgeWord158(InstanceField<u16>),
     /// 004763F0 code 21: the raised square's half-width +158.
-    Selector49Word158(InstanceField<u16>),
+    SeismicStabiliserWord158(InstanceField<u16>),
     /// 004763F0 code 22: the sink depth +15A.
-    Selector49Word15a(InstanceField<u16>),
+    SeismicStabiliserWord15a(InstanceField<u16>),
     /// 004763F0 code 23: the countdown seconds +15C.
-    Selector49Seconds15c(InstanceField<u32>),
+    SeismicStabiliserSeconds15c(InstanceField<u32>),
     /// 004763F0 code 24: a one-based placement reference +16C, which the
     /// postinitialization resolves to that actor's handle.
-    Selector49Reference16c(InstanceField<u32>),
-    Selector37Word15c(InstanceField<u16>),
-    Selector37Word17c(InstanceField<u16>),
-    Selector37Word17e(InstanceField<u16>),
+    SeismicStabiliserReference16c(InstanceField<u32>),
+    TerrainBridgeWord15c(InstanceField<u16>),
+    TerrainBridgeWord17c(InstanceField<u16>),
+    TerrainBridgeWord17e(InstanceField<u16>),
     /// 0040A1D0 code 23 sign-extends one WORD into +160.
-    Selector37SignedWord160(InstanceField<i16>),
+    TerrainBridgeSignedWord160(InstanceField<i16>),
     /// 0040A1D0 code 24 writes the BYTE to +164 and BYTE * 1,000,000 to +170.
-    Selector37Seconds164(InstanceField<u8>),
+    TerrainBridgeSeconds164(InstanceField<u8>),
     /// 0040A1D0 code 25 stores BYTE != 0 at +166; code 27 copies a BYTE to +165.
-    Selector37Flag166(InstanceField<u8>),
-    Selector37Byte165(InstanceField<u8>),
+    TerrainBridgeFlag166(InstanceField<u8>),
+    TerrainBridgeByte165(InstanceField<u8>),
     /// 0043B7D0 code 22 copies a DWORD to +15C.
-    Selector39Dword15c(InstanceField<u32>),
+    CourseTargetDword15c(InstanceField<u32>),
     /// 0043B7D0 code 24 copies a BYTE to +160.
-    Selector39Byte160(InstanceField<u8>),
+    CourseTargetByte160(InstanceField<u8>),
     /// 0043B7D0 codes 23/25/27/28 store BYTE != 0 at +162/+163/+161/+165.
-    Selector39Flag(InstanceField<u8>),
+    CourseTargetFlag(InstanceField<u8>),
     /// 00454A30 codes 16..19 each copy one BYTE: the pickup spawner's kind
     /// (+138), count (+139), seconds between pickups (+13A) and repeat flag
     /// (+13B).
     /// 00458C40 code 16 stores this DWORD at +14C and its low WORD at +13A,
     /// the Bomb's fuse.
-    Selector29Fuse(InstanceField<u32>),
-    Selector53Kind138(InstanceField<u8>),
-    Selector53Count139(InstanceField<u8>),
-    Selector53Seconds13a(InstanceField<u8>),
-    Selector53Repeat13b(InstanceField<u8>),
+    BombFuse(InstanceField<u32>),
+    PickupSpawnerKind138(InstanceField<u8>),
+    PickupSpawnerCount139(InstanceField<u8>),
+    PickupSpawnerSeconds13a(InstanceField<u8>),
+    PickupSpawnerRepeat13b(InstanceField<u8>),
     /// 0047FDC0 code 22 copies the Siren's alarm seconds BYTE to +16C.
-    Selector47Seconds16c(InstanceField<u8>),
+    SirenSeconds16c(InstanceField<u8>),
     /// 0047FDC0 code 23 sign-extends a WORD into the Siren's radius +164.
-    Selector47Radius164(InstanceField<i16>),
+    SirenRadius164(InstanceField<i16>),
     /// 00454880 code 16 stores BYTE == 0 at the mining rig's +138 (nonzero
     /// runs it) and clears object flag 0x40.
-    Selector52Stopped(InstanceField<u8>),
+    MiningRigStopped(InstanceField<u8>),
     /// 00405D10 code 16: a nonzero BYTE wakes the boulder (+140 = 0, flags
     /// 0x04200000 cleared).
-    Selector59Wake(InstanceField<u8>),
+    BouldersWake(InstanceField<u8>),
     /// 00405D10 code 17 stores BYTE == 0 at +144 (it crushes).
-    Selector59Crushes144(InstanceField<u8>),
+    BouldersCrushes144(InstanceField<u8>),
     /// 00405D10 codes 18/19 store BYTE != 0 at +145 (it crushes at any
     /// speed) and +146 (it smokes).
-    Selector59CrushesAny145(InstanceField<u8>),
-    Selector59Smokes146(InstanceField<u8>),
+    BouldersCrushesAny145(InstanceField<u8>),
+    BouldersSmokes146(InstanceField<u8>),
     /// 00478860, the Force Field's +04: code 0x10 copies the radius WORD to
     /// +154 and +28, 0x11 the height WORD to +158 and 0x12 the key grant
     /// WORD to +17A; 0x13 stores BYTE != 0 at +178 (its own team passes);
     /// 0x14 copies the hint DWORD to +180.
-    Selector18Radius(InstanceField<u16>),
-    Selector18Height(InstanceField<u16>),
-    Selector18KeyGrant(InstanceField<u16>),
-    Selector18TeamPasses(InstanceField<u8>),
-    Selector18Hint(InstanceField<u32>),
+    ForceFieldRadius(InstanceField<u16>),
+    ForceFieldHeight(InstanceField<u16>),
+    ForceFieldKeyGrant(InstanceField<u16>),
+    ForceFieldTeamPasses(InstanceField<u8>),
+    ForceFieldHint(InstanceField<u32>),
     /// 0042F100 code 22 copies a DWORD to +15C.
-    Selector15Dword15c(InstanceField<u32>),
+    FactoryDword15c(InstanceField<u32>),
     /// 0042F100 codes 23..25 grant this WORD ID into the +198 owner (004750C0).
-    Selector15GrantWord(InstanceField<u16>),
+    FactoryGrantWord(InstanceField<u16>),
     /// 00401080 codes 3/4 square these zero-extended WORD radii into
     /// +44 (the trigger) and +48 (the wake radius).
-    Selector42Radius(InstanceField<u16>),
-    Selector42WakeRadius(InstanceField<u16>),
+    WakeTriggerRadius(InstanceField<u16>),
+    WakeTriggerWakeRadius(InstanceField<u16>),
     /// 00401080 codes 5/6 store BYTE != 0 at +4C (fire on draw) and +4D
     /// (update disabled).
-    Selector42OnDraw(InstanceField<u8>),
-    Selector42Disabled(InstanceField<u8>),
+    WakeTriggerOnDraw(InstanceField<u8>),
+    WakeTriggerDisabled(InstanceField<u8>),
     /// 00409320 codes 2/3 store these DWORDs at +44 (the members the
     /// spawner keeps) and +48 (the distance a moving player covers).
-    Selector81Count44(InstanceField<u32>),
-    Selector81Distance48(InstanceField<u32>),
+    SlowPlayerSpawnerCount44(InstanceField<u32>),
+    SlowPlayerSpawnerDistance48(InstanceField<u32>),
     /// 00454220 codes 3/4 store these WORD seconds times 1,000,000 at +44
     /// (the on phase) and +48 (the off phase).
-    Selector43OnSeconds(InstanceField<u16>),
-    Selector43OffSeconds(InstanceField<u16>),
+    TimedSpawnerOnSeconds(InstanceField<u16>),
+    TimedSpawnerOffSeconds(InstanceField<u16>),
     /// 00454220 code 5 stores this WORD at +4C, the spread.
-    Selector43Spread(InstanceField<u16>),
+    TimedSpawnerSpread(InstanceField<u16>),
     /// 00454220 code 6 stores this BYTE at +50, the ring mode.
-    Selector43Ring(InstanceField<u8>),
+    TimedSpawnerRing(InstanceField<u8>),
     /// 00454220 code 7 stores DWORD != 0 at +51.
-    Selector43Byte51(InstanceField<u32>),
+    TimedSpawnerByte51(InstanceField<u32>),
     /// 0042D6F0, the zone's +04, reads one WORD for every code above 15:
     /// 16 halves it (signed, toward zero) into the half width +152, 17 into
     /// the half depth +154, and 18 copies it to the half height +150; every
     /// other code refuses after the read.
     /// 0043C2A0, the capture node's +04: code 16's DWORD, a one-based
     /// placement reference the after-load resolves (0047F7B0).
-    Selector84Link(InstanceField<u32>),
+    CaptureNodeLink(InstanceField<u32>),
     /// 00408880, the eye's +04: codes through 18 are selector 77's
     /// (00426030), 19's DWORD is a one-based placement reference the
     /// after-load resolves (0047F7B0), and any other refuses unread.
-    Selector79Link(InstanceField<u32>),
-    Selector74Width(InstanceField<u16>),
-    Selector74Depth(InstanceField<u16>),
-    Selector74Height(InstanceField<u16>),
-    Selector74Refused(InstanceField<u16>),
+    LinkedEyeLink(InstanceField<u32>),
+    HelniazineZoneWidth(InstanceField<u16>),
+    HelniazineZoneDepth(InstanceField<u16>),
+    HelniazineZoneHeight(InstanceField<u16>),
+    HelniazineZoneRefused(InstanceField<u16>),
     /// 0045C010 code 3: the spawn marker's team +84, the DWORD plus one
     /// (1 for 0).
-    Selector45Team(InstanceField<u32>),
+    SpawnMarkerTeam(InstanceField<u32>),
     /// 0045C010 codes 4 and 5: the offsets +78 and +7E as they stand.
-    Selector45Offset {
+    SpawnMarkerOffset {
         code: i32,
         words: InstanceField<[u16; 3]>,
     },
     /// 00475CB0 code 3: the territory's score, kept four times over at +6C.
-    Selector46Score(InstanceField<u32>),
+    ArenaTerritoryScore(InstanceField<u32>),
     /// 00475CB0 code 4: the seconds it takes, kept in microseconds at +70.
-    Selector46Seconds(InstanceField<u32>),
+    ArenaTerritorySeconds(InstanceField<u32>),
     /// A race marker's DWORD: 0046F810 codes 3 and 4 (selector 71's half
     /// extents +70 and +6C), 0046FA70 codes 3 to 6 (the race gate's class number
     /// +6C, the next +70, the half width +74 and the depth +78), and
     /// 00404420 code 3 (Powerball's goal's points +70).
     RaceDword(InstanceField<u32>),
     /// 0043C840 code 3 stores this WORD at +44, the ceiling (signed).
-    Selector48Ceiling(InstanceField<u16>),
+    AltitudeCeilingCeiling(InstanceField<u16>),
     /// 0043C840 code 4 stores this WORD at +46, the radius (0: none).
-    Selector48Radius(InstanceField<u16>),
+    AltitudeCeilingRadius(InstanceField<u16>),
     /// 0043C840 code 5 stores this BYTE at +48: the height is relative.
-    Selector48Relative(InstanceField<u8>),
+    AltitudeCeilingRelative(InstanceField<u8>),
     /// 0043C840 code 6 disposes the ceiling when the first player owns
     /// this WORD grant (004752E0).
-    Selector48Grant(InstanceField<u16>),
+    AltitudeCeilingGrant(InstanceField<u16>),
     /// 0043FF40 code 3 squares this zero-extended WORD radius into +44.
-    Selector50Radius(InstanceField<u16>),
+    HintTriggerRadius(InstanceField<u16>),
     /// 0043FF40 code 4 multiplies these WORD seconds by 1,000,000 into +48.
-    Selector50Seconds(InstanceField<u16>),
+    HintTriggerSeconds(InstanceField<u16>),
     /// 0043FF40 code 5 copies this player-command ID to +4C, then disposes
     /// the object when the first player already owns the command.
-    Selector50Command(InstanceField<u32>),
+    HintTriggerCommand(InstanceField<u32>),
     /// 0043FF40 code 6 stores DWORD != 0 at +50, the command's silent byte.
-    Selector50Silent(InstanceField<u32>),
+    HintTriggerSilent(InstanceField<u32>),
     /// 00411100 code 16 doubles this input into +14C; later 00411150 uses it signed.
-    Selector69DoubledDword14c(InstanceField<i32>),
+    BarrierDoubledDword14c(InstanceField<i32>),
     /// 00411100 code 17 writes +144, consumed with signed tests by 00411150/00411570.
-    Selector69Dword144(InstanceField<i32>),
+    BarrierDword144(InstanceField<i32>),
     PlacementSpawnList(Box<PlacementSpawnList>),
 }
 
@@ -392,7 +392,7 @@ pub fn decode_instance_command(
         let rate_offset = add(payload_offset, 2, "selector 86 rate")?;
         let field = allocation.u16(rate_offset, "selector 86 rate")?;
         view.payload_consumer = Some(0x0042_dec0);
-        view.payload = InstanceCommandPayload::Selector86Data {
+        view.payload = InstanceCommandPayload::ParticleEmitterData {
             allocation_offset: payload_offset,
             rate: InstanceField {
                 span: field.span,
@@ -518,10 +518,10 @@ pub fn decode_instance_command(
     if request.target == InstanceCommandTarget::Constructor(42) && matches!(code.value, 3..=6) {
         view.payload_consumer = Some(0x0040_1080);
         view.payload = match code.value {
-            3 => InstanceCommandPayload::Selector42Radius(
+            3 => InstanceCommandPayload::WakeTriggerRadius(
                 allocation.u16(payload_offset, "selector 42 radius")?,
             ),
-            4 => InstanceCommandPayload::Selector42WakeRadius(
+            4 => InstanceCommandPayload::WakeTriggerWakeRadius(
                 allocation.u16(payload_offset, "selector 42 wake radius")?,
             ),
             code => {
@@ -531,9 +531,9 @@ pub fn decode_instance_command(
                     value: request.source[span.start],
                 };
                 if code == 5 {
-                    InstanceCommandPayload::Selector42OnDraw(field)
+                    InstanceCommandPayload::WakeTriggerOnDraw(field)
                 } else {
-                    InstanceCommandPayload::Selector42Disabled(field)
+                    InstanceCommandPayload::WakeTriggerDisabled(field)
                 }
             }
         };
@@ -543,32 +543,32 @@ pub fn decode_instance_command(
         view.payload_consumer = Some(0x0040_9320);
         let value = allocation.u32(payload_offset, "selector 81 DWORD")?;
         view.payload = if code.value == 2 {
-            InstanceCommandPayload::Selector81Count44(value)
+            InstanceCommandPayload::SlowPlayerSpawnerCount44(value)
         } else {
-            InstanceCommandPayload::Selector81Distance48(value)
+            InstanceCommandPayload::SlowPlayerSpawnerDistance48(value)
         };
         return Ok(view);
     }
     if request.target == InstanceCommandTarget::Constructor(43) && matches!(code.value, 3..=7) {
         view.payload_consumer = Some(0x0045_4220);
         view.payload = match code.value {
-            3 => InstanceCommandPayload::Selector43OnSeconds(
+            3 => InstanceCommandPayload::TimedSpawnerOnSeconds(
                 allocation.u16(payload_offset, "selector 43 on seconds")?,
             ),
-            4 => InstanceCommandPayload::Selector43OffSeconds(
+            4 => InstanceCommandPayload::TimedSpawnerOffSeconds(
                 allocation.u16(payload_offset, "selector 43 off seconds")?,
             ),
-            5 => InstanceCommandPayload::Selector43Spread(
+            5 => InstanceCommandPayload::TimedSpawnerSpread(
                 allocation.u16(payload_offset, "selector 43 spread")?,
             ),
             6 => {
                 let span = allocation.range(payload_offset, 1, "selector 43 ring byte")?;
-                InstanceCommandPayload::Selector43Ring(InstanceField {
+                InstanceCommandPayload::TimedSpawnerRing(InstanceField {
                     span,
                     value: request.source[span.start],
                 })
             }
-            _ => InstanceCommandPayload::Selector43Byte51(
+            _ => InstanceCommandPayload::TimedSpawnerByte51(
                 allocation.u32(payload_offset, "selector 43 flag")?,
             ),
         };
@@ -577,7 +577,7 @@ pub fn decode_instance_command(
     if request.target == InstanceCommandTarget::Constructor(45) && matches!(code.value, 3..=5) {
         view.payload_consumer = Some(0x0045_c010);
         view.payload = if code.value == 3 {
-            InstanceCommandPayload::Selector45Team(
+            InstanceCommandPayload::SpawnMarkerTeam(
                 allocation.u32(payload_offset, "selector 45 team")?,
             )
         } else {
@@ -591,7 +591,7 @@ pub fn decode_instance_command(
                     )?
                     .value;
             }
-            InstanceCommandPayload::Selector45Offset {
+            InstanceCommandPayload::SpawnMarkerOffset {
                 code: code.value,
                 words: InstanceField { span, value: words },
             }
@@ -602,9 +602,9 @@ pub fn decode_instance_command(
         view.payload_consumer = Some(0x0047_5cb0);
         let value = allocation.u32(payload_offset, "selector 46 value")?;
         view.payload = if code.value == 3 {
-            InstanceCommandPayload::Selector46Score(value)
+            InstanceCommandPayload::ArenaTerritoryScore(value)
         } else {
-            InstanceCommandPayload::Selector46Seconds(value)
+            InstanceCommandPayload::ArenaTerritorySeconds(value)
         };
         return Ok(view);
     }
@@ -623,20 +623,20 @@ pub fn decode_instance_command(
     if request.target == InstanceCommandTarget::Constructor(48) && matches!(code.value, 3..=6) {
         view.payload_consumer = Some(0x0043_c840);
         view.payload = match code.value {
-            3 => InstanceCommandPayload::Selector48Ceiling(
+            3 => InstanceCommandPayload::AltitudeCeilingCeiling(
                 allocation.u16(payload_offset, "selector 48 ceiling")?,
             ),
-            4 => InstanceCommandPayload::Selector48Radius(
+            4 => InstanceCommandPayload::AltitudeCeilingRadius(
                 allocation.u16(payload_offset, "selector 48 radius")?,
             ),
             5 => {
                 let span = allocation.range(payload_offset, 1, "selector 48 relative byte")?;
-                InstanceCommandPayload::Selector48Relative(InstanceField {
+                InstanceCommandPayload::AltitudeCeilingRelative(InstanceField {
                     span,
                     value: request.source[span.start],
                 })
             }
-            _ => InstanceCommandPayload::Selector48Grant(
+            _ => InstanceCommandPayload::AltitudeCeilingGrant(
                 allocation.u16(payload_offset, "selector 48 grant")?,
             ),
         };
@@ -645,16 +645,16 @@ pub fn decode_instance_command(
     if request.target == InstanceCommandTarget::Constructor(50) && matches!(code.value, 3..=6) {
         view.payload_consumer = Some(0x0043_ff40);
         view.payload = match code.value {
-            3 => InstanceCommandPayload::Selector50Radius(
+            3 => InstanceCommandPayload::HintTriggerRadius(
                 allocation.u16(payload_offset, "selector 50 radius")?,
             ),
-            4 => InstanceCommandPayload::Selector50Seconds(
+            4 => InstanceCommandPayload::HintTriggerSeconds(
                 allocation.u16(payload_offset, "selector 50 seconds")?,
             ),
-            5 => InstanceCommandPayload::Selector50Command(
+            5 => InstanceCommandPayload::HintTriggerCommand(
                 allocation.u32(payload_offset, "selector 50 command")?,
             ),
-            _ => InstanceCommandPayload::Selector50Silent(
+            _ => InstanceCommandPayload::HintTriggerSilent(
                 allocation.u32(payload_offset, "selector 50 silent flag")?,
             ),
         };
@@ -664,9 +664,9 @@ pub fn decode_instance_command(
         let field = allocation.i32(payload_offset, "selector 69 DWORD input")?;
         view.payload_consumer = Some(0x0041_1100);
         view.payload = if code.value == 16 {
-            InstanceCommandPayload::Selector69DoubledDword14c(field)
+            InstanceCommandPayload::BarrierDoubledDword14c(field)
         } else {
-            InstanceCommandPayload::Selector69Dword144(field)
+            InstanceCommandPayload::BarrierDword144(field)
         };
         return Ok(view);
     }
@@ -685,17 +685,17 @@ pub fn decode_instance_command(
     if request.target == InstanceCommandTarget::Constructor(11) && matches!(code.value, 19..=23) {
         view.payload_consumer = Some(0x0040_2330);
         view.payload = match code.value {
-            19 => InstanceCommandPayload::Selector11Flag02(
+            19 => InstanceCommandPayload::TurretFlag02(
                 allocation.u32(payload_offset, "selector 11 flag 02")?,
             ),
             20 => {
                 let span = allocation.range(payload_offset, 10, "selector 11 parameter block")?;
-                InstanceCommandPayload::Selector11Block1a0(InstanceField {
+                InstanceCommandPayload::TurretBlock1a0(InstanceField {
                     span,
                     value: request.source[span.start..span.end].try_into().unwrap(),
                 })
             }
-            21 => InstanceCommandPayload::Selector11BehaviorWord04(
+            21 => InstanceCommandPayload::TurretBehaviorWord04(
                 match allocation.u32(payload_offset, "conditional selector 11 behavior word") {
                     Ok(field) => ConditionalInstanceDword::Available(field),
                     Err(InstanceAssetError::OutOfBounds { .. }) => {
@@ -706,10 +706,10 @@ pub fn decode_instance_command(
                     Err(error) => return Err(error),
                 },
             ),
-            22 => InstanceCommandPayload::Selector11Flag04(
+            22 => InstanceCommandPayload::TurretFlag04(
                 allocation.u16(payload_offset, "selector 11 flag 04")?,
             ),
-            23 => InstanceCommandPayload::Selector11Flag10(
+            23 => InstanceCommandPayload::TurretFlag10(
                 allocation.u16(payload_offset, "selector 11 flag 10")?,
             ),
             _ => unreachable!("bounded selector 11 command"),
@@ -830,8 +830,8 @@ fn command_profile(target: InstanceCommandTarget) -> Option<(u32, Family)> {
         InstanceCommandTarget::Constructor(selector) => selector,
         InstanceCommandTarget::SharedActor => return Some((0x0047_ada0, Family::Actor)),
         InstanceCommandTarget::DerivedActor => return Some((0x0042_6030, Family::Actor)),
-        InstanceCommandTarget::Family428650 => return Some((0x0042_76b0, Family::Actor)),
-        InstanceCommandTarget::Family4236d0 => return Some((0x0042_39e0, Family::Actor)),
+        InstanceCommandTarget::AiUnit => return Some((0x0042_76b0, Family::Actor)),
+        InstanceCommandTarget::GroundUnit => return Some((0x0042_39e0, Family::Actor)),
     };
     let result = match selector {
         1 | 67 | 75 => (0x0047_9e70, Family::Base),
@@ -896,8 +896,8 @@ fn has_426030_path(target: InstanceCommandTarget) -> bool {
     matches!(
         target,
         InstanceCommandTarget::DerivedActor
-            | InstanceCommandTarget::Family428650
-            | InstanceCommandTarget::Family4236d0
+            | InstanceCommandTarget::AiUnit
+            | InstanceCommandTarget::GroundUnit
             | InstanceCommandTarget::Constructor(
                 2 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 21 | 33 | 34 | 35 | 36 | 60 | 77 | 79 | 80
             )

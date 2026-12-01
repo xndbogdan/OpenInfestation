@@ -10,7 +10,7 @@
 //! its draw the visual's `0047AFC0`. The respawn's network search
 //! (`0046A890`) picks among them.
 
-use inf_formats::Selector45ConstructorPayload;
+use inf_formats::SpawnMarkerConstructorPayload;
 
 use super::{ObjectArena, ObjectClass, ObjectError, ObjectId, RotatingVisual};
 use inf_formats::InstanceCommandPayload;
@@ -100,7 +100,7 @@ impl ObjectArena {
     pub(super) fn initialize_spawn_marker_payload(
         &mut self,
         object: ObjectId,
-        payload: &Selector45ConstructorPayload,
+        payload: &SpawnMarkerConstructorPayload,
     ) -> Result<(), ObjectError> {
         let state = self.spawn_marker_mut(object)?;
         state.team_84 = team(payload.team.value as u32);
@@ -118,11 +118,11 @@ impl ObjectArena {
     ) -> Result<bool, ObjectError> {
         let state = self.spawn_marker_mut(object)?;
         match payload {
-            InstanceCommandPayload::Selector45Team(value) => state.team_84 = team(value.value),
-            InstanceCommandPayload::Selector45Offset { code: 4, words } => {
+            InstanceCommandPayload::SpawnMarkerTeam(value) => state.team_84 = team(value.value),
+            InstanceCommandPayload::SpawnMarkerOffset { code: 4, words } => {
                 state.offset_78 = words.value
             }
-            InstanceCommandPayload::Selector45Offset { code: 5, words } => {
+            InstanceCommandPayload::SpawnMarkerOffset { code: 5, words } => {
                 state.offset_7e = words.value
             }
             _ => return Ok(false),

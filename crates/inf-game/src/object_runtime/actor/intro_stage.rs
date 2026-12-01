@@ -48,9 +48,9 @@ pub enum InstanceCommandAllocationError {
     SourceRange,
     #[error("instance suffix does not borrow this command allocation")]
     SourceIdentity,
-    #[error("selector 88 command 16 requires an owned command allocation")]
+    #[error("intro stage command 16 requires an owned command allocation")]
     MissingOwner,
-    #[error("selector 86 command 2 requires an owned command allocation")]
+    #[error("particle emitter command 2 requires an owned command allocation")]
     MissingParticleEmitterOwner,
     #[error("retained command offset {allocation_offset:#x} is outside its allocation")]
     RetainedOffset { allocation_offset: u32 },

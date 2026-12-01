@@ -531,7 +531,7 @@ fn genuine_vehicle_event10_lookup_error_precedes_common_and_destruction() {
     let before = format!("{arena:?}");
     let mut mission = mission();
     // No process would also fail common47EC50, but actual event10 reaches its
-    // selector2 receiver's player lookup first, with the original full handle.
+    // acam_vehicle receiver's player lookup first, with the original full handle.
     assert!(matches!(
         run(&mut arena, &mut mission, &context(None)),
         Err(WorldCleanupError::Vehicle(

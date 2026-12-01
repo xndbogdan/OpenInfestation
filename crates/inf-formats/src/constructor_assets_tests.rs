@@ -123,7 +123,7 @@ fn terrain_light_preserves_signed_channels_gate_and_unsigned_radius_with_exact_s
 }
 
 #[test]
-fn selector86_retained_data_requires_writable_interval_and_preserves_signed_rate() {
+fn particle_emitter_retained_data_requires_writable_interval_and_preserves_signed_rate() {
     for rate in [i16::MIN, -1, 0, 1, i16::MAX] {
         let mut payload = vec![0; 12];
         payload[..4].copy_from_slice(&0x8000_0127_u32.to_le_bytes());
@@ -132,7 +132,7 @@ fn selector86_retained_data_requires_writable_interval_and_preserves_signed_rate
         let (source, region) = fixture(86, 42, &payload);
         let original = source.clone();
         let bank = parse_constructor_asset_bank(&source, &region).unwrap();
-        let ConstructorPayloadView::Selector86(view) = &bank.assets[0].payload else {
+        let ConstructorPayloadView::ParticleEmitter(view) = &bank.assets[0].payload else {
             panic!("selector86 view")
         };
         assert_eq!(view.flags.value, 0x8000_0127);
@@ -526,7 +526,7 @@ fn direct_derived_vtable_overrides_are_not_replaced_by_the_base_constructor_prof
 }
 
 #[test]
-fn selector30_payload_preserves_signed_maximum_and_distinct_copy_widths() {
+fn warpgate_payload_preserves_signed_maximum_and_distinct_copy_widths() {
     let mut raw = [0xa5; 0x58];
     raw[0x44..0x48].copy_from_slice(&i32::MIN.to_le_bytes());
     raw[0x48..0x4e].copy_from_slice(&[0xff, 0xff, 0, 0x80, 1, 0]);
@@ -538,9 +538,9 @@ fn selector30_payload_preserves_signed_maximum_and_distinct_copy_widths() {
         panic!("actor payload")
     };
     assert!(actor.derived.is_none());
-    assert!(actor.selector34.is_none());
-    assert!(actor.selector35.is_none());
-    let payload = actor.selector30.as_ref().unwrap();
+    assert!(actor.pership.is_none());
+    assert!(actor.alien_ship.is_none());
+    let payload = actor.warpgate.as_ref().unwrap();
     assert_eq!(payload.signed_dword_44.value, i32::MIN);
     assert_eq!(
         payload.signed_dword_44.span,
@@ -569,7 +569,7 @@ fn selector30_payload_preserves_signed_maximum_and_distinct_copy_widths() {
 }
 
 #[test]
-fn selector34_retains_tail_address_without_reading_postinit_operands() {
+fn pership_retains_tail_address_without_reading_postinit_operands() {
     let raw = [0xa5; 0x58];
     let (source, region) = fixture(34, 42, &raw);
     let before = source.clone();
@@ -578,9 +578,9 @@ fn selector34_retains_tail_address_without_reading_postinit_operands() {
         panic!("actor payload")
     };
     assert!(actor.derived.is_some());
-    assert!(actor.selector30.is_none());
-    assert!(actor.selector35.is_none());
-    let payload = actor.selector34.as_ref().unwrap();
+    assert!(actor.warpgate.is_none());
+    assert!(actor.alien_ship.is_none());
+    let payload = actor.pership.as_ref().unwrap();
     assert_eq!(payload.retained_58_offset, 4 + 0x58);
     assert_eq!(
         payload.retained_58_offset as usize,
@@ -601,7 +601,7 @@ fn selector34_retains_tail_address_without_reading_postinit_operands() {
 }
 
 #[test]
-fn family4236d0_payload_preserves_table_selectors_words_and_retained_address() {
+fn ground_unit_payload_preserves_table_selectors_words_and_retained_address() {
     let mut raw = [0xa5; 0x78];
     raw[0x68..0x6c].copy_from_slice(&0x8000_0001_u32.to_le_bytes());
     raw[0x6c..0x6e].copy_from_slice(&0xfffe_u16.to_le_bytes());
@@ -614,7 +614,7 @@ fn family4236d0_payload_preserves_table_selectors_words_and_retained_address() {
         let ConstructorPayloadView::SharedActor(actor) = &bank.assets[0].payload else {
             panic!("actor payload")
         };
-        let payload = actor.family4236d0.as_ref().unwrap();
+        let payload = actor.ground_unit.as_ref().unwrap();
         assert!(actor.derived.is_some());
         assert_eq!(payload.retained_58_offset, 4 + 0x58);
         assert_eq!(payload.dword_68.value, 0x8000_0001);
@@ -641,12 +641,12 @@ fn family4236d0_payload_preserves_table_selectors_words_and_retained_address() {
         let ConstructorPayloadView::SharedActor(actor) = &bank.assets[0].payload else {
             panic!("actor payload")
         };
-        assert!(actor.family4236d0.is_none());
+        assert!(actor.ground_unit.is_none());
     }
 }
 
 #[test]
-fn family467070_retains_end_address_without_reading_later_clamp_inputs() {
+fn scientist_retains_end_address_without_reading_later_clamp_inputs() {
     for selector in [12, 13] {
         let (source, region) = fixture(selector, 42, &[0xa5; 0x58]);
         let bank = parse_constructor_asset_bank(&source, &region).unwrap();
@@ -654,7 +654,7 @@ fn family467070_retains_end_address_without_reading_later_clamp_inputs() {
             panic!("actor payload")
         };
         assert!(actor.derived.is_some());
-        let retained = actor.family467070.as_ref().unwrap().retained_58_offset;
+        let retained = actor.scientist.as_ref().unwrap().retained_58_offset;
         assert_eq!(retained, 4 + 0x58);
         assert_eq!(retained as usize, bank.prefixes.main_payload.len());
         let (source, region) = fixture(selector, 42, &[0xa5; 0x57]);
@@ -669,12 +669,12 @@ fn family467070_retains_end_address_without_reading_later_clamp_inputs() {
         let ConstructorPayloadView::SharedActor(actor) = &bank.assets[0].payload else {
             panic!("actor payload")
         };
-        assert!(actor.family467070.is_none());
+        assert!(actor.scientist.is_none());
     }
 }
 
 #[test]
-fn family425190_payload_reads_full_dword_only_for_the_proven_initializer_chain() {
+fn walker_payload_reads_full_dword_only_for_the_proven_initializer_chain() {
     for selector in [10, 21] {
         for value in [0, 1, 2, 3, 4, 5, 0x0001_0004, 0x8000_0000, u32::MAX] {
             let mut raw = [0xa5; 0x78];
@@ -685,9 +685,9 @@ fn family425190_payload_reads_full_dword_only_for_the_proven_initializer_chain()
             let ConstructorPayloadView::SharedActor(actor) = &bank.assets[0].payload else {
                 panic!("actor payload")
             };
-            assert!(actor.family4236d0.is_some());
+            assert!(actor.ground_unit.is_some());
             assert_eq!(
-                actor.family425190.as_ref().unwrap().dword_74,
+                actor.walker.as_ref().unwrap().dword_74,
                 ConstructorField {
                     span: ByteSpan::new(13 + 0x74, 13 + 0x78),
                     value,
@@ -715,12 +715,12 @@ fn family425190_payload_reads_full_dword_only_for_the_proven_initializer_chain()
         let ConstructorPayloadView::SharedActor(actor) = &bank.assets[0].payload else {
             panic!("actor payload")
         };
-        assert!(actor.family425190.is_none());
+        assert!(actor.walker.is_none());
     }
 }
 
 #[test]
-fn selector35_payload_retains_address_and_bounds_full_dword_reads() {
+fn alien_ship_payload_retains_address_and_bounds_full_dword_reads() {
     let mut raw = [0xa5; 0x74];
     raw[0x6c..0x70].copy_from_slice(&u32::MAX.to_le_bytes());
     raw[0x70..0x74].copy_from_slice(&0x8000_0000_u32.to_le_bytes());
@@ -731,9 +731,9 @@ fn selector35_payload_retains_address_and_bounds_full_dword_reads() {
         panic!("actor payload")
     };
     assert!(actor.derived.is_some());
-    assert!(actor.selector30.is_none());
-    assert!(actor.selector34.is_none());
-    let payload = actor.selector35.as_ref().unwrap();
+    assert!(actor.warpgate.is_none());
+    assert!(actor.pership.is_none());
+    let payload = actor.alien_ship.as_ref().unwrap();
     assert_eq!(payload.retained_58_offset, 4 + 0x58);
     assert_eq!(payload.dword_6c.value, u32::MAX);
     assert_eq!(payload.dword_70.value, 0x8000_0000);
@@ -756,7 +756,7 @@ fn selector35_payload_retains_address_and_bounds_full_dword_reads() {
     let ConstructorPayloadView::SharedActor(actor) = &bank.assets[0].payload else {
         panic!("actor payload")
     };
-    assert!(actor.selector35.is_none());
+    assert!(actor.alien_ship.is_none());
 }
 
 #[test]

@@ -111,16 +111,16 @@ impl ObjectArena {
         payload: &InstanceCommandPayload,
     ) -> Result<bool, AltitudeCeilingError<std::convert::Infallible>> {
         match payload {
-            InstanceCommandPayload::Selector48Ceiling(ceiling) => {
+            InstanceCommandPayload::AltitudeCeilingCeiling(ceiling) => {
                 self.altitude_ceiling_mut(object)?.ceiling_44 = ceiling.value as i16;
             }
-            InstanceCommandPayload::Selector48Radius(radius) => {
+            InstanceCommandPayload::AltitudeCeilingRadius(radius) => {
                 self.altitude_ceiling_mut(object)?.radius_46 = radius.value;
             }
-            InstanceCommandPayload::Selector48Relative(relative) => {
+            InstanceCommandPayload::AltitudeCeilingRelative(relative) => {
                 self.altitude_ceiling_mut(object)?.relative_48 = relative.value;
             }
-            InstanceCommandPayload::Selector48Grant(grant) => {
+            InstanceCommandPayload::AltitudeCeilingGrant(grant) => {
                 self.altitude_ceiling(object)?;
                 if let Some(player) = self.first_player() {
                     if self.live_grant_has(GrantOwner::Player9c(player), grant.value)? {

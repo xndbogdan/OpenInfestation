@@ -177,9 +177,9 @@ fn commands_set_the_ceiling_and_a_owned_grant_removes_it() {
         AltitudeCeilingState::new()
     );
     for payload in [
-        InstanceCommandPayload::Selector48Ceiling(field(0xfc18)),
-        InstanceCommandPayload::Selector48Radius(field(900)),
-        InstanceCommandPayload::Selector48Relative(field(2)),
+        InstanceCommandPayload::AltitudeCeilingCeiling(field(0xfc18)),
+        InstanceCommandPayload::AltitudeCeilingRadius(field(900)),
+        InstanceCommandPayload::AltitudeCeilingRelative(field(2)),
     ] {
         assert!(arena
             .apply_altitude_ceiling_command(object, &payload)
@@ -196,7 +196,7 @@ fn commands_set_the_ceiling_and_a_owned_grant_removes_it() {
             .iter()
             .any(|node| node.object == object)
     };
-    let grant = InstanceCommandPayload::Selector48Grant(field(0x30));
+    let grant = InstanceCommandPayload::AltitudeCeilingGrant(field(0x30));
     assert!(arena
         .apply_altitude_ceiling_command(object, &grant)
         .unwrap());

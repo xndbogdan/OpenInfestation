@@ -171,7 +171,7 @@ fn custom_2d_unsigned_row_selectors_keep_native_low_word_and_mode_policies() {
             );
         }
     }
-    // Selector2 uses all16 index bits; interpreting this as signed would
+    // AcamVehicle uses all16 index bits; interpreting this as signed would
     // incorrectly read a preceding allocation instead of the native row32768.
     let mut slots = ModelVertices::new_invocation(32770);
     slots.slots[32768].world = Some([1, 2, 3]);

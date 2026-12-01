@@ -218,8 +218,8 @@ fn barrier_commands_match_00411100() {
             proven_method: Some(0x0041_1100),
             payload_consumer: Some(0x0041_1100),
             payload: match code {
-                16 => InstanceCommandPayload::Selector69DoubledDword14c(field),
-                17 => InstanceCommandPayload::Selector69Dword144(field),
+                16 => InstanceCommandPayload::BarrierDoubledDword14c(field),
+                17 => InstanceCommandPayload::BarrierDword144(field),
                 _ => InstanceCommandPayload::Opaque,
             },
         };

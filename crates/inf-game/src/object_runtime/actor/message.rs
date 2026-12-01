@@ -92,7 +92,7 @@ enum Receiver {
     Family4270b0,
     LinkedEye,
     Turret,
-    Selector2,
+    AcamVehicle,
     Scientist,
     Objectives,
     Shared4045f0,
@@ -144,7 +144,7 @@ impl ObjectArena {
         }
         Ok(match &self.actor(actor)?.extension {
             ActorExtension::Derived(derived) => match &derived.class {
-                DerivedActorClass::AcamVehicle(_) => Some(Receiver::Selector2),
+                DerivedActorClass::AcamVehicle(_) => Some(Receiver::AcamVehicle),
                 DerivedActorClass::Turret(_) => Some(Receiver::Turret),
                 DerivedActorClass::Objectives(_) => Some(Receiver::Objectives),
                 DerivedActorClass::Eye(eye) if eye.pair.is_some() => Some(Receiver::LinkedEye),
@@ -215,7 +215,7 @@ impl ObjectArena {
             _ => Ok(ActorMessageReply::Done(0)),
         };
         match receiver {
-            Receiver::Selector2 => Ok(ActorMessageReply::Vehicle(self.vehicle_message(
+            Receiver::AcamVehicle => Ok(ActorMessageReply::Vehicle(self.vehicle_message(
                 actor,
                 message,
                 context,

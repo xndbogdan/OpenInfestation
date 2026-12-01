@@ -230,8 +230,8 @@ impl ObjectArena {
         use InstanceCommandPayload::*;
         match (code, &command.payload) {
             (21, NoPayloadRead) => {}
-            (22, Selector47Seconds16c(value)) => state.seconds_16c = Some(value.value),
-            (23, Selector47Radius164(value)) => state.radius_164 = i32::from(value.value) as u32,
+            (22, SirenSeconds16c(value)) => state.seconds_16c = Some(value.value),
+            (23, SirenRadius164(value)) => state.radius_164 = i32::from(value.value) as u32,
             (21..=23, _) => return Err(ActorCommandError::Payload(code)),
             _ => return Ok(false),
         }

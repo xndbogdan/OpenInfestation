@@ -48,7 +48,7 @@ The course target (`00522398`) keeps its own `0043BD90`, which is not
 ported.
 
 [`constructor_actor_specialized.rs`](../../crates/inf-formats/src/constructor_actor_specialized.rs)
-decodes the `0040D950` fields as `Family40d950Payload` on the `0040D920` and
+decodes the `0040D950` fields as `StructurePayload` on the `0040D920` and
 `0042EDD0` wrappers. Selector 30's `0048B3C0` keeps its own view.
 
 ## The family's death

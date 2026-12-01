@@ -8,7 +8,7 @@
 //! the 0040DFC0 after-load, the 0040DE70 link messages 7 and 8 and the
 //! 0040DE20 death.
 
-use inf_formats::{native_basis::NativeBasisMath, Family40d950Payload, InstanceCommandPayload};
+use inf_formats::{native_basis::NativeBasisMath, InstanceCommandPayload, StructurePayload};
 use thiserror::Error;
 
 use super::{ActorExtension, ActorInitializationRequest, ActorStateChangeRequest};
@@ -211,7 +211,7 @@ impl ObjectArena {
         self.structure(object)?;
         let payload = request
             .payload
-            .family40d950
+            .structure
             .clone()
             .ok_or(ObjectError::MissingStructurePayload(object))?;
         self.initialize_actor(object, request, runtime, math)?;
@@ -224,7 +224,7 @@ impl ObjectArena {
     pub(super) fn apply_structure_payload(
         &mut self,
         object: ObjectId,
-        payload: &Family40d950Payload,
+        payload: &StructurePayload,
     ) -> Result<(), ObjectError> {
         let state = self.structure_mut(object)?;
         state.capacity = payload.signed_dword_44.value;

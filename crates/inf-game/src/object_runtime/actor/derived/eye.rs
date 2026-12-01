@@ -243,7 +243,7 @@ impl ObjectArena {
         self.linked_eye(object)?;
         match (command.code.value, &command.payload) {
             (..=18, _) => self.apply_derived_actor_command(object, command, context),
-            (19, InstanceCommandPayload::Selector79Link(value)) => {
+            (19, InstanceCommandPayload::LinkedEyeLink(value)) => {
                 self.linked_eye_mut(object)?.partner_1c4 = value.value;
                 Ok(true)
             }

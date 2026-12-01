@@ -172,19 +172,19 @@ fn stabiliser_commands_match_004763f0() {
         let object = stabiliser(&mut arena, case);
         let span = ByteSpan { start: 0, end: 4 };
         let payload = match code {
-            21 => InstanceCommandPayload::Selector49Word158(InstanceField {
+            21 => InstanceCommandPayload::SeismicStabiliserWord158(InstanceField {
                 span,
                 value: case.value as u16,
             }),
-            22 => InstanceCommandPayload::Selector49Word15a(InstanceField {
+            22 => InstanceCommandPayload::SeismicStabiliserWord15a(InstanceField {
                 span,
                 value: case.value as u16,
             }),
-            23 => InstanceCommandPayload::Selector49Seconds15c(InstanceField {
+            23 => InstanceCommandPayload::SeismicStabiliserSeconds15c(InstanceField {
                 span,
                 value: case.value as u32,
             }),
-            24 => InstanceCommandPayload::Selector49Reference16c(InstanceField {
+            24 => InstanceCommandPayload::SeismicStabiliserReference16c(InstanceField {
                 span,
                 value: case.value as u32,
             }),

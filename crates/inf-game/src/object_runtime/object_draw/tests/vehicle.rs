@@ -554,7 +554,7 @@ fn complete_vehicle_constructor_basis_and_empty_behavior_producers_remain_authen
             87776,
             1009,
             "9852acd15d4225fc67ee2322a916d788ddec90c4ae8960fd7b701584e7d71b9d",
-        ), //complete selector2 direct constructor through RET
+        ), //complete acam_vehicle direct constructor through RET
         (
             155232,
             231,

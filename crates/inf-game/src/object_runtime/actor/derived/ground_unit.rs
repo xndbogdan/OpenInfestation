@@ -177,7 +177,7 @@ impl ObjectArena {
         let payload = request
             .actor
             .payload
-            .family4236d0
+            .ground_unit
             .as_ref()
             .ok_or(DerivedActorError::MissingGroundUnitPayload)?;
         if request.payload_offset.checked_add(0x58) != Some(payload.retained_58_offset) {
@@ -233,7 +233,7 @@ impl ObjectArena {
     ) -> Result<bool, ActorCommandError> {
         if !matches!(
             command.target,
-            InstanceCommandTarget::Family4236d0
+            InstanceCommandTarget::GroundUnit
                 | InstanceCommandTarget::Constructor(9 | 10 | 21 | 36)
         ) {
             return Err(ActorCommandError::WrongTarget);

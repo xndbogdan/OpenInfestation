@@ -271,7 +271,7 @@ impl ObjectArena {
         self.warpgate_actor(object)?;
         let payload = request
             .payload
-            .selector30
+            .warpgate
             .as_ref()
             .ok_or(WarpgateError::MissingPayload)?;
         self.initialize_actor(object, request, runtime, math)?;
@@ -333,18 +333,18 @@ impl ObjectArena {
             (20, Actor40d800Words146(value)) => {
                 state.intermediate.words_146_14a = Some(value.value)
             }
-            (21, Selector30Placement180(value)) => state.word_180 = u32::from(value.value),
-            (22, Selector30Byte15c(value)) => state.word_15c = u32::from(value.value),
-            (23, Selector30Byte160(value)) => state.word_160 = u32::from(value.value),
-            (24, Selector30Byte164(value)) => state.word_164 = u16::from(value.value),
-            (25, Selector30Byte18f(value)) => state.byte_18f = value.value,
-            (26, Selector30Byte167(value)) => state.byte_167 = value.value,
-            (27, Selector30Flag18e(value)) => state.byte_18e = u8::from(value.value != 0),
-            (28, Selector30Flag166(value)) => state.byte_166 = u8::from(value.value != 0),
-            (29, Selector30Flag190(value)) => state.byte_190 = u8::from(value.value != 0),
-            (30, Selector30Flag191(value)) => state.byte_191 = u8::from(value.value != 0),
-            (31, Selector30Flag192(value)) => state.byte_192 = u8::from(value.value != 0),
-            (32, Selector30Word18c(value)) => state.word_18c = value.value,
+            (21, WarpgatePlacement180(value)) => state.word_180 = u32::from(value.value),
+            (22, WarpgateByte15c(value)) => state.word_15c = u32::from(value.value),
+            (23, WarpgateByte160(value)) => state.word_160 = u32::from(value.value),
+            (24, WarpgateByte164(value)) => state.word_164 = u16::from(value.value),
+            (25, WarpgateByte18f(value)) => state.byte_18f = value.value,
+            (26, WarpgateByte167(value)) => state.byte_167 = value.value,
+            (27, WarpgateFlag18e(value)) => state.byte_18e = u8::from(value.value != 0),
+            (28, WarpgateFlag166(value)) => state.byte_166 = u8::from(value.value != 0),
+            (29, WarpgateFlag190(value)) => state.byte_190 = u8::from(value.value != 0),
+            (30, WarpgateFlag191(value)) => state.byte_191 = u8::from(value.value != 0),
+            (31, WarpgateFlag192(value)) => state.byte_192 = u8::from(value.value != 0),
+            (32, WarpgateWord18c(value)) => state.word_18c = value.value,
             (16..=32, _) => return Err(ActorCommandError::Payload(code)),
             _ => return Ok(false),
         }

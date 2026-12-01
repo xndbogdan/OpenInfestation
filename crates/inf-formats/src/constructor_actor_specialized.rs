@@ -5,16 +5,16 @@ use serde::Serialize;
 use super::{ConstructorAssetError, ConstructorField};
 use crate::{ByteSpan, ConstructorResource};
 
-/// 00468330's retained address, shared by the selector12/13 payload path.
+/// 00468330's retained address, shared by the scientist/13 payload path.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Family467070Payload {
+pub struct ScientistPayload {
     /// Object +23C receives payload+58 without reading the retained bytes.
     pub retained_58_offset: u32,
 }
 
-/// 00425290's extension, shared by selector10 and the selector21 subclass.
+/// 00425290's extension, shared by walker and the nemian subclass.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Family425190Payload {
+pub struct WalkerPayload {
     /// Full DWORD copied to object +268. 004252B0 treats 0..4 as distinct
     /// helper choices and skips allocation for larger values with an unsigned comparison.
     pub dword_74: ConstructorField<u32>,
@@ -23,7 +23,7 @@ pub struct Family425190Payload {
 /// 0040D950's reads after 0047AC10, on the 0040D920 and 0042EDD0 wrappers
 /// (selectors 15, 23, 37, 39, 47 and 49). Selector 30 has its own wrapper.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Family40d950Payload {
+pub struct StructurePayload {
     /// Maximum +13C; 0040D950 sign-compares it when clamping current +140.
     pub signed_dword_44: ConstructorField<i32>,
     /// Copied to +146 (DWORD) and +14A (WORD).
@@ -32,7 +32,7 @@ pub struct Family40d950Payload {
 
 /// 0042EE00 after 0040D950: the DWORD it copies to +15C.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Selector15ConstructorPayload {
+pub struct FactoryConstructorPayload {
     pub dword_50: ConstructorField<u32>,
 }
 
@@ -41,14 +41,14 @@ pub struct Selector15ConstructorPayload {
 /// DWORDs +48 and +4C, halved toward zero, to its half width +152 (and +28)
 /// and half depth +154.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Selector74ConstructorPayload {
+pub struct HelniazineZoneConstructorPayload {
     pub word_44: ConstructorField<u16>,
     pub dword_48: ConstructorField<u32>,
     pub dword_4c: ConstructorField<u32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Selector30ConstructorPayload {
+pub struct WarpgateConstructorPayload {
     /// 0040D950 sign-compares this value when clamping current +140.
     pub signed_dword_44: ConstructorField<i32>,
     pub words_48_4c: ConstructorField<[u16; 3]>,
@@ -58,14 +58,14 @@ pub struct Selector30ConstructorPayload {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Selector34ConstructorPayload {
+pub struct PershipConstructorPayload {
     /// 00433C00 retains this address at +23C without reading any tail operands.
     /// Later consumers read the live allocation; it may be one past its end here.
     pub retained_58_offset: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Selector35ConstructorPayload {
+pub struct AlienShipConstructorPayload {
     /// Address retained at +23C; the initializer does not read its WORDs.
     pub retained_58_offset: u32,
     pub dword_6c: ConstructorField<u32>,
@@ -74,7 +74,7 @@ pub struct Selector35ConstructorPayload {
 
 /// Exact extra inputs of 00423850, also reached by 00425290 and 00482460.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Family4236d0Payload {
+pub struct GroundUnitPayload {
     /// Stored at object +23C without reading the retained data.
     pub retained_58_offset: u32,
     /// Full DWORD switch selecting the static table at object +25C.
@@ -105,14 +105,14 @@ fn prefix<'a>(
         })
 }
 
-pub(super) fn family425190(
+pub(super) fn walker(
     main: &[u8],
     span: ByteSpan,
     entry: &ConstructorResource,
-) -> Result<Family425190Payload, ConstructorAssetError> {
+) -> Result<WalkerPayload, ConstructorAssetError> {
     let bytes = prefix(main, entry, 0x78)?;
     let start = span.start + entry.payload_offset as usize;
-    Ok(Family425190Payload {
+    Ok(WalkerPayload {
         dword_74: ConstructorField {
             span: ByteSpan::new(start + 0x74, start + 0x78),
             value: u32::from_le_bytes(bytes[0x74..0x78].try_into().unwrap()),
@@ -120,10 +120,10 @@ pub(super) fn family425190(
     })
 }
 
-pub(super) fn family467070(
+pub(super) fn scientist(
     entry: &ConstructorResource,
-) -> Result<Family467070Payload, ConstructorAssetError> {
-    Ok(Family467070Payload {
+) -> Result<ScientistPayload, ConstructorAssetError> {
+    Ok(ScientistPayload {
         retained_58_offset: entry.payload_offset.checked_add(0x58).ok_or(
             ConstructorAssetError::OffsetOverflow {
                 local_index: entry.local_index,
@@ -133,11 +133,11 @@ pub(super) fn family467070(
     })
 }
 
-pub(super) fn selector30(
+pub(super) fn warpgate(
     main: &[u8],
     span: ByteSpan,
     entry: &ConstructorResource,
-) -> Result<Selector30ConstructorPayload, ConstructorAssetError> {
+) -> Result<WarpgateConstructorPayload, ConstructorAssetError> {
     let bytes = prefix(main, entry, 0x58)?;
     let start = span.start + entry.payload_offset as usize;
     let dword = |at| ConstructorField {
@@ -145,7 +145,7 @@ pub(super) fn selector30(
         value: u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()),
     };
     let raw = dword(0x44);
-    Ok(Selector30ConstructorPayload {
+    Ok(WarpgateConstructorPayload {
         signed_dword_44: ConstructorField {
             span: raw.span,
             value: raw.value as i32,
@@ -165,18 +165,18 @@ pub(super) fn selector30(
     })
 }
 
-pub(super) fn selector74(
+pub(super) fn helniazine_zone(
     main: &[u8],
     span: ByteSpan,
     entry: &ConstructorResource,
-) -> Result<Selector74ConstructorPayload, ConstructorAssetError> {
+) -> Result<HelniazineZoneConstructorPayload, ConstructorAssetError> {
     let bytes = prefix(main, entry, 0x50)?;
     let start = span.start + entry.payload_offset as usize;
     let dword = |at: usize| ConstructorField {
         span: ByteSpan::new(start + at, start + at + 4),
         value: u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()),
     };
-    Ok(Selector74ConstructorPayload {
+    Ok(HelniazineZoneConstructorPayload {
         word_44: ConstructorField {
             span: ByteSpan::new(start + 0x44, start + 0x46),
             value: u16::from_le_bytes(bytes[0x44..0x46].try_into().unwrap()),
@@ -186,14 +186,14 @@ pub(super) fn selector74(
     })
 }
 
-pub(super) fn selector15(
+pub(super) fn factory(
     main: &[u8],
     span: ByteSpan,
     entry: &ConstructorResource,
-) -> Result<Selector15ConstructorPayload, ConstructorAssetError> {
+) -> Result<FactoryConstructorPayload, ConstructorAssetError> {
     let bytes = prefix(main, entry, 0x54)?;
     let start = span.start + entry.payload_offset as usize;
-    Ok(Selector15ConstructorPayload {
+    Ok(FactoryConstructorPayload {
         dword_50: ConstructorField {
             span: ByteSpan::new(start + 0x50, start + 0x54),
             value: u32::from_le_bytes(bytes[0x50..0x54].try_into().unwrap()),
@@ -201,14 +201,14 @@ pub(super) fn selector15(
     })
 }
 
-pub(super) fn family40d950(
+pub(super) fn structure(
     main: &[u8],
     span: ByteSpan,
     entry: &ConstructorResource,
-) -> Result<Family40d950Payload, ConstructorAssetError> {
+) -> Result<StructurePayload, ConstructorAssetError> {
     let bytes = prefix(main, entry, 0x4e)?;
     let start = span.start + entry.payload_offset as usize;
-    Ok(Family40d950Payload {
+    Ok(StructurePayload {
         signed_dword_44: ConstructorField {
             span: ByteSpan::new(start + 0x44, start + 0x48),
             value: i32::from_le_bytes(bytes[0x44..0x48].try_into().unwrap()),
@@ -226,10 +226,10 @@ pub(super) fn family40d950(
     })
 }
 
-pub(super) fn selector34(
+pub(super) fn pership(
     entry: &ConstructorResource,
-) -> Result<Selector34ConstructorPayload, ConstructorAssetError> {
-    Ok(Selector34ConstructorPayload {
+) -> Result<PershipConstructorPayload, ConstructorAssetError> {
+    Ok(PershipConstructorPayload {
         retained_58_offset: entry.payload_offset.checked_add(0x58).ok_or(
             ConstructorAssetError::OffsetOverflow {
                 local_index: entry.local_index,
@@ -239,18 +239,18 @@ pub(super) fn selector34(
     })
 }
 
-pub(super) fn selector35(
+pub(super) fn alien_ship(
     main: &[u8],
     span: ByteSpan,
     entry: &ConstructorResource,
-) -> Result<Selector35ConstructorPayload, ConstructorAssetError> {
+) -> Result<AlienShipConstructorPayload, ConstructorAssetError> {
     let bytes = prefix(main, entry, 0x74)?;
     let start = span.start + entry.payload_offset as usize;
     let dword = |at| ConstructorField {
         span: ByteSpan::new(start + at, start + at + 4),
         value: u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()),
     };
-    Ok(Selector35ConstructorPayload {
+    Ok(AlienShipConstructorPayload {
         retained_58_offset: entry.payload_offset.checked_add(0x58).ok_or(
             ConstructorAssetError::OffsetOverflow {
                 local_index: entry.local_index,
@@ -262,11 +262,11 @@ pub(super) fn selector35(
     })
 }
 
-pub(super) fn family4236d0(
+pub(super) fn ground_unit(
     main: &[u8],
     span: ByteSpan,
     entry: &ConstructorResource,
-) -> Result<Family4236d0Payload, ConstructorAssetError> {
+) -> Result<GroundUnitPayload, ConstructorAssetError> {
     let bytes = prefix(main, entry, 0x74)?;
     let start = span.start + entry.payload_offset as usize;
     let dword = |at| ConstructorField {
@@ -277,7 +277,7 @@ pub(super) fn family4236d0(
         span: ByteSpan::new(start + at, start + at + 2),
         value: u16::from_le_bytes(bytes[at..at + 2].try_into().unwrap()),
     };
-    Ok(Family4236d0Payload {
+    Ok(GroundUnitPayload {
         retained_58_offset: entry.payload_offset.checked_add(0x58).ok_or(
             ConstructorAssetError::OffsetOverflow {
                 local_index: entry.local_index,

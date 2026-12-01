@@ -157,7 +157,7 @@ fn projectile_manager_continues_after_collision_stop_without_replaying_particle_
     let healthy = allocate(&mut particles, &input, 0x0052_8914);
     let stopped = allocate(&mut particles, &input, 0x0052_6efc);
     //Unlike the isolated update receipts, the manager also reads animation
-    //radius. Use factory466710 selector2's actual animation, not its packet.
+    //radius. Use factory466710 acam_vehicle's actual animation, not its packet.
     particles
         .record_mut(stopped)
         .unwrap()

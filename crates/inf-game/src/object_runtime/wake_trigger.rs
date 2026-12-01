@@ -86,18 +86,18 @@ impl ObjectArena {
     ) -> Result<bool, ObjectError> {
         let state = self.wake_trigger_mut(object)?;
         match payload {
-            InstanceCommandPayload::Selector42Radius(radius) => {
+            InstanceCommandPayload::WakeTriggerRadius(radius) => {
                 let radius = u32::from(radius.value);
                 state.radius_squared_44 = radius * radius;
             }
-            InstanceCommandPayload::Selector42WakeRadius(radius) => {
+            InstanceCommandPayload::WakeTriggerWakeRadius(radius) => {
                 let radius = u32::from(radius.value);
                 state.wake_squared_48 = radius * radius;
             }
-            InstanceCommandPayload::Selector42OnDraw(flag) => {
+            InstanceCommandPayload::WakeTriggerOnDraw(flag) => {
                 state.on_draw_4c = u8::from(flag.value != 0);
             }
-            InstanceCommandPayload::Selector42Disabled(flag) => {
+            InstanceCommandPayload::WakeTriggerDisabled(flag) => {
                 state.disabled_4d = u8::from(flag.value != 0);
             }
             _ => return Ok(false),
