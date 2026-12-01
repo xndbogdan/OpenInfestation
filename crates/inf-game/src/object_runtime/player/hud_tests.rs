@@ -1,7 +1,10 @@
 //! Unit tests for the `hud` module.
 
 use super::*;
-use crate::object_runtime::{ActorFollowTarget, FixedPositionTarget, FurniturePositionTarget};
+use crate::object_runtime::{
+    ActorConstructionRequest, ActorConstructorNull, ActorFollowTarget, ActorHandle,
+    ActorRegistryConfig, ActorTerrainInputs, FixedPositionTarget, FurniturePositionTarget,
+};
 use crate::terrain_runtime::TerrainSpacing;
 use crate::world_backend::WorldSession;
 
@@ -9,6 +12,17 @@ const HUD_ON: HudReticleSettings = HudReticleSettings {
     hud: 1,
     settings_7c: 0,
     special_view: false,
+};
+
+const SINE: [u16; 4096] = [0; 4096];
+
+/// The process words `0046B090` reads; only its null handle matters here.
+const PROCESS: ParticleFactoryProcessState = ParticleFactoryProcessState {
+    network_flag: 0,
+    local_slot: 1,
+    host_flag: 0,
+    settings: [0; 20],
+    process_null_handle: Some(ActorHandle::from_raw(0)),
 };
 
 /// Level 1 with its vehicle, its player and another actor to target.
@@ -233,4 +247,103 @@ fn the_hud_setting_and_a_shown_menu_skip_the_reticle() {
     let (hud, _) = arena.vehicle_hud_sources(vehicle, player, HUD_ON).unwrap();
     assert_eq!((hud.target, hud.sight_direction), (None, None));
     assert_eq!(arena.native_target(reference).unwrap(), before);
+}
+
+/// The shared actor's +84 `0047F690` asks `0046B090` for the player holding
+/// the unit and runs that player's `0046BE00`, whose first step is the
+/// message (`00413820`) and so its shown menu. A player whose view unit is
+/// the ending director (class 78, table `0051FA9C`) must therefore reach that
+/// tail: retail's phase-5 draw still walks the player's unit, which is why
+/// the in-world menu draws over the frozen ending.
+#[test]
+fn the_ending_directors_unit_reaches_its_players_message() {
+    // World 19 places the Alien Brain's ending director and, being world 19,
+    // gives the player's vehicle the Cranial Implanter, so the load needs the
+    // process particle pool.
+    let (_, _, mut world) =
+        crate::test_worlds::offline_world_with_services(19, TerrainSpacing::Units256);
+    let directors: Vec<ObjectId> = world
+        .arena
+        .actor_list()
+        .iter()
+        .copied()
+        .filter(|&actor| world.arena.ending_director(actor).is_ok())
+        .collect();
+    assert_eq!(directors.len(), 1, "world 19 places one ending director");
+    let director = directors[0];
+    let player = world.arena.first_player().unwrap();
+    let handle = world.arena.actor(director).unwrap().handle;
+    world
+        .arena
+        .world_player_mut(player)
+        .unwrap()
+        .remote_unit_handle = handle;
+    assert_eq!(world.arena.player_actor(player).unwrap(), Some(director));
+    let process = ParticleFactoryProcessState {
+        process_null_handle: Some(world.arena.actor_handles().unwrap().null_handle()),
+        ..PROCESS
+    };
+    assert_eq!(
+        world.arena.player_hud_units(Some(&process)).unwrap(),
+        [(
+            player,
+            PlayerHudUnit::SharedView {
+                unit: director,
+                owner: Some(player)
+            }
+        )]
+    );
+}
+
+/// The intro stage (class 88, table `00524AC0`) and the shared table
+/// `00527C00` hold the same +84, so their views reach the same tail.
+#[test]
+fn the_intro_stage_and_the_shared_table_reach_the_message() {
+    fn arena() -> ObjectArena {
+        ObjectArena::with_actor_registry(ActorRegistryConfig {
+            owner_count: 8,
+            initial_capacity: 8,
+            null_handle: ActorHandle::from_raw(0),
+        })
+        .unwrap()
+    }
+    fn request() -> ActorConstructionRequest<'static> {
+        ActorConstructionRequest {
+            constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
+            allocation_position: Some([0; 3]),
+            owner: 1,
+            terrain: ActorTerrainInputs {
+                terrain: None,
+                coordinate_shift: 8,
+                clock: 0,
+                world_flags: None,
+                sine_quarter: &SINE,
+            },
+        }
+    }
+    let process = ParticleFactoryProcessState {
+        process_null_handle: Some(ActorHandle::from_raw(0)),
+        ..PROCESS
+    };
+    for kind in ["intro stage", "shared"] {
+        let mut arena = arena();
+        let unit = match kind {
+            "intro stage" => arena.allocate_intro_stage(request()).unwrap(),
+            _ => arena.allocate_actor(request()).unwrap(),
+        };
+        let player = arena.add_world_player([0; 6]);
+        let handle = arena.actor(unit).unwrap().handle;
+        arena.world_player_mut(player).unwrap().remote_unit_handle = handle;
+        assert_eq!(
+            arena.player_hud_units(Some(&process)).unwrap(),
+            [(
+                player,
+                PlayerHudUnit::SharedView {
+                    unit,
+                    owner: Some(player)
+                }
+            )],
+            "the {kind} view"
+        );
+    }
 }

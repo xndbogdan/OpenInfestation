@@ -245,6 +245,14 @@ pub fn draw_player_huds<'r>(
                 continue;
             }
             PlayerHudUnit::Vehicle { .. } => continue,
+            // `0047F690` is the shared actor's +84: the player holding the
+            // unit (`0046B090`) gets its `0046BE00`, which begins with the
+            // message (`00413820`) and its shown menu. The unit draws nothing
+            // itself, so the tail after this arm is all that runs.
+            PlayerHudUnit::SharedView {
+                owner: Some(owner), ..
+            } => owner,
+            PlayerHudUnit::SharedView { owner: None, .. } => continue,
             PlayerHudUnit::Camera {
                 owner: Some(owner), ..
             } => owner,

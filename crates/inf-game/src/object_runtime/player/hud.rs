@@ -17,7 +17,9 @@ use super::{
     PlayerId,
 };
 use crate::free_look_view::{FreeLookActor, FreeLookTarget};
-use crate::object_runtime::{NativeTarget, ObjectArena, ObjectError, ObjectId, VehicleDriveError};
+use crate::object_runtime::{
+    ActorExtension, NativeTarget, ObjectArena, ObjectError, ObjectId, VehicleDriveError,
+};
 use crate::process_particles::factories::ParticleFactoryProcessState;
 use crate::vehicle_hud::{
     HudAnnotation, HudPlayer, HudTarget, HudTargetActor, HudVehicle, HudWeapons,
@@ -61,6 +63,17 @@ pub enum PlayerHudUnit {
     /// it (`0046B090` of +84).
     Missile {
         missile: ObjectId,
+        owner: Option<PlayerId>,
+    },
+    /// The shared actor's own +84, `0047F690`: the shared table `00527C00`,
+    /// the ending director's `0051FA9C` (class 78) and the intro stage's
+    /// `00524AC0` (class 88) all hold it. It draws no HUD of its own; it asks
+    /// `0046B090` for the player holding it and runs that player's
+    /// `0046BE00`, whose first step is the message (`00413820`) and so its
+    /// shown menu. During the ending and the intro this is the player's view
+    /// unit, which is why the in-world menu must draw over the film.
+    SharedView {
+        unit: ObjectId,
         owner: Option<PlayerId>,
     },
     /// Another class's virtual +84.
@@ -332,11 +345,41 @@ impl ObjectArena {
                         owner,
                     }
                 }
+                Err(_) if self.actor_binds_shared_view(unit) => {
+                    let handle = self.actor(unit)?.handle;
+                    let owner = self.find_player_for_actor_handle(
+                        PlayerActorLookupRequest { handle },
+                        PlayerActorLookupContext { process },
+                    )?;
+                    PlayerHudUnit::SharedView { unit, owner }
+                }
                 Err(_) => PlayerHudUnit::Other(unit),
             };
             units.push((player, entry));
         }
         Ok(units)
+    }
+
+    /// Whether this actor's final table binds `0047F690` at +84, the shared
+    /// actor's "draw the player holding me": the shared table `00527C00`,
+    /// the ending director's `0051FA9C` (class 78) and the intro stage's
+    /// `00524AC0` (class 88). `0046AE90` is the only writer of a player's
+    /// view handle (+D8, else +D4, `0046AE60`), and its admitted units are
+    /// the camera, the missiles, the `004236D0` family, the scientist and
+    /// these two cinematics, so the classes before this one in
+    /// [`Self::player_hud_units`] are exactly the rest of that set.
+    ///
+    /// The arm is bounded to those classes. Other represented classes' tables
+    /// hold `0047F690` too (the eyes' `0051FBB0` and `0051FC8C` among them),
+    /// but no player's view handle can name one today, so they keep `Other`'s
+    /// log rather than take a draw nothing has shown is reachable.
+    fn actor_binds_shared_view(&self, actor: ObjectId) -> bool {
+        matches!(
+            self.actor(actor).map(|actor| &actor.extension),
+            Ok(ActorExtension::Shared
+                | ActorExtension::EndingDirector(_)
+                | ActorExtension::IntroStage(_))
+        )
     }
 }
 
