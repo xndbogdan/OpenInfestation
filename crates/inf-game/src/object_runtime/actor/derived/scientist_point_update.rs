@@ -1,6 +1,7 @@
-//! Complete Scientist point update469210 -> final+148=467390.
-//! Timer, captured target refresh and shared RNG precede the fresh148 kind gate.
-//! This owner never initializes or recomputes retained actor14C.
+//! The Scientist's point-target update (469210, which ends in final +148 =
+//! 467390). The timer, the refreshed captured target and the shared random
+//! number come before the gate on the fresh +148 kind. It never initializes or
+//! recomputes the retained actor value at +14C.
 use super::kinematics::divide;
 use crate::{
     name_entry::name_entry_rng_next,

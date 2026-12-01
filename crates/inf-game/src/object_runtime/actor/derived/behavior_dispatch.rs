@@ -116,7 +116,7 @@ pub trait FamilyBehaviorHost {
         bias: i32,
     ) -> Result<i32, Self::Error>;
     /// Unowned actor virtual +110, used only for a noncurrent candidate.
-    /// The dispatcher executes recovered ground_unit/scientist/selector35
+    /// The dispatcher executes recovered ground unit/scientist/selector35
     /// methods through random and their live retained allocations instead.
     fn candidate_bias(
         &mut self,
@@ -576,12 +576,12 @@ impl ObjectArena {
                         let retained = state
                             .retained_23c
                             .as_ref()
-                            .ok_or(DerivedActorError::MissingFamily4236d0Payload)?;
+                            .ok_or(DerivedActorError::MissingGroundUnitPayload)?;
                         (
                             retained.allocation(),
                             retained.allocation_offset,
                             0x0c,
-                            DerivedActorError::MissingFamily4236d0Payload,
+                            DerivedActorError::MissingGroundUnitPayload,
                         )
                     }
                     _ => unreachable!("recovered class selected before RNG"),

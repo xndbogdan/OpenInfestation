@@ -1,10 +1,14 @@
-//! Walker, 00425190/00425270/004252B0, final vtable00520CC8.
+//! The Walker (class 10) and the Nemian (class 21).
 //!
-//! nemian ("Nemian", case 0x15, 0x280 bytes) is 00405590: 00425190,
-//! then final vtable 0051F7A8 and four DWORDs past walker's. Its table
-//! is walker's but for +00 (004055D0, the same teardown), +14 (the
-//! model values 00405700) and +118 (the motion 00405600: walker's
-//! 00425400, then two swings).
+//! A Walker is the legged creature of the Mydon and Nemian-base worlds. Retail
+//! builds it with the constructors at 00425190/00425270/004252B0 and the final
+//! vtable 00520CC8.
+//!
+//! A Nemian (class 21, constructor 00405590, 0x280 bytes) is a Walker with two
+//! extra swings: it runs 00425190, then installs its own final vtable 0051F7A8
+//! and four more DWORDs after the Walker's. Its table is the Walker's except
+//! +00 (004055D0, the same teardown), +14 (the model values, 00405700) and +118
+//! (the motion, 00405600: the Walker's 00425400 followed by the two swings).
 
 use inf_formats::{native_basis::NativeBasisMath, InstanceCommandTarget, InstanceCommandView};
 
@@ -19,16 +23,19 @@ use crate::{
     ResidentRuntime,
 };
 
+/// Class 10 (constructor 00425190, table 00520CC8): the Walker, a legged
+/// creature. A Nemian (class 21, constructor 00405590) is the same record
+/// with its `swing` filled in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WalkerState {
     /// 00425190 does not write +268; 00425290 copies the full payload DWORD.
     pub word_268: Option<u32>,
     pub helper_26c: Option<Box<WalkerHelper>>,
-    /// nemian's swings; None for walker.
+    /// Nemian's swings; None for walker.
     pub swing: Option<NemianSwing>,
 }
 
-/// nemian's DWORDs +270..+27C (00405590): two swings, each turned back
+/// Nemian's DWORDs +270..+27C (00405590): two swings, each turned back
 /// at 0x1000 by a speed redrawn from the process RNG.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NemianSwing {
@@ -57,7 +64,7 @@ fn swing_step(delta: u32, speed: i32) -> i32 {
     ((i64::from(delta as i32) * i64::from(speed)) >> 31) as i32
 }
 
-/// 00405700, nemian's +14: the swings' low WORDs for selectors 1 and 2;
+/// 00405700, Nemian's +14: the swings' low WORDs for selectors 1 and 2;
 /// None defers every other selector to the derived 004260A0.
 pub(crate) fn nemian_value(state: &WalkerState, selector: u32) -> Option<u16> {
     let swing = state.swing?;
@@ -99,7 +106,7 @@ impl ObjectArena {
         Ok(object)
     }
 
-    /// 00405615..004056F2, the rest of nemian's motion after selector
+    /// 00405615..004056F2, the rest of Nemian's motion after selector
     /// 10's 00425400: in state 3, a swing past 0x1000 either way takes a
     /// new speed toward the other side (+270's from 0048F060 & 0xFFFC, then
     /// +274's & 0xFFF8), and each swing moves by its speed times the delta.
@@ -186,7 +193,7 @@ impl ObjectArena {
         command: &InstanceCommandView,
         context: ActorCommandContext<'_>,
     ) -> Result<bool, ActorCommandError> {
-        // nemian keeps 00425240.
+        // Nemian keeps 00425240.
         if !matches!(command.target, InstanceCommandTarget::Constructor(10 | 21)) {
             return Err(ActorCommandError::WrongTarget);
         }

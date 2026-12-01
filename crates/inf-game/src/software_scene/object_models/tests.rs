@@ -1838,7 +1838,7 @@ fn original_scientist_custom_retains_height_and_full_eye_output_before_projectio
     // and cannot be described as ManagerLate (which forces world-only mode1).
 }
 
-// Genuine tracked_tank allocation domain; these tests do not claim full H13
+// Genuine tracked tank allocation domain; these tests do not claim full H13
 // postinitialization or parent492 traversal. Original497 bytes stay unchanged.
 fn special11_service_source(arena: &mut ObjectArena) -> ObjectId {
     let source = arena

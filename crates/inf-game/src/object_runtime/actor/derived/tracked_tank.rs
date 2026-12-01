@@ -1,4 +1,5 @@
-//! TrackedTank, 00481110/00482480/00481E80, vtable00527EE0.
+//! The Tracked Tank (class 36): constructors 00481110/00482480/00481E80,
+//! vtable 00527EE0.
 
 use inf_formats::native_basis::NativeBasisMath;
 
@@ -11,6 +12,8 @@ use crate::{
     ResidentRuntime,
 };
 
+/// Class 36 (constructor 00481110, table 00527EE0): a tracked tank (torq,
+/// deamont2, tankbot and so on) with tread children.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TrackedTankState {
     pub word_268: u32,

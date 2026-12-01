@@ -82,7 +82,7 @@ are reached reads after construction, not fields from a frozen parent snapshot.
 The optional override models the caller-owned stack value used by `004824A0`;
 arbitrary native pointer aliases are outside that request's admitted domain.
 
-The [selector36 `004824A0` owner](../../crates/inf-game/src/object_runtime/actor/derived/selector36_child.rs)
+The [selector36 `004824A0` owner](../../crates/inf-game/src/object_runtime/actor/derived/tracked_tank_child.rs)
 uses that shared path only with nonzero classification
 and clear spawned bit `+264 & 1000h`. Its alternate stored position requires
 both actor flag `02000000h` and `+264 & 0800h`; otherwise it captures the
@@ -181,7 +181,7 @@ matches each fade, disposal, splash position and the RNG.
 
 ## Validation and boundaries
 
-[Child receipt tests](../../crates/inf-game/src/object_runtime/actor/derived/selector36_child/native_receipts.rs)
+[Child receipt tests](../../crates/inf-game/src/object_runtime/actor/derived/tracked_tank_child/native_receipts.rs)
 compare the shared wrapper, selector36 caller and local velocity against 53
 unmodified-executable cases at FPCW `027F`. They distinguish raw object return
 from actor output, full resource DWORDs from symbolic stack operands, fresh

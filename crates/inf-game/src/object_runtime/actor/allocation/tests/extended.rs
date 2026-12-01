@@ -275,7 +275,7 @@ fn helper_creation_waits_for_earlier_postinit_reads_and_keeps_clamp_prefix_on_er
         crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
     assert!(matches!(
         finish(&mut arena, common, Constructor::Walker, None, &grants),
-        Err(crate::object_runtime::DerivedActorError::MissingFamily4236d0Payload)
+        Err(crate::object_runtime::DerivedActorError::MissingGroundUnitPayload)
     ));
     assert!(arena
         .family428650_actor(common)

@@ -276,7 +276,7 @@ fn descriptor_motion_preserves_missing_owners_and_class_admission_boundaries() {
     for (profile, missing) in [
         (
             FamilyBehaviorProfile::GroundUnit { mode: 1 },
-            DerivedActorError::MissingFamily4236d0Payload,
+            DerivedActorError::MissingGroundUnitPayload,
         ),
         (
             FamilyBehaviorProfile::Scientist {

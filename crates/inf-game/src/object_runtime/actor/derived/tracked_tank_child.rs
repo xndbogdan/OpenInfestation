@@ -1,4 +1,5 @@
-//! 004824A0: tracked_tank child publication followed by its model transition.
+//! The tracked tank's child (retail 004824A0): the child is published first,
+//! then the parent changes model.
 
 #[cfg(test)]
 mod native_receipts;

@@ -1,6 +1,7 @@
-//! scientist virtual +118, 00467DF0. This complete motion consumer is
-//! separate from the enclosing +24's water, behavior, targeting and weapon
-//! owners. It never reads or supplies family allocation holes +230/+220.
+//! The Scientist's motion (virtual +118, retail 00467DF0). This complete motion
+//! consumer is separate from the enclosing +24 update's water, behavior,
+//! targeting and weapon owners. It never reads or supplies the family
+//! allocation holes at +230 and +220.
 
 use inf_formats::native_basis::{inverse_sine_q15, NativeBasisMath, RotationPlane};
 use thiserror::Error;

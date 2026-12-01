@@ -38,11 +38,11 @@ impl WorldFamilyBehaviorHost<'_, '_> {
         arena
             .run_scientist_dying(actor, request, &mut host, self.process_rng)
             .map_err(|error| {
-                WorldFamilyBehaviorError::owner("Selector12 dying descriptor", error)
+                WorldFamilyBehaviorError::owner("Scientist dying descriptor", error)
             })?;
         if matches!(request, ScientistDyingRequest::Change { entering } if entering as u8 != 0) {
             eprintln!(
-                "World actor dying: clock {}, {actor:?} selector12 model248 and particle burst completed",
+                "World actor dying: clock {}, {actor:?} scientist model248 and particle burst completed",
                 self.animation_clock.animation_value(),
             );
         }

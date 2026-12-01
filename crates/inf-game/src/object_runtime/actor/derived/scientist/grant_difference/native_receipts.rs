@@ -753,7 +753,7 @@ fn validate_native_step(
     backing.compare(&receipt["state"]);
 }
 
-fn selector_in_state(state: &mut ObjectState) -> &mut ScientistState {
+fn scientist_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ObjectClass::Actor(actor) = &mut state.class else {
         panic!("actor")
     };
@@ -766,10 +766,10 @@ fn selector_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let Family428650Class::ProbeUnit(probe) = &mut family.class else {
         panic!("probe")
     };
-    let ProbeUnitClass::Scientist(selector) = &mut probe.class else {
+    let ProbeUnitClass::Scientist(scientist) = &mut probe.class else {
         panic!("scientist")
     };
-    selector
+    scientist
 }
 
 struct Actual {
@@ -819,9 +819,9 @@ impl Actual {
                 },
             )
             .unwrap();
-        let selector = arena.scientist_actor_mut(actor).unwrap();
-        selector.grants_24c.mask_04 = mask(&input["actor"]["grants6"]);
-        selector.byte_29d = number(&input["actor"]["byte29d"]).try_into().unwrap();
+        let scientist = arena.scientist_actor_mut(actor).unwrap();
+        scientist.grants_24c.mask_04 = mask(&input["actor"]["grants6"]);
+        scientist.lacks_grant = number(&input["actor"]["byte29d"]).try_into().unwrap();
         let mut actual = Self {
             arena,
             actor,
@@ -882,11 +882,11 @@ impl Actual {
 
     fn compare(&self, native: &Value) {
         assert_eq!(native["actor_live"], true);
-        let selector = self.arena.scientist_actor(self.actor).unwrap();
+        let scientist = self.arena.scientist_actor(self.actor).unwrap();
         let raw = bytes(&native["storage"]["actor"]);
         assert_eq!(known_word(&raw[..4]), Some(0x527058));
-        assert_eq!(raw[0x29d], Some(selector.byte_29d));
-        for (index, word) in selector.grants_24c.mask_04.iter().enumerate() {
+        assert_eq!(raw[0x29d], Some(scientist.lacks_grant));
+        for (index, word) in scientist.grants_24c.mask_04.iter().enumerate() {
             assert_eq!(
                 known_word(&raw[0x250 + index * 4..0x254 + index * 4]),
                 Some(*word)
@@ -976,7 +976,7 @@ impl Actual {
             Ok(value) => assert_eq!(receipt["result"], value),
             Err(error) => panic!("admitted event22 stopped: {error}"),
         }
-        selector_in_state(&mut expected).byte_29d =
+        scientist_in_state(&mut expected).lacks_grant =
             bytes(&receipt["state"]["storage"]["actor"])[0x29d].unwrap();
         assert_eq!(self.arena.object(self.actor).unwrap(), &expected);
         assert_eq!(self.custody_snapshot(), before);
@@ -1022,7 +1022,7 @@ fn scientist_grant_difference_matches_native_callback_histories() {
                 assert!(skipped.insert(name));
                 diagnostic_steps += steps.len();
                 // No typed preparation of unknown masks, raw IDs/owners or
-                // selector13, even when original raw storage completes.
+                // class 13, even when original raw storage completes.
                 continue;
             }
             "original_body" => assert!(!DIAGNOSTICS.contains(&name)),

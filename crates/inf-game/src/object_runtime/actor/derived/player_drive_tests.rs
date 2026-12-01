@@ -237,7 +237,7 @@ fn the_tracked_tank_drive_matches_the_native_intents_and_weapon() {
 
 /// 00424C40, the +44 of selectors 9, 10 and 21, against the unchanged
 /// executable (check_family_drive.py): the same intents and fire decisions
-/// as tracked_tank's drive over every +254 table, the assault craft's and
+/// as tracked tank's drive over every +254 table, the assault craft's and
 /// the trucks' 0052FF08 among them, in its own shorter order: the water,
 /// the weapon, the motion (+118), the status. No counters and no engine
 /// sound.

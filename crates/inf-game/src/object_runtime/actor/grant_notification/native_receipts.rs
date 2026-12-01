@@ -138,7 +138,7 @@ fn construct_actor(
     .unwrap()
 }
 
-fn selector_in_state(state: &mut ObjectState) -> &mut ScientistState {
+fn scientist_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ObjectClass::Actor(actor) = &mut state.class else {
         panic!("actor")
     };
@@ -281,9 +281,9 @@ impl Actual {
             state.team = number(&data["classification_b4"]);
             state.life_state = number(&data["lifecycle_c4"]);
             if binding == "selector12" {
-                let selector = selector_in_state(&mut actual.arena.owned_mut(actor).unwrap().state);
+                let selector = scientist_in_state(&mut actual.arena.owned_mut(actor).unwrap().state);
                 selector.grants_24c.mask_04 = mask(&data["grants6"]);
-                selector.byte_29d = number(&data["byte29d"]).try_into().unwrap();
+                selector.lacks_grant = number(&data["byte29d"]).try_into().unwrap();
             }
         }
         assert_eq!(actual.actors.len(), declared.len());
@@ -363,13 +363,13 @@ impl Actual {
                 }
                 (0x250, 24) => {
                     let selector =
-                        selector_in_state(&mut self.arena.owned_mut(actor).unwrap().state);
+                        scientist_in_state(&mut self.arena.owned_mut(actor).unwrap().state);
                     selector.grants_24c.mask_04 = std::array::from_fn(|index| {
                         known_word(&data[4 * index..4 * index + 4]).unwrap()
                     });
                 }
                 (0x29d, 1) => {
-                    selector_in_state(&mut self.arena.owned_mut(actor).unwrap().state).byte_29d =
+                    scientist_in_state(&mut self.arena.owned_mut(actor).unwrap().state).lacks_grant =
                         data[0].unwrap();
                 }
                 _ => panic!(
@@ -514,8 +514,8 @@ impl Actual {
             assert_eq!(raw[0x32..0x38], position);
             if self.bindings[name] == "selector12" {
                 let mut object = object.clone();
-                let selector = selector_in_state(&mut object);
-                assert_eq!(raw[0x29d], Some(selector.byte_29d));
+                let selector = scientist_in_state(&mut object);
+                assert_eq!(raw[0x29d], Some(selector.lacks_grant));
                 for (i, &word) in selector.grants_24c.mask_04.iter().enumerate() {
                     assert_eq!(known_word(&raw[0x250 + 4 * i..0x254 + 4 * i]), Some(word));
                 }
@@ -621,7 +621,7 @@ impl Actual {
                 .unwrap()
                 .0;
             if self.bindings[name] == "selector12" {
-                selector_in_state(object).byte_29d =
+                scientist_in_state(object).lacks_grant =
                     bytes(&receipt["state"]["storage"][name])[0x29d].unwrap();
             }
             assert_eq!(self.arena.object(*id).unwrap(), &*object);

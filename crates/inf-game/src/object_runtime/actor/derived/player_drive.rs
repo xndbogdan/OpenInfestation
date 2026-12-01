@@ -1,5 +1,5 @@
 //! What a family actor's player-held +44 adds to its own phases, which the
-//! Cranial Implanter's takeover reaches: tracked_tank's 00481A50 runs its
+//! Cranial Implanter's takeover reaches: tracked tank's 00481A50 runs its
 //! water (00429D60), the block's intents (00428490), its weapon (0048D030;
 //! with Fire held and its selected entry ready, 0048D0D0 along its nose),
 //! its motion on the intents (+118, 00481C10), its counters (00481180), its

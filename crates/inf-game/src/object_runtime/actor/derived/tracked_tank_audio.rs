@@ -1,5 +1,6 @@
-//! Exact481B10. No delta/clock read occurs in this callback. Camera factory
-//!comes first and can mutate the live arena; H9 is lazy and only used at birth.
+//! The tracked tank's sound step (retail 481B10). It reads no time delta or
+//! clock. The camera factory runs first and can change the live arena; the
+//! shared sound helper is created lazily and only used at birth.
 use super::{DerivedActorError, GroundUnitClass};
 use crate::{
     object_runtime::{CameraFactoryInputs, ObjectArena, ObjectError, ObjectId, PlayerAttachError},

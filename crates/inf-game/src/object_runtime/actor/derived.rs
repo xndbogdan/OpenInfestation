@@ -362,7 +362,7 @@ pub enum DerivedActorError {
     #[error("derived actor {0:?} is not tracked_tank")]
     NotTrackedTank(ObjectId),
     #[error("actor payload lacks the 00423850 family extension")]
-    MissingFamily4236d0Payload,
+    MissingGroundUnitPayload,
     #[error("actor {0:?} requires unimplemented family behavior-exit callbacks")]
     FamilyBehaviorBoundary(ObjectId),
     #[error("derived actor {0:?} is not selector 34")]

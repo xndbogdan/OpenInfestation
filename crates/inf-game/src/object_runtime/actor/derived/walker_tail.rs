@@ -1,7 +1,10 @@
-//! Native4248DD..424BBF of the family's 00424830, entered only after normal
-//! +D8: walker's and the family's own class's (vehicle_unit).
-//! The existing family prefix already ran17A and WeaponTick; this tail does
-//! not repeat either. Geometry/target/error writes are retained in native order.
+//! The tail (4248DD..424BBF) of the family's update at 00424830, entered only
+//! after the normal +D8 step. It serves the Walker and the family's own class
+//! (the vehicle unit).
+//!
+//! The shared family prefix has already run the +17A step and the weapon tick,
+//! so this tail repeats neither. Geometry, target and error writes are kept in
+//! retail order.
 use super::kinematics::{divide, ActorMotionError};
 use super::scientist_tail::TailAvoidance;
 use super::{
@@ -229,7 +232,7 @@ impl ObjectArena {
         Ok(())
     }
     /// `00424AAF..00424B4A`, the shot at the current target +148, shared by
-    /// selectors 9, 10 and 21. None without the +140 behavior, from +164
+    /// the vehicle unit, Walker and Nemian. None without the +140 behavior, from +164
     /// away (signed), with +22C clear, a refreshed +150 other than 3, the
     /// selected entry still cooling (+14), empty (+0) or at its pressure
     /// limit (+1C, unsigned 6,000,000), or the target outside the cone ahead

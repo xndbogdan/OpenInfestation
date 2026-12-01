@@ -598,7 +598,7 @@ fn level1_placements_resolve_to_constructed_or_skipped() {
 }
 
 /// Terra Nova (world 2, leaf 12) placed one selector the port did not build:
-/// the family's own class (vehicle_unit), its trucks and assault craft.
+/// the family's own class (vehicle unit), its trucks and assault craft.
 #[test]
 fn terra_nova_places_only_selectors_the_port_builds() {
     let walk = walk_leaf_placements(12, 2);

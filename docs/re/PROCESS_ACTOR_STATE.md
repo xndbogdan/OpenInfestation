@@ -199,7 +199,7 @@ DWORDs above: strict `FrontendExecutable::mapped` reads the original byte.
 and display replacement; the actual world tick loans it to the
 [Selector12 tail](ACTOR_MOVEMENT_TAILS.md). No actor/mission seeding supplies it.
 
-The [complete-source guard](../../crates/inf-game/src/session_platform/selector12_surface_snap_native_tests.rs)
+The [complete-source guard](../../crates/inf-game/src/session_platform/scientist_surface_snap_native_tests.rs)
 binds the executable/profile, file-backed byte and 585-byte motion body.
 No recovered direct writer or static pointer alias exists in the inspected
 raw sections/recovered C; computed or external writes are outside that claim.

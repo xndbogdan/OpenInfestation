@@ -447,7 +447,7 @@ consumed RNG survive a later feature error. The outer cleanup remains explicit.
 
 ## Class10 helper and persistent actor sound
 
-The [class10 child owner](../../crates/inf-game/src/object_runtime/actor/derived/selector10_helper/tick.rs)
+The [class10 child owner](../../crates/inf-game/src/object_runtime/actor/derived/walker_helper/tick.rs)
 runs after `00425400` physics against the actual installed `+26C` helper.
 A completed child reads the current descriptor's sound WORD; only a nonzero
 sound consumes shared `0048F060` RNG. Pitch is `((random & 0xFFFF) >> 2) +
@@ -459,7 +459,7 @@ record linkage; helper index `+08` advances only after normal completion.
 Actual constructor-zero child flags/timers can bypass this sound arm; mode 1
 alone cannot imply that bypass.
 
-[selector10_audio.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector10_audio.rs)
+[walker_audio.rs](../../crates/inf-game/src/object_runtime/actor/derived/walker_audio.rs)
 owns `00424BC5..00424C32` only after normal class10 Motion. Its actual resource
 WORD `+30` must be 33, 34 or 106 and fresh signed C4 must exceed 1. Other values
 return before H9, XYZ, sound `+168` or scalar `+16C/+170` access. This is the
@@ -479,14 +479,14 @@ Both arms use the same [record lifetime](#shared-record-lifetime),
 [voice owner](#persistent-playback-boundary) and explicit `00425F70` destruction
 phase as class36. Class10 does not reuse class36's camera cutoff, smoothing
 `+280/+284` or slot 64 selection. Its
-[audio cases](../../crates/inf-game/src/object_runtime/actor/derived/selector10_audio/tests.rs)
+[audio cases](../../crates/inf-game/src/object_runtime/actor/derived/walker_audio/tests.rs)
 distinguish lazy resource/status returns, new birth, same-record update and
 partial XYZ failures. Those supplied domains do not establish actual intro
 reach, audible scene behavior or matched original-game playback.
 
 ## Class36 persistent actor sound
 
-[selector36_audio.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector36_audio.rs)
+[tracked_tank_audio.rs](../../crates/inf-game/src/object_runtime/actor/derived/tracked_tank_audio.rs)
 owns complete `00481B10`, after a normal
 [class36 motion return](ACTOR_MOVEMENT_TAILS.md#selector36-contact-alignment-and-motion).
 Its first operation is the actual `00478E00` camera factory. A genuine NULL

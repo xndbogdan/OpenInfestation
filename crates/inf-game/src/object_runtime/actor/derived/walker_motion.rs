@@ -1,6 +1,6 @@
-//! Actual425400: genuine contact, alignment (modes 3/4 to their function
-//! statics), forces, physics and installed helper. This caller never borrows
-//! class36's native stack-domain token.
+//! The Walker's own motion step (retail 425400): real contact, alignment (modes
+//! 3 and 4 go to their function statics), forces, physics and the installed
+//! helper. This caller never borrows the tracked tank's native stack-domain token.
 use super::contact::{
     ActorContactEnvironment, ActorContactError, ActorContactHeaderHost, ActorContactOutput,
     ActorContactRequest, ActorContactStackPolicy,

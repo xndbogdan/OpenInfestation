@@ -326,7 +326,7 @@ fn scientist_null_and_unrepresented_binding_remain_late_offline_policies() {
     expected[0] |= 0x1e;
     assert_eq!(selector.grants_24c.mask_04, expected);
     assert_eq!(selector.grants_24c.vtable_00, 0xdead_beef);
-    assert_eq!(selector.byte_29d, 0);
+    assert_eq!(selector.lacks_grant, 0);
     assert_eq!(arena.actor(actor).unwrap().team, u32::MAX);
 }
 

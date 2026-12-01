@@ -1,8 +1,8 @@
-//! vehicle_unit's two deaths on their own loaded worlds. The shared entry
-//! 00424280 and stage 00423EE0 read the payload's dying kind +174 (payload
-//! +4C) and flags +264 (payload +6C). A fuel truck (kind 2) dies in its
-//! fuel's blast; an assault craft (kind 0, flags 0xA0) ejects one unit, its
-//! pilot, toward the player and explodes again at stage 1.
+//! The vehicle unit's two deaths (class 9), each on its own loaded world. The
+//! shared entry 00424280 and stage 00423EE0 read the payload's dying kind at +174
+//! (payload +4C) and the flags at +264 (payload +6C). A fuel truck (kind 2) dies
+//! in its fuel's blast; an assault craft (kind 0, flags 0xA0) ejects one unit,
+//! its pilot, toward the player and explodes again at stage 1.
 
 use super::*;
 use crate::terrain_runtime::TerrainSpacing;
@@ -88,7 +88,7 @@ impl FamilyDyingHost for Recorder<'_> {
     }
 }
 
-/// The vehicle_unit actor placed at ground `x, z` on loaded world `world`,
+/// The vehicle unit actor placed at ground `x, z` on loaded world `world`,
 /// its death recorded through the entry and then stage 1. The player
 /// stands 3000 across and 4000 along from it, 5000 away.
 fn die(

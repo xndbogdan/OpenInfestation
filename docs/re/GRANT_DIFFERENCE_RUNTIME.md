@@ -68,7 +68,7 @@ both owners would hide this read/error order. The normalized
 
 ## Portable scope and remaining boundaries
 
-The [portable owner](../../crates/inf-game/src/object_runtime/actor/derived/selector12/grant_difference.rs)
+The [portable owner](../../crates/inf-game/src/object_runtime/actor/derived/scientist/grant_difference.rs)
 provides `notify_selector12_grant_difference` with one actor-bearing
 `Selector12GrantDifferenceRequest`. It authenticates a live actual selector-12
 receiver, uses `ObjectArena::first_player`, and reads actual
@@ -108,7 +108,7 @@ open.
 
 ## Focused verification
 
-The [eight ordinary tests](../../crates/inf-game/src/object_runtime/actor/derived/selector12/grant_difference/tests.rs)
+The [eight ordinary tests](../../crates/inf-game/src/object_runtime/actor/derived/scientist/grant_difference/tests.rs)
 pass in release mode. They cover absent-player preservation, actual first/second
 player append order, live masks between requests, IDs 0/1/174 and ignored high
 bits, source/target asymmetry, actual-class admission despite mutable `+B4`,
@@ -116,7 +116,7 @@ lazy invalid-owner errors and equal owner identities. Full typed object, player,
 list and registry comparisons preserve everything apart from the expected byte.
 No new production setter or mutable player accessor is introduced.
 
-The [Rust/native comparison](../../crates/inf-game/src/object_runtime/actor/derived/selector12/grant_difference/native_receipts.rs)
+The [Rust/native comparison](../../crates/inf-game/src/object_runtime/actor/derived/scientist/grant_difference/native_receipts.rs)
 also passes in release mode. Its nine admitted histories exercise 14 actual
 portable callbacks, preparing genuine actors, append-only players and declared
 input masks independently of receipt outputs. It compares the public result,

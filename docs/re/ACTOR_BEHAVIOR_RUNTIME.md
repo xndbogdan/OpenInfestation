@@ -141,7 +141,7 @@ bias = signed product >> 16
 
 The multiply retains the low DWORD and the shift is arithmetic. The input is
 live shared allocation data, not a copied constructor scalar. Its custody is
-already represented by [selector12.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector12.rs):
+already represented by [scientist.rs](../../crates/inf-game/src/object_runtime/actor/derived/scientist.rs):
 `00468330` retains payload +58 at +23C, command 23 can replace that retained
 address, and postinitializer `00468040` clamps its current WORD +10 to at most
 1000. A callback must reread the current allocation after consuming RNG;
@@ -149,7 +149,7 @@ missing retained custody must preserve that preceding draw.
 
 `004350F6` and `0043F976` perform the family/selector-34 +0C and selector-35 +0E reads;
 their pointers are reread after the calls to `0048F060`. The existing
-[family retained owner](../../crates/inf-game/src/object_runtime/actor/derived/family4236d0.rs)
+[family retained owner](../../crates/inf-game/src/object_runtime/actor/derived/ground_unit.rs)
 and [selector-35 retained owner](../../crates/inf-game/src/object_runtime/actor/derived/selector35.rs)
 already preserve those shared mutable allocations. The family constructor
 payload and command 24 can replace +23C; selectors 34/35 retain their payload +58
@@ -503,7 +503,7 @@ families preserve +208; the other suffixes follow the native class policy.
 Common destruction releases source and current
 targets without retiring their referents. Selector12 owns its active
 descriptor exit as described below. The shared
-[family4236d0 destruction prefix](../../crates/inf-game/src/object_runtime/actor/derived/family4236d0/destruction.rs)
+[family4236d0 destruction prefix](../../crates/inf-game/src/object_runtime/actor/derived/ground_unit/destruction.rs)
 also owns `004237D0`, reached directly by the base, through selector36's
 `00481170` jump, and after selector10's `004251D0` helper +26C release/null.
 The destructor installs `00520B84` before dispatch: negative +184 bypasses
@@ -786,7 +786,7 @@ retains the shared publisher's old-null stale-score policy.
 Selector 12 independently owns +26C/+274/+27C/+284 resources and their
 +270/+278/+280/+288 scores, apart from the common six pairs. Constructor
 null/zero writes and +10C source preservation are retained. The shared
-[selector12 destruction prefix](../../crates/inf-game/src/object_runtime/actor/derived/selector12/destruction.rs)
+[selector12 destruction prefix](../../crates/inf-game/src/object_runtime/actor/derived/scientist/destruction.rs)
 owns `004671E0`'s active descriptor exit under its installed `00527058`
 vtable: signed negative +184 bypasses dispatch unchanged; otherwise actual
 +140 presence selects `0053A098`/`0053A0B8`, and descriptor +08 receives
@@ -886,7 +886,7 @@ the next genuine dispatcher boundary.
 
 ### Selector10 post-D8 continuation
 
-The [class10 target/control owner](../../crates/inf-game/src/object_runtime/actor/derived/selector10_tail.rs)
+The [class10 target/control owner](../../crates/inf-game/src/object_runtime/actor/derived/walker_tail.rs)
 starts at `004248DD` only after normal shared virtual `+D8` return.
 Its prefix has already decayed `+17A` and run the reached weapon timer;
 the tail repeats neither. Captured targets are refreshed and written back
@@ -907,21 +907,21 @@ actor retains the reached field, target, cache, query and sound prefixes;
 only normal callback completion remains eligible on later visits. Unknown
 fields, shared-vector modes and extended helper services stay typed
 requirements. [Shared firing](WEAPON_FIRING_RUNTIME.md) now owns the reached
-direction/queue call and later draw-time drain, with explicit emission limits. [Tail cases](../../crates/inf-game/src/object_runtime/actor/derived/selector10_tail/tests.rs)
-and [full native guards](../../crates/inf-game/src/object_runtime/actor/derived/selector10_tail/native_guards.rs)
+direction/queue call and later draw-time drain, with explicit emission limits. [Tail cases](../../crates/inf-game/src/object_runtime/actor/derived/walker_tail/tests.rs)
+and [full native guards](../../crates/inf-game/src/object_runtime/actor/derived/walker_tail/native_guards.rs)
 bound supplied-state ordering; the movement/audio authorities own their
 formulas and remaining dependencies. Source closure is not complete intro
 or retail motion acceptance.
 
 ### Selector36 post-D8 prefix
 
-[`tick_selector36_tail_prefix`](../../crates/inf-game/src/object_runtime/actor/derived/selector36_tail_prefix.rs)
+[`tick_selector36_tail_prefix`](../../crates/inf-game/src/object_runtime/actor/derived/tracked_tank_tail_prefix.rs)
 owns `00481787` through the target/control and counter phases after actual
 class36's prefix, status and virtual+D8 return. Nonzero WORD17A subtracts
 `microseconds >> 10` with WORD wrapping and a signed clamp, once per visit.
 The actual typed class and final table `00527EE0` select this owner.
 
-The [target/control phase](../../crates/inf-game/src/object_runtime/actor/derived/selector36_tail_prefix/target.rs)
+The [target/control phase](../../crates/inf-game/src/object_runtime/actor/derived/tracked_tank_tail_prefix/target.rs)
 refreshes captured nonnull148 and writes its result back to the same retained
 heap allocation before propagating an error. It then rereads148, publishes
 full status150 and consumes direct focus08 plus actorXYZ. Signed WORD
@@ -977,9 +977,9 @@ separate required voice operation at world draw.
 Reached errors retain the prefix and stop that actor feature without rerunning
 earlier work or claiming complete virtual+24.
 
-The [original counter cases](../../crates/inf-game/src/object_runtime/actor/derived/selector36_tail_prefix/tests.rs),
-[target/control cases](../../crates/inf-game/src/object_runtime/actor/derived/selector36_tail_prefix/target_tests.rs)
-and [complete native guards](../../crates/inf-game/src/object_runtime/actor/derived/selector36_tail_prefix/native_guards.rs)
+The [original counter cases](../../crates/inf-game/src/object_runtime/actor/derived/tracked_tank_tail_prefix/tests.rs),
+[target/control cases](../../crates/inf-game/src/object_runtime/actor/derived/tracked_tank_tail_prefix/target_tests.rs)
+and [complete native guards](../../crates/inf-game/src/object_runtime/actor/derived/tracked_tank_tail_prefix/native_guards.rs)
 define bounded supplied-state/source verification. Their presence alone does
 not establish execution, loaded actor progression, motion/audio completion or
 retail intro acceptance.
@@ -1405,7 +1405,7 @@ and preservation of gravity/drag writes when a later position read fails.
 
 ### Selector 12 complete motion consumer
 
-[selector12_motion.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector12_motion.rs)
+[scientist_motion.rs](../../crates/inf-game/src/object_runtime/actor/derived/scientist_motion.rs)
 owns complete virtual +118 `00467DF0`. `Selector12MotionRequest` supplies the
 two native control DWORDs, actual process byte `0053A128`, basis math tables,
 delta and a required terrain host. The concrete `TerrainRuntime` host uses
@@ -1426,7 +1426,7 @@ Otherwise it snaps to terrain plus 10, bounces negative vertical velocity
 through signed division by two, and decays the velocity axes with thresholds
 64/24/64 before physics `1E`. Retail `00467F53/F8A/FC1` uses logical `SHR 14`
 on the wrapped velocity/step product even for negative velocities. The
-[motion tests](../../crates/inf-game/src/object_runtime/actor/derived/selector12_motion_tests.rs)
+[motion tests](../../crates/inf-game/src/object_runtime/actor/derived/scientist_motion_tests.rs)
 cover both lifecycle branches, exact thresholds, table-read bypasses,
 post-alignment failure custody and the native snap/division ordering.
 

@@ -27,7 +27,7 @@ this movement document does not equate class36 motion/contact with Selector12.
 
 ## Selector12 ordered target and control protocol
 
-[selector12_tail.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector12_tail.rs)
+[scientist_tail.rs](../../crates/inf-game/src/object_runtime/actor/derived/scientist_tail.rs)
 owns the complete post-D8 instruction interval and calls existing shared
 avoidance, target refresh, basis and motion kernels.
 
@@ -128,7 +128,7 @@ retail's.
 
 ## Selector10 target, motion and child callback
 
-[selector10_tail.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector10_tail.rs)
+[walker_tail.rs](../../crates/inf-game/src/object_runtime/actor/derived/walker_tail.rs)
 owns `004248DD..00424BBF` after the existing WeaponTick and normal `+D8`
 return. It does not repeat that prefix. A fresh NULL `+148` supplies zero
 controls and skips target geometry and firing; contact, physics and the
@@ -147,7 +147,7 @@ avoidance. That call lends the actual retained model-process state. A reached
 NativeNULL projection callback is genuine selected-table history: it remains
 a typed feature error, without a replacement projection table or clear result.
 
-[selector10_motion.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector10_motion.rs)
+[walker_motion.rs](../../crates/inf-game/src/object_runtime/actor/derived/walker_motion.rs)
 owns virtual `+118 = 00425400`. Signed current C4 greater than 1 selects
 `delta >> 5` for shared `00426270` contact; otherwise native step zero still
 computes contact and runs later physics. Current H12/H14, clock, up vector,
@@ -176,7 +176,7 @@ After physics, a fresh NULL helper `+26C` bypasses its callback and the later
 mode read. A present helper always calls its actual virtual `+04` before
 fresh mode and impulse gates. Mode 1 skips the vector arms; it never skips
 the child callback. The
-[common child owner](../../crates/inf-game/src/object_runtime/actor/derived/selector10_helper/tick.rs)
+[common child owner](../../crates/inf-game/src/object_runtime/actor/derived/walker_helper/tick.rs)
 implements `00445CD0` and `00445BC0` against installed helper/child backing.
 It reads descriptor count before enabled byte `+0C`, preserves rotating index
 `+08`, and returns the real completed-child count. The return local is the
@@ -200,7 +200,7 @@ allocation-history boundaries; this child owner does not initialize them.
 
 ## Selector36 contact, alignment and motion
 
-[selector36_motion.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector36_motion.rs)
+[tracked_tank_motion.rs](../../crates/inf-game/src/object_runtime/actor/derived/tracked_tank_motion.rs)
 owns complete virtual+118 `00481C10`, including `00482160` alignment.
 Production invokes it only after the real post-D8 target/WeaponTick/avoidance
 prefix returns its current full DWORD controls `[yaw, forward]`. The old
@@ -241,19 +241,19 @@ class35 binds `0047BFD0` directly. Shared fields do not equate those callbacks.
 
 ## Evidence and validation bounds
 
-Class10 [tail/native guards](../../crates/inf-game/src/object_runtime/actor/derived/selector10_tail/native_guards.rs)
+Class10 [tail/native guards](../../crates/inf-game/src/object_runtime/actor/derived/walker_tail/native_guards.rs)
 bind complete `00424830`, `00425400`, common-helper bodies, original constants
 and final table entries. Its
-[target cases](../../crates/inf-game/src/object_runtime/actor/derived/selector10_tail/tests.rs),
-[motion cases](../../crates/inf-game/src/object_runtime/actor/derived/selector10_motion/tests.rs)
-and [child cases](../../crates/inf-game/src/object_runtime/actor/derived/selector10_helper/tick/tests.rs)
+[target cases](../../crates/inf-game/src/object_runtime/actor/derived/walker_tail/tests.rs),
+[motion cases](../../crates/inf-game/src/object_runtime/actor/derived/walker_motion/tests.rs)
+and [child cases](../../crates/inf-game/src/object_runtime/actor/derived/walker_helper/tick/tests.rs)
 use explicit supplied inputs to distinguish nullable paths and retained failure
 prefixes. These source contracts and fixture domains do not establish a normal
 intro actor's reach, native allocation history or matched retail movement.
 
-[Native guards](../../crates/inf-game/src/object_runtime/actor/derived/selector12_tail/native_guards.rs)
+[Native guards](../../crates/inf-game/src/object_runtime/actor/derived/scientist_tail/native_guards.rs)
 bind complete original class bodies and relevant final vtable entries.
-[Focused tests](../../crates/inf-game/src/object_runtime/actor/derived/selector12_tail/tests.rs)
+[Focused tests](../../crates/inf-game/src/object_runtime/actor/derived/scientist_tail/tests.rs)
 exercise nullable target, secondary lifetime, signed geometry, lazy dependencies
 and reached failure prefixes. The
 [null-target composition test](../../crates/inf-game/src/session_platform/intro/runtime/tests/family_prefix_tests.rs)

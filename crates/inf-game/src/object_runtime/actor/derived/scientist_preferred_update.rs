@@ -1,6 +1,7 @@
-//! Complete Scientist preferred-target update469310/+13C=467660 and467720.
-//! Actual target/terrain/grant owners retain every reached prefix on error.
-//! First nonzero grant may require constructor-unwritten14C; no seeding occurs.
+//! The Scientist's preferred-target update (469310 with +13C = 467660 and
+//! 467720). The real target, terrain and grant owners keep every prefix they
+//! reached when an error stops the update. The first nonzero grant may need
+//! the +14C value the constructor leaves unwritten; nothing seeds it.
 use crate::object_runtime::{
     terrain_furniture_grant, DerivedActorError, FamilyGrantGridError, FamilyGrantGridHost,
     FamilyTerrainGrantRequest, GrantOwner, LiveGrantContext, LiveGrantError, LiveGrantOperation,
@@ -31,7 +32,7 @@ pub enum ScientistPreferredUpdateError<E> {
 }
 
 impl ObjectArena {
-    /// The supplied owner is the actual class12 virtual. No profile, actor slot,
+    /// The supplied owner is the actual Scientist virtual. No profile, actor slot,
     /// mission or model selects behavior. This body reads148 once, never refreshes
     /// target+18 or computes a replacement for retained14C.
     pub fn update_scientist_preferred_target<H: FamilyGrantGridHost>(
@@ -40,7 +41,7 @@ impl ObjectArena {
         request: ScientistPreferredUpdateRequest<'_, '_>,
         host: &mut H,
     ) -> Result<(), ScientistPreferredUpdateError<H::Error>> {
-        //Authenticate the represented complete class12 receiver domain.
+        //Authenticate the represented complete Scientist receiver domain.
         self.scientist_actor(actor)?;
         let reference = self.derived_actor(actor)?.target.ok_or(
             ScientistPreferredUpdateError::RequiredField {
@@ -140,7 +141,7 @@ impl ObjectArena {
             return Ok(());
         };
         let owned = self.live_grant_has(GrantOwner::Player9c(player), raw_grant as u16)?;
-        self.scientist_actor_mut(actor)?.byte_29d = u8::from(!owned);
+        self.scientist_actor_mut(actor)?.lacks_grant = u8::from(!owned);
         Ok(())
     }
 }

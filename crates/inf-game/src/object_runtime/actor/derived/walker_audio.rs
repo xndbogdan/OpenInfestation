@@ -1,6 +1,9 @@
-//! Native424BC5..424C32 suffix of the family's 00424830, after normal +118:
-//! walker's 00425400 or the family's own 00424CF0.
-//! Its resource/status gates differ from class36 camera/smoothing audio.
+//! The Walker's sound step: the tail (424BC5..424C32) of the family's update
+//! at 00424830, run after the normal +118 motion. It continues with either the
+//! Walker's own motion (00425400) or the family's (00424CF0).
+//!
+//! Its resource and status checks differ from the tracked tank's camera and
+//! smoothing audio.
 use super::DerivedActorError;
 use crate::{
     object_runtime::{ObjectArena, ObjectError, ObjectId},

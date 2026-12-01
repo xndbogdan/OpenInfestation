@@ -160,7 +160,7 @@ struct ActorListSelection {
 impl ObjectArena {
     /// Dispatch the actual represented +104 class: common 00428F40 or
     /// scientist 00468350. Both native stack arguments are unused. Static
-    /// selector13 has no represented constructor; no update dispatch attaches.
+    /// class 13 has no represented constructor; no update dispatch attaches.
     ///
     /// This same typed arena represents the captured native game/list owner.
     /// Its live actor list admits canonical appends/removal of other nodes.

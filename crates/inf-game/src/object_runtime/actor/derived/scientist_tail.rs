@@ -1,7 +1,8 @@
-//! Scientist +24 after normal virtual+D8:00467A77..00467D98.
-//! Controls come from the actual nullable target protocol. The first genuine
-//! avoidance-cache miss retains its explicit owner boundary; firing joins the
-//! shared retained behavior chain before the movement continuation.
+//! The Scientist's +24 update after the normal virtual +D8 step
+//! (00467A77..00467D98). Its controls come from the real, nullable target
+//! protocol. The first real avoidance-cache miss stops at its own explicit
+//! boundary; firing joins the shared retained behavior chain before the
+//! movement continuation.
 
 use inf_formats::native_basis::{isqrt_48efc0, NativeBasis, NativeBasisMath};
 use std::convert::Infallible;

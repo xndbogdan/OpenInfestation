@@ -804,13 +804,13 @@ fn scientist_merges_first_player_grants_in_order_without_copying_high_bits() {
     assert_eq!(state.grants_24c.notification_owner_1c, 0);
     // 00467720 queries the player's mask, not the embedded one just granted.
     assert_eq!(
-        state.byte_29d,
+        state.lacks_grant,
         u8::from(!inf_formats::grant_is_owned(&source, id).unwrap())
     );
 }
 
 #[test]
-fn scientist_absent_first_player_leaves_only_its_own_grant_and_byte_29d() {
+fn scientist_absent_first_player_leaves_only_its_own_grant_and_lacks_grant() {
     let table = grant_table();
     let (arena, _, result) = construct_first_scientist(None, Some(&table));
     let object = constructed(result);
@@ -818,13 +818,13 @@ fn scientist_absent_first_player_leaves_only_its_own_grant_and_byte_29d() {
     let state = arena.scientist_actor(object).unwrap();
     let expected = inf_formats::grant_closure(&table, &[id]).unwrap();
     assert_eq!(state.grants_24c.mask_04, expected);
-    assert_eq!(state.byte_29d, 0);
+    assert_eq!(state.lacks_grant, 0);
     // A present player with an empty mask is distinct: every nonzero ID is unowned.
     let (arena, _, result) = construct_first_scientist(Some(&[0; 6]), Some(&table));
     let object = constructed(result);
     let state = arena.scientist_actor(object).unwrap();
     assert_eq!(state.grants_24c.mask_04, expected);
-    assert_eq!(state.byte_29d, u8::from(id != 0));
+    assert_eq!(state.lacks_grant, u8::from(id != 0));
 }
 
 #[test]

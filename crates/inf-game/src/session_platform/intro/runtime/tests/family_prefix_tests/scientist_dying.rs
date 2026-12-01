@@ -264,7 +264,7 @@ fn production_scientist_dying_failure_keeps_the_effect_prefix_without_replay() {
         FamilyPrefixStopReason::BehaviorFailed(FamilyBehaviorError::Host {
             effect: "behavior entry",
             error: WorldFamilyBehaviorError::Owner {
-                phase: "Selector12 dying descriptor",
+                phase: "Scientist dying descriptor",
                 ..
             },
         })

@@ -169,7 +169,7 @@ impl crate::object_runtime::ObjectCustomVertexEffects for ObjectCustomEffects<'_
 
     fn legs(&mut self) -> Result<crate::object_runtime::ObjectLegServices<'_>, String> {
         if self.rng.is_none() {
-            return Err("selector10 legs need the process RNG".into());
+            return Err("walker legs need the process RNG".into());
         }
         let sine = Arc::clone(&self.services.sine);
         let executable = self.executable;

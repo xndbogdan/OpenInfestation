@@ -1,5 +1,5 @@
-//! 004476D0, mode 4's helper +04: the nemian's and the rhino's two extended
-//! legs (nemian on walker's chain). The forward speed picks a gait
+//! 004476D0, mode 4's helper +04: the Nemian's and the rhino's two extended
+//! legs (Nemian on walker's chain). The forward speed picks a gait
 //! from 00536A78 (005368E0 for any other child count), the stride phase +34
 //! advances by it, gait 0 runs the common 00445CD0 and the others the gait
 //! step 00446C80, and each child's +5C follows its gait's fourth WORD.

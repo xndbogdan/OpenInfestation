@@ -248,7 +248,7 @@ fn tracked_tank_command_modes_and_shared_h14_ratio_reads_remain_live() {
             .is_some();
         assert!(
             behavior,
-            "selected retail selector36 has an allocating admission mode"
+            "selected retail tracked_tank has an allocating admission mode"
         );
         let family = factory.arena.family428650_actor(object).unwrap();
         assert_eq!(family.word_214, 1536);

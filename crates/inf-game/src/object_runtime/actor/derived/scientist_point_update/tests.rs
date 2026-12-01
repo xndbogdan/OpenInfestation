@@ -1,4 +1,4 @@
-//! Strict class12 and explicit supplied heap/timer/point domains.
+//! Strict Scientist and explicit supplied heap/timer/point domains.
 //! Native source constants below describe arithmetic fixtures, not retail captures.
 use super::*;
 use crate::object_runtime::*;
@@ -141,7 +141,7 @@ fn target26c_null_and_clone_keep_distinct_fresh29d_spacing_gate() {
         let source_target = fixed(&mut arena, Some([4, 5, 6]));
         arena.scientist_actor_mut(actor).unwrap().targets_26c_284[0] =
             nonnull.then_some(source_target);
-        arena.scientist_actor_mut(actor).unwrap().byte_29d = byte;
+        arena.scientist_actor_mut(actor).unwrap().lacks_grant = byte;
         arena.derived_actor_mut(actor).unwrap().target = Some(old);
         arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(77);
         let source = Source::new(Some(ActorHandle::from_raw(19)));

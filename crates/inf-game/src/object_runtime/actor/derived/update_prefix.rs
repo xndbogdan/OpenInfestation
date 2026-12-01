@@ -12,7 +12,7 @@ mod status_visual;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyUpdateClass {
-    /// The family's own class (vehicle_unit, vtable 00520B84): walker's
+    /// The family's own class (vehicle unit, vtable 00520B84): walker's
     /// 00424830 with its own +118 motion 00424CF0.
     GroundUnit,
     Walker,

@@ -1,6 +1,6 @@
-//! Complete Scientist descriptor changes through the actual retained target heap.
-//! Wrappers469170/4691D0/4691F0/4692F0 preserve their distinct publication order.
-//! The update callbacks have separate native owners.
+//! The Scientist's descriptor changes, run through the real retained target
+//! heap. The wrappers 469170/4691D0/4691F0/4692F0 keep their different
+//! publication orders, and the update callbacks have separate retail owners.
 
 use super::{FamilyBehaviorDescriptor, FamilyBehaviorProfile};
 use crate::object_runtime::{
@@ -86,7 +86,7 @@ impl ObjectArena {
                 };
                 self.derived_actor_mut(actor)?.target = replacement;
                 //46731E reads this byte only after normal pointer publication.
-                if self.scientist_actor(actor)?.byte_29d == 0 {
+                if self.scientist_actor(actor)?.lacks_grant == 0 {
                     self.family428650_actor_mut(actor)?.words_204_208[1] = Some(256);
                 }
             }

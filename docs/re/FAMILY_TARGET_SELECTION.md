@@ -18,7 +18,7 @@ implements these shared owners. `FamilyTargetTable` retains inline ownership,
 `FamilySelectionHost` borrows actual process tasks and the existing animation
 clock only at their reached phases. `FamilySelectionServices` binds the concrete
 particle adapter without copying task, clock, pool, RNG or predicate backing.
-[selector12.rs](../../crates/inf-game/src/object_runtime/actor/derived/family_selection/selector12.rs)
+[scientist.rs](../../crates/inf-game/src/object_runtime/actor/derived/family_selection/scientist.rs)
 owns the selector-12 override as a separate private policy. The existing
 `select_family_targets(FamilySelectionRequest { actor }, ...)` entry selects
 common or selector-12 policy from the actual represented `Family428650Class`
@@ -28,7 +28,7 @@ there is no parallel public selector-12 API or compatibility rejection.
 [family_actor_list_selection.rs](../../crates/inf-game/src/object_runtime/actor/derived/family_actor_list_selection.rs)
 dispatches the same actor-bearing `FamilySelectionRequest` to separate common
 and selector-12 `+104` policies by actual represented class. Its private
-[selector-12 policy](../../crates/inf-game/src/object_runtime/actor/derived/family_actor_list_selection/selector12.rs)
+[selector-12 policy](../../crates/inf-game/src/object_runtime/actor/derived/family_actor_list_selection/scientist.rs)
 retains its different captures, scoring and four publishers. The task and clock
 getters lend existing owners through pure borrows; neither mutates or replaces
 the owner. Mutable task borrows end before gates, and the fresh clock borrow
@@ -609,7 +609,7 @@ services, not executed impact bodies; allocation/free and active network
 also remain explicit supplied or stopped boundaries. The entry total is not
 a claim that all 575 lower bodies execute natively.
 
-The [comparison](../../crates/inf-game/src/object_runtime/actor/derived/family_selection/selector12_native_receipts.rs)
+The [comparison](../../crates/inf-game/src/object_runtime/actor/derived/family_selection/scientist_native_receipts.rs)
 passes 18 admitted histories/24 steps: 16 kernel histories/22 steps and two
 typed prefixes. Kernel steps contain 19 completed bodies and three stopped
 lower services. Scratch cleanup compares its reached missing-node prefix;
@@ -639,7 +639,7 @@ allocation null and first/second allocation failure, third-impact failure and
 the two typed stops. Fixture SHA-256:
 `A294D003F767BBA58F09F6CEB9638238D15336103289AD71984618B8C41E86EE`.
 
-The [eight focused selector-12 tests](../../crates/inf-game/src/object_runtime/actor/derived/family_selection/selector12_tests.rs)
+The [eight focused selector-12 tests](../../crates/inf-game/src/object_runtime/actor/derived/family_selection/scientist_tests.rs)
 pass through the existing class-dispatched API. They pin count-zero versus
 signed-negative publisher paths with unavailable position/behavior/process
 inputs, lifecycle one, unused Y, signed X/Z boundaries and strict ties,
@@ -667,7 +667,7 @@ radius/root, gate/cache, particle factories/copies/deletion and all four
 publishers execute unchanged. This is not a claim that every recorded entry
 executes its original body.
 
-The [comparison](../../crates/inf-game/src/object_runtime/actor/derived/family_actor_list_selection/selector12_native_receipts.rs)
+The [comparison](../../crates/inf-game/src/object_runtime/actor/derived/family_actor_list_selection/scientist_native_receipts.rs)
 admits 30 histories/40 steps. Kernel outcomes contain 29 completed bodies
 and five stopped supplied services; the six named semantic prefixes retain
 state through missing candidate task, unknown notification byte, missing

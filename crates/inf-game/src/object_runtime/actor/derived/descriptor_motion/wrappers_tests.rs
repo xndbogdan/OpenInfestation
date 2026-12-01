@@ -171,7 +171,7 @@ fn zero_still_requires_its_actual_retained_word() {
             FamilyDescriptorScoreRng::RequiredAtReach
         ),
         Err(FamilyDescriptorScoreError::Derived(
-            DerivedActorError::MissingFamily4236d0Payload
+            DerivedActorError::MissingGroundUnitPayload
         ))
     );
     let owner = allocation(vec![0; 0x12]);
@@ -273,7 +273,7 @@ fn scientist_virtual128_b4_gate_and_byte_shift_are_exact() {
     let kind = FamilyDescriptorScoreKind::ScientistScore270;
     coefficient(&owner, kind, 1);
     arena.scientist_actor_mut(actor).unwrap().word_270 = 0x4000_0001;
-    arena.scientist_actor_mut(actor).unwrap().byte_29d = 0;
+    arena.scientist_actor_mut(actor).unwrap().lacks_grant = 0;
     assert_eq!(
         arena.score_family_descriptor(
             actor,
@@ -282,7 +282,7 @@ fn scientist_virtual128_b4_gate_and_byte_shift_are_exact() {
         ),
         Ok(0x4000_0001)
     );
-    arena.scientist_actor_mut(actor).unwrap().byte_29d = 0x80;
+    arena.scientist_actor_mut(actor).unwrap().lacks_grant = 0x80;
     assert_eq!(
         arena.score_family_descriptor(
             actor,

@@ -1,6 +1,7 @@
-//! Owned helper +26C selected by 004252B0. Construction/destruction and the
-//! common445CD0 and walker 004476D0 callbacks retain actual child backing and
-//! error order.
+//! The helper object a Walker owns at +26C, chosen by 004252B0. This covers its
+//! construction and destruction and the two callbacks it shares with the other
+//! children (445CD0, and the Walker's own 004476D0), keeping the real child
+//! allocations and the order in which errors are reported.
 mod legs;
 mod tick;
 pub use legs::{

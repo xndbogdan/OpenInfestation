@@ -478,12 +478,12 @@ fn scientist_speed_overflow_thresholds_and_current_loader_flag_are_real_owners()
         actor_mut(&mut arena, object).velocity = velocity;
         values(&arena, object, &raw, &[(1, speed), (2, gate), (3, 0)]);
     }
-    scientist_mut(&mut arena, object).byte_29d = 1;
+    scientist_mut(&mut arena, object).lacks_grant = 1;
     arena.world_load.flag_54ece4 = false;
     values(&arena, object, &raw, &[(9, 0)]);
     arena.world_load.flag_54ece4 = true;
     values(&arena, object, &raw, &[(9, 1)]);
-    scientist_mut(&mut arena, object).byte_29d = 0;
+    scientist_mut(&mut arena, object).lacks_grant = 0;
     values(&arena, object, &raw, &[(9, 0)]);
     actor_mut(&mut arena, object).velocity = [0; 3];
     scientist_mut(&mut arena, object).byte_29c = 0;

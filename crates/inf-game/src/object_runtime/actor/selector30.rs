@@ -195,7 +195,7 @@ impl ObjectArena {
         // The bulb, if a scientist arrived: retail's +29D only ever reflects
         // grants, and the report carries none, but it has something to tell.
         // World 18 places no selector 88, so the loader's flag the model's
-        // vehicle_unit branch reads stays set and the bulb draws.
+        // vehicle unit branch reads stays set and the bulb draws.
         if self.scientist_actor(arrival).is_ok() {
             self.mark_pelagia_reporter(arrival)
                 .map_err(|error| format!("Pelagia reporter: {error}"))?;

@@ -3546,19 +3546,19 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                                     &mut context.voices) {
                                                     Ok(()) => return,
                                                     Err(error) => {
-                                                        eprintln!("World Selector36 persistent audio stopped after reached writes: {actor:?} {error}");
+                                                        eprintln!("World TrackedTank persistent audio stopped after reached writes: {actor:?} {error}");
                                                         FamilyPrefixStopReason::TrackedTankPersistentAudioFailed(error)
                                                     }
                                                 }
                                             }
                                             Err(error) => {
-                                                eprintln!("World actor Selector36 Motion481C10 failed after reached writes: {actor:?} {error}");
+                                                eprintln!("World actor TrackedTank Motion481C10 failed after reached writes: {actor:?} {error}");
                                                 FamilyPrefixStopReason::TrackedTankMotionFailed(error)
                                             }
                                         }
                                     }
                                     Err(error) => {
-                                        eprintln!("World actor Selector36 tail failed after reached writes: {actor:?} {error}");
+                                        eprintln!("World actor TrackedTank tail failed after reached writes: {actor:?} {error}");
                                         FamilyPrefixStopReason::TrackedTankTailFailed(error)
                                     }
                                 }
@@ -4252,7 +4252,7 @@ fn tick_world_player(
         PlayerVehicleCall::Update44
             if updates.player_vehicle_stop.is_none() && arena.tracked_tank_actor(actor).is_ok() =>
         {
-            // 00481A50, tracked_tank's +44: the player drives the creature the
+            // 00481A50, tracked tank's +44: the player drives the creature the
             // implant took, through the class's own phases in native order.
             let outcome = (|| -> Result<(), String> {
                 let executable =
@@ -4477,7 +4477,7 @@ fn tick_world_player(
                         },
                     )
                     .map_err(|error| format!("00424C6B weapon: {error}"))?;
-                // 00424CD0: +118 on the intents: vehicle_unit's 00424CF0,
+                // 00424CD0: +118 on the intents: vehicle unit's 00424CF0,
                 // walker's 00425400 or nemian's 00405600 (the
                 // same with its swings).
                 {

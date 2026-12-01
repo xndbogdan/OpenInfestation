@@ -281,7 +281,7 @@ fn compare_history(case: &Value, executable: FrontendExecutable<'_>) -> (usize, 
     assert_eq!(input["composition"], "actual_gate_cache_factory");
     assert_eq!(input["actors"]["self"]["vtable"], 0x527058);
     // Constructor classes and the native table matrix are separate claims.
-    // No selector13 constructor or arbitrary virtual override is admitted.
+    // No class 13 constructor or arbitrary virtual override is admitted.
     for actor in ["reference", "a", "b"] {
         assert!(matches!(
             number(&input["actors"][actor]["vtable"]),

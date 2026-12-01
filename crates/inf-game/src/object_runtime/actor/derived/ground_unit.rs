@@ -1,5 +1,7 @@
-//! 004236D0/00423850/004239E0/004250C0 construction and postinitialization.
-//! Movement, collision, behavior transitions and cache mutation are separate.
+//! The ground-unit base (retail 004236D0, with 00423850/004239E0/004250C0):
+//! construction and post-initialization. The base serves the vehicle unit
+//! (class 9), the Walker (10), the Nemian (21) and the tracked tank (36).
+//! Movement, collision, behavior transitions and cache changes live elsewhere.
 
 mod destruction;
 mod motion;
@@ -60,6 +62,8 @@ impl PartialEq for RetainedActorAllocation {
 }
 impl Eq for RetainedActorAllocation {}
 
+/// Which ground unit this is: the plain base, a Walker (class 10) or a
+/// tracked tank (class 36) on top of the 004236D0 base.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GroundUnitClass {
     Base,
@@ -67,6 +71,8 @@ pub enum GroundUnitClass {
     TrackedTank(Box<TrackedTankState>),
 }
 
+/// What the 004236D0 ground-unit base adds to a derived actor: the retained
+/// payload and the terrain-probe cache shared by classes 9, 10, 21 and 36.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GroundUnitState {
     pub class: GroundUnitClass,
@@ -128,7 +134,7 @@ impl ObjectArena {
     }
 
     /// The classes whose +24 is the family's own `00424830`: the family's
-    /// own class (vehicle_unit) and walker. Its prefix, target tail and
+    /// own class (vehicle unit) and walker. Its prefix, target tail and
     /// persistent-audio suffix are theirs alike; only +118 differs.
     pub fn require_family_update_424830(&self, object: ObjectId) -> Result<(), DerivedActorError> {
         match self.ground_unit_actor(object)?.class {
@@ -146,7 +152,7 @@ impl ObjectArena {
         }
     }
 
-    // Captured tracked_tank+10 writes BYTE265 and278 through this same owner.
+    // Captured tracked tank+10 writes BYTE265 and278 through this same owner.
     // Keep the exclusive state loan inside object_runtime.
     pub(in crate::object_runtime) fn ground_unit_actor_mut(
         &mut self,
@@ -158,7 +164,7 @@ impl ObjectArena {
         }
     }
 
-    /// Shared context wrapper 004239C0; tracked_tank adds only payload custody
+    /// Shared context wrapper 004239C0; tracked tank adds only payload custody
     /// after this same virtual-context / 00423850 sequence.
     pub fn initialize_ground_unit_actor(
         &mut self,
@@ -173,9 +179,9 @@ impl ObjectArena {
             .payload
             .family4236d0
             .as_ref()
-            .ok_or(DerivedActorError::MissingFamily4236d0Payload)?;
+            .ok_or(DerivedActorError::MissingGroundUnitPayload)?;
         if request.payload_offset.checked_add(0x58) != Some(payload.retained_58_offset) {
-            return Err(DerivedActorError::MissingFamily4236d0Payload);
+            return Err(DerivedActorError::MissingGroundUnitPayload);
         }
         self.initialize_derived_actor(object, request.actor, runtime, math)?;
         self.set_ground_unit_retained(object, request.allocation, payload.retained_58_offset)?;
@@ -251,13 +257,13 @@ impl ObjectArena {
             .ground_unit_actor(object)?
             .retained_23c
             .clone()
-            .ok_or(DerivedActorError::MissingFamily4236d0Payload)?;
+            .ok_or(DerivedActorError::MissingGroundUnitPayload)?;
         let denominator = retained.allocation.word(retained.allocation_offset)?;
         if denominator != 0 {
             let at = retained
                 .allocation_offset
                 .checked_add(0x0e)
-                .ok_or(DerivedActorError::MissingFamily4236d0Payload)?;
+                .ok_or(DerivedActorError::MissingGroundUnitPayload)?;
             let numerator = u32::from(retained.allocation.word(at)?) << 10;
             self.family428650_actor_mut(object)?.word_214 = numerator / u32::from(denominator);
         }

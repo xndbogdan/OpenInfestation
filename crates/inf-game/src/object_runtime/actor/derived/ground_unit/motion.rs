@@ -1,4 +1,4 @@
-//! Actual 00424CF0, the family's own +118 (vehicle_unit's motion). It reads
+//! Actual 00424CF0, the family's own +118 (vehicle unit's motion). It reads
 //! `+C4` once: a live actor (above 1) takes its contact at `delta >> 5`,
 //! answers its normal, then drives; a dying one takes contact at step zero,
 //! answers it and damps its spin. Without contact a live actor silences its

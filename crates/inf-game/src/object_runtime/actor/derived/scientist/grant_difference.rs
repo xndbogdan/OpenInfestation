@@ -69,7 +69,7 @@ impl ObjectArena {
     /// No player preserves +29D. All successful exits contribute full DWORD0.
     ///
     /// The represented Scientist enum admits this body independently of B4.
-    /// Raw stale-this/no-player bypasses, selector13, other events, broadcast
+    /// Raw stale-this/no-player bypasses, class 13, other events, broadcast
     /// traversal and production virtual dispatch remain separate boundaries.
     pub fn notify_scientist_grant_difference(
         &mut self,
@@ -85,7 +85,7 @@ impl ObjectArena {
             GrantOwner::Player9c(player),
         )?;
         // 00468C10/00468C1D write a literal byte, not the previous value OR AL.
-        self.scientist_actor_mut(request.actor)?.byte_29d = u8::from(differs);
+        self.scientist_actor_mut(request.actor)?.lacks_grant = u8::from(differs);
         Ok(0)
     }
 }

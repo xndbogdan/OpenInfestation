@@ -410,7 +410,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                     WeightedTargetConstructorNull::Process(&*self.factory_process),
                 )
                 .map_err(|e| {
-                    WorldFamilyBehaviorError::owner("Selector12 descriptor target change", e)
+                    WorldFamilyBehaviorError::owner("Scientist descriptor target change", e)
                 });
         }
         if let Some(request) = FamilyPointTargetChangeRequest::from_descriptor(descriptor, entering)
@@ -771,7 +771,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                 //435170/425D90 call actual+124/+130. Final527058 selects404840
                 //RET4: authenticate class custody, then read no scalar/service.
                 arena.scientist_actor(actor).map_err(|e| {
-                    WorldFamilyBehaviorError::owner("actual Selector12+124 RET4 update", e)
+                    WorldFamilyBehaviorError::owner("actual Scientist+124 RET4 update", e)
                 })?;
                 Ok(())
             }
@@ -799,7 +799,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                     },
                 )
                 .map_err(|e| {
-                    WorldFamilyBehaviorError::owner("actual Selector12+148 point update", e)
+                    WorldFamilyBehaviorError::owner("actual Scientist+148 point update", e)
                 }),
             0x0046_9310 if matches!(profile, FamilyBehaviorProfile::Scientist { .. }) => {
                 //The actual update owns fresh target/grant gates before14C.
@@ -829,7 +829,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                         &mut terrain,
                     )
                     .map_err(|e| {
-                        WorldFamilyBehaviorError::owner("actual Selector12+13C preferred update", e)
+                        WorldFamilyBehaviorError::owner("actual Scientist+13C preferred update", e)
                     })
             }
             0x0040_26d0 => Ok(()), //Complete RET8 no-op; receiver/arguments unused.

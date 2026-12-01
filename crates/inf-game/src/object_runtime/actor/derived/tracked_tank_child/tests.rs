@@ -117,7 +117,7 @@ impl ActorChildHost for Host {
         _: &mut ObjectArena,
         _: u16,
     ) -> Result<Option<ObjectId>, Self::Error> {
-        Err("the selector-36 child builds no registry object")
+        Err("the tracked_tank child builds no registry object")
     }
     fn take_shot(
         &mut self,
@@ -125,7 +125,7 @@ impl ActorChildHost for Host {
         _: crate::object_runtime::PlayerId,
         _: crate::object_runtime::ActorHandle,
     ) -> Result<bool, Self::Error> {
-        Err("the selector-36 child gives no player a shot")
+        Err("the tracked_tank child gives no player a shot")
     }
 
     fn refresh_child_parent_model(

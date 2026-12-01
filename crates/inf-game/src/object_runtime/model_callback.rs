@@ -294,7 +294,7 @@ impl ObjectModelCallbacks<'_> {
                             2 if speed as i32 > 100 => 0xc000,
                             2 if speed as i32 > 5 => 0x8000,
                             2 if state.byte_29c != 0 => 0x4000,
-                            9 if state.byte_29d != 0 => {
+                            9 if state.lacks_grant != 0 => {
                                 u16::from(self.arena.world_load_state().flag_54ece4)
                             }
                             _ => 0,

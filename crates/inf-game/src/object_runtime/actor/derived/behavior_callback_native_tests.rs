@@ -60,7 +60,7 @@ impl Class {
             Self::Selector34 => DerivedActorError::MissingSelector34Payload,
             Self::Selector35 => DerivedActorError::MissingSelector35Payload,
             Self::GroundUnit | Self::Walker | Self::TrackedTank => {
-                DerivedActorError::MissingFamily4236d0Payload
+                DerivedActorError::MissingGroundUnitPayload
             }
             Self::Base => panic!("base bias remains a host effect"),
         }

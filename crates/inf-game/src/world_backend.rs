@@ -369,7 +369,7 @@ pub enum FamilyPrefixStopReason {
     WalkerPersistentAudioFailed(crate::object_runtime::WalkerPersistentAudioError),
     /// nemian's swings after walker's motion (00405615).
     NemianSwingFailed(crate::object_runtime::DerivedActorError),
-    /// The family's own +118 00424CF0 (vehicle_unit).
+    /// The family's own +118 00424CF0 (vehicle unit).
     GroundUnitMotionFailed(
         crate::object_runtime::GroundUnitMotionError<
             crate::world_actor_terrain::WorldActorTerrainError,

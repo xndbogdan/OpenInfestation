@@ -45,7 +45,7 @@ impl ActorContactHeaderHost for Header {
     }
 }
 
-/// The family's own class (vehicle_unit) at the walker fixture's place.
+/// The family's own class (vehicle unit) at the walker fixture's place.
 fn family_fixture() -> (ObjectArena, ObjectId) {
     let mut arena = ObjectArena::with_actor_registry(ActorRegistryConfig {
         owner_count: 2,

@@ -243,7 +243,7 @@ impl ObjectArena {
                 })?;
                 if self.actor(actor)?.team == 18 {
                     0
-                } else if state.byte_29d != 0 {
+                } else if state.lacks_grant != 0 {
                     state.word_270.wrapping_shl(2) as i32
                 } else {
                     state.word_270 as i32
@@ -560,7 +560,7 @@ impl ObjectArena {
                     let retained = state
                         .retained_23c
                         .as_ref()
-                        .ok_or(DerivedActorError::MissingFamily4236d0Payload)?;
+                        .ok_or(DerivedActorError::MissingGroundUnitPayload)?;
                     (retained.allocation(), retained.allocation_offset)
                 }
                 ProbeUnitClass::Scientist(state) => {

@@ -1,5 +1,5 @@
 //! Shared 00424280/00424590 dying state, with the actual walker and
-//! tracked_tank virtual wrappers. Lower services retain the live actor and RNG.
+//! tracked tank virtual wrappers. Lower services retain the live actor and RNG.
 
 mod audio;
 mod entry;

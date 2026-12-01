@@ -1,5 +1,6 @@
-//! nemian's swings (00405615..004056F2) against an independent model of
-//! the disassembly: no recording reaches its worlds (1, 4, 15 and 21).
+//! The Nemian's swings (00405615..004056F2) checked against an independent model
+//! of the disassembly. No recording reaches a Nemian in its worlds (1, 4, 15
+//! and 21).
 
 use super::*;
 use crate::object_runtime::{

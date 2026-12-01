@@ -96,7 +96,7 @@ pub enum ObjectCustomVertexError {
 
 impl ObjectArena {
     /// Actual table policy selects familyLOWBYTE2/10, walker legs
-    /// LOWBYTE0/1/5, selector30 full8, tracked_tank full11, selector60 full7
+    /// LOWBYTE0/1/5, selector30 full8, tracked tank full11, selector60 full7
     /// trail or cached9, selector77LOWBYTE2/10, or the shared actor's full10
     /// capture and ground.
     /// Unsigned439E10 uses current caller slot bytes for each reached capture.

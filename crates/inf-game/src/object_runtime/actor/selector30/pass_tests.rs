@@ -396,7 +396,7 @@ fn pelagias_gate_wakes_and_takes_the_vehicle_by_the_teleports_load() {
     assert_eq!((state.word_164, state.word_15c, state.word_160), (0, 1, 1));
     assert!(!arena.pelagia_gate_locked(gate));
     // The reporter lights its bulb: it has something to tell the player.
-    assert_eq!(arena.scientist_actor(scientist).unwrap().byte_29d, 1);
+    assert_eq!(arena.scientist_actor(scientist).unwrap().lacks_grant, 1);
     assert_eq!(hint_seen(arena), Owned(true));
     let vehicle = arena.first_player_primary_actor().unwrap().unwrap();
     let mut host = Host::new(Some(player));

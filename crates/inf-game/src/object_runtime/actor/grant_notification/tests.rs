@@ -76,7 +76,7 @@ fn scientist(arena: &mut ObjectArena, ids: &[u16], byte: u8) -> ObjectId {
         .unwrap();
     let state = scientist_mut(arena, actor);
     state.grants_24c.mask_04 = mask(ids);
-    state.byte_29d = byte;
+    state.lacks_grant = byte;
     actor
 }
 
@@ -239,7 +239,7 @@ fn canonical_actors() -> (ObjectArena, Vec<(&'static str, ObjectId)>) {
     (arena, actors)
 }
 
-fn selector_in_state(state: &mut ObjectState) -> &mut ScientistState {
+fn scientist_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ObjectClass::Actor(actor) = &mut state.class else {
         panic!("actor")
     };
@@ -272,7 +272,7 @@ fn snapshot(arena: &ObjectArena, writes: &[(ObjectId, u8)]) -> (Vec<ObjectState>
             .iter()
             .position(|&id| id == actor)
             .unwrap();
-        selector_in_state(&mut states[index]).byte_29d = byte;
+        scientist_in_state(&mut states[index]).lacks_grant = byte;
     }
     let allocations: Vec<_> = arena
         .slots
@@ -483,7 +483,7 @@ fn empty_list_and_nonvehicle_receivers_bypass_missing_process_and_registry() {
         PlayerActorLookupContext { process: None },
         &[],
     );
-    assert_eq!(scientist_mut(&mut arena, selector).byte_29d, 0xa5);
+    assert_eq!(scientist_mut(&mut arena, selector).lacks_grant, 0xa5);
     notify(
         &mut arena,
         ActorGrantDifferenceDelivery::Actor(shared),
@@ -574,7 +574,7 @@ fn stopped_disposal_notifications_skip_lookup_and_writes_while_healthy_fifo_cont
     );
     assert_eq!(arena.actor_list(), nodes);
     assert_eq!(
-        arena.scientist_actor(stopped_grant).unwrap().byte_29d,
+        arena.scientist_actor(stopped_grant).unwrap().lacks_grant,
         0xa5
     );
 }
@@ -747,7 +747,7 @@ fn vehicle_cleanup_scientist_bypasses_first_player_masks_and_29d_but_event22_doe
         receiver,
         PlayerActorLookupContext { process: None },
     );
-    assert_eq!(scientist_mut(&mut arena, receiver).byte_29d, 0xa5);
+    assert_eq!(scientist_mut(&mut arena, receiver).lacks_grant, 0xa5);
     // Same real receiver and backing, distinct authentic event policy.
     notify(
         &mut arena,
@@ -755,7 +755,7 @@ fn vehicle_cleanup_scientist_bypasses_first_player_masks_and_29d_but_event22_doe
         PlayerActorLookupContext { process: None },
         &[(receiver, 1)],
     );
-    assert_eq!(scientist_mut(&mut arena, receiver).byte_29d, 1);
+    assert_eq!(scientist_mut(&mut arena, receiver).lacks_grant, 1);
     cleanup(
         &mut arena,
         receiver,
@@ -878,7 +878,7 @@ fn vehicle_cleanup_captured_source_is_unread_and_empty_or_nonvehicle_lists_need_
             PlayerActorLookupContext { process: None },
         );
     }
-    assert_eq!(scientist_mut(&mut arena, receiver).byte_29d, 0xa5);
+    assert_eq!(scientist_mut(&mut arena, receiver).lacks_grant, 0xa5);
 }
 
 #[test]

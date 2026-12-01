@@ -1,6 +1,7 @@
-//! Source-owned TrackedTank post-D8 prefix00481787 through00481A22.
-//! Actual target refresh, aim and control publications precede counters. The returned phase is
-//! an unfinished native continuation, never a completed virtual+24 callback.
+//! The tracked tank's source-owned prefix after the +D8 step (00481787 through
+//! 00481A22). The real target refresh, aim and control publications come before
+//! the counters. The phase it returns is an unfinished retail continuation, never
+//! a completed virtual +24 callback.
 
 use inf_formats::native_basis::{InverseSineQ31Error, NativeBasis, NativeBasisMath};
 use inf_formats::{FrontendExecutable, FrontendExecutableError};

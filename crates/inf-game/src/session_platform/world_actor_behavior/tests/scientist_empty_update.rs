@@ -243,7 +243,7 @@ fn matching_descriptor_does_not_admit_wrong_class_or_invalid_index() {
         let WorldFamilyBehaviorError::Owner { phase, source } = error else {
             panic!("actual class custody must fail");
         };
-        assert_eq!(phase, "actual Selector12+124 RET4 update");
+        assert_eq!(phase, "actual Scientist+124 RET4 update");
         assert!(source.downcast_ref::<DerivedActorError>().is_some());
         assert!(matches!(
             FamilyBehaviorHost::update(host, arena, actor, profile, -1, 7),

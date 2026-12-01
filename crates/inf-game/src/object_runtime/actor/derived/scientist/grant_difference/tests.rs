@@ -25,7 +25,7 @@ fn actor_request() -> ActorConstructionRequest<'static> {
     }
 }
 
-fn fixture(source: &[u16], byte_29d: u8) -> (ObjectArena, ObjectId) {
+fn fixture(source: &[u16], lacks_grant: u8) -> (ObjectArena, ObjectId) {
     let mut arena = ObjectArena::with_actor_registry(ActorRegistryConfig {
         owner_count: 2,
         initial_capacity: 8,
@@ -51,9 +51,9 @@ fn fixture(source: &[u16], byte_29d: u8) -> (ObjectArena, ObjectId) {
             },
         )
         .unwrap();
-    let selector = arena.scientist_actor_mut(actor).unwrap();
-    selector.grants_24c.mask_04 = mask(source);
-    selector.byte_29d = byte_29d;
+    let scientist = arena.scientist_actor_mut(actor).unwrap();
+    scientist.grants_24c.mask_04 = mask(source);
+    scientist.lacks_grant = lacks_grant;
     (arena, actor)
 }
 
@@ -65,7 +65,7 @@ fn mask(ids: &[u16]) -> [u32; GRANT_MASK_WORDS] {
     mask
 }
 
-fn selector_in_state(state: &mut ObjectState) -> &mut ScientistState {
+fn scientist_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ObjectClass::Actor(actor) = &mut state.class else {
         panic!("actual actor")
     };
@@ -78,17 +78,17 @@ fn selector_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let Family428650Class::ProbeUnit(probe_family) = &mut family.class else {
         panic!("actual probe family")
     };
-    let ProbeUnitClass::Scientist(selector) = &mut probe_family.class else {
+    let ProbeUnitClass::Scientist(scientist) = &mut probe_family.class else {
         panic!("actual scientist")
     };
-    selector
+    scientist
 }
 
 /// Compare the entire actor, player records, registry and ordered arena nodes.
 /// The one admitted event write is a literal +29D byte; it has no dirty bit.
-fn notify(arena: &mut ObjectArena, actor: ObjectId, byte_29d: u8) {
+fn notify(arena: &mut ObjectArena, actor: ObjectId, lacks_grant: u8) {
     let mut expected = arena.object(actor).unwrap().clone();
-    selector_in_state(&mut expected).byte_29d = byte_29d;
+    scientist_in_state(&mut expected).lacks_grant = lacks_grant;
     let players = arena.world_players().to_vec();
     let lists = arena.lists.clone();
     let actors = arena.actors.clone();
@@ -253,9 +253,9 @@ fn captured_equal_owner_identities_are_valid_without_mutable_mask_borrows() {
 #[test]
 fn ignored_owner_headers_and_unavailable_actor_inputs_are_not_consumed() {
     let (mut arena, actor) = fixture(&[65, 174, 191], 0xfe);
-    let selector = arena.scientist_actor_mut(actor).unwrap();
-    selector.grants_24c.vtable_00 = 0xdead_beef;
-    selector.grants_24c.notification_owner_1c = u32::MAX;
+    let scientist = arena.scientist_actor_mut(actor).unwrap();
+    scientist.grants_24c.vtable_00 = 0xdead_beef;
+    scientist.grants_24c.notification_owner_1c = u32::MAX;
     arena.actor_mut(actor).unwrap().handle = ActorHandle::from_raw(0x1234_5678);
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
     let player = arena.add_world_player(mask(&[65, 174, 190]));

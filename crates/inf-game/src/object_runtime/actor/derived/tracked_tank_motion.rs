@@ -1,6 +1,7 @@
-//! Complete481C10/482160 class36 motion. Contact still runs for nonpositive
-//! status with its native zero step; the actual elapsed step drives alignment
-//! and final physics. Persistent481B10 audio is a distinct reached continuation.
+//! The tracked tank's motion (retail 481C10/482160). Contact still runs for a
+//! nonpositive status, with its retail zero step; the real elapsed step drives
+//! alignment and the final physics. The persistent sound step (481B10) is a
+//! separate continuation that is reached on its own.
 
 use super::contact::{
     ActorContactEnvironment, ActorContactError, ActorContactHeaderHost, ActorContactOutput,

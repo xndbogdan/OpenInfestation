@@ -394,7 +394,7 @@ fn the_vehicles_row_seven_implant_takes_the_player_and_then_a_creature() {
     assert_eq!(ribbons(&world.arena), 1);
     assert!(!in_disposal(&world.arena, implant));
     // A creature whose +88 is 00405750: the family 004236D0's classes or
-    // scientist (Infest04's tracked_tank spawned later).
+    // scientist (Infest04's tracked tank spawned later).
     let creature = world
         .arena
         .actor_list()

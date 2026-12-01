@@ -163,7 +163,7 @@ impl ObjectArena {
     }
 
     /// Actual virtual +10C policies. Base/probe-only classes invoke 00429460
-    /// alone; ground_unit/scientist and scalar293d0 classes have suffixes.
+    /// alone; ground unit/scientist and scalar293d0 classes have suffixes.
     pub fn clear_family_behavior_targets(&mut self, actor: ObjectId) -> Result<(), ObjectError> {
         let policy = match &self.family428650_actor(actor)?.class {
             Family428650Class::Base => TargetClearPolicy::CurrentOnly,

@@ -143,7 +143,7 @@ control 1), angular `00426AE0` (`+258`, control 0, local Y) and lateral
 path. Water contact at a nonzero step keeps selector 10's native-stack
 boundary.
 
-The [port](../../crates/inf-game/src/object_runtime/actor/derived/family4236d0/motion.rs)
+The [port](../../crates/inf-game/src/object_runtime/actor/derived/ground_unit/motion.rs)
 builds the class through the family's existing owners and admits it to the
 shared update (`FamilyUpdateClass::Family4236d0`), the tail, the audio, the
 pair reaction and the dying paths. Infest04 calls `00424CF0` 2,673 times
@@ -246,7 +246,7 @@ offset and the delta, publishing its lead, or `0048D5A0` while the WORD
 runs the unchanged gate over 33 cases, each condition at its edge and the
 signed and unsigned ones past bit 31; the port's decision and arguments
 match every one
-([test](../../crates/inf-game/src/object_runtime/actor/derived/selector10_tail/tests.rs)).
+([test](../../crates/inf-game/src/object_runtime/actor/derived/walker_tail/tests.rs)).
 Hits come back through `0047C6E0` and the payload's response table.
 
 **Death.** At zero health the lifecycle drops to 1 and descriptor 1 runs
@@ -267,7 +267,7 @@ check_family_dying.py runs the unchanged
 entry and stage over every branch these fields choose: kind 2 or not, one
 or three units, the team-18 resource, the player's direction and its
 absence, and stage 1 with and without bit `0x20`. The
-[death tests](../../crates/inf-game/src/object_runtime/actor/derived/family_dying/selector9_tests.rs)
+[death tests](../../crates/inf-game/src/object_runtime/actor/derived/family_dying/vehicle_unit_tests.rs)
 kill Oolbryte's truck and Terra Nova's craft on their loaded worlds and get
 the order above, the truck's as Infest04 recorded it.
 
@@ -412,7 +412,7 @@ Both helpers delete through `00446C60 -> 00445B90`: restore common vtable
 the header. They do not invoke child virtual destructors. Selector destructor
 `004251D0` releases this whole helper and nulls `+26C` before the inherited
 probe/common/behavior destruction chain. The
-[portable helper owner](../../crates/inf-game/src/object_runtime/actor/derived/selector10_helper.rs)
+[portable helper owner](../../crates/inf-game/src/object_runtime/actor/derived/walker_helper.rs)
 keeps these allocation classes and unknown fields explicit.
 
 The normal factory finishes once. A recognized selector on native re-entry
@@ -557,7 +557,7 @@ Extended children (helper mode 4) have three-segment legs:
   ankle then lies on the knee-foot line by the same law between shin and toe,
   bent along the first cross product, or against it for WORD zero.
 
-The [leg owner](../../crates/inf-game/src/object_runtime/actor/derived/selector10_helper/legs.rs)
+The [leg owner](../../crates/inf-game/src/object_runtime/actor/derived/walker_helper/legs.rs)
 keeps child bytes unknown until a writer reaches them. Its
 receipt runs the original code over 75
 `0043A380`, 30 `00445F70`, 90 `004460B0` and 78 `00425870` cases (518
@@ -614,7 +614,7 @@ recording builds one: `00446BC0` has no calls in Infest01..05.
 Neither `00446BC0` nor `00445A90` writes `+34`, so the first call reads heap
 residue. The port stops there (`RequiredHelperField` `+34`) and holds the
 walker until a value is decided. The
-[walker](../../crates/inf-game/src/object_runtime/actor/derived/selector10_helper/tick/walker.rs)
+[walker](../../crates/inf-game/src/object_runtime/actor/derived/walker_helper/tick/walker.rs)
 matches the original over its receipt's
 103 cases and 226 ticks: every return, helper field, child byte, RNG state
 and footstep, across both tables, every gait, the phase's edges, each step's
@@ -662,7 +662,7 @@ that retained address without reading it. Postinitializer `00468040` clamps the
 retained WORDs `+10,+0,+2,..,+C` to 1000 (leaving `+0E`), stores terrain Y from
 `00479DD0`, grants actor `+7A`, and sets `+29D` when a present first player does
 not own that ID. An absent first player leaves `+29D` zero. The
-[owner](../../crates/inf-game/src/object_runtime/actor/derived/selector12.rs)
+[owner](../../crates/inf-game/src/object_runtime/actor/derived/scientist.rs)
 requires the executable grant table and terrain before publication.
 Its six placements complete mode-0 construction for all 118 first-world
 placements, before later loader passes.

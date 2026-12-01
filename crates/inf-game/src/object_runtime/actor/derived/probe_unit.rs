@@ -1,5 +1,6 @@
-//! 00429E20, the probe-owning sibling of the scalar 004293D0 family.
-//! 00429E70 frees the probe buffer and header before common-family cleanup.
+//! The probe-owning base (retail 00429E20), a sibling of the scalar 004293D0
+//! family. 00429E70 frees the probe buffer and its header before the common
+//! family cleanup.
 
 use super::{
     ground_unit::GroundUnitState, family428650::Family428650Class, scientist::ScientistState,
@@ -7,6 +8,8 @@ use super::{
 };
 use crate::object_runtime::{ActorConstructionError, ObjectArena, ObjectError, ObjectId};
 
+/// What sits on top of the 00429E20 probe-owning base: a ground unit or a
+/// Scientist (class 12, constructor 00467070).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ProbeUnitClass {
     Base,
@@ -14,6 +17,8 @@ pub enum ProbeUnitClass {
     Scientist(Box<ScientistState>),
 }
 
+/// What the 00429E20 probe-owning base adds: the terrain probe buffer that
+/// the ground units and the Scientist share.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProbeUnitState {
     pub class: ProbeUnitClass,

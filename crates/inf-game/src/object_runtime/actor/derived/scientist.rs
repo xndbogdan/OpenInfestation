@@ -1,6 +1,9 @@
-//! scientist, 00467070/00468330/004672C0/00468040, vtable 00527058.
-//! The 00429E20 prefix owns the terrain probe. This class embeds a grant
-//! owner, whose null notification owner makes its grant operations bit-only.
+//! The Scientist (class 12): constructors 00467070/00468330/004672C0/00468040,
+//! vtable 00527058.
+//!
+//! The 00429E20 prefix owns its terrain probe. The class embeds a grant owner;
+//! that owner's notification target is null, so its grant operations only set
+//! bits.
 
 mod destruction;
 mod dying;
@@ -40,6 +43,8 @@ pub struct ScientistGrantOwner {
     pub notification_owner_1c: u32,
 }
 
+/// Class 12 (constructor 00467070, table 00527058): the Scientist.
+///
 /// 004671E0 releases the four class targets in reverse field order before
 /// the probe/common/behavior chain, after the active descriptor's exit.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -61,7 +66,9 @@ pub struct ScientistState {
     pub table_294: u32,
     pub table_298: u32,
     pub byte_29c: u8,
-    pub byte_29d: u8,
+    /// +29D (retail): set when the first player does not own the grant.
+    /// +29D (retail): set when the first player does not own the grant.
+    pub lacks_grant: u8,
     pub word_29e: Option<u16>,
     /// Port state, not retail's: the line of Pelagia's story this colonist
     /// tells as it boards ([`crate::pelagia::colonist_line`]), once.
@@ -120,7 +127,7 @@ impl ObjectArena {
                 table_294: 0x0053_a090,
                 table_298: 0x0052_fe58,
                 byte_29c: 0,
-                byte_29d: 0,
+                lacks_grant: 0,
                 word_29e: None,
                 pelagia_story: None,
             }));
@@ -178,7 +185,7 @@ impl ObjectArena {
     ) -> Result<(), crate::object_runtime::ObjectError> {
         self.scientist_actor_mut(scientist)
             .map_err(|_| crate::object_runtime::ObjectError::NotScientist(scientist))?
-            .byte_29d = 1;
+            .lacks_grant = 1;
         Ok(())
     }
 
@@ -301,7 +308,7 @@ impl ObjectArena {
         // 00467720 performs a new first-player query, independent of the
         // embedded mask just granted. An absent player preserves +29D.
         if let Some(source) = grants.first_player_grants {
-            self.scientist_actor_mut(object)?.byte_29d = u8::from(!grant_is_owned(source, id)?);
+            self.scientist_actor_mut(object)?.lacks_grant = u8::from(!grant_is_owned(source, id)?);
         }
         self.finish_actor_initialization(object)?;
         if self.family428650_actor(object)?.helper_218.is_none()

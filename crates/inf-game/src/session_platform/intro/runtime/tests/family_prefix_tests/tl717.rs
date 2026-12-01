@@ -39,7 +39,7 @@ fn exxodus_tl717_walks_and_dies() {
             .arena
             .walker_actor(actor)
             .is_ok_and(|state| state.swing.is_some()),
-        "selector 21"
+        "nemian"
     );
     only_callbacks(&mut world, &[actor]);
     let mut owners = TickOwners::new(&assets, &mut world, &runtime);

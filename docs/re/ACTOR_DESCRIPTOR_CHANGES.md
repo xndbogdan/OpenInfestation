@@ -32,7 +32,7 @@ Shared ancestry does not make those changes equivalent.
 
 ## Selector12 changes
 
-[selector12_descriptor_changes.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector12_descriptor_changes.rs)
+[scientist_descriptor_changes.rs](../../crates/inf-game/src/object_runtime/actor/derived/scientist_descriptor_changes.rs)
 uses one request with explicit `Target26c`, `PointAtCurrentPosition`,
 `Target274` and `PreferredTarget27c284` policies.
 
@@ -90,14 +90,14 @@ for them. Unknown constructor timer backing still fails at its actual read.
 
 A normal return permits the existing dispatcher elapsed `+188` wrapping add.
 Earlier change or update errors keep their reached prefixes and stop before
-that suffix. The [focused callback fixtures](../../crates/inf-game/src/session_platform/world_actor_behavior/tests/selector12_empty_update.rs)
+that suffix. The [focused callback fixtures](../../crates/inf-game/src/session_platform/world_actor_behavior/tests/scientist_empty_update.rs)
 cover these class/state/error distinctions; [native guards](../../crates/inf-game/src/session_platform/world_actor_behavior/native_guards.rs)
 bind the complete call chain and final table cells. This leaf owns neither
 initial distance/timer backing nor the later class movement tail.
 
 ## Selector12 point target change and update
 
-[selector12_point_update.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector12_point_update.rs)
+[scientist_point_update.rs](../../crates/inf-game/src/object_runtime/actor/derived/scientist_point_update.rs)
 owns complete `00467390`. Its wrapper `00469210` reaches final Selector12
 virtual `+148`; point change `004691F0` reaches virtual `+14C = 004675E0`.
 These virtual offsets are distinct from actor's retained DWORD `+14C`.
@@ -147,9 +147,9 @@ current canonical refresh input; represented targets do not mutate it.
 Arbitrary native refresh overrides remain outside that domain and would need
 an actual lazy settings source. Every reached error preserves prior writes.
 
-[Native guards](../../crates/inf-game/src/object_runtime/actor/derived/selector12_point_update/native_guards.rs)
+[Native guards](../../crates/inf-game/src/object_runtime/actor/derived/scientist_point_update/native_guards.rs)
 bind complete original wrappers, consumers, constructor/refresh helpers and
-final vtable cells. [Intrinsic cases](../../crates/inf-game/src/object_runtime/actor/derived/selector12_point_update/tests.rs)
+final vtable cells. [Intrinsic cases](../../crates/inf-game/src/object_runtime/actor/derived/scientist_point_update/tests.rs)
 declare lazy timer/NULL branches, real heap/process custody, refresh writeback,
 WORD/root/RNG arithmetic and late current-target failure prefixes. Static bytes
 and supplied cases do not establish actual descriptor selection, a normal
@@ -161,7 +161,7 @@ Both Selector12 profiles select Dying singleton `0054ECD8`, vtable `00526FD8`,
 at descriptor index 1. Change wrapper `0043FE40` calls actual actor virtual
 `+120`; update `00435240` calls `+11C`. Final class table `00527058` selects
 `004678A0` and `004679C0`, respectively. The
-[intrinsic owner](../../crates/inf-game/src/object_runtime/actor/derived/selector12/dying.rs)
+[intrinsic owner](../../crates/inf-game/src/object_runtime/actor/derived/scientist/dying.rs)
 authenticates actual Selector12 storage; the
 [production services](../../crates/inf-game/src/session_platform/world_actor_behavior/dying.rs)
 loan current H8 residency, particle/sound pools, process state and shared RNG.
@@ -200,7 +200,7 @@ cases, at FPCW `0x027F`. They cover BYTE/WORD/DWORD wrapping, RNG, signed timeou
 flag/source gates, fresh post-refresh reads and stopped service prefixes.
 Refresh, burst and state-change returns/mutations are explicitly supplied;
 these fixtures do not execute their lower services or establish scene acceptance.
-[Consumers and source guards](../../crates/inf-game/src/object_runtime/actor/derived/selector12/dying/native_receipts.rs)
+[Consumers and source guards](../../crates/inf-game/src/object_runtime/actor/derived/scientist/dying/native_receipts.rs)
 check all 47 cases, final tables, descriptors and complete original bodies.
 Separate production tests exercise real model refresh, particle birth and
 state-zero disposal. Family staged death has the distinct owner below; furniture
@@ -319,7 +319,7 @@ sets `+22E` bit 0. Otherwise a kind-8 `+148` takes the herd focus. A NULL
 
 ## Preferred-target update and grant notification
 
-[selector12_preferred_update.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector12_preferred_update.rs)
+[scientist_preferred_update.rs](../../crates/inf-game/src/object_runtime/actor/derived/scientist_preferred_update.rs)
 owns complete `00467660` and its separate `00467720` notification phase.
 A fresh NULL `+148` remains a required dereference. Kind DWORD 2 resolves actual
 virtual `+10` and reads the referent's unsigned WORD `+7A`; genuine NULL or zero

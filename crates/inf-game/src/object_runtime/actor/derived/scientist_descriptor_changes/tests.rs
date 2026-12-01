@@ -1,4 +1,4 @@
-//! Genuine strict class12 construction plus explicitly supplied target resources.
+//! Genuine strict Scientist construction plus explicitly supplied target resources.
 //! These tests do not select a loaded actor or claim descriptor/scene acceptance.
 use super::*;
 use crate::object_runtime::{

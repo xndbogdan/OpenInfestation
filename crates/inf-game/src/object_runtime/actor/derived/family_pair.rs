@@ -1,6 +1,6 @@
 //! Shared pair reaction 00427C20: virtual +A4 of the Walker/34/35/36
 //! tables, and the tail of Scientist's 00469030. Its common prefix is also
-//! all of 00427BE0, the +A4 of Selector2/11. Also Walker/36's pair
+//! all of 00427BE0, the +A4 of the ACAM vehicle and the turret. Also Walker/tracked tank's pair
 //! accept +A0, 00425B90.
 
 use thiserror::Error;
@@ -44,7 +44,7 @@ pub enum FamilyPairReactionError {
 }
 
 impl ObjectArena {
-    /// 00425B90, Walker/36 virtual +A0. Both actors at +C4 3 and a
+    /// 00425B90, Walker/tracked tank virtual +A0. Both actors at +C4 3 and a
     /// partner whose +5C answers (only Scientist's table) clear the ship's
     /// flag 10000000; bit 28 lies outside the 1FF dirty mask. A ship with a
     /// team then declines.

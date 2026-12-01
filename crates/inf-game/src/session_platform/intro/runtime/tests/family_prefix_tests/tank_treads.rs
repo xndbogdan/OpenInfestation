@@ -1,4 +1,4 @@
-//! Exxodus's tanks (tracked_tank) under `PortFixes::paced_actors`. Retail steps
+//! Exxodus's tanks (class 36) under `PortFixes::paced_actors`. Retail steps
 //! a tank's tread phases `+270/+272` (`00481180`, from its update `00481710`)
 //! at every update, so at 60 fps at every world tick; its model alone reads
 //! them (`00481E50`'s selectors 5 and 6, a frame of three each). A paced tank

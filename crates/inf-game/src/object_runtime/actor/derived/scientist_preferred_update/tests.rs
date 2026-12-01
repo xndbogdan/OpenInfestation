@@ -360,7 +360,7 @@ fn signed_wrapping_countdown_and920_cap_leave_flags_masks_notification_unchanged
         follow(&mut arena, actor, 1);
         carries(&mut arena, actor, distance, threshold, timer);
         arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa500;
-        arena.scientist_actor_mut(actor).unwrap().byte_29d = 0x55;
+        arena.scientist_actor_mut(actor).unwrap().lacks_grant = 0x55;
         let mut host = Host::empty();
         update(&mut arena, actor, delta, &absent(), &mut host).unwrap();
         let state = arena.family428650_actor(actor).unwrap();
@@ -370,7 +370,7 @@ fn signed_wrapping_countdown_and920_cap_leave_flags_masks_notification_unchanged
             arena.scientist_actor(actor).unwrap().grants_24c.mask_04,
             [0; 6]
         );
-        assert_eq!(arena.scientist_actor(actor).unwrap().byte_29d, 0x55);
+        assert_eq!(arena.scientist_actor(actor).unwrap().lacks_grant, 0x55);
     }
 }
 
@@ -380,7 +380,7 @@ fn expiry_flags_timers_and_mask_bit_survive_missing_process_before_notification(
     follow(&mut arena, actor, 1);
     carries(&mut arena, actor, 0, 0, 1);
     arena.add_world_player([0; 6]);
-    arena.scientist_actor_mut(actor).unwrap().byte_29d = 0x55;
+    arena.scientist_actor_mut(actor).unwrap().lacks_grant = 0x55;
     arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa500;
     let mut host = Host::empty();
     assert!(matches!(update(&mut arena, actor, 1, &absent(), &mut host),
@@ -395,7 +395,7 @@ fn expiry_flags_timers_and_mask_bit_survive_missing_process_before_notification(
         arena.scientist_actor(actor).unwrap().grants_24c.mask_04[0],
         2
     );
-    assert_eq!(arena.scientist_actor(actor).unwrap().byte_29d, 0x55);
+    assert_eq!(arena.scientist_actor(actor).unwrap().lacks_grant, 0x55);
 }
 
 #[test]
@@ -456,7 +456,7 @@ fn actual_live_setter_then_single_grant_queries_players_mask_not_actor_mask() {
         };
         let mut host = Host::empty();
         update(&mut arena, actor, 0, &context, &mut host).unwrap();
-        assert_eq!(arena.scientist_actor(actor).unwrap().byte_29d, expected);
+        assert_eq!(arena.scientist_actor(actor).unwrap().lacks_grant, expected);
         assert!(arena
             .live_grant_has(GrantOwner::ScientistActor24c(actor), 1)
             .unwrap());
@@ -484,10 +484,10 @@ fn already_owned_setter_bypasses_sources_but_notification_reads_current_player_m
     let player = arena.add_world_player([0; 6]);
     let mut host = Host::empty();
     update(&mut arena, actor, 0, &absent(), &mut host).unwrap();
-    assert_eq!(arena.scientist_actor(actor).unwrap().byte_29d, 1);
+    assert_eq!(arena.scientist_actor(actor).unwrap().lacks_grant, 1);
     arena.world_player_mut(player).unwrap().grants_9c[0] = 2;
     update(&mut arena, actor, 0, &absent(), &mut host).unwrap();
-    assert_eq!(arena.scientist_actor(actor).unwrap().byte_29d, 0);
+    assert_eq!(arena.scientist_actor(actor).unwrap().lacks_grant, 0);
 }
 
 #[test]
@@ -501,14 +501,14 @@ fn single_grant_no_player_bypasses_receiver_and_adjacent_query_stops_before29d()
     assert_eq!(format!("{arena:?}"), before);
     let actor = subject(&mut arena);
     let player = arena.add_world_player([0; 6]);
-    arena.scientist_actor_mut(actor).unwrap().byte_29d = 0x55;
+    arena.scientist_actor_mut(actor).unwrap().lacks_grant = 0x55;
     assert!(matches!(arena.notify_scientist_single_grant(actor, 192),
         Err(LiveGrantError::MaskBoundary { owner: GrantOwner::Player9c(actual), word_index: 6 }) if actual == player));
-    assert_eq!(arena.scientist_actor(actor).unwrap().byte_29d, 0x55);
+    assert_eq!(arena.scientist_actor(actor).unwrap().lacks_grant, 0x55);
     arena
         .notify_scientist_single_grant(actor, 0xdead_0000)
         .unwrap();
-    assert_eq!(arena.scientist_actor(actor).unwrap().byte_29d, 0);
+    assert_eq!(arena.scientist_actor(actor).unwrap().lacks_grant, 0);
 }
 
 #[test]
