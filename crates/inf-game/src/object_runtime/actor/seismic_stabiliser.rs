@@ -11,8 +11,8 @@
 //! carrying a square of terrain up with it. It takes damage only at full
 //! height. Its death grants +7A, starts the camera shake and the terrain
 //! dust (process 005483B0), starts the mission's doom countdown at +15C
-//! seconds, retires the actor it is linked to, and flashes the world
-//! (00487D70) when its own copy of the countdown ends.
+//! seconds, retires the actor it is linked to when that link resolves, and
+//! flashes the world (00487D70) when its own copy of the countdown ends.
 
 use inf_formats::{InstanceCommandPayload, InstanceCommandTarget, InstanceCommandView};
 use thiserror::Error;
@@ -50,8 +50,8 @@ pub struct SeismicStabiliserState {
     pub dword_168: u32,
     /// +16C: command 24's one-based placement reference, which the fit turns
     /// into that actor's handle or the process NULL. The constructor leaves
-    /// it unwritten, so a placement without command 24 (leaf 27's) keeps
-    /// heap residue here and its link stays unknown.
+    /// it unwritten, so a placement without command 24 (leaf 27's) reaches
+    /// the fit as `None` and the fit stores the process NULL.
     pub dword_16c: Option<u32>,
 }
 
@@ -87,11 +87,6 @@ pub enum SeismicStabiliserError<E> {
     /// Stabiliser ... reads its heights before the fit wrote them.
     #[error("stabiliser {0:?} reads its heights before the fit wrote them")]
     UnwrittenHeights(ObjectId),
-    /// StabiliserLinkResidueBoundary: the constructor never writes +16C, and
-    /// leaf 27's placement has no command 24, so retail's link is heap
-    /// residue (TERRAIN_RUNTIME.md).
-    #[error("stabiliser {0:?}'s linked actor +16C is allocation residue")]
-    UnwrittenLink(ObjectId),
     /// `00476523` uses 00488AA0's result without a NULL test.
     #[error("stabiliser {0:?}'s death needs a first player (00488AA0)")]
     MissingPlayer(ObjectId),
@@ -114,7 +109,6 @@ impl<E> SeismicStabiliserError<E> {
             Self::Position(object) => SeismicStabiliserError::Position(object),
             Self::Terrain(object) => SeismicStabiliserError::Terrain(object),
             Self::UnwrittenHeights(object) => SeismicStabiliserError::UnwrittenHeights(object),
-            Self::UnwrittenLink(object) => SeismicStabiliserError::UnwrittenLink(object),
             Self::MissingPlayer(object) => SeismicStabiliserError::MissingPlayer(object),
         })
     }
@@ -271,13 +265,27 @@ impl ObjectArena {
         state.word_158 &= 0xff80;
         let sunk = ground.wrapping_sub(state.word_15a);
         state.heights_160 = Some([sunk, ground, sunk, sunk.wrapping_add(1)]);
+        // 00476470 hands +16C to 0047F770 whatever it holds and stores the
+        // result's handle, or the process NULL [0054E894].
+        //
+        // An unwritten +16C is allocator residue: 004603B0 case 0x31 is
+        // operator_new(0x170) with no zeroing, and neither 00476380 nor
+        // 0040D800 touches +16C, so retail reads whatever a previous user of
+        // the block left there. That value is heap history the port cannot
+        // reproduce, so the residue takes the NULL path: what 0047F770
+        // reaches for every value that is negative, zero or names no live
+        // placement ordinal. A residue that happens to name one retires that
+        // actor in retail; the port leaves that half unreproduced rather than
+        // inventing a target.
         let reference = state.dword_16c;
-        // An unwritten reference keeps its residue: the lookup's result is
-        // unknown too.
-        if let Some(reference) = reference {
-            let handle = self.actor_handle_by_placement(reference as i32)?;
-            self.seismic_stabiliser_mut(object)?.dword_16c = Some(handle.raw());
-        }
+        let handle = match reference {
+            Some(reference) => self.actor_handle_by_placement(reference as i32)?,
+            None => self
+                .actor_handles()
+                .ok_or(ActorConstructionError::MissingRegistry)?
+                .null_handle(),
+        };
+        self.seismic_stabiliser_mut(object)?.dword_16c = Some(handle.raw());
         Ok(self.finish_structure_initialization(object)?)
     }
 
@@ -375,7 +383,9 @@ impl ObjectArena {
     /// the first player is granted +7A, the terrain event starts, the
     /// stabiliser and the mission count +15C seconds down (wrapping
     /// microseconds) with the mission's doom flag set, and the linked actor
-    /// retires if alive.
+    /// retires if the handle resolves and that actor is alive. A link that
+    /// does not resolve, the process NULL among them, retires nothing and
+    /// sends no message.
     pub fn retire_seismic_stabiliser<H: SeismicStabiliserDeathHost>(
         &mut self,
         object: ObjectId,
@@ -398,10 +408,17 @@ impl ObjectArena {
         let micros = state.dword_15c.wrapping_mul(1_000_000);
         state.dword_168 = micros;
         host.start_doom(micros);
-        let link = state
-            .dword_16c
-            .ok_or(SeismicStabiliserError::UnwrittenLink(object))?;
-        if let Some(actor) = self.resolve_actor_handle(ActorHandle::from_raw(link))? {
+        let link = state.dword_16c;
+        let link = match link {
+            Some(link) => ActorHandle::from_raw(link),
+            // Every placed stabiliser's +16C was normalised by 00476470, so
+            // only a stabiliser that never fitted reaches here unwritten.
+            None => self
+                .actor_handles()
+                .ok_or(ActorConstructionError::MissingRegistry)?
+                .null_handle(),
+        };
+        if let Some(actor) = self.resolve_actor_handle(link)? {
             if self.actor(actor)?.life_state == 3 {
                 host.retire(self, actor).map_err(fail(0x0047_6594))?;
             }

@@ -520,10 +520,9 @@ The sweep's retirements reach deaths the port had not run: selector 60's
 and the barrier's (`00404600`, a disposal) and the gate's (`0048C630`,
 [gates](SELECTOR30_RUNTIME.md#death)) and, since 2026-10-18, the Alien
 Brain's eyes' (`00408560`, [the eyes' death](ALIEN_BRAIN_RUNTIME.md#the-eyes-death)).
-One stops where it reaches a held piece, after the writes before it:
-Shak'tahh's stabiliser, whose link `+16C` retail leaves to heap residue
-(`StabiliserLinkResidueBoundary`, [the stabiliser](TERRAIN_RUNTIME.md)).
-Every other world runs every row to its end
+Shak'tahh's stabiliser, whose link `+16C` retail leaves to heap residue,
+dies with the process NULL as its link and retires nothing
+([the stabiliser](TERRAIN_RUNTIME.md)). Every world runs every row to its end
 ([tests](../../crates/inf-game/src/session_platform/cheats_tests.rs)).
 In the lab (`scenarios/cheats-*.json`, the cheat word `0x27`, keys from
 Tab through the row), retail and the port match in every compared event,

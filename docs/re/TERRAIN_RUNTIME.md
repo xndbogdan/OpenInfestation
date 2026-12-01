@@ -913,8 +913,12 @@ nothing reads it in between. World load (`0044FDD0`) and mission cleanup
 (`00450210`) clear it, and the world draw passes it to the near strips' dust.
 Leaf 23's reference names placement 39, built after the stabiliser, so
 `0047F770` finds nothing and the link is the process NULL, as in retail.
-Leaf 27's stays unknown: its death stops at `StabiliserLinkResidueBoundary`
-when it reaches the link, after the grant, the gate and the countdown.
+Leaf 27's `+16C` is allocation residue in retail: `004603B0` takes the block
+from the small-block heap without zeroing it. The port gives it the process
+NULL, the value `0047F770` returns for anything that names no live placement,
+so its death runs the grant, the gate and the countdown and then retires
+nothing. In retail, a residue that happens to name a live placement would
+retire that actor; the port does not reproduce that.
 check_selector49.py runs the commands, the fit
 with its link search, the update with every terrain write, the damage gate,
 the death and the after-load over 54 cases, and the

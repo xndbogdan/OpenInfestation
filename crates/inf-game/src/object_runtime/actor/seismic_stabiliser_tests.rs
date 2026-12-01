@@ -503,6 +503,60 @@ fn stabiliser_deaths_match_00476520() {
     assert_eq!(checked, 5);
 }
 
+/// A stabiliser whose placement never wrote +16C is killed. Retail's fit
+/// (00476470) turns the unwritten field into the process NULL, so the death
+/// (00476520) makes the grant, the terrain event and the doom countdown,
+/// retires nothing and returns no error, and the countdown still runs out to
+/// the flash and the disposal.
+#[test]
+fn stabiliser_without_a_link_dies_as_00476520_does() {
+    let (_resident, _assets, world) =
+        crate::test_worlds::offline_world(18, TerrainSpacing::Units256);
+    let mut arena = arena();
+    let object = arena.allocate_seismic_stabiliser(request()).unwrap();
+    let base = &mut arena.owned_mut(object).unwrap().state.base;
+    base.position_words = Some([0x100, 0, 0x100]);
+    base.placement_word = 500;
+    arena.actor_mut(object).unwrap().grant_id = 66;
+    let state = arena.seismic_stabiliser_mut(object).unwrap();
+    state.word_158 = 768;
+    state.word_15a = 1000;
+    state.dword_15c = 25;
+    // Leaf 27's placement: no command 24, so the field is unwritten.
+    assert_eq!(state.dword_16c, None);
+    assert!(state.heights_160.is_none());
+    // The fit (00476470) hands the unwritten value to 0047F770, which finds
+    // no placement ordinal here, so the field becomes the process NULL.
+    arena
+        .fit_seismic_stabiliser::<()>(object, |_| Ok(0))
+        .unwrap();
+    let state = arena.seismic_stabiliser(object).unwrap();
+    assert_eq!(state.dword_16c, Some(NATIVE_NULL));
+    arena.add_world_player([0; 6]);
+    let mut host = Death::default();
+    arena.retire_seismic_stabiliser(object, &mut host).unwrap();
+    // The grant, the gate and the countdown, and no retirement.
+    assert_eq!(host.order, ["grant 0x42"]);
+    assert!(host.event);
+    assert_eq!(host.micros, Some(25_000_000));
+    let state = arena.seismic_stabiliser(object).unwrap();
+    assert_eq!(state.dword_168, 25_000_000);
+    assert_eq!(state.dword_16c, Some(NATIVE_NULL));
+    // The countdown ends at the next update: the flash, then the disposal.
+    let mut terrain = world.terrain.clone();
+    let mut update = Update {
+        terrain: &mut terrain,
+        policy: ProcessTerrainPolicy::supplied(TerrainSpacing::Units256),
+        events: Vec::new(),
+    };
+    arena
+        .tick_seismic_stabiliser(object, 25_000_000, &mut update)
+        .unwrap();
+    assert_eq!(update.events.len(), 1);
+    assert_eq!(update.events[0]["kind"], "flash");
+    assert!(disposed(&arena, object));
+}
+
 /// The after-load: a completed placement disposes the stabiliser.
 #[test]
 fn stabiliser_after_load_matches_0047fe90() {
@@ -536,14 +590,14 @@ fn stabiliser_after_load_matches_0047fe90() {
 /// The three authored stabilisers build in their worlds: leaf 17's links to
 /// placement 31, leaf 23's reference names placement 39, built after it, so
 /// its link is the process NULL, and leaf 27's has no command 24, so its
-/// link stays unknown. Each half-width rounds down to 0x80 and each starts
-/// sunk under the ground at its position.
+/// unwritten +16C becomes the process NULL too. Each half-width rounds down
+/// to 0x80 and each starts sunk under the ground at its position.
 #[test]
 fn the_three_stabilisers_fit_their_worlds() {
     for (selection, placement, half, sink, seconds, grant, link) in [
         (7, 35, 512, 700, 60, 33, Some(31)),
         (13, 3, 384, 1000, 100, 49, None),
-        (17, 50, 768, 1000, 25, 66, Some(usize::MAX)),
+        (17, 50, 768, 1000, 25, 66, None),
     ] {
         let (_resident, _assets, world) =
             crate::test_worlds::offline_world(selection, TerrainSpacing::Units256);
@@ -570,7 +624,6 @@ fn the_three_stabilisers_fit_their_worlds() {
         );
         let null = arena.actor_handles().unwrap().null_handle().raw();
         match link {
-            Some(usize::MAX) => assert_eq!(state.dword_16c, None, "world {selection}"),
             Some(linked) => {
                 let expected = world.report.placements[linked]
                     .map(|actor| arena.actor(actor).unwrap().handle.raw())

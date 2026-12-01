@@ -502,8 +502,8 @@ fn complete_and_scavange_level_sweep_terra_nova() {
 }
 
 /// Every world's sweeps, Skip to and the ship upgrades, each from a fresh
-/// load, run to their end but for one held stop: Shak'tahh's stabiliser,
-/// whose link +16C retail leaves to heap residue (`StabiliserLinkResidueBoundary`).
+/// load, run to their end, Shak'tahh's stabiliser included: its unwritten
+/// +16C takes retail's process NULL (00476470) and its death completes.
 /// (The Alien Brain's eyes die through `00408560` since 2026-10-18.)
 #[test]
 fn every_world_takes_every_cheat() {
@@ -528,17 +528,7 @@ fn every_world_takes_every_cheat() {
             }
         }
     }
-    let held = |world: u32, error: &str| {
-        world == 17 && error.contains("linked actor +16C is allocation residue")
-    };
-    let unexpected: Vec<_> = stops
-        .iter()
-        .filter(|(world, callback, error)| {
-            !(matches!(*callback, COMPLETE_LEVEL | SCAVANGE_LEVEL) && held(*world, error))
-        })
-        .collect();
-    assert!(unexpected.is_empty(), "{unexpected:#?}");
-    assert_eq!(stops.len(), 2, "{stops:#?}");
+    assert!(stops.is_empty(), "{stops:#?}");
 }
 
 /// The port's Teleport to world shows only while all eight of retail's
