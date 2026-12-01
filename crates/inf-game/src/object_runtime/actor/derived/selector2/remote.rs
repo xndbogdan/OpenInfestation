@@ -105,7 +105,7 @@ impl ObjectArena {
             };
             let captor =
                 self.actor(held)?
-                    .capture_handle_70
+                    .capture_source
                     .ok_or(VehicleDriveError::UnknownField {
                         vehicle: held,
                         offset: 0x70,

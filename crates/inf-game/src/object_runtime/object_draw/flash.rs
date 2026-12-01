@@ -37,9 +37,9 @@ pub(super) fn enter<T, H: Flag0ObjectDrawHost>(
     );
     {
         let state = arena.actor_mut(actor)?;
-        state.flash_near_bc = Some(context.near); //47DEF9
-        state.flash_far_c0 = Some(context.far); //47DF02
-        state.flash_far_color_b8 = Some(context.far_color); //47DF0D
+        state.flash_near = Some(context.near); //47DEF9
+        state.flash_far = Some(context.far); //47DF02
+        state.flash_color = Some(context.far_color); //47DF0D
     }
     let threshold = context.far.wrapping_mul(3).wrapping_sub(context.near) / 4;
     if depth >= threshold {
@@ -88,15 +88,15 @@ pub(super) fn restore<T, H: Flag0ObjectDrawHost>(
     //required-field stop preserves earlier stores, with no rollback/finally.
     context.far_color = arena
         .actor(actor)?
-        .flash_far_color_b8
+        .flash_color
         .ok_or_else(|| required(0xb8))?;
     context.near = arena
         .actor(actor)?
-        .flash_near_bc
+        .flash_near
         .ok_or_else(|| required(0xbc))?;
     context.far = arena
         .actor(actor)?
-        .flash_far_c0
+        .flash_far
         .ok_or_else(|| required(0xc0))?;
     host.scene(SceneCommand::PublishFade(SceneFade::new([
         context.near,

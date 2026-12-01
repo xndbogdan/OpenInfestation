@@ -1284,7 +1284,7 @@ fn a_carried_attack_runs_in_the_holds_place_in_the_update() {
     // Carried (slot state 2, captured by the vehicle), in its state 2 with
     // a blast due.
     let source = arena.actor(vehicle).unwrap().handle;
-    arena.actor_mut(attack).unwrap().capture_handle_70 = Some(source);
+    arena.actor_mut(attack).unwrap().capture_source = Some(source);
     let handle = arena.actor(attack).unwrap().handle;
     let slots = &mut arena.selector2_actor_mut(vehicle).unwrap().handles_1a4;
     slots.handles[0] = handle;

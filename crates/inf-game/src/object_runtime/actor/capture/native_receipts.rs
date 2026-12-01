@@ -189,9 +189,9 @@ impl Fixture {
             base.dirty_word = number(&supplied["dirty_word"]).try_into().unwrap();
             let actor = arena.actor_mut(id).unwrap();
             actor.word_6c = number(&supplied["word_6c"]);
-            actor.capture_handle_70 =
+            actor.capture_source =
                 optional_number(&supplied["capture_handle_70"]).map(ActorHandle::from_raw);
-            actor.capture_flags_d4 = optional_number(&supplied["capture_flags_d4"]);
+            actor.flags_before_capture = optional_number(&supplied["capture_flags_d4"]);
             actors.insert(name.to_owned(), id);
         }
         let mut players = BTreeMap::new();
@@ -321,12 +321,12 @@ fn apply_patch(
                 0x6c => arena.actor_mut(id).unwrap().word_6c = known_dword(&data).unwrap(),
                 0x70 => {
                     assert!(data.iter().all(Option::is_some) || data.iter().all(Option::is_none));
-                    arena.actor_mut(id).unwrap().capture_handle_70 =
+                    arena.actor_mut(id).unwrap().capture_source =
                         known_dword(&data).map(ActorHandle::from_raw);
                 }
                 0xd4 => {
                     assert!(data.iter().all(Option::is_some) || data.iter().all(Option::is_none));
-                    arena.actor_mut(id).unwrap().capture_flags_d4 = known_dword(&data);
+                    arena.actor_mut(id).unwrap().flags_before_capture = known_dword(&data);
                 }
                 other => panic!("unadmitted complete actor scalar patch {name}+{other:X}"),
             }
@@ -408,8 +408,8 @@ fn compare_unconsumed_state(
             unreachable!();
         };
         after_actor.word_6c = before_actor.word_6c;
-        after_actor.capture_handle_70 = before_actor.capture_handle_70;
-        after_actor.capture_flags_d4 = before_actor.capture_flags_d4;
+        after_actor.capture_source = before_actor.capture_source;
+        after_actor.flags_before_capture = before_actor.flags_before_capture;
         assert_eq!(&after, before, "unconsumed typed actor fields {name}");
     }
     assert_eq!(fixture.arena.world_players(), players_before);
@@ -451,10 +451,10 @@ fn compare_state(fixture: &Fixture, state: &Value, initial_native: &Value) {
             "registration {name}"
         );
         assert_eq!(
-            actor.capture_handle_70.map(ActorHandle::raw),
+            actor.capture_source.map(ActorHandle::raw),
             optional_field(backing, 0x70)
         );
-        assert_eq!(actor.capture_flags_d4, optional_field(backing, 0xd4));
+        assert_eq!(actor.flags_before_capture, optional_field(backing, 0xd4));
         // Known native node-link bytes are compared through the actual ordered
         // semantic list owners below, rather than guessed portable addresses.
         // Every other native actor byte remains explicitly uninitialized.

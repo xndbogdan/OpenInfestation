@@ -164,8 +164,8 @@ impl ObjectArena {
                             };
                             //0047D821/27 precede the retained dirty WORD store.
                             let state = self.actor_mut(actor)?;
-                            state.capture_flags_d4 = Some(flags);
-                            state.capture_handle_70 = Some(request.source);
+                            state.flags_before_capture = Some(flags);
+                            state.capture_source = Some(request.source);
                             if ((flags | 0x80) ^ flags) & 0x1ff != 0 {
                                 self.owned_mut(actor)?.state.base.dirty_word = retained_dirty | 2;
                             }
@@ -228,7 +228,7 @@ impl ObjectArena {
                     .process
                     .process_null_handle
                     .ok_or(ActorCaptureError::MissingProcessNullHandle)?;
-                self.actor_mut(actor)?.capture_handle_70 = Some(null);
+                self.actor_mut(actor)?.capture_source = Some(null);
                 Ok(true)
             }
         }

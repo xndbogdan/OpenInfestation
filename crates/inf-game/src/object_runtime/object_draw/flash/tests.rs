@@ -116,11 +116,7 @@ fn fixture(position: Option<[u16; 3]>, extent: u16) -> (ObjectArena, ObjectId, O
 
 fn saved(arena: &ObjectArena, actor: ObjectId) -> (Option<u32>, Option<i32>, Option<i32>) {
     let state = arena.actor(actor).unwrap();
-    (
-        state.flash_far_color_b8,
-        state.flash_near_bc,
-        state.flash_far_c0,
-    )
+    (state.flash_color, state.flash_near, state.flash_far)
 }
 
 fn missing(actor: ObjectId, offset: u16) -> Flag0ObjectDrawError<(), &'static str> {
@@ -165,9 +161,9 @@ fn missing_position_stops_before_overwriting_actual_saves() {
     let (mut arena, actor, mut context) = fixture(None, 10);
     let entry = context;
     let state = arena.actor_mut(actor).unwrap();
-    state.flash_far_color_b8 = Some(1);
-    state.flash_near_bc = Some(2);
-    state.flash_far_c0 = Some(3);
+    state.flash_color = Some(1);
+    state.flash_near = Some(2);
+    state.flash_far = Some(3);
     let mut host = Host::color(0xabcdef01);
     assert_error(
         enter::<(), _>(&mut arena, actor, &mut context, 0, 55, &mut host),
@@ -364,10 +360,10 @@ fn restore_unknown_fields_preserves_each_preceding_context_store() {
         let (mut arena, actor, mut context) = fixture(None, 0);
         let state = arena.actor_mut(actor).unwrap();
         if known >= 1 {
-            state.flash_far_color_b8 = Some(0xaabb_ccdd);
+            state.flash_color = Some(0xaabb_ccdd);
         }
         if known >= 2 {
-            state.flash_near_bc = Some(-33);
+            state.flash_near = Some(-33);
         }
         let mut host = Host::color(0);
         assert_error(
@@ -385,9 +381,9 @@ fn restore_rereads_current_actor_saves_and_retains_them_after_publication_failur
     let mut host = Host::color(123);
     enter::<(), _>(&mut arena, actor, &mut context, 0, 55, &mut host).unwrap();
     let state = arena.actor_mut(actor).unwrap();
-    state.flash_far_color_b8 = Some(0xabcd_ef01);
-    state.flash_near_bc = Some(-17);
-    state.flash_far_c0 = Some(301);
+    state.flash_color = Some(0xabcd_ef01);
+    state.flash_near = Some(-17);
+    state.flash_far = Some(301);
     host.fail_scene = true;
     assert_error(
         restore::<(), _>(&arena, actor, &mut context, &mut host),

@@ -606,13 +606,13 @@ impl ObjectArena {
             self.owned_mut(actor)?.state.base.dirty_word |= 1;
         }
         if self.object(actor)?.base.flags & 0x80 != 0 {
-            let holder =
-                self.actor(actor)?
-                    .capture_handle_70
-                    .ok_or(ActorRecordError::Unwritten {
-                        actor,
-                        field: "+70",
-                    })?;
+            let holder = self
+                .actor(actor)?
+                .capture_source
+                .ok_or(ActorRecordError::Unwritten {
+                    actor,
+                    field: "+70",
+                })?;
             if self.resolve_record_handle(holder)?.is_none() {
                 host.drop_held(self, actor)
                     .map_err(ActorRecordError::Host)?;
@@ -627,7 +627,7 @@ impl ObjectArena {
             base.placement_word
         };
         let mut record = base.dirty_word;
-        let holder = state.capture_handle_70;
+        let holder = state.capture_source;
         if record & flags::HOLDER != 0 {
             let holder = holder.ok_or_else(|| unwritten("+70"))?;
             record &= if holder == null { 0xfff7 } else { 0xff0f };
@@ -839,7 +839,7 @@ impl ObjectArena {
         } else {
             null
         };
-        self.actor_mut(actor)?.capture_handle_70 = Some(holder);
+        self.actor_mut(actor)?.capture_source = Some(holder);
         let held = self.object(actor)?.base.flags & 0x80;
         if old_flags & 0x80 != held {
             if let Some(local) = self.resolve_record_handle(holder)? {

@@ -76,7 +76,7 @@ fn world(case: &Value, null: u32) -> (ObjectArena, ObjectId) {
         let state = arena.actor_mut(actor).unwrap();
         state.rotating.visual.model_word = int(&fields["model"]) as u16;
         state.rotating.basis.words = words::<10>(&fields["basis"]);
-        state.capture_handle_70 = Some(ActorHandle::from_raw(int(&fields["holder"])));
+        state.capture_source = Some(ActorHandle::from_raw(int(&fields["holder"])));
         state.handle = ActorHandle::from_raw(int(&fields["handle"]));
         state.owner_handle = ActorHandle::from_raw(int(&fields["owner"]));
         state.velocity = words::<3>(&fields["spin"]).map(|w| w as u16);
@@ -113,7 +113,7 @@ fn after(arena: &ObjectArena, actor: ObjectId) -> Value {
         "dirty": base.dirty_word,
         "deadline": base.word_3c,
         "model": state.rotating.visual.model_word,
-        "holder": state.capture_handle_70.unwrap().raw(),
+        "holder": state.capture_source.unwrap().raw(),
         "handle": state.handle.raw(),
         "owner": state.owner_handle.raw(),
         "spin": state.velocity,

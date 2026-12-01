@@ -2370,9 +2370,9 @@ fn level1_respawn_carries_the_saved_items_back_into_the_vehicle() {
         assert!(arena.selector12_actor(item).is_ok());
         let actor = arena.actor(item).unwrap();
         // 0047D7C0 saved the prior flags in both places and marked +80.
-        let prior = actor.capture_flags_d4.unwrap();
+        let prior = actor.flags_before_capture.unwrap();
         assert_eq!(saved.bytes, Some(prior.to_le_bytes().map(Some)));
-        assert_eq!(actor.capture_handle_70, Some(vehicle_handle));
+        assert_eq!(actor.capture_source, Some(vehicle_handle));
         assert_eq!(arena.object(item).unwrap().base.flags & 0xc0, 0xc0);
         // The child inherits the vehicle's team, so 00468C40 returns at once.
         assert_eq!(actor.team, 2);

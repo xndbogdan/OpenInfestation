@@ -1188,7 +1188,7 @@ impl GameMessageHost for WorldGameHost<'_, '_, '_> {
         let actor = self.actor(object)?;
         let state = self.arena.actor(actor).map_err(|e| e.to_string())?;
         state
-            .capture_handle_70
+            .capture_source
             .map(ActorHandle::raw)
             .ok_or_else(|| format!("{actor:?}'s +70 is unwritten"))
     }
@@ -1461,7 +1461,11 @@ impl GameFrameHost for WorldGameHost<'_, '_, '_> {
     /// base's (`005267E0`) `+C8` is `00401310`, which does nothing.
     fn expire(&mut self, handle: u32) -> Result<bool, String> {
         let actor = self.actor(handle)?;
-        let extension = &self.arena.actor(actor).map_err(|e| e.to_string())?.extension;
+        let extension = &self
+            .arena
+            .actor(actor)
+            .map_err(|e| e.to_string())?
+            .extension;
         if matches!(
             extension,
             crate::object_runtime::ActorExtension::Selector40(_)

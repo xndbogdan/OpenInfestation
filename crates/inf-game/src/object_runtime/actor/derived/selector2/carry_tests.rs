@@ -268,7 +268,7 @@ fn the_drop_lands_infest01s_scientist_beside_the_vehicle() {
     assert_eq!(base.flags, 0x4810_0840);
     let actor = arena.actor(level.dropped).unwrap();
     assert_eq!(actor.velocity, [0; 3]);
-    assert_eq!(actor.capture_handle_70, Some(host.null));
+    assert_eq!(actor.capture_source, Some(host.null));
     assert_eq!(
         arena.family428650_actor(level.dropped).unwrap().word_22e & 0xc,
         0xc

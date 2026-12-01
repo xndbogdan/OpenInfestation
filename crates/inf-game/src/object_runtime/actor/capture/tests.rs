@@ -166,8 +166,8 @@ fn constructor_holes_are_unknown_across_shared_and_derived_prefixes() {
         .unwrap();
     for actor in [f.actor, derived, family, selector12] {
         let state = f.arena.actor(actor).unwrap();
-        assert_eq!(state.capture_handle_70, None);
-        assert_eq!(state.capture_flags_d4, None);
+        assert_eq!(state.capture_source, None);
+        assert_eq!(state.flags_before_capture, None);
         assert_eq!(state.owner_handle, REGISTRY_NULL, "+88 is distinct");
     }
 }
@@ -210,8 +210,8 @@ fn ordinary_capture_publishes_source_and_saved_flags_then_moves_nodes_in_order()
     assert_eq!(f.apply(1), Ok(true));
     assert_eq!(f.saved, known(flags));
     let actor = f.arena.actor(f.actor).unwrap();
-    assert_eq!(actor.capture_handle_70, Some(source));
-    assert_eq!(actor.capture_flags_d4, Some(flags));
+    assert_eq!(actor.capture_source, Some(source));
+    assert_eq!(actor.flags_before_capture, Some(flags));
     assert_eq!(actor.owner_handle, REGISTRY_NULL);
     let base = &f.arena.object(f.actor).unwrap().base;
     assert_eq!(base.flags, 0x0400_00c0);
@@ -238,14 +238,14 @@ fn remote_capture_still_saves_and_disables_membership_without_overwriting_holes(
     let mut f = Fixture::new();
     let old_handle = ActorHandle::from_raw(0xdead_beef);
     let actor = f.arena.actor_mut(f.actor).unwrap();
-    actor.capture_handle_70 = Some(old_handle);
-    actor.capture_flags_d4 = Some(0x1122_3344);
+    actor.capture_source = Some(old_handle);
+    actor.flags_before_capture = Some(0x1122_3344);
     f.flags(0x8000_0143, 0x4000);
     assert_eq!(f.apply(1), Ok(true));
     assert_eq!(f.saved, known(0x8000_0143));
     let actor = f.arena.actor(f.actor).unwrap();
-    assert_eq!(actor.capture_handle_70, Some(old_handle));
-    assert_eq!(actor.capture_flags_d4, Some(0x1122_3344));
+    assert_eq!(actor.capture_source, Some(old_handle));
+    assert_eq!(actor.flags_before_capture, Some(0x1122_3344));
     let base = &f.arena.object(f.actor).unwrap().base;
     assert_eq!(base.flags, 0x8000_0040);
     assert_eq!(base.dirty_word, 0x4002);
@@ -291,8 +291,8 @@ fn saved_backing_failure_occurs_after_source_resolution_before_capture_writes() 
     assert_eq!(f.arena.actor_handles().unwrap().cache().handle, source);
     let base = &f.arena.object(f.actor).unwrap().base;
     assert_eq!((base.flags, base.dirty_word), (0x43, 0x5670));
-    assert_eq!(f.arena.actor(f.actor).unwrap().capture_handle_70, None);
-    assert_eq!(f.arena.actor(f.actor).unwrap().capture_flags_d4, None);
+    assert_eq!(f.arena.actor(f.actor).unwrap().capture_source, None);
+    assert_eq!(f.arena.actor(f.actor).unwrap().flags_before_capture, None);
 }
 
 #[test]
@@ -312,7 +312,7 @@ fn release_partial_saved_dword_retains_memberships_flags_and_dirty_prefix() {
     for list in [ObjectList::Flag0Primary, ObjectList::Flag1Primary] {
         assert_eq!(f.arena.list(list).last().unwrap().object, f.actor);
     }
-    assert_eq!(f.arena.actor(f.actor).unwrap().capture_handle_70, None);
+    assert_eq!(f.arena.actor(f.actor).unwrap().capture_source, None);
     assert!(f.host.commands.is_empty());
 }
 
@@ -342,7 +342,7 @@ fn release_equality_returns_false_after_reappend_without_null_read() {
     );
     assert_eq!(f.arena.object(f.actor).unwrap().base.flags, 0x41);
     assert_eq!(f.arena.object(f.actor).unwrap().base.dirty_word, 2);
-    assert_eq!(f.arena.actor(f.actor).unwrap().capture_handle_70, None);
+    assert_eq!(f.arena.actor(f.actor).unwrap().capture_source, None);
     // Repeat with bit0 already true and its node no longer at the tail. The
     // actual setter must reappend even when it does not change the flag bit.
     f.arena.set_flag0(f.peer, true).unwrap();
@@ -364,18 +364,18 @@ fn release_unequal_subset_still_requires_null_and_preserves_prior_writes() {
     f.flags(0x1040_00c0, 0x8008);
     f.saved = known(0x40);
     let old = ActorHandle::from_raw(0xfeed_1234);
-    f.arena.actor_mut(f.actor).unwrap().capture_handle_70 = Some(old);
+    f.arena.actor_mut(f.actor).unwrap().capture_source = Some(old);
     f.process.process_null_handle = None;
     assert_eq!(f.apply(0), Err(ActorCaptureError::MissingProcessNullHandle));
     let base = &f.arena.object(f.actor).unwrap().base;
     assert_eq!((base.flags, base.dirty_word), (0x1040_0040, 0x8002));
-    assert_eq!(f.arena.actor(f.actor).unwrap().capture_handle_70, Some(old));
-    assert_eq!(f.arena.actor(f.actor).unwrap().capture_flags_d4, None);
+    assert_eq!(f.arena.actor(f.actor).unwrap().capture_source, Some(old));
+    assert_eq!(f.arena.actor(f.actor).unwrap().flags_before_capture, None);
     f.process.process_null_handle = Some(PROCESS_NULL);
     f.flags(0x1040_00c0, 8);
     assert_eq!(f.apply(0), Ok(true));
     assert_eq!(
-        f.arena.actor(f.actor).unwrap().capture_handle_70,
+        f.arena.actor(f.actor).unwrap().capture_source,
         Some(PROCESS_NULL)
     );
     assert_ne!(PROCESS_NULL, REGISTRY_NULL);
@@ -436,7 +436,7 @@ fn mismatched_identity_requires_actual_player_command_and_retains_its_effects() 
         assert_eq!(f.process.process_null_handle, None);
         assert_eq!(f.host.phase.snapshot(), Some(77));
         assert_eq!(f.saved.bytes, Some([Some(0xab), None, None, None]));
-        assert_eq!(f.arena.actor(f.actor).unwrap().capture_handle_70, None);
-        assert_eq!(f.arena.actor(f.actor).unwrap().capture_flags_d4, None);
+        assert_eq!(f.arena.actor(f.actor).unwrap().capture_source, None);
+        assert_eq!(f.arena.actor(f.actor).unwrap().flags_before_capture, None);
     }
 }

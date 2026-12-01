@@ -312,13 +312,13 @@ impl ObjectArena {
         host: &mut H,
         rng: &mut u32,
     ) -> Result<(), VehicleCarryError<H::Error>> {
-        let kept = self.actor(actor)?.capture_flags_d4;
+        let kept = self.actor(actor)?.flags_before_capture;
         let mut saved = ActorCaptureSavedFlags {
             bytes: Some(kept.map_or([None; 4], |flags| flags.to_le_bytes().map(Some))),
         };
         let released = self.release_carried_actor(actor, null, &mut saved, context, host, rng);
         if let Some([Some(a), Some(b), Some(c), Some(d)]) = saved.bytes {
-            self.actor_mut(actor)?.capture_flags_d4 = Some(u32::from_le_bytes([a, b, c, d]));
+            self.actor_mut(actor)?.flags_before_capture = Some(u32::from_le_bytes([a, b, c, d]));
         }
         released
     }

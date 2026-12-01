@@ -410,9 +410,10 @@ pub struct ActorState {
     /// creation listener (00477350) testing an actor 0048D820 built at its
     /// eight unwritten stack bytes. A reader that reaches one stops.
     pub unknown_6c: u32,
+    /// +70 (retail): handle published by a capture.
     /// Native+70, unwritten by 0047A7A0. Shared capture publishes a source
     /// handle; release publishes the actual process NULL only when reached.
-    pub capture_handle_70: Option<ActorHandle>,
+    pub capture_source: Option<ActorHandle>,
     /// +74 (retail): `size >> 3`, stored by post-initialisation.
     pub size_eighth: u16,
     pub word_76: Option<u16>,
@@ -443,11 +444,14 @@ pub struct ActorState {
     // +A8/+AC/+B0 are represented by the arena's ordered actor IDs.
     /// +B4 (retail): team or classification (0..18); indexes the per-team task table and the statistics.
     pub team: u32,
+    /// +B8 (retail): flash colour stored by `0047DEA0`.
     /// +B8/+BC/+C0 are unwritten by 0047A7A0.0047DEA0 stores the
     /// actual caller color/near/far;0047DFA0 rereads them in that order.
-    pub flash_far_color_b8: Option<u32>,
-    pub flash_near_bc: Option<i32>,
-    pub flash_far_c0: Option<i32>,
+    pub flash_color: Option<u32>,
+    /// +BC (retail): flash near distance stored by `0047DEA0`.
+    pub flash_near: Option<i32>,
+    /// +C0 (retail): flash far distance stored by `0047DEA0`.
+    pub flash_far: Option<i32>,
     /// +C4 (retail): lifecycle state (3 = alive, the constructor default).
     /// Signed lifecycle state consumed by 0047D670, independent of +B4 and
     /// the constructor selector. Construction starts at state 3 (alive).
@@ -459,9 +463,10 @@ pub struct ActorState {
     pub word_ce: u16,
     /// +D0 (retail): stored by the mode command `00427670`.
     pub mode_byte: u8,
+    /// +D4 (retail): flags saved when the actor is captured.
     /// Native+D4, unwritten by 0047A7A0.0047D821 saves pre-capture flags here.
     /// This is distinct from derived target storage at+1D4.
-    pub capture_flags_d4: Option<u32>,
+    pub flags_before_capture: Option<u32>,
     pub word_d8: u32,
     pub word_dc: u32,
     pub word_e0: u32,
@@ -475,7 +480,7 @@ impl ActorState {
             rotating: RotatingVisual::new(),
             word_6c: 0,
             unknown_6c: 0,
-            capture_handle_70: None,
+            capture_source: None,
             size_eighth: 0,
             word_76: None,
             death_index: 0xff,
@@ -492,16 +497,16 @@ impl ActorState {
             maximum_health: None,
             damage_table: ActorDamageTable::ConstructorDefault,
             team: 0,
-            flash_far_color_b8: None,
-            flash_near_bc: None,
-            flash_far_c0: None,
+            flash_color: None,
+            flash_near: None,
+            flash_far: None,
             life_state: 3,
             word_c8: 0,
             word_ca: None,
             word_cc: 0,
             word_ce: 0,
             mode_byte: 0,
-            capture_flags_d4: None,
+            flags_before_capture: None,
             word_d8: 100_000,
             word_dc: 0,
             word_e0: 0,

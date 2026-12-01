@@ -107,7 +107,7 @@ impl ObjectArena {
             let captor = |arena: &Self| -> Result<ActorHandle, VehicleDriveError<S::Error>> {
                 arena
                     .actor(actor)?
-                    .capture_handle_70
+                    .capture_source
                     .ok_or(VehicleDriveError::UnknownField {
                         vehicle: actor,
                         offset: 0x70,
