@@ -3074,9 +3074,14 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 camera_settings: context.inputs.camera_settings,
                 sine,
                 math: &math,
-                animation_clock: context.animation_clock.animation_value(),
+                animation: context.animation_clock,
                 world_flags: world.world_flags,
                 rng: &mut world.rng,
+                particles: &mut *context.particles,
+                tasks: &mut *context.tasks,
+                behavior_tables: &mut *context.behavior_tables,
+                terrain_source: &world.terrain_source,
+                world_start: &mut world.world_start,
                 cheat_flags: &mut callbacks.cheat_flags_84,
             };
             if let Err(error) = arena.tick_warpgate(actor, request, &mut host) {

@@ -59,7 +59,7 @@ use crate::{
 };
 
 /// `00405427`: the drop's attachment is H13 resource 46 (class 66).
-const DROP_ATTACHMENT_RESOURCE: u32 = 46;
+pub(super) const DROP_ATTACHMENT_RESOURCE: u32 = 46;
 /// `00417B5E`: the water splash is H13 resource 0x3B (class 65).
 const WATER_SPLASH_RESOURCE: u32 = 0x3b;
 

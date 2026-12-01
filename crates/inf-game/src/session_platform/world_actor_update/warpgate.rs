@@ -8,25 +8,34 @@
 
 use inf_formats::{native_basis::NativeBasisMath, FrontendExecutable};
 
+use super::vehicle::{CarryEffects, DroppedTargetSearch, DROP_ATTACHMENT_RESOURCE};
 use crate::{
+    frontend_camera::AnimationClockSource,
     grant_text::GrantTextData,
     object_runtime::{
-        ActorMessage, CameraSettings, CreationListeners, LiveGrantContext, ObjectArena,
-        ObjectError, ObjectId, PlayerActorLookupContext, PlayerActorLookupRequest, PlayerId,
-        VehicleMessageEffect, WarpgatePassHost, WarpgateUpdateHost,
+        ActorAttachmentHost, ActorChildResource, ActorHandle, ActorMessage, CameraSettings,
+        CreationListeners, LiveGrantContext, ObjectArena, ObjectClass, ObjectError, ObjectId,
+        PlayerActorLookupContext, PlayerActorLookupRequest, PlayerId, ProcessActorBehaviorTables,
+        TargetNullHandleSource, VehicleCarryContext, VehicleCarryEffect, VehicleCarryHost,
+        VehicleDropHost, VehicleMessageEffect, WarpgatePassHost, WarpgateUpdateHost,
     },
-    process_particles::factories::ParticleFactoryProcessState,
+    process_particles::{factories::ParticleFactoryProcessState, ProcessParticleRuntime},
     process_sound::{ProcessSoundRef, ProcessSoundRuntime, ProcessSoundVoiceTeardown},
+    process_tasks::ProcessTaskRuntime,
     session::SessionState,
     session_platform::world_actor_factory::{
-        RequiredListenerEffects, WorldCameraFactoryContext, WorldCameraInputs,
+        RequiredListenerEffects, WorldActorChildHost, WorldActorFactoryRequest,
+        WorldCameraFactoryContext, WorldCameraInputs, WorldFactoryInitialization,
+        WorldFactoryPosition,
     },
     terrain_runtime::TerrainRuntime,
+    world_actor_terrain::WorldTerrainSource,
     world_completion::{
         complete_world, WorldCompletionInputs, WorldCompletionOutcome, WorldCompletionRequest,
     },
     world_flash::{WorldFlashHost, WorldFlashPosition, WorldFlashRequest, WorldFlashState},
     world_mission::WorldMission,
+    world_start::WorldStartState,
     ResidentRuntime,
 };
 
@@ -40,8 +49,6 @@ const MISSING_GRANT: u16 = 0x164;
 const WORLD_NAMES: u32 = 0xe0;
 /// 00487D70's radius and style at 0048C29D.
 const FLASH_RADIUS: u32 = 0xf00;
-/// 0048BEF3: the resource whose held items a gate drops.
-const DROPPED_RESOURCE: u16 = 0x31;
 
 pub(crate) struct WorldWarpgateHost<'a, 'exe> {
     pub sounds: &'a mut ProcessSoundRuntime,
@@ -59,9 +66,16 @@ pub(crate) struct WorldWarpgateHost<'a, 'exe> {
     pub camera_settings: CameraSettings,
     pub sine: &'a [u16; 4096],
     pub math: &'a NativeBasisMath,
-    pub animation_clock: u32,
+    pub animation: &'a dyn AnimationClockSource,
     pub world_flags: u32,
     pub rng: &'a mut u32,
+    /// The owners of a dropped item's flash, target search and attachment
+    /// (00412880, 00468350, 00405420).
+    pub particles: &'a mut ProcessParticleRuntime,
+    pub tasks: &'a mut ProcessTaskRuntime,
+    pub behavior_tables: &'a mut ProcessActorBehaviorTables,
+    pub terrain_source: &'a WorldTerrainSource,
+    pub world_start: &'a mut WorldStartState,
     /// Settings +84 bits a pass grants; the session applies them after the
     /// tick (00463AB0()+84).
     pub cheat_flags: &'a mut u32,
@@ -178,7 +192,7 @@ impl WorldWarpgateHost<'_, '_> {
                 sine: self.sine,
                 camera_settings: self.camera_settings,
                 factory_process: self.factory_process,
-                animation_clock: self.animation_clock,
+                animation_clock: self.animation.animation_value(),
                 terrain: self.terrain,
                 world_flags: self.world_flags,
                 listeners: &mut *self.listeners,
@@ -389,11 +403,24 @@ impl WarpgatePassHost for WorldWarpgateHost<'_, '_> {
         gate_grant(arena, player, id, &context)
     }
 
-    fn drop_item(&mut self, _: &mut ObjectArena, _: ObjectId, index: usize) -> Result<(), String> {
-        // No recorded pass held one: every vehicle carried scientists.
-        Err(format!(
-            "the hold's +0 for slot {index}'s resource-{DROPPED_RESOURCE:#x} item needs the vehicle update's drop services"
-        ))
+    /// 0048BF00: the gate drops the carried item as the vehicle's own drop does.
+    fn drop_item(
+        &mut self,
+        arena: &mut ObjectArena,
+        vehicle: ObjectId,
+        index: usize,
+    ) -> Result<(), String> {
+        let context = VehicleCarryContext {
+            process: self.factory_process,
+            executable: self.executable,
+            resident: self.residency,
+            text_data: self.grant_text,
+        };
+        // The drop draws through its own RNG argument, never the host's.
+        let mut rng = *self.rng;
+        let result = arena.drop_vehicle_item(vehicle, index, context, self, &mut rng);
+        *self.rng = rng;
+        result.map_err(|error| format!("00412880 vehicle drop: {error}"))
     }
 
     fn world_status(&mut self) -> Result<(u32, u32), String> {
@@ -486,3 +513,144 @@ impl WarpgatePassHost for WorldWarpgateHost<'_, '_> {
 #[cfg(test)]
 #[path = "warpgate_tests.rs"]
 mod tests;
+
+impl VehicleCarryHost for WorldWarpgateHost<'_, '_> {
+    type Error = String;
+    fn effect(
+        &mut self,
+        arena: &mut ObjectArena,
+        effect: VehicleCarryEffect,
+        rng: &mut u32,
+    ) -> Result<(), String> {
+        CarryEffects {
+            particles: &mut *self.particles,
+            sounds: &mut *self.sounds,
+            residency: self.residency,
+            executable: self.executable,
+            process: self.factory_process,
+            phase: u32::from(self.state.current_phase().id()),
+        }
+        .effect(arena, effect, rng)
+    }
+}
+
+impl VehicleDropHost for WorldWarpgateHost<'_, '_> {
+    fn ground_height(&self, xz: [u16; 2]) -> i16 {
+        self.terrain.height_at(xz)
+    }
+    fn call_mines(
+        &mut self,
+        arena: &mut ObjectArena,
+        rig: ObjectId,
+        radius: u32,
+    ) -> Result<u32, String> {
+        super::message::call_world_mines(arena, rig, radius, self.factory_process)
+    }
+    fn select_targets(
+        &mut self,
+        arena: &mut ObjectArena,
+        actor: ObjectId,
+        rng: &mut u32,
+    ) -> Result<(), String> {
+        DroppedTargetSearch {
+            tables: &mut *self.behavior_tables,
+            process: self.factory_process,
+            residency: self.residency,
+            terrain: self.terrain,
+            world_flags: self.world_flags,
+            animation: self.animation,
+            sine: self.sine,
+            listeners: &mut *self.listeners,
+            tasks: &mut *self.tasks,
+            session: &*self.state,
+            particles: &mut *self.particles,
+            executable: self.executable,
+        }
+        .run(arena, actor, rng)
+    }
+    fn attach_effect(
+        &mut self,
+        arena: &mut ObjectArena,
+        actor: ObjectId,
+        rng: &mut u32,
+    ) -> Result<(), String> {
+        arena
+            .attach_actor_effect(Some(actor), self, rng)
+            .map_err(|error| format!("00405420 dropped actor's attachment: {error}"))
+    }
+}
+
+impl TargetNullHandleSource for WorldWarpgateHost<'_, '_> {
+    fn target_null_handle(&self) -> Option<ActorHandle> {
+        self.factory_process.process_null_handle
+    }
+}
+
+impl ActorAttachmentHost for WorldWarpgateHost<'_, '_> {
+    type Error = String;
+    fn create_attachment(
+        &mut self,
+        arena: &mut ObjectArena,
+        parent: ObjectId,
+        _source: ActorHandle,
+        rng: &mut u32,
+    ) -> Result<Option<ObjectId>, String> {
+        WorldActorChildHost {
+            residency: self.residency,
+            executable: self.executable,
+            process: self.factory_process,
+            terrain: self.terrain,
+            world_flags: self.world_flags,
+            clock: self.animation.animation_value(),
+            sine: self.sine,
+            math: self.math,
+            camera_settings: Some(self.camera_settings),
+            world_start: Some(&mut *self.world_start),
+            listeners: &mut *self.listeners,
+            listener_effects: &mut RequiredListenerEffects,
+        }
+        .create_object(
+            arena,
+            WorldActorFactoryRequest {
+                resource: ActorChildResource::Full(DROP_ATTACHMENT_RESOURCE),
+                position: WorldFactoryPosition::Parent(parent),
+                spawn_mode_1: false,
+                network_handle: None,
+                initialization: WorldFactoryInitialization::Bare,
+            },
+            rng,
+        )
+        .map_err(|error| error.to_string())
+    }
+    fn resolve_attachment_actor(
+        &mut self,
+        arena: &mut ObjectArena,
+        raw: ObjectId,
+    ) -> Result<Option<ObjectId>, String> {
+        Ok(matches!(
+            &arena.object(raw).map_err(|error| error.to_string())?.class,
+            ObjectClass::Actor(_)
+        )
+        .then_some(raw))
+    }
+    fn update_attachment(
+        &mut self,
+        arena: &mut ObjectArena,
+        actor: ObjectId,
+        microseconds: u32,
+        rng: &mut u32,
+    ) -> Result<(), String> {
+        let mut host = super::WorldDyingEffectHost {
+            residency: self.residency,
+            terrain: self.terrain,
+            terrain_source: self.terrain_source,
+            particles: &mut *self.particles,
+            process: self.factory_process,
+            executable: self.executable,
+            phase: u32::from(self.state.current_phase().id()),
+        };
+        arena
+            .tick_dying_effect(actor, microseconds, &mut host, rng)
+            .map_err(|error| error.to_string())
+    }
+}

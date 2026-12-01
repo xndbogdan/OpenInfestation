@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::grant_text::{GrantTextData, GrantTextPairClassification};
+use crate::object_runtime::VehicleCarryContext;
 use crate::session::SessionPhase;
 
 struct NoVoices;
@@ -99,9 +100,17 @@ fn level1_exit_gate_ends_the_world_for_terra_nova() {
         },
         sine: &sine,
         math: &math,
-        animation_clock: 0,
+        animation: &crate::frontend_camera::AnimationClock::default(),
         world_flags: world.world_flags,
         rng: &mut world.rng,
+        particles: &mut Default::default(),
+        tasks: &mut Default::default(),
+        behavior_tables: &mut crate::object_runtime::ProcessActorBehaviorTables::from_executable(
+            executable,
+        )
+        .unwrap(),
+        terrain_source: &world.terrain_source,
+        world_start: &mut world.world_start,
         cheat_flags: &mut cheat_flags,
     };
     let arena = &mut world.arena;
@@ -136,4 +145,95 @@ fn level1_exit_gate_ends_the_world_for_terra_nova() {
     assert_eq!(world.mission.save.owner_3c[18], status | 3);
     assert_eq!(state.requested_phase(), SessionPhase::Phase8);
     assert_eq!(cheat_flags, 0);
+}
+
+/// 0048BECD..0048BF00: a vehicle carrying Helniazine's ECM Unit (resource
+/// 0x31) is relieved of it at the gate (00412880) before it passes on. The
+/// unit forgets its holder, the hold's slot is emptied and the vehicle loses
+/// the ECM flag 0x40000, as the vehicle's own drop does.
+#[test]
+fn a_gate_drops_the_carried_ecm_unit_and_passes_the_vehicle() {
+    let (resident, assets, mut world) = crate::test_worlds::offline_world_retained(
+        6,
+        crate::terrain_runtime::TerrainSpacing::Units256,
+    );
+    let executable = FrontendExecutable::parse(assets.executable_bytes()).unwrap();
+    let gate = world
+        .arena
+        .actor_list()
+        .iter()
+        .copied()
+        .find(|&actor| world.arena.warpgate_actor(actor).is_ok())
+        .expect("Helniazine's gate");
+    let vehicle = world.respawn.as_ref().unwrap().vehicle.unwrap();
+    let ecm = world
+        .arena
+        .actor_list()
+        .iter()
+        .copied()
+        .find(|&actor| world.arena.ecm_unit(actor).is_ok())
+        .expect("Helniazine places the ECM Unit (placement 161)");
+    let mut sounds = ProcessSoundRuntime::new(executable).unwrap();
+    let process = ParticleFactoryProcessState::native_startup();
+    let mut state = SessionState::default();
+    let sine = assets.sine_table().values;
+    let math = NativeBasisMath::new(sine);
+    let mut cheat_flags = 0;
+    let mut voices = NoVoices;
+    let clock = crate::frontend_camera::AnimationClock::default();
+    let mut host = WorldWarpgateHost {
+        sounds: &mut sounds,
+        residency: &resident,
+        voices: &mut voices,
+        executable,
+        factory_process: &process,
+        mission: &mut world.mission,
+        state: &mut state,
+        grant_text: None,
+        terrain: &world.terrain,
+        flash: &mut world.flash,
+        listeners: &mut world.listeners,
+        camera_settings: CameraSettings {
+            first_person: 0,
+            camera_style: 0,
+        },
+        sine: &sine,
+        math: &math,
+        animation: &clock,
+        world_flags: world.world_flags,
+        rng: &mut world.rng,
+        particles: &mut Default::default(),
+        tasks: &mut Default::default(),
+        behavior_tables: &mut crate::object_runtime::ProcessActorBehaviorTables::from_executable(
+            executable,
+        )
+        .unwrap(),
+        terrain_source: &world.terrain_source,
+        world_start: &mut world.world_start,
+        cheat_flags: &mut cheat_flags,
+    };
+    let arena = &mut world.arena;
+    let null = arena.actor_handles().unwrap().null_handle();
+    let context = VehicleCarryContext {
+        process: &process,
+        executable,
+        resident: &resident,
+        text_data: None,
+    };
+    let mut rng = 0;
+    assert!(arena
+        .attach_vehicle_item(vehicle, ecm, context, &mut host, &mut rng)
+        .unwrap());
+    let held = arena.actor(vehicle).unwrap().handle;
+    assert_eq!(arena.ecm_unit(ecm).unwrap().holder_144, held);
+    WarpgateUpdateHost::pass(&mut host, arena, gate, vehicle).unwrap();
+    assert_eq!(arena.ecm_unit(ecm).unwrap().holder_144, null);
+    assert_eq!(
+        arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .hold_slots
+            .handles[0],
+        null
+    );
 }
