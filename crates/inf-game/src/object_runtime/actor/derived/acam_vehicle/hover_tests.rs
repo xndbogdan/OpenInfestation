@@ -1,3 +1,5 @@
+//! Unit tests for the `hover` module.
+
 use super::super::mode_receipts::{assert_no_failures, mode_receipt_failures};
 
 /// Infest03's 212 calls of 004191C0, on worlds 9 and 11 (coarse terrain),

@@ -1,3 +1,6 @@
+//! How a walker's legs are solved: the leg and knee set-up and the terrain probe
+//! for each foot.
+//!
 //! Walker's custom vertex 00425870 and its helper +0C 004463E0, with the
 //! base child's leg setup 00445F70 and knee 004460B0 and the terrain segment
 //! probe 0043A380. The helper saves and restores the published transform
@@ -54,24 +57,34 @@ pub trait WalkerCustomServices: WalkerLegGround {
     fn birth_trail(&mut self, trail: FurnitureCustomTrail) -> Result<(), String>;
 }
 
+/// The ways walker leg can fail.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum WalkerLegError {
+    /// Passed up unchanged from `ModelVertexFault`.
     #[error(transparent)]
     Row(#[from] ModelVertexFault),
+    /// Walker custom vertex needs extra WORD index.
     #[error("walker custom vertex needs extra WORD {index}")]
     RequiredExtra { index: usize },
+    /// Walker helper child index is absent.
     #[error("walker helper child {index} is absent")]
     MissingChild { index: i32 },
+    /// Walker helper child index needs its unwritten +offset.
     #[error("walker helper child {index} needs its unwritten +{offset:X}")]
     UnknownField { index: i32, offset: u16 },
+    /// Walker knee mode leaves its bend vector unwritten.
     #[error("walker knee mode {mode} leaves its bend vector unwritten")]
     UnknownKneeMode { mode: u32 },
+    /// Walker helper descriptor word at address is unmapped.
     #[error("walker helper descriptor word at {address:08X} is unmapped")]
     Descriptor { address: u32 },
+    /// Walker site divides by zero or overflows.
     #[error("walker {site} divides by zero or overflows")]
     Division { site: &'static str },
+    /// Walker actor needs its unwritten +offset.
     #[error("walker actor needs its unwritten +{offset:X}")]
     ActorField { offset: u16 },
+    /// Walker trail service failed (the underlying error is carried along).
     #[error("walker trail service failed: {0}")]
     Trail(String),
 }
@@ -245,10 +258,10 @@ impl Child<'_> {
             0x36..=0x37 => Some(self.child.word_36.to_le_bytes()[at - 0x36]),
             0x38..=0x4f => self.child.unknown_38_4f[at - 0x38],
             0x50..=0x73 => match &self.child.class {
-                WalkerHelperChildClass::Extended446bc0 { unknown_50_73 } => {
+                WalkerHelperChildClass::Extended { unknown_50_73 } => {
                     unknown_50_73[at - 0x50]
                 }
-                WalkerHelperChildClass::Base445a70 => None,
+                WalkerHelperChildClass::Plain => None,
             },
             _ => None,
         }
@@ -271,10 +284,10 @@ impl Child<'_> {
             }
             0x38..=0x4f => self.child.unknown_38_4f[at - 0x38] = Some(value),
             0x50..=0x73 => match &mut self.child.class {
-                WalkerHelperChildClass::Extended446bc0 { unknown_50_73 } => {
+                WalkerHelperChildClass::Extended { unknown_50_73 } => {
                     unknown_50_73[at - 0x50] = Some(value)
                 }
-                WalkerHelperChildClass::Base445a70 => unreachable!("base child extent"),
+                WalkerHelperChildClass::Plain => unreachable!("base child extent"),
             },
             _ => unreachable!("extended child extent"),
         }
@@ -654,7 +667,7 @@ pub fn helper_vertex_4463e0<S: WalkerCustomServices + ?Sized>(
         .and_then(|slot| helper.children_14.get_mut(slot))
         .and_then(Option::as_deref_mut)
         .ok_or(WalkerLegError::MissingChild { index })?;
-    let extended = matches!(child.class, WalkerHelperChildClass::Extended446bc0 { .. });
+    let extended = matches!(child.class, WalkerHelperChildClass::Extended { .. });
     let mut child = Child { child, index };
     let flags = child.child.word_14;
     if flags & 3 != 3 {

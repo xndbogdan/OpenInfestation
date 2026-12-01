@@ -12,8 +12,11 @@ use crate::object_runtime::{ActorConstructionError, ObjectArena, ObjectError, Ob
 /// Scientist (class 12, constructor 00467070).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ProbeUnitClass {
+    /// A plain probe unit.
     Base,
+    /// A ground unit.
     GroundUnit(Box<GroundUnitState>),
+    /// A scientist.
     Scientist(Box<ScientistState>),
 }
 
@@ -31,6 +34,7 @@ pub struct ProbeUnitState {
 }
 
 impl ObjectArena {
+    /// Builds a probe unit actor.
     pub fn allocate_probe_unit_actor(
         &mut self,
         request: DerivedActorConstructionRequest<'_>,
@@ -48,6 +52,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `ProbeUnitState` of this object, or an error if the object is not of this kind.
     pub fn probe_unit_actor(&self, object: ObjectId) -> Result<&ProbeUnitState, ObjectError> {
         match &self.ai_unit_actor(object)?.class {
             AiUnitClass::ProbeUnit(state) => Ok(state),

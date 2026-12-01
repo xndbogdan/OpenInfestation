@@ -12,6 +12,7 @@ use crate::{
 };
 use thiserror::Error;
 
+/// Inputs for one tick of a tracked tank's persistent sound: its yaw and forward controls.
 #[derive(Clone, Copy, Debug)]
 pub struct TrackedTankPersistentAudioRequest {
     pub controls: [i32; 2],
@@ -19,7 +20,9 @@ pub struct TrackedTankPersistentAudioRequest {
 ///One mandatory actual478E00 service. A NULL result is genuine factory output,
 ///not missing service, processNULL, first-player or renderer-eye substitution.
 pub trait ActorAudioCameraHost {
+    /// The error type these services fail with.
     type Error;
+    /// The camera object, if there is one.
     fn camera(&mut self, arena: &mut ObjectArena) -> Result<Option<ObjectId>, Self::Error>;
 }
 impl ActorAudioCameraHost for CameraFactoryInputs<'_> {
@@ -28,18 +31,25 @@ impl ActorAudioCameraHost for CameraFactoryInputs<'_> {
         arena.world_camera(self)
     }
 }
+/// The ways tracked tank persistent audio can fail.
 #[derive(Debug, Error)]
 pub enum TrackedTankPersistentAudioError<C> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Actual478E00 camera failed.
     #[error("actual478E00 camera failed")]
     Camera(C),
+    /// Passed up unchanged from `ProcessSoundRecordError`.
     #[error(transparent)]
     Sound(#[from] ProcessSoundRecordError),
 }
 impl ObjectArena {
+    /// Runs one tick of a tracked tank's persistent sound, starting, moving or stopping the voice
+    /// as retail does.
     pub fn tick_tracked_tank_persistent_audio<
         C: ActorAudioCameraHost,
         V: ProcessSoundVoiceTeardown + ?Sized,

@@ -1,3 +1,6 @@
+//! The alien ship's landing behaviour: the ship picks a landing site at random,
+//! flies to it, settles, waits and then gives the behaviour up.
+//!
 //! class 35 (alien ship)'s landing descriptor (index 7): score 0043FC60, entry
 //! 0043FCA0 (0043E660) and update 0043FCC0 (0043E390). A ship picks a
 //! landing site at random, flies to a point behind it ("Traveling"),

@@ -1,3 +1,6 @@
+//! The dispatcher that runs a family actor's current behaviour each tick, and the
+//! decay of its target. It picks the behaviour tables for the kind of actor.
+//!
 //! Common family behavior dispatcher 004294A0 and embedded target decay
 //! 00482DE0. The class virtual +D8 wrappers select executable descriptor
 //! tables; descriptor score/change/update, target custody and audio retain
@@ -35,6 +38,7 @@ pub enum FamilyBehaviorProfile {
 }
 
 impl FamilyBehaviorProfile {
+    /// The retail descriptor table and entry count this behaviour profile selects, if it has one.
     pub fn descriptor_table(self) -> Option<(u32, i32)> {
         match self {
             Self::GroundUnit { mode: 0 } => Some((0x0053_0740, 3)),
@@ -52,6 +56,7 @@ impl FamilyBehaviorProfile {
         }
     }
 
+    /// The retail periodic-scan table and entry count this behaviour profile selects.
     pub fn periodic_table(self) -> (u32, i32) {
         match self {
             Self::GroundUnit { .. } => (0x0053_07b0, 3),
@@ -62,6 +67,8 @@ impl FamilyBehaviorProfile {
     }
 }
 
+/// One behaviour dispatch: the elapsed time in microseconds and the other inputs the common
+/// dispatcher reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyBehaviorDispatchRequest {
     /// Original unsigned scheduler DWORD, in microseconds.
@@ -75,6 +82,7 @@ pub struct FamilyBehaviorDispatchRequest {
 /// Required callbacks retain mutable arena custody and observe each preceding
 /// native write. There are deliberately no successful default implementations.
 pub trait FamilyBehaviorHost {
+    /// The error type these services fail with.
     type Error;
     /// Copyable custody token for a host-owned temporary allocation. Failed
     /// callbacks retain that allocation until its real owner releases it.
@@ -151,36 +159,48 @@ pub trait FamilyBehaviorHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways family behavior can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyBehaviorError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Actor requires the unwritten native +offset value.
     #[error("actor {actor:?} requires the unwritten native +{offset:03X} value")]
     Uninitialized { actor: ObjectId, offset: u16 },
+    /// Actor requires process null handle 0054E894 at timer expiry.
     #[error("actor {actor:?} requires process null handle 0054E894 at timer expiry")]
     MissingProcessNullHandle { actor: ObjectId },
+    /// Actor ... has no proven family behavior profile.
     #[error("actor {0:?} has no proven family behavior profile")]
     UnsupportedProfile(ObjectId),
+    /// Actor ... requires a nonnull descriptor wrapper at this callback.
     #[error("actor {0:?} requires a nonnull descriptor wrapper at this callback")]
     MissingDescriptors(ObjectId),
+    /// Actor requires unowned descriptor index in profile.
     #[error("actor {actor:?} requires unowned descriptor index {index} in {profile:?}")]
     DescriptorIndex {
         actor: ObjectId,
         profile: FamilyBehaviorProfile,
         index: i32,
     },
+    /// Actor requires unowned periodic index in profile.
     #[error("actor {actor:?} requires unowned periodic index {index} in {profile:?}")]
     PeriodicIndex {
         actor: ObjectId,
         profile: FamilyBehaviorProfile,
         index: u16,
     },
+    /// Passed up unchanged from `FamilyHelperHistoryError`.
     #[error(transparent)]
     Helper(#[from] FamilyHelperHistoryError),
+    /// Actor has unsupported embedded target count.
     #[error("actor {actor:?} has unsupported embedded target count {count}")]
     TargetCount { actor: ObjectId, count: u32 },
+    /// Family behavior host failed at effect: error.
     #[error("family behavior host failed at {effect}: {error}")]
     Host { effect: &'static str, error: E },
 }
@@ -197,6 +217,7 @@ impl ObjectArena {
         Ok(mutate(self.actor_mut(actor)?))
     }
 
+    /// Which behaviour profile an actor uses (ground unit, scientist, alien ship or pership).
     pub fn family_behavior_profile(
         &self,
         actor: ObjectId,

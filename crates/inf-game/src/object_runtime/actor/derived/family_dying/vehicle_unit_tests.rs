@@ -1,3 +1,6 @@
+//! Tests for the two ways the vehicle unit dies: a fuel truck dies in its fuel's
+//! blast and an assault craft ejects its pilot.
+//!
 //! The vehicle unit's two deaths (class 9), each on its own loaded world. The
 //! shared entry 00424280 and stage 00423EE0 read the payload's dying kind at +174
 //! (payload +4C) and the flags at +264 (payload +6C). A fuel truck (kind 2) dies

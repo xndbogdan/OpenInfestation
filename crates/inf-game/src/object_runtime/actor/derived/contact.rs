@@ -10,19 +10,23 @@ use thiserror::Error;
 
 /// Independent H14 acquisition: the initial H12 loan remains live through it.
 pub trait ActorContactHeaderHost {
+    /// The error type these services fail with.
     type Error;
+    /// Reads the header bytes of an actor's contact table.
     fn header(&mut self, arena: &mut ObjectArena, actor: ObjectId) -> Result<&[u8], Self::Error>;
 }
 
 /// This is an address-domain proof, never a guessed numeric portable pointer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorContactStackPolicy {
+    /// The contact test needs the real native stack address.
     RequiredNativeAddress,
     /// BF09 class36 caller481C33/481D1D's real stack buffer, Windows8+,
     /// non-LAA PE32: [10000h,7FFFFFFFh] exceeds every signed WORD threshold.
     Bf09Class36Windows8PlusStack,
 }
 
+/// What an actor contact test reads from the world: the animation clock and the prepared terrain.
 pub struct ActorContactEnvironment<'a> {
     pub animation_clock: &'a dyn AnimationClockSource,
     /// Existing retained prepared terrain owns the paired5483BC load policy.
@@ -32,6 +36,7 @@ pub struct ActorContactEnvironment<'a> {
     pub sine_quarter: &'a [u16; 4096],
 }
 
+/// One actor contact test: the table, the step and the other values the retail routine takes.
 pub struct ActorContactRequest<'a> {
     pub table: u32,
     pub step: u32,
@@ -40,6 +45,8 @@ pub struct ActorContactRequest<'a> {
     pub stack_policy: ActorContactStackPolicy,
 }
 
+/// The result of an actor contact test: the contact normal and the impulse, each unknown if the
+/// retail code did not write it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ActorContactOutput {
     pub normal: [Option<f32>; 3],
@@ -50,22 +57,31 @@ pub struct ActorContactOutput {
     pub motor: Option<u32>,
 }
 
+/// The ways actor contact can fail.
 #[derive(Debug, Error)]
 pub enum ActorContactError<T, H> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Table(#[from] FrontendExecutableError),
+    /// Current H12 acquisition failed (the underlying error is carried along).
     #[error("current H12 acquisition failed: {0}")]
     Terrain(T),
+    /// Current H14 acquisition failed (the underlying error is carried along).
     #[error("current H14 acquisition failed: {0}")]
     Header(H),
+    /// Actor ... requires initialized XYZ WORDs.
     #[error("actor {0:?} requires initialized XYZ WORDs")]
     MissingPosition(ObjectId),
+    /// Current H14 header has no byte4.
     #[error("current H14 header has no byte4")]
     RequiredHeaderByte4,
+    /// 004265A6 requires the authenticated caller's native stack address domain.
     #[error("004265A6 requires the authenticated caller's native stack address domain")]
     RequiredNativeStackComparison,
 }

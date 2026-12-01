@@ -1,3 +1,5 @@
+//! Unit tests for the `alien_ship` module.
+
 use super::*;
 use crate::name_entry::name_entry_rng_next;
 use crate::object_runtime::{

@@ -1,3 +1,5 @@
+//! The update of the roam behaviour: a family actor wandering between points.
+//!
 //! Roam descriptor update 0043FBC0 -> 00427800. This owner does not attach
 //! the enclosing actor +24 or supply allocation-carried timers +220/+230.
 
@@ -9,22 +11,30 @@ use crate::{
     object_runtime::{ActorTerrainHost, ObjectArena, ObjectError, ObjectId},
 };
 
+/// Inputs for one update of the roam behaviour: the elapsed microseconds and the values the roam
+/// update reads.
 pub struct FamilyRoamUpdateRequest<'a> {
     /// Native delta DWORD; the timer comparison interprets it as signed.
     pub microseconds: u32,
     pub sine_quarter: &'a [u16; 4096],
 }
 
+/// The ways family roam update can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyRoamUpdateError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... requires its unwritten Roam timer +18C.
     #[error("actor {0:?} requires its unwritten Roam timer +18C")]
     MissingTimer(ObjectId),
+    /// Actor ... requires its position at 004278E7.
     #[error("actor {0:?} requires its position at 004278E7")]
     MissingPosition(ObjectId),
+    /// Actor ... requires its current target at 0042795B.
     #[error("actor {0:?} requires its current target at 0042795B")]
     MissingTarget(ObjectId),
+    /// Roam H12 terrain acquisition failed (the underlying error is carried along).
     #[error("Roam H12 terrain acquisition failed: {0}")]
     Terrain(E),
 }

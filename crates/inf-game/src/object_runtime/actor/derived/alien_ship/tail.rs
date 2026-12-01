@@ -1,3 +1,6 @@
+//! The last part of the alien ship's update: target refresh, the clearance scan
+//! and the fire queue.
+//!
 //! 0043E766..0043EE61 after normal virtual+D8. Live target refresh, native
 //! clearance grid and fire queue precede the separate43EF60 motion owner.
 use super::super::kinematics::{divide, ftol};
@@ -13,12 +16,17 @@ use crate::{
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
+/// What the alien ship's tail needs from the game: terrain sampling and the process values that
+/// govern it.
 pub trait AlienShipClearanceHost: ActorTerrainHost {
     /// Pure reads from the retained terrain sampling policy. The admitted H12
     /// getter does not replace these process values while a grid is scanned.
     fn spacing(&mut self) -> TerrainSpacing;
+    /// The terrain spacing's fraction mask.
     fn fraction_mask(&mut self) -> TerrainSpacing;
+    /// The terrain height shift.
     fn height_shift(&mut self) -> u32;
+    /// The placement used when the clearance probe finds none.
     fn fallback_placement(&self) -> u8;
     /// Reached nonzero BYTE record+3: H11 signed resource, then optional H8
     /// model. Missing/negative/out-of-range model is a genuine normal None.
@@ -29,39 +37,51 @@ pub trait AlienShipClearanceHost: ActorTerrainHost {
         placement: u8,
     ) -> Result<Option<u16>, Self::Error>;
 }
+/// Inputs for one tail tick of an alien ship: elapsed microseconds, the settings word and the host.
 pub struct AlienShipTailRequest<'a, H> {
     pub microseconds: u32,
     pub settings_7c: u32,
     pub firing: ActorWeaponFireContext<'a>,
     pub clearance: &'a mut H,
 }
+/// The ways alien ship tail can fail.
 #[derive(Debug, Error)]
 pub enum AlienShipTailError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Passed up unchanged from `NativeTargetQueryError`.
     #[error(transparent)]
     Query(#[from] NativeTargetQueryError),
+    /// Passed up unchanged from `crate::object_runtime::ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] crate::object_runtime::ActorMotionError),
+    /// Passed up unchanged from `ActorWeaponFireError`.
     #[error(transparent)]
     Firing(#[from] ActorWeaponFireError),
+    /// Class 35 (alien ship) actor requires field +offset at address.
     #[error("class 35 (alien ship) {actor:?} requires field +{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Target reference requires cached point/velocity at address.
     #[error("target {reference:?} requires cached point/velocity at {address:08X}")]
     RequiredTarget {
         reference: NativeHeapRef,
         address: u32,
     },
+    /// Class 35 (alien ship) clearance requires sparse record at grid.
     #[error("class 35 (alien ship) clearance requires sparse record at {grid:?}")]
     RequiredSparseRecord { grid: [u16; 2] },
+    /// Class 35 (alien ship) clearance service failed (the underlying error is carried along).
     #[error("class 35 (alien ship) clearance service failed: {0}")]
     Clearance(E),
+    /// Actor requires behavior entry index; count entries.
     #[error("actor {actor:?} requires behavior entry {index}; count {entries}")]
     RequiredBehaviorEntry {
         actor: ObjectId,
@@ -70,6 +90,7 @@ pub enum AlienShipTailError<E> {
     },
 }
 impl ObjectArena {
+    /// Runs one tail tick of an alien ship, the part of its update that senses clearance.
     pub fn tick_alien_ship_tail<H: AlienShipClearanceHost>(
         &mut self,
         actor: ObjectId,

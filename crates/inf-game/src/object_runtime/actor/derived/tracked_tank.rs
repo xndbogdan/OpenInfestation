@@ -1,3 +1,5 @@
+//! The Tracked Tank (class 36): its constructors and its table.
+//!
 //! The Tracked Tank (class 36): constructors 00481110/00482480/00481E80,
 //! vtable 00527EE0.
 
@@ -27,6 +29,7 @@ pub struct TrackedTankState {
 }
 
 impl ObjectArena {
+    /// Builds a tracked tank actor.
     pub fn allocate_tracked_tank_actor(
         &mut self,
         request: DerivedActorConstructionRequest<'_>,
@@ -47,6 +50,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The tracked-tank state of this actor, or an error if it is not a tracked tank.
     pub fn tracked_tank_actor(
         &self,
         object: ObjectId,
@@ -57,6 +61,7 @@ impl ObjectArena {
         }
     }
 
+    /// Initialises a tracked tank after construction.
     pub fn initialize_tracked_tank_actor(
         &mut self,
         object: ObjectId,
@@ -75,6 +80,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Finishes a tracked tank's initialisation once its world is available.
     pub fn finish_tracked_tank_initialization(
         &mut self,
         object: ObjectId,

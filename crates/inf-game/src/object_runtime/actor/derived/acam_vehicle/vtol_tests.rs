@@ -1,3 +1,5 @@
+//! Unit tests for the `vtol` module.
+
 use super::super::mode_receipts::{assert_no_failures, mode_receipt_failures};
 
 /// Infest03's 107 calls of 00418650, on worlds 11 and 23 (coarse terrain),

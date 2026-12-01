@@ -1,3 +1,5 @@
+//! Unit tests for the `lifecycle` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorConstructorNull, ActorRegistryConfig, ActorTerrainInputs,

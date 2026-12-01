@@ -17,6 +17,7 @@ pub struct TerrainProbeAllocation {
 }
 
 impl TerrainProbeAllocation {
+    /// Wraps a decoded terrain probe cache.
     pub fn new(cache: TerrainProbeCache) -> Self {
         Self {
             cache,
@@ -24,10 +25,12 @@ impl TerrainProbeAllocation {
         }
     }
 
+    /// The decoded terrain probe cache.
     pub fn decoded_cache(&self) -> &TerrainProbeCache {
         &self.cache
     }
 
+    /// Mutable access to the decoded terrain probe cache.
     pub fn decoded_cache_mut(&mut self) -> &mut TerrainProbeCache {
         &mut self.cache
     }
@@ -78,14 +81,19 @@ struct CapturedTerrainProbeMiss {
     prepared: TerrainProbeMiss,
 }
 
+/// The ways family terrain probe can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyTerrainProbeError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... requires its installed +234 cache.
     #[error("actor {0:?} requires its installed +234 cache")]
     MissingCache(ObjectId),
+    /// Actor ... replaced its captured +234 allocation before normal completion.
     #[error("actor {0:?} replaced its captured +234 allocation before normal completion")]
     ReplacedAllocation(ObjectId),
+    /// Passed up unchanged from `TerrainProbeError<E>`.
     #[error(transparent)]
     Cache(TerrainProbeError<E>),
 }

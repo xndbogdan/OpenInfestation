@@ -1,3 +1,6 @@
+//! How a family actor steers around obstacles: the scan for obstacles and the
+//! steering correction it leads to.
+//!
 //! Shared steering correction 0042A2C0 and obstacle scan 00429FF0. Actual
 //! cache probes and the virtual +48 basis query remain mutable host boundaries.
 
@@ -10,7 +13,10 @@ use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 mod scan;
 pub use scan::{FamilyObstacleProbeHost, FamilyObstacleScanError};
 
+/// What obstacle avoidance needs from the game: the services it calls while steering an AI unit
+/// around obstacles.
 pub trait FamilyAvoidanceHost {
+    /// The error type these services fail with.
     type Error;
 
     /// 00429FF0 clears/rebuilds +22E from actual terrain/collision probes.
@@ -30,12 +36,16 @@ pub trait FamilyAvoidanceHost {
     ) -> Result<NativeBasis, Self::Error>;
 }
 
+/// The ways family avoidance can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyAvoidanceError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... requires its position at 0042A39B.
     #[error("actor {0:?} requires its position at 0042A39B")]
     MissingPosition(ObjectId),
+    /// Family avoidance host failed at effect: error.
     #[error("family avoidance host failed at {effect}: {error}")]
     Host { effect: &'static str, error: E },
 }

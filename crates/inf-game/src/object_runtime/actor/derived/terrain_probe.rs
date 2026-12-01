@@ -1,3 +1,6 @@
+//! The packed cache the family actors keep of terrain probes. A miss calls the
+//! terrain and collision sampling service.
+//!
 //! Packed cache 00454B30/00454ED0, destroyed by 00454B90. Actual terrain and
 //! collision sampling 00429EE0 remains a synchronous required miss service.
 
@@ -47,30 +50,37 @@ impl TerrainProbeCache {
         }
     }
 
+    /// The cache's word at +04.
     pub fn word_04(&self) -> u16 {
         self.word_04
     }
 
+    /// The cache's word at +06.
     pub fn word_06(&self) -> u16 {
         self.word_06
     }
 
+    /// The cache's byte at +08, if it was written.
     pub fn byte_08(&self) -> Option<u8> {
         self.byte_08
     }
 
+    /// The terrain grid's dimension.
     pub fn dimension(&self) -> u8 {
         self.dimension_09
     }
 
+    /// The row stride, in words.
     pub fn stride_words(&self) -> u8 {
         self.stride_words_0a
     }
 
+    /// The cache's byte at +0B, if it was written.
     pub fn byte_0b(&self) -> Option<u8> {
         self.byte_0b
     }
 
+    /// The cache's grid words.
     pub fn words(&self) -> &[u32] {
         &self.words_00
     }

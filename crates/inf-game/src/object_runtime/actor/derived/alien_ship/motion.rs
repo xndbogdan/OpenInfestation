@@ -10,6 +10,7 @@ use crate::object_runtime::{
 use inf_formats::{native_basis::isqrt_48efc0, FrontendExecutable, FrontendExecutableError};
 use thiserror::Error;
 
+/// The controls steering an alien ship: yaw and vertical.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AlienShipMotionControls {
     pub yaw: i32,
@@ -18,22 +19,29 @@ pub struct AlienShipMotionControls {
     pub direction_x: i32,
     pub direction_z: i32,
 }
+/// Inputs for one motion tick of an alien ship: elapsed microseconds and the controls.
 pub struct AlienShipMotionRequest<'a> {
     pub microseconds: u32,
     pub controls: &'a mut AlienShipMotionControls,
     pub executable: FrontendExecutable<'a>,
     pub sine_quarter: &'a [u16; 4096],
 }
+/// The ways alien ship motion can fail.
 #[derive(Debug, Error)]
 pub enum AlienShipMotionError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Table(#[from] FrontendExecutableError),
+    /// Class 35 (alien ship) actor requires field +offset at address.
     #[error("class 35 (alien ship) {actor:?} requires field +{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
@@ -42,6 +50,7 @@ pub enum AlienShipMotionError {
     },
 }
 impl ObjectArena {
+    /// Moves an alien ship for one tick from its controls.
     pub fn tick_alien_ship_motion(
         &mut self,
         actor: ObjectId,

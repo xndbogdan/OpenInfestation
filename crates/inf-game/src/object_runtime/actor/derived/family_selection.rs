@@ -1,3 +1,6 @@
+//! How a family actor selects a target: the common selection, the scientist's own
+//! and the scan that scores candidates.
+//!
 //! Common +100 selection 00428DB0, distinct scientist selection 004686E0,
 //! scanner 00428BB0 and shared inline-table services 00482F50/00482FD0/00482D50.
 //! No actor update or scene attaches these kernels implicitly.
@@ -28,11 +31,15 @@ pub struct FamilyTargetTable {
 /// distinct from a supplied null pointer and a selected live actor identity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilySelectionCandidate {
+    /// The candidate was never written.
     Unwritten,
+    /// There is no candidate (null).
     Null,
+    /// The candidate is this actor.
     Actor(ObjectId),
 }
 
+/// The best target found so far: its score and the candidate that earned it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyTargetSelection {
     pub score: u32,
@@ -40,6 +47,7 @@ pub struct FamilyTargetSelection {
 }
 
 impl FamilyTargetSelection {
+    /// No selection yet: score 0 and the candidate unwritten.
     pub const EMPTY: Self = Self {
         score: 0,
         candidate: FamilySelectionCandidate::Unwritten,
@@ -74,14 +82,18 @@ impl FamilyTargetSelection {
     }
 }
 
+/// Where a target scan writes its results: one selection, or a primary and a secondary one.
 pub enum FamilyTargetScanOutputs<'a> {
+    /// Only the primary selection is written.
     PrimaryOnly(&'a mut FamilyTargetSelection),
+    /// Both the primary and the secondary selections are written.
     Both {
         primary: &'a mut FamilyTargetSelection,
         secondary: &'a mut FamilyTargetSelection,
     },
 }
 
+/// A request to scan for targets: the actor, the target table and the other values the scan reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyTargetScanRequest {
     pub actor: ObjectId,
@@ -90,6 +102,7 @@ pub struct FamilyTargetScanRequest {
     pub center_words: [u16; 3],
 }
 
+/// A request to select a target for an actor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilySelectionRequest {
     pub actor: ObjectId,
@@ -100,6 +113,7 @@ pub struct FamilySelectionRequest {
 /// task-source changes made by that same host. No task snapshot is installed.
 /// The getter exposes the existing owner and has no synchronous side effects.
 pub trait FamilySelectionHost: BehaviorPredicateHost {
+    /// The process task runtime.
     fn process_tasks(&mut self) -> &mut ProcessTaskRuntime;
 
     /// Pure borrow of the actual process clock, acquired only at a reached
@@ -111,7 +125,9 @@ pub trait FamilySelectionHost: BehaviorPredicateHost {
 /// Mutable notice/impact methods on these same services can change the actual
 /// task and clock owners. Both getters are pure and replace neither owner.
 pub trait FamilySelectionServices {
+    /// The process task runtime.
     fn process_tasks(&mut self) -> &mut ProcessTaskRuntime;
+    /// The animation clock, if one exists.
     fn animation_clock(&self) -> Option<&dyn AnimationClockSource>;
 }
 
@@ -127,48 +143,68 @@ impl<S: BehaviorParticleServices + FamilySelectionServices> FamilySelectionHost
     }
 }
 
+/// The ways family target table can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyTargetTableError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Registry(#[from] ActorConstructionError),
+    /// Family table owner reached unrepresented entry index.
     #[error("family table {owner:?} reached unrepresented entry {index}")]
     UnrepresentedEntry { owner: ObjectId, index: u32 },
+    /// Family table requires current process-null at address.
     #[error("family table requires current process-null at {address:08X}")]
     MissingProcessNull { address: u32 },
 }
 
+/// The ways family target scan can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyTargetScanError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `FamilyTargetTableError`.
     #[error(transparent)]
     Table(#[from] FamilyTargetTableError),
+    /// Passed up unchanged from `TaskStorageError`.
     #[error(transparent)]
     Task(#[from] TaskStorageError),
+    /// Passed up unchanged from `FamilyCandidateGateError<E>`.
     #[error(transparent)]
     Gate(#[from] FamilyCandidateGateError<E>),
+    /// Target scanner requires actor ...'s position WORDs.
     #[error("target scanner requires actor {0:?}'s position WORDs")]
     MissingPosition(ObjectId),
 }
 
+/// The ways family selection can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilySelectionError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `FamilyTargetTableError`.
     #[error(transparent)]
     Table(#[from] FamilyTargetTableError),
+    /// Passed up unchanged from `FamilyTargetScanError<E>`.
     #[error(transparent)]
     Scan(#[from] FamilyTargetScanError<E>),
+    /// Passed up unchanged from `FamilyCandidateGateError<E>`.
     #[error(transparent)]
     Gate(#[from] FamilyCandidateGateError<E>),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Family +100 requires actor ...'s position WORDs.
     #[error("family +100 requires actor {0:?}'s position WORDs")]
     MissingPosition(ObjectId),
+    /// Common +100 requires current process-null at address.
     #[error("common +100 requires current process-null at {address:08X}")]
     MissingProcessNull { address: u32 },
+    /// Nonzero selection score has an unwritten candidate.
     #[error("nonzero selection score {score:08X} has an unwritten candidate")]
     UnwrittenCandidate { score: u32 },
 }
@@ -316,6 +352,7 @@ impl ObjectArena {
         Ok(radius.wrapping_sub(isqrt_48efc0(distance_squared as i32)))
     }
 
+    /// Scans the actors around a family actor and fills in the best targets for each table.
     pub fn scan_family_targets<H: FamilySelectionHost>(
         &mut self,
         request: FamilyTargetScanRequest,

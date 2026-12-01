@@ -1,3 +1,6 @@
+//! The motion of the ground units (walkers and tracked tanks): a live one takes
+//! its contact and drives, a dying one damps its spin.
+//!
 //! Actual 00424CF0, the family's own +118 (vehicle unit's motion). It reads
 //! `+C4` once: a live actor (above 1) takes its contact at `delta >> 5`,
 //! answers its normal, then drives; a dying one takes contact at step zero,
@@ -24,6 +27,8 @@ use crate::object_runtime::{
 use inf_formats::{FrontendExecutable, FrontendExecutableError};
 use thiserror::Error;
 
+/// Inputs for one motion tick of a ground unit: elapsed microseconds and the yaw and forward values
+/// from its tail.
 pub struct GroundUnitMotionRequest<'a> {
     pub microseconds: u32,
     /// The tail's `[yaw, forward]`.
@@ -32,16 +37,22 @@ pub struct GroundUnitMotionRequest<'a> {
     pub environment: ActorContactEnvironment<'a>,
 }
 
+/// The ways ground unit motion can fail.
 #[derive(Debug, Error)]
 pub enum GroundUnitMotionError<T, H> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Table(#[from] FrontendExecutableError),
+    /// Passed up unchanged from `ActorContactError<T, H>`.
     #[error(transparent)]
     Contact(#[from] ActorContactError<T, H>),
 }
@@ -60,6 +71,7 @@ fn dwords(
 }
 
 impl ObjectArena {
+    /// Moves a ground unit for one tick, sampling terrain and contacts.
     pub fn tick_ground_unit_motion<T: ActorTerrainHost, H: ActorContactHeaderHost>(
         &mut self,
         actor: ObjectId,

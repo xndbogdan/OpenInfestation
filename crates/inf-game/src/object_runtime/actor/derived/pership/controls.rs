@@ -18,6 +18,7 @@ pub struct PershipMotionControls {
     pub thrust: i32,
 }
 
+/// Inputs for one controls tick of a pership: elapsed microseconds, the settings word and the host.
 pub struct PershipControlsRequest<'a, H> {
     pub microseconds: u32,
     pub settings_7c: u32,
@@ -25,33 +26,44 @@ pub struct PershipControlsRequest<'a, H> {
     pub clearance: &'a mut H,
 }
 
+/// The ways pership controls can fail.
 #[derive(Debug, Error)]
 pub enum PershipControlsError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Passed up unchanged from `NativeTargetQueryError`.
     #[error(transparent)]
     Query(#[from] NativeTargetQueryError),
+    /// Passed up unchanged from `crate::object_runtime::ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] crate::object_runtime::ActorMotionError),
+    /// Passed up unchanged from `ActorWeaponFireError`.
     #[error(transparent)]
     Firing(#[from] ActorWeaponFireError),
+    /// Class 34 (pership) actor requires field +offset at address.
     #[error("class 34 (pership) {actor:?} requires field +{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Target reference requires cached point/velocity at address.
     #[error("target {reference:?} requires cached point/velocity at {address:08X}")]
     RequiredTarget {
         reference: NativeHeapRef,
         address: u32,
     },
+    /// Class 34 (pership) clearance requires sparse record at grid.
     #[error("class 34 (pership) clearance requires sparse record at {grid:?}")]
     RequiredSparseRecord { grid: [u16; 2] },
+    /// Class 34 (pership) clearance service failed (the underlying error is carried along).
     #[error("class 34 (pership) clearance service failed: {0}")]
     Clearance(E),
+    /// Actor requires behavior entry index; count entries.
     #[error("actor {actor:?} requires behavior entry {index}; count {entries}")]
     RequiredBehaviorEntry {
         actor: ObjectId,
@@ -61,6 +73,7 @@ pub enum PershipControlsError<E> {
 }
 
 impl ObjectArena {
+    /// Reads a pership's controls for one tick, using the clearance host.
     pub fn tick_pership_controls<H: AlienShipClearanceHost>(
         &mut self,
         actor: ObjectId,

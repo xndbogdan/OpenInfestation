@@ -1,3 +1,5 @@
+//! Unit tests for the `collision_guard` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,

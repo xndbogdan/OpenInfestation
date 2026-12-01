@@ -1,3 +1,5 @@
+//! Unit tests for the `motion` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorConstructorNull, ActorHandle, ActorRegistryConfig,

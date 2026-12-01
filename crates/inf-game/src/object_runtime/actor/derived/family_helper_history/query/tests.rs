@@ -1,3 +1,5 @@
+//! Unit tests for the `query` module.
+
 use super::*;
 use crate::object_runtime::{ActorRegistryConfig, FamilyHelperHistoryRecord, UnitHelper482ff0};
 

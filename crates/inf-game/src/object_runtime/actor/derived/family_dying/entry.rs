@@ -1,3 +1,7 @@
+//! Entering the dying state for family actors (walkers, tracked tanks, scientists,
+//! alien ships and perships): the effects retail produces when the actor starts to
+//! die.
+
 use super::*;
 use crate::object_runtime::{mark_flag_change, GroundUnitClass};
 use inf_formats::native_basis::isqrt_48efc0;

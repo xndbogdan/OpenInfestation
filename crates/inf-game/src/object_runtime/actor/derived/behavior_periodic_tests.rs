@@ -1,3 +1,5 @@
+//! Unit tests for the `behavior_periodic` module.
+
 use std::path::Path;
 
 use inf_formats::FrontendExecutable;

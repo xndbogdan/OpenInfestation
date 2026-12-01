@@ -1,3 +1,6 @@
+//! What happens when two family actors touch: the shared pair reaction used by
+//! walkers, perships, alien ships and scientists.
+//!
 //! Shared pair reaction 00427C20: virtual +A4 of the Walker/34/35/36
 //! tables, and the tail of Scientist's 00469030. Its common prefix is also
 //! all of 00427BE0, the +A4 of the ACAM vehicle and the turret. Also Walker/tracked tank's pair
@@ -14,6 +17,8 @@ use crate::{
     },
 };
 
+/// Inputs for a pair reaction between two family actors: the shared random-number state and the
+/// reaction table.
 pub struct FamilyPairReactionRequest<'a> {
     pub rng: &'a mut u32,
     /// Original executable table 0053DF00.
@@ -33,12 +38,16 @@ pub enum FamilyRescueAccept {
     Boarding,
 }
 
+/// The ways family pair reaction can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyPairReactionError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Actor ... requires its unwritten +14C at 00427CA2.
     #[error("actor {0:?} requires its unwritten +14C at 00427CA2")]
     Unwritten14c(ObjectId),
 }

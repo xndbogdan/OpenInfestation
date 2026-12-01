@@ -7,6 +7,8 @@ use inf_formats::native_basis::isqrt_48efc0;
 use super::kinematics::{divide, ActorMotionError};
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 
+/// Inputs for one physics tick of an actor: elapsed microseconds and a flag byte (1 gravity, 2
+/// angular drag, 4 linear drag).
 #[derive(Clone, Copy, Debug)]
 pub struct ActorPhysicsRequest<'a> {
     pub microseconds: u32,
@@ -56,6 +58,7 @@ impl ObjectArena {
         self.add_actor_angular_velocity(actor, world.map(|word| word as u32))
     }
 
+    /// Applies one physics tick to an actor: gravity and drag.
     pub fn tick_actor_physics(
         &mut self,
         actor: ObjectId,

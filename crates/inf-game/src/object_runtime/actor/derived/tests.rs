@@ -1,3 +1,5 @@
+//! Unit tests for the `derived` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorHandle, ActorHandleError, ActorRegistryConfig, ActorTerrainInputs,

@@ -18,14 +18,20 @@ use crate::object_runtime::{
     ObjectError, ObjectId,
 };
 
+/// The kind of AI unit an actor is, with its class data.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AiUnitClass {
+    /// A plain AI unit.
     Base,
+    /// A probe unit.
     ProbeUnit(Box<ProbeUnitState>),
+    /// A pership.
     Pership(Box<PershipState>),
+    /// An alien ship.
     AlienShip(Box<AlienShipState>),
 }
 
+/// One entry in an AI unit's family handle table: an actor handle and the word stored with it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyHandleEntry {
     pub handle: ActorHandle,
@@ -109,6 +115,7 @@ impl UnitHelper482ff0 {
 }
 
 impl ObjectArena {
+    /// Builds an AI unit actor from a derived-actor construction request.
     pub fn allocate_ai_unit_actor(
         &mut self,
         request: DerivedActorConstructionRequest<'_>,
@@ -122,10 +129,10 @@ impl ObjectArena {
         let word_220 = self.actor_allocation.initial_word();
         let word_18c = self
             .actor_allocation
-            .initial_dword(super::super::allocation::ActorAllocationDwordCarry::Family18c);
+            .initial_dword(super::super::allocation::ActorAllocationDwordCarry::DescriptorPeriod18c);
         let word_19c = self
             .actor_allocation
-            .initial_dword(super::super::allocation::ActorAllocationDwordCarry::Family19c);
+            .initial_dword(super::super::allocation::ActorAllocationDwordCarry::ReselectionTimer19c);
         self.derived_actor_mut(object)?.class = DerivedActorClass::AiUnit(Box::new(AiUnitState {
             class: AiUnitClass::Base,
             behavior_index: -1,
@@ -158,6 +165,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `AiUnitState` of this object, or an error if the object is not of this kind.
     pub fn ai_unit_actor(&self, object: ObjectId) -> Result<&AiUnitState, ObjectError> {
         match &self.derived_actor(object)?.class {
             DerivedActorClass::AiUnit(state) => Ok(state),
@@ -215,6 +223,7 @@ impl ObjectArena {
         Ok(true)
     }
 
+    /// Applies a command to an AI unit actor.
     pub fn apply_ai_unit_command(
         &mut self,
         object: ObjectId,
@@ -258,6 +267,8 @@ impl ObjectArena {
         Ok(true)
     }
 
+    /// Finishes an AI unit after its world has loaded, resolving the placement reference saved with
+    /// it.
     pub fn initialize_ai_unit_after_load(&mut self, object: ObjectId) -> Result<(), ObjectError> {
         let value = self.ai_unit_actor(object)?.placement_reference;
         if value != 0 {

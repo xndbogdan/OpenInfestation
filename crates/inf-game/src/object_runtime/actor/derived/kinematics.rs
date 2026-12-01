@@ -1,3 +1,6 @@
+//! The shared movement code of actors: forward, sideways and turning motion from
+//! the control values and the motion tables.
+//!
 //! Shared actor motion consumers 00426760/00426860/00426AE0. Requests retain
 //! the caller's signed control DWORD, power, table words and delta units.
 //! CRT 00511BA8 truncates floating-point values; the basis-vector adapters
@@ -8,6 +11,7 @@ use thiserror::Error;
 
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 
+/// Limits for forward motion: the maximum and minimum speed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorForwardMotionTable {
     pub maximum: i32,
@@ -16,6 +20,7 @@ pub struct ActorForwardMotionTable {
     pub deceleration: i32,
 }
 
+/// Limits for sideways motion: the threshold and rate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorLateralMotionTable {
     /// 004267C9 consumes this word with a logical shift, unlike the rate.
@@ -23,12 +28,14 @@ pub struct ActorLateralMotionTable {
     pub rate: i32,
 }
 
+/// Limits for turning: the maximum turn and the response.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorAngularMotionTable {
     pub maximum: i32,
     pub response: i32,
 }
 
+/// The forward, sideways and turning limits an actor moves with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorMotionTables {
     pub forward: ActorForwardMotionTable,
@@ -36,6 +43,7 @@ pub struct ActorMotionTables {
     pub angular: ActorAngularMotionTable,
 }
 
+/// One forward motion step: the power applied and the velocity wanted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorForwardMotionRequest {
     pub power: i32,
@@ -46,6 +54,7 @@ pub struct ActorForwardMotionRequest {
     pub table: ActorForwardMotionTable,
 }
 
+/// One sideways motion step: the power applied and the step in units.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorLateralMotionRequest {
     pub power: i32,
@@ -53,6 +62,7 @@ pub struct ActorLateralMotionRequest {
     pub table: ActorLateralMotionTable,
 }
 
+/// Which axis an actor turns about.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ActorAngularAxis {
     /// Null final argument: 0047B4B0 transforms the local Y DWORD vector.
@@ -62,6 +72,7 @@ pub enum ActorAngularAxis {
     WorldVector([f32; 3]),
 }
 
+/// One turning step: the power applied and the turn wanted.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ActorAngularMotionRequest {
     pub power: i32,
@@ -71,18 +82,23 @@ pub struct ActorAngularMotionRequest {
     pub axis: ActorAngularAxis,
 }
 
+/// The ways actor motion can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ActorMotionError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... has no initialized position WORDs.
     #[error("actor {0:?} has no initialized position WORDs")]
     MissingPosition(ObjectId),
+    /// Native signed division traps at address: numerator / denominator.
     #[error("native signed division traps at {address:08X}: {numerator} / {denominator}")]
     Division {
         address: u32,
         numerator: i32,
         denominator: i32,
     },
+    /// Actor ... has no supported scientist motion table binding.
     #[error("actor {0:?} has no supported scientist motion table binding")]
     UnsupportedScientistTables(ObjectId),
 }

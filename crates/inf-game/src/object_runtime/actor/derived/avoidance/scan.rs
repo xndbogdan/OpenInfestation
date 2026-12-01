@@ -1,3 +1,6 @@
+//! The obstacle scan that avoidance uses: a ring of probes around the unit, with
+//! further probes ahead and behind when needed.
+//!
 //! 00429FF0: quantized horizontal basis, ordered six-point scan, and conditional
 //! farther/rear probes. Each 00454ED0 boundary reloads the actual +234 owner.
 
@@ -6,7 +9,9 @@ use thiserror::Error;
 use super::super::kinematics::ftol;
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 
+/// What the obstacle scan needs from the game: probing for obstacles around an AI unit.
 pub trait FamilyObstacleProbeHost {
+    /// The error type these services fail with.
     type Error;
 
     /// 00454ED0 against the reached, nonnull +234 cache. The supplied X/Z are
@@ -20,14 +25,19 @@ pub trait FamilyObstacleProbeHost {
     ) -> Result<u32, Self::Error>;
 }
 
+/// The ways family obstacle scan can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyObstacleScanError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor requires position at address.
     #[error("actor {actor:?} requires position at {address:08X}")]
     MissingPosition { actor: ObjectId, address: u32 },
+    /// Actor has no +234 cache at probe ordinal (00454ED0).
     #[error("actor {actor:?} has no +234 cache at probe {ordinal} (00454ED0)")]
     MissingCache { actor: ObjectId, ordinal: u8 },
+    /// Obstacle probe ordinal failed: error.
     #[error("obstacle probe {ordinal} failed: {error}")]
     Host { ordinal: u8, error: E },
 }

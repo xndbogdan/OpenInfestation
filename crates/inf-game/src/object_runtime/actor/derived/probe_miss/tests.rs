@@ -1,3 +1,5 @@
+//! Unit tests for the `probe_miss` module.
+
 use super::*;
 use crate::{
     object_runtime::{

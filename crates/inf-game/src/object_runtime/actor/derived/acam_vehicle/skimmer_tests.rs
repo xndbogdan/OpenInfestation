@@ -1,3 +1,5 @@
+//! Unit tests for the `skimmer` module.
+
 use super::super::mode_receipts::{assert_no_failures, mode_receipt_failures};
 
 /// Infest03's 16 calls of 00422400, on world 11 (coarse terrain), each run

@@ -1,3 +1,6 @@
+//! One tick of a dying family actor: the explosions, sound and spawns retail
+//! produces while the actor is dying.
+
 use super::*;
 use crate::{name_entry::name_entry_rng_next, object_runtime::GroundUnitClass};
 

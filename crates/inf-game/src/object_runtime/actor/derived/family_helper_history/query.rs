@@ -3,6 +3,7 @@
 use super::{ActorHandle, FamilyHelperHistoryError, ObjectArena, ObjectId};
 use crate::object_runtime::actor::derived::kinematics::ftol;
 
+/// A request to look up a helper in a family actor's history, by actor handle and displacement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyHelperQueryRequest {
     pub handle: ActorHandle,
@@ -12,6 +13,7 @@ pub struct FamilyHelperQueryRequest {
 }
 
 impl ObjectArena {
+    /// Looks up a helper in a family actor's history; unknown values stay unknown.
     pub fn query_family_helper_history(
         &self,
         actor: ObjectId,

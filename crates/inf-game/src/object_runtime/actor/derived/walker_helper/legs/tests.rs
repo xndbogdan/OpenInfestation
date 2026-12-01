@@ -1,3 +1,5 @@
+//! Unit tests for the `legs` module.
+
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -213,7 +215,7 @@ fn child(bytes: &[u8]) -> WalkerHelperChild {
         unknown_18_35: known(0x18..0x36).try_into().unwrap(),
         word_36: u16::from_le_bytes(bytes[0x36..0x38].try_into().unwrap()),
         unknown_38_4f: known(0x38..0x50).try_into().unwrap(),
-        class: WalkerHelperChildClass::Base445a70,
+        class: WalkerHelperChildClass::Plain,
     }
 }
 
@@ -221,7 +223,7 @@ fn child(bytes: &[u8]) -> WalkerHelperChild {
 fn extended_child(bytes: &[u8]) -> WalkerHelperChild {
     let mut owned = child(bytes);
     owned.vtable_00 = 0x0052_4eb8;
-    owned.class = WalkerHelperChildClass::Extended446bc0 {
+    owned.class = WalkerHelperChildClass::Extended {
         unknown_50_73: bytes[0x50..0x74]
             .iter()
             .map(|b| Some(*b))
@@ -239,7 +241,7 @@ fn bytes(child: &WalkerHelperChild) -> Vec<u8> {
     out.extend(child.unknown_18_35.iter().map(|b| b.unwrap()));
     out.extend(child.word_36.to_le_bytes());
     out.extend(child.unknown_38_4f.iter().map(|b| b.unwrap()));
-    if let WalkerHelperChildClass::Extended446bc0 { unknown_50_73 } = &child.class {
+    if let WalkerHelperChildClass::Extended { unknown_50_73 } = &child.class {
         out.extend(unknown_50_73.iter().map(|b| b.unwrap()));
     }
     out

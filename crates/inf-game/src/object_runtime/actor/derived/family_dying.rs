@@ -21,18 +21,28 @@ use crate::{
 use inf_formats::native_basis::NativeBasis;
 use thiserror::Error;
 
+/// One call into a family actor's dying behaviour: a change of state, an update tick or a stage
+/// change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyDyingRequest {
+    /// Enter or leave the dying behaviour.
     Change { entering: u32 },
+    /// Update the dying behaviour for the elapsed microseconds.
     Update { microseconds: u32 },
+    /// Enter or leave the current dying stage.
     Stage { entering: u32 },
 }
 
+/// A sound request made while a family actor dies.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyDyingAudio {
+    /// Play a one-shot sound with the given volume and pitch.
     OneShot { sound: i32, volume: u32, pitch: u32 },
+    /// Create a persistent sound with the given volume and pitch.
     CreatePersistent { sound: u32, volume: u32, pitch: u32 },
+    /// Change the volume and pitch of the persistent sound.
     UpdatePersistent { volume: u32, pitch: u32 },
+    /// Stop the persistent sound.
     StopPersistent,
 }
 
@@ -41,34 +51,46 @@ pub enum FamilyDyingAudio {
 /// captured here at their original producer instructions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyDyingEffect {
+    /// Refresh the model.
     RefreshModel,
+    /// A burst of particles.
     Burst(ParticleBurst),
+    /// A radius effect read from a data block.
     Radius {
         block_address: u32,
         source: ActorHandle,
     },
+    /// A camera effect of the given strength.
     CameraEffect {
         strength: u32,
         argument: u32,
     },
+    /// A sound request.
     Audio(FamilyDyingAudio),
+    /// The status visual, advanced by the elapsed microseconds.
     StatusVisual {
         microseconds: u32,
     },
+    /// A request to change the actor's state.
     ChangeState(ActorStateChangeRequest),
+    /// Drop a pickup at the given position.
     Pickup {
         position: [u16; 3],
         kind: u32,
         value: u16,
     },
+    /// Attach a spawned actor to this one.
     AttachSpawnedActor {
         child: ObjectId,
     },
+    /// The child left by a tracked tank.
     TrackedTankChild,
+    /// A child spawned for a dying stage, from a resource.
     StageChild {
         resource: u32,
         position: [u16; 3],
     },
+    /// A trail effect of the given kind.
     Trail {
         kind: u32,
         velocity: [u16; 3],
@@ -76,6 +98,7 @@ pub enum FamilyDyingEffect {
     },
 }
 
+/// A request to spawn an actor while dying: the resource and the position.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyDyingSpawnRequest {
     pub resource: u32,
@@ -83,7 +106,9 @@ pub struct FamilyDyingSpawnRequest {
     pub source: ActorHandle,
 }
 
+/// What the dying behaviour needs from the game: effects, sound and spawns.
 pub trait FamilyDyingHost: TargetNullHandleSource {
+    /// The error type these services fail with.
     type Error;
 
     /// The actual +244 timer table and the mutable process scalar globals.
@@ -97,6 +122,7 @@ pub trait FamilyDyingHost: TargetNullHandleSource {
         entering: u32,
         rng: &mut u32,
     ) -> Result<(), Self::Error>;
+    /// Produces a dying effect for the actor.
     fn effect(
         &mut self,
         arena: &mut ObjectArena,
@@ -104,6 +130,7 @@ pub trait FamilyDyingHost: TargetNullHandleSource {
         effect: FamilyDyingEffect,
         rng: &mut u32,
     ) -> Result<(), Self::Error>;
+    /// True when this sound is loaded.
     fn sound_present(&mut self, sound: i16) -> Result<bool, Self::Error>;
     /// Actual 0046B030 player lookup, only reached by the spawn-count branch.
     fn player_position(&mut self, arena: &mut ObjectArena)
@@ -115,6 +142,7 @@ pub trait FamilyDyingHost: TargetNullHandleSource {
         request: FamilyDyingSpawnRequest,
         rng: &mut u32,
     ) -> Result<Option<ObjectId>, Self::Error>;
+    /// Resolves a spawned actor reference to a live actor.
     fn resolve_spawned_actor(
         &mut self,
         arena: &mut ObjectArena,
@@ -135,22 +163,29 @@ pub trait FamilyDyingHost: TargetNullHandleSource {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways family dying can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyDyingError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Dying actor requires +offset at address.
     #[error("dying actor {actor:?} requires +{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Dying actor spawn requires current process NULL at00424508/23.
     #[error("dying actor spawn requires current process NULL at00424508/23")]
     MissingProcessNull,
+    /// Dying service at address failed: error.
     #[error("dying service at {address:08X} failed: {error}")]
     Service { address: u32, error: E },
+    /// Dying arithmetic division trap at address.
     #[error("dying arithmetic division trap at {address:08X}")]
     Division { address: u32 },
 }
@@ -160,6 +195,8 @@ fn service<E>(address: u32, error: E) -> FamilyDyingError<E> {
 }
 
 impl ObjectArena {
+    /// Runs one call (change, update or stage) of a family actor's dying behaviour and returns the
+    /// effects it produced.
     pub fn run_family_dying<H: FamilyDyingHost + ?Sized>(
         &mut self,
         actor: ObjectId,

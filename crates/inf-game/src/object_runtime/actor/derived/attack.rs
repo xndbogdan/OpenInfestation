@@ -9,8 +9,11 @@ use crate::object_runtime::{
     TargetNullHandleSource, WeightedTargetConstructorNull,
 };
 
+/// What the AI unit attack code needs from the game: random numbers and the services it calls.
 pub trait FamilyAttackHost: TargetNullHandleSource {
+    /// The error type these services fail with.
     type Error;
+    /// Draws the next random number.
     fn random(&mut self) -> Result<u32, Self::Error>;
     /// The reached positive +180 branch: native registration/lazy acquisition,
     /// positional 00487F10(65536,65536), then nullable 004923C0 cleanup.
@@ -42,18 +45,25 @@ pub(super) fn select_attack_source(
     }
 }
 
+/// The ways family attack can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyAttackError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Actor requires its unwritten +offset field.
     #[error("actor {actor:?} requires its unwritten +{offset:03X} field")]
     Uninitialized { actor: ObjectId, offset: u16 },
+    /// Actor requires unwritten +218 helper field +offset.
     #[error("actor {actor:?} requires unwritten +218 helper field +{offset:02X}")]
     UninitializedHelper { actor: ObjectId, offset: u8 },
+    /// Actor ... received a null target clone before virtual +10.
     #[error("actor {0:?} received a null target clone before virtual +10")]
     MissingClone(ObjectId),
+    /// Family attack host failed at effect: error.
     #[error("family attack host failed at {effect}: {error}")]
     Host { effect: &'static str, error: E },
 }

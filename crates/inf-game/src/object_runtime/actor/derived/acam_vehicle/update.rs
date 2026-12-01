@@ -60,6 +60,8 @@ pub struct VehicleUpdateState {
     pub banner_handle: Option<ActorHandle>,
 }
 
+/// Inputs for one tick of the ACAM vehicle: its drive request and the attract-playback flag that
+/// skips all work.
 #[derive(Clone, Copy)]
 pub struct VehicleUpdateRequest<'a> {
     pub drive: VehicleDriveRequest<'a>,
@@ -91,6 +93,8 @@ pub enum WakeParticle {
     Thrown,
 }
 
+/// What an ACAM update leaves for the caller to do afterwards, such as toggling infrared vision on
+/// the world manager.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct VehicleUpdateReport {
     /// L with Infrared vision owned (`00417922..00417932`): the caller sets
@@ -114,6 +118,8 @@ pub struct VehicleWreckPending {
     pub(super) controls: PlayerControlBlock,
 }
 
+/// What the vehicle update needs from the game on top of driving: random numbers and the other
+/// services the update calls.
 pub trait VehicleUpdateHost: VehicleDriveHost {
     /// One draw of 0048F060.
     fn random(&mut self) -> Result<u32, Self::Error>;

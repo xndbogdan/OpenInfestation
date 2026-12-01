@@ -1,3 +1,5 @@
+//! Unit tests for the `scientist` module.
+
 use super::*;
 use crate::object_runtime::{FollowTargetRequest, NativeTarget, ScientistGrantContext};
 

@@ -1,3 +1,6 @@
+//! The Eye's update: idle, target controls, steering and the shot it fires. The
+//! Eye reacquires the first player's actor when its timer runs out.
+//!
 //! class 77 (eye) virtual+24 (00407CA0), idle 00407B00, target controls 00407760,
 //! steering 004081B0 and extension virtual+D4 (004080C0). The timer-expiry
 //! prefix 00407600 resolves the actual first player's primary actor. Required
@@ -21,6 +24,8 @@ mod member;
 mod pair;
 mod target;
 
+/// Inputs for one tick of an Eye actor: the raw elapsed microseconds and the values the update
+/// reads.
 #[derive(Clone, Copy, Debug)]
 pub struct EyeTickRequest<'a> {
     /// The actual unsigned raw microsecond argument. Native callers do not
@@ -37,6 +42,7 @@ pub struct EyeTickRequest<'a> {
     pub process_velocity: Option<[u16; 3]>,
 }
 
+/// One shot an Eye fires: its elapsed time and the direction bits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EyeShot {
     pub microseconds: u32,
@@ -44,10 +50,13 @@ pub struct EyeShot {
     pub speed_scale: u32,
 }
 
+/// What the Eye's update needs from the game, on top of the family update services.
 pub trait EyeUpdateHost: FamilyUpdateHost {
+    /// The behaviour tables, if the game has them.
     fn behavior_tables(&self) -> Option<&ProcessActorBehaviorTables> {
         None
     }
+    /// Calls the actor's own damage handler (virtual +B4).
     fn virtual_b4(
         &mut self,
         _arena: &mut ObjectArena,
@@ -56,6 +65,7 @@ pub trait EyeUpdateHost: FamilyUpdateHost {
     ) -> Result<(), EyeUpdateError<Self::Error>> {
         Err(EyeUpdateError::RequiredDamage { actor, callback })
     }
+    /// Queues the direction of an Eye's shot.
     fn queue_direction(
         &mut self,
         _arena: &mut ObjectArena,
@@ -86,56 +96,78 @@ pub trait EyeUpdateHost: FamilyUpdateHost {
 }
 impl EyeUpdateHost for crate::object_runtime::NativeFamilyUpdateHost<'_> {}
 
+/// The ways eye update can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum EyeUpdateError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `BehaviorCacheStorageError`.
     #[error(transparent)]
     Storage(#[from] BehaviorCacheStorageError),
+    /// Passed up unchanged from `NativeTargetQueryError`.
     #[error(transparent)]
     TargetQuery(#[from] NativeTargetQueryError),
+    /// Passed up unchanged from `ActorWeaponFireError`.
     #[error(transparent)]
     Firing(#[from] ActorWeaponFireError),
+    /// Passed up unchanged from `super::super::kinematics::ActorMotionError`.
     #[error(transparent)]
     Division(#[from] super::super::kinematics::ActorMotionError),
+    /// Passed up unchanged from `inf_formats::native_basis::InverseSineQ31Error`.
     #[error(transparent)]
     InverseSine(#[from] inf_formats::native_basis::InverseSineQ31Error),
+    /// Passed up unchanged from `crate::object_runtime::ActorConstructionError`.
     #[error(transparent)]
     Handles(#[from] crate::object_runtime::ActorConstructionError),
+    /// Passed up unchanged from `crate::object_runtime::NativeTargetError`.
     #[error(transparent)]
     Target(#[from] crate::object_runtime::NativeTargetError),
+    /// Class 79 (linked eye) strike ... requires direct0047C6E0 damage service.
     #[error("class 79 (linked eye) strike {0:?} requires direct0047C6E0 damage service")]
     RequiredStrikeDamage(ObjectId),
+    /// Passed up unchanged from `FamilyUpdateError<E>`.
     #[error(transparent)]
     Status(FamilyUpdateError<E>),
+    /// Class 77 (eye) actor requires native +offset allocation/history backing.
     #[error("class 77 (eye) {actor:?} requires native +{offset:03X} allocation/history backing")]
     RequiredField { actor: ObjectId, offset: u16 },
+    /// Class 77 (eye) requires actual process NULL handle0054E894.
     #[error("class 77 (eye) requires actual process NULL handle0054E894")]
     MissingProcessNullHandle,
+    /// Class 77 (eye) actor requires virtual+B4: callback.
     #[error("class 77 (eye) {actor:?} requires virtual+B4: {callback:?}")]
     RequiredDamage {
         actor: ObjectId,
         callback: ActorDamageCallback,
     },
+    /// Class 77 (eye) targetreference requires its field words.
     #[error("class 77 (eye) target{reference:?} requires its {field} words")]
     RequiredTargetWords {
         reference: NativeHeapRef,
         field: &'static str,
     },
+    /// Class 77 (eye) requires live process behavior tables.
     #[error("class 77 (eye) requires live process behavior tables")]
     RequiredBehaviorTables,
+    /// Class 77 (eye) ... requires direct0048D0D0 queue service.
     #[error("class 77 (eye) {0:?} requires direct0048D0D0 queue service")]
     RequiredWeaponQueue(ObjectId),
+    /// Selector 80 ... reads H12 slot 0 (0055EE3C), which is vacant; retail dereferences NULL.
     #[error(
         "selector 80 {0:?} reads H12 slot 0 (0055EE3C), which is vacant; retail dereferences NULL"
     )]
     VacantTerrain(ObjectId),
+    /// Class 77 (eye) live service failed ataddress: error.
     #[error("class 77 (eye) live service failed at{address:08X}: {error}")]
     Service { address: u32, error: E },
+    /// Class 77 (eye) process RNG failed at address: error.
     #[error("class 77 (eye) process RNG failed at {address:08X}: {error}")]
     Random { address: u32, error: E },
+    /// Class 77 (eye) host failed at effect: error.
     #[error("class 77 (eye) host failed at {effect:?}: {error}")]
     Host {
         effect: FamilyUpdateEffect,

@@ -27,23 +27,31 @@ pub struct AlienShipRouteProcessState {
     pub threshold_54762c: i32,
 }
 
+/// One call into an alien ship's behaviour: entering or updating the object, attack, evade,
+/// landing, rescue or go-to-space behaviours, or setting its route.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AlienShipDescriptorRequest {
+    /// Enter or leave the object-handling behaviour.
     ChangeObject {
         entering: bool,
     },
+    /// Update the object-handling behaviour for the elapsed microseconds.
     UpdateObject {
         microseconds: u32,
     },
+    /// Give the ship a route to follow.
     SetRoute {
         route: ObjectId,
     },
+    /// Enter or leave the attack behaviour.
     ChangeAttack {
         entering: bool,
     },
+    /// Update the attack behaviour for the elapsed microseconds.
     UpdateAttack {
         microseconds: u32,
     },
+    /// Update the evade behaviour for the elapsed microseconds.
     UpdateEvade {
         microseconds: u32,
     },
@@ -51,6 +59,7 @@ pub enum AlienShipDescriptorRequest {
     ChangeLanding {
         entering: bool,
     },
+    /// Update the landing behaviour for the elapsed microseconds.
     UpdateLanding {
         microseconds: u32,
     },
@@ -58,6 +67,7 @@ pub enum AlienShipDescriptorRequest {
     ChangeRescue {
         entering: bool,
     },
+    /// Update the rescue behaviour for the elapsed microseconds.
     UpdateRescue {
         microseconds: u32,
     },
@@ -65,11 +75,14 @@ pub enum AlienShipDescriptorRequest {
     ChangeSpace {
         entering: bool,
     },
+    /// Update the go-to-space behaviour for the elapsed microseconds.
     UpdateSpace {
         microseconds: u32,
     },
 }
 
+/// What an alien-ship behaviour call borrows: the shared random number state and the route process
+/// state.
 #[derive(Debug)]
 pub struct AlienShipDescriptorContext<'a> {
     pub rng: &'a mut u32,
@@ -81,36 +94,48 @@ pub struct AlienShipDescriptorContext<'a> {
     pub live_grants: LiveGrantContext<'a>,
 }
 
+/// The ways alien ship descriptor can fail.
 #[derive(Debug, Error)]
 pub enum AlienShipDescriptorError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Passed up unchanged from `crate::object_runtime::ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] crate::object_runtime::ActorMotionError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Registry(#[from] ActorConstructionError),
+    /// Passed up unchanged from `LiveGrantError`.
     #[error(transparent)]
     Grant(#[from] LiveGrantError),
+    /// Class 35 (alien ship) actor requires field +offset at address.
     #[error("class 35 (alien ship) {actor:?} requires field +{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Target reference requires raw focus +08 at address.
     #[error("target {reference:?} requires raw focus +08 at {address:08X}")]
     RequiredFocus {
         reference: NativeHeapRef,
         address: u32,
     },
+    /// Class 35 (alien ship) route terrain acquisition failed (the underlying error is carried along).
     #[error("class 35 (alien ship) route terrain acquisition failed: {0}")]
     Terrain(E),
 }
 
 impl ObjectArena {
+    /// Runs one alien-ship behaviour call against the ship, using the terrain host for ground
+    /// sampling.
     pub fn run_alien_ship_descriptor<H: ActorTerrainHost>(
         &mut self,
         actor: ObjectId,

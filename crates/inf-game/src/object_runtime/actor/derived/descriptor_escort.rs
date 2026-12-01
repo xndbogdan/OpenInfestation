@@ -1,3 +1,6 @@
+//! The Flying Escort behaviour of the perships and alien ships: its score, how it
+//! starts and its update.
+//!
 //! The Flying Escort descriptor of class 34 (pership) and 35 (index 7 of
 //! `005329F8`, index 9 of `00533D38`): score `0043FCE0` over the escort
 //! source `00428990`, change `00435220` over the actor's `+E4`, which is
@@ -14,15 +17,19 @@ pub const FLYING_ESCORT_STATUS: u32 = 0x0053_1210;
 const LEAST_REACH: i32 = 0xa4;
 const LEAST_SPAN: i32 = 0xfa;
 
+/// The ways flying escort can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FlyingEscortError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
     /// `00428B12` calls the new target's `+10` without a NULL test.
     #[error("actor {0:?}'s escort target allocation returned NULL, whose +10 retail calls")]
     NullTarget(ObjectId),
+    /// Actor's escort update reads its unwritten +offset.
     #[error("actor {actor:?}'s escort update reads its unwritten +{offset:X}")]
     Uninitialized { actor: ObjectId, offset: u16 },
 }

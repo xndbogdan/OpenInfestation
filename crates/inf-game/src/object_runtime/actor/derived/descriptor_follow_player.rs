@@ -1,3 +1,6 @@
+//! The Follow Player behaviour of ground family actors: its score, its change of
+//! state and the timed retry that is its update.
+//!
 //! The 004236D0 family's Follow Player descriptor (`00546A5C`, index 8 of
 //! the mode-2 table `0053076C`): score `00425D30` over the actor's virtual
 //! `+12C` (`00423B40`), change `00425D70` over `+134` (`00423A80`). Its
@@ -14,10 +17,13 @@ use crate::object_runtime::{FollowTargetRequest, ObjectArena, ObjectError, Objec
 /// The status `00423AA5` publishes at `+228`: "Follow Player".
 pub const FOLLOW_PLAYER_STATUS: u32 = 0x0053_0d20;
 
+/// The ways family follow player can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyFollowPlayerError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... has another class's virtual +12C/+134, not 00423B40/00423A80.
     #[error("actor {0:?} has another class's virtual +12C/+134, not 00423B40/00423A80")]
     RequiredActorVirtual(ObjectId),
 }

@@ -15,6 +15,7 @@ pub struct StatusTrail {
 }
 
 impl ObjectArena {
+    /// Advances an actor's status visual for one tick.
     pub fn tick_status_visual<H: FamilyUpdateHost>(
         &mut self,
         actor: ObjectId,

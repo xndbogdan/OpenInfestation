@@ -106,6 +106,7 @@ pub struct LinkedEyeState {
 /// What an eye's +98 leaves to its caller.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LinkedEyeMessage {
+    /// The linked pair's exchange is complete.
     Done,
     /// 00408AA6: the follower strikes (00408DA0).
     Strike,
@@ -161,6 +162,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The member of a spawner's group that this object belongs to.
     pub fn spawner_member(
         &self,
         object: ObjectId,
@@ -212,6 +214,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The linked-eye state of this object, or an error if it is not a linked Eye.
     pub fn linked_eye(&self, object: ObjectId) -> Result<&LinkedEyeState, DerivedActorError> {
         self.eye_actor(object)?
             .pair
@@ -356,6 +359,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// The Eye state of this actor, or an error if it is not an Eye.
     pub fn eye_actor(&self, object: ObjectId) -> Result<&EyeState, DerivedActorError> {
         match &self.derived_actor(object)?.class {
             DerivedActorClass::Eye(state) => Ok(state),

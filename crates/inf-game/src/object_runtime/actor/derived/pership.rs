@@ -37,6 +37,7 @@ use crate::{
     ResidentRuntime,
 };
 
+/// Data a pership keeps from its allocation: the shared runtime allocation and its offset.
 #[derive(Clone, Debug)]
 pub struct RetainedPershipData {
     allocation: Arc<RuntimeAllocation>,
@@ -44,6 +45,7 @@ pub struct RetainedPershipData {
 }
 
 impl RetainedPershipData {
+    /// The runtime allocation this pership's data lives in.
     pub fn allocation(&self) -> &Arc<RuntimeAllocation> {
         &self.allocation
     }
@@ -79,6 +81,7 @@ pub struct PershipState {
     pub trail_25c: Option<ObjectId>,
 }
 
+/// Everything needed to initialise a pership: the actor's own request and the allocation.
 #[derive(Clone, Copy, Debug)]
 pub struct PershipInitializationRequest<'a> {
     pub actor: ActorInitializationRequest<'a>,
@@ -87,6 +90,7 @@ pub struct PershipInitializationRequest<'a> {
 }
 
 impl ObjectArena {
+    /// Builds a pership actor.
     pub fn allocate_pership_actor(
         &mut self,
         request: DerivedActorConstructionRequest<'_>,
@@ -111,6 +115,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The pership state of this actor, or an error if it is not a pership.
     pub fn pership_actor(&self, object: ObjectId) -> Result<&PershipState, DerivedActorError> {
         match &self.ai_unit_actor(object)?.class {
             AiUnitClass::Pership(state) => Ok(state),
@@ -179,6 +184,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Applies a command to a pership.
     pub fn apply_pership_command(
         &mut self,
         object: ObjectId,

@@ -20,30 +20,43 @@ use crate::process_tasks::{
 
 mod scientist;
 
+/// The ways family actor list selection can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyActorListSelectionError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Registry(#[from] ActorConstructionError),
+    /// Passed up unchanged from `TaskStorageError`.
     #[error(transparent)]
     Task(#[from] TaskStorageError),
+    /// Passed up unchanged from `TaskRelationError<ObjectError>`.
     #[error(transparent)]
     Relation(#[from] TaskRelationError<ObjectError>),
+    /// Passed up unchanged from `FamilyCandidateGateError<E>`.
     #[error(transparent)]
     Gate(#[from] FamilyCandidateGateError<E>),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Passed up unchanged from `ActorInteractionError`.
     #[error(transparent)]
     Interaction(#[from] ActorInteractionError),
+    /// Passed up unchanged from `inf_formats::GrantClosureError`.
     #[error(transparent)]
     Grant(#[from] inf_formats::GrantClosureError),
+    /// Actor-list +104 requires actor ...'s position WORDs.
     #[error("actor-list +104 requires actor {0:?}'s position WORDs")]
     MissingPosition(ObjectId),
+    /// Common +104 requires current process-null at address.
     #[error("common +104 requires current process-null at {address:08X}")]
     MissingProcessNull { address: u32 },
+    /// Actor-list +104's captured actor-list node ... was removed.
     #[error("actor-list +104's captured actor-list node {0:?} was removed")]
     RemovedCurrentNode(ObjectId),
+    /// Nonzero selection score has an unwritten candidate.
     #[error("nonzero selection score {score:08X} has an unwritten candidate")]
     UnwrittenCandidate { score: u32 },
 }

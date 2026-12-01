@@ -1,3 +1,5 @@
+//! Unit tests for the `walker_audio` module.
+
 use super::super::walker_tail::tests::{fixture, resident, sound};
 use super::*;
 #[test]

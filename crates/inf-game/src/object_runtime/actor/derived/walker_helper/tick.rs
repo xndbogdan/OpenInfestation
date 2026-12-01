@@ -17,6 +17,7 @@ use inf_formats::{FrontendExecutable, FrontendExecutableError};
 use thiserror::Error;
 pub(crate) use walker::unit_48f080;
 
+/// Inputs for one tick of a walker's helper: elapsed microseconds and the retail executable tables.
 pub struct WalkerHelperTickRequest<'a> {
     pub microseconds: u32,
     pub executable: FrontendExecutable<'a>,
@@ -24,38 +25,49 @@ pub struct WalkerHelperTickRequest<'a> {
     pub residency: &'a ResidentRuntime,
     pub sounds: &'a mut ProcessSoundRuntime,
 }
+/// The ways walker helper tick can fail.
 #[derive(Debug, Error)]
 pub enum WalkerHelperTickError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Table(#[from] FrontendExecutableError),
+    /// Passed up unchanged from `ProcessSoundRecordError`.
     #[error(transparent)]
     Sound(#[from] ProcessSoundRecordError),
+    /// Actor requires installed26C at address.
     #[error("actor {actor:?} requires installed26C at {address:08X}")]
     MissingHelper { actor: ObjectId, address: u32 },
+    /// Actor requires helper +offset at address.
     #[error("actor {actor:?} requires helper +{offset:X} at {address:08X}")]
     RequiredHelperField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Actor divides by zero at address.
     #[error("actor {actor:?} divides by zero at {address:08X}")]
     Division { actor: ObjectId, address: u32 },
+    /// Actor childindex has no extended storage at address.
     #[error("actor {actor:?} child{index} has no extended storage at {address:08X}")]
     BaseChildExtension {
         actor: ObjectId,
         index: u32,
         address: u32,
     },
+    /// Actor reaches NULL/out-of-range helper child index at address.
     #[error("actor {actor:?} reaches NULL/out-of-range helper child {index} at {address:08X}")]
     NullChild {
         actor: ObjectId,
         index: u32,
         address: u32,
     },
+    /// Actor childindex requires raw+offset at address.
     #[error("actor {actor:?} child{index} requires raw+{offset:X} at {address:08X}")]
     RequiredChildField {
         actor: ObjectId,
@@ -210,8 +222,8 @@ impl ObjectArena {
         request: WalkerHelperTickRequest<'_>,
     ) -> Result<u32, WalkerHelperTickError> {
         match self.walker_helper_ref(actor, 0x42572a)?.class {
-            WalkerHelperClass::Family445ae0 => self.tick_common_445cd0(actor, request),
-            WalkerHelperClass::Family446bc0 { .. } => self.tick_walker_walker(actor, request),
+            WalkerHelperClass::Plain => self.tick_common_445cd0(actor, request),
+            WalkerHelperClass::Extended { .. } => self.tick_walker_walker(actor, request),
         }
     }
     ///00445CD0, which 004476D0 also runs at gait 0.

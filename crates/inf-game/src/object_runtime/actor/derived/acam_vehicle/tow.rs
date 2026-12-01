@@ -1,3 +1,5 @@
+//! The Tractor Beam: the vehicle's tow of a Powerball, run while the beam is on.
+//!
 //! The Tractor Beam (upgrade 0x36), the vehicle's tow `00417E40`, run while
 //! byte +1BC is set. With no tow (+1B4 the process NULL) and the beam owned,
 //! the pickup key (block +37) looks for a Powerball (resource 0x27, selector

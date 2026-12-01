@@ -7,21 +7,33 @@ use crate::object_runtime::{
     WeightedTargetRequest,
 };
 
+/// One of the target slots a family actor keeps; the number is its offset in the actor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyTargetSlot {
+    /// Target slot at +1D4.
     Target1d4,
+    /// Target slot at +1DC.
     Target1dc,
+    /// Target slot at +1E4.
     Target1e4,
+    /// Target slot at +1EC.
     Target1ec,
+    /// Target slot at +1F4.
     Target1f4,
+    /// Target slot at +1FC.
     Target1fc,
+    /// Target slot at +26C (scientists).
     Target26c,
+    /// Target slot at +274 (scientists).
     Target274,
+    /// Target slot at +27C (scientists).
     Target27c,
+    /// Target slot at +284 (scientists).
     Target284,
 }
 
 impl FamilyTargetSlot {
+    /// The six target slots ordinary family actors keep.
     pub const COMMON: [Self; 6] = [
         Self::Target1d4,
         Self::Target1dc,
@@ -31,6 +43,7 @@ impl FamilyTargetSlot {
         Self::Target1fc,
     ];
 
+    /// The four target slots scientists keep.
     pub const SCIENTIST: [Self; 4] = [
         Self::Target26c,
         Self::Target274,
@@ -53,6 +66,7 @@ impl FamilyTargetSlot {
         }
     }
 
+    /// Offset of this slot's pointer inside the actor.
     pub fn pointer_offset(self) -> u32 {
         match self.storage() {
             TargetStorage::Common(index) => 0x1d4 + index as u32 * 8,
@@ -60,6 +74,7 @@ impl FamilyTargetSlot {
         }
     }
 
+    /// Offset of this slot's score, four bytes after its pointer.
     pub fn score_offset(self) -> u32 {
         self.pointer_offset() + 4
     }
@@ -80,6 +95,7 @@ enum TargetClearPolicy {
 }
 
 impl ObjectArena {
+    /// The weighted target a family actor holds in a slot.
     pub fn family_weighted_target(
         &self,
         actor: ObjectId,

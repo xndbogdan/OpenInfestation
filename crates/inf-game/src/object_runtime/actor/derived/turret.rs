@@ -87,6 +87,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The turret state of this actor, or an error if it is not a turret.
     pub fn turret_actor(&self, object: ObjectId) -> Result<&TurretState, DerivedActorError> {
         match &self.derived_actor(object)?.class {
             DerivedActorClass::Turret(state) => Ok(state),

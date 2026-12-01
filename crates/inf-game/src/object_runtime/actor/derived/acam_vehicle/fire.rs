@@ -1,3 +1,6 @@
+//! The ACAM's weapons: firing them once the weapon switch has finished, and the
+//! direction they fire in.
+//!
 //! The vehicle's weapons (`004171A8..004174DF`, offline), run by the update
 //! once the weapon switch has finished, and the fire direction `0041FF20`.
 //!

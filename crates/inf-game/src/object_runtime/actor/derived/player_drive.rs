@@ -1,3 +1,6 @@
+//! What a player adds when holding a family actor, such as after the Cranial
+//! Implanter takes it over: its intents drive the actor's weapon and motion.
+//!
 //! What a family actor's player-held +44 adds to its own phases, which the
 //! Cranial Implanter's takeover reaches: tracked tank's 00481A50 runs its
 //! water (00429D60), the block's intents (00428490), its weapon (0048D030;
@@ -28,20 +31,27 @@ const TURN: i32 = 0x1_0000;
 /// 00481AB0: a selected entry at this pressure or above does not fire.
 const FIRE_PRESSURE: u32 = 0x5b_8d80;
 
+/// The ways family intent can fail.
 #[derive(Debug, Error)]
 pub enum FamilyIntentError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Table(#[from] FrontendExecutableError),
 }
 
+/// The ways family player weapon can fail.
 #[derive(Debug, Error)]
 pub enum FamilyPlayerWeaponError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorBehaviorTickError`.
     #[error(transparent)]
     Tick(#[from] ActorBehaviorTickError),
+    /// Passed up unchanged from `ActorWeaponFireError`.
     #[error(transparent)]
     Fire(#[from] ActorWeaponFireError),
 }

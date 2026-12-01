@@ -1,3 +1,6 @@
+//! The scientist's motion, separate from the enclosing update's water, behaviour,
+//! targeting and weapon steps.
+//!
 //! The Scientist's motion (virtual +118, retail 00467DF0). This complete motion
 //! consumer is separate from the enclosing +24 update's water, behavior,
 //! targeting and weapon owners. It never reads or supplies the family
@@ -16,7 +19,9 @@ use crate::{
     terrain_runtime::TerrainRuntime,
 };
 
+/// What a scientist's motion needs from the game: sampling the terrain under the scientist.
 pub trait ScientistTerrainHost {
+    /// The error type these services fail with.
     type Error;
     /// Required 00405540(H12/0) → 00450A30 sample at the actual actor X/Z.
     /// No flat plane or sampled height is supplied as a default service.
@@ -30,6 +35,8 @@ impl ScientistTerrainHost for &TerrainRuntime {
     }
 }
 
+/// Inputs for one motion tick of a scientist: elapsed microseconds, its control values and the
+/// host.
 pub struct ScientistMotionRequest<'a, H> {
     pub microseconds: u32,
     /// Native control DWORDs param3[0] / param3[1], respectively.
@@ -44,14 +51,19 @@ pub struct ScientistMotionRequest<'a, H> {
     pub terrain: &'a mut H,
 }
 
+/// The ways scientist motion can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ScientistMotionError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// Actor ... does not own scientist virtual +118.
     #[error("actor {0:?} does not own scientist virtual +118")]
     UnsupportedClass(ObjectId),
+    /// Scientist native terrain sample failed (the underlying error is carried along).
     #[error("scientist native terrain sample failed: {0}")]
     Terrain(E),
 }

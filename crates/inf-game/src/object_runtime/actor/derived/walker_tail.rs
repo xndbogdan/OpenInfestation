@@ -1,3 +1,6 @@
+//! The last part of the walker's update, run after its normal behaviour step; it
+//! serves the walker and the vehicle unit.
+//!
 //! The tail (4248DD..424BBF) of the family's update at 00424830, entered only
 //! after the normal +D8 step. It serves the Walker and the family's own class
 //! (the vehicle unit).
@@ -15,47 +18,61 @@ use crate::object_runtime::{NativeHeapRef, ObjectArena, ObjectError, ObjectId};
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
+/// Inputs for the tail prefix of a walker's tick: elapsed microseconds, the settings word and the
+/// host.
 pub struct WalkerTailPrefixRequest<'a, H> {
     pub microseconds: u32,
     pub settings_7c: u32,
     pub terrain: &'a mut H,
     pub firing: crate::object_runtime::ActorWeaponFireContext<'a>,
 }
+/// What a walker's tail prefix hands on to next.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WalkerTailNextPhase {
+    /// Run the motion step with the controls.
     Motion { controls: [i32; 2] },
 }
+/// The ways walker tail prefix can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum WalkerTailPrefixError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Division(#[from] ActorMotionError),
+    /// Actor requires field+offset at address.
     #[error("actor {actor:?} requires field+{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Target reference requires focus08 at address.
     #[error("target {reference:?} requires focus08 at {address:08X}")]
     RequiredTargetFocus {
         reference: NativeHeapRef,
         address: u32,
     },
+    /// Actor requires behavior entry index; current entries.
     #[error("actor {actor:?} requires behavior entry {index}; current {entries}")]
     BehaviorEntry {
         actor: ObjectId,
         index: i8,
         entries: usize,
     },
+    /// Passed up unchanged from `crate::object_runtime::ActorWeaponFireError`.
     #[error(transparent)]
     Firing(#[from] crate::object_runtime::ActorWeaponFireError),
+    /// Native class10 avoidance failed (the underlying error is carried along).
     #[error("native class10 avoidance failed: {0}")]
     Avoidance(FamilyAvoidanceError<FamilyObstacleScanError<ScientistTailProbeError<E>>>),
 }
 impl ObjectArena {
+    /// Runs the tail prefix of a walker's tick.
     pub fn tick_walker_tail_prefix<H: FamilyTerrainProbeMissHost>(
         &mut self,
         actor: ObjectId,

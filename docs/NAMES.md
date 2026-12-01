@@ -389,6 +389,18 @@ the fields are renamed, rename the flags too (`VELOCITY` is `0x40`,
 The values on the wire do not change, only the names. The doc comments there
 already record the mismatch.
 
+### 3.7 Last base-constructor identifiers renamed in the documentation pass
+
+| Old name | New name | Retail | What it is | Confidence |
+|---|---|---|---|---|
+| `WalkerHelperClass::Family445ae0` | `WalkerHelperClass::Plain` | constructor `00445AE0`, child `00445A70` | The walker helper of modes 0 to 3: 0x34 bytes, children without extra leg bytes | sure |
+| `WalkerHelperClass::Family446bc0` | `WalkerHelperClass::Extended` | constructor `00446BC0` | The mode-4 helper (the Nemian's and the rhino's two extended legs): 0x38 bytes with the stride phase at +34 | sure |
+| `WalkerHelperChildClass::Base445a70` / `Extended446bc0` | `Plain` / `Extended` | `00445A70` / `00446BC0` | The leg children of those two helpers; the extended one carries 36 more bytes at +50..+73 | sure |
+| `Receiver::Family4270b0` | `Receiver::FamilyBase` | `004270B0` | The +98 shared by the derived and family bases and classes 10, 34, 35, 36 and 77: message 0xD raises the +17A decay timer | sure |
+| `family40de70` (closure) | `base_default_reply` | `0040DE70` | The default +98 answer many classes fall back to: 0 for every code except 7 and 8, which the port does not own | sure |
+| `ActorAllocationDwordCarry::Family19c` | `ReselectionTimer19c` | `00428650`, `004294A0` | The family's reselection timer at +19C, which the constructor never writes | sure |
+| `ActorAllocationDwordCarry::Family18c` | `DescriptorPeriod18c` | `00428650`, `00427A70` | The family's descriptor period at +18C, which the constructor never writes | inferred |
+
 ## 4. Proposed split into work units
 
 Sizes are lines of Rust (tests included). Hits are selector and offset names

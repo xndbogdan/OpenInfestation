@@ -1,3 +1,6 @@
+//! The staged part of a family actor dying: what each stage produces, which differs
+//! for walkers and other ground units.
+
 use super::*;
 use crate::object_runtime::GroundUnitClass;
 

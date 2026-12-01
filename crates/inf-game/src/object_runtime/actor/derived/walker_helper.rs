@@ -17,18 +17,25 @@ pub use tick::{WalkerHelperTickError, WalkerHelperTickRequest};
 /// executable host pointers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WalkerHelperClass {
-    Family445ae0,
-    Family446bc0 { phase_34: Option<u16> },
+    /// The walker helper built by the retail constructor 00445AE0.
+    Plain,
+    /// The walker helper built by the retail constructor 00446BC0, which also carries a phase word
+    /// at +34.
+    Extended { phase_34: Option<u16> },
 }
 
 /// The extended 0x74-byte child changes its vtable after running 00445A70.
 /// Its additional bytes are untouched, just like the base child's holes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WalkerHelperChildClass {
-    Base445a70,
-    Extended446bc0 { unknown_50_73: [Option<u8>; 36] },
+    /// The base helper child (constructor 00445A70).
+    Plain,
+    /// The extended helper child (constructor 00446BC0), with 36 further bytes at +50..+73 that
+    /// stay unknown.
+    Extended { unknown_50_73: [Option<u8>; 36] },
 }
 
+/// A child of a walker's helper: its vtable, its bytes and which kind of child it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WalkerHelperChild {
     pub vtable_00: u32,
@@ -43,10 +50,10 @@ pub struct WalkerHelperChild {
 impl WalkerHelperChild {
     fn new(class: WalkerHelperClass) -> Self {
         let (vtable_00, class) = match class {
-            WalkerHelperClass::Family445ae0 => (0x0052_4e88, WalkerHelperChildClass::Base445a70),
-            WalkerHelperClass::Family446bc0 { .. } => (
+            WalkerHelperClass::Plain => (0x0052_4e88, WalkerHelperChildClass::Plain),
+            WalkerHelperClass::Extended { .. } => (
                 0x0052_4eb8,
-                WalkerHelperChildClass::Extended446bc0 {
+                WalkerHelperChildClass::Extended {
                     unknown_50_73: [None; 36],
                 },
             ),
@@ -66,8 +73,8 @@ impl WalkerHelperChild {
     /// policy's start for a mode-4 leg (a fresh 0x74-byte block).
     pub(in crate::object_runtime) fn fill_unknown(&mut self, byte: u8) {
         let extended = match &mut self.class {
-            WalkerHelperChildClass::Extended446bc0 { unknown_50_73 } => &mut unknown_50_73[..],
-            WalkerHelperChildClass::Base445a70 => &mut [],
+            WalkerHelperChildClass::Extended { unknown_50_73 } => &mut unknown_50_73[..],
+            WalkerHelperChildClass::Plain => &mut [],
         };
         for slot in self
             .unknown_04_13
@@ -83,8 +90,8 @@ impl WalkerHelperChild {
     /// Native allocation extent, independent of Rust's explicit unknown state.
     pub fn allocation_bytes(&self) -> usize {
         match self.class {
-            WalkerHelperChildClass::Base445a70 => 0x50,
-            WalkerHelperChildClass::Extended446bc0 { .. } => 0x74,
+            WalkerHelperChildClass::Plain => 0x50,
+            WalkerHelperChildClass::Extended { .. } => 0x74,
         }
     }
 }
@@ -115,21 +122,21 @@ impl WalkerHelper {
         // Native descriptor WORDs at 005307F8/00530900/00530A08/00530B10/
         // 00530C18 are 6/4/4/2/2. These are executable data, not H13 fields.
         let (table_10, count, class) = match selector {
-            0 => (0x0053_07f8, 6, WalkerHelperClass::Family445ae0),
-            1 => (0x0053_0900, 4, WalkerHelperClass::Family445ae0),
-            2 => (0x0053_0a08, 4, WalkerHelperClass::Family445ae0),
-            3 => (0x0053_0b10, 2, WalkerHelperClass::Family445ae0),
+            0 => (0x0053_07f8, 6, WalkerHelperClass::Plain),
+            1 => (0x0053_0900, 4, WalkerHelperClass::Plain),
+            2 => (0x0053_0a08, 4, WalkerHelperClass::Plain),
+            3 => (0x0053_0b10, 2, WalkerHelperClass::Plain),
             4 => (
                 0x0053_0c18,
                 2,
-                WalkerHelperClass::Family446bc0 { phase_34: None },
+                WalkerHelperClass::Extended { phase_34: None },
             ),
             _ => return None,
         };
         Some(Box::new(Self {
             vtable_00: match class {
-                WalkerHelperClass::Family445ae0 => 0x0052_4ea8,
-                WalkerHelperClass::Family446bc0 { .. } => 0x0052_4ec8,
+                WalkerHelperClass::Plain => 0x0052_4ea8,
+                WalkerHelperClass::Extended { .. } => 0x0052_4ec8,
             },
             word_04: None,
             word_08: 0,
@@ -147,8 +154,8 @@ impl WalkerHelper {
     /// Native allocation extent, independent of Rust's explicit unknown state.
     pub fn allocation_bytes(&self) -> usize {
         match self.class {
-            WalkerHelperClass::Family445ae0 => 0x34,
-            WalkerHelperClass::Family446bc0 { .. } => 0x38,
+            WalkerHelperClass::Plain => 0x34,
+            WalkerHelperClass::Extended { .. } => 0x38,
         }
     }
 }

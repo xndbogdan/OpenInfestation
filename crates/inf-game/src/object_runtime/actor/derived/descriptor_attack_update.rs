@@ -1,3 +1,6 @@
+//! The update of the Attack behaviour of a family actor, common to the kinds that
+//! use it.
+//!
 //! Common Attack descriptor update 00435130 -> virtual+F4 ->004298A0.
 //! This kernel consumes the preceding caller's +14C/+150 words. It does not
 //! attach actor+24, recompute those words before+D8, or supply timer defaults.
@@ -16,6 +19,8 @@ use crate::{
     },
 };
 
+/// Inputs for one tick of an AI unit's attack behaviour: elapsed microseconds and the other values
+/// the update reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyAttackUpdateRequest {
     /// Native DWORD delta, interpreted as signed by timer comparisons.
@@ -24,7 +29,9 @@ pub struct FamilyAttackUpdateRequest {
     pub settings_7c: u32,
 }
 
+/// What the attack update needs from the game: the services it calls while an AI unit attacks.
 pub trait FamilyAttackUpdateHost: TargetNullHandleSource {
+    /// The error type these services fail with.
     type Error;
     /// Required 004830B0 on the actual +218 allocation captured at service
     /// entry. There is no intervening mutable boundary between capturing
@@ -39,22 +46,31 @@ pub trait FamilyAttackUpdateHost: TargetNullHandleSource {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways family attack update can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyAttackUpdateError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Actor ... does not select the owned common004298A0 virtual+F4.
     #[error("actor {0:?} does not select the owned common004298A0 virtual+F4")]
     UnsupportedClass(ObjectId),
+    /// Actor requires its unwritten +offset field.
     #[error("actor {actor:?} requires its unwritten +{offset:03X} field")]
     Uninitialized { actor: ObjectId, offset: u16 },
+    /// Actor requires unwritten +218 helper field +offset.
     #[error("actor {actor:?} requires unwritten +218 helper field +{offset:02X}")]
     UninitializedHelper { actor: ObjectId, offset: u8 },
+    /// Actor requires its target +offset raw+08 words.
     #[error("actor {actor:?} requires its target +{offset:03X} raw+08 words")]
     UninitializedFocus { actor: ObjectId, offset: u16 },
+    /// Actor ... dereferences a null current+148 target.
     #[error("actor {0:?} dereferences a null current+148 target")]
     MissingCurrentTarget(ObjectId),
+    /// Attack helper004830B0 failed (the underlying error is carried along).
     #[error("Attack helper004830B0 failed: {0}")]
     Helper(E),
 }

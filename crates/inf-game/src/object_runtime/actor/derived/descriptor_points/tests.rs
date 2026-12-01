@@ -1,3 +1,5 @@
+//! Unit tests for the `descriptor_points` module.
+
 use super::*;
 use crate::object_runtime::targets::{
     ActorFollowTarget, FixedPositionTarget, ObjectPositionTarget,

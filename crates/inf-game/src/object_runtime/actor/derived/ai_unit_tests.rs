@@ -1,3 +1,5 @@
+//! Unit tests for the `ai_unit` module.
+
 use super::*;
 use crate::name_entry::name_entry_rng_next;
 use crate::object_runtime::{

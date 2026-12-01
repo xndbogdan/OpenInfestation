@@ -1,3 +1,5 @@
+//! Unit tests for the `descriptor_attack_update` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorServiceHeapError,

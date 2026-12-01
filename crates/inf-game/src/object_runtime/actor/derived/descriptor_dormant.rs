@@ -1,3 +1,6 @@
+//! The dormant behaviour of a family actor: how entering and leaving it, and
+//! updating it, reach the actor's own routines.
+//!
 //! Dormant descriptor wrappers 00469380/004693A0 dispatch the actual actor
 //! +E0/+DC. The shared10/36 and scientist bodies retain distinct flag/terrain
 //! policies; class 35 (alien ship) particle callbacks are a reached required owner.
@@ -8,20 +11,28 @@ use crate::object_runtime::{
 };
 use thiserror::Error;
 
+/// One call into the dormant behaviour: a change of state or an update tick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyDormantRequest {
+    /// Enter or leave the dormant behaviour.
     Change { entering: bool },
+    /// Update the dormant behaviour for the elapsed microseconds.
     Update { microseconds: u32 },
 }
 
+/// The ways family dormant can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyDormantError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... has no owned dormant descriptor virtual table.
     #[error("actor {0:?} has no owned dormant descriptor virtual table")]
     UnsupportedClass(ObjectId),
+    /// Actor requires dormant callback address.
     #[error("actor {actor:?} requires dormant callback {address:08X}")]
     RequiredCallback { actor: ObjectId, address: u32 },
+    /// Dormant ground acquisition failed (the underlying error is carried along).
     #[error("dormant ground acquisition failed: {0}")]
     Terrain(E),
 }

@@ -1,3 +1,6 @@
+//! The messages other actors can send the ACAM, and what the vehicle does for
+//! each code.
+//!
 //! The vehicle's +98, 00420BE0: the messages other actors send it. It first
 //! looks up the player whose unit the vehicle is (0046B090 of +84), then
 //! acts on six codes:
@@ -42,6 +45,7 @@ pub struct ActorMessage {
 /// What 00420BE0 leaves to the world's services.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VehicleMessageEffect {
+    /// No effect.
     None,
     /// Code 4: 004135D0(H0 string, 0) on the player's message.
     PlayerText {
@@ -62,12 +66,16 @@ pub enum VehicleMessageEffect {
     },
 }
 
+/// The ways vehicle message can fail.
 #[derive(Debug, Error)]
 pub enum VehicleMessageError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `PlayerActorLookupError`.
     #[error(transparent)]
     Lookup(#[from] PlayerActorLookupError),
 }

@@ -1,3 +1,5 @@
+//! Unit tests for the `scientist_tail` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorServiceHeapError,

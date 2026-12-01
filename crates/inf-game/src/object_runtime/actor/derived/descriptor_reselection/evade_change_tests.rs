@@ -1,3 +1,5 @@
+//! Unit tests for the `evade_change` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorConstructorNull, ActorHandle, ActorRegistryConfig,

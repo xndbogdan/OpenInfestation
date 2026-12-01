@@ -1,3 +1,6 @@
+//! What happens when a thrown weapon strikes an Eye's tip: the Eye is marked with
+//! the thrower and deals itself heavy damage on its next update.
+//!
 //! `00407BB0`, the eyes' `+A4` (class 77 (eye)'s table `0051FBB0` and selector
 //! 79's `0051FC8C`): a thrown weapon striking an eye's tip marks the eye with
 //! its thrower, and the eye's next update deals itself 10,000 damage from

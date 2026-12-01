@@ -1,3 +1,5 @@
+//! Unit tests for the `walker_motion` module.
+
 use super::super::walker_tail::tests::{assets, executable, fixture, resident, sound};
 use super::*;
 use crate::frontend_camera::AnimationClock;

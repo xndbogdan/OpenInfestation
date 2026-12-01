@@ -1,3 +1,6 @@
+//! The point-target behaviours of a family actor: roaming, going home and staying
+//! still, and the update of staying still.
+//!
 //! Descriptor copied-point changes 00427990/00427A00/00427B40 and StayStill
 //! update 00427BB0. Roam update and enclosing actor +24 remain independent.
 
@@ -9,14 +12,19 @@ use crate::object_runtime::{
     NativeTargetError, ObjectArena, ObjectError, ObjectId, WeightedTargetConstructorNull,
 };
 
+/// Which point-target behaviour an AI unit enters: roaming, going home or staying still.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyPointTargetChangeKind {
+    /// Roam to points.
     Roam,
+    /// Go home.
     Home,
+    /// Stay still.
     StayStill,
 }
 
 impl FamilyPointTargetChangeKind {
+    /// The retail address of the behaviour's change callback.
     pub const fn callback_address(self) -> u32 {
         match self {
             Self::Roam => 0x0043_fba0,
@@ -25,6 +33,7 @@ impl FamilyPointTargetChangeKind {
         }
     }
 
+    /// The retail address of the routine that owns this behaviour.
     pub const fn owner_address(self) -> u32 {
         match self {
             Self::Roam => 0x0042_7990,
@@ -42,6 +51,8 @@ impl FamilyPointTargetChangeKind {
     }
 }
 
+/// A request to change a point-target behaviour: which one, and whether it is being entered or
+/// left.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyPointTargetChangeRequest {
     pub kind: FamilyPointTargetChangeKind,
@@ -49,6 +60,8 @@ pub struct FamilyPointTargetChangeRequest {
 }
 
 impl FamilyPointTargetChangeRequest {
+    /// Builds the request from a behaviour descriptor, or None when the descriptor is not a
+    /// point-target behaviour.
     pub fn from_descriptor(descriptor: FamilyBehaviorDescriptor, entering: bool) -> Option<Self> {
         let kind = match descriptor.change_address {
             0x0043_fba0 => FamilyPointTargetChangeKind::Roam,
@@ -60,12 +73,16 @@ impl FamilyPointTargetChangeRequest {
     }
 }
 
+/// The ways family point target change can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyPointTargetChangeError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Actor ... requires its unwritten home position +222.
     #[error("actor {0:?} requires its unwritten home position +222")]
     UninitializedHome(ObjectId),
 }

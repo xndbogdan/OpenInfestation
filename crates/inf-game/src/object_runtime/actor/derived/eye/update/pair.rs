@@ -1,3 +1,7 @@
+//! The linked Eyes: a leader that aims for the first player's unit and a follower
+//! that copies the leader's target each update, and the strike they make
+//! together.
+//!
 //! class 79 (linked eye)'s +24 (00408AB0), its strike (00408DA0) and its light +28
 //! (00408790), over class 77 (eye)'s reacquisition (00407600), target controls
 //! (00407760) and idle (00407B00). The pair's leader aims for the first

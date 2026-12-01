@@ -1,3 +1,5 @@
+//! Unit tests for the `drive` module.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets, process_sound::ProcessSoundRuntime,

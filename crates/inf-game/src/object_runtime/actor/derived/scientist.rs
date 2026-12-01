@@ -1,3 +1,5 @@
+//! The scientist (class 12): its constructors and its tables.
+//!
 //! The Scientist (class 12): constructors 00467070/00468330/004672C0/00468040,
 //! vtable 00527058.
 //!
@@ -83,6 +85,7 @@ pub struct ScientistGrantContext<'a> {
     pub first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
 }
 
+/// Everything needed to initialise a scientist: the actor's own request and the allocation.
 #[derive(Clone, Copy, Debug)]
 pub struct ScientistInitializationRequest<'a> {
     pub actor: ActorInitializationRequest<'a>,
@@ -154,6 +157,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The scientist state of this actor, or an error if it is not a scientist.
     pub fn scientist_actor(&self, object: ObjectId) -> Result<&ScientistState, DerivedActorError> {
         match &self.probe_unit_actor(object)?.class {
             ProbeUnitClass::Scientist(state) => Ok(state),
@@ -242,6 +246,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Applies a command to a scientist.
     pub fn apply_scientist_command(
         &mut self,
         object: ObjectId,

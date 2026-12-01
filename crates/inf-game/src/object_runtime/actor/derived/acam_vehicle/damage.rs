@@ -26,6 +26,7 @@ use crate::process_particles::factories::ParticleFactoryProcessState;
 /// `00487EC0`'s sound for a collision, at gain from the speed change and
 /// pitch 0x10000.
 pub const VEHICLE_COLLISION_SOUND: u32 = 0x1d;
+/// Pitch value (0x10000) the vehicle takes when a collision damages it.
 pub const VEHICLE_COLLISION_PITCH: u32 = 0x1_0000;
 /// The damage channel of a collision.
 const COLLISION_CHANNEL: u8 = 1;
@@ -79,20 +80,28 @@ pub trait VehicleDamageHost: ActorDamageReactionHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways vehicle damage can fail.
 #[derive(Debug, Error)]
 pub enum VehicleDamageError<E> {
+    /// Passed up unchanged from `ActorDamageReactionError<E>`.
     #[error(transparent)]
     Reaction(#[from] ActorDamageReactionError<E>),
+    /// Vehicle damage host (the underlying error is carried along).
     #[error("vehicle damage host: {0:?}")]
     Host(E),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `PlayerActorLookupError`.
     #[error(transparent)]
     PlayerLookup(#[from] PlayerActorLookupError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `Box<crate::object_runtime::BallError<std::convert::Infallible>>`.
     #[error(transparent)]
     Ball(Box<crate::object_runtime::BallError<std::convert::Infallible>>),
+    /// Vehicle ...: its player's Shielding level makes 004215DF divide by zero.
     #[error("vehicle {0:?}: its player's Shielding level makes 004215DF divide by zero")]
     ShieldingDivision(ObjectId),
 }

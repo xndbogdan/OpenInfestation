@@ -125,7 +125,7 @@ fn helper_snapshot(helper: &WalkerHelper) -> Value {
                 let mut unknown = child.unknown_04_13.to_vec();
                 unknown.extend(child.unknown_18_35);
                 unknown.extend(child.unknown_38_4f);
-                if let WalkerHelperChildClass::Extended446bc0 { unknown_50_73 } = &child.class {
+                if let WalkerHelperChildClass::Extended { unknown_50_73 } = &child.class {
                     unknown.extend(unknown_50_73);
                 }
                 json!({"vtable":child.vtable_00,"size":child.allocation_bytes(),
@@ -134,8 +134,8 @@ fn helper_snapshot(helper: &WalkerHelper) -> Value {
         })
         .collect();
     let tail = match &helper.class {
-        WalkerHelperClass::Family445ae0 => None,
-        WalkerHelperClass::Family446bc0 { phase_34 } => phase_34.map(u32::from),
+        WalkerHelperClass::Plain => None,
+        WalkerHelperClass::Extended { phase_34 } => phase_34.map(u32::from),
     };
     json!({"vtable":helper.vtable_00,"size":helper.allocation_bytes(),
         "word_04":helper.word_04,"word_08":helper.word_08,"byte_0c":helper.byte_0c,

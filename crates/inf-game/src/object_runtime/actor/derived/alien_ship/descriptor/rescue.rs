@@ -1,3 +1,6 @@
+//! The alien ship's rescue and go-to-space behaviours: a transport settles where
+//! it is while its passengers come aboard, then leaves for space.
+//!
 //! class 35 (alien ship)'s Rescue (descriptor 10: score 0043FD40 over 0043D730, entry
 //! 0043FD80 over 0043D780 and update 0043FDA0 over 0043D870) and Go to space
 //! (descriptor 11: 0043FDC0 over 0043D8F0, 0043FE00 over 0043D9A0 and

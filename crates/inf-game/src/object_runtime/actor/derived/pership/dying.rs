@@ -1,3 +1,6 @@
+//! How a pership dies: its entry draws no random numbers and its update runs the
+//! shared status visual.
+//!
 //! class 34 (pership) dying: virtual +120 entry 00434130 and +11C update 004341A0,
 //! reached through the shared descriptor wrappers 0043FE40/00435240. Unlike
 //! class 35 (alien ship)'s 0043DEB0, the entry draws no RNG, and the update runs the
@@ -14,17 +17,20 @@ use crate::object_runtime::{
 #[cfg(test)]
 mod tests;
 
+/// One call into a pership's dying behaviour: a change of state or an update tick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PershipDyingRequest {
     /// 00434130 tests only the low byte of its argument.
     Change {
         entering: u32,
     },
+    /// Update the dying behaviour for the elapsed microseconds.
     Update {
         microseconds: u32,
     },
 }
 
+/// An effect a dying pership asks the game to produce.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PershipDyingEffect {
     /// 0047DFD0 with the update's delta.
@@ -33,8 +39,11 @@ pub enum PershipDyingEffect {
     ChangeState(ActorStateChangeRequest),
 }
 
+/// What a dying pership needs from the game to produce its effects.
 pub trait PershipDyingHost: TargetNullHandleSource {
+    /// The error type these services fail with.
     type Error;
+    /// Produces a dying effect for the pership.
     fn effect(
         &mut self,
         arena: &mut ObjectArena,
@@ -44,22 +53,29 @@ pub trait PershipDyingHost: TargetNullHandleSource {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways pership dying can fail.
 #[derive(Debug, Error)]
 pub enum PershipDyingError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Class 34 (pership) actor requires field +offset at address.
     #[error("class 34 (pership) {actor:?} requires field +{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Class 34 (pership) requires current process NULL at address.
     #[error("class 34 (pership) requires current process NULL at {address:08X}")]
     MissingProcessNull { address: u32 },
+    /// Class 34 (pership) dying service at address failed: error.
     #[error("class 34 (pership) dying service at {address:08X} failed: {error}")]
     Service { address: u32, error: E },
 }
@@ -70,6 +86,7 @@ const DYING_MICROSECONDS: i32 = 15_000_000;
 const DIVE_Y: u16 = 0xec78;
 
 impl ObjectArena {
+    /// Runs one call of a pership's dying behaviour and returns the effects it produced.
     pub fn run_pership_dying<H: PershipDyingHost + ?Sized>(
         &mut self,
         actor: ObjectId,

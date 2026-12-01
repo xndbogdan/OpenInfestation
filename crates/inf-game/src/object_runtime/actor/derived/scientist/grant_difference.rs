@@ -1,3 +1,6 @@
+//! The scientist's reaction to a grant change: it works out the difference
+//! between grants.
+//!
 //! The event22 branch of 00468BE0 and its pure 004753A0 grant difference.
 //! This is a direct callback body, not a general virtual +98 dispatcher.
 
@@ -8,17 +11,22 @@ use super::DerivedActorError;
 use crate::object_runtime::PlayerId;
 use crate::object_runtime::{GrantOwner, ObjectArena, ObjectId, PlayerAttachError};
 
+/// A request to compute a scientist's grant difference.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScientistGrantDifferenceRequest {
     pub actor: ObjectId,
 }
 
+/// The ways scientist grant difference can fail.
 #[derive(Debug, Error)]
 pub enum ScientistGrantDifferenceError {
+    /// Passed up unchanged from `crate::object_runtime::ObjectError`.
     #[error(transparent)]
     Object(#[from] crate::object_runtime::ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
 }

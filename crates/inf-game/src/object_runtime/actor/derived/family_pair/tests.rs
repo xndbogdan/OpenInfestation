@@ -1,3 +1,5 @@
+//! Unit tests for the `family_pair` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorConstructorNull, ActorHandle, ActorRegistryConfig,

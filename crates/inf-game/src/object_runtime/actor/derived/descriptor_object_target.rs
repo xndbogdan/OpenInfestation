@@ -1,3 +1,6 @@
+//! The behaviour that makes a family actor follow an object target, as opposed to
+//! a copied point.
+//!
 //! Descriptor 0043FA80 -> actual family virtual+E8,004288E0.
 //! It follows a common-object target, separately from copied-point changes and
 //! the RNG/weapon-dependent attack virtual+F8. Target identities stay retained.
@@ -10,19 +13,25 @@ use crate::object_runtime::{
     NativeTargetError, ObjectArena, ObjectError, ObjectId, WeightedTargetConstructorNull,
 };
 
+/// A request to change the object-target behaviour: whether it is being entered or left.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyObjectTargetChangeRequest {
     pub entering: bool,
 }
 
+/// The ways family object target change can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyObjectTargetChangeError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Actor ... requires a different actual virtual+E8.
     #[error("actor {0:?} requires a different actual virtual+E8")]
     RequiredActorVirtual(ObjectId),
+    /// Actor ... has null +1FC at the reached clone dereference.
     #[error("actor {0:?} has null +1FC at the reached clone dereference")]
     MissingSource(ObjectId),
 }
@@ -104,12 +113,16 @@ impl ObjectArena {
 /// Actual common actor virtual+EC 00428830; raw wrapper delta is unused.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyObjectTargetUpdateError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... requires a different actual virtual+EC.
     #[error("actor {0:?} requires a different actual virtual+EC")]
     RequiredActorVirtual(ObjectId),
+    /// Actor ... has null +148 at the reached target virtual+14 dereference.
     #[error("actor {0:?} has null +148 at the reached target virtual+14 dereference")]
     MissingCurrentTarget(ObjectId),
+    /// Actor ... requires current DWORD +14C for object-target update.
     #[error("actor {0:?} requires current DWORD +14C for object-target update")]
     UninitializedDistance(ObjectId),
 }

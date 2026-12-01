@@ -113,9 +113,13 @@ pub enum VehicleCarryEffect {
     Sound(ParticleSoundRequest),
 }
 
+/// What the vehicle's carry code needs from the game: the services it calls while the ACAM picks
+/// up, holds or drops carried items.
 pub trait VehicleCarryHost {
+    /// The error type these services fail with.
     type Error;
 
+    /// Produces a carry effect, such as picking up or dropping an item.
     fn effect(
         &mut self,
         arena: &mut ObjectArena,
@@ -156,38 +160,53 @@ pub trait VehicleDropHost: VehicleCarryHost {
 /// Errors keep every write that precedes them; nothing is rolled back.
 #[derive(Debug, Error)]
 pub enum VehicleCarryError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `PlayerActorLookupError`.
     #[error(transparent)]
     PlayerLookup(#[from] PlayerActorLookupError),
+    /// Passed up unchanged from `LiveGrantError`.
     #[error(transparent)]
     Grants(#[from] LiveGrantError),
+    /// Passed up unchanged from `ActorGrantDifferenceNotificationError`.
     #[error(transparent)]
     Notification(#[from] ActorGrantDifferenceNotificationError),
+    /// Passed up unchanged from `PlayerCommandError`.
     #[error(transparent)]
     Command(#[from] PlayerCommandError),
+    /// Passed up unchanged from `ActorCaptureError<PlayerCommandError>`.
     #[error(transparent)]
     Capture(#[from] ActorCaptureError<PlayerCommandError>),
+    /// 004122C0 requires the actual process NULL handle 0054E894.
     #[error("004122C0 requires the actual process NULL handle 0054E894")]
     MissingProcessNullHandle,
+    /// Passed up unchanged from `crate::object_runtime::ActorConstructionError`.
     #[error(transparent)]
     Construction(#[from] crate::object_runtime::ActorConstructionError),
+    /// Passed up unchanged from `crate::object_runtime::NativeTargetError`.
     #[error(transparent)]
     Target(#[from] crate::object_runtime::NativeTargetError),
+    /// Passed up unchanged from `crate::object_runtime::FamilyHelperHistoryError`.
     #[error(transparent)]
     HelperHistory(#[from] crate::object_runtime::FamilyHelperHistoryError),
+    /// 00412110 reads vehicle's unwritten slot index state.
     #[error("00412110 reads vehicle {vehicle:?}'s unwritten slot {index} state")]
     UnknownSlotState { vehicle: ObjectId, index: usize },
+    /// Vehicle has no represented +1A4 slot index.
     #[error("vehicle {vehicle:?} has no represented +1A4 slot {index}")]
     SlotStorage { vehicle: ObjectId, index: usize },
+    /// Actor ... binds +8C to a capture body the port does not own.
     #[error("actor {0:?} binds +8C to a capture body the port does not own")]
     CaptureBoundary(ObjectId),
     /// 00458CF6 (the Bomb) and 00454800 (the mining rig) call 0046C760 on
     /// 00488AA0's answer without a NULL test.
     #[error("{0:?}'s hint finds no first player (00488AA0)")]
     MissingFirstPlayer(ObjectId),
+    /// Actor ... has a +5C view the port does not own.
     #[error("actor {0:?} has a +5C view the port does not own")]
     ViewBoundary(ObjectId),
     /// 0046E57F: a Prison Unit holding its prisoner names its holder (or
@@ -197,12 +216,16 @@ pub enum VehicleCarryError<E> {
         "Prison Unit {0:?} holds a prisoner; its +8C's task source and message are not ported"
     )]
     PrisonerTaskSource(ObjectId),
+    /// Passed up unchanged from `crate::object_runtime::FamilyTargetTableError`.
     #[error(transparent)]
     Table(#[from] crate::object_runtime::FamilyTargetTableError),
+    /// Carried actor ... has no +A2 maximum health.
     #[error("carried actor {0:?} has no +A2 maximum health")]
     MissingMaximumHealth(ObjectId),
+    /// Actor ... has no +32 position for its carry effect.
     #[error("actor {0:?} has no +32 position for its carry effect")]
     MissingPosition(ObjectId),
+    /// Vehicle carry effect failed (the underlying error is carried along).
     #[error("vehicle carry effect failed: {0}")]
     Host(E),
 }

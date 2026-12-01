@@ -1,3 +1,6 @@
+//! Driving the ACAM on the ground (buggy and truck modes): turning, throttle,
+//! suspension and sideways grip.
+//!
 //! Class 2's ground drive for vehicle modes 1 and 2, 004195F0, with the
 //! helpers only it reaches: the turn rate 00419050 and its smoothing
 //! 00419590, the analog throttle 00418F60, the ground sample 0041EDC0, the
@@ -119,6 +122,8 @@ pub struct VehicleGround<'a> {
     pub sine_quarter: &'a [u16; 4096],
 }
 
+/// Inputs for one tick of driving the ACAM: the elapsed time, the static tables and constants, and
+/// the controls.
 #[derive(Clone, Copy)]
 pub struct VehicleDriveRequest<'a> {
     pub delta: u32,
@@ -172,7 +177,10 @@ pub enum VehiclePositionStep {
     CarryRemainder,
 }
 
+/// What driving needs from the game: terrain sampling, sound and the other services the drive code
+/// calls.
 pub trait VehicleDriveHost {
+    /// The error type these services fail with.
     type Error;
     /// The terrain 00450A30/00410F60 sample. The host owns it so a service
     /// the update reaches mid-call (a carried attack's blast) can change it.
@@ -208,34 +216,47 @@ pub trait VehicleDriveHost {
     fn release_sound(&mut self, reference: ProcessSoundRef) -> Result<(), Self::Error>;
 }
 
+/// The ways vehicle drive can fail.
 #[derive(Debug, Error)]
 pub enum VehicleDriveError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `crate::object_runtime::ActorConstructionError`.
     #[error(transparent)]
     Construction(#[from] crate::object_runtime::ActorConstructionError),
+    /// Vehicle reaches the unported branch at address.
     #[error("vehicle {vehicle:?} reaches the unported branch at {address:08X}")]
     Unported { vehicle: ObjectId, address: u32 },
+    /// Vehicle field +offset is unwritten where address reads it.
     #[error("vehicle {vehicle:?} field +{offset:X} is unwritten where {address:08X} reads it")]
     UnknownField {
         vehicle: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Vehicle executable data at address is unavailable: reason.
     #[error("vehicle executable data at {address:08X} is unavailable: {reason}")]
     Executable { address: u32, reason: String },
+    /// Native signed division traps at address.
     #[error("native signed division traps at {address:08X}")]
     Division { address: u32 },
+    /// Vehicle sound service failed (the underlying error is carried along).
     #[error("vehicle sound service failed: {0}")]
     Sound(E),
+    /// Vehicle host service failed (the underlying error is carried along).
     #[error("vehicle host service failed: {0}")]
     Host(E),
+    /// Vehicle value.
     #[error("vehicle {0}")]
     Status(String),
 }

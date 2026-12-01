@@ -1,3 +1,6 @@
+//! The first part of a family actor's update, which differs for each kind: water,
+//! status, activation delay and weapon timers in different orders.
+//!
 //! Bounded shared virtual +24 prefixes for admitted family actors. Retail
 //! 00424830/004679F0/00481710/0043E6D0 deliberately order water, status,
 //! activation delay and weapon timers differently. This owner stops before
@@ -10,14 +13,20 @@ use crate::object_runtime::{ActorHandle, ObjectArena, ObjectError, ObjectId};
 
 mod status_visual;
 
+/// Which kind of family actor an update runs for, since each retail class has its own update
+/// prefix.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyUpdateClass {
     /// The family's own class (vehicle unit, vtable 00520B84): walker's
     /// 00424830 with its own +118 motion 00424CF0.
     GroundUnit,
+    /// A walker.
     Walker,
+    /// A scientist.
     Scientist,
+    /// A tracked tank.
     TrackedTank,
+    /// An alien ship.
     AlienShip,
     /// 00434210: class 35 (alien ship)'s prefix shape (no 00429D60 water tick); its
     /// class tail is controls 0043429C, motion +118 00434C10 and audio.
@@ -32,6 +41,7 @@ pub struct ActorWaterPlane {
     pub coordinate_shift: u32,
 }
 
+/// A request to run a family update: the elapsed microseconds and the values the class reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyUpdateRequest {
     pub microseconds: u32,
@@ -53,6 +63,7 @@ pub struct ActorWaterDamage {
     pub period_microseconds: u32,
 }
 
+/// An effect a family update asks the game to produce, such as a drowning damage response.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyUpdateEffect {
     /// 0047C7C0, including damage responses and actual virtual +B4.
@@ -76,7 +87,10 @@ pub enum FamilyUpdateEffect {
     WeaponTick { microseconds: u32 },
 }
 
+/// What a family update needs from the game: physics, water damage and the services the update
+/// calls.
 pub trait FamilyUpdateHost {
+    /// The error type these services fail with.
     type Error;
 
     /// Current process0054E894 at429DBF, read only when drowning reaches
@@ -109,6 +123,7 @@ pub trait FamilyUpdateHost {
     }
 }
 
+/// How far a family update got before it stopped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyUpdateProgress {
     /// Native +24 returns on a negative or positive initial delay. Positive
@@ -120,22 +135,31 @@ pub enum FamilyUpdateProgress {
     BeforeBehaviorDispatch { class: FamilyUpdateClass },
 }
 
+/// The ways family update can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyUpdateError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... has no proven family update prefix.
     #[error("actor {0:?} has no proven family update prefix")]
     UnsupportedClass(ObjectId),
+    /// Actor ... requires its resolved native water plane.
     #[error("actor {0:?} requires its resolved native water plane")]
     MissingWaterPlane(ObjectId),
+    /// Actor requires the unwritten native +offset value.
     #[error("actor {actor:?} requires the unwritten native +{offset:03X} value")]
     Uninitialized { actor: ObjectId, offset: u16 },
+    /// Actor ... reaches native status division by zero at 0047CA68.
     #[error("actor {0:?} reaches native status division by zero at 0047CA68")]
     StatusDivisionByZero(ObjectId),
+    /// Actor ... requires process DWORD0055F154 at0047DFE3.
     #[error("actor {0:?} requires process DWORD0055F154 at0047DFE3")]
     MissingStatusLoadFactor(ObjectId),
+    /// Actor ... drowning requires process0054E894 at00429DBF.
     #[error("actor {0:?} drowning requires process0054E894 at00429DBF")]
     MissingProcessNullHandle(ObjectId),
+    /// Actor reaches native status visual division at address: numerator / denominator.
     #[error("actor {actor:?} reaches native status visual division at {address:08X}: {numerator} / {denominator}")]
     StatusVisualDivision {
         actor: ObjectId,
@@ -143,8 +167,10 @@ pub enum FamilyUpdateError<E> {
         numerator: i32,
         denominator: i32,
     },
+    /// Status visual RNG service failed at address: error.
     #[error("status visual RNG service failed at {address:08X}: {error}")]
     StatusVisualRandom { address: u32, error: E },
+    /// Family update host failed at effect: error.
     #[error("family update host failed at {effect:?}: {error}")]
     Host {
         effect: FamilyUpdateEffect,
@@ -153,6 +179,7 @@ pub enum FamilyUpdateError<E> {
 }
 
 impl ObjectArena {
+    /// Which family update class an actor belongs to.
     pub fn family_update_class(
         &self,
         actor: ObjectId,

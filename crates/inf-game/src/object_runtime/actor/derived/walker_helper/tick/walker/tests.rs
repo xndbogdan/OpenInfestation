@@ -1,3 +1,5 @@
+//! Unit tests for the `walker` module.
+
 use super::super::super::super::walker_tail::tests::{executable, fixture, resident, sound};
 use super::super::super::{
     WalkerHelper, WalkerHelperChild, WalkerHelperChildClass, WalkerHelperClass,
@@ -23,7 +25,7 @@ fn extended_child(bytes: &[u8]) -> WalkerHelperChild {
         unknown_18_35: [None; 30],
         word_36: u16::from_le_bytes([bytes[0x36], bytes[0x37]]),
         unknown_38_4f: [None; 24],
-        class: WalkerHelperChildClass::Extended446bc0 {
+        class: WalkerHelperChildClass::Extended {
             unknown_50_73: [None; 36],
         },
     };
@@ -36,7 +38,7 @@ fn extended_child(bytes: &[u8]) -> WalkerHelperChild {
     for (slot, byte) in child.unknown_38_4f.iter_mut().zip(known(0x38..0x50)) {
         *slot = byte;
     }
-    if let WalkerHelperChildClass::Extended446bc0 { unknown_50_73 } = &mut child.class {
+    if let WalkerHelperChildClass::Extended { unknown_50_73 } = &mut child.class {
         for (slot, byte) in unknown_50_73.iter_mut().zip(known(0x50..0x74)) {
             *slot = byte;
         }
@@ -53,7 +55,7 @@ fn child_bytes(child: &WalkerHelperChild) -> Vec<Option<u8>> {
     bytes[0x18..0x36].copy_from_slice(&child.unknown_18_35);
     bytes[0x36..0x38].copy_from_slice(&child.word_36.to_le_bytes().map(Some));
     bytes[0x38..0x50].copy_from_slice(&child.unknown_38_4f);
-    if let WalkerHelperChildClass::Extended446bc0 { unknown_50_73 } = &child.class {
+    if let WalkerHelperChildClass::Extended { unknown_50_73 } = &child.class {
         bytes[0x50..0x74].copy_from_slice(unknown_50_73);
     }
     bytes
@@ -106,7 +108,7 @@ fn the_walker_tick_matches_the_native_receipt() {
             word_0e: Some(number(&helper["word_0e"]) as u16),
             table_10: number(&helper["table_10"]) as u32,
             children_14: slots,
-            class: WalkerHelperClass::Family446bc0 {
+            class: WalkerHelperClass::Extended {
                 phase_34: Some(number(&helper["phase"]) as u16),
             },
         }));
@@ -172,7 +174,7 @@ fn the_walker_tick_matches_the_native_receipt() {
             );
             assert_eq!(
                 helper.class,
-                WalkerHelperClass::Family446bc0 {
+                WalkerHelperClass::Extended {
                     phase_34: Some(u16::from_le_bytes([after[0x34], after[0x35]]))
                 },
                 "{name} +34"

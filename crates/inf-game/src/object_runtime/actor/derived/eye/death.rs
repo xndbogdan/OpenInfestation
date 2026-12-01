@@ -1,3 +1,6 @@
+//! How an Eye dies: bursts run down its stalk, a sound plays at the tip and the
+//! Eye leaves a child before it is disposed.
+//!
 //! 00408560, the eyes' death: `+AC` of class 77 (eye)'s table 0051FBB0 and
 //! class 79 (linked eye)'s 0051FC8C. A line of bursts runs from the eye down its stalk
 //! to the root `+192`, then at the stalk's tip (`+D8`, 00408310) a sound
@@ -27,6 +30,7 @@ pub const EYE_STALK_MODEL: u16 = 0x2be;
 
 /// What the eyes' death reaches beyond the arena.
 pub trait EyeDeathHost {
+    /// The error type these services fail with.
     type Error;
     /// 00489D90(kind, position, velocity, 0), a burst.
     fn burst(
@@ -52,15 +56,19 @@ pub trait EyeDeathHost {
     fn basis_math(&self) -> &NativeBasisMath;
 }
 
+/// The ways eye death can fail.
 #[derive(Debug, Error)]
 pub enum EyeDeathError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
     /// 0040858B: the stalk's root, which the eye's +1C writes.
     #[error("eye {0:?} dies before its +1C wrote the stalk's root +192")]
     NoRoot(ObjectId),
+    /// Eye death service at address: error.
     #[error("eye {eye:?} death service at {address:08X}: {error}")]
     Host {
         eye: ObjectId,

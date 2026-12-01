@@ -1,3 +1,5 @@
+//! Unit tests for the `free_look` module.
+
 use super::*;
 use crate::object_runtime::DerivedActorClass;
 

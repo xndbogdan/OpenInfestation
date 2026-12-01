@@ -1,3 +1,6 @@
+//! The turret's proximity damage: timed damage to the first player's actor within
+//! 500 units, then a notice to it.
+//!
 //! 00401920: timed damage to the first player's primary actor within 500
 //! units, then 0047DD80's range-gated virtual +98 notice with code 0x17.
 

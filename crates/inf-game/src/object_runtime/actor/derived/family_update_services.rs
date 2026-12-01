@@ -18,14 +18,19 @@ pub struct NativeFamilyUpdateHost<'a> {
     pub sine_quarter: &'a [u16; 4096],
 }
 
+/// The ways native family update can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum NativeFamilyUpdateError {
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Physics(#[from] ActorMotionError),
+    /// Passed up unchanged from `ActorBehaviorTickError`.
     #[error(transparent)]
     Behavior(#[from] ActorBehaviorTickError),
+    /// Required family update effect remains unowned (the underlying error is carried along).
     #[error("required family update effect remains unowned: {0:?}")]
     UnownedEffect(FamilyUpdateEffect),
+    /// Live family update service phase failed: reason.
     #[error("live family update service {phase} failed: {reason}")]
     LiveService { phase: &'static str, reason: String },
 }

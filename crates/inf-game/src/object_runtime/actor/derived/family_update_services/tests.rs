@@ -1,3 +1,5 @@
+//! Unit tests for the `family_update_services` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,

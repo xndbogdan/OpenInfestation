@@ -24,6 +24,8 @@ use inf_formats::{
 };
 use thiserror::Error;
 
+/// Inputs for one motion tick of a tracked tank: elapsed microseconds and the controls (yaw, then
+/// forward).
 pub struct TrackedTankMotionRequest<'a> {
     pub microseconds: u32,
     /// Native full DWORD controls: yaw then forward. This is the returned
@@ -36,21 +38,29 @@ pub struct TrackedTankMotionRequest<'a> {
     pub inverse_sine: &'a [i16; 1024],
 }
 
+/// What a tracked tank's motion tick hands on to next.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TrackedTankMotionNextPhase {
+    /// Run the persistent sound (retail 00481B10) with the controls.
     PersistentAudio481b10 { controls: [i32; 2] },
 }
 
+/// The ways tracked tank motion can fail.
 #[derive(Debug, Error)]
 pub enum TrackedTankMotionError<T, H> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Table(#[from] FrontendExecutableError),
+    /// Passed up unchanged from `ActorContactError<T, H>`.
     #[error(transparent)]
     Contact(#[from] ActorContactError<T, H>),
 }
@@ -68,6 +78,7 @@ pub(super) fn table_dwords(
 }
 
 impl ObjectArena {
+    /// Moves a tracked tank for one tick, sampling terrain and contacts.
     pub fn tick_tracked_tank_motion<T: ActorTerrainHost, H: ActorContactHeaderHost>(
         &mut self,
         actor: ObjectId,

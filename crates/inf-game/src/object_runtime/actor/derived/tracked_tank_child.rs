@@ -13,6 +13,7 @@ use crate::object_runtime::{
 mod tests;
 
 impl ObjectArena {
+    /// Spawns the child actor a tracked tank leaves behind.
     pub fn spawn_tracked_tank_child<H: ActorChildHost + ?Sized>(
         &mut self,
         actor: ObjectId,

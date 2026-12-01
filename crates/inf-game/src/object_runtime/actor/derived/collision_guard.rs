@@ -1,3 +1,7 @@
+//! The guard that decides whether a family actor takes a collision: the guard arm
+//! owns no collision geometry and the clear arm calls the furniture contact
+//! service.
+//!
 //! Virtual +A8 = 0042A760 for the 00429E20 family. The guard arm owns no
 //! collision geometry; the clear arm requires the actual 0047BFD0 service.
 
@@ -15,7 +19,10 @@ pub struct FamilyCollisionGuardRequest<O> {
     pub continuation_operands: O,
 }
 
+/// What the collision guard needs from the game: the services that test whether an AI unit may
+/// collide with an object.
 pub trait FamilyCollisionGuardHost<O> {
+    /// The error type these services fail with.
     type Error;
 
     /// Actual mutable 0047BFD0, receiving all four operands in original order.
@@ -28,10 +35,13 @@ pub trait FamilyCollisionGuardHost<O> {
     ) -> Result<u32, Self::Error>;
 }
 
+/// The ways family collision guard can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyCollisionGuardError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Family collision host failed at 0047BFD0 (the underlying error is carried along).
     #[error("family collision host failed at 0047BFD0: {0}")]
     Host(E),
 }

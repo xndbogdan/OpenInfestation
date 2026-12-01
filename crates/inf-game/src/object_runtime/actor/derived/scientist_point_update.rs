@@ -1,3 +1,6 @@
+//! The scientist's point-target update: the timer, the refreshed target and the
+//! random number come before the gate on the fresh target kind.
+//!
 //! The Scientist's point-target update (469210, which ends in final +148 =
 //! 467390). The timer, the refreshed captured target and the shared random
 //! number come before the gate on the fresh +148 kind. It never initializes or
@@ -12,6 +15,8 @@ use crate::{
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
+/// Inputs for one point-target update of a scientist: elapsed microseconds and the target refresh
+/// input.
 #[derive(Debug)]
 pub struct ScientistPointUpdateRequest<'a> {
     pub microseconds: u32,
@@ -21,20 +26,26 @@ pub struct ScientistPointUpdateRequest<'a> {
     pub rng: &'a mut u32,
 }
 
+/// The ways scientist point update can fail.
 #[derive(Debug, Error)]
 pub enum ScientistPointUpdateError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// Scientist actor requires field+offset at address.
     #[error("scientist {actor:?} requires field+{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Target reference requires cached+08 point at address.
     #[error("target {reference:?} requires cached+08 point at {address:08X}")]
     RequiredTargetFocus {
         reference: NativeHeapRef,
@@ -43,6 +54,7 @@ pub enum ScientistPointUpdateError {
 }
 
 impl ObjectArena {
+    /// Updates a scientist's point target for one tick.
     pub fn update_scientist_point_target(
         &mut self,
         actor: ObjectId,

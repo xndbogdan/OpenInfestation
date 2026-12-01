@@ -1,3 +1,5 @@
+//! Unit tests for the `fire` module.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

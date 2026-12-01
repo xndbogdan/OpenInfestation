@@ -1,3 +1,5 @@
+//! The objectives actor's update: counting its rows and spawning from them.
+//!
 //! Native 00480910 update, 00480510 row census, and the normal-return
 //! suffix of 00480610. The live host owns H14/H12 and 00460310 placement
 //! construction; row storage remains the original shared allocation.
@@ -12,6 +14,7 @@ use crate::{
 };
 use thiserror::Error;
 
+/// A row of the objectives spawn list, held with its allocation and offset.
 #[derive(Clone, Debug)]
 pub struct ObjectivesSpawnRow {
     retained: RetainedSpawnList,
@@ -19,6 +22,7 @@ pub struct ObjectivesSpawnRow {
 }
 
 impl ObjectivesSpawnRow {
+    /// The reference stored in this spawn row.
     pub fn reference(&self) -> Result<u32, ObjectivesError> {
         Ok(self
             .retained
@@ -44,15 +48,22 @@ impl ObjectivesSpawnRow {
     }
 }
 
+/// What happened when an objective tried to spawn something.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ObjectivesSpawnResult {
+    /// The row has no placement.
     NoPlacement,
+    /// The spawn was rejected.
     Rejected,
+    /// The spawn created this actor.
     Created(ObjectId),
 }
 
+/// What the objectives update needs from the game: physics, spawns and the services it calls.
 pub trait ObjectivesUpdateHost: TargetNullHandleSource {
+    /// The error type these services fail with.
     type Error;
+    /// Runs the delayed physics of the objectives actor.
     fn delayed_physics(
         &mut self,
         arena: &mut ObjectArena,
@@ -68,11 +79,13 @@ pub trait ObjectivesUpdateHost: TargetNullHandleSource {
         row: &ObjectivesSpawnRow,
         rng: &mut u32,
     ) -> Result<ObjectivesSpawnResult, Self::Error>;
+    /// Resolves a raw reference to an actor component.
     fn actor_component(
         &mut self,
         arena: &mut ObjectArena,
         raw: ObjectId,
     ) -> Result<Option<ObjectId>, Self::Error>;
+    /// Initialises a freshly spawned actor.
     fn initialize_spawned(
         &mut self,
         arena: &mut ObjectArena,
@@ -88,32 +101,43 @@ pub trait ObjectivesUpdateHost: TargetNullHandleSource {
     ) -> Result<Option<ObjectId>, Self::Error>;
 }
 
+/// The ways objectives update can fail.
 #[derive(Debug, Error)]
 pub enum ObjectivesUpdateError<E> {
+    /// Class 60 (objectives) ... update previously stopped after reached writes.
     #[error("class 60 (objectives) {0:?} update previously stopped after reached writes")]
     PreviouslyStopped(ObjectId),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Actor(#[from] ActorConstructionError),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `ObjectivesError`.
     #[error(transparent)]
     Row(#[from] ObjectivesError),
+    /// Class 60 (objectives) requires current process NULL at value.
     #[error("class 60 (objectives) requires current process NULL at {0:08X}")]
     MissingProcessNull(u32),
+    /// Class 60 (objectives) requires actor field +offset at address.
     #[error("class 60 (objectives) requires actor {actor:?} field +{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Class 60 (objectives) row handle index is outside its owned allocation.
     #[error(
         "class 60 (objectives) row {row:?} handle index {index} is outside its owned allocation"
     )]
     HandleRange { row: ObjectivesRowId, index: usize },
+    /// Class 60 (objectives) row pointer is NULL at value.
     #[error("class 60 (objectives) row pointer is NULL at {0:#X}")]
     MissingRow(u32),
+    /// Class 60 (objectives) service failed (the underlying error is carried along).
     #[error("class 60 (objectives) service failed: {0}")]
     Service(E),
 }
@@ -346,6 +370,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Runs one update of the objectives actor.
     pub fn run_objectives_update<H: ObjectivesUpdateHost + ?Sized>(
         &mut self,
         actor: ObjectId,

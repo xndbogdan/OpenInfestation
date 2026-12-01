@@ -423,7 +423,7 @@ through native small-block allocation. Its first `004295F4` read changes
 descriptor admission. Universal zero, a per-placement captured value or a
 constant-delay substitute is therefore not equivalent. On the
 2026-10-06 decision, production allocation nevertheless zero-fills `+19C` as
-a labeled approximation (`ActorAllocationDwordCarry::Family19c`). Ref50/ref60
+a labeled approximation (`ActorAllocationDwordCarry::ReselectionTimer19c`). Ref50/ref60
 match. Ref61's first selection comes about 7.5 s early: right after its
 1.5 s `+144` spawn delay instead of after the residue countdown. The shared
 allocation/resource reuse owner still has to replace the zero. Strict arenas

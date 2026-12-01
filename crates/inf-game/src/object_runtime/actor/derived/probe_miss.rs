@@ -7,7 +7,9 @@ use crate::{
 };
 use thiserror::Error;
 
+/// What the family terrain probe miss needs from the game.
 pub trait FamilyTerrainProbeMissHost {
+    /// The error type these services fail with.
     type Error;
 
     /// H12 slot zero, resident or obtained by its actual synchronous handler.
@@ -23,12 +25,16 @@ pub trait FamilyTerrainProbeMissHost {
     fn collide(&mut self, arena: &mut ObjectArena, actor: ObjectId) -> Result<(), Self::Error>;
 }
 
+/// The ways family terrain probe miss can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyTerrainProbeMissError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... requires its position at 00429F8C.
     #[error("actor {0:?} requires its position at 00429F8C")]
     MissingPosition(ObjectId),
+    /// Family terrain probe host failed at effect: error.
     #[error("family terrain probe host failed at {effect}: {error}")]
     Host { effect: &'static str, error: E },
 }

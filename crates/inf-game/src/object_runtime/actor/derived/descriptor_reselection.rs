@@ -1,3 +1,6 @@
+//! The timed behaviours that make a family actor pick a new target, and the evade
+//! entry for the alien ship.
+//!
 //! Common final+128 (00423E50), +124 (00423BD0) and +130 (00423A20),
 //! reached through435150/435170/425D90. class 35 (alien ship)'s +128=43DE00 shares
 //! the entry prefix and adds its own two writes; its update bodies differ.
@@ -12,12 +15,16 @@ use crate::{
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
+/// Which timed behaviour is updating: the +124 point or the +130 retry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyTimedDescriptorKind {
+    /// The +124 point behaviour.
     Point124,
+    /// The +130 retry behaviour.
     Retry130,
 }
 
+/// A request to update a timed behaviour for the elapsed microseconds.
 #[derive(Clone, Copy, Debug)]
 pub struct FamilyTimedDescriptorRequest {
     pub kind: FamilyTimedDescriptorKind,
@@ -25,6 +32,7 @@ pub struct FamilyTimedDescriptorRequest {
     pub settings_7c: u32,
 }
 
+/// Which evade-entry routine runs when an AI unit starts to evade.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyEvadeEntryKind {
     /// Parent/walker/tracked_tank final+128=423E50.
@@ -36,6 +44,7 @@ pub enum FamilyEvadeEntryKind {
     Pership128,
 }
 
+/// A request to enter the evade behaviour, with which routine and the entering flag.
 #[derive(Clone, Copy, Debug)]
 pub struct FamilyEvadeEntryRequest<'a> {
     pub kind: FamilyEvadeEntryKind,
@@ -43,16 +52,22 @@ pub struct FamilyEvadeEntryRequest<'a> {
     pub constructor_null: WeightedTargetConstructorNull<'a>,
 }
 
+/// The ways family timed descriptor can fail.
 #[derive(Debug, Error)]
 pub enum FamilyTimedDescriptorError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `super::DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] super::DerivedActorError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Actor requires its current +offset field.
     #[error("actor {actor:?} requires its current +{offset:03X} field")]
     MissingField { actor: ObjectId, offset: u16 },
+    /// Selected target has no current +08 position.
     #[error("selected target has no current +08 position")]
     MissingFocus,
 }
@@ -141,6 +156,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Updates a timed behaviour of an AI unit for the elapsed microseconds.
     pub fn update_family_timed_descriptor(
         &mut self,
         actor: ObjectId,

@@ -1,3 +1,5 @@
+//! The alien ship's persistent engine sound, played after its normal update.
+//!
 //! 0043EE75..0043EF55 persistent engine sound after normal 0043EF60. The
 //! unsigned threshold reads actor WORD+8C, not model radius/size WORD+28.
 use crate::{
@@ -9,14 +11,19 @@ use crate::{
     ResidentRuntime,
 };
 use thiserror::Error;
+/// The ways alien ship persistent audio can fail.
 #[derive(Debug, Error)]
 pub enum AlienShipPersistentAudioError<C> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Actual 00478E00 camera failed.
     #[error("actual 00478E00 camera failed")]
     Camera(C),
+    /// Passed up unchanged from `ProcessSoundRecordError`.
     #[error(transparent)]
     Sound(#[from] ProcessSoundRecordError),
 }
@@ -24,6 +31,8 @@ pub enum AlienShipPersistentAudioError<C> {
 #[cfg(test)]
 mod tests;
 impl ObjectArena {
+    /// Runs one tick of an alien ship's persistent sound, starting, moving or stopping the voice as
+    /// retail does.
     pub fn tick_alien_ship_persistent_audio<
         C: ActorAudioCameraHost,
         V: ProcessSoundVoiceTeardown + ?Sized,

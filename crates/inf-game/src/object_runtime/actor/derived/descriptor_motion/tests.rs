@@ -1,3 +1,5 @@
+//! Unit tests for the `descriptor_motion` module.
+
 use std::sync::Arc;
 
 use inf_formats::ByteSpan;

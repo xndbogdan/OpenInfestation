@@ -1,3 +1,7 @@
+//! Checks against the retail executable that the walker tail, motion, helper and
+//! force routines match the original bytes. Needs the retail files; part of the
+//! test suite.
+
 use super::tests::assets;
 use sha2::{Digest, Sha256};
 #[test]

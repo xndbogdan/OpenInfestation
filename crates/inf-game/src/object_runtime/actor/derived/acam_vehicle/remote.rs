@@ -1,3 +1,6 @@
+//! The ACAM that another machine drives: its controls come from the owner's
+//! record and the engine and motion follow from them.
+//!
 //! The vehicle another machine drives (`+2C` bit 31): its `+3C`, `00420F40`.
 //! The record's bits `+58C` stand in for the controls: bits 0 and 1 a mode
 //! that idles (2000) or runs at the speed (300 more with bit 1), bit 2 the

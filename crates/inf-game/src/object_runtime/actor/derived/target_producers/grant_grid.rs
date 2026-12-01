@@ -1,3 +1,6 @@
+//! The scientist's periodic scan and the shared terrain grant lookup: the first
+//! grid pointer supplies the height and each lookup reads the current terrain.
+//!
 //! Scientist periodic 00468E30 and shared terrain grant lookup 00436BC0.
 //! The first H12 pointer supplies height; each grant lookup independently
 //! acquires current H12 and, after the sparse gates, current H11. No RNG.
@@ -9,11 +12,14 @@ use super::super::{FamilyBehaviorProfile, FamilyPeriodicProbeRequest, ProbeUnitC
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 use crate::terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSpacing};
 
+/// A request to scan the grant grid for a scientist, built from the scientist's periodic probe.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScientistGrantGridRequest {
     periodic: FamilyPeriodicProbeRequest,
 }
 impl ScientistGrantGridRequest {
+    /// Builds the request from a periodic probe, or None when the probe is not a scientist's
+    /// grant-grid probe (entry 4).
     pub fn from_periodic(periodic: FamilyPeriodicProbeRequest) -> Option<Self> {
         if !matches!(periodic.profile, FamilyBehaviorProfile::Scientist { .. })
             || periodic.index != 4
@@ -23,11 +29,13 @@ impl ScientistGrantGridRequest {
         }
         Some(Self { periodic })
     }
+    /// The periodic probe this request came from.
     pub fn periodic(self) -> FamilyPeriodicProbeRequest {
         self.periodic
     }
 }
 
+/// A request to read the terrain grant under an actor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyTerrainGrantRequest {
     pub actor: ObjectId,
@@ -35,6 +43,7 @@ pub struct FamilyTerrainGrantRequest {
     pub xz: [u16; 2],
 }
 
+/// A request to read the grant at one grid point of an actor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyGrantGridPointRequest {
     pub actor: ObjectId,
@@ -47,7 +56,9 @@ pub struct FamilyGrantGridPointRequest {
 /// Production tokens authenticate the actual prepared registration/allocation;
 /// cloning a decoded terrain is not a substitute for this identity.
 pub trait FamilyGrantGridHost {
+    /// The error type these services fail with.
     type Error;
+    /// The game's handle for a terrain source.
     type Terrain: Copy;
     /// Read cached H12/0 and perform its reached virtual+0 lookup when NULL.
     /// None is a genuine NULL result. The refresh-only call in 436BC0 ignores it.
@@ -56,6 +67,7 @@ pub trait FamilyGrantGridHost {
         arena: &mut ObjectArena,
         actor: ObjectId,
     ) -> Result<Option<Self::Terrain>, Self::Error>;
+    /// Resolves a terrain source to the terrain.
     fn terrain(&self, source: Self::Terrain) -> Result<&TerrainRuntime, Self::Error>;
     /// Read current 5372F0. The supplied domain is the loader's 128/256 values.
     fn spacing(&mut self) -> TerrainSpacing;
@@ -77,20 +89,28 @@ pub trait FamilyGrantGridHost {
     ) -> Result<bool, Self::Error>;
 }
 
+/// The ways family grant grid can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyGrantGridError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `GrantClosureError`.
     #[error(transparent)]
     Grant(#[from] GrantClosureError),
+    /// Actor requires its position at WORD +offset.
     #[error("actor {actor:?} requires its position at WORD +{offset:X}")]
     MissingPosition { actor: ObjectId, offset: u16 },
+    /// Required H12 backing at phase.
     #[error("required H12 backing at {phase}")]
     RequiredTerrain { phase: &'static str },
+    /// H12 cell index outside count retained cells.
     #[error("H12 cell {index} outside {count} retained cells")]
     Cell { index: usize, count: usize },
+    /// H12 bucket index outside count retained buckets.
     #[error("H12 bucket {index} outside {count} retained buckets")]
     Bucket { index: usize, count: usize },
+    /// Grant-grid host failed at phase.
     #[error("grant-grid host failed at {phase}")]
     Host { phase: &'static str, error: E },
 }

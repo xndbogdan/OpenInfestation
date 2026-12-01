@@ -1,3 +1,5 @@
+//! Unit tests for the `update_prefix` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorRegistryConfig, ActorTerrainInputs,

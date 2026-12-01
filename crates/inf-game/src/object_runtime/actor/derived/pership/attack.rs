@@ -1,3 +1,6 @@
+//! The pership's attack behaviour: how it starts and how it updates. It does not
+//! use the common attack helper.
+//!
 //! class 34 (pership) Attack entry +F8 = 00433FB0 and update +F4 = 00433CC0 under
 //! the actual 00521EAC vtable. Neither runs the common 00429B00/004298A0
 //! helper, size or sound policy; both share class 35 (alien ship)'s target shape.
@@ -15,6 +18,8 @@ use crate::{
     },
 };
 
+/// What a pership's attack borrows: the random-number state and the null source for new
+/// constructors.
 #[derive(Debug)]
 pub struct PershipAttackContext<'a> {
     pub rng: &'a mut u32,
@@ -22,20 +27,26 @@ pub struct PershipAttackContext<'a> {
     pub settings_7c: u32,
 }
 
+/// The ways pership attack can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum PershipAttackError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Class 34 (pership) actor requires field +offset at address.
     #[error("class 34 (pership) {actor:?} requires field +{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Target reference requires raw focus +08 at address.
     #[error("target {reference:?} requires raw focus +08 at {address:08X}")]
     RequiredFocus {
         reference: NativeHeapRef,

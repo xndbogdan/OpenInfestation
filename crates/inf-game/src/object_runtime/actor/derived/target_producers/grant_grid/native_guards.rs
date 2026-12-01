@@ -1,3 +1,6 @@
+//! Checks against the retail executable that the grant-grid scan and its periodic
+//! record match the original bytes. Needs the retail files; part of the test suite.
+
 #[test]
 fn complete_original_grant_grid_dependencies_and_literal_periodic_record_hold() {
     use sha2::{Digest, Sha256};

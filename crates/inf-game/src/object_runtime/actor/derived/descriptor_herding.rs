@@ -1,3 +1,6 @@
+//! The herding behaviour: a family actor follows its group, using the group scan
+//! that publishes the herd's target.
+//!
 //! Herding descriptor 0043FC00/0043FC20 -> direct family bodies 00427A70 and
 //! 00427AA0, with group scan 00427E70 publishing through 00427390 into +1E4.
 //! The calls are direct, so every profile that lists them shares one owner.
@@ -14,20 +17,26 @@ use crate::{
     },
 };
 
+/// The ways family herding can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyHerdingError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Actor requires unwritten +offset at address.
     #[error("actor {actor:?} requires unwritten +{offset:03X} at {address:08X}")]
     Uninitialized {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Actor ... has null +148 at 00427B0A.
     #[error("actor {0:?} has null +148 at 00427B0A")]
     MissingCurrentTarget(ObjectId),
+    /// Herd target ... has no point at 00427B10.
     #[error("herd target {0:?} has no point at 00427B10")]
     MissingHerdPoint(crate::object_runtime::NativeHeapRef),
 }

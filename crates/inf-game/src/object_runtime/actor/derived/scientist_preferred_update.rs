@@ -1,3 +1,6 @@
+//! The scientist's preferred-target update: the target, terrain and grant
+//! services are asked in order and an error stops the update where it reached.
+//!
 //! The Scientist's preferred-target update (469310 with +13C = 467660 and
 //! 467720). The real target, terrain and grant owners keep every prefix they
 //! reached when an error stops the update. The first nonzero grant may need
@@ -9,24 +12,32 @@ use crate::object_runtime::{
 };
 use thiserror::Error;
 
+/// Inputs for one preferred-target update of a scientist: elapsed microseconds and the live grants.
 #[derive(Clone, Copy, Debug)]
 pub struct ScientistPreferredUpdateRequest<'context, 'source> {
     pub microseconds: u32,
     pub live_grants: &'context LiveGrantContext<'source>,
 }
 
+/// The ways scientist preferred update can fail.
 #[derive(Debug, Error)]
 pub enum ScientistPreferredUpdateError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Scientist actor requires retained field+offset.
     #[error("scientist {actor:?} requires retained field+{offset:X}")]
     RequiredField { actor: ObjectId, offset: u16 },
+    /// Target requires retained WORD+offset.
     #[error("target {target:?} requires retained WORD+{offset:X}")]
     RequiredTargetField { target: NativeHeapRef, offset: u16 },
+    /// Passed up unchanged from `FamilyGrantGridError<E>`.
     #[error(transparent)]
     Terrain(#[from] FamilyGrantGridError<E>),
+    /// Passed up unchanged from `LiveGrantError`.
     #[error(transparent)]
     Grant(#[from] LiveGrantError),
 }

@@ -1,3 +1,6 @@
+//! How a scientist chooses actors from the actor list, which differs from the
+//! common choice for the other family actors.
+//!
 //! Scientist virtual +104, 00468350. The cached radius square, carried EBX,
 //! grant and interaction branches are distinct from the common +104 policy.
 

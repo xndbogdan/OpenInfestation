@@ -1,3 +1,6 @@
+//! The helper's tick for a walker with extended legs (the Nemian and the rhino):
+//! the speed picks a gait and each leg follows the stride phase.
+//!
 //! 004476D0, mode 4's helper +04: the Nemian's and the rhino's two extended
 //! legs (Nemian on walker's chain). The forward speed picks a gait
 //! from 00536A78 (005368E0 for any other child count), the stride phase +34
@@ -142,7 +145,7 @@ impl ObjectArena {
     /// The helper's +34, which neither 00446BC0 nor 00445A90 writes.
     fn walker_phase(&self, actor: ObjectId, address: u32) -> Result<u16, WalkerHelperTickError> {
         match self.walker_helper_ref(actor, address)?.class {
-            super::WalkerHelperClass::Family446bc0 {
+            super::WalkerHelperClass::Extended {
                 phase_34: Some(phase),
             } => Ok(phase),
             _ => Err(WalkerHelperTickError::RequiredHelperField {
@@ -160,11 +163,11 @@ impl ObjectArena {
         address: u32,
     ) -> Result<(), WalkerHelperTickError> {
         match &mut self.walker_helper_mut(actor, address)?.class {
-            super::WalkerHelperClass::Family446bc0 { phase_34 } => {
+            super::WalkerHelperClass::Extended { phase_34 } => {
                 *phase_34 = Some(phase);
                 Ok(())
             }
-            super::WalkerHelperClass::Family445ae0 => {
+            super::WalkerHelperClass::Plain => {
                 Err(WalkerHelperTickError::RequiredHelperField {
                     actor,
                     offset: 0x34,
@@ -185,13 +188,13 @@ impl ObjectArena {
     ) -> Result<(), WalkerHelperTickError> {
         let child = self.walker_child_mut(actor, index, address)?;
         match &mut child.class {
-            super::WalkerHelperChildClass::Extended446bc0 { unknown_50_73 } => {
+            super::WalkerHelperChildClass::Extended { unknown_50_73 } => {
                 for (i, byte) in value.to_le_bytes().into_iter().enumerate() {
                     unknown_50_73[offset - 0x50 + i] = Some(byte);
                 }
                 Ok(())
             }
-            super::WalkerHelperChildClass::Base445a70 => {
+            super::WalkerHelperChildClass::Plain => {
                 Err(WalkerHelperTickError::BaseChildExtension {
                     actor,
                     index,

@@ -32,6 +32,7 @@ pub struct ProcessActorMotionState {
 }
 
 impl ProcessActorMotionState {
+    /// Reads the tracked tank's tail constants from the retail executable.
     pub fn from_executable(
         executable: FrontendExecutable<'_>,
     ) -> Result<Self, FrontendExecutableError> {
@@ -41,6 +42,8 @@ impl ProcessActorMotionState {
     }
 }
 
+/// Inputs for the tail prefix of a tracked tank's tick: elapsed microseconds and the motion process
+/// state.
 pub struct TrackedTankTailPrefixRequest<'a, H> {
     pub microseconds: u32,
     pub process: &'a ProcessActorMotionState,
@@ -57,10 +60,13 @@ pub struct TrackedTankTailPrefixRequest<'a, H> {
         &'a mut dyn crate::object_runtime::ActorChildHost<Error = TrackedTankChildServiceError>,
 }
 
+/// The ways tracked tank child service can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TrackedTankChildServiceError {
+    /// Dynamic child object retained after construction failure: reason.
     #[error("dynamic child {object:?} retained after construction failure: {reason}")]
     RetainedConstruction { object: ObjectId, reason: String },
+    /// .
     #[error("{0}")]
     Owner(String),
 }
@@ -86,45 +92,60 @@ pub enum TrackedTankTailNextPhase {
     Motion { controls: [i32; 2] },
 }
 
+/// The ways tracked tank tail prefix can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TrackedTankTailPrefixError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `super::DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] super::DerivedActorError),
+    /// Actor ... does not own TrackedTank tail00481787.
     #[error("actor {0:?} does not own TrackedTank tail00481787")]
     UnsupportedClass(ObjectId),
+    /// Actor requires field+offset at address.
     #[error("actor {actor:?} requires field+{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Target reference requires focus08 at address.
     #[error("target {reference:?} requires focus08 at {address:08X}")]
     RequiredTargetFocus {
         reference: NativeHeapRef,
         address: u32,
     },
+    /// Passed up unchanged from `ActorBehaviorPositionError`.
     #[error(transparent)]
     BehaviorPosition(#[from] ActorBehaviorPositionError),
+    /// Passed up unchanged from `ActorBehaviorTickError`.
     #[error(transparent)]
     BehaviorTick(#[from] ActorBehaviorTickError),
+    /// Native class36 avoidance failed (the underlying error is carried along).
     #[error("native class36 avoidance failed: {0}")]
     Avoidance(FamilyAvoidanceError<FamilyObstacleScanError<ScientistTailProbeError<E>>>),
+    /// Passed up unchanged from `RuntimeAllocationError`.
     #[error(transparent)]
     Allocation(#[from] RuntimeAllocationError),
+    /// Passed up unchanged from `InverseSineQ31Error`.
     #[error(transparent)]
     InverseSine(#[from] InverseSineQ31Error),
+    /// Passed up unchanged from `super::ActorMotionError`.
     #[error(transparent)]
     Division(#[from] super::ActorMotionError),
+    /// Actor requires behavior entry index; current entries.
     #[error("actor {actor:?} requires behavior entry {index}; current {entries}")]
     BehaviorEntry {
         actor: ObjectId,
         index: i8,
         entries: usize,
     },
+    /// Tracked_tank child creation failed after27E publication (the underlying error is carried along).
     #[error("tracked_tank child creation failed after27E publication: {0}")]
     Child(crate::object_runtime::ActorChildError<TrackedTankChildServiceError>),
+    /// Passed up unchanged from `crate::object_runtime::ActorWeaponFireError`.
     #[error(transparent)]
     Firing(#[from] crate::object_runtime::ActorWeaponFireError),
 }

@@ -1,3 +1,5 @@
+//! Unit tests for the `contact` module.
+
 use super::*;
 use crate::object_runtime::{
     actor::ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,

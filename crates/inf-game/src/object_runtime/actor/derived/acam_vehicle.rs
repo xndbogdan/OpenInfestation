@@ -311,6 +311,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// Builds the ACAM vehicle actor (the player's vehicle).
     pub fn acam_vehicle_actor(
         &self,
         object: ObjectId,

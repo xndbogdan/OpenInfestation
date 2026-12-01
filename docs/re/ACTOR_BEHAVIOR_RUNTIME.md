@@ -1020,7 +1020,7 @@ small-block allocation reuses the region. A faithful repair belongs to shared
 allocation and resource byte custody. Neither this captured word nor a
 selector-specific sentinel is a runtime initialization rule. Until that owner
 exists, `FreshHeapZeroExtendedCarryApproximation` supplies zero
-(`ActorAllocationDwordCarry::Family19c`). Ref50/ref60 match. Ref61 selects
+(`ActorAllocationDwordCarry::ReselectionTimer19c`). Ref50/ref60 match. Ref61 selects
 about 7.5 s early, right after its 1.5 s `+144` spawn delay. Strict arenas
 still report the missing field.
 

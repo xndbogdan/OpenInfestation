@@ -1,3 +1,5 @@
+//! Unit tests for the `tracked_tank_child` module.
+
 use std::sync::Arc;
 
 use inf_formats::{native_basis::NativeBasis, ByteSpan};

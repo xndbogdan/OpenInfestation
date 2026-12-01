@@ -1,3 +1,5 @@
+//! Unit tests for the `tracked_tank_motion` module.
+
 use super::*;
 use crate::frontend_camera::AnimationClock;
 use crate::object_runtime::{

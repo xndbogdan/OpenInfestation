@@ -45,12 +45,14 @@ use crate::{
     ResidentRuntime,
 };
 
+/// Data an alien ship keeps from its allocation: the shared runtime allocation and its offset.
 #[derive(Clone, Debug)]
 pub struct RetainedAlienShipData {
     allocation: Arc<RuntimeAllocation>,
     pub allocation_offset: u32,
 }
 impl RetainedAlienShipData {
+    /// The runtime allocation this ship's data lives in.
     pub fn allocation(&self) -> &Arc<RuntimeAllocation> {
         &self.allocation
     }
@@ -89,6 +91,8 @@ pub struct AlienShipState {
     pub table_270: Option<u32>,
 }
 
+/// Everything needed to initialise an alien ship: the actor's own initialisation request and the
+/// allocation.
 #[derive(Clone, Copy, Debug)]
 pub struct AlienShipInitializationRequest<'a> {
     pub actor: ActorInitializationRequest<'a>,
@@ -97,6 +101,7 @@ pub struct AlienShipInitializationRequest<'a> {
 }
 
 impl ObjectArena {
+    /// Builds an alien ship actor.
     pub fn allocate_alien_ship_actor(
         &mut self,
         request: DerivedActorConstructionRequest<'_>,
@@ -133,6 +138,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The alien ship state of this actor, or an error if it is not an alien ship.
     pub fn alien_ship_actor(&self, object: ObjectId) -> Result<&AlienShipState, DerivedActorError> {
         match &self.ai_unit_actor(object)?.class {
             AiUnitClass::AlienShip(state) => Ok(state),
@@ -149,6 +155,7 @@ impl ObjectArena {
         }
     }
 
+    /// Initialises an alien ship after construction.
     pub fn initialize_alien_ship_actor(
         &mut self,
         object: ObjectId,
@@ -203,6 +210,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Applies a command to an alien ship.
     pub fn apply_alien_ship_command(
         &mut self,
         object: ObjectId,
@@ -230,6 +238,7 @@ impl ObjectArena {
         }
     }
 
+    /// Finishes an alien ship's initialisation once its world is available.
     pub fn finish_alien_ship_initialization(
         &mut self,
         object: ObjectId,

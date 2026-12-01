@@ -1,3 +1,6 @@
+//! Tests that compare the Follow Player score and change with recorded results
+//! from the retail routines on the same inputs.
+//!
 //! The unchanged score wrapper 00425D30 (over +12C, 00423B40) and change
 //! 00423A80 under Unicorn ([check_follow_player.py], fixture
 //! `follow_player_native.json`) against the port on the same supplied

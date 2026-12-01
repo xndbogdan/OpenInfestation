@@ -1,3 +1,6 @@
+//! The VTOL mode of the ACAM: entering and leaving it, and flying it with its own
+//! pitch, yaw and flight physics.
+//!
 //! Class 2's VTOL, vehicle mode 4: the entry and exit 00418430 the mode
 //! switch calls, and the drive 00418650 with its flight physics 00418AB0.
 //! The VTOL steers itself rather than through the suspension: the keys and

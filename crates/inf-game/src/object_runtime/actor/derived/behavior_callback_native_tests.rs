@@ -1,3 +1,6 @@
+//! Tests that replay recorded results of the retail behaviour callbacks and check
+//! how the descriptor host is called.
+//!
 //! Original callback receipts and supplied descriptor-host ordering. No test
 //! supplies constructor values for+220/+230 or claims an enclosing+24 update.
 

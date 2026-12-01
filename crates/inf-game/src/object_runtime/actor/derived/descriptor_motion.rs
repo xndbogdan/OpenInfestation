@@ -12,11 +12,17 @@ use crate::object_runtime::{
 
 mod fc;
 
+/// Which retail scoring routine rates a behaviour; each variant is one routine of the family
+/// tables.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyDescriptorScoreKind {
+    /// The larger of the +1E0 and +1F0 values (0043FB20).
     Max1e0And1f0,
+    /// The +1E8 score (004351B0).
     Score1e8,
+    /// Half the +164 radius, for ordinary units (0043FB60).
     HalfRadius164Common,
+    /// Half the +164 radius, for scientists (00469230).
     HalfRadius164Scientist,
     /// 00425DF0 ignores all three stack arguments and the actor receiver.
     ConstantOne,
@@ -24,27 +30,36 @@ pub enum FamilyDescriptorScoreKind {
     ConstantZero,
     /// Distinct wrappers of actual virtual +F0 (00405730).
     Max1d8And1f8Common,
+    /// The larger of the +1D8 and +1F8 values, for scientists (00469330).
     Max1d8And1f8Scientist,
     /// 00469130 -> Scientist virtual +128 (004688F0).
     ScientistScore270,
     /// Distinct wrappers of actual direct 00428320.
     HomeDistanceCommon,
+    /// Distance from home, for scientists (00469270).
     HomeDistanceScientist,
+    /// The routine reached through virtual +FC (0043FA40).
     VirtualFc,
+    /// The routine reached through virtual +12C (00425D30).
     Virtual12c,
     ///00469190 -> actual Scientist virtual+134 (00461C20), DWORD+278.
     Virtual134Scientist,
     ///004692B0 -> actual Scientist virtual+140 (00467840), lazy current carry.
     Virtual140Scientist,
+    /// A score taken from the routine at 0043FC60.
     Source43e360,
+    /// A score taken from the routine at 0043FCE0.
     Source428990,
     /// 004351E0: class 34 (pership)'s 0043FCE0 twin reading +23C WORD +0E.
     Source428990Pership,
+    /// A score taken from the routine at 0043FD40.
     Source43d730,
+    /// A score taken from the routine at 0043FDC0.
     Source43d8f0,
 }
 
 impl FamilyDescriptorScoreKind {
+    /// The retail address of the scoring routine this kind stands for.
     pub const fn address(self) -> u32 {
         match self {
             Self::Max1e0And1f0 => 0x0043_fb20,
@@ -88,6 +103,7 @@ impl FamilyDescriptorScoreKind {
     }
 }
 
+/// A request to score a behaviour: which routine and whether the behaviour is currently selected.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyDescriptorScoreRequest {
     pub kind: FamilyDescriptorScoreKind,
@@ -140,45 +156,60 @@ impl FamilyDescriptorScoreRequest {
 /// Pure score callers and strict fixtures explicitly keep this loan unavailable.
 #[derive(Debug)]
 pub enum FamilyDescriptorScoreRng<'a> {
+    /// A random generator is available for the score.
     Available(&'a mut u32),
+    /// The score reads the random generator at this point, so one must be supplied.
     RequiredAtReach,
 }
 
+/// The ways family descriptor score can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyDescriptorScoreError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Actor ... has no represented native +23C retained binding.
     #[error("actor {0:?} has no represented native +23C retained binding")]
     UnsupportedRetainedBinding(ObjectId),
+    /// Actor requires unwritten +offset at this score callback.
     #[error("actor {actor:?} requires unwritten +{offset:03X} at this score callback")]
     Uninitialized { actor: ObjectId, offset: u16 },
+    /// Actor requires the live RNG at address.
     #[error("actor {actor:?} requires the live RNG at {address:08X}")]
     RequiredRandom { actor: ObjectId, address: u32 },
+    /// Actor has NULL current target at address.
     #[error("actor {actor:?} has NULL current target at {address:08X}")]
     MissingCurrentTarget { actor: ObjectId, address: u32 },
+    /// Object requires native raw DWORD+44 at address.
     #[error("object {object:?} requires native raw DWORD+44 at {address:08X}")]
     RequiredReferent44 { object: ObjectId, address: u32 },
+    /// Score callback requires actor virtual +offset.
     #[error("score {callback:08X} requires actor {actor:?} virtual +{offset:03X}")]
     RequiredActorVirtual {
         actor: ObjectId,
         callback: u32,
         offset: u16,
     },
+    /// Score callback requires actor source address.
     #[error("score {callback:08X} requires actor {actor:?} source {address:08X}")]
     RequiredNativeSource {
         actor: ObjectId,
         callback: u32,
         address: u32,
     },
+    /// Score callback requires current process NULL 0054E894 at address.
     #[error("score {callback:08X} requires current process NULL 0054E894 at {address:08X}")]
     MissingProcessNull { callback: u32, address: u32 },
+    /// Score callback requires the animation clock 005471C0 at address.
     #[error("score {callback:08X} requires the animation clock 005471C0 at {address:08X}")]
     MissingProcessClock { callback: u32, address: u32 },
     /// 0043D929 reads the first player's unit (0046B030) without a NULL test.
     #[error("actor {actor:?} score reaches a NULL player unit at {address:08X}")]
     MissingPlayerUnit { actor: ObjectId, address: u32 },
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Registry(#[from] ActorConstructionError),
 }

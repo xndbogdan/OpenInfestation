@@ -5,6 +5,7 @@
 use super::{FamilyBehaviorError, FamilyBehaviorHost, FamilyBehaviorProfile};
 use crate::object_runtime::{ObjectArena, ObjectId};
 
+/// One record of a periodic scan table: its callback and the values stored with it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyPeriodicRecord {
     /// Executable callback identity, not a portable callable pointer.
@@ -15,6 +16,7 @@ pub struct FamilyPeriodicRecord {
     pub input_factory: Option<u32>,
 }
 
+/// A request to run the periodic probe of one table entry for a behaviour profile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyPeriodicProbeRequest {
     pub profile: FamilyBehaviorProfile,

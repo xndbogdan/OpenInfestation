@@ -76,6 +76,7 @@ pub(crate) fn nemian_value(state: &WalkerState, selector: u32) -> Option<u16> {
 }
 
 impl ObjectArena {
+    /// Builds a walker actor.
     pub fn allocate_walker_actor(
         &mut self,
         request: DerivedActorConstructionRequest<'_>,
@@ -145,6 +146,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// The walker state of this actor, or an error if it is not a walker.
     pub fn walker_actor(&self, object: ObjectId) -> Result<&WalkerState, DerivedActorError> {
         match &self.ground_unit_actor(object)?.class {
             GroundUnitClass::Walker(state) => Ok(state),
@@ -162,6 +164,7 @@ impl ObjectArena {
         }
     }
 
+    /// Initialises a walker after construction.
     pub fn initialize_walker_actor(
         &mut self,
         object: ObjectId,
@@ -219,7 +222,7 @@ impl ObjectArena {
             // 00446BC0 never writes the walker's stride phase +34, nor most
             // of its legs' bytes (fresh 0x74-byte blocks): their foot
             // targets +24..+28 are read by 00445CD0 before a swing writes them.
-            if let super::WalkerHelperClass::Family446bc0 { phase_34 } = &mut helper.class {
+            if let super::WalkerHelperClass::Extended { phase_34 } = &mut helper.class {
                 *phase_34 = self.actor_allocation.initial_extended_word();
                 if let Some(zero) = self.actor_allocation.initial_extended_word() {
                     for child in helper.children_14.iter_mut().flatten() {

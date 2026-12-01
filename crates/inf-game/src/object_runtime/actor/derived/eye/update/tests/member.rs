@@ -1,3 +1,6 @@
+//! Tests for the spawner member's update against recorded results from the retail
+//! code.
+//!
 //! class 80 (spawner member)'s update against `check_spawner_member.py`: 00409070 over selector
 //! 77's 00407CA0 (the status alone in state 2, the idle and the member's +D4
 //! 00409010 in state 3). The ground 00450A30 is supplied; the retirement

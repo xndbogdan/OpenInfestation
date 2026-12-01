@@ -11,6 +11,7 @@ use crate::{
 };
 use thiserror::Error;
 
+/// One call into a scientist's dying behaviour: a change of state or an update tick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScientistDyingRequest {
     /// Only the low byte is tested by 004678A0, before receiver access.
@@ -19,9 +20,12 @@ pub enum ScientistDyingRequest {
     Update,
 }
 
+/// What a dying scientist needs from the game to produce its effects.
 pub trait ScientistDyingHost: TargetNullHandleSource {
+    /// The error type these services fail with.
     type Error;
 
+    /// Refreshes the scientist's model.
     fn refresh_model(
         &mut self,
         arena: &mut ObjectArena,
@@ -29,6 +33,7 @@ pub trait ScientistDyingHost: TargetNullHandleSource {
         rng: &mut u32,
     ) -> Result<(), Self::Error>;
 
+    /// Starts a burst of particles on the scientist.
     fn birth_burst(
         &mut self,
         arena: &mut ObjectArena,
@@ -37,6 +42,7 @@ pub trait ScientistDyingHost: TargetNullHandleSource {
         rng: &mut u32,
     ) -> Result<(), Self::Error>;
 
+    /// Changes the scientist's state.
     fn change_state(
         &mut self,
         arena: &mut ObjectArena,
@@ -46,29 +52,38 @@ pub trait ScientistDyingHost: TargetNullHandleSource {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways scientist dying can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ScientistDyingError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Scientist actor requires field+offset at address.
     #[error("scientist {actor:?} requires field+{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Scientist dying update requires process NULL0054E894 at004679D5.
     #[error("scientist dying update requires process NULL0054E894 at004679D5")]
     MissingProcessNull,
+    /// Scientist dying model refresh failed (the underlying error is carried along).
     #[error("scientist dying model refresh failed: {0}")]
     Refresh(E),
+    /// Scientist dying burst failed (the underlying error is carried along).
     #[error("scientist dying burst failed: {0}")]
     Burst(E),
+    /// Scientist dying state change failed (the underlying error is carried along).
     #[error("scientist dying state change failed: {0}")]
     StateChange(E),
 }
 
 impl ObjectArena {
+    /// Runs one call of a scientist's dying behaviour.
     pub fn run_scientist_dying<H: ScientistDyingHost + ?Sized>(
         &mut self,
         actor: ObjectId,

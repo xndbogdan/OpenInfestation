@@ -1,3 +1,5 @@
+//! Unit tests for the `family_actor_list_selection` module.
+
 use std::collections::VecDeque;
 
 use crate::frontend_camera::{AnimationClock, AnimationClockSource};

@@ -24,6 +24,7 @@ pub use update::{
     ObjectivesSpawnResult, ObjectivesSpawnRow, ObjectivesUpdateError, ObjectivesUpdateHost,
 };
 
+/// The spawn list an objectives actor keeps, with the allocation it lives in.
 #[derive(Clone, Debug)]
 pub struct RetainedSpawnList {
     allocation: Arc<InstanceCommandAllocation>,
@@ -31,6 +32,7 @@ pub struct RetainedSpawnList {
 }
 
 impl RetainedSpawnList {
+    /// The allocation holding the spawn list.
     pub fn allocation(&self) -> &Arc<InstanceCommandAllocation> {
         &self.allocation
     }
@@ -127,28 +129,39 @@ pub struct ObjectivesRow {
 #[derive(Clone, Debug, Default)]
 pub(in crate::object_runtime) struct ObjectivesRows(Vec<Option<ObjectivesRow>>);
 
+/// The ways objectives can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum ObjectivesError {
+    /// Object ... is not a class 60 (objectives) actor.
     #[error("object {0:?} is not a class 60 (objectives) actor")]
     NotObjectives(ObjectId),
+    /// Class 60 (objectives) operation reached invalid object value.
     #[error("class 60 (objectives) operation reached invalid object {0:?}")]
     InvalidObject(ObjectId),
+    /// Class 60 (objectives) row construction requires the arena actor registry.
     #[error("class 60 (objectives) row construction requires the arena actor registry")]
     MissingRegistry,
+    /// Class 60 (objectives) command 19 requires an owned command allocation.
     #[error("class 60 (objectives) command 19 requires an owned command allocation")]
     MissingCommandOwner,
+    /// Class 60 (objectives) rows pointer field lacks its exact relocation.
     #[error("class 60 (objectives) rows pointer field {field:#x} lacks its exact relocation")]
     MissingRowRelocation { field: u32 },
+    /// Class 60 (objectives) retained address arithmetic overflow.
     #[error("class 60 (objectives) retained address arithmetic overflow")]
     OffsetOverflow,
+    /// Class 60 (objectives) signed capacity ... requests unsupported negative-size allocation.
     #[error(
         "class 60 (objectives) signed capacity {0} requests unsupported negative-size allocation"
     )]
     NegativeCapacity(i16),
+    /// Class 60 (objectives) row would store an initial actor handle outside zero capacity.
     #[error("class 60 (objectives) row would store an initial actor handle outside zero capacity")]
     InitialHandleOutsideCapacity,
+    /// Class 60 (objectives) row ... is foreign, absent or already freed.
     #[error("class 60 (objectives) row {0:?} is foreign, absent or already freed")]
     UnknownRow(ObjectivesRowId),
+    /// Passed up unchanged from `RuntimeAllocationError`.
     #[error(transparent)]
     Allocation(#[from] RuntimeAllocationError),
 }
@@ -199,6 +212,7 @@ impl ObjectArena {
         Ok(FamilyLinkChange::None)
     }
 
+    /// Builds an objectives actor.
     pub fn allocate_objectives_actor(
         &mut self,
         request: DerivedActorConstructionRequest<'_>,
@@ -210,6 +224,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The objectives state of this actor, or an error if it is not an objectives actor.
     pub fn objectives_actor(&self, object: ObjectId) -> Result<&ObjectivesState, ObjectivesError> {
         match &self
             .derived_actor(object)
@@ -297,6 +312,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// One row of the objectives table by id, or an error if the id does not belong to this arena.
     pub fn objectives_row(&self, id: ObjectivesRowId) -> Result<&ObjectivesRow, ObjectivesError> {
         if id.arena != self.identity {
             return Err(ObjectivesError::UnknownRow(id));
@@ -308,6 +324,7 @@ impl ObjectArena {
             .ok_or(ObjectivesError::UnknownRow(id))
     }
 
+    /// How many objective rows are alive.
     pub fn objectives_live_rows(&self) -> usize {
         self.objectives_rows
             .0

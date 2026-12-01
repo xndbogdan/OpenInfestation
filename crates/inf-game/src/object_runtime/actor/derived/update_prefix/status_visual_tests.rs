@@ -1,3 +1,5 @@
+//! Unit tests for the `status_visual` module.
+
 use super::*;
 use crate::{
     name_entry::name_entry_rng_next,

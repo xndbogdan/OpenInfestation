@@ -1,3 +1,5 @@
+//! Unit tests for the `motion` module.
+
 use super::super::super::walker_tail::tests::{assets, executable, fixture};
 use super::*;
 use crate::frontend_camera::AnimationClock;

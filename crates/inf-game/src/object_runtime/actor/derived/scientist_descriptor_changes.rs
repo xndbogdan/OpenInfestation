@@ -1,3 +1,6 @@
+//! The scientist's behaviour changes, run through the real target heap. The
+//! different wrappers publish in different orders.
+//!
 //! The Scientist's descriptor changes, run through the real retained target
 //! heap. The wrappers 469170/4691D0/4691F0/4692F0 keep their different
 //! publication orders, and the update callbacks have separate retail owners.
@@ -10,6 +13,7 @@ use crate::object_runtime::{
 };
 use thiserror::Error;
 
+/// Which scientist behaviour change is being made.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScientistDescriptorChangeKind {
     ///469170 ->4672F0, captured source +26C and fresh29D spacing gate.
@@ -22,12 +26,15 @@ pub enum ScientistDescriptorChangeKind {
     PreferredTarget27c284,
 }
 
+/// A request to change a scientist's behaviour: which change and whether it is entered or left.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScientistDescriptorChangeRequest {
     pub kind: ScientistDescriptorChangeKind,
     pub entering: bool,
 }
 impl ScientistDescriptorChangeRequest {
+    /// Builds the request from a behaviour descriptor, or None when the descriptor is not a
+    /// scientist change.
     pub fn from_descriptor(
         profile: FamilyBehaviorProfile,
         descriptor: FamilyBehaviorDescriptor,
@@ -47,14 +54,19 @@ impl ScientistDescriptorChangeRequest {
     }
 }
 
+/// The ways scientist descriptor change can fail.
 #[derive(Debug, Error)]
 pub enum ScientistDescriptorChangeError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Scientist actor requires field+offset at address.
     #[error("scientist {actor:?} requires field+{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,

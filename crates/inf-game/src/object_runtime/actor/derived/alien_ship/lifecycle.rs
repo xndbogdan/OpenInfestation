@@ -16,31 +16,47 @@ use thiserror::Error;
 #[cfg(test)]
 mod tests;
 
+/// One call into an alien ship's dying or dormant lifecycle: change of state or an update tick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AlienShipLifecycleRequest {
+    /// Enter or leave the dying state.
     DyingChange { entering: bool },
+    /// Update the dying state.
     DyingUpdate,
+    /// Enter or leave the dormant state.
     DormantChange { entering: bool },
+    /// Update the dormant state.
     DormantUpdate,
 }
+/// An effect the lifecycle asks the game to produce.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AlienShipLifecycleEffect {
+    /// A burst of particles.
     Burst(ParticleBurst),
+    /// A radius effect read from a data block.
     Radius {
         block_address: u32,
         source: ActorHandle,
     },
+    /// A trail effect of a given kind.
     Trail {
         kind: u32,
         position: [u16; 3],
         velocity: [u16; 3],
     },
+    /// A scatter of effects over the terrain.
     TerrainScatter,
+    /// A request to change the actor's state.
     ChangeState(ActorStateChangeRequest),
 }
+/// What the lifecycle needs from the game: particle load, effect creation and the other services
+/// the lifecycle calls.
 pub trait AlienShipLifecycleHost: TargetNullHandleSource {
+    /// The error type these services fail with.
     type Error;
+    /// The particle load factor that scales how many particles are made.
     fn particle_load_factor(&mut self) -> Result<u32, Self::Error>;
+    /// Produces a lifecycle effect for the ship.
     fn effect(
         &mut self,
         arena: &mut ObjectArena,
@@ -49,28 +65,38 @@ pub trait AlienShipLifecycleHost: TargetNullHandleSource {
         rng: &mut u32,
     ) -> Result<(), Self::Error>;
 }
+/// The ways alien ship lifecycle can fail.
 #[derive(Debug, Error)]
 pub enum AlienShipLifecycleError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Class 35 (alien ship) actor requires field +offset at address.
     #[error("class 35 (alien ship) {actor:?} requires field +{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Class 35 (alien ship) requires current process NULL at address.
     #[error("class 35 (alien ship) requires current process NULL at {address:08X}")]
     MissingProcessNull { address: u32 },
+    /// Class 35 (alien ship) native zero-divisor trap at address.
     #[error("class 35 (alien ship) native zero-divisor trap at {address:08X}")]
     Division { address: u32 },
+    /// Class 35 (alien ship) lifecycle service at address failed: error.
     #[error("class 35 (alien ship) lifecycle service at {address:08X} failed: {error}")]
     Service { address: u32, error: E },
 }
 impl ObjectArena {
+    /// Runs one lifecycle call (dying or dormant, change or update) for an alien ship and returns
+    /// the effects it produced.
     pub fn run_alien_ship_lifecycle<H: AlienShipLifecycleHost + ?Sized>(
         &mut self,
         actor: ObjectId,

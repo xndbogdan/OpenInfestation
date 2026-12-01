@@ -1,3 +1,5 @@
+//! The walker's sound step, run after its motion at the end of the family update.
+//!
 //! The Walker's sound step: the tail (424BC5..424C32) of the family's update
 //! at 00424830, run after the normal +118 motion. It continues with either the
 //! Walker's own motion (00425400) or the family's (00424CF0).
@@ -11,16 +13,22 @@ use crate::{
     ResidentRuntime,
 };
 use thiserror::Error;
+/// The ways walker persistent audio can fail.
 #[derive(Debug, Error)]
 pub enum WalkerPersistentAudioError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `ProcessSoundRecordError`.
     #[error(transparent)]
     Sound(#[from] ProcessSoundRecordError),
 }
 impl ObjectArena {
+    /// Runs one tick of a walker's persistent sound, starting, moving or stopping the voice as
+    /// retail does.
     pub fn tick_walker_persistent_audio(
         &mut self,
         actor: ObjectId,

@@ -1,3 +1,6 @@
+//! How a turret picks a new target: it releases the current one and scans, using
+//! one scanner and filter or another depending on a flag.
+//!
 //! 004015F0: release the current target, then scan for a new one. Flag
 //! +1AE & 4 selects scanner 0051F194 (00475F50) with filter 0051F18C
 //! (004014C0); otherwise scanner 0051F184 (00476180) with filter 0051F17C

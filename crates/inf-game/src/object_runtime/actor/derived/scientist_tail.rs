@@ -16,6 +16,7 @@ use super::{
 };
 use crate::object_runtime::{ActorTerrainHost, NativeHeapRef, ObjectArena, ObjectError, ObjectId};
 
+/// Inputs for one tail tick of a scientist: elapsed microseconds, the settings word and the host.
 pub struct ScientistTailRequest<'a, H> {
     pub microseconds: u32,
     /// Current supplied settings+7C used by the owned target refresh service.
@@ -29,10 +30,13 @@ pub struct ScientistTailRequest<'a, H> {
     pub firing: crate::object_runtime::ActorWeaponFireContext<'a>,
 }
 
+/// The ways scientist tail probe can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ScientistTailProbeError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor terrain/collision miss00429EE0 failed at position_words: error.
     #[error(
         "actor {actor:?} terrain/collision miss00429EE0 failed at {position_words:?}: {error}"
     )]
@@ -41,45 +45,59 @@ pub enum ScientistTailProbeError<E> {
         position_words: [u16; 2],
         error: FamilyTerrainProbeMissError<E>,
     },
+    /// Actor ... requires current +234 cache.
     #[error("actor {0:?} requires current +234 cache")]
     MissingCache(ObjectId),
+    /// Actor ... replaced its captured +234 allocation.
     #[error("actor {0:?} replaced its captured +234 allocation")]
     ReplacedAllocation(ObjectId),
+    /// Probe DWORD word_index is outside current words-DWORD allocation.
     #[error("probe DWORD {word_index} is outside current {words}-DWORD allocation")]
     StorageRange { word_index: usize, words: usize },
 }
 
+/// The ways scientist tail can fail.
 #[derive(Debug, Error)]
 pub enum ScientistTailError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... does not own Scientist tail00467A77.
     #[error("actor {0:?} does not own Scientist tail00467A77")]
     UnsupportedClass(ObjectId),
+    /// Actor requires field +offset at address.
     #[error("actor {actor:?} requires field +{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Target reference requires direct +08 focus at address.
     #[error("target {reference:?} requires direct +08 focus at {address:08X}")]
     RequiredTargetFocus {
         reference: NativeHeapRef,
         address: u32,
     },
+    /// Actor requires behavior+18 entry index; current count entries.
     #[error("actor {actor:?} requires behavior+18 entry {index}; current count {entries}")]
     RequiredBehaviorEntry {
         actor: ObjectId,
         index: i8,
         entries: usize,
     },
+    /// Passed up unchanged from `crate::object_runtime::ActorWeaponFireError`.
     #[error(transparent)]
     Firing(#[from] crate::object_runtime::ActorWeaponFireError),
+    /// Passed up unchanged from `super::ActorMotionError`.
     #[error(transparent)]
     Division(#[from] super::ActorMotionError),
+    /// Native avoidance failed (the underlying error is carried along).
     #[error("native avoidance failed: {0}")]
     Avoidance(FamilyAvoidanceError<FamilyObstacleScanError<ScientistTailProbeError<E>>>),
+    /// Native +118 terrain acquisition failed (the underlying error is carried along).
     #[error("native +118 terrain acquisition failed: {0}")]
     Terrain(E),
+    /// Native Scientist +118 failed (the underlying error is carried along).
     #[error("native Scientist +118 failed: {0}")]
     Motion(ScientistMotionError<Infallible>),
 }

@@ -1,3 +1,6 @@
+//! Tests for the linked Eyes of world 19 against the retail routines, with values
+//! worked by hand.
+//!
 //! class 79 (linked eye), world 19's eyes, against 00408740, 00408880, 004088C0,
 //! 00408A70, 00408AB0, 00408DA0 and 00408790, with values worked by hand.
 

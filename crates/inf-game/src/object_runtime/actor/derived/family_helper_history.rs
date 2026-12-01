@@ -1,3 +1,6 @@
+//! The short history a family actor keeps of its helpers: four records in a
+//! separate allocation, with routines to record, fade, clear and query them.
+//!
 //! Four 20-byte records in the separate 0x5C helper allocation. Owners are
 //! Record 004830B0, Fade 00483340, Clear 00483400 and query 00483000.
 
@@ -15,6 +18,8 @@ mod native_receipts;
 #[cfg(test)]
 mod tests;
 
+/// One helper remembered in a family actor's history: its actor handle and the normal it was
+/// recorded with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyHelperHistoryRecord {
     pub handle: Option<ActorHandle>,
@@ -26,6 +31,7 @@ pub struct FamilyHelperHistoryRecord {
     pub padding: Option<u16>,
 }
 impl FamilyHelperHistoryRecord {
+    /// An empty record: no handle and unknown normal bits.
     pub const UNKNOWN: Self = Self {
         handle: None,
         normal_bits: [None; 3],
@@ -34,6 +40,7 @@ impl FamilyHelperHistoryRecord {
     };
 }
 
+/// The process-wide values the helper history reads: the null-handle scalar and related inputs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyHelperHistoryInputs {
     /// Actual process scalar 0054E894, independently available from registry
@@ -41,6 +48,7 @@ pub struct FamilyHelperHistoryInputs {
     pub process_null_handle: Option<ActorHandle>,
 }
 
+/// A request to record a helper in the history: its handle and displacement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyHelperRecordRequest {
     pub handle: ActorHandle,
@@ -49,16 +57,22 @@ pub struct FamilyHelperRecordRequest {
     pub native_weight: u32,
 }
 
+/// The ways family helper history can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyHelperHistoryError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... requires its current +218 helper allocation.
     #[error("actor {0:?} requires its current +218 helper allocation")]
     MissingHelper(ObjectId),
+    /// Actor requires unwritten helper+offset.
     #[error("actor {actor:?} requires unwritten helper+{offset:02X}")]
     Uninitialized { actor: ObjectId, offset: u16 },
+    /// Actor helper count exceeds its four-record allocation.
     #[error("actor {actor:?} helper count {count} exceeds its four-record allocation")]
     CountOutsideAllocation { actor: ObjectId, count: u32 },
+    /// Helper trailing-handle clear requires process null 0054E894.
     #[error("helper trailing-handle clear requires process null 0054E894")]
     MissingProcessNullHandle,
 }
@@ -87,6 +101,7 @@ impl FamilyAttackUpdateHost for FamilyAttackUpdateServices<'_> {
 }
 
 impl ObjectArena {
+    /// Records a helper in a family actor's history.
     pub fn record_family_helper_history(
         &mut self,
         actor: ObjectId,
@@ -154,6 +169,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Fades the entries of a family actor's helper history.
     pub fn fade_family_helper_history(
         &mut self,
         actor: ObjectId,
@@ -183,6 +199,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Clears a family actor's helper history.
     pub fn clear_family_helper_history(
         &mut self,
         actor: ObjectId,

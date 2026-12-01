@@ -38,6 +38,7 @@ pub struct RetainedActorAllocation {
 }
 
 impl RetainedActorAllocation {
+    /// The runtime allocation this ground unit's data lives in.
     pub fn allocation(&self) -> &Arc<RuntimeAllocation> {
         &self.allocation
     }
@@ -66,8 +67,11 @@ impl Eq for RetainedActorAllocation {}
 /// tracked tank (class 36) on top of the 004236D0 base.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GroundUnitClass {
+    /// A plain ground unit.
     Base,
+    /// A walker.
     Walker(Box<WalkerState>),
+    /// A tracked tank.
     TrackedTank(Box<TrackedTankState>),
 }
 
@@ -93,6 +97,7 @@ pub struct GroundUnitState {
     pub word_266: u16,
 }
 
+/// Everything needed to initialise a ground unit: the actor's own request and the allocation.
 #[derive(Clone, Copy, Debug)]
 pub struct GroundUnitInitializationRequest<'a> {
     pub actor: ActorInitializationRequest<'a>,
@@ -101,6 +106,7 @@ pub struct GroundUnitInitializationRequest<'a> {
 }
 
 impl ObjectArena {
+    /// Builds a ground unit actor.
     pub fn allocate_ground_unit_actor(
         &mut self,
         request: DerivedActorConstructionRequest<'_>,
@@ -145,6 +151,7 @@ impl ObjectArena {
         }
     }
 
+    /// The `GroundUnitState` of this object, or an error if the object is not of this kind.
     pub fn ground_unit_actor(&self, object: ObjectId) -> Result<&GroundUnitState, ObjectError> {
         match &self.probe_unit_actor(object)?.class {
             ProbeUnitClass::GroundUnit(state) => Ok(state),
@@ -213,6 +220,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Stores the retained data of a ground unit.
     pub fn set_ground_unit_retained(
         &mut self,
         object: ObjectId,
@@ -225,6 +233,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Applies a command to a ground unit.
     pub fn apply_ground_unit_command(
         &mut self,
         object: ObjectId,

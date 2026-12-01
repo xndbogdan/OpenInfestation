@@ -40,26 +40,35 @@ const WRECK_RADIUS_BLOCK: u32 = 0x0053_1250;
 /// `0041614B`: the deep-water hit is timed over 3 s.
 const DEEP_WATER_PERIOD: i32 = 3_000_000;
 
+/// The ways vehicle death can fail.
 #[derive(Debug, Error)]
 pub enum VehicleDeathError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `PlayerActorLookupError`.
     #[error(transparent)]
     PlayerLookup(#[from] PlayerActorLookupError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `PlayerCommandError`.
     #[error(transparent)]
     Command(#[from] PlayerCommandError),
+    /// Passed up unchanged from `ActorVehicleCleanupNotificationError`.
     #[error(transparent)]
     Cleanup(#[from] ActorVehicleCleanupNotificationError),
+    /// Vehicle ...: 00420B90 requires the process owners 0046B090 reads.
     #[error("vehicle {0:?}: 00420B90 requires the process owners 0046B090 reads")]
     MissingProcess(ObjectId),
 }
 
 /// The services the dying update reaches.
 pub trait VehicleDyingHost {
+    /// The error type these services fail with.
     type Error;
     /// One draw of `0048F060`.
     fn random(&mut self) -> Result<u32, Self::Error>;
@@ -98,6 +107,8 @@ pub trait VehicleDyingHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// Inputs for one tick of the vehicle's dying state: the elapsed time and the attract-playback flag
+/// that skips the inner update.
 #[derive(Clone, Copy)]
 pub struct VehicleDyingRequest<'a> {
     pub delta: u32,

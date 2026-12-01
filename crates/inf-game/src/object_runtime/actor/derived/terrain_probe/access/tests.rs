@@ -1,3 +1,5 @@
+//! Unit tests for the `access` module.
+
 use super::*;
 use serde_json::{json, Value};
 

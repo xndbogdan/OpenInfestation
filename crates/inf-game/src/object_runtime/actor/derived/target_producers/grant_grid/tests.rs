@@ -1,3 +1,5 @@
+//! Unit tests for the `grant_grid` module.
+
 use super::*;
 use crate::object_runtime::*;
 use inf_formats::{

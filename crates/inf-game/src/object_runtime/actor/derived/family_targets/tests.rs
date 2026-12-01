@@ -1,3 +1,5 @@
+//! Unit tests for the `family_targets` module.
+
 use super::*;
 use crate::object_runtime::WeightedTargetConstructorNull;
 use crate::object_runtime::{

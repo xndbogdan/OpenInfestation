@@ -7,18 +7,23 @@ use crate::object_runtime::{
     DerivedActorError, FactoryStaffHost, ObjectArena, ObjectError, ObjectId,
 };
 
+/// The ways alien ship pickup can fail.
 #[derive(Debug, Error)]
 pub enum AlienShipPickupError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Class 35 (alien ship) actor requires unwritten +offset at address.
     #[error("class 35 (alien ship) {actor:?} requires unwritten +{offset:03X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Class 35 (alien ship) pickup service at address: error.
     #[error("class 35 (alien ship) pickup service at {address:08X}: {error}")]
     Host { address: u32, error: E },
 }

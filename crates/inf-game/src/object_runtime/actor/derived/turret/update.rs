@@ -1,3 +1,5 @@
+//! The gun turret's update: proximity damage, retargeting and the shot.
+//!
 //! class 11 (turret) virtual +24, 004019E0, with proximity damage 00401920 and
 //! retarget 004015F0. The three constant stack vectors built at
 //! 004019EB..00401AE0 are overwritten by the basis copy at 00401FAF before
@@ -22,6 +24,7 @@ mod proximity;
 mod retarget;
 pub use retarget::TurretScanHost;
 
+/// Inputs for one tick of a turret: the raw elapsed microseconds and the values the update reads.
 #[derive(Clone, Copy, Debug)]
 pub struct TurretTickRequest<'a> {
     /// The raw delta. Native reads it signed in the timer comparisons and
@@ -39,7 +42,9 @@ pub struct TurretTickRequest<'a> {
     pub process_velocity: Option<[u16; 3]>,
 }
 
+/// What a turret update needs from the game, on top of the family update and target scan services.
 pub trait TurretUpdateHost: FamilyUpdateHost + TurretScanHost {
+    /// The behaviour tables, if the game has them.
     fn behavior_tables(&self) -> Option<&ProcessActorBehaviorTables>;
     /// Process 0055F100, read by the firing gate and filter A.
     fn tasks(&self) -> Option<&ProcessTaskRuntime>;
@@ -98,49 +103,68 @@ pub trait TurretUpdateHost: FamilyUpdateHost + TurretScanHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways turret update can fail.
 #[derive(Debug, Error)]
 pub enum TurretUpdateError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `BehaviorCacheStorageError`.
     #[error(transparent)]
     Storage(#[from] BehaviorCacheStorageError),
+    /// Passed up unchanged from `NativeTargetQueryError`.
     #[error(transparent)]
     TargetQuery(#[from] NativeTargetQueryError),
+    /// Passed up unchanged from `TaskStorageError`.
     #[error(transparent)]
     Task(#[from] TaskStorageError),
+    /// Passed up unchanged from `crate::object_runtime::ActorBehaviorPositionError`.
     #[error(transparent)]
     Position(#[from] crate::object_runtime::ActorBehaviorPositionError),
+    /// Passed up unchanged from `crate::process_tasks::relation::TaskRelationError<ObjectError>`.
     #[error(transparent)]
     Relation(#[from] crate::process_tasks::relation::TaskRelationError<ObjectError>),
+    /// Passed up unchanged from `inf_formats::native_basis::InverseSineQ31Error`.
     #[error(transparent)]
     InverseSine(#[from] inf_formats::native_basis::InverseSineQ31Error),
+    /// Passed up unchanged from `FamilyUpdateError<E>`.
     #[error(transparent)]
     Status(FamilyUpdateError<E>),
+    /// Class 11 (turret) actor requires native +offset backing.
     #[error("class 11 (turret) {actor:?} requires native +{offset:03X} backing")]
     RequiredField { actor: ObjectId, offset: u16 },
+    /// Class 11 (turret) requires live process behavior tables.
     #[error("class 11 (turret) requires live process behavior tables")]
     RequiredBehaviorTables,
+    /// Class 11 (turret) requires live process task storage 0055F100.
     #[error("class 11 (turret) requires live process task storage 0055F100")]
     RequiredTasks,
+    /// Class 11 (turret) actor reads task 0055F100[team] that is absent.
     #[error("class 11 (turret) {actor:?} reads task 0055F100[{team}] that is absent")]
     MissingTask { actor: ObjectId, team: u32 },
+    /// Class 11 (turret) actor reads weapon entry index outside entries.
     #[error("class 11 (turret) {actor:?} reads weapon entry {index} outside {entries}")]
     WeaponEntry {
         actor: ObjectId,
         index: i32,
         entries: usize,
     },
+    /// Class 11 (turret) actor divides by zero at address.
     #[error("class 11 (turret) {actor:?} divides by zero at {address:08X}")]
     Division { actor: ObjectId, address: u32 },
+    /// Class 11 (turret) host failed at address: error.
     #[error("class 11 (turret) host failed at {address:08X}: {error}")]
     Host { address: u32, error: E },
+    /// Class 11 (turret) host failed at effect: error.
     #[error("class 11 (turret) host failed at {effect:?}: {error}")]
     Effect {
         effect: FamilyUpdateEffect,
         error: E,
     },
+    /// Class 11 (turret)'s 0047EBF0 (the underlying error is carried along).
     #[error("class 11 (turret)'s 0047EBF0: {0}")]
     Remote(crate::object_runtime::actor::common_update::RemoteActorError<E>),
 }
@@ -187,6 +211,7 @@ impl ObjectArena {
         .map_err(TurretUpdateError::Remote)
     }
 
+    /// Runs one tick of a gun turret's update.
     pub fn tick_turret<H: TurretUpdateHost>(
         &mut self,
         actor: ObjectId,

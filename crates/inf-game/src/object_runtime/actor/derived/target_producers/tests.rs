@@ -1,3 +1,5 @@
+//! Unit tests for the `target_producers` module.
+
 use crate::name_entry::name_entry_rng_next;
 use crate::object_runtime::*;
 use serde_json::{json, Value};

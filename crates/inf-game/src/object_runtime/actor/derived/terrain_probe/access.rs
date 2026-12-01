@@ -1,10 +1,16 @@
+//! Reading the terrain probe cache and the errors its host can raise when a probe
+//! misses the terrain.
+
 use super::TerrainProbeCache;
 use thiserror::Error;
 
+/// The ways terrain probe can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TerrainProbeError<E> {
+    /// 00429EE0 terrain/collision miss service failed (the underlying error is carried along).
     #[error("00429EE0 terrain/collision miss service failed: {0}")]
     Host(E),
+    /// Terrain probe DWORD word_index is outside the current words-DWORD allocation.
     #[error("terrain probe DWORD {word_index} is outside the current {words}-DWORD allocation")]
     StorageRange { word_index: usize, words: usize },
 }

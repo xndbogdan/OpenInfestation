@@ -1,3 +1,6 @@
+//! The pership's motion: its response to forces, shared physics and its trail. It
+//! uses no random numbers.
+//!
 //! class 34 (pership) +118=00434C10: local force response, shared physics, then
 //! the independently scheduled 005286D8 ribbon owner. No RNG is consumed.
 use super::super::kinematics::{divide, ftol, transform_local_dwords, transform_world_dwords};
@@ -9,13 +12,17 @@ use crate::object_runtime::{
 use inf_formats::{native_basis::inverse_sine_q15, FrontendExecutable, FrontendExecutableError};
 use thiserror::Error;
 
+/// What pership motion needs from the game, such as creating its trail.
 pub trait PershipMotionHost {
+    /// The error type these services fail with.
     type Error;
+    /// Creates the pership's trail from its source actor.
     fn create_trail(
         &mut self,
         arena: &mut ObjectArena,
         source: ActorHandle,
     ) -> Result<Option<ObjectId>, Self::Error>;
+    /// Updates the pership's trail.
     fn update_trail(
         &mut self,
         arena: &mut ObjectArena,
@@ -24,6 +31,7 @@ pub trait PershipMotionHost {
         position_owner: ObjectId,
     ) -> Result<(), Self::Error>;
 }
+/// Inputs for one motion tick of a pership: elapsed microseconds and the controls.
 pub struct PershipMotionRequest<'a> {
     pub microseconds: u32,
     pub controls: &'a mut PershipMotionControls,
@@ -31,22 +39,29 @@ pub struct PershipMotionRequest<'a> {
     pub sine_quarter: &'a [u16; 4096],
     pub inverse_sine: &'a [i16; 1024],
 }
+/// The ways pership motion can fail.
 #[derive(Debug, Error)]
 pub enum PershipMotionError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Table(#[from] FrontendExecutableError),
+    /// Class 34 (pership) actor requires field+offset ataddress.
     #[error("class 34 (pership) {actor:?} requires field+{offset:X} at{address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Class 34 (pership) actor trail service ataddress: error.
     #[error("class 34 (pership) {actor:?} trail service at{address:08X}: {error}")]
     Trail {
         actor: ObjectId,
@@ -56,6 +71,7 @@ pub enum PershipMotionError<E> {
 }
 
 impl ObjectArena {
+    /// Moves a pership for one tick from its controls.
     pub fn tick_pership_motion<H: PershipMotionHost>(
         &mut self,
         actor: ObjectId,

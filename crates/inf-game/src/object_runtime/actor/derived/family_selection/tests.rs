@@ -1,3 +1,5 @@
+//! Unit tests for the `family_selection` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorRegistryConfig, ActorServiceHeapError, ActorServiceResourceKind,

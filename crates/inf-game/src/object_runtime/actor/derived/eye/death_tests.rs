@@ -1,3 +1,5 @@
+//! Unit tests for the `death` module.
+
 use super::*;
 use crate::object_runtime::{
     actor::ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,

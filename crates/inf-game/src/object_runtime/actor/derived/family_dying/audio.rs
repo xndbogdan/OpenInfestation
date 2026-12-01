@@ -1,3 +1,5 @@
+//! The sounds of a dying family actor, using the actor's own sound record.
+//!
 //! Reached487F40/487F60/487FC0/487FE0 operations retain the actor's actual
 //! +168 record. Allocation/list writes precede the deferred actor+32 read.
 use super::*;
@@ -12,6 +14,7 @@ use crate::{
 };
 
 impl ObjectArena {
+    /// Runs the sound of a dying family actor: its one-shot and persistent voices.
     pub fn run_family_dying_audio<V: ProcessSoundVoiceTeardown + ?Sized>(
         &mut self,
         actor: ObjectId,

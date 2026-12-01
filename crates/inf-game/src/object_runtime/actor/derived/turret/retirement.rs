@@ -1,3 +1,6 @@
+//! How a gun turret retires: the services it calls in order once its state and
+//! health reach the end.
+//!
 //! class 11 (turret) virtual+AC 00402250. The actor's state1/health0 prefix belongs
 //! to 0047D670; these ordered services retain their own live world custody.
 
@@ -12,6 +15,7 @@ use crate::{
     world_radius_effect::{RadiusEffectBlock, WorldRadiusEffectRequest},
 };
 
+/// Which radius block a retiring turret reads: the actor's own block at +1A0 or another.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TurretRadiusBlock {
     /// Original actor+1A0 block, including its constructor-unwritten byte3.
@@ -28,14 +32,19 @@ pub struct TurretRadiusOrigin {
     pub block: TurretRadiusBlock,
 }
 
+/// The ways turret radius can fail.
 #[derive(Debug, Error)]
 pub enum TurretRadiusError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// Class 11 (turret) radius effect reads unwritten actor position value.
     #[error("class 11 (turret) radius effect reads unwritten actor position {0:?}")]
     MissingPosition(ObjectId),
 }
@@ -70,6 +79,7 @@ impl TurretRadiusOrigin {
         })
     }
 
+    /// The turret's position as three words.
     pub fn position_words(self, arena: &ObjectArena) -> Result<[u16; 3], TurretRadiusError> {
         arena
             .object(self.actor)?
@@ -79,7 +89,9 @@ impl TurretRadiusOrigin {
     }
 }
 
+/// What a retiring turret needs from the game.
 pub trait TurretRetirementHost {
+    /// The error type these services fail with.
     type Error;
 
     /// Complete 004887D0, including reached network delivery. Return count is
@@ -120,14 +132,19 @@ pub trait TurretRetirementHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways turret retirement can fail.
 #[derive(Debug, Error)]
 pub enum TurretRetirementError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Class 11 (turret) retirement reads unwritten actor position value.
     #[error("class 11 (turret) retirement reads unwritten actor position {0:?}")]
     MissingPosition(ObjectId),
+    /// Required class 11 (turret) retirement service failed.
     #[error("required class 11 (turret) retirement service failed")]
     Host(E),
 }

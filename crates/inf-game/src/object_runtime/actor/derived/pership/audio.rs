@@ -11,19 +11,26 @@ use crate::{
 };
 use thiserror::Error;
 
+/// The ways pership persistent audio can fail.
 #[derive(Debug, Error)]
 pub enum PershipPersistentAudioError<C> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Class(#[from] DerivedActorError),
+    /// Actual 00478E00 camera failed.
     #[error("actual 00478E00 camera failed")]
     Camera(C),
+    /// Passed up unchanged from `ProcessSoundRecordError`.
     #[error(transparent)]
     Sound(#[from] ProcessSoundRecordError),
 }
 
 impl ObjectArena {
+    /// Runs one tick of a pership's persistent sound, starting, moving or stopping the voice as
+    /// retail does.
     pub fn tick_pership_persistent_audio<
         C: ActorAudioCameraHost,
         V: ProcessSoundVoiceTeardown + ?Sized,

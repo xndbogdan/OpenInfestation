@@ -1,3 +1,6 @@
+//! The free look: while it is on, the turn and pitch controls swing the view
+//! round the standing vehicle. A key toggles it.
+//!
 //! `00421DC0`, the free look, which only the ground drive `004195F0` calls.
 //! V (key callback `00469750`) and the computer's Image enhancement mode
 //! set control `+3F`, which toggles it on; any other control toggles it off

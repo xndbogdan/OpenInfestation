@@ -1,3 +1,5 @@
+//! Unit tests for the `grant_difference` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorExtension, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,

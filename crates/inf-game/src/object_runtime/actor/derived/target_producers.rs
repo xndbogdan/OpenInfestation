@@ -11,12 +11,16 @@ use crate::object_runtime::{
     WeightedTargetRequest,
 };
 
+/// Which kind of target a family actor's producer looks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyTargetProducerMode {
+    /// The first player's actor.
     FirstPlayerActor,
+    /// The route nodes.
     RouteNodes,
 }
 
+/// A request to produce a target for a family actor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyTargetProducerRequest {
     periodic: FamilyPeriodicProbeRequest,
@@ -49,12 +53,15 @@ impl FamilyTargetProducerRequest {
         })
     }
 
+    /// Which kind of target this request looks for.
     pub fn mode(self) -> FamilyTargetProducerMode {
         self.mode
     }
+    /// The target slot the result is written to.
     pub fn destination(self) -> FamilyTargetSlot {
         self.destination
     }
+    /// The periodic probe this request came from.
     pub fn periodic(self) -> FamilyPeriodicProbeRequest {
         self.periodic
     }
@@ -69,24 +76,33 @@ pub struct FamilyRadiusScoreInput {
     pub actor_04: ObjectId,
 }
 
+/// What the target producers need from the game: random numbers and the services they call.
 pub trait FamilyTargetProducerHost: crate::object_runtime::TargetNullHandleSource {
+    /// The error type these services fail with.
     type Error;
     /// One original 0048F060 process draw. This routine has no per-actor RNG.
     fn random(&mut self) -> Result<u32, Self::Error>;
 }
 
+/// The ways family target producer can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyTargetProducerError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Object ... requires its unwritten native position.
     #[error("object {0:?} requires its unwritten native position")]
     MissingPosition(ObjectId),
+    /// 00427490 requires its nonnull score input at the reached virtual callback.
     #[error("00427490 requires its nonnull score input at the reached virtual callback")]
     MissingInput,
+    /// Unsupported score-input vtable value.
     #[error("unsupported score-input vtable {0:08X}")]
     UnsupportedInput(u32),
+    /// Periodic target host failed at effect: error.
     #[error("periodic target host failed at {effect}: {error}")]
     Host { effect: &'static str, error: E },
 }

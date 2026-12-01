@@ -1,3 +1,5 @@
+//! Unit tests for the `tick` module.
+
 use super::super::super::walker_tail::tests::{executable, fixture, resident, sound};
 use super::*;
 fn install(arena: &mut ObjectArena, actor: ObjectId, mode: u32) {
