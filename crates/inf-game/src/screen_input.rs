@@ -1,3 +1,6 @@
+//! Input handling shared by all screens: held keys, key repeat, and the analog
+//! latch.
+//!
 //! Base screen input at 004392B0/00439430/00439470 and frontend 00484A80.
 //!
 //! This owns the screen's held mask, repeat countdown, age, and analog latch.

@@ -1,3 +1,6 @@
+//! Clips a material polygon with a shade at each corner (triangles and quads)
+//! that crosses the near plane, near and far versions.
+//!
 //! Per-corner material wrappers 004997E0 (Near) / 00499CE0 (Far), reached by
 //! D0 triangles and D4 quads that cross the near plane.
 //!

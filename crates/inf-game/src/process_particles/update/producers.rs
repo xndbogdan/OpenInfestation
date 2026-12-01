@@ -1,3 +1,5 @@
+//! The producers of trails and splashes that debris particles call as they move.
+//!
 //! 00489D90 trail producers and 004893A0 splash, reached by debris callbacks.
 
 use std::convert::Infallible;

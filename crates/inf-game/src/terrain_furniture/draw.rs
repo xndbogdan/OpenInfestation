@@ -1,3 +1,6 @@
+//! Draws one furniture item of the terrain: its basis, its packed query and its
+//! model.
+//!
 //! Complete per-item 004359A0 orchestration. Native 00435690's basis phase
 //! and 00435870's packed query share the same process/record custody.
 //! Resource residency, renderer publication, real trail births and H1 execution

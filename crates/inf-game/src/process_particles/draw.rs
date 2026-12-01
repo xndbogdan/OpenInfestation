@@ -1,3 +1,5 @@
+//! Draws the particle lists and runs the deferred animation draws.
+//!
 //! 00464C80 list passes and 00466CD0/00465810 deferred animation draws.
 //! Manager transfer, batch boundaries and light-grid custody belong to callers.
 

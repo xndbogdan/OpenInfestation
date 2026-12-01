@@ -1,3 +1,6 @@
+//! Direct3D path: textured triangles with a shade and texture coordinates at
+//! each corner.
+//!
 //! Textured triangles 004CE930/004D0170: callbacks 004A38F0/0044EA50
 //! dispatch Direct3D vtable 005290E8+7C/+80. Shade and UV are per corner;
 //! texture upload/allocation remains owned by the borrowed H3 resource.

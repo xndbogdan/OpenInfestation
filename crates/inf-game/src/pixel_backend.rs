@@ -1,3 +1,6 @@
+//! The boundary between the deferred draw queue and the code that puts pixels on
+//! screen.
+//!
 //! Typed pixel-dispatch boundary behind the deferred draw queue.
 //!
 //! Retail callbacks such as `004A38F0` are three-byte virtual forwards

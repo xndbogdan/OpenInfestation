@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode 1A): sprite quads that are only
+//! drawn within the fog distance.
+//!
 //! Opcode1A: 004A1D50/004A2F00 fog-gated sprite quads.
 //!
 //! Near/Far share lookup, packed size/angle, signed extent saturation,

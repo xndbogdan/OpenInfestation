@@ -1,3 +1,6 @@
+//! The briefing's scene: panel frames, the model preview and the decorative
+//! model, all drawn through the shared model executor.
+//!
 //! Native briefing panel frames (00455080), model preview (0040B840), and
 //! decorative model (0040AD00/0040AAF0), submitted to the shared H8 executor.
 //!

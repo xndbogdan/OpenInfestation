@@ -1,3 +1,6 @@
+//! Draws an engine trail's ribbon in the software scene as quads in the shared
+//! command arena.
+//!
 //! The engine_trail ribbon's +2C 00486B30 on this scene: its quads enter the
 //! shared command arena like other deferred packets.
 use super::*;

@@ -1,3 +1,6 @@
+//! Draws the results page after a world: the panels, the planet background and
+//! the statistics text.
+//!
 //! The results page after a world: Draw `0042C2B0` past the intro's exit
 //! (`0042C321..0042CFAE`) with the panels' draws `0042B6D0` and `0042BBF0`.
 //! Over the renderer the screen prepared, `004A4400` opens a batch for the

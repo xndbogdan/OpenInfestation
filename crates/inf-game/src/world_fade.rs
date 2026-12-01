@@ -1,3 +1,6 @@
+//! How visible the world is: the timing feedback, the manager distance and the
+//! camera slew applied before drawing.
+//!
 //! World visibility: 004875A0 timing feedback, 0048E2E0 manager distance,
 //! and 00488380 retained predraw slew. All distances are signed native DWORDs;
 //! they are not terrain heights or the frontend's effectively infinite fade.

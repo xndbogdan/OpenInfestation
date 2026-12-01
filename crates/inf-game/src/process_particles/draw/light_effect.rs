@@ -1,3 +1,6 @@
+//! Light-only particle animations: they light the terrain without drawing a
+//! visible sprite.
+//!
 //! 0048AE60: authored light-only animations. The fading arm calls 0045B1A0
 //! directly; only the sine arm passes through 00465720's flag/floor policy.
 use super::*;

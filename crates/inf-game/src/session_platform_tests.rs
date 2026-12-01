@@ -147,7 +147,7 @@ fn failed_retained_load_keeps_actual_owners_and_prevents_stale_scene_or_replay()
     session.world_mut().unwrap().mission.save.mission_selection = 18;
     let null = session.factory_process.process_null_handle.take();
     // Native map publication precedes cleanup of this same old manager. The
-    // old selector2 reaches its genuine event10 NULL read before placements.
+    // old ACAM vehicle (class 2) reaches its genuine event10 NULL read before placements.
     let result = session.transition_effect(TransitionEffect::LoadWorld, &mut state);
     assert!(
         matches!(

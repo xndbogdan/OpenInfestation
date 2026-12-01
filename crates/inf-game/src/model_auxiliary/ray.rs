@@ -1,3 +1,6 @@
+//! The ray test a sight check runs against a model's geometry (used for actors
+//! and furniture).
+//!
 //! The ray table `00544C20` that the sight test's model hits run (`0047D080`
 //! for an actor, `0043A7E0` for furniture).
 //!

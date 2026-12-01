@@ -1,4 +1,7 @@
-//! World owner's start position 0048DAF0, heading 0048DBC0 and selector-30 override writes.
+//! Where the player starts in a world: position, heading, and the warpgate
+//! override.
+//!
+//! World owner's start position 0048DAF0, heading 0048DBC0 and warpgate (class 30) override writes.
 //! H1 stores authored X/Z pairs; Y always comes from the current raw H12 cell,
 //! including when the stored override carries a different Y value.
 

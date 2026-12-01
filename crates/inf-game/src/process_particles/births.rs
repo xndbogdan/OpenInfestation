@@ -1,3 +1,6 @@
+//! Where particles are born: the producers for the authored particle types, and
+//! the impact sparks.
+//!
 //! Native 0048A3A0/0048A0F0 and 0048A720/0048A8B0 producers, plus the
 //! impact sparks 0048AB10/0048ABD0. All six authored type selectors use
 //! executable tables; no mission IDs.

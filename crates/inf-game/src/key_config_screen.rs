@@ -1,3 +1,6 @@
+//! The controls screen reached from Options > Controls, where the player assigns
+//! keyboard and joystick inputs to the game's actions.
+//!
 //! Phase-12 key configuration screen: factory 00444AC0, constructor
 //! 00444BD0, vtable 00524DC4, destructor 00444D70/00444D90.
 //!

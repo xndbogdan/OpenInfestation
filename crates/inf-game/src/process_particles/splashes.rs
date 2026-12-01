@@ -18,7 +18,7 @@ pub const SPLASH_VTABLE: u32 = 0x0052_87b4;
 pub const CENTRAL_VTABLE: u32 = 0x0052_8914;
 const BLAST_TABLES: [u32; 2] = [0x0053_d4f0, 0x0053_d270];
 /// That class's type 5 table: the sparks the cannon's shot throws along
-/// its aim (selector 32's `00486100`).
+/// its aim (the cannon shot's, class 32, `00486100`).
 const SPARK_TABLE: u32 = 0x0053_d2b0;
 
 /// One fireball of an explosion: where it is (world units, wrapping at 16

@@ -1,3 +1,6 @@
+//! The scratch arena model drawing allocates its vertices and shades from, and
+//! how retail gives it back.
+//!
 //! One supported-process arena for 004EBE60/004EBEE0.
 //! Vertex24 and shade4 allocations share [00564728,0065E728). Normal native
 //! retirement restores the registered old cursor without clearing bytes.

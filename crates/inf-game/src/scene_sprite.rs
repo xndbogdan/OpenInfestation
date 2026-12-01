@@ -1,3 +1,6 @@
+//! The data a scene hands to the renderer for a sprite quad: screen position,
+//! depth, descriptor and colour.
+//!
 //! Data shared by direct native renderer virtual +9C/+A4 sprite quads.
 //! Scene owners supply original screen WORDs, signed-depth DWORDs, descriptor
 //! word and (for +A4) RGB word; resource decoding remains intrinsic.

@@ -256,8 +256,9 @@ pub enum WorldTickQuantum {
     Exact { micros: u32 },
 }
 
-/// How often the scientists (scientist), the alien ships (selector 35)
-/// and the creatures (selectors 10, 21 and 36) update. Retail updates them
+/// How often the scientists (scientist), the alien ships (class 35)
+/// and the creatures (the walkers and Nemians, classes 10 and 21, and the
+/// tracked tanks, class 36) update. Retail updates them
 /// every frame, and their gait and flight depend on the step: at 60 fps a
 /// scientist's push (`00467DF0`, about 6 a update) never beats the 10 that
 /// clears its forward speed, so it stands, and the ships fly at half the

@@ -1,3 +1,6 @@
+//! The furniture callback that flashes the screen. It skips the flash when the
+//! camera is farther away than the callback's argument allows.
+//!
 //! 004375D0 furniture camera effect. It resolves the actual 00478E00 camera
 //! first. A nonzero argument then skips the flash when the unsigned squared
 //! WORD distance exceeds the argument squared. Otherwise world flash 00487D70

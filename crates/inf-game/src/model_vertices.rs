@@ -1,3 +1,6 @@
+//! The vertices a model produces per invocation: plain, midpoint, origin-offset
+//! and interpolated ones.
+//!
 //! Per-invocation 24-byte vertices: 004EBE60, 004EBFE0, 004EC0A0,
 //! midpoint 004EC410 (23), origin offset 004EC810 (25), and interpolation
 //! 004EC950 (26).

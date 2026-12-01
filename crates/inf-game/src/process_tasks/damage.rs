@@ -1,3 +1,5 @@
+//! The task and statistics services behind the outer damage routine.
+//!
 //! Concrete task/statistics services for the outer 0047C6E0 damage owner.
 //! Class virtual+B4 and source virtual+108 remain required synchronous calls.
 

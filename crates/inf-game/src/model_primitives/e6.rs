@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode E6): a textured quad with one
+//! shade shared by all corners.
+//!
 //! OpcodeE6 direct producers 0049E1A0/0049E470 and shared clipped fallback.
 //! Mirror1 then0, optional area cull, clip admission and Far all-FF fog rejection
 //! precede H3 lookup. A native nullable texture still queries sorting and queues

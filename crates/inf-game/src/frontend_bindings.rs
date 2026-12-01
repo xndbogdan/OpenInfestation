@@ -1,3 +1,6 @@
+//! Which screen owns the input devices in the frontend: how a screen takes over
+//! the keyboard, mouse and pad bindings and gives them back.
+//!
 //! Frontend input ownership at 00437F90 and 00439B30/00439D00/00439D50.
 //!
 //! Device enumeration, native eligibility filtering (+10 == 0 && +14 == 0),

@@ -1,3 +1,6 @@
+//! The late control walk of a model's program (root and child). It never draws,
+//! shades or queues anything itself.
+//!
 //! Distinct 004ED610 root,004ED7E0 child and table00544764. This control walk
 //! never selects common Near/Far, initializes shades or submits visible packets.
 //! Decoded records exclude native pointer alias mutation and miss hydration.

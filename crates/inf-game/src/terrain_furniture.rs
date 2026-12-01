@@ -1,3 +1,5 @@
+//! Lists the furniture items of the terrain's detail draw.
+//!
 //! Furniture-item enumeration for the terrain detail path (`0044CD00`).
 //!
 //! The terrain parent (`0044AA10`) computes a row domain — origin words,

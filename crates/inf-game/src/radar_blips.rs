@@ -1,3 +1,6 @@
+//! Which actors appear on the radar and with which blip, walking the actor list
+//! the way retail does.
+//!
 //! The radar's actor walk, `004724CA..004728B3` inside `004723F0`.
 //!
 //! The ordinary radar `00473490` runs it while the player owns the Scanner
@@ -32,7 +35,7 @@ use crate::object_runtime::native_trunc_low32 as ftol;
 /// What answers the walk's virtuals.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RadarActorKind {
-    /// `+64` answers: the vehicle, selector 2.
+    /// `+64` answers: the vehicle (the ACAM, class 2).
     Vehicle,
     /// `+70` answers: a pickup spawner (class 53) with its kind `+138`
     /// and count `+139`, both signed.

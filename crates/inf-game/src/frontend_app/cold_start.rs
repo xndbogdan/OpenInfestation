@@ -1,3 +1,5 @@
+//! A start's wait made visible: something is shown while the game loads.
+//!
 //! A start's wait made visible (2026-10-23: something must show so
 //! the player knows the game is actively loading).
 //! Before the title, while the device makes the tracer and its upscaler

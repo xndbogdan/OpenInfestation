@@ -1,5 +1,8 @@
+//! How the briefing screen's camera moves. It is separate from the world camera
+//! actor and works on its own target.
+//!
 //! Briefing screen's WORD-vector movement in 0040C770, independent of the
-//! world's selector-16 camera. Kind 8 in 0040CE40 changes the target X/Z;
+//! world camera actor (class 16). Kind 8 in 0040CE40 changes the target X/Z;
 //! constructor 0040A420 clears both vectors, while Detail retains them.
 
 use inf_formats::{

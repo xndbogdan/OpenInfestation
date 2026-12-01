@@ -1,3 +1,5 @@
+//! Publishes which sparse furniture records lie within a radius, in order.
+//!
 //! Ordered sparse-record radius publication, 004508E0.
 //!
 //! The process WORD 005483C0 is an explicit output. H11/H8 lookup is a

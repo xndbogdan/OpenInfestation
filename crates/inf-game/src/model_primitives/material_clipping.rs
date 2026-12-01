@@ -1,3 +1,7 @@
+//! Clips a material polygon with one shared shade (triangles and quads) that
+//! crosses the near plane, near and far versions; flat ones are handled here
+//! too.
+//!
 //! Material shared-shade wrappers 00498060 (Near) / 00498570 (Far), reached
 //! by DC triangles and E4 quads that cross the near plane, and the flat
 //! material wrappers 004976A0 / 00497B30 that D8 and E0 reach: the same code

@@ -1,3 +1,5 @@
+//! The briefing's gates and its authored timeline of records.
+//!
 //! Native briefing gates and authored record timeline (`0040C6A0`,
 //! `0040C770`, `0040CE40`, `0040D1E0/320/3D0`).
 //!

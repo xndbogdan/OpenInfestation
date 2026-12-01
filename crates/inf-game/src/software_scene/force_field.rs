@@ -1,3 +1,6 @@
+//! Draws a Force Field's dome in the software scene: its quads join the shared
+//! command arena like other deferred packets.
+//!
 //! The Force Field's dome 004777A0 on this scene, after its +2C 00477370
 //! has set the light: the quads enter the shared command arena like other
 //! deferred packets.

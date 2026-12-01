@@ -1,5 +1,5 @@
 //! Independent map annotation tail of 00472D30, after the ordinary actor pass.
-//! Selector 87 owns labels/radius/RGB; these inputs retain one wrapped tile.
+//! The map annotation (class 87) owns the label, radius and colour; these inputs retain one wrapped tile.
 
 use thiserror::Error;
 

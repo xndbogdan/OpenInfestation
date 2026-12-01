@@ -1,3 +1,6 @@
+//! Direct3D path: prepares the near flat-colour triangle the way retail's
+//! Direct3D renderer does.
+//!
 //! Near flat-triangle preparation for the retail Direct3D renderer.
 //!
 //! Renderer vtable `005290E8` slot `+4C` is `004C12F0`. This is deliberately

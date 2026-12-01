@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode E4): a quad with a material and
+//! one shade shared by all corners.
+//!
 //! OpcodeE4: 0049D650/0049D8E0 Handler-7-material shared-shade face quad.
 //!
 //! Either handler walks one Handler-7-material quad (mirror-indexed

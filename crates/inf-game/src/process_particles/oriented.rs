@@ -1,3 +1,6 @@
+//! Particle emission that is aimed along a direction, using the terrain's plane
+//! for the orientation.
+//!
 //! 00488E90 oriented emission. The terrain owner supplies its current signed
 //! low-WORD plane after the native getter; each lower birth keeps the live RNG.
 use super::{

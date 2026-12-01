@@ -1,3 +1,5 @@
+//! Shared projectile movement, and the bubble a projectile makes under water.
+//!
 //! Shared projectile movement 00466250 and impact bubble 004896E0.
 
 use super::*;

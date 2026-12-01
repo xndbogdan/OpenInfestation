@@ -1,3 +1,5 @@
+//! The packets for textured terrain and for far coloured terrain.
+//!
 //! 0044D6A0 textured terrain and 0044D030 far colored terrain packets.
 
 use super::{

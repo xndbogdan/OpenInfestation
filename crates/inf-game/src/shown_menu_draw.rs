@@ -1,3 +1,6 @@
+//! Draws the menu a player currently has open, using the game's own font
+//! renderer.
+//!
 //! A player's shown menu (+0C) on the native font renderer. `00413820`
 //! draws it before the message boxes, suppressed or not, with the
 //! controller draw `00453610`; the type-3 controller's virtual +0C

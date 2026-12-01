@@ -1,3 +1,6 @@
+//! Projects model vertices to the screen, near and far, local and world, through
+//! retail's table of projection routines.
+//!
 //! Concrete vertex projection selected by the native table at 00544740.
 //!
 //! Near local/world are 004EB5A0/004EB730; far local/world are

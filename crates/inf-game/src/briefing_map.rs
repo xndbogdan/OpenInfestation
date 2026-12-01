@@ -1,3 +1,5 @@
+//! The map backdrop of the briefing screen.
+//!
 //! Briefing map backdrop at 0040C390 → 00471F70.
 //!
 //! This caller uses original H3 effect tiles and 00472D30 markers, not the
@@ -15,7 +17,7 @@ pub struct BriefingMapInputs {
     pub frame: BriefingSceneFrame,
     pub animation: BriefingPanelAnimation,
     pub map_scale_word: u16,
-    /// Screen +160/+164, not the selector-16 camera actor's position.
+    /// Screen +160/+164, not the world camera actor's (class 16) position.
     pub camera_xz_words: [u16; 2],
 }
 

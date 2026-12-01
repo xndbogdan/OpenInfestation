@@ -1,3 +1,6 @@
+//! Direct3D path: the textured triangle with a shade at each corner (record kind
+//! D2).
+//!
 //! Direct3D D2 textured gouraud triangle: kinds 004A3930/004A3960,
 //! renderer virtuals 005290E8+64/+68. The near record carries corners,
 //! mode, material and three per-corner shade DWORDs; far adds far color

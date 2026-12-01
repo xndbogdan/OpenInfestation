@@ -1,3 +1,5 @@
+//! Direct3D path: ordinary textured quads, near and far.
+//!
 //! Direct3D ordinary Near/Far quads 004D5410/004D6570, fed by
 //! callbacks 00466150/00466160. The Far packet/color policy remains explicit.
 //! Texture upload/allocation is separate from the packet's borrowed relocation.

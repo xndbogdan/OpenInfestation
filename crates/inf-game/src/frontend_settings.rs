@@ -1,3 +1,6 @@
+//! Saving and loading the menu settings (the options the frontend keeps between
+//! runs) in a portable form.
+//!
 //! Portable persistence of the native frontend settings state.
 //!
 //! Startup initializer 00463A80 -> 00463A90 copies 34 DWORDs from 00538CD0

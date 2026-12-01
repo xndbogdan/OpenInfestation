@@ -1,3 +1,5 @@
+//! Menu rows that show a setting's current value and let the player change it.
+//!
 //! Settings value rows: draw 00453AE0 and adjust 00453B80.
 //!
 //! A value row shows a fixed H0 label on the left and the current setting's

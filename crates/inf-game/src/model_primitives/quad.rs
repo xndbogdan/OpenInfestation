@@ -1,3 +1,5 @@
+//! One drawing instruction of a model (opcode E2): a textured quad.
+//!
 //! OpcodeE2: 0049DBE0/0049DE90 and clipped textured callbacks498B10/499130.
 
 use super::{

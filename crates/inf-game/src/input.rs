@@ -1,3 +1,6 @@
+//! Input ownership and event dispatch: it takes logical device snapshots and
+//! hands each event to the screen that owns it.
+//!
 //! Input ownership and event dispatch at 004EFD40..004F0F80.
 //!
 //! This accepts logical device snapshots; it does not map platform key codes or

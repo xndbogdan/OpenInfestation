@@ -1,3 +1,6 @@
+//! The queue of pending furniture effects: damaged furniture leaves an effect
+//! here, to run later.
+
 use std::num::NonZeroU32;
 
 use thiserror::Error;

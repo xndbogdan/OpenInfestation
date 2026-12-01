@@ -1,3 +1,6 @@
+//! Particle collisions: the animation radius, and whether the terrain under a
+//! particle is ground or water.
+//!
 //! 00488CC0 animation radius, 00465110 terrain/water classification (through
 //! 00465550) and
 //! 0048A6B0 debris response. This class does not query actors or furniture.

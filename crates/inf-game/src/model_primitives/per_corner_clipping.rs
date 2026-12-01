@@ -1,3 +1,6 @@
+//! Clips a textured, per-corner shaded polygon that crosses the near plane
+//! before it is drawn, near and far versions.
+//!
 //! Per-corner RGB/UV wrappers 0049B070 (Near) /0049B6F0 (Far).
 //!
 //! Old matrix: eligible D2/D6 mixed clips stopped at these required wrappers;

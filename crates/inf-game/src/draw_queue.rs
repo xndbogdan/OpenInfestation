@@ -1,3 +1,6 @@
+//! The deferred draw queue: draw commands are collected, grouped, sorted by
+//! depth and then replayed to the renderer.
+//!
 //! Deferred command ownership: allocator 004A42B0, reset 004A4400,
 //! group 004A4740, close/sort 004A44A0, and replay 004A4430/004A4460.
 //!

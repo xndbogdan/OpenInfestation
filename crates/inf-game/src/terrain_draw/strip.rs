@@ -1,3 +1,5 @@
+//! The row buffers, palette and cell projection of the terrain strip draw.
+//!
 //! 0044C130/0044B8C0's alternating row buffers,0044BC30 palette/context,
 //! and 0044BE90's original cell projection (always 004EB8E0 far-local).
 

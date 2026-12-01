@@ -222,7 +222,7 @@ pub enum ModelStackRegisterPolicy {
     /// lab's retail throw (`proximity-mine-throw.json`, root context
     /// 1AF940) found 0x2861 and jumped; the port starts it at 0x2861.
     /// ThumperModel46StackHistoryApproximation: thumper H8 46 (Terra Nova's
-    /// generator, the selector-39 course target) opens with three `0A26`
+    /// generator, the course target, class 39) opens with three `0A26`
     /// lerps whose factor is its root register 1, written only after them.
     /// In gameplay the slot holds what last ran at that depth: all 21
     /// gameplay draws of the lab's Terra Nova scene beside the generator

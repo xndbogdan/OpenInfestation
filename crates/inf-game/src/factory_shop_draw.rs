@@ -1,3 +1,5 @@
+//! Draws the rows of the factory's shop menu.
+//!
 //! The factory shop's own row draws in the shown menu, the callbacks
 //! `00431000` installs.
 //!

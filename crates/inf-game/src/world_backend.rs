@@ -1,3 +1,6 @@
+//! Prepares a world for a session in the order retail's world loader uses
+//! (mission fields, placements, then the objects).
+//!
 //! Session world backend for `004874D0 → 0048DC30` (`LoadWorld`).
 //!
 //! Order (retail `0048DC30`, offline, non-attract):

@@ -1,3 +1,6 @@
+//! The OpenGL device that draws the Direct3D-style submissions recovered from
+//! the retail renderer.
+//!
 //! OpenGL device for the recovered Direct3D submissions.
 //!
 //! Retail draws through Direct3D only. Its renderer factory `004EB4B0` builds

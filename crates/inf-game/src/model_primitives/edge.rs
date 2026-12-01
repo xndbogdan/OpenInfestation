@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode 07): it widens a projected edge
+//! into a textured quad so a line has thickness.
+//!
 //! Opcode07: 00495CA0/004961A0 edge/line expander (both tables owned).
 //!
 //! Either handler widens one projected edge into a textured quad over

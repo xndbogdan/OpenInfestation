@@ -1,3 +1,5 @@
+//! Direct3D path: terrain quads coloured per corner.
+//!
 //! Colored terrain quads 0044EA80/90 -> renderer+94/+98 ->004D3EB0/004D47C0.
 //! Per-corner RGB modulates the converted material; Far blends that result
 //! with its own material before rounding. Shade high bytes are not colors.

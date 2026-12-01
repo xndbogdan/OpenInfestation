@@ -1,3 +1,5 @@
+//! The inner computation of model opcode 2D.
+//!
 //! Opcode 2D inner compute core: `00478950` plus the `004260C0`
 //! arg1==2 path and the `00439E10` row fetch.
 //!

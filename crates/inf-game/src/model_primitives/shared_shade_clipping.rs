@@ -1,3 +1,6 @@
+//! Clips a textured polygon with one shared shade that crosses the near plane,
+//! near and far versions.
+//!
 //! Shared-shade UV wrappers 0049A270 (Near) /0049A930 (Far), reached by DE/E6.
 //!
 //! Old decision matrix: E6 supplies four sources to the owned wrapper; DE

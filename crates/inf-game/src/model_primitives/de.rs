@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode DE): a textured triangle with one
+//! shade shared by all corners.
+//!
 //! OpcodeDE: 0049CC10/0049CE70 textured shared-shade face triangle.
 //!
 //! Either handler walks one Handler-3-textured triangle (mirror-indexed

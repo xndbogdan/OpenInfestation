@@ -1,3 +1,6 @@
+//! The plane test behind the sphere and point group operations. It uses double
+//! precision in retail's operation order so every rounding matches.
+//!
 //! The plane test behind opcodes 89 (`+0C`) and 8A (`+10`) of the sphere and
 //! point tables. The x87 runs at the retail CRT's 53-bit precision, so `f64`
 //! arithmetic in the native order reproduces each rounding; an `FSTP` to a

@@ -1,3 +1,6 @@
+//! The port's replacement for DirectPlay: a peer-to-peer UDP session that
+//! answers the calls the game makes of DirectPlay.
+//!
 //! The port's DirectPlay: a peer-to-peer UDP session in place of DirectPlay's
 //! TCP/IP service provider. It answers the calls the game makes of DirectPlay
 //! ([NETWORK_RUNTIME.md](../../../../docs/re/NETWORK_RUNTIME.md), "The

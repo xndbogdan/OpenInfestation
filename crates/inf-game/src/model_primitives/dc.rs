@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode DC): a triangle with a material
+//! and one shade shared by all corners.
+//!
 //! OpcodeDC: 0049C280/0049C4B0 Handler-7-material shared-shade triangle.
 //!
 //! The triangle sibling of E4. Either handler walks one material triangle

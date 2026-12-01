@@ -1,3 +1,6 @@
+//! The auxiliary operation that starts a child model while keeping the original
+//! callback packet.
+//!
 //!Auxiliary05 retains the original callback packet while resolving a new H8.
 use super::*;
 

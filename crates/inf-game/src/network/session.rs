@@ -1,3 +1,6 @@
+//! The network session around the transport's buffers: starting it, the
+//! heartbeat thread, shutting it down and receiving.
+//!
 //! The session around the transport's rings: its start (`00493300`), the
 //! heartbeat thread (`004934C0`), the shutdown (`00493650`), and the receive
 //! and send threads (`00493C00`, `00493CC0`) with the system messages

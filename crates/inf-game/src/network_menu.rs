@@ -1,3 +1,6 @@
+//! The network menus: the list of connection types, the host address entry and
+//! the list of sessions to join or host.
+//!
 //! The network menus ([NETWORK_RUNTIME.md](../../../docs/re/NETWORK_RUNTIME.md),
 //! "Network menus"). The root's Network row (`0045FD40`) opens `0045F9C0`'s
 //! list of connections (vtable `0052621C`). Choosing one asks for the host's

@@ -1,3 +1,6 @@
+//! Direct3D path: triangles and quads that carry only texture coordinates and no
+//! shading.
+//!
 //! UV-only triangles 004C9A00/004CA7B0 and quads 004DFC80/004E1000, reached
 //! through thunks004A3990/004A39C0 and004A3A20/004A3A60 (+6C/+70/+B4/+B8).
 //! Near diffuse is white. Far flags10/20 fade that white by255-fog; ordinary

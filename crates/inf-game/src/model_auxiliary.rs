@@ -1,3 +1,7 @@
+//! The model engine's auxiliary operations (child models, vertices, saved bases,
+//! callbacks and the sphere, point and ray tests), kept apart from the drawing
+//! instructions.
+//!
 //! Reached 004F2BE0/004F2C50 pair execution, separate from renderer grammar.
 //! Owned operations are child05, vertices07/18/2F, saved-basis30, callback8E+00,
 //! the groups 89..8D, branch95 and88. Terrain table 00537090 also owns 8F/90's

@@ -1,3 +1,5 @@
+//! How long a scene tree's resources stay loaded, and when they are released.
+//!
 //! Native scene-tree resource lifetime (004EE1E0, 004EE6D0, 004EE160).
 //!
 //! Transactions stage immutable allocations and slot mutations before commit.

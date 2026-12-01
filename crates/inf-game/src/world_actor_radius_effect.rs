@@ -1,3 +1,6 @@
+//! Effects that act on every actor within a radius (after the terrain and
+//! furniture have had theirs).
+//!
 //! Actor manager radius dispatch 00479870, after terrain/furniture 00436390.
 //!
 //! The damage service is the complete 0047C6E0 call, including its virtual +B4

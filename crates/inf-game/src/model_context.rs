@@ -1,3 +1,6 @@
+//! The model transforms: how a model's world state and its published view
+//! transform are kept apart and combined.
+//!
 //! Model transforms at 0049FEF0/004A0AE0/004A0ED0 and publication 0048FB40.
 //!
 //! World state and its published view transform are separate. Child origins

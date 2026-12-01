@@ -1,3 +1,6 @@
+//! The ordered list of playing voices, kept apart from the sound records.
+//! Playback itself is a short call to the SDL audio backend.
+//!
 //! Ordered native4F4230/4F4100 voices, separate from40-byte actor records.
 //! SDL playback is a short explicit service. No callback or Drop rewinds a list.
 use super::{ProcessSoundParameters, ProcessSoundVoiceRef};

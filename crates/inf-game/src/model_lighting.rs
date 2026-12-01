@@ -1,3 +1,5 @@
+//! Allocation and initialisation of a model's shade words.
+//!
 //! Native shade allocation/initialization at 004A0185, 004EBD30 and 004901B0.
 //! Shade words retain unknown bytes; the normal consumer writes RGB only.
 

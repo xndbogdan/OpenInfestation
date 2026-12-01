@@ -1,3 +1,5 @@
+//! The error type shared by the installation, scene and resource loading code.
+
 use std::path::PathBuf;
 
 use inf_formats::RequestKind;

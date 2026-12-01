@@ -1,3 +1,6 @@
+//! The results screen's per-tick decisions: when it advances, when it exits and
+//! to which screen.
+//!
 //! Results-screen (phase-8) tick decisions: `0042CFC0` head, timer
 //! reciprocal and `+0x148` tail exits.
 //!

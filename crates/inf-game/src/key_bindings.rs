@@ -1,3 +1,6 @@
+//! The keyboard and joystick bindings for the game's actions, and loading and
+//! saving them in the registry as retail does.
+//!
 //! Keyboard and joystick bindings behind the phase-12 key configuration
 //! screen and the registry load/save pair `00445680`/`00445570`.
 //!

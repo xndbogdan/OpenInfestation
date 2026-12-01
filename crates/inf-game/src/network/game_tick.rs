@@ -1,3 +1,6 @@
+//! What the network game does each frame: send this machine's state and apply
+//! what arrived.
+//!
 //! The game protocol's work each frame, which the game's update
 //! (`004875A0`) and the join wait (`0045FF80`) run: the header out
 //! (`0045C320`), the player table's changes (`0045C940`) and the sends

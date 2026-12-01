@@ -1,3 +1,6 @@
+//! The terrain traversal shared by every terrain draw: it walks the terrain
+//! cells in order and hands strips to the drawing routines.
+//!
 //! Shared 0044AA10 terrain traversal. Immutable H12 decoding is separate;
 //! caller view/fade, live light-grid custody and required draw services remain
 //! explicit. No generated mesh substitutes for native strip submissions.

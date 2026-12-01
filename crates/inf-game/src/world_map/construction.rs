@@ -1,3 +1,5 @@
+//! Builds the world's map and publishes it to the mission record.
+//!
 //! Complete known-source 00471AE0 and its48DE41 publication. Successful
 //! logical allocations are retained before reaching resource/list boundaries.
 //! No malloc-NULL, physical pointer fault, callback cadence or whole48E890

@@ -1,3 +1,6 @@
+//! Draws a race gate's posts in the software scene as quads in the shared
+//! command arena.
+//!
 //! A race gate's +2C 0046FB50 on this scene, after its 0047AFC0: each post
 //! a quad into the shared command arena like other deferred packets.
 use super::*;

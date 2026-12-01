@@ -1,3 +1,5 @@
+//! Draws the startup screen's language carousel and presents it.
+//!
 //! Startup (language) carousel draw `004330E0` and presentation `00433620`.
 //!
 //! After the `00439270` preamble the draw returns while the age is at most

@@ -1,3 +1,5 @@
+//! The world map: its constructor and the pair of markers it keeps.
+//!
 //! Map constructor/paired-marker custody at mission+04 / gameplay G+1B4.
 //! The retained process store owns allocations even on stopped construction;
 //! the existing scalar jitter leaf also serves explicit renderer fixtures.

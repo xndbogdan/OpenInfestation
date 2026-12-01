@@ -1,3 +1,6 @@
+//! Direct3D path: clipped triangles and quads that share one shade across their
+//! corners.
+//!
 //! E6 clipped shared-shade UV consumers in Direct3D vtable005290E8:
 //! triangle 004CB6B0/004CCEF0 (+74/+78), quad 004E2550/004E4710 (+BC/+C0).
 //! Their RGB and packet offsets differ from E2's white UV-only consumers.

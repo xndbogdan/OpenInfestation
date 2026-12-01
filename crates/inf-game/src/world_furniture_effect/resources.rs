@@ -1,3 +1,6 @@
+//! The furniture damage table read from the retail executable, which says what a
+//! piece of furniture does when it is damaged.
+
 use inf_formats::{
     FrontendExecutable, FrontendExecutableError, MissionPlacementSlot, MissionPlacementTable,
     TerrainResourceLookup,

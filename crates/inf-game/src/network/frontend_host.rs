@@ -1,3 +1,6 @@
+//! The network game's host side while no world is loaded: the wait for guests to
+//! join, and the messages it drains meanwhile.
+//!
 //! The game protocol's host where no world is loaded: the join wait
 //! (`0045FF80`) runs `0045C940` and the drain there. The mission's `+12` is
 //! 0 in the frontend (its constructor and the leave's `0048E890` clear it),

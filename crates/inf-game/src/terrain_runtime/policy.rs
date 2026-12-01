@@ -1,3 +1,5 @@
+//! The horizontal sampling settings the terrain keeps between calls.
+//!
 //! Retained horizontal sampling globals 005372F0/005372F4.
 //!
 //! The PE initializer is coarse. 00450350's seven direct callers are temporary

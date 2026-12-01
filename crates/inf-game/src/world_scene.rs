@@ -1,3 +1,6 @@
+//! Draws the game world for one frame (terrain, objects and effects) in the same
+//! order as retail, from the world, its resources and an explicit view.
+//!
 //! Native gameplay world draw: screen draw `00442080` through world draw
 //! `00488020` using the retained world, resources and explicit view policy.
 //!

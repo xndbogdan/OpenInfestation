@@ -1,3 +1,7 @@
+//! The network transport: how messages are framed, how received data is
+//! dispatched, and the two built-in protocols (the player table and the sequence
+//! protocol).
+//!
 //! The transport's framing (`00492EC0`, `00492500`, `00493790`, `00492E50`),
 //! its receive dispatch (`004926E0`, `00492630`), its buffers (`004923D0`)
 //! and its two built-in protocols: the player table on channel 0

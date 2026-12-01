@@ -1,3 +1,5 @@
+//! Turning direct keyboard presses into text for the name-entry screens.
+//!
 //! Direct-keyboard text translation 00445840 and its process latch 0054766C.
 //!
 //! The text-entry tick asks this translator for one key per full-release

@@ -6,7 +6,7 @@ use crate::object_runtime::{
     ObjectConstructionOutcome, ObjectConstructionRequest,
 };
 
-/// Isolate the actual selector-87 placement/command stream. Other objects are
+/// Isolate the actual map annotation (class 87) placement/command stream. Other objects are
 /// omitted explicitly so the pixel differences belong to these annotations.
 fn authored_annotations(
     resident: &ResidentRuntime,

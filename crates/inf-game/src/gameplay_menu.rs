@@ -1,3 +1,6 @@
+//! The decisions the in-game screen makes about opening its menu and about
+//! falling back to the attract cycle.
+//!
 //! Gameplay screen menu/attract decision gates: `00443070` (`+0x64`),
 //! `00442FD0` (`+0x54`), `00442BC0` (`+0x40`), `00440940` (`+0x58`) and
 //! deselect `00440BA0` (`+0x14`).

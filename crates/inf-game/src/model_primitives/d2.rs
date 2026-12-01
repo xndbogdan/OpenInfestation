@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode D2): a textured triangle with a
+//! shade at each corner.
+//!
 //! Opcode D2: unchanged 0049EC80/0049EF10 per-corner textured triangle policy.
 //!
 //! One nullable H3 lookup precedes sorting and allocation. Direct packets copy

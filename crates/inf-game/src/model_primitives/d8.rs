@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode D8): a flat triangle with a
+//! material.
+//!
 //! OpcodeD8: 0049BE10/0049C020 Handler-7-material flat triangle.
 //!
 //! DC without its shade: either handler walks one material triangle

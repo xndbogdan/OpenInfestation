@@ -1,3 +1,6 @@
+//! A read-only view over a resident world: placements, their object records and
+//! the initial models.
+//!
 //! Read-only H14 -> H13 -> initial H8 and proven H9 inputs in one resident state.
 //!
 //! This uses the real registration winners, including shared/family banks and

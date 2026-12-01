@@ -1,3 +1,5 @@
+//! Damage to furniture, and the effects it leaves pending until they run.
+//!
 //! Furniture damage 00436020 and retained pending effects 00436A60.
 //!
 //! Damage admission queues a real process-owned record; it does not remove

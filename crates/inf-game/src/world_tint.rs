@@ -1,3 +1,6 @@
+//! The colour tint laid over the world. A mission timer walks through a list of
+//! tint styles, blending from one to the next.
+//!
 //! The world tint's schedule, `0048E2E0`'s `0048E521..0048E6BA`. H14 `+1C`
 //! is a period in seconds, `+30` a count and `+34` a list of that many H6
 //! styles. Each tick the tint (`0053DED0`, published to `005474E0` by

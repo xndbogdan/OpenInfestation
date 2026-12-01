@@ -1,3 +1,6 @@
+//! The factories that create particles, and the notices sent when one is
+//! created.
+//!
 //! Shared 004665D0/00466710/00466850 factory and creation-notice owners.
 //! Source bytes retain their captured pointer identity through live services.
 

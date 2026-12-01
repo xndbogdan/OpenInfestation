@@ -1,3 +1,6 @@
+//! Clips a textured polygon that has no shading (a triangle or a quad) when it
+//! crosses the near plane.
+//!
 //! UV-only wrappers 00498B10/00499130, shared by DA(count3) and E2(count4).
 //!
 //! Each caller supplies its exact literal source offset, material and mirrored

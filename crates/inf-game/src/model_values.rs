@@ -1,3 +1,6 @@
+//! A model's operand words and its register machine (the values drawing
+//! instructions read).
+//!
 //! Handler-8 packed operands and register execution (004ED4B0, 004A0260..0770).
 //!
 //! This owns the independent words at context +70..+9B, not a model renderer.

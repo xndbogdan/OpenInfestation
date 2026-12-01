@@ -1,3 +1,5 @@
+//! Direct3D path: effect quads, near and far.
+//!
 //! Direct3D effect quads: near 0040EF30 / +A4 = 004D78A0,
 //! far 00411D50 / +A8 = 004D9840 (vtable 005290E8).
 //!

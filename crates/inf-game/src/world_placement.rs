@@ -1,3 +1,6 @@
+//! Turns the terrain and the authored placements into the inputs each object
+//! constructor needs.
+//!
 //! Terrain-adjusted constructor inputs from resident H12/0 and H14/0.
 //!
 //! This is the placement-input portion of 0048DC30, after world resources

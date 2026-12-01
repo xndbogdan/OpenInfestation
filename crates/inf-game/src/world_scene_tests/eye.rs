@@ -172,7 +172,7 @@ fn loaded_eye_renders_original_chain_in_both_common_modes() {
                 assert_eq!(
                     eyes.len(),
                     1,
-                    "actual loaded selector77 identities={eyes:?}"
+                    "actual loaded eye (class 77) identities={eyes:?}"
                 );
                 let source = eyes[0];
                 let actual_position = world

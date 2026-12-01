@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode D4): a quad with a material and a
+//! shade at each corner.
+//!
 //! OpcodeD4: 0049F1E0/0049F4C0 Handler-7-material per-corner quad.
 //!
 //! D6 with a material instead of a texture. Either handler walks one quad

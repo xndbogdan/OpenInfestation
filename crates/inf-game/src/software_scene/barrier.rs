@@ -1,3 +1,6 @@
+//! Draws a barrier in the software scene: each bolt's spark, and its beams as
+//! quads in the shared command arena.
+//!
 //! The barrier's +2C 00411570 on this scene: each bolt's spark through the
 //! caller, its beams into the shared command arena like other deferred
 //! packets.

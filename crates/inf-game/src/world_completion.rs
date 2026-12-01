@@ -1,3 +1,6 @@
+//! Completing a world offline: the player's exit passes the next world's
+//! selection and start point on, then the game goes to the results screen.
+//!
 //! Native offline completion 00487560 -> 0048E820 -> 0046AF70.
 //!
 //! Gameplay Escape on current world22 and intro_stage state14 both pass

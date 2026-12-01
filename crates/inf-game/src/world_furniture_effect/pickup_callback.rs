@@ -1,3 +1,6 @@
+//! The furniture callback that leaves a pickup behind when a piece of furniture
+//! is destroyed.
+//!
 //! Furniture callback 00437880: a destroyed furniture's pickup. The cached
 //! H11 entry in EDX picks it by its byte +2 (the low byte of the entry's
 //! second WORD); a null entry drops nothing. The pickup is born (0046D870)

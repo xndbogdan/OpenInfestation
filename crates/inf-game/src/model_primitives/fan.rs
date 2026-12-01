@@ -1,3 +1,7 @@
+//! One drawing instruction of a model (opcode 01): a triangle fan. It rejects
+//! fans that are off screen and queues the rest; clipping is left to the
+//! renderer.
+//!
 //! Opcode01, near 004966F0 and far 00496C90. These handlers perform fan
 //! rejection and queue original projected triangles; they do not geometrically
 //! clip them. Clipping belongs to the selected renderer callback.

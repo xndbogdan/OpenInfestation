@@ -1,3 +1,6 @@
+//! The planet background that the briefing and the results page draw, and the
+//! briefing's milestone sprites.
+//!
 //! The direct planet background (004737A0), as the briefing and the results
 //! page draw it, and the briefing's milestone sprites (0040B0F0). Original H3
 //! resources remain the pixel source; this module owns only the native

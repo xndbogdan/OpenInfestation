@@ -1,3 +1,6 @@
+//! A lazily borrowed copy of the world's placement table for actor contact
+//! checks.
+//!
 //! Lazy current H14/0 loan for shared actor contact. H12 identity is checked
 //! independently by WorldActorTerrainHost; this service never replaces it.
 

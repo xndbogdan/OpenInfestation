@@ -1,3 +1,6 @@
+//! The mission record that world loading fills in: the current world, which
+//! worlds are done, the mission timers and the other per-mission numbers.
+//!
 //! Load-time fields of the mission owner W = G+1B0 around 0048DC30.
 //!
 //! The serialized half is [`MissionSaveState`]: +30 selection, +240 four

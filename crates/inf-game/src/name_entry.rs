@@ -1,3 +1,6 @@
+//! The state of the name-entry screen: a grid of characters the player moves
+//! over to type a name, plus its keys, timers and cheat-code check.
+//!
 //! Name-entry state of the phase-9/10/11 text-entry screen (vtable 00526028).
 //!
 //! Owns the 78-cell character grid, selection movement, the held-bit slot

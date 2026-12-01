@@ -1,3 +1,6 @@
+//! The invisible emitter particle: it keeps its own position and emits trail
+//! particles; the manager alone ends its life.
+//!
 //! 00466B30. The invisible parent keeps its own coordinates and emits trail10
 //! through 00489D90; the manager alone owns parent lifetime and retirement.
 

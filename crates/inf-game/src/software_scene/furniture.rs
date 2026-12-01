@@ -1,3 +1,6 @@
+//! Draws furniture in the software scene by composing its models on the shared
+//! model queue.
+//!
 //! Live 0044CD00/0044CEF0 composition on the shared model queue.
 //! Process allocations are borrowed for this phase, independently of renderer
 //! epochs. Per-item failures retain sparse, particle, RNG and renderer writes.

@@ -1,3 +1,6 @@
+//! The currently loaded furniture table that damage and the timed-effect
+//! executor read.
+//!
 //! Current H11/0 custody for damage admission and the timed-effect executor.
 //! Native null models use the same H8 lookup policy as actor model metadata.
 

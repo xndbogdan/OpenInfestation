@@ -65,7 +65,7 @@ fn briefing_marker_admitted_native_vtables_keep_null_special_marker_queries() {
     let assets = FrontendAssets::open(&root).unwrap();
     let exe = inf_formats::FrontendExecutable::parse(assets.executable_bytes()).unwrap();
     // Shared/camera/30/88/90; derived base/11/60/77; the admitted family
-    // vtables; selector-2 vehicle. Addresses identify original final classes.
+    // vtables; ACAM vehicle (class 2). Addresses identify original final classes.
     for table in [
         0x00527c00, 0x005204d0, 0x005289c0, 0x00524ac0, 0x00526b50, 0x00520e58, 0x0051f080,
         0x00527de8, 0x0051fbb0, 0x00520f34, 0x0052104c, 0x00521164, 0x00520b84, 0x00520cc8,

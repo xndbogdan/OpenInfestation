@@ -1,3 +1,5 @@
+//! The player's saved name and initials, cached and read the way retail does.
+//!
 //! Player identity reads 00463550/00463D10 and the cache contract they share
 //! with the writers 004633D0/00463490.
 //!

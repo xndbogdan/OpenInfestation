@@ -1,3 +1,5 @@
+//! A particle's shadow: a thin projected quad on the cached terrain floor.
+//!
 //! 00465C96 suffix: cached terrain floor, H7/32 and a projected thin quad.
 use super::*;
 use crate::object_runtime::native_trunc_low32;

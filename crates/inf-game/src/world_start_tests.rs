@@ -190,7 +190,7 @@ fn the_harness_spawn_replaces_the_starts_position_and_heading() {
     assert_eq!([kept[0], kept[2]], [1000, 2000]);
 }
 
-/// Exxodus's big turrets (H13 resource 11, selector 11) come in two sets on
+/// Exxodus's big turrets (H13 resource 11, the turret class 11) come in two sets on
 /// the same three spots: H14 placements 0, 4 and 17 fight and carry command
 /// 14 on 0x17, the grant Altair Prime's hangars give, so they leave once
 /// the player has it; placements 170 to 172 carry command 12 (state 2) and

@@ -1,3 +1,5 @@
+//! The terrain's lookup indices, built when a world's terrain is prepared.
+//!
 //! Terrain-map indices constructed by 00471AE0 through 00471C40.
 //!
 //! The native 256-square byte map at 0054ED78 is separate from H10's map

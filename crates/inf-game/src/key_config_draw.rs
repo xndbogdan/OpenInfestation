@@ -1,3 +1,5 @@
+//! Draws the key configuration screen and each binding row.
+//!
 //! Phase-12 key configuration draw `004450B0` and its binding row `004452A0`.
 //!
 //! The draw runs the `00439270` preamble, unlocks the surface (`004957F0`)

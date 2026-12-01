@@ -1,3 +1,6 @@
+//! Direct3D path: the textured triangle that has no per-corner shading (record
+//! kind DA). Its texture coordinates come from the texture's allocation bounds.
+//!
 //! Direct3D DA textured triangle: kinds 004A3A00/004A3A40,
 //! renderer virtuals 005290E8+54/+58 (`004C2200`/`004C2DF0`).
 //! The near record carries corners, mode, material (no shades —

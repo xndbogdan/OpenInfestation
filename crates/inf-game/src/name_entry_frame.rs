@@ -1,3 +1,5 @@
+//! The outer draw of the name-entry screen and its preparation.
+//!
 //! Outer name-entry draw 00459310 and its 00439270 preparation.
 //!
 //! Renderer lookups, caller-context capture and surface release execute in

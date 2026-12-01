@@ -1,3 +1,6 @@
+//! The frontend scene's camera: a spring that follows its target, using retail's
+//! integer and single-precision arithmetic so the motion matches.
+//!
 //! Frontend camera consumers 00483750/004837B0/00484AC0/00484B60.
 //!
 //! Positions and velocities are native signed words, not floating world units.

@@ -1,3 +1,6 @@
+//! Formatting the text for a grant (an upgrade the player is given), within the
+//! space the caller allows.
+//!
 //! Bounded raw-byte grant formatting: 00511B56's fixed `%s` and `%s: %s`
 //! callers at 0047517A/00475261. The complete payload must fit the caller's
 //! 192-byte temporary with its NUL; the original CRT does not truncate there.

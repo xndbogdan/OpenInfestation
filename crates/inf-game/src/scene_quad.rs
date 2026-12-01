@@ -1,3 +1,5 @@
+//! The data a scene hands to the renderer for a solid or textured quad.
+//!
 //! Native direct renderer +84 and +C4 packets. Resource/color policy belongs
 //! to callers.
 

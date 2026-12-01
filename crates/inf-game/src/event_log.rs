@@ -418,7 +418,7 @@ pub fn scientist(arena: &ObjectArena, actor: ObjectId) {
     event("scientist", serde_json::json!({ "r": r }));
 }
 
-/// 0043E6D0's entry, a scenario's funcs `small_ship`: the selector-35
+/// 0043E6D0's entry, a scenario's funcs `small_ship`: the alien ship (class 35)
 /// actor's resource +30, position +32, descriptor +184, state +C4,
 /// velocity +8E and escort +20C, as the lab reads them.
 pub fn small_ship(arena: &ObjectArena, actor: ObjectId) {

@@ -1,3 +1,7 @@
+//! When retail builds an actor it reads a few bytes it never wrote, which hold
+//! whatever earlier allocations left in that memory. This module decides what
+//! values the port uses for them so that world loading matches retail.
+//!
 //! Fresh-heap allocation-WORD policy for world loading (`0048DC30`).
 //!
 //! Retail constructors read three `u16` WORDs at allocation `+32/+34/+36`
@@ -84,7 +88,7 @@
 //! +13C, which case 0x4A never writes and 0042D570 first adds to, starts
 //! zero as well: Infest03 held 0 there and Infest04 a float whose low WORD,
 //! all the draw reads, is 0.
-//! The eyes' (selector 79) side WORD +1BC and aim timer +1C0, which 00408740
+//! The linked eyes' (class 79) side WORD +1BC and aim timer +1C0, which 00408740
 //! never writes, start zero too; 00408AB0 resets both when the leader's
 //! target changes, and no recording reaches world 19 to show their residue.
 //! The spawner's (class 81) member list, the +44 DWORDs 00409360

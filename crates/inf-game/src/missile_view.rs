@@ -1,5 +1,6 @@
 //! The guided missile's view, the missiles' virtual +84 (`00456CF0` for
-//! selectors 25 and 28; selector 68's `00458F30` only calls it): what a
+//! the two missile classes 25 and 28; the Cranial Implanter's (class 68)
+//! `00458F30` only calls it): what a
 //! player steering a missile or the Cranial Implanter sees over the world.
 //!
 //! A missile a chain grenade or class 57 has disrupted (+150) first fills

@@ -1,3 +1,6 @@
+//! The furniture callback that passes its position on to the world's radius
+//! service, which acts on everything within range.
+//!
 //! Furniture callback 004375A0: capture process NULL before the lower world
 //! radius service, retain the mutable stack XYZ identity and raw block VA,
 //! then return AL1 only after the service returns normally.

@@ -1,3 +1,5 @@
+//! Choosing the session's music, and retrying the CD when it is not ready.
+//!
 //! Session music selection (00487230..00487370) and CD retry service (00487B90).
 //!
 //! One owner must be shared across the session's frontend/world screens: retail

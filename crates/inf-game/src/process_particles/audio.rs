@@ -1,3 +1,6 @@
+//! Positional one-shot sounds that particles start: the arguments (position,
+//! gain, pitch) shared by the two sound wrappers.
+//!
 //! Positional one-shot enqueue arguments shared by 00487F10/00487EC0.
 //! Both wrappers resolve H9 and pass copied XYZ/gain/pitch to 0047FF60.
 

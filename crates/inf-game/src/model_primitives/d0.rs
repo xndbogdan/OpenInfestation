@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode D0): a triangle with a material
+//! and a shade at each corner.
+//!
 //! OpcodeD0: 0049E790/0049E9F0 Handler-7-material per-corner triangle.
 //!
 //! D2 with a material instead of a texture. Either handler walks one

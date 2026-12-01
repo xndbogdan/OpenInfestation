@@ -1,3 +1,6 @@
+//! The resource banks that each overlay handler carries (fonts, models, sounds,
+//! materials and so on), parsed from the overlay bytes.
+
 use std::path::Path;
 
 use inf_formats::{

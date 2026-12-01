@@ -1,3 +1,6 @@
+//! Direct3D path: the textured quad with a shade at each corner (record kind
+//! D6).
+//!
 //! Direct3D D6 textured gouraud quad: kinds 0044EA60/0044EA70
 //! (renderer thunks +AC/+B0 ->004DBA90/004DDA30). The near
 //! record carries corners, mode, material and four per-corner

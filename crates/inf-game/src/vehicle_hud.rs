@@ -1,3 +1,6 @@
+//! The heads-up display of the player's own vehicle. This module only plans what
+//! is drawn and in which order; the player HUD module draws the plan.
+//!
 //! The player vehicle's own HUD, `0041C320`, which the vehicle's virtual +84
 //! (`0041ED40`) draws before its player's `0046BE00`. This module plans the
 //! draw in native order from the vehicle, player, world and frame inputs;

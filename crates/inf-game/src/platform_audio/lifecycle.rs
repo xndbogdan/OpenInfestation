@@ -1,3 +1,5 @@
+//! Loans of audio resources to the SDL audio transport, and their return.
+//!
 //! Native audio-specific resource loans over the SDL transport.
 //!
 //! H9's CRT constructor acquires first. Application table 5220F0 reaches

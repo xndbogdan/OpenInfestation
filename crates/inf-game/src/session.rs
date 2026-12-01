@@ -1,3 +1,6 @@
+//! Session control: moves the game from screen to screen. Screens, world
+//! callbacks, audio and rendering belong to the host.
+//!
 //! Session control at 00438380/004383B0/004394E0.
 //!
 //! Screens, world callbacks, audio and rendering belong to the required host.

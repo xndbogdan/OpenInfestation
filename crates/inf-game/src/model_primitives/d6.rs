@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode D6): a textured quad with a shade
+//! at each vertex.
+//!
 //! OpcodeD6: 0049F800/0049FB10 textured per-vertex-shaded face quad.
 //!
 //! Mirror1 then0, optional first-three facing, clip-table admission and

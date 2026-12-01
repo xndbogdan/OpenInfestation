@@ -1,3 +1,6 @@
+//! Whether a moving particle hits furniture: a scan of the terrain cells in
+//! order, then a precise model query.
+//!
 //! 00435CB0/00435D50: ordered terrain-cell scan and precise model-auxiliary
 //! query used by shared particle furniture collision. Broadphase is never a hit.
 

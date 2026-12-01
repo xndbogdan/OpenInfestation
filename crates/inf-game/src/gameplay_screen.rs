@@ -1,3 +1,6 @@
+//! The in-game screen: it owns the running world, the HUD and the in-game menu,
+//! and decides when the session leaves gameplay.
+//!
 //! Minimal phase-4 gameplay screen: factory `00440C60`, constructor `00440990`.
 //!
 //! Native lifecycle (see `GAMEPLAY_RUNTIME.md`):

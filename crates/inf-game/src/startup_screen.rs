@@ -1,3 +1,7 @@
+//! The first screen of the game: the language carousel. The player rotates
+//! through the languages and accepts one; the choice is saved with the settings
+//! and the game moves on to the title screen.
+//!
 //! Phase-0 startup (language) screen: factory 00433810, constructor 00432500,
 //! vtable 00521DA0, destructor 00432720/00432740.
 //!

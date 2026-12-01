@@ -1,3 +1,6 @@
+//! Which terrain rows are scanned, and how the strip is split into groups of
+//! fourteen cells.
+//!
 //! 0044B2E0 scan rows and 0044AA10's fourteen-cell strip partition.
 
 use super::{TerrainDrawFault, TerrainGrid};

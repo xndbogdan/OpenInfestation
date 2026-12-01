@@ -16,19 +16,19 @@ fn complete_record_camera_actor_and_voice_boundaries_match_original() {
     //Full initializer510250 is a separate supplemental authority.
     for (name, start, end, expected) in [
         (
-            "selector36_update_481710",
+            "tracked_tank_update_481710",
             0x00481710_u32,
             0x00481A48_u32,
             "2f332cafaedb3db1828bf4ccc34063f419dcfafd3353eadec8ac852496cd9d22",
         ),
         (
-            "selector36_alternate_481a50",
+            "tracked_tank_alternate_481a50",
             0x00481A50_u32,
             0x00481B0B_u32,
             "90ef6847eb4760a37cad8e824f503b6817d5219d0ede1d23d0c5e9ee0f1df9ab",
         ),
         (
-            "selector36_audio_481b10",
+            "tracked_tank_audio_481b10",
             0x00481B10_u32,
             0x00481C04_u32,
             "65660ef7a9df436e5ffe82c7a4b5cbb781f707951a48c998bea1e4fa83a03662",
@@ -106,19 +106,19 @@ fn complete_record_camera_actor_and_voice_boundaries_match_original() {
             "00cc01bd1335aab6047297438a982a107b625f9641a96f30b7fa9de8004b4467",
         ),
         (
-            "selector36_construct_481110",
+            "tracked_tank_construct_481110",
             0x00481110_u32,
             0x0048114F_u32,
             "3ca057c85f6183d59bdc819003825d1cca7199a08b23718612fb2e4f38983a8e",
         ),
         (
-            "selector36_delete_481150",
+            "tracked_tank_delete_481150",
             0x00481150_u32,
             0x0048116E_u32,
             "ada98342bf54fca75024d01fce25ba52c3b55f1f93a2ec545aba7b44de48a30d",
         ),
         (
-            "selector36_delete_thunk_481170",
+            "tracked_tank_delete_thunk_481170",
             0x00481170_u32,
             0x00481175_u32,
             "6ac33cdbec825cc9eab766dbb2a3db73e43dd3e356dfa36d454bfe0ecd4827a0",

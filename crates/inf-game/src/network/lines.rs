@@ -1,3 +1,6 @@
+//! The network game's message lines: a few short text lines with a timestamp,
+//! shown to the players.
+//!
 //! The network game's message lines (`0054E460`): four lines of `0x54`
 //! bytes, a microsecond timer and up to `0x50` bytes of text, with the head
 //! at `0054E848`. `0045C8D0` takes a line for 7.5 seconds, `0045D7C0`

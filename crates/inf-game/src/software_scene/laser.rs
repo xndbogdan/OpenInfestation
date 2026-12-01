@@ -1,3 +1,6 @@
+//! Draws the laser and its beam in the software scene: its quads join the shared
+//! command arena, and its jitter uses the shared random generator.
+//!
 //! The laser's 0048FE60 and beam 00485520 on this scene: its quads enter the
 //! shared command arena like the barrier's, and its jitter draws the
 //! process RNG.

@@ -1,3 +1,6 @@
+//! Draws the water strip of the terrain: row production, projection and tiles,
+//! with the clip heights.
+//!
 //! Complete 0044C6A0 water strip: 0044C9D0/0044CCC0 row production, the
 //! 0044EAA0 projection and 0044DBB0 tiles, with 0044DFE0's clip heights.
 //! Ground and water share buffer custody, not projection or tile policy.

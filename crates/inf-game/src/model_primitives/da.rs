@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode DA): an unshaded textured
+//! triangle.
+//!
 //! OpcodeDA 0049C710/0049C960: unshaded textured triangle producer.
 //! Signed mirror/cull/clip gates, one nullable H3 lookup, required sorting and
 //! native2/3-block direct records. The nominal shared shade WORD is unread.

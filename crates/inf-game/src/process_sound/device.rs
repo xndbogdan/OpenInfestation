@@ -1,3 +1,5 @@
+//! Initialising the sound device and releasing it.
+//!
 //! Native 00510250 initialization and 00510330 device release.
 //!
 //! Enabled, device pointer and configuration are independent retained fields.

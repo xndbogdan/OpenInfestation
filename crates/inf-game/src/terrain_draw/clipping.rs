@@ -1,3 +1,6 @@
+//! Clips terrain quads at the near plane. Terrain positions are interpolated and
+//! projected again, which differs from model clipping.
+//!
 //! 0044E150 terrain near-plane clipping. This is not model497250 clipping:
 //! signed WORD terrain positions are interpolated and reprojected, while
 //! colors/UVs retain the initial Q31 edge factor during projection retries.

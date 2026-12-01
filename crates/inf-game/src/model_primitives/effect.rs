@@ -1,3 +1,6 @@
+//! One drawing instruction of a model (opcode 1B): sprite quads with an authored
+//! size and an integer rotation.
+//!
 //! Opcode1B: 004A21F0/004A33C0, authored sprite dimensions and integer rotation.
 
 use inf_formats::ModelInstructionKind;

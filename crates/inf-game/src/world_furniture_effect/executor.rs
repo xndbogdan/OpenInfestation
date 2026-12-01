@@ -1,3 +1,6 @@
+//! Runs the pending furniture effects one by one; steps this port does not
+//! implement itself call out to the host.
+//!
 //! 00436700 pending-effect walk. Instruction provenance is attached to each
 //! phase; callbacks not implemented here are required live host operations.
 

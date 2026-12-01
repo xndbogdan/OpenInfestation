@@ -1,3 +1,5 @@
+//! The results screen shown after the intro sequence and after every world.
+//!
 //! The phase-8 results screen, after the intro and after every world.
 //!
 //! Factory 0042A970 allocates 0x154; constructor 0042AB00 uses base 00437F90,

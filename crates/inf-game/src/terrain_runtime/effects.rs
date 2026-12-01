@@ -1,3 +1,6 @@
+//! The terrain effects that change while the world runs (cells and their sparse
+//! payload bytes).
+//!
 //! Mutable H12 effects behind 00436390 and 0047E190.
 //!
 //! The cells and sparse payload bytes belong to TerrainRuntime's copy. H11/H8

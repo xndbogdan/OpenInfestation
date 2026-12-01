@@ -1,3 +1,6 @@
+//! The world map's markers: each one is allocated as a pair, with links into the
+//! global marker list and the local one.
+//!
 //! Paired successful marker allocation: 00437A90 and 00471AE0's inline tail.
 //! Each marker owns distinct global+00 and local+0C links. The local header
 //! has the exact +04/+10 sentinel shape of both 00435660 and 00471AE0.

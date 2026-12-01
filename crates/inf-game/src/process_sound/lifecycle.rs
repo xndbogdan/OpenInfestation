@@ -1,3 +1,5 @@
+//! Acquiring the resources that sound banks and voices depend on.
+//!
 //! Shared 0048EE20/0048EEC0 dependency acquisition used by H9 and voices.
 //!
 //! Counts and nesting are process state. Dependencies initialize in table

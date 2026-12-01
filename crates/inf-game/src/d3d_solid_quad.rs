@@ -1,3 +1,5 @@
+//! Direct3D path: solid-colour quads (the frontend's stars use them).
+//!
 //! Solid quads 00466170/180 -> Direct3D+84/+88 ->004D1BB0/004D2170.
 //! Frontend stars use this exact packet with signed depth0x7FFFFFFF.
 //! D8's solid triangles (`004A38E0`/`004A3920` -> `+3C`/`+40` ->

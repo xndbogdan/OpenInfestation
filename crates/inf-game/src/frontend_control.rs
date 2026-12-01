@@ -1,3 +1,6 @@
+//! The frontend scene's control: it owns the menu stack, the camera, the clock
+//! and the frontend's timers.
+//!
 //! Frontend control at 00483430/004838A0 and 00484E00..004852C0.
 //!
 //! Owns the base authored menu stack, camera, clock, and frontend timers. Scene

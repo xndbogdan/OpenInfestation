@@ -1,3 +1,7 @@
+//! The four-corner probe of a terrain patch's slope and plane. It differs from
+//! the smooth height query: it snaps to sub-cell centres and may reject a
+//! position first.
+//!
 //! Four-corner slope/plane probe 00450BD0. This is not the interpolated height
 //! query 00450A30: it snaps X/Z to subcell centers and can reject before Y exists.
 

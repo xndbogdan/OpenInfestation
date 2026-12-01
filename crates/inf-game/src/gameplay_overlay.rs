@@ -1,3 +1,6 @@
+//! The full-screen overlay world 22 draws over the gameplay view, before the
+//! HUD.
+//!
 //! World-22 overlay from `00440F00`, native segment `00441003..0044120F`.
 //!
 //! The two masks are immediate renderer +84 calls after the world flush.

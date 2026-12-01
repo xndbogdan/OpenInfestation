@@ -1,3 +1,6 @@
+//! The retail installation on disk: opens the data folder, reads its PreLoad.dat
+//! and prepares the scenes (overlays and their resources) the game asks for.
+
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs;

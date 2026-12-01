@@ -1,3 +1,5 @@
+//! Terrain preparation and height queries used by the world loader.
+//!
 //! Terrain preparation and height queries used by world loader 0048DC30.
 //!
 //! H12 bytes remain immutable format evidence. This owner copies their cells,

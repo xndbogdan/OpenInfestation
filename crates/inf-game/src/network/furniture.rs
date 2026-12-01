@@ -1,3 +1,6 @@
+//! The network message that carries the state of the world's furniture (the 512
+//! buckets of placed furniture) from one machine to another.
+//!
 //! Message 22, the furniture states (`0045E0F0` out, `0045E620` in), over
 //! the H12 terrain's furniture buckets: 512 of them (`+80014` the counts,
 //! `+80414` the records), each record a WORD value `+0`, a state byte `+2`

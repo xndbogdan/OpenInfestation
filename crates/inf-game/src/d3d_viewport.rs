@@ -1,3 +1,6 @@
+//! Direct3D path: clips transformed vertices to the viewport before they are
+//! submitted as triangle fans.
+//!
 //! Native Direct3D TL-vertex clipping at 004BCCE0, 004BDA00, 004BE4E0,
 //! and 004BEFD0. These passes run before triangle-fan device submission.
 //!

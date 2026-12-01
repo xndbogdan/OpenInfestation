@@ -1,3 +1,6 @@
+//! The scope view shown while the player holds free look (the V key). The
+//! vehicle draws it instead of its normal HUD.
+//!
 //! Free look's view `0041B230`, which the vehicle draws instead of its HUD
 //! `0041C320` while V's free look (+1C0) is on.
 //!

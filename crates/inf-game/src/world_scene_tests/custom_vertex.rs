@@ -235,7 +235,7 @@ fn loaded_flag0_custom_capture_source_joins() {
             row.before_position16c == Some(None) && matches!(row.after_position16c, Some(Some(_)))
         })
         .collect();
-    println!("actual selector30 capture packets={warpgate_reaches:?}");
+    println!("actual warpgate (class 30) capture packets={warpgate_reaches:?}");
     assert!(
         !warpgate_reaches.is_empty(),
         "actual packets={:?}",

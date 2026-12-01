@@ -5,7 +5,7 @@
 //! `bulk_clean/game_logic.c` and checked against `Infest.exe` disassembly.
 //! Scheduler microseconds are shifted right ten, not divided by 1000. Timers
 //! change in response to actors and route arrival, so no captured duration is
-//! used. Required host operations keep selector-90 helper movement, route
+//! used. Required host operations keep cinematic helper (class 90) movement, route
 //! custody, actor callbacks and native camera pose at explicit boundaries.
 
 use thiserror::Error;

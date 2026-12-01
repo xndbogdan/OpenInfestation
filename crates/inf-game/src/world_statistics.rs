@@ -1,3 +1,6 @@
+//! The mission statistics the world keeps: the damage and retirement tallies and
+//! the force field counter that the results screen reads.
+//!
 //! Mission statistics W+0C, aliased by world G+1BC.
 //!
 //! Constructor 0048D9F0 allocates0x158 bytes and 00480FC0/00480FD0 clear

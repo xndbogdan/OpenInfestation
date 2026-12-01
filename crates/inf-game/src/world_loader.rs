@@ -1,3 +1,6 @@
+//! Loads a world offline by running the retail loader's steps over the ported
+//! owners: mission fields, placements, and each placement's object.
+//!
 //! Offline world loader 0048DC30 over the ported owners.
 //!
 //! Order: the mission prelude (+A6, +3C mark, +38, +A0), header-derived mission

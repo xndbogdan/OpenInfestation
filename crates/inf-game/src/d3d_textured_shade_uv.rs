@@ -1,3 +1,6 @@
+//! Direct3D path: textured quads with a shade at each corner and explicit
+//! texture coordinates.
+//!
 //! Explicit-UV Gouraud quads emitted by 0049B070/0049B6F0.
 //! Thunks 004A3940/004A3970 forward +C4/+C8 to 004E6B70/004E8D30.
 //! Packet and UV policies remain distinct from direct D6's implicit UVs.

@@ -1,3 +1,5 @@
+//! Particles the terrain's near strip gives birth to while it draws.
+//!
 //! 0044C4A0's shared near-strip terrain particle births. The process event
 //! gate belongs to 0044AA10; this producer knows no mission or screen IDs.
 

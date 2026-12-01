@@ -1,3 +1,6 @@
+//! The text captions drawn over the world during play, such as the bonus time
+//! counter.
+//!
 //! The world captions of the gameplay draw `00440F00` (`0044121E..00441456`),
 //! between the world-22 overlay and the HUD pass. Each is one `004A3AB0`
 //! line in H4 font 0 and H6 style 0:

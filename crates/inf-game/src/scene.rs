@@ -1,3 +1,6 @@
+//! A loaded scene: the overlays one game phase needs, their handlers' resources,
+//! and the registrations that say where each resource lives.
+
 use std::path::{Path, PathBuf};
 
 use inf_formats::{

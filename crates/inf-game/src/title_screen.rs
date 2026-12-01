@@ -1,3 +1,6 @@
+//! The title screen shown after the startup screen. It waits for the player and
+//! hands over to the next screen.
+//!
 //! Phase-1 title screen: factory 00404A10, constructor 00404620,
 //! vtable 0051F600, destructor 00404760/00404780.
 //!

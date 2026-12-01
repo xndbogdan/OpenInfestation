@@ -1,3 +1,6 @@
+//! How a task relates to its actors and to globals: the task's own routine is
+//! chosen by how the task was allocated.
+//!
 //! Actual task virtual +00 relations: 004027B0/004EFBF0/00482C90/00482CE0.
 //! Task allocation identity selects the callback; actor/global fields remain
 //! lazy. This owner does not attach a selection scan or actor update.

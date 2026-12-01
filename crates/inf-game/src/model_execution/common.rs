@@ -1,3 +1,6 @@
+//! The common path of a model's drawing program, used by both the near and the
+//! far model draw.
+//!
 //! Common Near/Far inline05: complete 004A1150..004A12D7.
 //! Same invocation and selected Common table. Late 004ED9C0 is distinct.
 use super::*;

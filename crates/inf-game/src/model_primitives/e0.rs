@@ -1,3 +1,5 @@
+//! One drawing instruction of a model (opcode E0): a flat quad with a material.
+//!
 //! OpcodeE0: 0049D110/0049D380 Handler-7-material flat quad.
 //!
 //! E4 without its shade: either handler walks one material quad

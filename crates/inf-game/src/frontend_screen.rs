@@ -1,3 +1,5 @@
+//! Building and destroying the frontend screen object.
+//!
 //! 004838A0 frontend construction and 00483BD0/00438080 destruction (through
 //! the scalar deleting destructor 00483BB0).
 //!

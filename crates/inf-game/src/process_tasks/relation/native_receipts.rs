@@ -22,7 +22,7 @@ const COMPONENT: u32 = 0x0072_6000;
 const TASK: u32 = 0x0072_4000;
 const FAMILY: u32 = 0x0052_0f34;
 const SCIENTIST: u32 = 0x0052_7058;
-const SELECTOR13: u32 = 0x0052_69c4;
+const CLASS_13: u32 = 0x0052_69c4;
 
 fn number(value: &Value) -> u32 {
     value.as_u64().unwrap().try_into().unwrap()
@@ -193,7 +193,7 @@ impl Host {
                                 // A supplied callback can replace native query-table
                                 // identity. It is a lower-service input, not a claim
                                 // that this creates a different full actor class.
-                                assert!(matches!(value, Some(FAMILY | SCIENTIST | SELECTOR13)));
+                                assert!(matches!(value, Some(FAMILY | SCIENTIST | CLASS_13)));
                             }
                             0xb4 => {
                                 let value = value.expect("admitted actor classification");
@@ -294,7 +294,7 @@ impl TaskRelationHost for Host {
         let vtable = dword(&self.backing.actors[index][..4]).unwrap();
         let address = match vtable {
             FAMILY => 0x0040_1300,
-            SCIENTIST | SELECTOR13 => 0x0040_4610,
+            SCIENTIST | CLASS_13 => 0x0040_4610,
             other => panic!("unadmitted +5C table {other:08X}"),
         };
         if let Some(result) = self.service("component5c", address, index, context) {
@@ -322,7 +322,7 @@ impl TaskRelationHost for Host {
         let index = self.actor_index(component);
         assert!(matches!(
             dword(&self.backing.actors[index][..4]),
-            Some(FAMILY | SCIENTIST | SELECTOR13)
+            Some(FAMILY | SCIENTIST | CLASS_13)
         ));
         if let Some(result) = self.service("behavior7c", 0x0040_27a0, index, context) {
             return result.map(|value| number(&value));

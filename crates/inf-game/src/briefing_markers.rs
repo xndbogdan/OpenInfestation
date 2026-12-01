@@ -21,7 +21,7 @@ pub struct MapSpawner {
     pub count: i8,
 }
 
-/// Virtual `+64`'s vehicle (selector 2): its signed lifecycle `+C4` and the
+/// The vehicle (the ACAM, class 2) that the actor's `+64` slot answers with: its signed lifecycle `+C4` and the
 /// basis DWORDs `+48` and `+50` its `+48` (`004026B0`) exposes, the X row's
 /// X and Z.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

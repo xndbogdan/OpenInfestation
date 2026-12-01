@@ -1,3 +1,6 @@
+//! Moves particles each tick: the walk over the physical cells, and the central,
+//! debris and trail callbacks.
+//!
 //! 00464B30 physical-cell walk and the native central/debris/trail callbacks.
 //! 00464DA0 remains a separate operation: admitted pending particles also tick.
 

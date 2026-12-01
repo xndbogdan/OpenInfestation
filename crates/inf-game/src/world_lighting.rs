@@ -1,3 +1,5 @@
+//! The grid of terrain light colours shared by the world.
+//!
 //! Shared signed RGB terrain-light grid, 0045B160/0045B180/0045B1A0.
 //!
 //! The world draw owns ordering: clear cells, optionally deposit its player

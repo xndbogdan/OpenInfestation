@@ -1,3 +1,6 @@
+//! The two menu controllers of the briefing: the player's and the screen's text
+//! controller.
+//!
 //! The two distinct briefing menu controllers: player type 3 (`004140A0`)
 //! and the screen's text controller (`0040A420`, screen +2FC).
 //!

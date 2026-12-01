@@ -1,3 +1,6 @@
+//! Storage for the shared sound records. They are referenced portably, so
+//! retail's pointers and allocator reuse are not recreated.
+//!
 //! Shared47FFF0/4800B0/47FFA0 record storage. Portable references retain
 //! process identity; native pointers and malloc address/reuse are not recreated.
 //! Backing is genuinely fallible and retained, never read as initialized bytes.

@@ -1,3 +1,6 @@
+//! Sparse replacement of furniture records, and the program adapters that call
+//! it.
+//!
 //!00436F10 sparse replacement and its437060/4370F0 program adapters.
 //!The live H12 and process fallback stay distinct; a missing flagged record
 //!returns normally before any random draw, rather than selecting fallback.

@@ -1,3 +1,5 @@
+//! Menu labels and font passes drawn on the CPU renderer.
+//!
 //! Native label callbacks and font passes on the shared CPU Direct3D target.
 //!
 //! 00453610 owns a temporary menu context; 00452570 publishes its first six

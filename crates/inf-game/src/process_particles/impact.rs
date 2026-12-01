@@ -1,3 +1,6 @@
+//! The visual a projectile leaves where it hits. Whether it hit anything is
+//! decided elsewhere (actors, furniture, terrain, in that order).
+//!
 //! Shared projectile impact visual 00489600. Collision admission is separate:
 //! 00465FA0 -> 00465570 -> actors, furniture, terrain, in that exact order.
 

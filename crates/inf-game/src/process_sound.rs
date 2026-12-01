@@ -1,3 +1,6 @@
+//! The sound records the game keeps (40 bytes each) and the world's sound
+//! service. Voice operations are loans from the audio backend.
+//!
 //! Shared process40-byte sound records,47FF60/47FFF0 and world service480110.
 //! Stable native voice operations are explicit backend loans; nonNULL modulation1C remains required.
 

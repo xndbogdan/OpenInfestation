@@ -1,3 +1,6 @@
+//! Whether a moving particle hits an actor's model, from the actor's current
+//! pose.
+//!
 //! Actual 0047CEB0 actor model contact for swept particle queries. The manager
 //! broadphase is a separate owner; this query rereads the retained actor pose.
 //! The sight test's ray against an actor's model (0047D080) shares the owners.

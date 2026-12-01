@@ -1,3 +1,6 @@
+//! State kept by the loading screen (clock, progress, age) and the callback that
+//! updates it each frame.
+//!
 //! Retained scalar prefix and complete guarded callback 0040EDB0.
 //!
 //! Startup reads the authored file-backed 00546918..00546954 range once.

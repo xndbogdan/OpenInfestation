@@ -1,3 +1,6 @@
+//! The animated panel object: the five briefing panels and the line and hint
+//! boxes of the player's message.
+//!
 //! The animated panel object 0040D6A0 (vtables 00520384, then 00520378):
 //! the five briefing panels and the player message's line and hint boxes.
 //! `004554E0` steps its stage toward the requested one, one stage per
