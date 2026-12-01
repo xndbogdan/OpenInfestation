@@ -22,6 +22,12 @@
 //! heard from for [`TIMEOUT`] leaves; when the host leaves, the lowest
 //! remaining id becomes the host. The wire format is the port's own, so
 //! retail clients cannot join.
+//!
+//! Hosts and joiners must run the same game version ([`GAME_VERSION`]): the
+//! search reply and the join carry it, and a session from another version is
+//! listed with its version and refused with a message naming who must
+//! update. Searches also ask in 1.x's format, so 1.x hosts, which send no
+//! version, are listed as 1.x rather than missing.
 
 use std::collections::hash_map::RandomState;
 use std::collections::VecDeque;
@@ -52,7 +58,11 @@ pub const SEARCH_EXPIRY: Duration = Duration::from_secs(3);
 const JOIN_RETRY: Duration = Duration::from_millis(250);
 const JOIN_TIMEOUT: Duration = Duration::from_secs(5);
 const MAGIC: &[u8; 4] = b"INFN";
-const VERSION: u8 = 1;
+/// The packet format; 1 was 1.x's, which carried no game version.
+const VERSION: u8 = 2;
+const LEGACY_VERSION: u8 = 1;
+/// The game version a session's players must all run.
+pub const GAME_VERSION: &str = env!("CARGO_PKG_VERSION");
 const MAX_DATAGRAM: usize = 2048;
 const NAME_LIMIT: usize = 63;
 
@@ -68,6 +78,9 @@ pub enum NetSessionError {
     /// The failure "refused".
     #[error("the session refused the join: {0}")]
     Refused(&'static str),
+    /// The session runs another game version.
+    #[error("{0}")]
+    Version(String),
     /// The failure "address".
     #[error("the address {0:?} names no host")]
     Address(String),
@@ -81,6 +94,49 @@ pub struct SessionInfo {
     pub address: SocketAddr,
     pub players: u8,
     pub max_players: u8,
+    /// The host's game version; `None` for a 1.x host, which sends none.
+    pub version: Option<String>,
+}
+
+impl SessionInfo {
+    /// Whether the host runs this game's version.
+    pub fn compatible(&self) -> bool {
+        self.version.as_deref() == Some(GAME_VERSION)
+    }
+
+    /// The name the session list shows: another version's session leads
+    /// with that version.
+    pub fn label(&self) -> String {
+        if self.compatible() {
+            self.name.clone()
+        } else {
+            format!(
+                "[{}] {}",
+                self.version.as_deref().unwrap_or("1.x"),
+                self.name
+            )
+        }
+    }
+}
+
+/// The error for a session whose host runs `host` (`None` for 1.x), saying
+/// which side must update.
+fn version_mismatch(host: Option<&str>) -> NetSessionError {
+    let theirs = host.unwrap_or("1.x");
+    let parts = |version: &str| -> Vec<u32> {
+        version
+            .split('.')
+            .map(|part| part.parse().unwrap_or(0))
+            .collect()
+    };
+    let who = if parts(theirs) < parts(GAME_VERSION) {
+        "the host needs to update"
+    } else {
+        "this game needs to update"
+    };
+    NetSessionError::Version(format!(
+        "the session runs version {theirs} and this game {GAME_VERSION}; {who}"
+    ))
 }
 
 /// The system messages `00493A50` handles.
@@ -187,6 +243,7 @@ impl SessionSearch {
                 name,
                 players,
                 max_players,
+                version,
             }) = Packet::decode(&buffer[..length])
             {
                 if nonce != self.nonce {
@@ -198,6 +255,7 @@ impl SessionSearch {
                     address: from,
                     players,
                     max_players,
+                    version: (!version.is_empty()).then_some(version),
                 };
                 match self
                     .found
@@ -216,20 +274,23 @@ impl SessionSearch {
             nonce: self.nonce,
         }
         .encode();
+        // 1.x's query differs only in the format byte; its hosts answer it.
+        let mut legacy = query.clone();
+        legacy[MAGIC.len()] = LEGACY_VERSION;
+        let mut targets = self.target.addresses.clone();
         if self.target.broadcast {
-            let _ = self
-                .socket
-                .send_to(&query, SocketAddrV4::new(Ipv4Addr::BROADCAST, DEFAULT_PORT));
+            targets.push(SocketAddrV4::new(Ipv4Addr::BROADCAST, DEFAULT_PORT).into());
             // The limited broadcast leaves by one adapter, which a VPN or
             // virtual one can win; each adapter's own subnet is asked too.
-            for address in subnet_broadcasts() {
-                let _ = self
-                    .socket
-                    .send_to(&query, SocketAddrV4::new(address, DEFAULT_PORT));
-            }
+            targets.extend(
+                subnet_broadcasts()
+                    .into_iter()
+                    .map(|address| SocketAddr::from(SocketAddrV4::new(address, DEFAULT_PORT))),
+            );
         }
-        for address in &self.target.addresses {
+        for address in &targets {
             let _ = self.socket.send_to(&query, address);
+            let _ = self.socket.send_to(&legacy, address);
         }
         self.found
             .iter()
@@ -406,6 +467,9 @@ impl NetSession {
     /// `00494190`: `Open` with `DPOPEN_JOIN` on a searched session, then the
     /// local player. Like DirectPlay's, the call waits for the host's answer.
     pub fn join(session: &SessionInfo, player: &str) -> Result<Self, NetSessionError> {
+        if !session.compatible() {
+            return Err(version_mismatch(session.version.as_deref()));
+        }
         let socket = UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 0))?;
         socket.set_read_timeout(Some(JOIN_RETRY))?;
         let nonce = random_u32();
@@ -413,6 +477,7 @@ impl NetSession {
             instance: session.instance,
             nonce,
             name: limit(player),
+            version: GAME_VERSION.to_string(),
         }
         .encode();
         let start = Instant::now();
@@ -459,7 +524,11 @@ impl NetSession {
                 Some(Packet::Refused {
                     nonce: answered,
                     reason,
+                    version,
                 }) if answered == nonce => {
+                    if reason == REFUSED_VERSION {
+                        return Err(version_mismatch(Some(&version)));
+                    }
                     return Err(NetSessionError::Refused(match reason {
                         REFUSED_FULL => "the session is full",
                         _ => "the session is gone",
@@ -564,6 +633,7 @@ impl NetSession {
                         name: self.name.clone(),
                         players: (self.peers.len() + 1) as u8,
                         max_players: MAX_PLAYERS as u8,
+                        version: GAME_VERSION.to_string(),
                     };
                     let _ = self.socket.send_to(&answer.encode(), from);
                 }
@@ -572,11 +642,20 @@ impl NetSession {
                 instance,
                 nonce,
                 name,
+                version,
             } => {
-                if !self.is_host() || instance != self.instance {
+                let reason = if version != GAME_VERSION {
+                    Some(REFUSED_VERSION)
+                } else if !self.is_host() || instance != self.instance {
+                    Some(REFUSED_GONE)
+                } else {
+                    None
+                };
+                if let Some(reason) = reason {
                     let refusal = Packet::Refused {
                         nonce,
-                        reason: REFUSED_GONE,
+                        reason,
+                        version: GAME_VERSION.to_string(),
                     };
                     let _ = self.socket.send_to(&refusal.encode(), from);
                     return;
@@ -587,6 +666,7 @@ impl NetSession {
                         let refusal = Packet::Refused {
                             nonce,
                             reason: REFUSED_FULL,
+                            version: GAME_VERSION.to_string(),
                         };
                         let _ = self.socket.send_to(&refusal.encode(), from);
                         return;
@@ -805,6 +885,8 @@ impl NetSession {
 
 const REFUSED_FULL: u8 = 1;
 const REFUSED_GONE: u8 = 2;
+/// The joiner runs another game version.
+const REFUSED_VERSION: u8 = 3;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct RosterEntry {
@@ -831,11 +913,14 @@ enum Packet {
         name: String,
         players: u8,
         max_players: u8,
+        /// Empty from a 1.x host.
+        version: String,
     },
     Join {
         instance: u64,
         nonce: u32,
         name: String,
+        version: String,
     },
     Welcome {
         instance: u64,
@@ -846,6 +931,7 @@ enum Packet {
     Refused {
         nonce: u32,
         reason: u8,
+        version: String,
     },
     Roster {
         instance: u64,
@@ -883,6 +969,7 @@ impl Packet {
                 name,
                 players,
                 max_players,
+                version,
             } => {
                 out.u8(2);
                 out.u32(*nonce);
@@ -890,16 +977,19 @@ impl Packet {
                 out.string(name);
                 out.u8(*players);
                 out.u8(*max_players);
+                out.string(version);
             }
             Self::Join {
                 instance,
                 nonce,
                 name,
+                version,
             } => {
                 out.u8(3);
                 out.u64(*instance);
                 out.u32(*nonce);
                 out.string(name);
+                out.string(version);
             }
             Self::Welcome {
                 instance,
@@ -913,10 +1003,15 @@ impl Packet {
                 out.u32(*local);
                 out.roster(roster);
             }
-            Self::Refused { nonce, reason } => {
+            Self::Refused {
+                nonce,
+                reason,
+                version,
+            } => {
                 out.u8(5);
                 out.u32(*nonce);
                 out.u8(*reason);
+                out.string(version);
             }
             Self::Roster { instance, roster } => {
                 out.u8(6);
@@ -949,10 +1044,20 @@ impl Packet {
 
     fn decode(bytes: &[u8]) -> Option<Self> {
         let mut input = Reader(bytes);
-        if input.take(4)? != MAGIC || input.u8()? != VERSION {
+        if input.take(4)? != MAGIC {
             return None;
         }
-        let packet = match input.u8()? {
+        // From 1.x only a search reply is read, so its host can be listed.
+        let legacy = match input.u8()? {
+            VERSION => false,
+            LEGACY_VERSION => true,
+            _ => return None,
+        };
+        let kind = input.u8()?;
+        if legacy && kind != 2 {
+            return None;
+        }
+        let packet = match kind {
             1 => Self::Query {
                 application: input.take(16)?.try_into().ok()?,
                 nonce: input.u32()?,
@@ -963,11 +1068,17 @@ impl Packet {
                 name: input.string()?,
                 players: input.u8()?,
                 max_players: input.u8()?,
+                version: if legacy {
+                    String::new()
+                } else {
+                    input.string()?
+                },
             },
             3 => Self::Join {
                 instance: input.u64()?,
                 nonce: input.u32()?,
                 name: input.string()?,
+                version: input.string()?,
             },
             4 => Self::Welcome {
                 instance: input.u64()?,
@@ -978,6 +1089,7 @@ impl Packet {
             5 => Self::Refused {
                 nonce: input.u32()?,
                 reason: input.u8()?,
+                version: input.string()?,
             },
             6 => Self::Roster {
                 instance: input.u64()?,

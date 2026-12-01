@@ -113,6 +113,12 @@ and hears the list without it once (`SessionLost`). A host silent that long
 is dropped by the guests that still hear someone: the lowest remaining id
 becomes the host (`BecameHost`); a guest that hears no one loses the
 session. The wire format is the port's own, so retail clients cannot join.
+Every player in a session runs the same port version: the search reply and
+the join carry it, a session from another version is listed with that
+version in front of its name, and joining it fails with a message saying
+which side must update. Searches also ask in 1.x's format, so 1.x hosts,
+which carry no version, show as `[1.x]` instead of missing; 1.x searches
+never see later hosts.
 `a_searched_session_takes_a_player_and_carries_messages` and its neighbours
 run real sessions over loopback.
 

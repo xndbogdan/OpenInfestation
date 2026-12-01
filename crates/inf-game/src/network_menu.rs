@@ -480,9 +480,9 @@ impl NetworkMenu {
     pub fn row_text(&self, index: u32) -> String {
         let name = match &self.kind {
             NetworkMenuKind::Connections { names } => names.get(index as usize).cloned(),
-            NetworkMenuKind::Sessions { sessions, .. } => sessions
-                .get(index as usize)
-                .map(|session| session.name.clone()),
+            NetworkMenuKind::Sessions { sessions, .. } => {
+                sessions.get(index as usize).map(SessionInfo::label)
+            }
             NetworkMenuKind::Address { text, .. } => return format!("{ADDRESS_LABEL}{text}_"),
             NetworkMenuKind::Wait { .. } | NetworkMenuKind::Host => None,
         };

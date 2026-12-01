@@ -80,11 +80,13 @@ fn every_packet_round_trips() {
             name: "HOSTBOX".into(),
             players: 2,
             max_players: 16,
+            version: GAME_VERSION.into(),
         },
         Packet::Join {
             instance: 5,
             nonce: 6,
             name: "bob".into(),
+            version: GAME_VERSION.into(),
         },
         Packet::Welcome {
             instance: 5,
@@ -95,6 +97,7 @@ fn every_packet_round_trips() {
         Packet::Refused {
             nonce: 6,
             reason: 1,
+            version: GAME_VERSION.into(),
         },
         Packet::Roster {
             instance: 5,
@@ -124,6 +127,106 @@ fn every_packet_round_trips() {
     .encode();
     truncated.pop();
     assert_eq!(Packet::decode(&truncated), None);
+}
+
+/// 1.x sent no game version under format byte 1; of its packets only the
+/// search reply is read.
+#[test]
+fn a_1x_search_reply_is_read_and_nothing_else_from_1x() {
+    let mut reply = b"INFN\x01\x02".to_vec();
+    reply.extend(3u32.to_le_bytes());
+    reply.extend(5u64.to_le_bytes());
+    reply.extend(b"\x06OLDBOX\x01\x10");
+    assert_eq!(
+        Packet::decode(&reply),
+        Some(Packet::Session {
+            nonce: 3,
+            instance: 5,
+            name: "OLDBOX".into(),
+            players: 1,
+            max_players: 16,
+            version: String::new(),
+        })
+    );
+    let mut ping = Packet::Ping {
+        instance: 5,
+        from: 9,
+    }
+    .encode();
+    ping[4] = 1;
+    assert_eq!(Packet::decode(&ping), None);
+}
+
+/// A 1.x host answers the search's 1.x query; it is listed as 1.x, and a
+/// join is refused here, before anything is sent.
+#[test]
+fn a_1x_host_is_listed_and_refused_with_a_message() {
+    let old_host = UdpSocket::bind("127.0.0.1:0").unwrap();
+    old_host.set_nonblocking(true).unwrap();
+    let mut search = SessionSearch::new(loopback(old_host.local_addr().unwrap().port())).unwrap();
+    let mut buffer = [0u8; MAX_DATAGRAM];
+    let info = settle(|| {
+        while let Some((_, from)) = next_datagram(&old_host, &mut buffer) {
+            // 1.x reads only its own format byte.
+            if buffer[4] == 1 && buffer[5] == 1 {
+                let mut reply = b"INFN\x01\x02".to_vec();
+                reply.extend(&buffer[22..26]);
+                reply.extend(5u64.to_le_bytes());
+                reply.extend(b"\x06OLDBOX\x01\x10");
+                old_host.send_to(&reply, from).unwrap();
+            }
+        }
+        search.refresh(Instant::now()).into_iter().next()
+    });
+    assert_eq!(info.version, None);
+    assert_eq!(info.label(), "[1.x] OLDBOX");
+    let Err(NetSessionError::Version(message)) = NetSession::join(&info, "bob") else {
+        panic!("a 1.x session joined");
+    };
+    assert!(message.contains("1.x") && message.ends_with("the host needs to update"));
+}
+
+/// A join from another version is refused with the host's version, and a
+/// newer host's session tells this game to update.
+#[test]
+fn another_version_is_refused() {
+    let (mut host, info) = hosted();
+    assert!(info.compatible());
+    assert_eq!(info.label(), "HOSTBOX");
+    let guest = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let join = Packet::Join {
+        instance: info.instance,
+        nonce: 4,
+        name: "old".into(),
+        version: "0.9.0".into(),
+    };
+    guest.send_to(&join.encode(), info.address).unwrap();
+    guest
+        .set_read_timeout(Some(Duration::from_millis(10)))
+        .unwrap();
+    let mut buffer = [0u8; MAX_DATAGRAM];
+    let refusal = settle(|| {
+        host.poll(Instant::now());
+        let (length, _) = guest.recv_from(&mut buffer).ok()?;
+        Packet::decode(&buffer[..length])
+    });
+    assert_eq!(
+        refusal,
+        Packet::Refused {
+            nonce: 4,
+            reason: REFUSED_VERSION,
+            version: GAME_VERSION.into(),
+        }
+    );
+    assert_eq!(host.players().len(), 1);
+    let newer = SessionInfo {
+        version: Some("99.0.0".into()),
+        ..info
+    };
+    let Err(NetSessionError::Version(message)) = NetSession::join(&newer, "bob") else {
+        panic!("a newer session joined");
+    };
+    assert!(message.ends_with("this game needs to update"));
 }
 
 #[test]
