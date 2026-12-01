@@ -1,3 +1,6 @@
+//! The pickups: world pickups placed in a level and timed pickups that vanish.
+//! They share their commands and policies.
+//!
 //! Pickups: placed world pickups (0046D840/0046D7D0/0046D950, final 00527208)
 //! and timed class 89 (0046E060/0046E0C0/0046E0D0, final 00527254). Both
 //! share 0046D780 commands, 0046D500/0046D870/0046DAF0 policies and the
@@ -13,20 +16,27 @@ mod tests;
 pub use birth::{PickupBirthHost, PickupBirthRequest};
 pub use draw::{PickupCollectionEffect, PickupDrawHost, PickupDrawRequest, PickupNetwork};
 
+/// The ways pickup can fail.
 #[derive(Debug, thiserror::Error)]
 pub enum PickupError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Pickup object requires field +offset.
     #[error("pickup {object:?} requires field +{offset:X}")]
     RequiredField { object: ObjectId, offset: u16 },
+    /// 0046D870 requires current process NULL handle 0054E894.
     #[error("0046D870 requires current process NULL handle 0054E894")]
     MissingProcessNull,
+    /// 0046DAF0's network game needs the host flag, settings +20 and the world's pickup words.
     #[error(
         "0046DAF0's network game needs the host flag, settings +20 and the world's pickup words"
     )]
     Network,
+    /// Pickup ... previously stopped after a reached draw prefix.
     #[error("pickup {0:?} previously stopped after a reached draw prefix")]
     PreviouslyStopped(ObjectId),
+    /// Pickup service address failed: error.
     #[error("pickup service {address:08X} failed: {error}")]
     Service { address: u32, error: E },
 }
@@ -42,6 +52,7 @@ pub enum PickupClass {
     Timed,
 }
 
+/// State of a timed pickup: its class and whether its collection has been handled.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TimedPickupState {
     pub class: PickupClass,
@@ -79,6 +90,7 @@ impl TimedPickupState {
 }
 
 impl ObjectArena {
+    /// The `TimedPickupState` of this object, or an error if the object is not of this kind.
     pub fn timed_pickup(&self, object: ObjectId) -> Result<&TimedPickupState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::TimedPickup(state) => Ok(state),

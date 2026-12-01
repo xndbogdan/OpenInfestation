@@ -1,3 +1,5 @@
+//! Unit tests for the `fixed` module.
+
 use super::*;
 use crate::object_runtime::targets::{
     ActorFollowTarget, ActorServiceHeapError, ActorServiceResourceKind, ActorServiceResourceState,

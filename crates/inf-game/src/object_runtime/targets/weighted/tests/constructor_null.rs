@@ -1,3 +1,5 @@
+//! Unit tests for the `weighted` module (constructor_null).
+
 use super::*;
 
 fn request(referent: WeightedTargetReferent, score: u32) -> WeightedTargetRequest<'static> {

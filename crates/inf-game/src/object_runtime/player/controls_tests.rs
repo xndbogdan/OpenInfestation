@@ -1,3 +1,5 @@
+//! Unit tests for the `controls` module.
+
 use super::*;
 use crate::input::{
     ActionDescriptor, AnalogBinding, AnalogPolicy, AxisRest, AxisTransform, ConsumerId,

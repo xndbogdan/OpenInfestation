@@ -9,13 +9,16 @@ use crate::object_runtime::{
 };
 use inf_formats::native_basis::sine_q31;
 
+/// What happens when a pickup is collected.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PickupCollectionEffect {
+    /// Mark the pickup as collected.
     MarkCollected {
         index: u32,
     },
     /// 00489A90 selector3, current pickup XYZ, flags0.
     Particle,
+    /// Play a sound.
     Sound {
         sound: u32,
         volume: u32,
@@ -31,19 +34,25 @@ pub struct PickupNetwork {
     pub respawning: bool,
 }
 
+/// A request to draw a timed pickup: the context and the process state.
 pub struct PickupDrawRequest<'a> {
     pub context: &'a mut ObjectDrawContext,
     pub process: &'a mut ObjectDrawProcessState,
     pub sine_quarter: &'a [u16; 4096],
 }
+/// What drawing a pickup needs from the game, such as the network flag.
 pub trait PickupDrawHost {
+    /// The error type these services fail with.
     type Error;
+    /// The network flag word.
     fn network_flag(&mut self) -> u32;
+    /// The player an actor handle belongs to, if any.
     fn player_for_handle(
         &mut self,
         arena: &ObjectArena,
         handle: ActorHandle,
     ) -> Result<Option<PlayerId>, Self::Error>;
+    /// Grants the pickup to a player; returns whether it was accepted.
     fn grant_pickup(
         &mut self,
         arena: &mut ObjectArena,
@@ -51,6 +60,7 @@ pub trait PickupDrawHost {
         player: PlayerId,
         rng: &mut u32,
     ) -> Result<bool, Self::Error>;
+    /// Performs a collection effect for the pickup.
     fn collection_effect(
         &mut self,
         arena: &mut ObjectArena,
@@ -58,7 +68,9 @@ pub trait PickupDrawHost {
         effect: PickupCollectionEffect,
         rng: &mut u32,
     ) -> Result<(), Self::Error>;
+    /// The base colour pickups are drawn with.
     fn base_color(&mut self) -> u32;
+    /// The animation clock.
     fn animation_clock(&mut self) -> u32;
     /// The host flag and settings +20 in a network game; None stops it.
     fn pickup_network(&mut self) -> Option<PickupNetwork> {
@@ -217,6 +229,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Draws a timed pickup and handles its collection.
     pub fn draw_timed_pickup<H: PickupDrawHost + ?Sized>(
         &mut self,
         object: ObjectId,

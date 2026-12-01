@@ -1,3 +1,5 @@
+//! Unit tests for the `input` module.
+
 use super::*;
 use crate::input::{
     AnalogBinding, AnalogPolicy, AxisTransform, DeviceButtons, DeviceSnapshot, EventPacket,

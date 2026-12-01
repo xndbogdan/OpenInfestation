@@ -7,6 +7,7 @@ use thiserror::Error;
 
 use super::{ActorHandle, NativeTarget, ObjectArena, ObjectError};
 
+/// A target fixed at a position: its actor handle and the position words.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FixedPositionTarget {
     pub handle_04: ActorHandle,
@@ -53,12 +54,16 @@ impl FurniturePositionTarget {
 /// never writes it: 0 writes and 16548 reads over the whole trace.
 pub const PROCESS_VELOCITY_0055F0F8: [u16; 3] = [0; 3];
 
+/// The ways native target query can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum NativeTargetQueryError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Target velocity query requires process vector 0055F0F8.
     #[error("target velocity query requires process vector 0055F0F8")]
     MissingProcessVelocity,
+    /// Target basis query requires process basis 00547590.
     #[error("target basis query requires process basis 00547590")]
     MissingProcessBasis,
 }

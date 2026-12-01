@@ -1,3 +1,6 @@
+//! The menu a player's message is currently showing, such as the factory shop,
+//! and the controller that pushes menus onto it.
+//!
 //! The message's shown child +0C: the type-3 controller `004140A0` that
 //! `004137D0` creates or reactivates through `00413230(3, flag, menu)` and
 //! pushes menus onto (`00453440`). Gameplay shows the factory shop here.
@@ -68,6 +71,7 @@ pub struct ShownMenuAction {
     pub request: MenuActionRequest,
 }
 
+/// A menu shown to a player: its stack and the time its controller has accumulated.
 #[derive(Clone, Debug)]
 pub struct ShownMenu {
     pub stack: MenuStack,

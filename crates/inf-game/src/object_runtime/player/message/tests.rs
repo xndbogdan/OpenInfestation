@@ -1,3 +1,5 @@
+//! Unit tests for the `message` module.
+
 use super::*;
 use crate::{
     object_runtime::{ActorHandle, ActorRegistryConfig, ObjectClassKind, WorldPlayer},

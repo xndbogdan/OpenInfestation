@@ -1,3 +1,5 @@
+//! Unit tests for the `heap` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorHandle, FixedPositionTarget, NativeTargetError, NativeWeightedTarget, ObjectArena,

@@ -1,3 +1,5 @@
+//! The first player's key callbacks and the keys that drive the player's message.
+//!
 //! The first player's key callbacks 00469450..004698E0 and the message keys
 //! 0046D2E0/0046D240.
 //!
@@ -51,14 +53,19 @@ pub struct PlayerKeyInputs {
     pub cheat_word_84: u32,
 }
 
+/// The ways player key can fail.
 #[derive(Debug, Error)]
 pub enum PlayerKeyError {
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// ... is not one of the player's key callbacks.
     #[error("{0:08X} is not one of the player's key callbacks")]
     NotPlayerKey(u32),
+    /// Player key callback reads its unwritten +offset.
     #[error("player {player:?} key callback reads its unwritten +{offset:X}")]
     UnknownField { player: PlayerId, offset: u16 },
+    /// Passed up unchanged from `super::PlayerMessageError`.
     #[error(transparent)]
     Message(super::PlayerMessageError),
 }

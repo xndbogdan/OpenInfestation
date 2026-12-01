@@ -1,3 +1,6 @@
+//! A player's on-screen message: who owns it, when it is shown and how a send is
+//! delivered. Delivery needs the separate widget phase.
+//!
 //! Minimal live player message+88 ownership. 00413153 initializes BYTE+1=1;
 //! 004135EE's known-nonzero arm returns void without consuming text or flags.
 //! Enabled delivery requires the separate +3D/heap/widget phase. This owner
@@ -14,14 +17,19 @@ use super::message_widgets::{
 use super::shown_menu::{ShownMenu, ShownMenuOwner};
 use super::{ObjectArena, PlayerAttachError, PlayerId};
 
+/// The ways pickup message can fail.
 #[derive(Debug, Error)]
 pub enum PickupMessageError {
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Pickup H0 text index: reason.
     #[error("pickup H0 text {index:#06x}: {reason}")]
     Source { index: u16, reason: String },
+    /// Passed up unchanged from `crate::grant_text::GrantTextError`.
     #[error(transparent)]
     Format(#[from] crate::grant_text::GrantTextError),
+    /// Passed up unchanged from `PlayerMessageError`.
     #[error(transparent)]
     Message(#[from] PlayerMessageError),
 }
@@ -35,6 +43,7 @@ pub struct PlayerMessage88 {
     player: PlayerId,
 }
 
+/// The on-screen message a player owns: its identity and the fields the message code reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlayerMessageState {
     identity: PlayerMessage88,
@@ -92,6 +101,7 @@ impl PlayerMessageState {
         }
     }
 
+    /// The message's byte at +34.
     pub fn byte_34(&self) -> u8 {
         self.byte_34
     }
@@ -100,6 +110,7 @@ impl PlayerMessageState {
         self.byte_34 = value;
     }
 
+    /// The message's identity.
     pub fn identity(&self) -> PlayerMessage88 {
         self.identity
     }
@@ -208,6 +219,7 @@ impl PlayerMessageState {
     }
 }
 
+/// What a player message call does, such as sending a message.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayerMessageOperation<'a> {
     /// 0048E890's reached 00413A20 operation on the retained player+88.
@@ -220,6 +232,7 @@ pub enum PlayerMessageOperation<'a> {
     /// Literal0 stores at 0040632A and 0040AA79. A preceding lower failure
     /// does not perform this operation through an invented finally clause.
     Enable,
+    /// Send a message.
     Send {
         /// Absent required text backing remains unread on the suppressed arm.
         /// Enabled text ownership/encoding/termination belongs to a later phase.
@@ -229,34 +242,44 @@ pub enum PlayerMessageOperation<'a> {
     },
 }
 
+/// A request to the player message code: the recipient and the operation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PlayerMessageRequest<'a> {
     pub recipient: PlayerMessage88,
     pub operation: PlayerMessageOperation<'a>,
 }
 
+/// The ways player message can fail.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum PlayerMessageError {
+    /// Player message ... belongs to another arena.
     #[error("player message {0:?} belongs to another arena")]
     ForeignArena(PlayerMessage88),
+    /// Unknown player message value.
     #[error("unknown player message {0:?}")]
     UnknownMessage(PlayerMessage88),
+    /// Enabled player message ... requires the 004135F7 +3D/storage phase.
     #[error("enabled player message {0:?} requires the 004135F7 +3D/storage phase")]
     EnabledMessageBoundary(PlayerMessage88),
+    /// Enabled player message ... reads a NULL text.
     #[error("enabled player message {0:?} reads a NULL text")]
     RequiredText(PlayerMessage88),
+    /// Player message ... box (the underlying error is carried along).
     #[error("player message {0:?} box: {1}")]
     Box(PlayerMessage88, String),
+    /// Player message recipient requires owned destruction storage at +field.
     #[error("player message {recipient:?} requires owned destruction storage at +{field:02X}")]
     RequiredDestructionStorage {
         recipient: PlayerMessage88,
         field: u16,
     },
+    /// Player message recipient requires owned world-cleanup storage at +field.
     #[error("player message {recipient:?} requires owned world-cleanup storage at +{field:02X}")]
     RequiredCleanupStorage {
         recipient: PlayerMessage88,
         field: u16,
     },
+    /// Player message recipient requires owned update storage at +field.
     #[error("player message {recipient:?} requires owned update storage at +{field:02X}")]
     RequiredUpdateStorage {
         recipient: PlayerMessage88,
@@ -890,6 +913,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// The menu currently shown to a player, if any.
     pub fn player_shown_menu(&self, player: PlayerId) -> Option<&ShownMenu> {
         self.players
             .shown_menus
@@ -898,6 +922,7 @@ impl ObjectArena {
             .map(|(_, menu)| menu)
     }
 
+    /// Mutable access to the menu currently shown to a player, if any.
     pub fn player_shown_menu_mut(&mut self, player: PlayerId) -> Option<&mut ShownMenu> {
         self.players
             .shown_menus
@@ -1231,6 +1256,7 @@ impl ObjectArena {
         self.players.message_environment = Some(environment);
     }
 
+    /// Mutable access to the shared message environment, if one is installed.
     pub fn player_message_environment_mut(&mut self) -> Option<&mut PlayerMessageEnvironment> {
         self.players.message_environment.as_mut()
     }
@@ -1488,12 +1514,16 @@ pub struct PickupDelivery<'a, 'd> {
     pub clock: u32,
 }
 
+/// The ways pickup delivery can fail.
 #[derive(Debug, thiserror::Error)]
 pub enum PickupDeliveryError {
+    /// The pickup's 004231C0 sound ... has no caller to play it.
     #[error("the pickup's 004231C0 sound {0:#x} has no caller to play it")]
     UnplayedSound(u32),
+    /// Passed up unchanged from `PickupMessageError`.
     #[error(transparent)]
     Message(#[from] PickupMessageError),
+    /// Passed up unchanged from `super::PlayerCommandError`.
     #[error(transparent)]
     Command(#[from] super::PlayerCommandError),
 }

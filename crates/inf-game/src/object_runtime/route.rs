@@ -4,6 +4,7 @@
 use super::{BaseContext, ObjectArena, ObjectClass, ObjectError, ObjectId};
 use crate::ResidentRuntime;
 
+/// Identifies a route group within an arena.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RouteGroupId {
     arena: u64,
@@ -21,6 +22,7 @@ mod native_tests;
 #[cfg(test)]
 mod tests;
 
+/// One node of a route: the squared length of its segment and the rest of its fields.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RouteNode {
     /// Object +44: DWORD-wrapped squared segment length, not a distance.
@@ -47,6 +49,7 @@ impl RouteNode {
     }
 }
 
+/// A group of route nodes that form one route.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RouteGroup {
     pub id: RouteGroupId,
@@ -67,6 +70,7 @@ pub(super) struct Routes {
 }
 
 impl ObjectArena {
+    /// The `RouteNode` of this object, or an error if the object is not of this kind.
     pub fn route_node(&self, object: ObjectId) -> Result<&RouteNode, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::RouteNode { route, .. } => Ok(route),
@@ -81,6 +85,7 @@ impl ObjectArena {
         }
     }
 
+    /// The routes still waiting to be finished.
     pub fn route_pending(&self) -> &[ObjectId] {
         &self.routes.pending
     }
@@ -90,6 +95,7 @@ impl ObjectArena {
         &self.routes.groups
     }
 
+    /// One route group by id, or an error if the id does not exist.
     pub fn route_group(&self, id: RouteGroupId) -> Result<&RouteGroup, ObjectError> {
         self.routes
             .groups

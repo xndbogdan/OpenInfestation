@@ -26,6 +26,7 @@ pub use weighted::{
     WeightedTargetRequest,
 };
 
+/// Where a follow target aims: the actor's own point or an explicit point.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FollowTargetPoint {
     /// Null explicit-point pointer: resolve the handle and copy raised XYZ.
@@ -34,6 +35,7 @@ pub enum FollowTargetPoint {
     ExplicitPoint(Option<[u16; 3]>),
 }
 
+/// A request for a follow target: the actor handle and the point.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FollowTargetRequest {
     pub handle: ActorHandle,
@@ -41,6 +43,7 @@ pub struct FollowTargetRequest {
 }
 
 impl FollowTargetRequest {
+    /// A request that resolves the actor's point.
     pub fn resolve_actor(handle: ActorHandle) -> Self {
         Self {
             handle,
@@ -227,6 +230,7 @@ impl ObjectArena {
         Ok(ObjectPositionTarget::from_position(handle, focus, object))
     }
 
+    /// Makes a copy of an object-position target.
     pub fn clone_object_position_target(
         &self,
         target: &ObjectPositionTarget,
@@ -255,21 +259,26 @@ mod native_receipts;
 mod tests;
 
 impl ObjectArena {
+    /// The heap of actor service resources.
     pub fn actor_service_heap(&self) -> &ActorServiceHeap {
         &self.actor_services
     }
+    /// Mutable access to the heap of actor service resources.
     pub fn actor_service_heap_mut(&mut self) -> &mut ActorServiceHeap {
         &mut self.actor_services
     }
+    /// Allocates an actor service resource.
     pub fn allocate_actor_service(
         &mut self,
         request: ActorServiceAllocationRequest,
     ) -> Result<Option<NativeHeapRef>, ActorServiceHeapError> {
         self.actor_services.allocate(request)
     }
+    /// The target held by a heap entry.
     pub fn native_target(&self, reference: NativeHeapRef) -> Result<NativeTarget, ObjectError> {
         Ok(self.actor_services.target(reference)?)
     }
+    /// Builds a target in a heap entry.
     pub fn construct_native_target(
         &mut self,
         reference: NativeHeapRef,
@@ -277,6 +286,7 @@ impl ObjectArena {
     ) -> Result<(), ObjectError> {
         Ok(self.actor_services.construct_target(reference, data)?)
     }
+    /// Writes a target into a heap entry.
     pub fn write_native_target(
         &mut self,
         reference: NativeHeapRef,
@@ -284,9 +294,11 @@ impl ObjectArena {
     ) -> Result<(), ObjectError> {
         Ok(self.actor_services.write_target(reference, data)?)
     }
+    /// Releases an actor service resource.
     pub fn release_actor_service(&mut self, reference: NativeHeapRef) -> Result<(), ObjectError> {
         Ok(self.actor_services.release(reference)?)
     }
+    /// Builds or refreshes a follow-target resource.
     pub fn follow_target_resource(
         &mut self,
         request: FollowTargetRequest,
@@ -307,6 +319,7 @@ impl ObjectArena {
     pub(crate) fn set_target_148_for_tests(&mut self, actor: ObjectId, target: NativeHeapRef) {
         self.derived_actor_mut(actor).unwrap().target = Some(target);
     }
+    /// Puts a target from a fixture into the heap (for tests).
     #[cfg(test)]
     pub fn import_fixture_target(&mut self, data: NativeTarget) -> NativeHeapRef {
         let reference = self
@@ -322,6 +335,7 @@ impl ObjectArena {
 }
 
 impl ObjectArena {
+    /// The follow target held by an entry.
     pub fn actor_follow_target(
         &self,
         reference: NativeHeapRef,
@@ -331,6 +345,7 @@ impl ObjectArena {
             _ => Err(ActorServiceHeapError::Kind(reference).into()),
         }
     }
+    /// The data of an object-position target held by an entry.
     pub fn object_position_target_data(
         &self,
         reference: NativeHeapRef,
@@ -340,6 +355,7 @@ impl ObjectArena {
             _ => Err(ActorServiceHeapError::Kind(reference).into()),
         }
     }
+    /// Refreshes a follow-target resource from its actor.
     pub fn refresh_follow_target_resource(
         &mut self,
         reference: NativeHeapRef,
@@ -350,6 +366,7 @@ impl ObjectArena {
         self.write_native_target(reference, NativeTarget::ActorFollow(data))?;
         result
     }
+    /// Builds an object-position target resource for an object.
     pub fn object_position_target_resource(
         &mut self,
         object: ObjectId,

@@ -1,3 +1,5 @@
+//! Unit tests for the `hud` module.
+
 use super::*;
 use crate::object_runtime::{ActorFollowTarget, FixedPositionTarget, FurniturePositionTarget};
 use crate::terrain_runtime::TerrainSpacing;

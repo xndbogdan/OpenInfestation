@@ -17,20 +17,26 @@ use super::{
 const COMMAND_TEXT_ADDRESS: u32 = 0x0053_a27c;
 const COMMAND_TEXT_WORDS: u32 = 0x49;
 
+/// What a player command does: query a setting or set it, by raw id.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayerCommandOperation {
+    /// Query the setting with this raw id.
     Query { raw_id: u32 },
+    /// Set the setting with this raw id; `silent` suppresses the message.
     Set { raw_id: u32, silent: u32 },
 }
 
+/// A player command: which player and what to do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PlayerCommandRequest {
     pub player: PlayerId,
     pub operation: PlayerCommandOperation,
 }
 
+/// What a player command returned.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayerCommandOutcome {
+    /// A yes/no answer from a query.
     Owned(bool),
     /// The original setter returns void, including its early-return arms.
     Applied,
@@ -46,24 +52,30 @@ pub struct PlayerCommandContext<'a> {
     pub resident: Option<&'a ResidentRuntime>,
 }
 
+/// The ways player command can fail.
 #[derive(Debug, Error)]
 pub enum PlayerCommandError {
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// 0046C760 requires the current 0055F448 network field for player.
     #[error("0046C760 requires the current 0055F448 network field for {player:?}")]
     MissingProcess { player: PlayerId },
+    /// Command raw_id on player reaches unowned mask DWORD word_index.
     #[error("command {raw_id:#010x} on {player:?} reaches unowned mask DWORD {word_index}")]
     MaskBoundary {
         player: PlayerId,
         raw_id: u32,
         word_index: i32,
     },
+    /// Command raw_id requires executable bytes address+bytes.
     #[error("command {raw_id:#010x} requires executable bytes {address:#010x}+{bytes}")]
     MissingExecutable {
         raw_id: u32,
         address: u32,
         bytes: usize,
     },
+    /// Command raw_id executable read address+bytes: source.
     #[error("command {raw_id:#010x} executable read {address:#010x}+{bytes}: {source}")]
     Executable {
         raw_id: u32,
@@ -72,18 +84,23 @@ pub enum PlayerCommandError {
         #[source]
         source: FrontendExecutableError,
     },
+    /// Command raw_id reaches adjacent text bytes address+bytes.
     #[error("command {raw_id:#010x} reaches adjacent text bytes {address:#010x}+{bytes}")]
     AdjacentTextTable {
         raw_id: u32,
         address: u32,
         bytes: usize,
     },
+    /// Command string index requires the current H0 pool.
     #[error("command string {index:#06x} requires the current H0 pool")]
     MissingResidency { index: u16 },
+    /// Command string index reaches one-past H0 storage at count.
     #[error("command string {index:#06x} reaches one-past H0 storage at count {count}")]
     H0OnePast { index: u16, count: usize },
+    /// Command string index has unavailable registration/record backing.
     #[error("command string {index:#06x} has unavailable registration/record backing")]
     StringRegistration { index: u16 },
+    /// Passed up unchanged from `PlayerMessageError`.
     #[error(transparent)]
     Message(#[from] PlayerMessageError),
 }

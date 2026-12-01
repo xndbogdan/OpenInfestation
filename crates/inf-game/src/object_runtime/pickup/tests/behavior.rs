@@ -1,3 +1,5 @@
+//! Unit tests for the `pickup` module (behavior).
+
 use super::*;
 use crate::{
     frontend_scene::SceneView,

@@ -1,3 +1,5 @@
+//! Unit tests for the `targets` module.
+
 use super::*;
 use crate::object_runtime::{ActorConstructionRequest, ActorRegistryConfig, ActorTerrainInputs};
 use inf_formats::native_basis::NativeBasis;

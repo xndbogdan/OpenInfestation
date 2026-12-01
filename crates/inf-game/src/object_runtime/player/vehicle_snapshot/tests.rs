@@ -1,3 +1,5 @@
+//! Unit tests for the `vehicle_snapshot` module.
+
 use std::{
     path::Path,
     sync::{Arc, OnceLock},

@@ -12,27 +12,39 @@ use super::{
 use crate::object_runtime::player::message::PlayerMessageError;
 use thiserror::Error;
 
+/// How far a player's destruction has got.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayerDestructionPhase {
+    /// The player was taken off its lists.
     Unlinked,
+    /// The player's message was destroyed.
     MessageDestroyed,
+    /// The destruction is complete.
     Complete,
 }
 
+/// The ways player destruction can fail.
 #[derive(Debug, Error)]
 pub enum PlayerDestructionError {
+    /// Player construction belongs to another object arena.
     #[error("player construction belongs to another object arena")]
     ForeignArena,
+    /// Player destruction requires a published construction, found value.
     #[error("player destruction requires a published construction, found {0:?}")]
     NotPublished(PlayerConstructionPhase),
+    /// Player destruction already attempted through value.
     #[error("player destruction already attempted through {0:?}")]
     AlreadyAttempted(PlayerDestructionPhase),
+    /// Player ... input component cleanup was already attempted.
     #[error("player {0:?} input component cleanup was already attempted")]
     InputComponentReleaseAttempted(PlayerId),
+    /// Constructed player ... is absent from its actual published FIFO.
     #[error("constructed player {0:?} is absent from its actual published FIFO")]
     NotListed(PlayerId),
+    /// Passed up unchanged from `PlayerMessageError`.
     #[error(transparent)]
     Message(#[from] PlayerMessageError),
+    /// Passed up unchanged from `PlayerInputReleaseError`.
     #[error(transparent)]
     Input(#[from] PlayerInputReleaseError),
 }

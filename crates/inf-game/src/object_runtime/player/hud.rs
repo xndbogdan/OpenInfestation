@@ -1,3 +1,6 @@
+//! The players' on-screen display drawn at the end of the gameplay frame: each
+//! player's unit draws its own display, then the player's message.
+//!
 //! The players' HUD pass that ends the gameplay draw (`00440F00`,
 //! `00441456..004414E5`). Each player's controlled unit (`0046AE60`) draws
 //! through its virtual +84. The vehicle's (`0041ED40`) draws its own HUD and
@@ -78,36 +81,52 @@ pub struct MissileViewSource {
     pub fuse: u16,
 }
 
+/// The ways player hud can fail.
 #[derive(Debug, Error)]
 pub enum PlayerHudError {
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `PlayerActorLookupError`.
     #[error(transparent)]
     Lookup(#[from] PlayerActorLookupError),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `crate::object_runtime::DerivedActorError`.
     #[error(transparent)]
     Vehicle(#[from] crate::object_runtime::DerivedActorError),
+    /// Vehicle ... has no written maximum health +A2 for the HUD.
     #[error("vehicle {0:?} has no written maximum health +A2 for the HUD")]
     MaximumHealth(ObjectId),
+    /// Vehicle ... has no behavior +140 for the HUD.
     #[error("vehicle {0:?} has no behavior +140 for the HUD")]
     Behavior(ObjectId),
+    /// Vehicle's behavior has no entry index (+18) for the HUD.
     #[error("vehicle {vehicle:?}'s behavior has no entry {index} (+18) for the HUD")]
     WeaponEntry { vehicle: ObjectId, index: i8 },
+    /// Vehicle's behavior has no +26C table record index for 0048D7D0.
     #[error("vehicle {vehicle:?}'s behavior has no +26C table record {index} for 0048D7D0")]
     WeaponRecord { vehicle: ObjectId, index: i8 },
+    /// Vehicle ...'s carry slot handle does not resolve.
     #[error("vehicle {0:?}'s carry slot handle does not resolve")]
     CarrySlot(ObjectId),
+    /// Map annotation ... has no position for the radar.
     #[error("map annotation {0:?} has no position for the radar")]
     AnnotationPosition(ObjectId),
+    /// Territory ... has no position for the radar.
     #[error("territory {0:?} has no position for the radar")]
     TerritoryPosition(ObjectId),
+    /// The sight's fire direction (0041FF20) stopped (the underlying error is carried along).
     #[error("the sight's fire direction (0041FF20) stopped: {0}")]
     Sight(#[from] VehicleDriveError<std::convert::Infallible>),
+    /// Free look's target actor ... has no written name +76.
     #[error("free look's target actor {0:?} has no written name +76")]
     TargetName(ObjectId),
+    /// Free look's target ... has resource 0xF but no gate's destination +15C.
     #[error("free look's target {0:?} has resource 0xF but no gate's destination +15C")]
     GateDestination(ObjectId),
+    /// Free look's furniture target never wrote its cell +08.
     #[error("free look's furniture target never wrote its cell +08")]
     FurnitureCell,
 }
@@ -121,8 +140,11 @@ pub struct FreeLookSource {
     pub target: FreeLookPick,
 }
 
+/// What a free-look pick found: a target or another kind of entry looked up through retail's
+/// 00436BC0.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FreeLookPick {
+    /// A free-look target.
     Target(FreeLookTarget),
     /// Type 4's WORDs +08 and +0C, which `00436BC0` looks up.
     FurnitureCell([u16; 2]),

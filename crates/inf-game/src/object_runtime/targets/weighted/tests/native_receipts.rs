@@ -1,3 +1,5 @@
+//! Checks the `weighted` code against recorded results of the retail executable.
+
 use super::*;
 use serde_json::{json, Value};
 

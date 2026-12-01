@@ -1,3 +1,5 @@
+//! Unit tests for the `commands` module.
+
 use std::path::{Path, PathBuf};
 
 use super::*;

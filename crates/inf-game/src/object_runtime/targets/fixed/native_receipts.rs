@@ -1,3 +1,6 @@
+//! Tests that replay recorded results of the retail code (native receipts) against
+//! the fixed-position target code.
+
 use super::*;
 use crate::object_runtime::targets::{
     ActorFollowTarget, ActorServiceHeapError, ActorServiceResourceKind, ActorServiceResourceState,

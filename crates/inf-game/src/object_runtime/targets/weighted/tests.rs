@@ -1,3 +1,5 @@
+//! Unit tests for the `weighted` module.
+
 use super::*;
 use crate::object_runtime::targets::tests::allocation;
 use crate::object_runtime::targets::{

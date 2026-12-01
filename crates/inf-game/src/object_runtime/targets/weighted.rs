@@ -15,21 +15,31 @@ use thiserror::Error;
 /// Concrete target classes, independent from the referent's actor/object class.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NativeTarget {
+    /// A target that follows an actor.
     ActorFollow(ActorFollowTarget),
+    /// A target at a piece of furniture's position.
     FurniturePosition(FurniturePositionTarget),
+    /// A target at a fixed position.
     FixedPosition(FixedPositionTarget),
+    /// A target at an object's position.
     ObjectPosition(ObjectPositionTarget),
 }
 
+/// The class of a target.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NativeTargetClass {
+    /// A target that follows an actor.
     ActorFollow,
+    /// A target at a piece of furniture's position.
     FurniturePosition,
+    /// A target at a fixed position.
     FixedPosition,
+    /// A target at an object's position.
     ObjectPosition,
 }
 
 impl NativeTargetClass {
+    /// How many bytes a target of this class takes.
     pub fn allocation_bytes(self) -> u32 {
         match self {
             Self::ActorFollow => 0x20,
@@ -41,6 +51,7 @@ impl NativeTargetClass {
 }
 
 impl NativeTarget {
+    /// The class of this target.
     pub fn class(self) -> NativeTargetClass {
         match self {
             Self::ActorFollow(_) => NativeTargetClass::ActorFollow,
@@ -70,21 +81,27 @@ impl NativeTarget {
     }
 }
 
+/// The ways native target can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum NativeTargetError {
+    /// Passed up unchanged from `ActorServiceHeapError`.
     #[error(transparent)]
     Heap(#[from] ActorServiceHeapError),
+    /// Target constructor requires current process NULL0054E894.
     #[error("target constructor requires current process NULL0054E894")]
     MissingProcessNull,
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
 }
+/// A target together with its score: the reference and the number used to rank it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NativeWeightedTarget {
     pub target: Option<NativeHeapRef>,
     pub score: u32,
 }
 impl NativeWeightedTarget {
+    /// Builds a weighted target.
     pub const fn new(target: Option<NativeHeapRef>, score: u32) -> Self {
         Self { target, score }
     }
@@ -94,6 +111,7 @@ impl NativeWeightedTarget {
     }
 }
 
+/// What a weighted target points at: an actor or something else.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WeightedTargetReferent {
     /// Original 00427110 takes an actual actor pointer, then reads its +84.
@@ -122,6 +140,7 @@ impl WeightedTargetReferent {
     }
 }
 
+/// A request to build a weighted target: what it points at and its score.
 #[derive(Clone, Copy, Debug)]
 pub struct WeightedTargetRequest<'a> {
     pub referent: WeightedTargetReferent,
@@ -131,6 +150,7 @@ pub struct WeightedTargetRequest<'a> {
 
 ///Fresh actual owner read, made only at the reached constructor after allocation.
 pub trait TargetNullHandleSource {
+    /// The null handle new targets use, if the process has one.
     fn target_null_handle(&self) -> Option<ActorHandle>;
 }
 impl TargetNullHandleSource for crate::process_particles::factories::ParticleFactoryProcessState {
@@ -138,11 +158,14 @@ impl TargetNullHandleSource for crate::process_particles::factories::ParticleFac
         self.process_null_handle
     }
 }
+/// Where the null handle for a new weighted target comes from.
 #[derive(Clone, Copy)]
 pub enum WeightedTargetConstructorNull<'a> {
     ///Explicit decoded/native fixture mode; production uses the process owner.
     ActorRegistry,
+    /// The process owner supplies the null handle.
     Process(&'a dyn TargetNullHandleSource),
+    /// A handle supplied directly (tests only).
     #[cfg(test)]
     Supplied(Option<ActorHandle>),
 }
@@ -263,6 +286,7 @@ impl ObjectArena {
         Ok(Some(clone))
     }
 
+    /// Publishes a weighted target into a pair, releasing what it replaces.
     pub fn publish_weighted_target(
         &mut self,
         pair: &mut NativeWeightedTarget,

@@ -1,3 +1,5 @@
+//! Unit tests for the `destruction` module.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

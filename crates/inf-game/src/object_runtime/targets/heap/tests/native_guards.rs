@@ -1,3 +1,5 @@
+//! Checks the `heap` code against the original executable bytes. Needs the retail files.
+
 // Complete canonical consumers: player world/spawn/attach camera, camera
 // reselect, attract_demo_actor and cinematic_helper route/follow publication. These guards
 // authenticate static ordering; portable heap failure policy is tested separately.

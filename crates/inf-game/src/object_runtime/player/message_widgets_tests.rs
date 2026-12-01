@@ -1,3 +1,5 @@
+//! Unit tests for the `message_widgets` module.
+
 use super::*;
 use crate::object_runtime::{
     ObjectArena, PlayerId, PlayerMessageOperation, PlayerMessageRequest, ShownMenuOwner,

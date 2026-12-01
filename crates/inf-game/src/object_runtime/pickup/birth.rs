@@ -3,13 +3,16 @@
 use super::*;
 use crate::object_runtime::{ActorHandle, TargetNullHandleSource};
 
+/// A request to create a timed pickup: where it appears and what kind it is.
 pub struct PickupBirthRequest<'a> {
     pub position: &'a mut [u16; 3],
     pub kind: u32,
     pub value: u16,
 }
 
+/// What creating a pickup needs from the game: the factory callback and the null handle.
 pub trait PickupBirthHost: TargetNullHandleSource {
+    /// The error type these services fail with.
     type Error;
     /// 00460310: NULL suffix/rotation, placement -1, mode0. The callback
     /// reads this exact caller position only at virtual+C, after allocation.
@@ -21,6 +24,7 @@ pub trait PickupBirthHost: TargetNullHandleSource {
         source: ActorHandle,
         rng: &mut u32,
     ) -> Result<Option<ObjectId>, Self::Error>;
+    /// Refreshes the pickup's model.
     fn refresh_model(
         &mut self,
         arena: &mut ObjectArena,
@@ -31,6 +35,7 @@ pub trait PickupBirthHost: TargetNullHandleSource {
 }
 
 impl ObjectArena {
+    /// Creates a timed pickup.
     pub fn birth_timed_pickup<H: PickupBirthHost + ?Sized>(
         &mut self,
         request: PickupBirthRequest<'_>,

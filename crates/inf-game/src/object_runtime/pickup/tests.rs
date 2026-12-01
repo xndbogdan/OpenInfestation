@@ -1,3 +1,5 @@
+//! Unit tests for the `pickup` module.
+
 use super::*;
 use crate::object_runtime::{
     BaseContext, ObjectClassKind, ObjectDestructionRequest, ObjectDrawProcessState, ObjectList,

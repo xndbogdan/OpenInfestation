@@ -1,3 +1,5 @@
+//! Unit tests for the `shown_menu` module.
+
 /// Each owner's menu table, and the controller's: `+00`, the scalar deleting
 /// destructor (push esi; mov esi, ecx; call body; test byte ptr [esp+8], 1),
 /// calls the body whose effects the port's destruction applies.

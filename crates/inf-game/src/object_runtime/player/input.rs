@@ -14,12 +14,16 @@ use crate::input::{
 };
 use thiserror::Error;
 
+/// Whether an input is an analogue axis or a digital button.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayerInputDescriptorKind {
+    /// An analogue axis.
     Analog,
+    /// A digital button.
     Digital,
 }
 
+/// A request for an input descriptor: its kind and identity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PlayerInputDescriptorRequest {
     pub kind: PlayerInputDescriptorKind,
@@ -27,9 +31,12 @@ pub struct PlayerInputDescriptorRequest {
     pub player_offset: u32,
 }
 
+/// The input descriptor a request resolved to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayerInputDescriptor {
+    /// An analogue action.
     Analog(AnalogActionDescriptor),
+    /// A digital action.
     Digital(ActionDescriptor),
 }
 
@@ -49,34 +56,43 @@ impl PlayerInputDescriptor {
     }
 }
 
+/// Where the player's input descriptors come from.
 pub trait PlayerInputDescriptorSource {
+    /// The error type these services fail with.
     type Error;
 
+    /// Resolves an input request to its descriptor.
     fn descriptor(
         &mut self,
         request: PlayerInputDescriptorRequest,
     ) -> Result<PlayerInputDescriptor, Self::Error>;
 }
 
+/// The ways player input can fail.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum PlayerInputError<E> {
+    /// Player input references have already begun acquisition.
     #[error("player input references have already begun acquisition")]
     AlreadyStarted,
+    /// Player input descriptor request is unavailable: error.
     #[error("player input descriptor {request:?} is unavailable: {error}")]
     Source {
         request: PlayerInputDescriptorRequest,
         error: E,
     },
+    /// Player input descriptor request has family actual.
     #[error("player input descriptor {request:?} has family {actual:?}")]
     Family {
         request: PlayerInputDescriptorRequest,
         actual: PlayerInputDescriptorKind,
     },
+    /// Player input descriptor request has identity actual.
     #[error("player input descriptor {request:?} has identity {actual:#010x}")]
     Identity {
         request: PlayerInputDescriptorRequest,
         actual: u32,
     },
+    /// Player input acquisition request stopped: error.
     #[error("player input acquisition {request:?} stopped: {error}")]
     Input {
         request: PlayerInputDescriptorRequest,
@@ -84,6 +100,7 @@ pub enum PlayerInputError<E> {
     },
 }
 
+/// A failed release of an input descriptor: the request and the input state error.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 #[error("player input release {request:?} stopped: {error}")]
 pub struct PlayerInputReleaseError {

@@ -1,3 +1,5 @@
+//! A player's control block and the offline player update.
+//!
 //! Player +04..+47, the control block, and the offline player update 0046A260.
 //!
 //! The constructor's 00469F8E zeroes the whole block. Each world tick,
@@ -48,9 +50,11 @@ pub struct PlayerControlBlock {
 }
 
 impl PlayerControlBlock {
+    /// Reads a byte of the player's controls block by its offset in the player (+38 and up).
     pub fn byte(&self, offset: usize) -> u8 {
         self.bytes_38[offset - 0x38]
     }
+    /// Writes a byte of the player's controls block by its offset in the player (+38 and up).
     pub fn set_byte(&mut self, offset: usize, value: u8) {
         self.bytes_38[offset - 0x38] = value;
     }
@@ -149,24 +153,34 @@ pub struct PlayerControlsUpdate {
     pub restart_powerball: bool,
 }
 
+/// The ways player update can fail.
 #[derive(Debug, Error)]
 pub enum PlayerUpdateError {
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `InputStateError`.
     #[error(transparent)]
     Input(#[from] InputStateError),
+    /// Passed up unchanged from `PlayerMessageError`.
     #[error(transparent)]
     Message(#[from] PlayerMessageError),
+    /// 0046A260's network branch (0055F448 = ...) needs the network game's state.
     #[error("0046A260's network branch (0055F448 = {0}) needs the network game's state")]
     Network(u32),
+    /// The arena's restart (0046A587) needs the network game's state.
     #[error("the arena's restart (0046A587) needs the network game's state")]
     RestartState,
+    /// 0046A72C reaches ...'s +64 view, which is ported only for the vehicle.
     #[error("0046A72C reaches {0:?}'s +64 view, which is ported only for the vehicle")]
     MessageBrakeView(ObjectId),
+    /// Passed up unchanged from `PlayerKeyError`.
     #[error(transparent)]
     Key(#[from] PlayerKeyError),
+    /// Player ... field +... is unwritten where 0046A260 reads it.
     #[error("player {0:?} field +{1:X} is unwritten where 0046A260 reads it")]
     UnknownField(PlayerId, u16),
 }

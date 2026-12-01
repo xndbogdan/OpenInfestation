@@ -82,6 +82,7 @@ pub struct RacerRecord {
     pub flags_20: u8,
 }
 
+/// State of a race: its step counter and the rest of its fields.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RaceState {
     /// +6C: the time short of the next 50 ms step.
@@ -199,14 +200,20 @@ pub struct GoalState {
     pub crossed_75: u8,
 }
 
+/// One part of a race course: the race itself, a wrong-way sign, a gate or the goal.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RacePart {
+    /// The race controller.
     Race(Box<RaceState>),
+    /// A wrong-way marker.
     WrongWay(WrongWayState),
+    /// A gate.
     Gate(GateState),
+    /// The goal.
     Goal(GoalState),
 }
 
+/// A race object: its rotating visual part and the race part it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RaceObject {
     pub rotating: RotatingVisual,
@@ -251,22 +258,31 @@ pub struct RaceRequest<'a> {
     pub null: u32,
 }
 
+/// The ways race can fail.
 #[derive(Debug, Error)]
 pub enum RaceError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Race ... runs outside a network game.
     #[error("race {0:?} runs outside a network game")]
     NoNetworkGame(ObjectId),
+    /// Race ...: the actor registry (the underlying error is carried along).
     #[error("race {0:?}: the actor registry: {1}")]
     Registry(ObjectId, String),
+    /// Race ...'s vehicle ... has no maximum health +A2.
     #[error("race {0:?}'s vehicle {1:?} has no maximum health +A2")]
     MaximumHealth(ObjectId, ObjectId),
+    /// Gate ...'s half width +74 is 0, which 0046FC82 divides by.
     #[error("gate {0:?}'s half width +74 is 0, which 0046FC82 divides by")]
     ZeroWidth(ObjectId),
+    /// Message 42 reached a world without a race (0046F5E0 writes through 0054ED70).
     #[error("message 42 reached a world without a race (0046F5E0 writes through 0054ED70)")]
     NoRace,
+    /// Message 42's payload ends before its records (0046F5E0 reads on).
     #[error("message 42's payload ends before its records (0046F5E0 reads on)")]
     ShortPayload,
+    /// Vehicle handle ... names a slot past the records (0046F760 writes on).
     #[error("vehicle handle {0:#010x} names a slot past the records (0046F760 writes on)")]
     Slot(u32),
 }
@@ -363,6 +379,7 @@ fn scaled(scale: f64, word: u32) -> u16 {
 }
 
 impl ObjectArena {
+    /// The `RaceObject` of this object, or an error if the object is not of this kind.
     pub fn race_object(&self, object: ObjectId) -> Result<&RaceObject, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::Race(race) => Ok(race),
@@ -380,6 +397,7 @@ impl ObjectArena {
         }
     }
 
+    /// The `RaceState` of this object, or an error if the object is not of this kind.
     pub fn race_state(&self, object: ObjectId) -> Result<&RaceState, ObjectError> {
         match &self.race_object(object)?.part {
             RacePart::Race(state) => Ok(state),
@@ -387,6 +405,8 @@ impl ObjectArena {
         }
     }
 
+    /// Mutable access to the `RaceState` of this object, or an error if the object is not of this
+    /// kind.
     pub fn race_state_mut(&mut self, object: ObjectId) -> Result<&mut RaceState, ObjectError> {
         match &mut self.race_object_mut(object)?.part {
             RacePart::Race(state) => Ok(state),
@@ -394,6 +414,7 @@ impl ObjectArena {
         }
     }
 
+    /// The `GateState` of this object, or an error if the object is not of this kind.
     pub fn gate_state(&self, object: ObjectId) -> Result<&GateState, ObjectError> {
         match &self.race_object(object)?.part {
             RacePart::Gate(state) => Ok(state),
@@ -486,6 +507,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// The `GoalState` of this object, or an error if the object is not of this kind.
     pub fn goal_state(&self, object: ObjectId) -> Result<&GoalState, ObjectError> {
         match &self.race_object(object)?.part {
             RacePart::Goal(state) => Ok(state),

@@ -1,3 +1,6 @@
+//! The boxes a player's message uses: the line box and the hint box, each a menu
+//! controller over a fixed menu with a ring of text lines.
+//!
 //! The player message's line and hint boxes, the `00413A70` controllers at
 //! message +4 (type 1) and +8 (type 2). Each is a menu controller
 //! (`00453380`) over one of two static four-row menus whose rows draw a
@@ -71,6 +74,7 @@ pub struct PlayerMessageMenus {
 }
 
 impl PlayerMessageMenus {
+    /// Reads the message widget definitions from the frontend assets.
     pub fn parse(assets: &FrontendAssets) -> Result<Self, FrontendAssetError> {
         let computer = |cheats: bool| -> Result<MenuData, FrontendAssetError> {
             let mut definition = assets.menu_definition(COMPUTER_MENU)?;
@@ -115,6 +119,7 @@ impl PlayerMessageMenus {
     }
 }
 
+/// The layout of a message box.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MessageBoxKind {
     /// Type 1 at +4: flag-0 texts, top left.
@@ -123,10 +128,13 @@ pub enum MessageBoxKind {
     Hints,
 }
 
+/// The ways message box can fail.
 #[derive(Debug, Error)]
 pub enum MessageBoxError {
+    /// Message box menu (the underlying error is carried along).
     #[error("message box menu: {0}")]
     Menu(String),
+    /// Message box has no current menu.
     #[error("message box has no current menu")]
     MissingMenu,
 }

@@ -1,3 +1,5 @@
+//! Unit tests for the `pickup` module (native_birth).
+
 use super::*;
 use crate::object_runtime::{ActorHandle, TargetNullHandleSource};
 use serde_json::{json, Value};

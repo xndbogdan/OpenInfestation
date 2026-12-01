@@ -26,11 +26,16 @@ use super::{
 mod destruction;
 pub use destruction::{PlayerDestructionError, PlayerDestructionPhase};
 
+/// How far a player's construction has got.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayerConstructionPhase {
+    /// The memory is allocated but construction has not begun.
     Allocated,
+    /// Construction is running.
     Constructing,
+    /// Construction stopped before finishing.
     Stopped,
+    /// The player is published and live.
     Published,
 }
 
@@ -60,14 +65,17 @@ pub struct WorldPlayerConstruction {
 }
 
 impl WorldPlayerConstruction {
+    /// The player being constructed.
     pub fn player(&self) -> PlayerId {
         self.player
     }
 
+    /// How far construction has got.
     pub fn phase(&self) -> PlayerConstructionPhase {
         self.phase
     }
 
+    /// The context value passed to the constructor's callbacks.
     pub fn callback_context(&self) -> u32 {
         self.inputs.callback_context()
     }
@@ -83,6 +91,7 @@ impl WorldPlayerConstruction {
         self.grants.as_ref()
     }
 
+    /// The player's message, if it has not been published yet.
     pub fn unpublished_message(&self) -> Option<&PlayerMessageState> {
         self.message.as_ref()
     }
@@ -111,16 +120,22 @@ impl WorldPlayerConstruction {
     }
 }
 
+/// The ways player construction can fail.
 #[derive(Debug, Error)]
 pub enum PlayerConstructionError<E> {
+    /// Player construction belongs to another object arena.
     #[error("player construction belongs to another object arena")]
     ForeignArena,
+    /// Player construction already attempted in phase value.
     #[error("player construction already attempted in phase {0:?}")]
     AlreadyAttempted(PlayerConstructionPhase),
+    /// Passed up unchanged from `PlayerInputError<E>`.
     #[error(transparent)]
     Input(#[from] PlayerInputError<E>),
+    /// Passed up unchanged from `LiveGrantError`.
     #[error(transparent)]
     Grant(#[from] LiveGrantError),
+    /// 00469E80 requires the current process NULL 0054E894 after initial grants.
     #[error("00469E80 requires the current process NULL 0054E894 after initial grants")]
     MissingProcessNull,
 }
