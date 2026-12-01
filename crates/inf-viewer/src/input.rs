@@ -1,3 +1,6 @@
+//! Keyboard and mouse input handling that does not depend on the window system: key repeat for
+//! stepping through lists and mouse drags for orbit and pan.
+//!
 //! Input state machines without an SDL dependency in their timing or gesture logic.
 
 use std::time::{Duration, Instant};
@@ -11,13 +14,17 @@ pub const NAVIGATION_REPEAT_INTERVAL: Duration = Duration::from_millis(65);
 /// Prevent a long render or debugger pause from causing an unbounded burst.
 const MAX_REPEAT_STEPS_PER_TICK: usize = 4;
 
+/// A direction of stepping through a list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NavigationDirection {
+    /// Step to the previous item.
     Previous,
+    /// Step to the next item.
     Next,
 }
 
 impl NavigationDirection {
+    /// The step this direction moves by.
     pub const fn delta(self) -> isize {
         match self {
             Self::Previous => -1,
@@ -33,6 +40,7 @@ impl NavigationDirection {
     }
 }
 
+/// Tracks which step keys are held and when the next repeat is due.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NavigationSteps {
     pub direction: NavigationDirection,
@@ -53,6 +61,7 @@ pub struct NavigationRepeat {
 }
 
 impl NavigationRepeat {
+    /// Records that a step key went down.
     pub fn press(&mut self, direction: NavigationDirection, now: Instant) -> bool {
         let already_down = self.is_down(direction);
         self.set_down(direction, true);
@@ -65,6 +74,7 @@ impl NavigationRepeat {
         true
     }
 
+    /// Records that a step key was released.
     pub fn release(&mut self, direction: NavigationDirection, now: Instant) {
         self.set_down(direction, false);
         if self.active != Some(direction) {
@@ -81,10 +91,12 @@ impl NavigationRepeat {
         }
     }
 
+    /// Forgets every held key.
     pub fn clear(&mut self) {
         *self = Self::default();
     }
 
+    /// Returns a step if a key repeat is due.
     pub fn take_due(&mut self, now: Instant) -> Option<NavigationSteps> {
         let direction = self.active?;
         let next_repeat_at = self.next_repeat_at?;
@@ -123,28 +135,36 @@ impl NavigationRepeat {
     }
 }
 
+/// Which mouse buttons are held.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PointerInput {
     right_down: bool,
     middle_down: bool,
 }
 
+/// What a mouse movement does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PointerAction {
+    /// Nothing happens.
     None,
+    /// Turn the camera.
     Orbit { dx: i32, dy: i32 },
+    /// Pan the camera.
     Pan { dx: i32, dy: i32 },
 }
 
 impl PointerInput {
+    /// Records the right mouse button state.
     pub fn set_right(&mut self, down: bool) {
         self.right_down = down;
     }
 
+    /// Records the middle mouse button state.
     pub fn set_middle(&mut self, down: bool) {
         self.middle_down = down;
     }
 
+    /// Decides what a mouse movement does from the buttons held.
     pub fn motion(&self, dx: i32, dy: i32) -> PointerAction {
         if self.middle_down {
             PointerAction::Pan { dx, dy }

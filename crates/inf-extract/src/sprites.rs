@@ -1,3 +1,5 @@
+//! Exports the sprites of every overlay as PNG images with a description of each.
+
 use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 use std::fs;
@@ -16,6 +18,7 @@ use thiserror::Error;
 use crate::installation;
 use crate::managed_output::{ManagedOutputError, StagedOutput};
 
+/// Choices for a sprite export: the shade and which overlays to include.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SpriteExportOptions {
     pub shade: SpriteExportShade,
@@ -31,10 +34,13 @@ impl Default for SpriteExportOptions {
     }
 }
 
+/// Which brightness of the palette sprites are exported at.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SpriteExportShade {
+    /// The unshaded colours.
     #[default]
     Base,
+    /// The colours shaded to a brightness level.
     Level(u8),
 }
 
@@ -73,10 +79,12 @@ impl FromStr for SpriteExportShade {
     }
 }
 
+/// The error for a shade choice that cannot be understood.
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 #[error("expected `base` or a shade level from 0 through 31, received {0:?}")]
 pub struct SpriteExportShadeError(String);
 
+/// What a sprite export wrote.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SpriteExportReport {
     pub sources: usize,
@@ -89,65 +97,82 @@ pub struct SpriteExportReport {
     pub unique_palette_files: usize,
 }
 
+/// Everything that can go wrong while exporting sprites.
 #[derive(Debug, Error)]
 pub enum SpriteExportError {
+    /// The file could not be read.
     #[error("failed to read {path}: {source}")]
     Read {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The output file could not be written.
     #[error("failed to write {path}: {source}")]
     Write {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The game data could not be parsed.
     #[error("failed to parse {path}: {source}")]
     Format { path: PathBuf, source: FormatError },
 
+    /// The sprites could not be parsed.
     #[error("failed to decode sprites in {path}: {source}")]
     Sprite { path: PathBuf, source: SpriteError },
 
+    /// The overlay filter is not a valid overlay name.
     #[error("invalid --ovl filter {filter:?}: {source}")]
     InvalidOverlayFilter { filter: String, source: FormatError },
 
+    /// Some overlay filters match no overlay.
     #[error("no installed OVL matches these --ovl filters: {filters:?}")]
     UnknownOverlayFilters { filters: Vec<String> },
 
+    /// The filtered overlay holds no sprites.
     #[error("requested OVL {path} has no Handler-3 sprites")]
     FilteredOverlayHasNoSprites { path: PathBuf },
 
+    /// The level is missing from the preload data.
     #[error("{path} refers to level {level}, which has no PreLoad.dat leaf")]
     MissingLeaf { path: PathBuf, level: u8 },
 
+    /// The overlay has no sprite region.
     #[error("{path} requests Handler 3 but its framed OVL has no Handler-3 region")]
     MissingSpriteRegion { path: PathBuf },
 
+    /// A local resource has no game-wide number.
     #[error("{path} Handler-3 local slot {local_slot} has no global resource mapping")]
     MissingGlobalMapping { path: PathBuf, local_slot: u32 },
 
+    /// The source path is not valid.
     #[error("source path cannot be represented in the manifest: {0}")]
     InvalidSourcePath(PathBuf),
 
+    /// The pixel data lies outside the overlay.
     #[error("sprite pixel span {span:?} in {path} is outside the source OVL")]
     PixelSpanOutOfBounds { path: PathBuf, span: ByteSpan },
 
+    /// The palette lies outside the overlay.
     #[error("sprite palette span {span:?} in {path} is outside the source OVL")]
     PaletteSpanOutOfBounds { path: PathBuf, span: ByteSpan },
 
+    /// A PNG image could not be written.
     #[error("failed to encode {path} as PNG: {source}")]
     Png {
         path: PathBuf,
         source: png::EncodingError,
     },
 
+    /// The JSON report could not be written.
     #[error("failed to serialize {path}: {source}")]
     Json {
         path: PathBuf,
         source: serde_json::Error,
     },
 
+    /// The managed output folder could not be updated.
     #[error(transparent)]
     ManagedOutput(#[from] ManagedOutputError),
 }
@@ -328,6 +353,7 @@ impl From<ByteSpan> for ManifestSpan {
     }
 }
 
+/// Exports the sprites of an installation.
 pub fn export(
     data_root: &Path,
     output_root: &Path,

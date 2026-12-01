@@ -1,3 +1,6 @@
+//! Exports the terrain of every overlay: the cell data and PNG previews of height, material and
+//! shade.
+
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::{BufWriter, Write};
@@ -16,11 +19,13 @@ use crate::managed_output::{ManagedOutputError, StagedOutput};
 
 const CHANNELS_PER_ENTRY: usize = 12;
 
+/// Choices for a terrain export, such as which overlays to include.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TerrainExportOptions {
     pub ovl_filters: Vec<String>,
 }
 
+/// What a terrain export wrote.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainExportReport {
     pub sources: usize,
@@ -32,47 +37,59 @@ pub struct TerrainExportReport {
     pub raw_payload_files: usize,
 }
 
+/// Everything that can go wrong while exporting terrain.
 #[derive(Debug, Error)]
 pub enum TerrainExportError {
+    /// The file could not be read.
     #[error("failed to read {path}: {source}")]
     Read {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The output file could not be written.
     #[error("failed to write {path}: {source}")]
     Write {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The game data could not be parsed.
     #[error("failed to parse {path}: {source}")]
     Format { path: PathBuf, source: FormatError },
 
+    /// The terrain could not be parsed.
     #[error("failed to decode Handler-12 terrain in {path}: {source}")]
     Terrain { path: PathBuf, source: TerrainError },
 
+    /// The materials could not be parsed.
     #[error("failed to decode Handler-7 materials in {path}: {source}")]
     Material {
         path: PathBuf,
         source: MaterialError,
     },
 
+    /// The overlay filter is not a valid overlay name.
     #[error("invalid --ovl filter {filter:?}: {source}")]
     InvalidOverlayFilter { filter: String, source: FormatError },
 
+    /// Some overlay filters match no overlay.
     #[error("no installed OVL matches these --ovl filters: {filters:?}")]
     UnknownOverlayFilters { filters: Vec<String> },
 
+    /// The filtered overlay holds no terrain.
     #[error("requested OVL {path} has no Handler-12 terrain")]
     FilteredOverlayHasNoTerrain { path: PathBuf },
 
+    /// The level is missing from the preload data.
     #[error("{path} refers to level {level}, which has no PreLoad.dat leaf")]
     MissingLeaf { path: PathBuf, level: u8 },
 
+    /// The overlay has no region for the handler.
     #[error("{path} requests Handler {handler} but its framed OVL has no such region")]
     MissingRegion { path: PathBuf, handler: u8 },
 
+    /// A local resource has no game-wide number.
     #[error("{path} Handler {handler} local slot {local_slot} has no global mapping")]
     MissingGlobalMapping {
         path: PathBuf,
@@ -80,24 +97,29 @@ pub enum TerrainExportError {
         local_slot: usize,
     },
 
+    /// The source path is not valid.
     #[error("source path cannot be represented in the manifest: {0}")]
     InvalidSourcePath(PathBuf),
 
+    /// The payload lies outside the overlay.
     #[error("Handler-12 payload span {span:?} in {path} is outside the source OVL")]
     PayloadOutOfBounds { path: PathBuf, span: ByteSpan },
 
+    /// A PNG image could not be written.
     #[error("failed to encode {path} as PNG: {source}")]
     Png {
         path: PathBuf,
         source: png::EncodingError,
     },
 
+    /// The JSON report could not be written.
     #[error("failed to serialize {path}: {source}")]
     Json {
         path: PathBuf,
         source: serde_json::Error,
     },
 
+    /// The managed output folder could not be updated.
     #[error(transparent)]
     ManagedOutput(#[from] ManagedOutputError),
 }
@@ -283,6 +305,7 @@ struct ChannelData {
     derived_alternate_diagonal: Vec<u8>,
 }
 
+/// Exports the terrain of an installation.
 pub fn export(
     data_root: &Path,
     output_root: &Path,

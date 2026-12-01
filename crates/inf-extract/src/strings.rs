@@ -1,3 +1,5 @@
+//! Exports the text strings of every overlay.
+
 use std::fs;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -11,6 +13,7 @@ use thiserror::Error;
 use crate::installation;
 use crate::managed_output::{ManagedOutputError, StagedOutput};
 
+/// What a string export wrote.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StringExportReport {
     pub sources: usize,
@@ -18,44 +21,55 @@ pub struct StringExportReport {
     pub payload_bytes: u64,
 }
 
+/// Everything that can go wrong while exporting strings.
 #[derive(Debug, Error)]
 pub enum StringExportError {
+    /// The file could not be read.
     #[error("failed to read {path}: {source}")]
     Read {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The output file could not be written.
     #[error("failed to write {path}: {source}")]
     Write {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The game data could not be parsed.
     #[error("failed to parse {path}: {source}")]
     Format { path: PathBuf, source: FormatError },
 
+    /// The strings could not be parsed.
     #[error("failed to decode strings in {path}: {source}")]
     Strings { path: PathBuf, source: StringError },
 
+    /// The level is missing from the preload data.
     #[error("{path} refers to level {level}, which has no PreLoad.dat leaf")]
     MissingLeaf { path: PathBuf, level: u8 },
 
+    /// The overlay has no string region.
     #[error("{path} requests Handler 0 but its framed OVL has no Handler-0 region")]
     MissingStringRegion { path: PathBuf },
 
+    /// A local resource has no game-wide number.
     #[error("{path} Handler-0 local slot {local_slot} has no global resource mapping")]
     MissingGlobalMapping { path: PathBuf, local_slot: u32 },
 
+    /// The source path is not valid.
     #[error("source path cannot be represented in the manifest: {0}")]
     InvalidSourcePath(PathBuf),
 
+    /// The JSON report could not be written.
     #[error("failed to serialize {path}: {source}")]
     Json {
         path: PathBuf,
         source: serde_json::Error,
     },
 
+    /// The managed output folder could not be updated.
     #[error(transparent)]
     ManagedOutput(#[from] ManagedOutputError),
 }
@@ -103,6 +117,7 @@ struct StringRecord {
     text: String,
 }
 
+/// Exports the strings of an installation.
 pub fn export(
     data_root: &Path,
     output_root: &Path,

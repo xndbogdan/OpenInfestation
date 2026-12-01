@@ -19,6 +19,7 @@ use sdl2::video::Window;
 
 use crate::ui::UiRect;
 
+/// A picture of RGBA pixels.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PixelImage {
     pub width: u32,
@@ -26,17 +27,24 @@ pub struct PixelImage {
     pub rgba: Vec<u8>,
 }
 
+/// Which part of the terrain data is shown as a picture.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TerrainChannel {
+    /// The height of each cell.
     #[default]
     Height,
+    /// The material of each cell.
     Material,
+    /// The shade of each cell.
     Shade,
+    /// The cells that have extra records.
     Sparse,
+    /// The diagonal direction of each cell.
     Diagonal,
 }
 
 impl TerrainChannel {
+    /// Switches to the next channel.
     pub const fn next(self) -> Self {
         match self {
             Self::Height => Self::Material,
@@ -47,6 +55,7 @@ impl TerrainChannel {
         }
     }
 
+    /// The name of the channel.
     pub const fn label(self) -> &'static str {
         match self {
             Self::Height => "HEIGHT",
@@ -58,6 +67,7 @@ impl TerrainChannel {
     }
 }
 
+/// Chooses which variant of a sprite is shown.
 pub fn selected_sprite_variant(
     entry: &SpriteEntry,
     mode: SpriteRenderMode,
@@ -68,6 +78,7 @@ pub fn selected_sprite_variant(
         .or_else(|| entry.variant(mode))
 }
 
+/// Decodes a sprite into a picture.
 pub fn decode_sprite(
     source: &[u8],
     entry: &SpriteEntry,
@@ -91,6 +102,7 @@ pub fn decode_sprite(
     })
 }
 
+/// Decodes terrain into a picture.
 pub fn decode_terrain(
     entry: &TerrainEntry,
     palette: Option<MaterialPalette8>,
@@ -157,6 +169,7 @@ const fn expand5(value: u8) -> u8 {
     (value << 3) | (value >> 2)
 }
 
+/// Draws a picture into the viewport, optionally over a checkerboard.
 pub fn draw_image(
     canvas: &mut Canvas<Window>,
     viewport: UiRect,

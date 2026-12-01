@@ -17,12 +17,14 @@ use serde::Serialize;
 
 use crate::inventory::{self, InventorySummary};
 
+/// The full readability report: a summary and the model variants found.
 #[derive(Debug, Serialize)]
 pub struct CoverageReport {
     pub summary: CoverageSummary,
     pub model_variants: Vec<ModelVariant>,
 }
 
+/// The summary of how well each part of the game data is understood.
 #[derive(Debug, Serialize)]
 pub struct CoverageSummary {
     pub schema_version: u32,
@@ -33,15 +35,21 @@ pub struct CoverageSummary {
     pub models: ModelCoverage,
 }
 
+/// How well a kind of data is understood.
 #[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Knowledge {
+    /// Typed data with a known meaning.
     TypedAssetData,
+    /// Plain words whose meaning is not known.
     RawWords,
+    /// Records of which only some fields are understood.
     PartialRecordSemantics,
+    /// Programs whose result depends on values only known at run time.
     RuntimeDependentPrograms,
 }
 
+/// How well one handler's data is understood.
 #[derive(Debug, Serialize)]
 pub struct HandlerCoverage {
     pub handler: u8,
@@ -56,6 +64,7 @@ pub struct HandlerCoverage {
     pub details: BTreeMap<&'static str, usize>,
 }
 
+/// How well the models are understood.
 #[derive(Debug, Default, Serialize)]
 pub struct ModelCoverage {
     pub physical_entries: usize,
@@ -67,6 +76,7 @@ pub struct ModelCoverage {
     pub unique_variant_auxiliary: ModelAuxiliaryCoverage,
 }
 
+/// How well the models' side programs are understood.
 #[derive(Debug, Default, Serialize)]
 pub struct ModelAuxiliaryCoverage {
     pub active_programs: usize,
@@ -95,6 +105,7 @@ impl ModelAuxiliaryCoverage {
     }
 }
 
+/// One place a model appears.
 #[derive(Debug, Serialize)]
 pub struct ModelOccurrence {
     pub ovl: String,
@@ -102,6 +113,7 @@ pub struct ModelOccurrence {
     pub content_span: ByteSpan,
 }
 
+/// One distinct kind of model and where it appears.
 #[derive(Debug, Serialize)]
 pub struct ModelVariant {
     pub global_slot: u16,
@@ -427,6 +439,7 @@ fn union_bytes_within(bounds: ByteSpan, spans: impl IntoIterator<Item = ByteSpan
     total
 }
 
+/// Builds the readability report for an installation.
 pub fn build(data_root: &Path) -> Result<CoverageReport, Box<dyn Error>> {
     let inventory = inventory::build(data_root)?;
     let preload = Preload::parse(&fs::read(data_root.join("PreLoad.dat"))?)?;

@@ -21,8 +21,10 @@ use thiserror::Error;
 use crate::installation;
 use crate::managed_output::{ManagedOutputError, StagedOutput};
 
+/// The handlers whose data is archived as raw bytes.
 pub const OPAQUE_HANDLERS: [u8; 3] = [4, 13, 14];
 
+/// What an archive of raw regions wrote.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OpaqueExportReport {
     pub source_ovls: usize,
@@ -34,29 +36,36 @@ pub struct OpaqueExportReport {
     pub framed_bytes_by_handler: [usize; 3],
 }
 
+/// Everything that can go wrong while archiving raw regions.
 #[derive(Debug, Error)]
 pub enum OpaqueExportError {
+    /// The file could not be read.
     #[error("failed to read {path}: {source}")]
     Read {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The output file could not be written.
     #[error("failed to write {path}: {source}")]
     Write {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The game data could not be parsed.
     #[error("failed to parse {path}: {source}")]
     Format { path: PathBuf, source: FormatError },
 
+    /// The level is missing from the preload data.
     #[error("{path} refers to level {level}, which has no PreLoad.dat leaf")]
     MissingLeaf { path: PathBuf, level: u8 },
 
+    /// The overlay has no region for the handler.
     #[error("{path} requests Handler {handler}, but its framed OVL has no such region")]
     MissingRegion { path: PathBuf, handler: u8 },
 
+    /// A local resource has no game-wide number.
     #[error("{path} Handler {handler} local slot {local_slot} has no global mapping")]
     MissingGlobalMapping {
         path: PathBuf,
@@ -64,15 +73,18 @@ pub enum OpaqueExportError {
         local_slot: u16,
     },
 
+    /// The source path is not valid.
     #[error("source path cannot be represented in the manifest: {0}")]
     InvalidSourcePath(PathBuf),
 
+    /// The JSON report could not be written.
     #[error("failed to serialize {path}: {source}")]
     Json {
         path: PathBuf,
         source: serde_json::Error,
     },
 
+    /// The managed output folder could not be updated.
     #[error(transparent)]
     ManagedOutput(#[from] ManagedOutputError),
 }
@@ -152,6 +164,7 @@ struct OpaqueRegion {
     framing: HandlerFraming,
 }
 
+/// Archives the raw regions of an installation.
 pub fn export(
     data_root: &Path,
     output_root: &Path,

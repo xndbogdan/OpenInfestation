@@ -1,3 +1,6 @@
+//! Lets the user place the viewing eye of a model by hand, as three whole-number coordinates, to
+//! compare with the original's projection.
+//!
 //! Explicit diagnostic eye controls, independent of the orthographic orbit.
 
 use std::fmt;
@@ -5,6 +8,7 @@ use std::str::FromStr;
 
 use crate::ui::{UiAction, UiLayout, UiRect};
 
+/// The eye position as X, Y and Z.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InspectionEye(pub [i32; 3]);
 
@@ -32,6 +36,7 @@ impl fmt::Display for InspectionEye {
 }
 
 impl InspectionEye {
+    /// Moves the eye along one axis by a step.
     pub fn adjust(&mut self, axis: usize, delta: i32) {
         if let Some(value) = self.0.get_mut(axis) {
             *value = value.saturating_add(delta);
@@ -46,6 +51,7 @@ pub(crate) struct EyeControls {
 }
 
 impl EyeControls {
+    /// Builds the eye controls inside the interface layout.
     pub fn new(layout: &UiLayout) -> Self {
         let x = layout.viewport.x + 14;
         let y = layout.viewport.y + layout.viewport.height as i32 - 86;
@@ -58,6 +64,7 @@ impl EyeControls {
         }
     }
 
+    /// Finds which eye control a click at this position hits.
     pub fn action_at(&self, x: i32, y: i32) -> Option<UiAction> {
         if self.edit.contains(x, y) {
             return Some(UiAction::FocusInspectionEye);

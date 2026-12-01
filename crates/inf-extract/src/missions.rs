@@ -1,3 +1,5 @@
+//! Exports the mission placements and parameters of every overlay.
+
 use std::fs;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -12,6 +14,7 @@ use thiserror::Error;
 use crate::installation;
 use crate::managed_output::{ManagedOutputError, StagedOutput};
 
+/// What a mission export wrote.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MissionExportReport {
     pub sources: usize,
@@ -20,32 +23,40 @@ pub struct MissionExportReport {
     pub nonzero_placement_slots: usize,
 }
 
+/// Everything that can go wrong while exporting missions.
 #[derive(Debug, Error)]
 pub enum MissionExportError {
+    /// The file could not be read.
     #[error("failed to read {path}: {source}")]
     Read {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The output file could not be written.
     #[error("failed to write {path}: {source}")]
     Write {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The game data could not be parsed.
     #[error("failed to parse {path}: {source}")]
     Format { path: PathBuf, source: FormatError },
 
+    /// The mission data could not be parsed.
     #[error("failed to decode mission data in {path}: {source}")]
     Mission { path: PathBuf, source: MissionError },
 
+    /// The level is missing from the preload data.
     #[error("{path} refers to level {level}, which has no PreLoad.dat leaf")]
     MissingLeaf { path: PathBuf, level: u8 },
 
+    /// The overlay has no region for the handler.
     #[error("{path} requests Handler {handler} but its framed OVL has no such region")]
     MissingRegion { path: PathBuf, handler: u8 },
 
+    /// A local resource has no game-wide number.
     #[error("{path} Handler {handler} local slot {local_slot} has no global mapping")]
     MissingGlobalMapping {
         path: PathBuf,
@@ -53,15 +64,18 @@ pub enum MissionExportError {
         local_slot: u32,
     },
 
+    /// The source path is not valid.
     #[error("source path cannot be represented in the manifest: {0}")]
     InvalidSourcePath(PathBuf),
 
+    /// The JSON report could not be written.
     #[error("failed to serialize {path}: {source}")]
     Json {
         path: PathBuf,
         source: serde_json::Error,
     },
 
+    /// The managed output folder could not be updated.
     #[error(transparent)]
     ManagedOutput(#[from] ManagedOutputError),
 }
@@ -111,6 +125,7 @@ struct ParameterRecord {
     fields: [u32; 5],
 }
 
+/// Exports the missions of an installation.
 pub fn export(
     data_root: &Path,
     output_root: &Path,

@@ -11,6 +11,7 @@ use crate::{
     terrain, words, worlds,
 };
 
+/// The names of the asset families that a full export writes.
 pub const EXPORTED_FAMILY_NAMES: [&str; 13] = [
     "installation",
     "sounds",
@@ -26,8 +27,10 @@ pub const EXPORTED_FAMILY_NAMES: [&str; 13] = [
     "models",
     "terrain",
 ];
+/// How many asset families a full export writes.
 pub const EXPORTED_FAMILIES: usize = EXPORTED_FAMILY_NAMES.len();
 
+/// What a full export of an installation produced, family by family.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AllExportReport {
     pub families: usize,
@@ -46,6 +49,7 @@ pub struct AllExportReport {
     pub terrain: terrain::TerrainExportReport,
 }
 
+/// Exports every asset family of an installation, each into its own folder.
 pub fn export(
     data_root: &Path,
     output_root: &Path,

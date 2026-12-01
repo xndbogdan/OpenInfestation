@@ -1,3 +1,5 @@
+//! Exports the record tables and sample grids of every overlay.
+
 use std::fs;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -13,6 +15,7 @@ use thiserror::Error;
 use crate::installation;
 use crate::managed_output::{ManagedOutputError, StagedOutput};
 
+/// What a table export wrote.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TableExportReport {
     pub sources: usize,
@@ -23,23 +26,28 @@ pub struct TableExportReport {
     pub sample_bytes: usize,
 }
 
+/// Everything that can go wrong while exporting tables.
 #[derive(Debug, Error)]
 pub enum TableExportError {
+    /// The file could not be read.
     #[error("failed to read {path}: {source}")]
     Read {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The output file could not be written.
     #[error("failed to write {path}: {source}")]
     Write {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The game data could not be parsed.
     #[error("failed to parse {path}: {source}")]
     Format { path: PathBuf, source: FormatError },
 
+    /// A record table could not be parsed.
     #[error("failed to decode Handler-{handler} table in {path}: {source}")]
     Table {
         path: PathBuf,
@@ -47,6 +55,7 @@ pub enum TableExportError {
         source: RecordTableError,
     },
 
+    /// A sample grid could not be parsed.
     #[error("failed to decode Handler-10 global slot {global_slot} in {path}: {source}")]
     Samples {
         path: PathBuf,
@@ -54,9 +63,11 @@ pub enum TableExportError {
         source: SampleGridError,
     },
 
+    /// The level is missing from the preload data.
     #[error("{path} refers to level {level}, which has no PreLoad.dat leaf")]
     MissingLeaf { path: PathBuf, level: u8 },
 
+    /// A local resource has no game-wide number.
     #[error("{path} Handler-{handler} local slot {local_slot} has no global mapping")]
     MissingGlobalMapping {
         path: PathBuf,
@@ -64,15 +75,18 @@ pub enum TableExportError {
         local_slot: u32,
     },
 
+    /// The source path is not valid.
     #[error("source path cannot be represented in the manifest: {0}")]
     InvalidSourcePath(PathBuf),
 
+    /// The JSON report could not be written.
     #[error("failed to serialize {path}: {source}")]
     Json {
         path: PathBuf,
         source: serde_json::Error,
     },
 
+    /// The managed output folder could not be updated.
     #[error(transparent)]
     ManagedOutput(#[from] ManagedOutputError),
 }
@@ -138,6 +152,7 @@ struct Handler10Record {
     sample_grid: Option<SampleGrid>,
 }
 
+/// Exports the tables of an installation.
 pub fn export(data_root: &Path, output_root: &Path) -> Result<TableExportReport, TableExportError> {
     let preload_path = data_root.join("PreLoad.dat");
     let preload_bytes = read(&preload_path)?;

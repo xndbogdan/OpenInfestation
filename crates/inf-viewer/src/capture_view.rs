@@ -1,3 +1,6 @@
+//! Shows recorded observations of the original game's drawing next to the model's own geometry,
+//! so the two can be compared.
+//!
 //! Presentation of validated observations, separate from static model policy.
 
 use std::collections::BTreeSet;
@@ -16,14 +19,18 @@ use crate::catalog::{AssetCatalog, ModelSelection};
 use crate::render::project_model_geometry;
 use crate::ui::{button, draw_text, UiLayout, UiRect, ACCENT, MUTED, TEXT, WARNING};
 
+/// Which view of a recorded observation is shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
 pub enum CaptureViewMode {
+    /// The model as the original projected it to the screen.
     #[default]
     ScreenProjection,
+    /// The model's own geometry, before projection.
     SourceGeometry,
 }
 
 impl CaptureViewMode {
+    /// Switches to the next view.
     pub fn next(self) -> Self {
         match self {
             Self::ScreenProjection => Self::SourceGeometry,
@@ -48,6 +55,7 @@ pub(crate) struct LoadedModelObservation {
 }
 
 impl LoadedModelObservation {
+    /// Loads a recorded observation from a bundle on disk.
     pub fn load(bundle: &Path, catalog: &AssetCatalog) -> Result<Self, String> {
         // The importer independently hashes these exact canonical bytes. The
         // catalog supplies the physical occurrence, never a nearby model slot.

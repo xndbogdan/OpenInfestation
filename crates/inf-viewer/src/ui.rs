@@ -1,3 +1,6 @@
+//! The small set of interface pieces (buttons, checkboxes, text and panels) the viewer draws on
+//! its window.
+//!
 //! Small software-canvas UI shared by all diagnostic views.
 
 use sdl2::pixels::Color;
@@ -5,15 +8,20 @@ use sdl2::rect::{Point, Rect};
 use sdl2::render::Canvas;
 use sdl2::video::Window;
 
+/// The tabs of the viewer.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tab {
+    /// The models tab.
     #[default]
     Models,
+    /// The sprites tab.
     Sprites,
+    /// The terrain tab.
     Terrain,
 }
 
 impl Tab {
+    /// The name shown on the tab.
     pub const fn label(self) -> &'static str {
         match self {
             Self::Models => "MODELS",
@@ -23,29 +31,50 @@ impl Tab {
     }
 }
 
+/// What a click or key press in the viewer can do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiAction {
+    /// Switch to a tab.
     SetTab(Tab),
+    /// Go to the previous item.
     Previous,
+    /// Go to the next item.
     Next,
+    /// Edit the model position.
     FocusModelPosition,
+    /// Edit the search text.
     FocusSearch,
+    /// Switch the way the model is presented.
     CycleModelPresentation,
+    /// Edit the inspection eye.
     FocusInspectionEye,
+    /// Move the inspection eye along an axis.
     AdjustInspectionEye { axis: usize, delta: i32 },
+    /// Switch the inspection shift.
     CycleInspectionShift,
+    /// Put the model back at its starting position.
     ResetPosition,
+    /// Switch to another variant of the model.
     CycleModelVariant,
+    /// Turn model textures on or off.
     ToggleModelTextures,
+    /// Switch the difficulty of the textures.
     CycleModelTextureDifficulty,
+    /// Switch the texture mode.
     CycleModelTextureMode,
+    /// Switch how quads are split.
     CycleModelQuadSplit,
+    /// Switch the sprite render mode.
     CycleSpriteMode,
+    /// Switch the sprite variant.
     CycleSpriteVariant,
+    /// Switch the sprite shade.
     CycleSpriteShade,
+    /// Switch the terrain channel.
     CycleTerrainChannel,
 }
 
+/// A rectangle on the screen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct UiRect {
     pub x: i32,
@@ -55,6 +84,7 @@ pub struct UiRect {
 }
 
 impl UiRect {
+    /// Makes a rectangle.
     pub const fn new(x: i32, y: i32, width: u32, height: u32) -> Self {
         Self {
             x,
@@ -64,6 +94,7 @@ impl UiRect {
         }
     }
 
+    /// True if the point is inside the rectangle.
     pub fn contains(self, x: i32, y: i32) -> bool {
         x >= self.x
             && y >= self.y
@@ -71,11 +102,13 @@ impl UiRect {
             && y < self.y + self.height as i32
     }
 
+    /// Converts the rectangle for the window system.
     pub fn as_sdl(self) -> Rect {
         Rect::new(self.x, self.y, self.width, self.height)
     }
 }
 
+/// Where every piece of the interface sits for a given window size.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UiLayout {
     pub viewport: UiRect,
@@ -103,6 +136,7 @@ pub struct UiLayout {
 }
 
 impl UiLayout {
+    /// Lays the interface out for a window size.
     pub fn new(width: u32, height: u32) -> Self {
         const TOP: u32 = 78;
         const BOTTOM: u32 = 34;
@@ -175,6 +209,7 @@ impl UiLayout {
         }
     }
 
+    /// Finds which action a click at this position triggers.
     pub fn action_at(
         &self,
         tab: Tab,
@@ -235,27 +270,40 @@ impl UiLayout {
     }
 }
 
+/// The window background colour.
 pub const BACKGROUND: Color = Color::RGB(20, 23, 29);
+/// The background colour of the picture area.
 pub const VIEWPORT_BACKGROUND: Color = Color::RGB(10, 14, 19);
+/// The colour of panels.
 pub const PANEL: Color = Color::RGB(31, 36, 44);
+/// The colour of alternate panels.
 pub const PANEL_ALT: Color = Color::RGB(39, 45, 55);
+/// The colour of borders.
 pub const BORDER: Color = Color::RGB(77, 89, 106);
+/// The colour of normal text.
 pub const TEXT: Color = Color::RGB(224, 230, 237);
+/// The colour of secondary text.
 pub const MUTED: Color = Color::RGB(145, 155, 168);
+/// The colour of disabled controls.
 pub const DISABLED: Color = Color::RGB(91, 99, 110);
+/// The highlight colour.
 pub const ACCENT: Color = Color::RGB(74, 175, 222);
+/// The colour of warnings.
 pub const WARNING: Color = Color::RGB(245, 179, 66);
 
+/// Fills a rectangle.
 pub fn fill(canvas: &mut Canvas<Window>, rect: UiRect, color: Color) -> Result<(), String> {
     canvas.set_draw_color(color);
     canvas.fill_rect(rect.as_sdl())
 }
 
+/// Draws the outline of a rectangle.
 pub fn outline(canvas: &mut Canvas<Window>, rect: UiRect, color: Color) -> Result<(), String> {
     canvas.set_draw_color(color);
     canvas.draw_rect(rect.as_sdl())
 }
 
+/// Draws a button.
 pub fn button(
     canvas: &mut Canvas<Window>,
     rect: UiRect,
@@ -279,6 +327,7 @@ pub fn button(
     draw_text(canvas, x, y, label, color, 1)
 }
 
+/// Draws a checkbox.
 pub fn checkbox(
     canvas: &mut Canvas<Window>,
     rect: UiRect,
@@ -309,6 +358,7 @@ pub fn checkbox(
     )
 }
 
+/// Draws text.
 pub fn draw_text(
     canvas: &mut Canvas<Window>,
     x: i32,
@@ -339,6 +389,7 @@ pub fn draw_text(
     Ok(())
 }
 
+/// The width of text in pixels at a scale.
 pub fn text_width(text: &str, scale: u32) -> u32 {
     text.chars().count() as u32 * 6 * scale.max(1)
 }

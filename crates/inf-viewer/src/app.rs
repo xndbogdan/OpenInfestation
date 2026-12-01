@@ -1,3 +1,6 @@
+//! The asset viewer's application shell: the window, the event loop and the state of what is
+//! being inspected (which tab, which model, which sprite).
+//!
 //! SDL application shell and workbench interaction state.
 
 use std::path::{Path, PathBuf};
@@ -23,10 +26,14 @@ use crate::render::{QuadSplit, TerrainChannel};
 use crate::ui::{Tab, UiAction, UiLayout};
 use crate::view::{ViewContext, ViewState};
 
+/// Which tab the viewer opens on.
 #[derive(Clone, Copy, Debug, ValueEnum)]
 pub enum StartupMode {
+    /// Open on the models tab.
     Models,
+    /// Open on the sprites tab.
     Sprites,
+    /// Open on the terrain tab.
     Terrain,
 }
 
@@ -40,10 +47,14 @@ impl From<StartupMode> for Tab {
     }
 }
 
+/// How a model is first shown.
 #[derive(Clone, Copy, Debug, ValueEnum)]
 pub enum StartupModelPresentation {
+    /// Show the model by itself, in its own local coordinates.
     LocalShell,
+    /// Show the model combined with the models linked to it, seen from a neutral eye.
     NeutralComposite,
+    /// Show the model from an eye position given on the command line.
     ExplicitEye,
 }
 
@@ -62,6 +73,7 @@ impl From<StartupModelPresentation> for ModelPresentation {
     name = "inf-viewer",
     about = "Direct PreLoad/OVL diagnostic workbench (no extracted assets)"
 )]
+/// The viewer's command line arguments.
 pub struct Args {
     /// Initial workbench tab.
     #[arg(long, value_enum)]
@@ -113,6 +125,7 @@ pub struct Args {
     pub snapshot: Option<PathBuf>,
 }
 
+/// Opens the viewer window and runs it until it is closed.
 pub fn run(args: Args) -> Result<(), String> {
     let data_root = args.data_root.clone().unwrap_or_else(default_data_root);
     let catalog = AssetCatalog::load(&data_root, args.ovl.as_deref()).map_err(|error| {

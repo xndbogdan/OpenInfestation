@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use crate::{inventory, managed_output::StagedOutput};
 
+/// What a world export wrote.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct WorldExportReport {
     pub constructor_banks: usize,
@@ -70,6 +71,7 @@ enum WorldAssetBank {
     WorldInstances(InstanceAssetBank),
 }
 
+/// Exports the constructor and world data of an installation.
 pub fn export(data_root: &Path, output_root: &Path) -> Result<WorldExportReport, Box<dyn Error>> {
     let inventory = inventory::build(data_root)?;
     let preload = Preload::parse(&fs::read(data_root.join("PreLoad.dat"))?)?;

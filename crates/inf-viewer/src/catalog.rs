@@ -1,3 +1,6 @@
+//! Builds the viewer's catalogue of assets directly from the preload file and the overlays: every
+//! model, sprite, material and terrain, found by its game-wide number.
+//!
 //! Direct `PreLoad.dat`/OVL catalog construction through `inf-formats`.
 
 use std::collections::BTreeMap;
@@ -15,6 +18,7 @@ use inf_formats::{
     TerrainEntry, MATERIAL_HANDLER, MODEL_HANDLER, SPRITE_HANDLER, TERRAIN_HANDLER,
 };
 
+/// An error building the catalogue.
 #[derive(Debug)]
 pub struct CatalogError(String);
 
@@ -32,12 +36,14 @@ impl fmt::Display for CatalogError {
 
 impl std::error::Error for CatalogError {}
 
+/// A model's name and game-wide number.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ModelLocator {
     pub name: String,
     pub global_id: u16,
 }
 
+/// One model slot with all the variants that fill it.
 #[derive(Clone, Debug)]
 pub struct ModelAsset {
     /// One logical Handler-8 global slot. Local shells and recursively linked
@@ -50,12 +56,14 @@ pub struct ModelAsset {
     pub default_variant: usize,
 }
 
+/// One place a model appears: the overlay and its local number there.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ModelOccurrence {
     pub source: String,
     pub local_id: u16,
 }
 
+/// One variant of a model, as found in one overlay.
 #[derive(Clone, Debug)]
 pub struct ModelVariant {
     pub source_bytes: Arc<[u8]>,
@@ -67,6 +75,7 @@ pub struct ModelVariant {
 }
 
 impl ModelVariant {
+    /// The models this model places inside itself.
     pub fn child_model_ids(&self) -> impl Iterator<Item = u16> + '_ {
         self.entry
             .program
@@ -82,15 +91,18 @@ impl ModelVariant {
 }
 
 impl ModelAsset {
+    /// The variant with the given index.
     pub fn variant(&self, index: usize) -> Option<&ModelVariant> {
         self.variants.get(index)
     }
 
+    /// The variant the viewer shows by default.
     pub fn default_variant(&self) -> Option<&ModelVariant> {
         self.variant(self.default_variant)
     }
 }
 
+/// A sprite found in the catalogue.
 #[derive(Clone, Debug)]
 pub struct SpriteAsset {
     pub source: String,
@@ -99,6 +111,7 @@ pub struct SpriteAsset {
     pub entry: SpriteEntry,
 }
 
+/// A material found in the catalogue.
 #[derive(Clone, Debug)]
 pub struct MaterialAsset {
     pub source: String,
@@ -107,6 +120,7 @@ pub struct MaterialAsset {
     pub value: MaterialValue,
 }
 
+/// A terrain found in the catalogue.
 #[derive(Clone, Debug)]
 pub struct TerrainAsset {
     pub level: u8,
@@ -117,6 +131,7 @@ pub struct TerrainAsset {
     pub palette: Option<MaterialPalette8>,
 }
 
+/// Every asset found in an installation.
 #[derive(Clone, Debug, Default)]
 pub struct AssetCatalog {
     pub models: Vec<ModelAsset>,
@@ -161,6 +176,7 @@ struct ModelResourceCatalog {
     materials: Vec<MaterialAsset>,
 }
 
+/// The model, variant and view the user has chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ModelSelection {
     pub model_index: usize,
@@ -222,10 +238,12 @@ impl AssetCatalog {
         self.native_basis_math.as_ref()
     }
 
+    /// The error from setting up the original maths, if it failed.
     pub fn native_basis_math_error(&self) -> Option<&str> {
         self.native_basis_math_error.as_deref()
     }
 
+    /// Builds the catalogue from an installation.
     pub fn load(data_root: &Path, ovl_filter: Option<&Path>) -> Result<Self, CatalogError> {
         let preload_path = data_root.join("PreLoad.dat");
         let preload_bytes = fs::read(&preload_path).map_err(|error| {
@@ -315,10 +333,12 @@ impl AssetCatalog {
         Ok(catalog)
     }
 
+    /// How many model variants the catalogue holds.
     pub fn model_variant_count(&self) -> usize {
         self.models.iter().map(|asset| asset.variants.len()).sum()
     }
 
+    /// How many places models appear in.
     pub fn model_occurrence_count(&self) -> usize {
         self.models
             .iter()
@@ -354,6 +374,7 @@ impl AssetCatalog {
             .map(|(_, variant)| variant)
     }
 
+    /// The models that place the given model inside themselves.
     pub fn model_parents(&self, child_id: u16) -> &[u16] {
         self.model_parents
             .get(usize::from(child_id))
@@ -735,6 +756,7 @@ pub struct SceneCatalog {
 }
 
 impl SceneCatalog {
+    /// Builds the catalogue of one scene: its level, difficulty and language.
     pub fn load(data_root: &Path, context: SceneContext) -> Result<Self, CatalogError> {
         const KINDS: [RequestKind; 4] = [
             RequestKind::Base,
@@ -807,18 +829,21 @@ impl SceneCatalog {
         Ok(catalog)
     }
 
+    /// The model with the given game-wide number in this scene.
     pub fn scene_model(&self, global_id: u16) -> Option<&SceneModel> {
         self.models
             .iter()
             .find(|model| model.global_id == global_id)
     }
 
+    /// The texture with the given game-wide number in this scene.
     pub fn scene_texture(&self, global_id: u16) -> Option<&SpriteAsset> {
         self.textures
             .iter()
             .find(|asset| asset.global_id == Some(global_id))
     }
 
+    /// The material with the given game-wide number in this scene.
     pub fn scene_material(&self, global_id: u16) -> Option<&MaterialAsset> {
         self.materials
             .iter()
@@ -1126,6 +1151,7 @@ fn plan_model_groups(
     Ok(groups)
 }
 
+/// The folder the viewer looks for the game in when none is given.
 pub fn default_data_root() -> PathBuf {
     let current = PathBuf::from(".");
     if current.join("PreLoad.dat").is_file() {
@@ -1193,6 +1219,7 @@ fn select_overlay_paths(
     Ok(paths)
 }
 
+/// Moves an index by a step and wraps around at either end of the list.
 pub fn step_index(current: usize, length: usize, delta: isize) -> usize {
     if length == 0 {
         return 0;

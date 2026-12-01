@@ -1,3 +1,7 @@
+//! Writes each exported asset family into a temporary folder and swaps it in only when everything
+//! succeeded, so a failed export never leaves a half-written folder behind. Folders it did not
+//! create are never replaced.
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -14,6 +18,7 @@ pub struct StagedOutput {
 }
 
 impl StagedOutput {
+    /// Starts a new staged folder next to the target folder.
     pub fn new(target: &Path) -> Result<Self, ManagedOutputError> {
         let name = target
             .file_name()
@@ -41,10 +46,12 @@ impl StagedOutput {
         })
     }
 
+    /// The path to write into.
     pub fn path(&self) -> &Path {
         &self.staging
     }
 
+    /// Swaps the finished folder in for the target folder.
     pub fn commit(mut self) -> Result<(), ManagedOutputError> {
         write(
             &self.staging.join(MANAGED_OUTPUT_MARKER),
@@ -92,29 +99,37 @@ impl Drop for StagedOutput {
     }
 }
 
+/// Everything that can go wrong while staging or publishing output.
 #[derive(Debug, Error)]
 pub enum ManagedOutputError {
+    /// The target path is not valid.
     #[error("invalid managed output path {0}")]
     InvalidPath(PathBuf),
 
+    /// The target folder exists, is not empty and was not made by this tool.
     #[error("refusing to replace unmanaged non-empty output directory {0}")]
     Unmanaged(PathBuf),
 
+    /// A leftover backup folder is in the way.
     #[error("refusing to replace output while stale backup {0} exists")]
     StaleBackup(PathBuf),
 
+    /// A folder could not be created.
     #[error("failed to create directory {path}: {source}")]
     CreateDirectory {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// A file could not be written.
+    /// The output file could not be written.
     #[error("failed to write {path}: {source}")]
     Write {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// A folder could not be renamed.
     #[error("failed to rename {from} to {to}: {source}")]
     Rename {
         from: PathBuf,
@@ -125,6 +140,7 @@ pub enum ManagedOutputError {
     #[error(
         "failed to publish {staging} to {target}: {publish}; restoring {backup} to {target} also failed: {rollback}"
     )]
+    /// Publishing failed and the old folder could not be put back.
     PublishRollback {
         staging: PathBuf,
         target: PathBuf,
@@ -133,6 +149,7 @@ pub enum ManagedOutputError {
         rollback: std::io::Error,
     },
 
+    /// A folder could not be inspected.
     #[error("failed to inspect {path}: {source}")]
     Inspect {
         path: PathBuf,

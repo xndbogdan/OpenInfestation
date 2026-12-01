@@ -39,6 +39,7 @@ pub struct TexturedModelVertex {
     pub uv: TextureUv,
 }
 
+/// Whether and how a face is hidden when it points away from the camera.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ModelFaceCull {
     mode: ModelCullMode,
@@ -67,12 +68,14 @@ enum FanCullState {
 }
 
 impl ModelFaceCull {
+    /// Culling switched off.
     pub const DISABLED: Self = Self {
         mode: ModelCullMode::Disabled,
         reverse: false,
         mirror_pass: false,
     };
 
+    /// Builds a culling setting.
     pub const fn new(enabled: bool, reverse: bool, mirror_pass: bool) -> Self {
         Self {
             mode: if enabled {
@@ -85,6 +88,7 @@ impl ModelFaceCull {
         }
     }
 
+    /// Decides whether a fan triangle is drawn, given the fan's culling rules.
     pub const fn fan_gate(
         reverse: bool,
         mirror_pass: bool,
@@ -158,6 +162,7 @@ pub struct ModelFaceSurface {
 }
 
 impl ModelFaceSurface {
+    /// A face whose surface is not known.
     pub const fn unresolved() -> Self {
         Self {
             paint: ModelFacePaint::Unresolved,
@@ -171,9 +176,11 @@ impl ModelFaceSurface {
 /// backend-generated triangle/quad coordinates from explicit fan UV words.
 #[derive(Clone, Debug)]
 pub enum ModelFacePaint {
+    /// A face of one flat colour.
     Solid {
         rgba: [u8; 4],
     },
+    /// A face covered by a texture.
     Textured {
         image: Arc<PixelImage>,
         uvs: Vec<TextureUv>,
@@ -184,6 +191,7 @@ pub enum ModelFacePaint {
         /// mask alpha, not authored per-pixel alpha.
         blend_mode: SpriteBlendMode,
     },
+    /// A face whose paint is not known.
     Unresolved,
 }
 
@@ -238,6 +246,7 @@ impl FragmentPolicy {
 }
 
 impl ModelRaster {
+    /// Makes an empty colour and depth buffer filled with a colour.
     pub fn new(width: u32, height: u32, clear_rgba: [u8; 4]) -> Self {
         let pixel_count = (width as usize)
             .checked_mul(height as usize)
@@ -254,14 +263,17 @@ impl ModelRaster {
         }
     }
 
+    /// The width of the buffer.
     pub const fn width(&self) -> u32 {
         self.width
     }
 
+    /// The height of the buffer.
     pub const fn height(&self) -> u32 {
         self.height
     }
 
+    /// The colour of a pixel.
     pub fn pixel_rgba(&self, x: u32, y: u32) -> Option<[u8; 4]> {
         let offset = self.pixel_offset(x, y)?;
         Some(
@@ -271,11 +283,13 @@ impl ModelRaster {
         )
     }
 
+    /// The depth of a pixel.
     pub fn pixel_depth(&self, x: u32, y: u32) -> Option<f32> {
         let index = self.pixel_index(x, y)?;
         Some(self.depth[index])
     }
 
+    /// Turns the buffer into a picture.
     pub fn into_image(self) -> PixelImage {
         PixelImage {
             width: self.width,
@@ -514,6 +528,7 @@ fn multiply_u8(left: u8, right: u8) -> u8 {
     ((u16::from(left) * u16::from(right) + 127) / 255) as u8
 }
 
+/// Counts of what one model drawing produced.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ModelRenderStats {
     pub segments: usize,
@@ -526,14 +541,18 @@ pub struct ModelRenderStats {
     pub fragments: usize,
 }
 
+/// Which diagonal a quad is split along into triangles.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum QuadSplit {
+    /// Split along the diagonal from the first to the third corner.
     #[default]
     Diagonal02,
+    /// Split along the diagonal from the second to the fourth corner.
     Diagonal13,
 }
 
 impl QuadSplit {
+    /// Switches to the other diagonal.
     pub const fn next(self) -> Self {
         match self {
             Self::Diagonal02 => Self::Diagonal13,
@@ -541,6 +560,7 @@ impl QuadSplit {
         }
     }
 
+    /// The name of the diagonal.
     pub const fn label(self) -> &'static str {
         match self {
             Self::Diagonal02 => "0-2",
@@ -657,6 +677,7 @@ pub fn project_model_vertex(
     }
 }
 
+/// Draws a model into the buffer.
 pub fn draw_model(
     canvas: &mut Canvas<Window>,
     viewport: UiRect,

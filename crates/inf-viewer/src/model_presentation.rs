@@ -1,3 +1,5 @@
+//! Chooses how much of the original evidence a model presentation relies on.
+//!
 //! Evidence tier selected for one Handler-8 model-slot presentation.
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -15,6 +17,7 @@ pub(crate) enum ModelPresentation {
 }
 
 impl ModelPresentation {
+    /// Switches to the next presentation.
     pub const fn next(self) -> Self {
         match self {
             Self::LocalShell => Self::NeutralComposite,
@@ -24,6 +27,7 @@ impl ModelPresentation {
         }
     }
 
+    /// The name of the presentation.
     pub const fn label(self) -> &'static str {
         match self {
             Self::LocalShell => "LOCAL SHELL",

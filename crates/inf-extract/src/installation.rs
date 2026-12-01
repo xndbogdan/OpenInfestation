@@ -1,3 +1,5 @@
+//! Exports the file inventory of a game installation as a report.
+
 use std::fs;
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -9,6 +11,7 @@ use thiserror::Error;
 use crate::inventory::{self, InventoryError};
 use crate::managed_output::{ManagedOutputError, StagedOutput};
 
+/// What the installation export wrote.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InstallationExportReport {
     pub preload_bytes: usize,
@@ -17,32 +20,40 @@ pub struct InstallationExportReport {
     pub covered_overlay_bytes: u64,
 }
 
+/// Everything that can go wrong while exporting the installation.
 #[derive(Debug, Error)]
 pub enum InstallationExportError {
+    /// The file could not be read.
     #[error("failed to read {path}: {source}")]
     Read {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The output file could not be written.
     #[error("failed to write {path}: {source}")]
     Write {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The game data could not be parsed.
     #[error("failed to parse {path}: {source}")]
     Format { path: PathBuf, source: FormatError },
 
+    /// The inventory could not be built.
+    /// The inventory could not be built.
     #[error("failed to inventory the installation: {0}")]
     Inventory(#[from] InventoryError),
 
+    /// The JSON report could not be written.
     #[error("failed to serialize {path}: {source}")]
     Json {
         path: PathBuf,
         source: serde_json::Error,
     },
 
+    /// The managed output folder could not be updated.
     #[error(transparent)]
     ManagedOutput(#[from] ManagedOutputError),
 }

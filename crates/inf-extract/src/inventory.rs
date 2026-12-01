@@ -1,3 +1,5 @@
+//! Lists every file of an installation and how much of it the readers can account for.
+
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -6,42 +8,52 @@ use inf_formats::{parse_overlay, HandlerFraming, HandlerRegion, OverlayKey, Prel
 use serde::Serialize;
 use thiserror::Error;
 
+/// Everything that can go wrong while taking the inventory.
 #[derive(Debug, Error)]
 pub enum InventoryError {
+    /// A file could not be read or written.
     #[error("failed to read {path}: {source}")]
     Io {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The game data could not be parsed.
     #[error("failed to parse {path}: {source}")]
     Format {
         path: PathBuf,
         source: inf_formats::Error,
     },
 
+    /// The same level is listed twice in the preload data.
     #[error("PreLoad.dat contains duplicate leaf id {0}")]
     DuplicateLeaf(u8),
 
+    /// The level is missing from the preload data.
     #[error("{path} refers to level {level}, which has no PreLoad.dat leaf")]
     MissingLeaf { path: PathBuf, level: u8 },
 
+    /// An overlay file is empty but the preload data asks for resources from it.
     #[error("empty overlay {path} has active handler requests")]
     EmptyOverlayHasRequests { path: PathBuf },
 
+    /// An overlay file has content but the preload data asks for nothing from it.
     #[error("non-empty overlay {path} has no active handler requests")]
     NonEmptyOverlayHasNoRequests { path: PathBuf },
 
+    /// The JSON report could not be written.
     #[error("failed to serialize inventory: {0}")]
     Json(#[from] serde_json::Error),
 }
 
+/// The inventory: a summary and the file list.
 #[derive(Debug, Serialize)]
 pub struct InventoryReport {
     pub summary: InventorySummary,
     pub files: Vec<InventoryFile>,
 }
 
+/// Totals over all files of the installation.
 #[derive(Debug, Serialize)]
 pub struct InventorySummary {
     pub preload_bytes: usize,
@@ -55,6 +67,7 @@ pub struct InventorySummary {
     pub framing: FramingSummary,
 }
 
+/// How many regions of each framing kind were found.
 #[derive(Debug, Default, Serialize)]
 pub struct FramingSummary {
     pub standard_regions: usize,
@@ -67,6 +80,7 @@ pub struct FramingSummary {
     pub relocation_records: u64,
 }
 
+/// One file of the installation and the regions found in it.
 #[derive(Debug, Serialize)]
 pub struct InventoryFile {
     pub name: String,
@@ -75,6 +89,7 @@ pub struct InventoryFile {
     pub regions: Vec<HandlerRegion>,
 }
 
+/// Takes the inventory of an installation.
 pub fn build(data_root: &Path) -> Result<InventoryReport, InventoryError> {
     let preload_path = data_root.join("PreLoad.dat");
     let preload_bytes = read(&preload_path)?;

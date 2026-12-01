@@ -24,11 +24,13 @@ use crate::managed_output::{ManagedOutputError, StagedOutput};
 
 const MODEL_HANDLER: usize = 8;
 
+/// Choices for a model export, such as which overlays to include.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ModelExportOptions {
     pub ovl_filters: Vec<String>,
 }
 
+/// What a model export wrote.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ModelExportReport {
     pub sources: usize,
@@ -38,44 +40,56 @@ pub struct ModelExportReport {
     pub omitted_diagnostic_objs: usize,
 }
 
+/// Everything that can go wrong while exporting models.
 #[derive(Debug, Error)]
 pub enum ModelExportError {
+    /// The file could not be read.
     #[error("failed to read {path}: {source}")]
     Read {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The output file could not be written.
     #[error("failed to write {path}: {source}")]
     Write {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The game data could not be parsed.
     #[error("failed to parse {path}: {source}")]
     Format { path: PathBuf, source: FormatError },
 
+    /// The models could not be parsed.
     #[error("failed to decode Handler-8 models in {path}: {source}")]
     Models { path: PathBuf, source: ModelError },
 
+    /// The overlay filter is not a valid overlay name.
     #[error("invalid --ovl filter {filter:?}: {source}")]
     InvalidOverlayFilter { filter: String, source: FormatError },
 
+    /// Some overlay filters match no overlay.
     #[error("no installed OVL matches these --ovl filters: {filters:?}")]
     UnknownOverlayFilters { filters: Vec<String> },
 
+    /// The filtered overlay holds no models.
     #[error("requested OVL {path} has no Handler-8 models")]
     FilteredOverlayHasNoModels { path: PathBuf },
 
+    /// The level is missing from the preload data.
     #[error("{path} refers to level {level}, which has no PreLoad.dat leaf")]
     MissingLeaf { path: PathBuf, level: u8 },
 
+    /// The overlay has no model region.
     #[error("{path} requests Handler 8 but its framed OVL has no Handler-8 region")]
     MissingModelRegion { path: PathBuf },
 
+    /// The source path is not valid.
     #[error("source path cannot be represented in the manifest: {0}")]
     InvalidSourcePath(PathBuf),
 
+    /// A stored span lies outside the overlay.
     #[error("{section} span {span:?} in {path} is outside the source OVL")]
     SpanOutOfBounds {
         path: PathBuf,
@@ -83,12 +97,14 @@ pub enum ModelExportError {
         span: ByteSpan,
     },
 
+    /// The JSON report could not be written.
     #[error("failed to serialize {path}: {source}")]
     Json {
         path: PathBuf,
         source: serde_json::Error,
     },
 
+    /// The managed output folder could not be updated.
     #[error(transparent)]
     ManagedOutput(#[from] ManagedOutputError),
 }
@@ -207,6 +223,7 @@ enum DiagnosticObjRecord {
     },
 }
 
+/// Exports the models of an installation.
 pub fn export(
     data_root: &Path,
     output_root: &Path,

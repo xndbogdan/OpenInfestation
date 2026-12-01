@@ -133,14 +133,17 @@ pub(crate) struct ViewState {
 }
 
 impl ViewState {
+    /// Throws away the cached sprite picture so it is drawn again.
     pub fn invalidate_sprite(&mut self) {
         self.sprite_cache = None;
     }
 
+    /// Throws away the cached terrain picture so it is drawn again.
     pub fn invalidate_terrain(&mut self) {
         self.terrain_cache = None;
     }
 
+    /// Draws the current view of the viewer.
     pub fn draw(
         &mut self,
         canvas: &mut Canvas<Window>,

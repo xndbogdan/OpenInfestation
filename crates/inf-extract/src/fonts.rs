@@ -15,6 +15,7 @@ use thiserror::Error;
 use crate::installation;
 use crate::managed_output::{ManagedOutputError, StagedOutput};
 
+/// What a font export wrote.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct FontExportReport {
     pub sources: usize,
@@ -25,35 +26,56 @@ pub struct FontExportReport {
     pub framed_bytes: usize,
 }
 
+/// Everything that can go wrong while exporting fonts.
 #[derive(Debug, Error)]
 pub enum FontExportError {
+    /// A file could not be read.
+    /// The file could not be read.
     #[error("failed to read {path}: {source}")]
     Read {
         path: PathBuf,
         source: std::io::Error,
     },
+    /// An output file could not be written.
+    /// The output file could not be written.
     #[error("failed to write {path}: {source}")]
     Write {
         path: PathBuf,
         source: std::io::Error,
     },
+    /// The game data could not be parsed.
+    /// The game data could not be parsed.
     #[error("failed to parse {path}: {source}")]
     Format { path: PathBuf, source: FormatError },
+    /// The fonts could not be parsed.
+    /// The fonts could not be parsed.
     #[error("failed to decode fonts in {path}: {source}")]
     Fonts { path: PathBuf, source: FontError },
+    /// The level is missing from the preload data.
+    /// The level is missing from the preload data.
     #[error("{path} refers to level {level}, which has no PreLoad.dat leaf")]
     MissingLeaf { path: PathBuf, level: u8 },
+    /// The overlay has no font region.
+    /// The overlay has no font region.
     #[error("{path} requests Handler 4 but its framed OVL has no Handler-4 region")]
     MissingFontRegion { path: PathBuf },
+    /// A local resource has no game-wide number.
+    /// A local resource has no game-wide number.
     #[error("{path} Handler-4 local slot {local_slot} has no global resource mapping")]
     MissingGlobalMapping { path: PathBuf, local_slot: u32 },
+    /// The source path is not valid.
+    /// The source path is not valid.
     #[error("source path cannot be represented in the manifest: {0}")]
     InvalidSourcePath(PathBuf),
+    /// The JSON report could not be written.
+    /// The JSON report could not be written.
     #[error("failed to serialize {path}: {source}")]
     Json {
         path: PathBuf,
         source: serde_json::Error,
     },
+    /// The managed output folder could not be updated.
+    /// The managed output folder could not be updated.
     #[error(transparent)]
     ManagedOutput(#[from] ManagedOutputError),
 }
@@ -100,6 +122,7 @@ struct FontRecord {
     font: Font,
 }
 
+/// Exports the fonts of an installation.
 pub fn export(data_root: &Path, output_root: &Path) -> Result<FontExportReport, FontExportError> {
     let preload_path = data_root.join("PreLoad.dat");
     let preload =

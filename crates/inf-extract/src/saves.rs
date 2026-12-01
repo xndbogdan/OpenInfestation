@@ -50,6 +50,7 @@ struct ProfileEntry {
 }
 
 impl SaveNames {
+    /// Loads the names of grants and hints from an installation, so saves can show them by name.
     pub fn load(data_root: &Path) -> Result<Self, String> {
         let executable_bytes = std::fs::read(data_root.join("Infest.exe"))
             .map_err(|error| format!("Infest.exe: {error}"))?;
@@ -318,6 +319,7 @@ fn text_report(file: &SaveFileReport, names: Option<&SaveNames>) -> String {
     out
 }
 
+/// Reads save files and returns the report, as text or JSON.
 pub fn run(
     paths: &[std::path::PathBuf],
     data_root: Option<&Path>,

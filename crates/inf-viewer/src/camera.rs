@@ -1,3 +1,6 @@
+//! The orbit camera of the model view: rotate around the model, pan and zoom. It has no
+//! dependency on the window system.
+//!
 //! SDL-independent orbit camera state used by the model diagnostic view.
 
 use std::f32::consts::FRAC_PI_2;
@@ -7,6 +10,7 @@ const MAX_PITCH: f32 = FRAC_PI_2 - 0.02;
 const MIN_ZOOM: f32 = 0.05;
 const MAX_ZOOM: f32 = 40.0;
 
+/// The camera position and angles for orbiting a model.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OrbitCamera {
     pub yaw: f32,
@@ -29,20 +33,24 @@ impl Default for OrbitCamera {
 }
 
 impl OrbitCamera {
+    /// Turns the camera around the model by a mouse movement.
     pub fn orbit(&mut self, dx: f32, dy: f32) {
         self.yaw = (self.yaw + dx * 0.01).rem_euclid(std::f32::consts::TAU);
         self.pitch = (self.pitch + dy * 0.01).clamp(MIN_PITCH, MAX_PITCH);
     }
 
+    /// Slides the camera sideways and up or down by a mouse movement.
     pub fn pan(&mut self, dx: f32, dy: f32) {
         self.pan_x += dx;
         self.pan_y += dy;
     }
 
+    /// Zooms in or out by a mouse wheel step.
     pub fn zoom_by_wheel(&mut self, wheel_y: i32) {
         self.zoom = (self.zoom * 1.12_f32.powi(wheel_y)).clamp(MIN_ZOOM, MAX_ZOOM);
     }
 
+    /// True if the camera has been panned off the model's centre.
     pub fn has_pan(&self) -> bool {
         self.pan_x.abs() > f32::EPSILON || self.pan_y.abs() > f32::EPSILON
     }

@@ -1,3 +1,5 @@
+//! Exports the sound effects of every overlay as WAV files.
+
 use std::fs;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -13,6 +15,7 @@ use thiserror::Error;
 use crate::installation;
 use crate::managed_output::{ManagedOutputError, StagedOutput};
 
+/// What a sound export wrote.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SoundExportReport {
     pub sources: usize,
@@ -24,50 +27,63 @@ pub struct SoundExportReport {
     pub pcm_bytes: u64,
 }
 
+/// Everything that can go wrong while exporting sounds.
 #[derive(Debug, Error)]
 pub enum SoundExportError {
+    /// The file could not be read.
     #[error("failed to read {path}: {source}")]
     Read {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The output file could not be written.
     #[error("failed to write {path}: {source}")]
     Write {
         path: PathBuf,
         source: std::io::Error,
     },
 
+    /// The game data could not be parsed.
     #[error("failed to parse {path}: {source}")]
     Format { path: PathBuf, source: FormatError },
 
+    /// The sounds could not be parsed.
     #[error("failed to decode sounds in {path}: {source}")]
     Sound { path: PathBuf, source: SoundError },
 
+    /// The sound could not be turned into a WAV file.
     #[error("failed to encode a sound from {path}: {source}")]
     Wav { path: PathBuf, source: WavError },
 
+    /// The level is missing from the preload data.
     #[error("{path} refers to level {level}, which has no PreLoad.dat leaf")]
     MissingLeaf { path: PathBuf, level: u8 },
 
+    /// The overlay has no sound region.
     #[error("{path} requests Handler 9 but its framed OVL has no Handler-9 region")]
     MissingSoundRegion { path: PathBuf },
 
+    /// A local resource has no game-wide number.
     #[error("{path} Handler-9 local slot {local_slot} has no global resource mapping")]
     MissingGlobalMapping { path: PathBuf, local_slot: u32 },
 
+    /// The audio data lies outside the overlay.
     #[error("Handler-9 PCM span in {path} is outside the source OVL")]
     PcmOutOfBounds { path: PathBuf },
 
+    /// The JSON report could not be written.
     #[error("failed to serialize {path}: {source}")]
     Json {
         path: PathBuf,
         source: serde_json::Error,
     },
 
+    /// The source path is not valid.
     #[error("source path cannot be represented in the manifest: {0}")]
     InvalidSourcePath(PathBuf),
 
+    /// The managed output folder could not be updated.
     #[error(transparent)]
     ManagedOutput(#[from] ManagedOutputError),
 }
@@ -163,6 +179,7 @@ impl From<ByteSpan> for ManifestSpan {
     }
 }
 
+/// Exports the sounds of an installation.
 pub fn export(data_root: &Path, output_root: &Path) -> Result<SoundExportReport, SoundExportError> {
     let preload_path = data_root.join("PreLoad.dat");
     let preload_bytes = read(&preload_path)?;

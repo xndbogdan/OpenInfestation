@@ -1,3 +1,5 @@
+//! Prepares a recorded observation of the small health pickup for display.
+//!
 //! Presentation of a validated, bounded healthsmall draw observation.
 //!
 //! Captured XY is already in native screen coordinates. It is only translated
@@ -26,6 +28,7 @@ pub struct CapturedTriangleSource {
     pub fan_triangle_index: u16,
 }
 
+/// A recorded model ready to be drawn.
 #[derive(Clone, Debug)]
 pub struct CapturedModelPresentation {
     /// Indices address both `projections` and `source_geometry.vertices`.
@@ -42,6 +45,7 @@ pub struct CapturedModelPresentation {
     pub screen_bounds: [i32; 4],
 }
 
+/// The recorded screen positions of a model's points.
 #[derive(Clone, Debug)]
 pub struct CapturedScreenProjection {
     /// Viewport-local display pixels, retaining the captured screen-Y direction.
@@ -50,12 +54,18 @@ pub struct CapturedScreenProjection {
     pub pixels_per_captured_pixel: f32,
 }
 
+/// Everything that can go wrong while preparing a recorded model.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CapturedModelError {
+    /// The recording comes from a source the viewer does not support.
     UnsupportedSource(&'static str),
+    /// The recorded projection slots are inconsistent.
     ProjectionSlots,
+    /// A recorded projection is invalid.
     InvalidProjection { slot: u16 },
+    /// A face uses a point slot that was never filled.
     UninitializedFaceSlot { slot: u16 },
+    /// The recorded basis has values that are not finite numbers.
     NonFiniteBasis,
 }
 

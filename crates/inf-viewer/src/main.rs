@@ -1,3 +1,5 @@
+//! Starts the asset viewer.
+
 use clap::Parser;
 use inf_viewer::app::{run, Args};
 

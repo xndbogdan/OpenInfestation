@@ -1,3 +1,7 @@
+//! The `inf-extract` command line tool. It reads a retail installation and writes its assets
+//! (sprites, sounds, models, terrain, text and more) out as ordinary files, and can report on how
+//! much of the data is understood.
+
 mod all;
 mod coverage;
 mod fonts;
