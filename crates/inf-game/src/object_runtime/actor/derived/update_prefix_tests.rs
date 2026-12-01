@@ -500,8 +500,8 @@ fn weapon_and_word17a_prefixes_stop_at_actual_class_dispatch_boundary() {
             );
             assert_eq!(host.snapshots[1].2, 96);
         }
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, -1);
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().behavior_index, -1);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, None);
     }
 }
 

@@ -79,14 +79,14 @@ fn nearby_target_uses_byte_radius_times_256_and_strict_word_distance() {
             .propagate_actor_retaliation(victim, source, Some(ActorHandle::from_raw(0)), &mut rng)
             .unwrap();
         let family = arena.ai_unit_actor(candidate).unwrap();
-        assert_eq!(family.count_1a0, u32::from(admitted));
+        assert_eq!(family.entry_count, u32::from(admitted));
         if admitted {
-            assert_eq!(family.entries_1a4[0].handle, source);
-            assert_eq!(family.entries_1a4[0].word_08, 0x0780_0000);
-            assert_eq!(family.entries_1a4[0].word_04, 0);
+            assert_eq!(family.handle_entries[0].handle, source);
+            assert_eq!(family.handle_entries[0].word_08, 0x0780_0000);
+            assert_eq!(family.handle_entries[0].word_04, 0);
         }
         assert_eq!(rng, 1); // +D4 does not draw RNG; reaction radius is zero.
-        assert_eq!(arena.ai_unit_actor(victim).unwrap().count_1a0, 0);
+        assert_eq!(arena.ai_unit_actor(victim).unwrap().entry_count, 0);
     }
 }
 
@@ -106,7 +106,7 @@ fn stopped_construction_retaliation_receiver_is_unchanged_and_healthy_receiver_c
         .propagate_actor_retaliation(victim, source, Some(ActorHandle::from_raw(0)), &mut rng)
         .unwrap();
 
-    assert_eq!(arena.ai_unit_actor(healthy).unwrap().count_1a0, 1);
+    assert_eq!(arena.ai_unit_actor(healthy).unwrap().entry_count, 1);
     assert_eq!(arena.object(stopped).unwrap(), &before);
     assert_eq!(arena.actor_list(), nodes);
     assert_eq!(rng, 1);
@@ -121,7 +121,7 @@ fn word_subtraction_and_unsigned_three_axis_square_match_native_comparisons() {
     arena
         .propagate_actor_retaliation(victim, source, Some(ActorHandle::from_raw(0)), &mut 1)
         .unwrap();
-    assert_eq!(arena.ai_unit_actor(candidate).unwrap().count_1a0, 1);
+    assert_eq!(arena.ai_unit_actor(candidate).unwrap().entry_count, 1);
 
     let (mut arena, victim, candidate, source) = setup();
     arena.actor_mut(victim).unwrap().retaliation_7c = 255;
@@ -130,7 +130,7 @@ fn word_subtraction_and_unsigned_three_axis_square_match_native_comparisons() {
         .propagate_actor_retaliation(victim, source, Some(ActorHandle::from_raw(0)), &mut 1)
         .unwrap();
     // SquareC0000000 is unsigned-below FE010000 despite its signed high bit.
-    assert_eq!(arena.ai_unit_actor(candidate).unwrap().count_1a0, 1);
+    assert_eq!(arena.ai_unit_actor(candidate).unwrap().entry_count, 1);
 }
 
 #[test]
@@ -152,7 +152,7 @@ fn classification_flags_and_signed_lifecycle_skip_before_position_reads() {
         arena
             .propagate_actor_retaliation(victim, source, Some(ActorHandle::from_raw(0)), &mut 1)
             .unwrap();
-        assert_eq!(arena.ai_unit_actor(candidate).unwrap().count_1a0, 0);
+        assert_eq!(arena.ai_unit_actor(candidate).unwrap().entry_count, 0);
     }
 }
 
@@ -209,7 +209,7 @@ fn reaction_radius_and_flag_are_independent_of_target_radius_and_active_componen
         victim_state.retaliation_7c = target_radius;
         victim_state.retaliation_7d = reaction_radius;
         arena.owned_mut(candidate).unwrap().state.base.flags = flags;
-        assert_eq!(arena.ai_unit_actor(candidate).unwrap().byte_22c, 0);
+        assert_eq!(arena.ai_unit_actor(candidate).unwrap().target_is_actor, 0);
         let mut rng = 1;
         let mut expected_rng = rng;
         for _ in 0..draws {
@@ -220,9 +220,12 @@ fn reaction_radius_and_flag_are_independent_of_target_radius_and_active_componen
             .unwrap();
         assert_eq!(rng, expected_rng);
         let family = arena.ai_unit_actor(candidate).unwrap();
-        assert_eq!(family.count_1a0, targets);
+        assert_eq!(family.entry_count, targets);
         if draws != 0 {
-            assert_eq!(family.word_20c, arena.actor(victim).unwrap().handle.raw());
+            assert_eq!(
+                family.placement_reference,
+                arena.actor(victim).unwrap().handle.raw()
+            );
         }
     }
 }
@@ -235,7 +238,7 @@ fn target_admission_error_keeps_activation_prefix_and_skips_later_reaction_draw(
     victim_state.retaliation_7d = 1;
     arena.owned_mut(candidate).unwrap().state.base.flags = 0x0460_1020;
     arena.derived_actor_mut(candidate).unwrap().delay = -3;
-    arena.ai_unit_actor_mut(candidate).unwrap().count_1a0 = 5;
+    arena.ai_unit_actor_mut(candidate).unwrap().entry_count = 5;
     let mut rng = 1;
     assert!(matches!(
         arena.propagate_actor_retaliation(victim, source, Some(ActorHandle::from_raw(0)), &mut rng),
@@ -252,8 +255,8 @@ fn initial_and_same_target_reactions_use_one_draw_and_exact_microsecond_timer() 
         let (mut arena, _, candidate, source) = setup();
         let family = arena.ai_unit_actor_mut(candidate).unwrap();
         if retained_same {
-            family.word_20c = source.raw();
-            family.word_210 = 1;
+            family.placement_reference = source.raw();
+            family.placement_target = 1;
         }
         arena.derived_actor_mut(candidate).unwrap().delay = i32::MIN;
         arena.owned_mut(candidate).unwrap().state.base.flags = 0x0460_1020;
@@ -266,8 +269,8 @@ fn initial_and_same_target_reactions_use_one_draw_and_exact_microsecond_timer() 
             .unwrap();
         assert_eq!(rng, expected_rng);
         let family = arena.ai_unit_actor(candidate).unwrap();
-        assert_eq!(family.word_20c, source.raw());
-        assert_eq!(family.word_210, (156250 + 65535) << 7);
+        assert_eq!(family.placement_reference, source.raw());
+        assert_eq!(family.placement_target, (156250 + 65535) << 7);
         assert_eq!(arena.derived_actor(candidate).unwrap().delay, 0);
         assert_eq!(arena.object(candidate).unwrap().base.flags, 0x1020);
         assert_eq!(arena.object(candidate).unwrap().base.dirty_word, 0);
@@ -278,8 +281,8 @@ fn initial_and_same_target_reactions_use_one_draw_and_exact_microsecond_timer() 
 fn nonnull_target_with_zero_timer_rejects_even_the_same_source_without_rng_or_writes() {
     let (mut arena, _, candidate, source) = setup();
     let family = arena.ai_unit_actor_mut(candidate).unwrap();
-    family.word_20c = source.raw();
-    family.word_210 = 0;
+    family.placement_reference = source.raw();
+    family.placement_target = 0;
     arena.derived_actor_mut(candidate).unwrap().delay = -7;
     arena.owned_mut(candidate).unwrap().state.base.flags = 0x0460_1020;
     let mut rng = 1;
@@ -297,8 +300,8 @@ fn changed_target_gate_uses_strict_unsigned_low_word_then_a_separate_timer_draw(
         let (mut arena, victim, candidate, source) = setup();
         let retained = arena.actor(victim).unwrap().handle;
         let family = arena.ai_unit_actor_mut(candidate).unwrap();
-        family.word_20c = retained.raw();
-        family.word_210 = 17;
+        family.placement_reference = retained.raw();
+        family.placement_target = 17;
         let mut rng = seed_for_next(gate);
         let mut expected_rng = rng;
         assert_eq!(name_entry_rng_next(&mut expected_rng), u32::from(gate));
@@ -309,11 +312,11 @@ fn changed_target_gate_uses_strict_unsigned_low_word_then_a_separate_timer_draw(
         assert_eq!(rng, expected_rng);
         let family = arena.ai_unit_actor(candidate).unwrap();
         if let Some(draw) = timer_draw {
-            assert_eq!(family.word_20c, source.raw());
-            assert_eq!(family.word_210, (156250 + (draw & 0xffff)) << 7);
+            assert_eq!(family.placement_reference, source.raw());
+            assert_eq!(family.placement_target, (156250 + (draw & 0xffff)) << 7);
         } else {
-            assert_eq!(family.word_20c, retained.raw());
-            assert_eq!(family.word_210, 17);
+            assert_eq!(family.placement_reference, retained.raw());
+            assert_eq!(family.placement_target, 17);
         }
     }
 }
@@ -325,8 +328,8 @@ fn family_retaliation_compares_retained_target_to_current_process_null() {
         let (mut arena, _, candidate, source) = setup();
         assert_eq!(arena.actor_handles().unwrap().null_handle().raw(), 0);
         let family = arena.ai_unit_actor_mut(candidate).unwrap();
-        family.word_20c = retained;
-        family.word_210 = 0;
+        family.placement_reference = retained;
+        family.placement_target = 0;
         let mut rng = 1;
         let mut expected_rng = rng;
         if admitted {
@@ -337,7 +340,7 @@ fn family_retaliation_compares_retained_target_to_current_process_null() {
             .unwrap();
         assert_eq!(rng, expected_rng);
         assert_eq!(
-            arena.ai_unit_actor(candidate).unwrap().word_20c,
+            arena.ai_unit_actor(candidate).unwrap().placement_reference,
             if admitted { source.raw() } else { retained }
         );
     }
@@ -353,7 +356,7 @@ fn missing_process_null_is_required_only_at_the_reached_family_reaction() {
     arena
         .propagate_actor_retaliation(victim, source, None, &mut rng)
         .unwrap();
-    assert_eq!(arena.ai_unit_actor(candidate).unwrap().count_1a0, 1);
+    assert_eq!(arena.ai_unit_actor(candidate).unwrap().entry_count, 1);
     assert_eq!(rng, 1);
 
     arena.actor_mut(victim).unwrap().retaliation_7d = 1;
@@ -362,5 +365,8 @@ fn missing_process_null_is_required_only_at_the_reached_family_reaction() {
         Err(ActorRetaliationError::MissingProcessNullHandle(candidate))
     );
     assert_eq!(rng, 1);
-    assert_eq!(arena.ai_unit_actor(candidate).unwrap().word_20c, 0);
+    assert_eq!(
+        arena.ai_unit_actor(candidate).unwrap().placement_reference,
+        0
+    );
 }

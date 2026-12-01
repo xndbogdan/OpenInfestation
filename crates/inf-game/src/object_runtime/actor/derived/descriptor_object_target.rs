@@ -57,8 +57,8 @@ impl ObjectArena {
         }
         //4288F0 captures the raw pointer before4288F6 publishes status. The
         //nonnull branch dereferences that captured allocation only afterward.
-        let source_reference = family.targets_1d4_1fc[5];
-        self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_11f0;
+        let source_reference = family.target_slots[5];
+        self.ai_unit_actor_mut(actor)?.status = 0x0053_11f0;
         let Some(reference) = source_reference else {
             return Ok(());
         };
@@ -68,7 +68,7 @@ impl ObjectArena {
         };
         //Native42890F rereads1FC after+14. Preserve that custody seam rather
         //than silently using the earlier reference for the clone operation.
-        let reference = self.ai_unit_actor(actor)?.targets_1d4_1fc[5]
+        let reference = self.ai_unit_actor(actor)?.target_slots[5]
             .ok_or(FamilyObjectTargetChangeError::MissingSource(actor))?;
         let clone = self.clone_native_target(reference, constructor_null)?;
         self.derived_actor_mut(actor)?.target = clone;
@@ -146,7 +146,7 @@ impl ObjectArena {
             .ok_or(FamilyObjectTargetUpdateError::MissingCurrentTarget(actor))?;
         //Native428834 dereferences148 before the virtual14 result NULL check.
         let Some(source) = self.native_target(captured)?.object_referent() else {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 4;
+            self.ai_unit_actor_mut(actor)?.change_flags |= 4;
             return Ok(());
         };
         let distance = self
@@ -156,7 +156,7 @@ impl ObjectArena {
             as i32;
         let next = if distance < 256 {
             let Some(next) = self.route_next(source)? else {
-                self.ai_unit_actor_mut(actor)?.word_22e |= 4;
+                self.ai_unit_actor_mut(actor)?.change_flags |= 4;
                 return Ok(());
             };
             next

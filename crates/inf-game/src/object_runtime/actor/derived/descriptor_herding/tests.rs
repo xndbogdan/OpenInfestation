@@ -104,11 +104,11 @@ fn herding_matches_26_original_change_update_and_scan_cases() {
         let current = (!i["current"].is_null()).then(|| target(&mut arena, &i["current"], object));
         arena.derived_actor_mut(actor).unwrap().target = current;
         let family = arena.ai_unit_actor_mut(actor).unwrap();
-        family.words_188_19c[1] = Some(u(&i["timer"]));
-        family.word_228 = u(&i["word228"]);
-        family.word_22e = u(&i["flags22e"]) as u16;
-        family.targets_1d4_1fc[2] = herd;
-        family.words_1d8_200[2] = u(&i["herd_score"]);
+        family.descriptor_words[1] = Some(u(&i["timer"]));
+        family.status = u(&i["word228"]);
+        family.change_flags = u(&i["flags22e"]) as u16;
+        family.target_slots[2] = herd;
+        family.target_scores[2] = u(&i["herd_score"]);
         arena
             .actor_service_heap_mut()
             .script(i["allocations"].as_array().unwrap().iter().map(|outcome| {
@@ -139,13 +139,13 @@ fn herding_matches_26_original_change_update_and_scan_cases() {
         }
         let family = arena.ai_unit_actor(actor).unwrap();
         let actual = json!({
-            "timer": family.words_188_19c[1].unwrap(),
-            "word228": family.word_228,
-            "flags22e": family.word_22e,
+            "timer": family.descriptor_words[1].unwrap(),
+            "word228": family.status,
+            "flags22e": family.change_flags,
             "rng": rng,
             "current": projected(&arena, arena.derived_actor(actor).unwrap().target),
-            "herd": projected(&arena, family.targets_1d4_1fc[2]),
-            "herd_score": family.words_1d8_200[2],
+            "herd": projected(&arena, family.target_slots[2]),
+            "herd_score": family.target_scores[2],
         });
         assert_eq!(actual, case["output"], "{name}");
         let allocations = arena.actor_service_heap().attempts().len() - initial_attempts;
@@ -184,7 +184,7 @@ fn herding_update_requires_its_timer_and_reached_status() {
             address: 0x0042_7aa8,
         })
     );
-    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(1000);
+    arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(1000);
     assert_eq!(
         arena.update_family_herding(actor, 100, &mut rng, null),
         Err(FamilyHerdingError::Uninitialized {

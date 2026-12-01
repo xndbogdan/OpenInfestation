@@ -298,7 +298,7 @@ fn real_follow_refresh_status_admits_each_firing_owner_without_repeating_weapon_
         state.behavior = Some(behavior);
         state.word_17a = decay;
         arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(0);
-        arena.ai_unit_actor_mut(actor).unwrap().byte_22c = 1;
+        arena.ai_unit_actor_mut(actor).unwrap().target_is_actor = 1;
         arena.ground_unit_actor_mut(actor).unwrap().byte_260 = 0;
         // Both real direction producers return into the native motion phase.
         assert!(matches!(
@@ -358,7 +358,7 @@ fn fire_gate_matches_the_original_at_every_edge() {
         state.target_status = Some(number(&input["status"]));
         state.radius = number(&input["radius"]) as i32;
         state.word_17a = number(&input["timer_17a"]) as u16;
-        arena.ai_unit_actor_mut(actor).unwrap().byte_22c = number(&input["byte_22c"]) as u8;
+        arena.ai_unit_actor_mut(actor).unwrap().target_is_actor = number(&input["byte_22c"]) as u8;
         let request = arena
             .walker_fire_request::<()>(
                 actor,

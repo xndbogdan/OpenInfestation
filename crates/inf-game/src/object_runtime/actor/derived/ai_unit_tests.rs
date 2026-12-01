@@ -44,17 +44,17 @@ fn constructor_initializes_embedded_handles_and_preserves_holes_with_one_rng_ste
     assert_eq!(rng, expected);
     let state = arena.ai_unit_actor(object).unwrap();
     assert_eq!(
-        (state.word_184, state.count_1a0, state.word_214),
+        (state.behavior_index, state.entry_count, state.word_214),
         (-1, 0, 256)
     );
-    assert_eq!(state.position_222, None);
-    assert_eq!(state.words_188_19c, [None; 6]);
+    assert_eq!(state.home_position, None);
+    assert_eq!(state.descriptor_words, [None; 6]);
     assert_eq!(state.words_204_208, [None; 2]);
-    assert_eq!((state.word_220, state.byte_22d), (None, None));
-    assert_eq!(state.words_1d8_200, [0; 6]);
-    assert_eq!(state.word_20c, 0x1234);
+    assert_eq!((state.home_word, state.byte_22d), (None, None));
+    assert_eq!(state.target_scores, [0; 6]);
+    assert_eq!(state.placement_reference, 0x1234);
     assert_eq!(
-        state.entries_1a4,
+        state.handle_entries,
         [FamilyHandleEntry {
             handle: ActorHandle::from_raw(0x1234),
             word_04: 0,
@@ -78,10 +78,10 @@ fn guard_copies_current_position_after_central_behavior_and_errors_only_at_missi
         .allocate_ai_unit_actor(request(Some([0xffff, 0x8000, 42])), &mut 0)
         .unwrap();
     arena.derived_actor_mut(object).unwrap().byte_13d = Some(1);
-    arena.ai_unit_actor_mut(object).unwrap().position_222 = Some([10, 20, 30]);
+    arena.ai_unit_actor_mut(object).unwrap().home_position = Some([10, 20, 30]);
     assert!(arena.admit_ai_unit_actor(object).unwrap());
     assert_eq!(
-        arena.ai_unit_actor(object).unwrap().position_222,
+        arena.ai_unit_actor(object).unwrap().home_position,
         Some([0xffff, 0x8000, 42])
     );
     assert!(arena.derived_actor(object).unwrap().behavior.is_some());
@@ -93,7 +93,7 @@ fn guard_copies_current_position_after_central_behavior_and_errors_only_at_missi
     );
     assert!(arena.derived_actor(object).unwrap().behavior.is_some());
     assert_eq!(
-        arena.ai_unit_actor(object).unwrap().position_222,
+        arena.ai_unit_actor(object).unwrap().home_position,
         Some([0xffff, 0x8000, 42])
     );
 }
@@ -113,15 +113,24 @@ fn after_load_skips_exact_zero_and_reinterprets_nonzero_handles_on_every_call() 
         .unwrap();
     let handle = arena.actor(target).unwrap().handle;
     let object = arena.allocate_ai_unit_actor(request(None), &mut 0).unwrap();
-    arena.ai_unit_actor_mut(object).unwrap().word_20c = 5;
+    arena.ai_unit_actor_mut(object).unwrap().placement_reference = 5;
     arena.initialize_ai_unit_after_load(object).unwrap();
-    assert_eq!(arena.ai_unit_actor(object).unwrap().word_20c, handle.raw());
+    assert_eq!(
+        arena.ai_unit_actor(object).unwrap().placement_reference,
+        handle.raw()
+    );
     arena.initialize_ai_unit_after_load(object).unwrap();
-    assert_eq!(arena.ai_unit_actor(object).unwrap().word_20c, 0x1234);
-    arena.ai_unit_actor_mut(object).unwrap().word_20c = 0;
+    assert_eq!(
+        arena.ai_unit_actor(object).unwrap().placement_reference,
+        0x1234
+    );
+    arena.ai_unit_actor_mut(object).unwrap().placement_reference = 0;
     arena.initialize_ai_unit_after_load(object).unwrap();
-    assert_eq!(arena.ai_unit_actor(object).unwrap().word_20c, 0);
-    arena.ai_unit_actor_mut(object).unwrap().word_20c = u32::MAX;
+    assert_eq!(arena.ai_unit_actor(object).unwrap().placement_reference, 0);
+    arena.ai_unit_actor_mut(object).unwrap().placement_reference = u32::MAX;
     arena.initialize_ai_unit_after_load(object).unwrap();
-    assert_eq!(arena.ai_unit_actor(object).unwrap().word_20c, 0x1234);
+    assert_eq!(
+        arena.ai_unit_actor(object).unwrap().placement_reference,
+        0x1234
+    );
 }

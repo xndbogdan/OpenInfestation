@@ -44,7 +44,7 @@ fn unchanged_native_helper_query_matches_every_portable_receipt_without_writes()
             records: std::array::from_fn(|i| record(&input["records"][i])),
         };
         let before = helper.clone();
-        arena.ai_unit_actor_mut(actor).unwrap().helper_218 = Some(Box::new(helper));
+        arena.ai_unit_actor_mut(actor).unwrap().helper = Some(Box::new(helper));
         let request = &input["request"];
         let result = arena.query_family_helper_history(
             actor,

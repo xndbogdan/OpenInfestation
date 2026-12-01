@@ -97,13 +97,13 @@ fn schedule(world: &mut WorldSession, actor: ObjectId, focus: Option<[u16; 3]>) 
                 panic!("family")
             };
             assert!(matches!(family.class, AiUnitClass::AlienShip(_)));
-            family.word_184 = -1;
-            family.word_21c = 1_000_000;
-            family.words_188_19c[0] = Some(0);
-            family.words_188_19c[5] = Some(1_000_000);
+            family.behavior_index = -1;
+            family.reselect_delay_micros = 1_000_000;
+            family.descriptor_words[0] = Some(0);
+            family.descriptor_words[5] = Some(1_000_000);
             family.words_204_208[1] = Some(0);
-            family.word_22e = 0;
-            family.byte_22c = 0;
+            family.change_flags = 0;
+            family.target_is_actor = 0;
         })
         .unwrap();
     only_callbacks(world, &[actor]);
@@ -294,7 +294,7 @@ fn alien_ship_production_target_failure_preserves_prefix_and_does_not_replay() {
         Some(4)
     );
     assert_eq!(
-        world.arena.ai_unit_actor(actor).unwrap().words_188_19c[0],
+        world.arena.ai_unit_actor(actor).unwrap().descriptor_words[0],
         Some(33_333)
     );
     assert_eq!(
@@ -372,7 +372,7 @@ fn alien_ship_production_follow_target_queues_predictive_fire_on_the_live_rng() 
             let DerivedActorClass::AiUnit(family) = &mut derived.class else {
                 panic!("family")
             };
-            family.byte_22c = 1;
+            family.target_is_actor = 1;
         })
         .unwrap();
     camera_at(&mut world, &owners, &runtime, &assets, position);

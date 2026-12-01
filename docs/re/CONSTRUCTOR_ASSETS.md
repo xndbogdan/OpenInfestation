@@ -668,7 +668,7 @@ marks.
 
 ### World 19's eyes (selector 79)
 
-The port [builds them](../../crates/inf-game/src/object_runtime/actor/derived/selector77.rs)
+The port [builds them](../../crates/inf-game/src/object_runtime/actor/derived/eye.rs)
 as selector 77s with a pair's fields: `00408740` runs selector 77's
 `00407410`, then `+1C4 = +1C8 = +1CC = 0054E894`, `+1D0 = 0` and BYTE
 `+1D4 = 1`, table `0051FC8C`. Its own virtuals are `+04` (`00408880`: codes
@@ -759,7 +759,7 @@ Once the word is 0x2801 the port's attempts part from retail's.
 
 ### World 19's members (selector 80)
 
-The port [builds them](../../crates/inf-game/src/object_runtime/actor/derived/selector77/update/member.rs)
+The port [builds them](../../crates/inf-game/src/object_runtime/actor/derived/eye/update/member.rs)
 as selector 77s with three fields of their own: `00408FC0` runs selector
 77's `00407410`, then `+1BC = 1`, `+1B4 = +1B8 = 0` and table `0051FD68`,
 which is selector 77's but for `+24` and `+D4`.

@@ -439,10 +439,10 @@ pub fn small_ship(arena: &ObjectArena, actor: ObjectId) {
             .base
             .position_words
             .map_or_else(|| "?".repeat(12), words),
-        hex(family.word_184.to_le_bytes()),
+        hex(family.behavior_index.to_le_bytes()),
         hex((state.life_state as u16).to_le_bytes()),
         words(state.velocity),
-        hex(family.word_20c.to_le_bytes()),
+        hex(family.placement_reference.to_le_bytes()),
     ];
     event("small_ship", serde_json::json!({ "r": r }));
 }

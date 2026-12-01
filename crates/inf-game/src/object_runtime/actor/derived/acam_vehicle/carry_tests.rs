@@ -270,7 +270,7 @@ fn the_drop_lands_infest01s_scientist_beside_the_vehicle() {
     assert_eq!(actor.velocity, [0; 3]);
     assert_eq!(actor.capture_source, Some(host.null));
     assert_eq!(
-        arena.ai_unit_actor(level.dropped).unwrap().word_22e & 0xc,
+        arena.ai_unit_actor(level.dropped).unwrap().change_flags & 0xc,
         0xc
     );
 
@@ -397,13 +397,13 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
     let handle = arena.actor(scientist).unwrap().handle;
     let other = arena.actor(guards[1]).unwrap().handle;
     let family = arena.ai_unit_actor_mut(guards[0]).unwrap();
-    family.count_1a0 = 2;
-    family.entries_1a4[0] = crate::object_runtime::FamilyHandleEntry {
+    family.entry_count = 2;
+    family.handle_entries[0] = crate::object_runtime::FamilyHandleEntry {
         handle: other,
         word_04: 5,
         word_08: 6,
     };
-    family.entries_1a4[1] = crate::object_runtime::FamilyHandleEntry {
+    family.handle_entries[1] = crate::object_runtime::FamilyHandleEntry {
         handle,
         word_04: 7,
         word_08: 8,
@@ -440,8 +440,8 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
     assert_eq!(Some(actor.health), actor.maximum_health);
     assert_eq!(arena.object(scientist).unwrap().base.dirty_word & 2, 2);
     let family = arena.ai_unit_actor(scientist).unwrap();
-    assert_eq!(family.word_22e & 1, 1);
-    assert_eq!(family.count_1a0, 0);
+    assert_eq!(family.change_flags & 1, 1);
+    assert_eq!(family.entry_count, 0);
     assert_eq!(
         arena
             .family_weighted_target(
@@ -452,11 +452,14 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
         crate::object_runtime::NativeWeightedTarget::new(None, 0)
     );
     let guard = arena.ai_unit_actor(guards[0]).unwrap();
-    assert_eq!(guard.count_1a0, 1);
-    assert_eq!(guard.entries_1a4[0].handle, other);
-    assert_eq!(guard.entries_1a4[1].handle, null);
+    assert_eq!(guard.entry_count, 1);
+    assert_eq!(guard.handle_entries[0].handle, other);
+    assert_eq!(guard.handle_entries[1].handle, null);
     assert_eq!(
-        [guard.entries_1a4[1].word_04, guard.entries_1a4[1].word_08],
+        [
+            guard.handle_entries[1].word_04,
+            guard.handle_entries[1].word_08
+        ],
         [7, 8]
     );
 }

@@ -1,8 +1,13 @@
-//! class 35 (alien ship): 0043D070/0043D1C0/0043D270/0043F760, vtable0052273C.
-//! The shared 004293D0 prefix adds scalar state above 00428650. Constructor,
-//! payload, commands and postinit leave active behavior +184 at -1. The
-//! descriptor and movement modules own later dispatch and timed continuation;
-//! construction does not supply the allocator-carried initial +19C timer.
+//! The flying alien ship (class 35, model 448): it roams, follows trails,
+//! attacks, rescues and lands.
+//!
+//! Retail: constructors 0043D070, 0043D1C0, 0043D270 and 0043F760, vtable
+//! 0052273C. The flyer prefix shared with class 34 (004293D0) adds scalar
+//! state on top of the AI unit (00428650). Construction, payload, commands
+//! and post-initialization all leave the active behavior (+184) at -1. The
+//! descriptor and movement modules own the later dispatch and the timed
+//! continuation; construction does not supply the allocator-carried initial
+//! reselection timer (+19C).
 
 use inf_formats::{
     native_basis::NativeBasisMath, InstanceCommandPayload, InstanceCommandTarget,
@@ -58,6 +63,7 @@ impl PartialEq for RetainedAlienShipData {
 }
 impl Eq for RetainedAlienShipData {}
 
+/// Class 35 (constructor 0043D070, table 0052273C): the flying alien ship's own state, after the AI unit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AlienShipState {
     pub word_230: u32,
@@ -173,7 +179,7 @@ impl ObjectArena {
             .base
             .position_words
             .ok_or(DerivedActorError::MissingPosition(object))?;
-        self.ai_unit_actor_mut(object)?.position_222 = Some([x, y.wrapping_add(0x400), z]);
+        self.ai_unit_actor_mut(object)?.home_position = Some([x, y.wrapping_add(0x400), z]);
         let value = payload.dword_6c.value.wrapping_mul(0x3d0) >> 8;
         let state = self.alien_ship_actor_mut(object)?;
         state.word_258 = Some(value);

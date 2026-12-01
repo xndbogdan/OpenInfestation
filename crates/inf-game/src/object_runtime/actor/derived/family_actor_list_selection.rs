@@ -262,7 +262,7 @@ impl ObjectArena {
                 address: 0x0042_92ab,
             },
         )?;
-        if self.ai_unit_actor(actor)?.word_20c != null.raw() {
+        if self.ai_unit_actor(actor)?.placement_reference != null.raw() {
             let boost = self.ai_unit_actor(actor)?.word_214;
             selection.primary.score = selection
                 .primary
@@ -316,7 +316,7 @@ impl ObjectArena {
         actor: ObjectId,
         context: &BehaviorPredicateContext<'_>,
     ) -> Result<[u16; 3], FamilyActorListSelectionError<E>> {
-        let source = ActorHandle::from_raw(self.ai_unit_actor(actor)?.word_20c);
+        let source = ActorHandle::from_raw(self.ai_unit_actor(actor)?.placement_reference);
         let null = context.process.process_null_handle.ok_or(
             FamilyActorListSelectionError::MissingProcessNull {
                 address: 0x0042_8fc6,
@@ -340,8 +340,8 @@ impl ObjectArena {
             },
         )?;
         // Preserve the distinct +104 order: +20C before +210, then XYZ.
-        self.ai_unit_actor_mut(actor)?.word_20c = null.raw();
-        self.ai_unit_actor_mut(actor)?.word_210 = 0;
+        self.ai_unit_actor_mut(actor)?.placement_reference = null.raw();
+        self.ai_unit_actor_mut(actor)?.placement_target = 0;
         self.family_actor_list_position(actor)
     }
 

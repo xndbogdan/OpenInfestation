@@ -47,7 +47,7 @@ fn fixture(behavior_present: bool, index: i32) -> (ObjectArena, ObjectId) {
     if behavior_present {
         arena.derived_actor_mut(actor).unwrap().behavior = build_actor_behavior(1, 0, 0);
     }
-    arena.ai_unit_actor_mut(actor).unwrap().word_184 = index;
+    arena.ai_unit_actor_mut(actor).unwrap().behavior_index = index;
     arena.scientist_actor_mut(actor).unwrap().byte_29c = 7;
     (arena, actor)
 }
@@ -67,7 +67,7 @@ fn actual_destructor_exits_every_native_table_entry_without_update_or_entry_serv
             .exit_scientist_behavior_for_destruction(actor)
             .unwrap();
         assert_eq!(
-            arena.ai_unit_actor(actor).unwrap().word_184 as u32,
+            arena.ai_unit_actor(actor).unwrap().behavior_index as u32,
             case["index_184"].as_u64().unwrap() as u32
         );
         assert_eq!(
@@ -75,7 +75,7 @@ fn actual_destructor_exits_every_native_table_entry_without_update_or_entry_serv
             case["byte_29c"].as_u64().unwrap() as u8
         );
         // Only the two proven fields differ from the live object snapshot.
-        arena.ai_unit_actor_mut(actor).unwrap().word_184 = index;
+        arena.ai_unit_actor_mut(actor).unwrap().behavior_index = index;
         arena.scientist_actor_mut(actor).unwrap().byte_29c = 7;
         assert_eq!(arena.object(actor).unwrap(), &before);
         if let Some(callback) = case["callback"].as_u64() {
@@ -108,7 +108,7 @@ fn actual_destructor_exits_every_native_table_entry_without_update_or_entry_serv
             panic!()
         };
         assert_eq!(
-            family.word_184 as u32,
+            family.behavior_index as u32,
             case["index_184"].as_u64().unwrap() as u32
         );
     }
@@ -160,7 +160,7 @@ fn reached_target_failure_retains_exit_and_reverse_release_prefix() {
             ActorServiceHeapError::Released(middle)
         ))
     );
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, -1);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().behavior_index, -1);
     assert_eq!(arena.scientist_actor(actor).unwrap().byte_29c, 0);
     assert_eq!(
         arena.scientist_actor(actor).unwrap().targets_26c_284,

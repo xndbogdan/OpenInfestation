@@ -97,7 +97,7 @@ fn delayed_return_forwards_complete_native_physics_and_never_reaches_other_effec
             expected.object(other).unwrap()
         );
         assert_eq!(process_rng, 0x8765_4321);
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, None);
     }
 }
 
@@ -220,7 +220,7 @@ fn actual_weapon_tick_prefix_reaches_d8_without_allocating_targets_or_seeding_22
         arena.derived_actor(actor).unwrap().behavior.as_ref(),
         Some(&expected)
     );
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, None);
     assert_eq!(process_rng, 0x1234_5678);
     // This is the actual +24 prefix result, not a successful +D8 or class tail.
 }
@@ -266,5 +266,5 @@ fn weapon_backing_error_is_typed_after_earlier_live_stores_with_rng_held() {
         Some(&expected)
     );
     assert_eq!(process_rng, 0x1234_5678);
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, None);
 }

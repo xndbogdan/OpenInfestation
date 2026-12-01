@@ -63,12 +63,12 @@ fn family_evade_entry_matches_56_original_thunk_and_final_virtual_receipts() {
         });
         arena.derived_actor_mut(actor).unwrap().target = old;
         let state = arena.ai_unit_actor_mut(actor).unwrap();
-        state.word_228 = number(&input["status"]);
-        state.words_188_19c[1] = Some(number(&input["timer"]));
-        state.words_188_19c[2] = Some(number(&input["distance"]));
-        state.words_188_19c[3] = Some(number(&input["duration"]));
+        state.status = number(&input["status"]);
+        state.descriptor_words[1] = Some(number(&input["timer"]));
+        state.descriptor_words[2] = Some(number(&input["distance"]));
+        state.descriptor_words[3] = Some(number(&input["duration"]));
         state.words_204_208[1] = Some(number(&input["speed"]));
-        state.byte_22c = number(&input["fire"]) as u8;
+        state.target_is_actor = number(&input["fire"]) as u8;
         let alien_ship = input["profile"] == "selector35";
         if alien_ship {
             let state = arena.alien_ship_actor_mut(actor).unwrap();
@@ -149,9 +149,9 @@ fn family_evade_entry_matches_56_original_thunk_and_final_virtual_receipts() {
             Some("new")
         };
         let state = arena.ai_unit_actor(actor).unwrap();
-        let mut actual = json!({"status":state.word_228,"timer":state.words_188_19c[1],
-            "distance":state.words_188_19c[2],"duration":state.words_188_19c[3],
-            "speed":state.words_204_208[1],"fire":state.byte_22c,"target":name,"rng":rng});
+        let mut actual = json!({"status":state.status,"timer":state.descriptor_words[1],
+            "distance":state.descriptor_words[2],"duration":state.descriptor_words[3],
+            "speed":state.words_204_208[1],"fire":state.target_is_actor,"target":name,"rng":rng});
         if alien_ship {
             let state = arena.alien_ship_actor(actor).unwrap();
             actual["word230"] = json!(state.word_230);
@@ -243,7 +243,7 @@ fn family_evade_false_low_byte_and_null_allocation_do_not_read_unavailable_sourc
     assert_eq!(rng, expected_rng);
     assert_eq!(arena.derived_actor(actor).unwrap().target, None);
     assert_eq!(
-        arena.ai_unit_actor(actor).unwrap().words_188_19c[1],
+        arena.ai_unit_actor(actor).unwrap().descriptor_words[1],
         Some(0)
     );
     assert_eq!(arena.object(actor).unwrap().base.position_words, None);

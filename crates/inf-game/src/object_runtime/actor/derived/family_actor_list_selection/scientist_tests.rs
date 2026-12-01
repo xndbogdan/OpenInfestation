@@ -101,8 +101,11 @@ fn empty_and_flags_bypass_keep_null_locals_without_common_inputs() {
     f.host.tasks.release().unwrap();
     f.process.process_null_handle = None;
     f.arena.derived_actor_mut(owner).unwrap().behavior = None;
-    f.arena.ai_unit_actor_mut(owner).unwrap().word_20c = 0xdead_beef;
-    f.arena.ai_unit_actor_mut(owner).unwrap().words_1d8_200[4] = 901;
+    f.arena
+        .ai_unit_actor_mut(owner)
+        .unwrap()
+        .placement_reference = 0xdead_beef;
+    f.arena.ai_unit_actor_mut(owner).unwrap().target_scores[4] = 901;
     scientist_mut(&mut f, owner).word_278 = 902;
     assert_eq!(f.run(owner), Ok(false));
     assert_eq!(f.score(owner, FamilyTargetSlot::Target1f4), 901);
@@ -110,7 +113,10 @@ fn empty_and_flags_bypass_keep_null_locals_without_common_inputs() {
     assert!(SLOTS
         .into_iter()
         .all(|slot| selected(&f, owner, slot).is_none()));
-    assert_eq!(f.arena.ai_unit_actor(owner).unwrap().word_20c, 0xdead_beef);
+    assert_eq!(
+        f.arena.ai_unit_actor(owner).unwrap().placement_reference,
+        0xdead_beef
+    );
     assert_eq!(f.host.creates, 0);
     assert!(f.allocations.calls.is_empty());
 }

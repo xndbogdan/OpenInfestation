@@ -72,7 +72,7 @@ impl ObjectArena {
         };
         if grant == 0 {
             //467698 ORs lowBYTE only; the retained highBYTE is untouched.
-            self.ai_unit_actor_mut(actor)?.word_22e |= 0x000c;
+            self.ai_unit_actor_mut(actor)?.change_flags |= 0x000c;
             return Ok(());
         }
         //4676A5 precedes198, which precedes190. The first entered update is
@@ -83,7 +83,7 @@ impl ObjectArena {
                 offset: 0x14c,
             },
         )?;
-        let threshold = self.ai_unit_actor(actor)?.words_188_19c[4].ok_or(
+        let threshold = self.ai_unit_actor(actor)?.descriptor_words[4].ok_or(
             ScientistPreferredUpdateError::RequiredField {
                 actor,
                 offset: 0x198,
@@ -100,20 +100,21 @@ impl ObjectArena {
             let scaled = ((difference.wrapping_mul(delta) as i32) >> 10) as u32;
             delta = delta.wrapping_sub(scaled);
         }
-        let remaining = self.ai_unit_actor(actor)?.words_188_19c[2].ok_or(
+        let remaining = self.ai_unit_actor(actor)?.descriptor_words[2].ok_or(
             ScientistPreferredUpdateError::RequiredField {
                 actor,
                 offset: 0x190,
             },
         )?;
         if (remaining as i32) > (delta as i32) {
-            self.ai_unit_actor_mut(actor)?.words_188_19c[2] = Some(remaining.wrapping_sub(delta));
+            self.ai_unit_actor_mut(actor)?.descriptor_words[2] =
+                Some(remaining.wrapping_sub(delta));
             return Ok(());
         }
         //4676E3 flags first, then190 and194 before actual embedded24C setter.
-        self.ai_unit_actor_mut(actor)?.word_22e |= 0x000c;
-        self.ai_unit_actor_mut(actor)?.words_188_19c[2] = Some(0);
-        self.ai_unit_actor_mut(actor)?.words_188_19c[3] = Some(1);
+        self.ai_unit_actor_mut(actor)?.change_flags |= 0x000c;
+        self.ai_unit_actor_mut(actor)?.descriptor_words[2] = Some(0);
+        self.ai_unit_actor_mut(actor)?.descriptor_words[3] = Some(1);
         //MOV BX preserves native highEBX, but every represented setter/record/
         //query consumer uses LOWWORD. No unowned upper-register value is invented.
         self.mutate_live_grants(

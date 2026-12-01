@@ -1,11 +1,17 @@
-//! class 77 (eye) construction 00407410 and postinitialization 00408090.
-//! Its command, payload, and admission methods are inherited unchanged from
-//! 00425E60. update owns the 00407CA0 NULL-target path and reached services;
-//! target allocation/control and unknown allocation history remain explicit.
-//! class 79 (linked eye), world 19's eyes, builds on it (00408740) with its own +04
-//! (00408880), +24 (00408AB0), +28 (00408790), +34 (004088C0) and +98
-//! (00408A70); its other virtuals are class 77 (eye)'s. class 80 (spawner member), the members
-//! world 19's spawner raises (00408FC0), has its own +24 (00409070) and +D4
+//! The eye on a stalk (class 77, world 19): it watches for a target and
+//! shoots at it.
+//!
+//! Retail: construction 00407410 and post-initialization 00408090. Its
+//! command, payload and admission methods are inherited unchanged from the
+//! derived actor (00425E60). The `update` module owns the 00407CA0 path for
+//! a missing target and the services it reaches; target allocation, control
+//! and unknown allocation history stay explicit.
+//!
+//! The linked eye (class 79) is one of world 19's eyes in five linked pairs.
+//! It builds on the eye (00408740) with its own +04 (00408880), +24
+//! (00408AB0), +28 (00408790), +34 (004088C0) and +98 (00408A70); its other
+//! virtuals are the eye's. The spawner member (class 80) is a member raised
+//! by world 19's spawner (00408FC0); it has its own +24 (00409070) and +D4
 //! (00409010).
 
 use inf_formats::{
@@ -35,6 +41,7 @@ pub use death::{EyeDeathError, EyeDeathHost, EYE_DEATH_CHILD, EYE_STALK_MODEL};
 mod update;
 pub use update::{EyeShot, EyeTickRequest, EyeUpdateError, EyeUpdateHost};
 
+/// Class 77 (constructor 00407410, table 0051FBB0): the eye on a stalk, after the derived actor record.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EyeState {
     /// 004959E0 zeroes exactly fourteen bytes starting at +184.
@@ -144,7 +151,7 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_eye_actor(request, rng)?;
         let DerivedActorClass::Eye(state) = &mut self.derived_actor_mut(object)?.class else {
-            unreachable!("selector 77 allocated above");
+            unreachable!("eye allocated above");
         };
         state.member = Some(SpawnerMemberState {
             rise_1bc: 1,
@@ -199,7 +206,7 @@ impl ObjectArena {
             leader_1d4: 1,
         };
         let DerivedActorClass::Eye(state) = &mut self.derived_actor_mut(object)?.class else {
-            unreachable!("selector 77 allocated above");
+            unreachable!("eye allocated above");
         };
         state.pair = Some(Box::new(pair));
         Ok(object)
@@ -362,9 +369,9 @@ impl ObjectArena {
     pub fn finish_eye_initialization(&mut self, object: ObjectId) -> Result<(), DerivedActorError> {
         self.eye_actor(object)?;
         let flags = self.object(object)?.base.flags;
-        let selector_b4 = self.actor(object)?.team;
+        let team = self.actor(object)?.team;
         if let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior {
-            select_actor_behavior(behavior, flags, selector_b4);
+            select_actor_behavior(behavior, flags, team);
         }
         self.finish_actor_initialization(object)?;
         let position = self.object(object)?.base.position_words;

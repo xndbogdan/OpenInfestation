@@ -43,7 +43,7 @@ impl ObjectArena {
         let index = self
             .ai_unit_actor(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?
-            .word_184;
+            .behavior_index;
         if index < 0 {
             //423803 bypasses even the mode read/table selection.
             return Ok(());
@@ -61,7 +61,7 @@ impl ObjectArena {
         //423820 follows the descriptor's normal return, before429E70.
         self.ai_unit_actor_mut(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?
-            .word_184 = -1;
+            .behavior_index = -1;
         Ok(())
     }
 }

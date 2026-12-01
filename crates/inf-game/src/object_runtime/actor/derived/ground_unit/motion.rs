@@ -120,7 +120,7 @@ impl ObjectArena {
                         ftol(f64::from(contact.motor.unwrap() as i32) * f64::from(local[1]));
                     if power != 0 {
                         let mut motor_step = step;
-                        if self.ai_unit_actor(actor)?.word_22e & 0x20 != 0 {
+                        if self.ai_unit_actor(actor)?.change_flags & 0x20 != 0 {
                             power = power.wrapping_add((power as u32 >> 1) as i32);
                             if power >= 0x10000 {
                                 power = 0xffff;

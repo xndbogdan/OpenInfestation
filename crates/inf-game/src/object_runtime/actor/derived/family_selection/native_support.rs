@@ -465,13 +465,13 @@ impl Services {
                     0x140 => {
                         arena.derived_actor_mut(id).unwrap().behavior = (value != 0).then(behavior)
                     }
-                    0x20c => arena.ai_unit_actor_mut(id).unwrap().word_20c = value,
-                    0x210 => arena.ai_unit_actor_mut(id).unwrap().word_210 = value,
+                    0x20c => arena.ai_unit_actor_mut(id).unwrap().placement_reference = value,
+                    0x210 => arena.ai_unit_actor_mut(id).unwrap().placement_target = value,
                     0x214 => arena.ai_unit_actor_mut(id).unwrap().word_214 = value,
                     0x164 => arena.derived_actor_mut(id).unwrap().radius = value as i32,
-                    0x1a0 => arena.ai_unit_actor_mut(id).unwrap().count_1a0 = value,
+                    0x1a0 => arena.ai_unit_actor_mut(id).unwrap().entry_count = value,
                     0x1a4..=0x1d0 => {
-                        let entry = &mut arena.ai_unit_actor_mut(id).unwrap().entries_1a4
+                        let entry = &mut arena.ai_unit_actor_mut(id).unwrap().handle_entries
                             [(offset - 0x1a4) / 12];
                         match (offset - 0x1a4) % 12 {
                             0 => entry.handle = ActorHandle::from_raw(value),
@@ -1147,9 +1147,9 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
         }
         if let Ok(family) = arena.ai_unit_actor(id) {
             for (offset, actual) in [
-                (0x1a0, family.count_1a0),
-                (0x20c, family.word_20c),
-                (0x210, family.word_210),
+                (0x1a0, family.entry_count),
+                (0x20c, family.placement_reference),
+                (0x210, family.placement_target),
                 (0x214, family.word_214),
             ] {
                 assert_eq!(
@@ -1160,10 +1160,10 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
                 );
             }
             assert_eq!(
-                family.helper_218.is_some(),
+                family.helper.is_some(),
                 dword(&raw[0x218..0x21c]).unwrap() != 0
             );
-            if let Some(helper) = &family.helper_218 {
+            if let Some(helper) = &family.helper {
                 let helper_raw = bytes(&storage["selection_helper"]);
                 assert_eq!(helper.words_00_04[0], dword(&helper_raw[..4]));
                 assert_eq!(helper.words_00_04[1], dword(&helper_raw[4..8]));
@@ -1185,7 +1185,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
                     assert_eq!(record.padding, word(&helper_raw[offset + 18..offset + 20]));
                 }
             }
-            for (index, entry) in family.entries_1a4.iter().enumerate() {
+            for (index, entry) in family.handle_entries.iter().enumerate() {
                 let offset = 0x1a4 + index * 12;
                 for (delta, actual) in [
                     (0, entry.handle.raw()),

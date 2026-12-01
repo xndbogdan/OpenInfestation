@@ -149,7 +149,7 @@ fn dormant_entry_preserves_scientist_flags_and_shared_membership() {
                 &mut host,
             )
             .unwrap();
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x0053_0d44);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().status, 0x0053_0d44);
         let base = &arena.object(actor).unwrap().base;
         assert_eq!(
             (base.flags, base.dirty_word),

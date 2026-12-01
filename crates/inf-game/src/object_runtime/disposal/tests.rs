@@ -19,7 +19,7 @@ fn descriptor(arena: &mut ObjectArena, actor: ObjectId, index: i32) {
             else {
                 panic!("family constructor")
             };
-            family.word_184 = index;
+            family.behavior_index = index;
         })
         .unwrap();
 }
@@ -162,7 +162,7 @@ fn destructor_release_failure_is_latched_after_real_prefix_and_healthy_disposal_
         report.newly_stopped[0].phase,
         ObjectDisposalPhase::DeletingDestructor
     );
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, -1);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().behavior_index, -1);
     assert_eq!(arena.scientist_actor(actor).unwrap().byte_29c, 0);
     assert_eq!(arena.owned(actor).unwrap().memberships, memberships);
     assert_eq!(

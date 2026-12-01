@@ -1518,11 +1518,11 @@ impl ObjectArena {
                         if let ProbeUnitClass::GroundUnit(_) = &mut probe_family.class {
                             // The helper/004237D0 descriptor prefix completed
                             // before this loan of the lower probe owners.
-                            debug_assert!(family.word_184 < 0);
+                            debug_assert!(family.behavior_index < 0);
                         } else if let ProbeUnitClass::Scientist(state) = &mut probe_family.class {
                             // The 004671E0 descriptor exit above completed
                             // before this mutable loan of the lower owners.
-                            debug_assert!(family.word_184 < 0);
+                            debug_assert!(family.behavior_index < 0);
                             // 004671E0 deletes +284/+27C/+274/+26C before
                             // reaching the lower probe/helper/target owners.
                             for index in (0..state.targets_26c_284.len()).rev() {
@@ -1539,15 +1539,15 @@ impl ObjectArena {
                     ) {
                         // The 00433B90/0043D0F0 descriptor exit above completed
                         // before 00428750 releases the family resources.
-                        debug_assert!(family.word_184 < 0);
+                        debug_assert!(family.behavior_index < 0);
                     }
                     // 00428750 releases the separate +218 allocation before
                     // entering 00425F70. Retired snapshots do not own freed storage.
-                    family.helper_218 = None;
+                    family.helper = None;
                     // Native 00428750 destroys the six target resources in
                     // reverse field order; referent objects remain live.
-                    for index in (0..family.targets_1d4_1fc.len()).rev() {
-                        if let Some(reference) = family.targets_1d4_1fc[index] {
+                    for index in (0..family.target_slots.len()).rev() {
+                        if let Some(reference) = family.target_slots[index] {
                             self.actor_services.release(reference)?;
                         }
                     }

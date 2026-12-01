@@ -86,7 +86,7 @@ impl ObjectArena {
         self.alien_ship_actor(actor)?;
         match request {
             AlienShipLifecycleRequest::DyingChange { .. } => {
-                self.ai_unit_actor_mut(actor)?.word_228 = 0x530d3c;
+                self.ai_unit_actor_mut(actor)?.status = 0x530d3c;
                 let target = if let Some(reference) = self
                     .allocate_actor_service(ActorServiceAllocationRequest {
                         kind: ActorServiceResourceKind::Target(NativeTargetClass::FixedPosition),
@@ -126,7 +126,7 @@ impl ObjectArena {
             }
             // 0043DFA0, the +11C dying update.
             AlienShipLifecycleRequest::DyingUpdate => {
-                let elapsed = self.ai_unit_actor(actor)?.words_188_19c[0].ok_or(
+                let elapsed = self.ai_unit_actor(actor)?.descriptor_words[0].ok_or(
                     AlienShipLifecycleError::RequiredField {
                         actor,
                         offset: 0x188,
@@ -237,7 +237,7 @@ impl ObjectArena {
                 }
                 // Complete shared 428630 suffix, with no flags or list writes.
                 if entering {
-                    self.ai_unit_actor_mut(actor)?.word_228 = 0x530d44;
+                    self.ai_unit_actor_mut(actor)?.status = 0x530d44;
                 }
                 Ok(())
             }

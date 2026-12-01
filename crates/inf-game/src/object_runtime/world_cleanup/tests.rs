@@ -399,7 +399,7 @@ fn a_dormant_ship_pauses_the_walk_for_its_exit_and_the_walk_resumes() {
     let DerivedActorClass::AiUnit(family) = &mut derived.class else {
         panic!("actual family");
     };
-    family.word_184 = 0;
+    family.behavior_index = 0;
     let expected_actor = arena.object(blocked).unwrap().clone();
     let mut expected_registry = arena.actor_handles().unwrap().clone();
     expected_registry.release(first_handle);
@@ -438,10 +438,10 @@ fn a_dormant_ship_pauses_the_walk_for_its_exit_and_the_walk_resumes() {
     );
     // A false exit leaves the status; the destructor stores -1 after it.
     assert_eq!(
-        arena.ai_unit_actor(blocked).unwrap().word_228,
+        arena.ai_unit_actor(blocked).unwrap().status,
         expected_actor_word_228(&expected_actor)
     );
-    assert_eq!(arena.ai_unit_actor(blocked).unwrap().word_184, -1);
+    assert_eq!(arena.ai_unit_actor(blocked).unwrap().behavior_index, -1);
 
     run(&mut arena, &mut mission, &context(Some(&process))).unwrap();
     assert!(arena.object(blocked).is_err());
@@ -459,7 +459,7 @@ fn expected_actor_word_228(object: &crate::object_runtime::ObjectState) -> u32 {
     let DerivedActorClass::AiUnit(family) = &derived.class else {
         panic!("actual family");
     };
-    family.word_228
+    family.status
 }
 
 /// Without the world's services an exit stays a typed boundary, and the

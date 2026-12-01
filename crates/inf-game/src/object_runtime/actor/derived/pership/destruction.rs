@@ -14,7 +14,7 @@ impl ObjectArena {
         let index = self
             .ai_unit_actor(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?
-            .word_184;
+            .behavior_index;
         if index < 0 {
             // 00433BB0 skips the table and retains every negative value.
             return Ok(());
@@ -35,7 +35,7 @@ impl ObjectArena {
         // 00433BD0 stores -1 only after the selected callback returns.
         self.ai_unit_actor_mut(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?
-            .word_184 = -1;
+            .behavior_index = -1;
         Ok(())
     }
 }
@@ -85,13 +85,13 @@ mod tests {
     fn every_pership_descriptor_exit_is_a_no_op_that_clears_the_index() {
         for index in 0..8 {
             let (mut arena, actor) = ship();
-            arena.ai_unit_actor_mut(actor).unwrap().word_184 = index;
+            arena.ai_unit_actor_mut(actor).unwrap().behavior_index = index;
             let before = arena.ai_unit_actor(actor).unwrap().clone();
             arena.exit_pership_behavior_for_destruction(actor).unwrap();
             let after = arena.ai_unit_actor(actor).unwrap();
-            assert_eq!(after.word_184, -1, "descriptor {index}");
+            assert_eq!(after.behavior_index, -1, "descriptor {index}");
             let mut expected = before;
-            expected.word_184 = -1;
+            expected.behavior_index = -1;
             assert_eq!(
                 after, &expected,
                 "descriptor {index} exit wrote no other field"
@@ -103,14 +103,14 @@ mod tests {
     #[test]
     fn negative_index_is_retained_and_out_of_table_index_is_a_boundary() {
         let (mut arena, actor) = ship();
-        arena.ai_unit_actor_mut(actor).unwrap().word_184 = -7;
+        arena.ai_unit_actor_mut(actor).unwrap().behavior_index = -7;
         arena.exit_pership_behavior_for_destruction(actor).unwrap();
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, -7);
-        arena.ai_unit_actor_mut(actor).unwrap().word_184 = 8;
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().behavior_index, -7);
+        arena.ai_unit_actor_mut(actor).unwrap().behavior_index = 8;
         assert_eq!(
             arena.exit_pership_behavior_for_destruction(actor),
             Err(ObjectError::FamilyBehaviorDestructionBoundary(actor))
         );
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, 8);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().behavior_index, 8);
     }
 }

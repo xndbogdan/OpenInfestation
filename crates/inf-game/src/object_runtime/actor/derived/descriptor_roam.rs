@@ -40,18 +40,18 @@ impl ObjectArena {
         process_rng: &mut u32,
         host: &mut H,
     ) -> Result<(), FamilyRoamUpdateError<H::Error>> {
-        let timer = self.ai_unit_actor(actor)?.words_188_19c[1]
+        let timer = self.ai_unit_actor(actor)?.descriptor_words[1]
             .ok_or(FamilyRoamUpdateError::MissingTimer(actor))?;
         if (timer as i32) > (request.microseconds as i32) {
-            self.ai_unit_actor_mut(actor)?.words_188_19c[1] =
+            self.ai_unit_actor_mut(actor)?.descriptor_words[1] =
                 Some(timer.wrapping_sub(request.microseconds));
             return Ok(());
         }
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(timer.wrapping_add(2_000_000));
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(timer.wrapping_add(2_000_000));
         let first = name_entry_rng_next(process_rng) & 0xffff;
-        let timer = self.ai_unit_actor(actor)?.words_188_19c[1]
+        let timer = self.ai_unit_actor(actor)?.descriptor_words[1]
             .expect("period store precedes the pure process RNG draw");
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(timer.wrapping_add(first << 6));
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(timer.wrapping_add(first << 6));
         let second = name_entry_rng_next(process_rng) & 0xffff;
         let quarter_angle = (0x8000i32 - second as i32) >> 2;
         let angle = if quarter_angle > 0 {

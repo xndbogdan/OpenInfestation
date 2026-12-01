@@ -150,7 +150,7 @@ fn descriptor_motion_scores_match_312_original_wrapper_receipts_without_writes()
             )
             .unwrap();
         retain(&mut arena, actor, profile, &owner, retained_base);
-        let scores = &mut arena.ai_unit_actor_mut(actor).unwrap().words_1d8_200;
+        let scores = &mut arena.ai_unit_actor_mut(actor).unwrap().target_scores;
         scores[1] = word(&case["first"]);
         scores[3] = word(&case["second"]);
         scores[2] = word(&case["third"]);
@@ -164,7 +164,7 @@ fn descriptor_motion_scores_match_312_original_wrapper_receipts_without_writes()
             "{case}"
         );
         assert_eq!(arena.derived_actor(actor).unwrap(), &before, "{case}");
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, None);
         if !matches!(profile, FamilyBehaviorProfile::AlienShip) {
             assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         }
@@ -179,9 +179,9 @@ fn descriptor_motion_zero_is_lazy_and_repeated_reads_use_shared_live_bytes() {
     retain(&mut arena, actor, profile, &owner, 0);
     arena.derived_actor_mut(actor).unwrap().radius = -3;
     let state = arena.ai_unit_actor_mut(actor).unwrap();
-    state.words_1d8_200[1] = 0x8000_0000;
-    state.words_1d8_200[2] = 0x8000_0001;
-    state.words_1d8_200[3] = 0x7fff_ffff;
+    state.target_scores[1] = 0x8000_0000;
+    state.target_scores[2] = 0x8000_0001;
+    state.target_scores[3] = 0x7fff_ffff;
     // These callbacks use scalar words without dereferencing source targets.
     let released = arena.import_fixture_target(crate::object_runtime::NativeTarget::FixedPosition(
         crate::object_runtime::FixedPositionTarget {
@@ -194,7 +194,7 @@ fn descriptor_motion_zero_is_lazy_and_repeated_reads_use_shared_live_bytes() {
     arena
         .ai_unit_actor_mut(actor)
         .unwrap()
-        .targets_1d4_1fc
+        .target_slots
         .fill(Some(released));
     for (kind, expected) in [
         (FamilyDescriptorScoreKind::Max1e0And1f0, i32::MIN),
@@ -233,7 +233,7 @@ fn descriptor_motion_zero_is_lazy_and_repeated_reads_use_shared_live_bytes() {
     assert!(arena
         .ai_unit_actor(actor)
         .unwrap()
-        .targets_1d4_1fc
+        .target_slots
         .iter()
         .all(|&reference| reference == Some(released)));
     assert_eq!(

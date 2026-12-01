@@ -86,9 +86,9 @@ fn retained_current(arena: &mut ObjectArena, actor: ObjectId, index: i32, elapse
             let DerivedActorClass::AiUnit(state) = &mut derived.class else {
                 panic!("family")
             };
-            state.word_184 = index;
-            state.word_22e = 2;
-            state.words_188_19c[0] = elapsed;
+            state.behavior_index = index;
+            state.change_flags = 2;
+            state.descriptor_words[0] = elapsed;
         })
         .unwrap();
 }
@@ -132,12 +132,12 @@ fn family_evade_alien_ship_production_entry_reaches_its_distinct_update() {
             .unwrap();
         assert_eq!(*host.process_rng, expected_rng);
         let family = arena.ai_unit_actor(actor).unwrap();
-        assert_eq!(family.words_188_19c[0], Some(28));
+        assert_eq!(family.descriptor_words[0], Some(28));
         assert_eq!(
-            family.words_188_19c[1],
+            family.descriptor_words[1],
             Some(2_000_000 + ((random & 0xffff) << 4))
         );
-        assert_ne!(family.word_22e & 1, 0);
+        assert_ne!(family.change_flags & 1, 0);
         assert_eq!(arena.derived_actor(actor).unwrap().target, Some(current));
         assert_eq!(arena.derived_actor(actor).unwrap().target_status, None);
     });
@@ -164,14 +164,14 @@ fn family_evade_production_change_uses_live_null_and_continues_the_real_timed_up
             arena.object(actor).unwrap().base.position_words
         );
         let family = arena.ai_unit_actor(actor).unwrap();
-        assert_eq!(family.word_228, 0x0053_0d30);
-        assert_eq!(family.words_188_19c[1], Some(0));
-        assert_eq!(family.words_188_19c[2], Some(0));
+        assert_eq!(family.status, 0x0053_0d30);
+        assert_eq!(family.descriptor_words[1], Some(0));
+        assert_eq!(family.descriptor_words[2], Some(0));
         assert_eq!(
-            family.words_188_19c[3],
+            family.descriptor_words[3],
             Some(2000 + ((change_random & 0xffff) >> 5))
         );
-        assert_eq!(family.byte_22c, 0);
+        assert_eq!(family.target_is_actor, 0);
         assert_eq!(family.words_204_208[1], Some(0));
         // The same native dispatcher now enters423BD0. Timer0 bypasses150;
         // no early movement-status writer or heap carry is supplied here.
@@ -191,12 +191,12 @@ fn family_evade_production_change_uses_live_null_and_continues_the_real_timed_up
             .unwrap();
         assert_eq!(*host.process_rng, expected_rng);
         let family = arena.ai_unit_actor(actor).unwrap();
-        assert_eq!(family.words_188_19c[0], Some(28));
+        assert_eq!(family.descriptor_words[0], Some(28));
         assert_eq!(
-            family.words_188_19c[1],
+            family.descriptor_words[1],
             Some(2_000_000 + ((update_random & 0xffff) << 4))
         );
-        assert_ne!(family.word_22e & 1, 0);
+        assert_ne!(family.change_flags & 1, 0);
         assert_eq!(arena.derived_actor(actor).unwrap().target_status, None);
         assert_eq!(arena.derived_actor(actor).unwrap().target, Some(current));
     });
@@ -338,7 +338,7 @@ fn captured26c_change_then_retained_dispatch_only_adds_elapsed_after_ret4() {
         );
         supplied_derived(arena, actor, |state| state.target_distance = None);
         FamilyBehaviorHost::change(host, arena, actor, profile, 2, true).unwrap();
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x0053_a12c);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().status, 0x0053_a12c);
         assert_eq!(
             arena.ai_unit_actor(actor).unwrap().words_204_208[1],
             Some(256)
@@ -350,8 +350,8 @@ fn captured26c_change_then_retained_dispatch_only_adds_elapsed_after_ret4() {
         let DerivedActorClass::AiUnit(state) = &mut expected.class else {
             panic!("family")
         };
-        state.word_22e = 0;
-        state.words_188_19c[0] = Some(4);
+        state.change_flags = 0;
+        state.descriptor_words[0] = Some(4);
         let process = process_snapshot(host);
         arena
             .dispatch_family_behavior(
@@ -384,7 +384,7 @@ fn normal_ret4_does_not_supply_unknown_following_elapsed_word() {
         let DerivedActorClass::AiUnit(state) = &mut expected.class else {
             panic!("family")
         };
-        state.word_22e = 0;
+        state.change_flags = 0;
         let process = process_snapshot(host);
         assert!(matches!(
             arena.dispatch_family_behavior(actor, FamilyBehaviorDispatchRequest {
@@ -409,7 +409,7 @@ fn other_class_update_error_retains_prefix_and_blocks_elapsed_suffix() {
         let DerivedActorClass::AiUnit(state) = &mut expected.class else {
             panic!("family")
         };
-        state.word_22e = 0;
+        state.change_flags = 0;
         let process = process_snapshot(host);
         let error = arena
             .dispatch_family_behavior(
@@ -438,7 +438,7 @@ fn other_class_update_error_retains_prefix_and_blocks_elapsed_suffix() {
         );
         assert_eq!(arena.derived_actor(actor).unwrap(), &expected);
         assert_eq!(
-            arena.ai_unit_actor(actor).unwrap().words_188_19c[0],
+            arena.ai_unit_actor(actor).unwrap().descriptor_words[0],
             Some(21)
         );
         assert_eq!(process_snapshot(host), process);

@@ -1,5 +1,10 @@
-//! 00428650 construction, 004270E0 admission, 004276B0 commands and
-//! 004277E0 after-load. Update/resource creation is a separate boundary.
+//! The shared AI unit: the base that owns a unit's home position, behavior
+//! descriptors and target handles (the "shared AI mover" of the walkers,
+//! tanks, scientists and flying ships).
+//!
+//! Retail: construction 00428650, admission 004270E0, commands 004276B0 and
+//! after-load 004277E0. The update and the resource creation are a separate
+//! boundary.
 
 use inf_formats::{InstanceCommandPayload, InstanceCommandTarget, InstanceCommandView};
 
@@ -34,27 +39,46 @@ pub struct FamilyHandleEntry {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AiUnitState {
     pub class: AiUnitClass,
-    pub word_184: i32,
-    pub words_188_19c: [Option<u32>; 6],
-    pub count_1a0: u32,
-    pub entries_1a4: [FamilyHandleEntry; 4],
-    pub targets_1d4_1fc: [Option<crate::object_runtime::NativeHeapRef>; 6],
+    /// +184 (retail): the active behavior descriptor; -1 means none.
+    pub behavior_index: i32,
+    /// +188..+19C (retail): per-descriptor scratch words. +188 is the elapsed
+    /// time, +18C the period and +19C the reselection timer.
+    pub descriptor_words: [Option<u32>; 6],
+    /// +1A0 (retail): how many handle entries are in use.
+    pub entry_count: u32,
+    /// +1A4 (retail): four 12-byte handle records.
+    pub handle_entries: [FamilyHandleEntry; 4],
+    /// +1D4..+1FC (retail): six target pointer and scalar pairs.
+    pub target_slots: [Option<crate::object_runtime::NativeHeapRef>; 6],
 
-    pub words_1d8_200: [u32; 6],
+    /// +1D8..+200 (retail): the score of each of the six target slots.
+    pub target_scores: [u32; 6],
     pub words_204_208: [Option<u32>; 2],
-    /// Same raw DWORD before and after +34: later calls reinterpret a prior
-    /// handle as a signed placement reference. There is no phase sentinel.
-    pub word_20c: u32,
-    pub word_210: u32,
+    /// +20C (retail): the placement reference. A raw DWORD that becomes an
+    /// actor handle after load; the same value is read before and after +34,
+    /// so a prior handle is reinterpreted as a signed placement reference.
+    /// There is no phase sentinel.
+    pub placement_reference: u32,
+    /// +210 (retail): the actor the placement reference resolved to.
+    pub placement_target: u32,
     pub word_214: u32,
-    pub helper_218: Option<Box<UnitHelper482ff0>>,
-    pub word_21c: u32,
-    pub word_220: Option<u16>,
-    pub position_222: Option<[u16; 3]>,
-    pub word_228: u32,
-    pub byte_22c: u8,
+    /// +218 (retail): the helper allocation (constructor 00482FF0).
+    pub helper: Option<Box<UnitHelper482ff0>>,
+    /// +21C (retail): reselection delay in microseconds,
+    /// `(draw & 0xFFFF) * 4 + 250000`.
+    pub reselect_delay_micros: u32,
+    /// +220 (retail): the word in front of the home position.
+    pub home_word: Option<u16>,
+    /// +222 (retail): the home position, three words (X, Y, Z).
+    pub home_position: Option<[u16; 3]>,
+    /// +228 (retail): address of the status table (Dying is 00530D3C).
+    pub status: u32,
+    /// +22C (retail): set when the target resolved to an actor.
+    pub target_is_actor: u8,
     pub byte_22d: Option<u8>,
-    pub word_22e: u16,
+    /// +22E (retail): change flags. Bit 0 asks for a behavior choice at the
+    /// next update; 0x8000 is the other flag.
+    pub change_flags: u16,
 }
 
 /// The distinct 0x5C allocation at +218. Original 00482FF0 writes only +08;
@@ -104,32 +128,32 @@ impl ObjectArena {
             .initial_dword(super::super::allocation::ActorAllocationDwordCarry::Family19c);
         self.derived_actor_mut(object)?.class = DerivedActorClass::AiUnit(Box::new(AiUnitState {
             class: AiUnitClass::Base,
-            word_184: -1,
+            behavior_index: -1,
             // +188 and +190..+198 stay unknown; only the descriptor period
             // +18C and reselection timer +19C have a selected allocation source.
-            words_188_19c: [None, word_18c, None, None, None, word_19c],
+            descriptor_words: [None, word_18c, None, None, None, word_19c],
             // 00482D20: count 0, four records of the process NULL and two zeros.
-            count_1a0: 0,
-            entries_1a4: [FamilyHandleEntry {
+            entry_count: 0,
+            handle_entries: [FamilyHandleEntry {
                 handle: null,
                 word_04: 0,
                 word_08: 0,
             }; 4],
-            targets_1d4_1fc: [None; 6],
+            target_slots: [None; 6],
 
-            words_1d8_200: [0; 6],
+            target_scores: [0; 6],
             words_204_208: [None; 2],
-            word_20c: null.raw(),
-            word_210: 0,
+            placement_reference: null.raw(),
+            placement_target: 0,
             word_214: 0x100,
-            helper_218: None,
-            word_21c: 0,
-            word_220,
-            position_222: None,
-            word_228: 0,
-            byte_22c: 0,
+            helper: None,
+            reselect_delay_micros: 0,
+            home_word: word_220,
+            home_position: None,
+            status: 0,
+            target_is_actor: 0,
             byte_22d: None,
-            word_22e: 0,
+            change_flags: 0,
         }));
         Ok(object)
     }
@@ -162,9 +186,9 @@ impl ObjectArena {
     ) -> Result<(), ObjectError> {
         let state = self.ai_unit_actor_mut(object)?;
         if was {
-            state.word_22e |= 1;
+            state.change_flags |= 1;
         } else {
-            state.word_22e &= !1;
+            state.change_flags &= !1;
         }
         Ok(())
     }
@@ -172,7 +196,7 @@ impl ObjectArena {
     /// An active descriptor +184, for tests that stage a behavior.
     #[cfg(test)]
     pub(crate) fn set_family_descriptor_for_tests(&mut self, object: ObjectId, index: i32) {
-        self.ai_unit_actor_mut(object).unwrap().word_184 = index;
+        self.ai_unit_actor_mut(object).unwrap().behavior_index = index;
     }
 
     /// 004270E0 copies position only after successful central admission.
@@ -187,7 +211,7 @@ impl ObjectArena {
             .base
             .position_words
             .ok_or(DerivedActorError::MissingPosition(object))?;
-        self.ai_unit_actor_mut(object)?.position_222 = Some(position);
+        self.ai_unit_actor_mut(object)?.home_position = Some(position);
         Ok(true)
     }
 
@@ -216,17 +240,17 @@ impl ObjectArena {
             (20, FamilyHomeTerrainXZ(value)) => {
                 let terrain = context.terrain.ok_or(ActorCommandError::MissingTerrain)?;
                 let [x, z] = value.value;
-                self.ai_unit_actor_mut(object)?.position_222 =
+                self.ai_unit_actor_mut(object)?.home_position =
                     Some([x, terrain.height_at([x, z]) as u16, z]);
             }
             (21, FamilyHomeTerrainXYZ(value)) => {
                 let terrain = context.terrain.ok_or(ActorCommandError::MissingTerrain)?;
                 let [x, y, z] = value.value;
-                self.ai_unit_actor_mut(object)?.position_222 =
+                self.ai_unit_actor_mut(object)?.home_position =
                     Some([x, y.wrapping_add(terrain.height_at([x, z]) as u16), z]);
             }
             (22, FamilyPlacementReference(value)) => {
-                self.ai_unit_actor_mut(object)?.word_20c = value.value
+                self.ai_unit_actor_mut(object)?.placement_reference = value.value
             }
             (19..=22, _) => return Err(ActorCommandError::Payload(code)),
             _ => return Ok(false),
@@ -235,12 +259,12 @@ impl ObjectArena {
     }
 
     pub fn initialize_ai_unit_after_load(&mut self, object: ObjectId) -> Result<(), ObjectError> {
-        let value = self.ai_unit_actor(object)?.word_20c;
+        let value = self.ai_unit_actor(object)?.placement_reference;
         if value != 0 {
             let handle = self
                 .actor_handle_by_placement(value as i32)
                 .expect("live family actor retains registry and valid published actor nodes");
-            self.ai_unit_actor_mut(object)?.word_20c = handle.raw();
+            self.ai_unit_actor_mut(object)?.placement_reference = handle.raw();
         }
         Ok(())
     }
@@ -254,7 +278,7 @@ impl ObjectArena {
         &mut self,
         actor: ObjectId,
     ) -> Result<(), DerivedActorError> {
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = None;
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = None;
         Ok(())
     }
 }

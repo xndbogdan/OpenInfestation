@@ -39,7 +39,7 @@ impl ObjectArena {
         }
         self.ai_unit_actor_mut(actor)?.words_204_208[1] = Some(0);
         self.alien_ship_actor_mut(actor)?.word_230 = 0;
-        self.ai_unit_actor_mut(actor)?.word_228 = RESCUE;
+        self.ai_unit_actor_mut(actor)?.status = RESCUE;
         let [x, y, z] =
             self.object(actor)?
                 .base
@@ -57,8 +57,8 @@ impl ObjectArena {
         self.derived_actor_mut(actor)?.target_distance =
             Some(y.wrapping_sub(ground).wrapping_abs() as u32);
         let family = self.ai_unit_actor_mut(actor)?;
-        family.words_188_19c[2] = Some(ground.wrapping_shl(14) as u32);
-        family.words_188_19c[3] = Some(y.wrapping_shl(14) as u32);
+        family.descriptor_words[2] = Some(ground.wrapping_shl(14) as u32);
+        family.descriptor_words[3] = Some(y.wrapping_shl(14) as u32);
         self.alien_ship_point_at_self(actor, context)
     }
 
@@ -88,7 +88,7 @@ impl ObjectArena {
                 .target
                 .ok_or(required(actor, 0x148, 0x0043_d88f))?;
         let lowered = height.wrapping_sub(delta as i32).max(ground);
-        self.ai_unit_actor_mut(actor)?.words_188_19c[3] = Some(lowered as u32);
+        self.ai_unit_actor_mut(actor)?.descriptor_words[3] = Some(lowered as u32);
         let mut target = self.native_target(reference)?;
         if target.kind_word() == 8 {
             let [x, _, z] =
@@ -124,17 +124,17 @@ impl ObjectArena {
             native_trunc_low32(f64::from(f32::from_bits(word)) * f64::from(SPACE_REACH)) as u32
         };
         let family = self.ai_unit_actor_mut(actor)?;
-        family.words_188_19c[1] = Some(reach(basis.words[1]));
-        family.words_188_19c[2] = Some(reach(basis.words[3]));
+        family.descriptor_words[1] = Some(reach(basis.words[1]));
+        family.descriptor_words[2] = Some(reach(basis.words[3]));
         let speed =
             self.alien_ship_actor(actor)?
                 .word_258
                 .ok_or(required(actor, 0x258, 0x0043_d9e4))?;
         let family = self.ai_unit_actor_mut(actor)?;
-        family.words_188_19c[3] = Some(speed.wrapping_shl(14));
+        family.descriptor_words[3] = Some(speed.wrapping_shl(14));
         family.words_204_208[1] = Some(0);
         self.alien_ship_actor_mut(actor)?.word_230 = 0;
-        self.ai_unit_actor_mut(actor)?.word_228 = GO_TO_SPACE;
+        self.ai_unit_actor_mut(actor)?.status = GO_TO_SPACE;
         let state = self.alien_ship_actor_mut(actor)?;
         state.byte_238 = 1;
         state.word_234 = 750;
@@ -147,7 +147,7 @@ impl ObjectArena {
         if aboard == 0xff {
             return Ok(());
         }
-        self.ai_unit_actor_mut(actor)?.word_22e |= 2;
+        self.ai_unit_actor_mut(actor)?.change_flags |= 2;
         let state = self.alien_ship_actor_mut(actor)?;
         state.bytes_240[3] = Some(0xff);
         state.bytes_240[2] = Some(0xff);
@@ -205,7 +205,7 @@ impl ObjectArena {
         let along = self.alien_ship_family_word(actor, 1, 0x18c, 0x0043_dacb)? as u16;
         let across = self.alien_ship_family_word(actor, 2, 0x190, 0x0043_dad2)? as u16;
         let point_x = along.wrapping_add(x);
-        self.ai_unit_actor_mut(actor)?.word_22e |= 2;
+        self.ai_unit_actor_mut(actor)?.change_flags |= 2;
         let point_z = across.wrapping_add(z);
         let above = i32::from(y as i16) + 1500;
         let point_y = if above >= 0x8000 {
@@ -223,7 +223,7 @@ impl ObjectArena {
                 let climb = self
                     .alien_ship_family_word(actor, 3, 0x194, 0x0043_db10)?
                     .wrapping_add(delta);
-                self.ai_unit_actor_mut(actor)?.words_188_19c[3] = Some(climb);
+                self.ai_unit_actor_mut(actor)?.descriptor_words[3] = Some(climb);
                 let speed = (((climb as i32) >> 14) as u32).min(SPACE_SPEED);
                 let state = self.alien_ship_actor_mut(actor)?;
                 state.word_258 = Some(speed);

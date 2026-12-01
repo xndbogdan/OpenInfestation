@@ -75,7 +75,7 @@ fn snapshot(
     for value in result["objects"].as_array_mut().unwrap() {
         let object = objects[&word(&value["id"])];
         let family = arena.ai_unit_actor(object).unwrap();
-        value["helper_218"] = json!(family.helper_218.as_ref().map(|h| {
+        value["helper_218"] = json!(family.helper.as_ref().map(|h| {
             assert_eq!(h.words_00_04, [None; 2]);
             assert_eq!(
                 h.records,

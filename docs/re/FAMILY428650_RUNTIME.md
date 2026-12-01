@@ -4,9 +4,9 @@ This document owns the family above the central `00425E60` actor and the
 implemented selector-34/35 branches through `004293D0 -> 00428650`.
 [ACTOR_RUNTIME.md](ACTOR_RUNTIME.md) owns the shared and central prefixes;
 [CONSTRUCTOR_ASSETS.md](CONSTRUCTOR_ASSETS.md) owns authored input views.
-Code lives in [family428650.rs](../../crates/inf-game/src/object_runtime/actor/derived/family428650.rs)
-and the concrete [selector34.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector34.rs)
-and [selector35.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector35.rs) owners.
+Code lives in [family428650.rs](../../crates/inf-game/src/object_runtime/actor/derived/ai_unit.rs)
+and the concrete [selector34.rs](../../crates/inf-game/src/object_runtime/actor/derived/pership.rs)
+and [selector35.rs](../../crates/inf-game/src/object_runtime/actor/derived/alien_ship.rs) owners.
 
 ## Family construction and admission
 
@@ -121,7 +121,7 @@ target (`00428630`, `00434130`, `00433FB0`, `00434080`, `00428AB0`,
 `00427990`, `00427A00`, `00427A70`) is entry-only, so the exit writes only
 `+184=-1`.
 
-[Attack](../../crates/inf-game/src/object_runtime/actor/derived/selector34/attack.rs)
+[Attack](../../crates/inf-game/src/object_runtime/actor/derived/pership/attack.rs)
 is class-specific. Entry `+F8=00433FB0` captures `+1F4`, writes Attack
 status, and with no source sets `+22E` bit 0. Otherwise it rearms `+18C` as
 2,000,000 plus `(draw & FFFF) << 4`, clones the unsigned-score winner of
@@ -163,7 +163,7 @@ In Infest01 the clone reused the same block (`03849B60`), so its `+08` kept
 the released target's last refreshed point. The port has not reached a
 same-update read of such a clone, and it does not model this reuse.
 
-[Dying](../../crates/inf-game/src/object_runtime/actor/derived/selector34/dying.rs)
+[Dying](../../crates/inf-game/src/object_runtime/actor/derived/pership/dying.rs)
 is class-specific too: descriptor 1's wrappers `0043FE40/00435240` reach
 `+120=00434130` and `+11C=004341A0`. The entry tests only its argument's low
 byte. It writes Dying status `+228=00530D3C`, allocates a kind-8 point at the
@@ -267,7 +267,7 @@ The [selector-34 receipt](../../crates/inf-game/tests/fixtures/selector34_native
 contains 12 cases and 228 snapshots from unchanged constructor, payload,
 nonallocating admission, commands, postinitializer, after-load, network and
 nondeleting destructor routines. Its
-[comparison](../../crates/inf-game/src/object_runtime/actor/derived/selector34_native_tests.rs)
+[comparison](../../crates/inf-game/src/object_runtime/actor/derived/pership_native_tests.rs)
 checks all initialized shared/family/class fields and retained identities.
 Inputs explicitly supply allocation bytes, model metadata and flat terrain.
 The zero-denominator case leaves the numerator unmapped; flag-clear cases

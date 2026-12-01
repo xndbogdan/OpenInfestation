@@ -57,7 +57,7 @@ impl ObjectArena {
     /// `00468191`: a partner's `+D0` answered 0 (a gate always does), so
     /// the scientist's `+22E` bit 0 sends it looking for another target.
     pub fn scientist_refused(&mut self, scientist: ObjectId) -> Result<(), ObjectError> {
-        self.ai_unit_actor_mut(scientist)?.word_22e |= 1;
+        self.ai_unit_actor_mut(scientist)?.change_flags |= 1;
         Ok(())
     }
 
@@ -377,7 +377,7 @@ impl ObjectArena {
         self.owned_mut(actor)?.state.base.position_words = Some(landing);
         // 0048C27B: +5C, which only Scientist's table answers.
         if self.scientist_actor(actor).is_ok() {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 0x0c;
+            self.ai_unit_actor_mut(actor)?.change_flags |= 0x0c;
         }
         if player.is_some() {
             host.flash(self, gate_position).map_err(at(0x0048_c2a7))?;

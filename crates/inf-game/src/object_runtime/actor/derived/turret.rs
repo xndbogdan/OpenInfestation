@@ -1,7 +1,11 @@
-//! class 11 (turret): constructor 004014F0, commands 00402330 and postinit 00402590.
-//! Vtable 0051F080 inherits 00426BF0 payload/context initialization and 00426C80
-//! admission. Its +34 after-load method is the actual no-op 00401310; update
-//! 004019E0 and retarget 004015F0 live in `update`.
+//! The gun turret (class 11): it watches for targets, fires, wobbles when
+//! stunned, and retires when its gate opens.
+//!
+//! Retail: constructor 004014F0, commands 00402330, post-initialization
+//! 00402590, vtable 0051F080. It inherits payload and context setup from
+//! 00426BF0 and admission from 00426C80. Its after-load method (+34) is the
+//! plain no-op 00401310. The per-frame update (004019E0) and the retarget
+//! step (004015F0) live in `update`.
 
 use inf_formats::{
     ConditionalInstanceDword, InstanceCommandPayload, InstanceCommandTarget, InstanceCommandView,
@@ -24,6 +28,7 @@ pub use retirement::{
 };
 pub use update::{TurretScanHost, TurretTickRequest, TurretUpdateError, TurretUpdateHost};
 
+/// Class 11 (constructor 004014F0, table 0051F080): the gun turret's own state, after the derived actor record.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TurretState {
     pub word_184: Option<u32>,
@@ -204,9 +209,9 @@ impl ObjectArena {
     ) -> Result<(), DerivedActorError> {
         self.turret_actor(object)?;
         let flags = self.object(object)?.base.flags;
-        let selector_b4 = self.actor(object)?.team;
+        let team = self.actor(object)?.team;
         if let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior {
-            select_actor_behavior(behavior, flags, selector_b4);
+            select_actor_behavior(behavior, flags, team);
         }
         self.finish_actor_initialization(object)?;
         Ok(())

@@ -109,8 +109,8 @@ fn install(
     let selected = fixed(arena, Some(focus));
     let current = fixed(arena, Some([91, 92, 93]));
     let family = arena.ai_unit_actor_mut(actor).unwrap();
-    family.words_188_19c[1] = Some(0);
-    family.targets_1d4_1fc[1] = Some(selected);
+    family.descriptor_words[1] = Some(0);
+    family.target_slots[1] = Some(selected);
     arena.derived_actor_mut(actor).unwrap().target = Some(current);
     (selected, current)
 }
@@ -168,12 +168,12 @@ fn target26c_null_and_clone_keep_distinct_fresh29d_spacing_gate() {
             assert_eq!(current, None);
         }
         let family = arena.ai_unit_actor(actor).unwrap();
-        assert_eq!(family.word_228, 0x53a12c);
+        assert_eq!(family.status, 0x53a12c);
         assert_eq!(
             family.words_204_208[1],
             Some(if byte == 0 { 256 } else { 77 })
         );
-        assert_eq!(family.words_188_19c[1..], [None; 5]);
+        assert_eq!(family.descriptor_words[1..], [None; 5]);
         assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
         assert!(matches!(
             arena.actor_service_heap().state(old),
@@ -204,7 +204,7 @@ fn target26c_failed_clone_retains_status_before_pointer_and_spacing() {
             NativeTargetError::MissingProcessNull
         ))
     ));
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x53a12c);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().status, 0x53a12c);
     assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
     assert_eq!(
         arena.ai_unit_actor(actor).unwrap().words_204_208[1],
@@ -222,7 +222,7 @@ fn point_change_null_is_lazy_and_allocator_error_retains_prior_suffix() {
         let (mut arena, actor) = fixture();
         let old = fixed(&mut arena, None);
         arena.derived_actor_mut(actor).unwrap().target = Some(old);
-        arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(77);
+        arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(77);
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
         arena.actor_service_heap_mut().script([allocation]);
         let source = Source::new(None);
@@ -233,14 +233,14 @@ fn point_change_null_is_lazy_and_allocator_error_retains_prior_suffix() {
             true,
             &source,
         );
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x53a148);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().status, 0x53a148);
         assert_eq!(source.reads.get(), 0);
         match allocation {
             FixtureActorServiceAllocation::Null => {
                 result.unwrap();
                 assert_eq!(arena.derived_actor(actor).unwrap().target, None);
                 assert_eq!(
-                    arena.ai_unit_actor(actor).unwrap().words_188_19c[1],
+                    arena.ai_unit_actor(actor).unwrap().descriptor_words[1],
                     Some(0)
                 );
             }
@@ -253,7 +253,7 @@ fn point_change_null_is_lazy_and_allocator_error_retains_prior_suffix() {
                 ));
                 assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
                 assert_eq!(
-                    arena.ai_unit_actor(actor).unwrap().words_188_19c[1],
+                    arena.ai_unit_actor(actor).unwrap().descriptor_words[1],
                     Some(77)
                 );
             }
@@ -287,7 +287,7 @@ fn point_change_constructs_current_xyz_and_preserves_prior_resource_and14c() {
         })
     );
     assert_eq!(
-        arena.ai_unit_actor(actor).unwrap().words_188_19c[1..],
+        arena.ai_unit_actor(actor).unwrap().descriptor_words[1..],
         [Some(0), None, None, None, None]
     );
     assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
@@ -304,7 +304,7 @@ fn point_change_required_process_then_xyz_preserve_old_pointer_and_timer() {
         let (mut arena, actor) = fixture();
         let old = fixed(&mut arena, None);
         arena.derived_actor_mut(actor).unwrap().target = Some(old);
-        arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(77);
+        arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(77);
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
         let before = arena.actor_service_heap().attempts().len();
         let source = Source::new(process);
@@ -332,10 +332,10 @@ fn point_change_required_process_then_xyz_preserve_old_pointer_and_timer() {
                 })
             ));
         }
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x53a148);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().status, 0x53a148);
         assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
         assert_eq!(
-            arena.ai_unit_actor(actor).unwrap().words_188_19c[1],
+            arena.ai_unit_actor(actor).unwrap().descriptor_words[1],
             Some(77)
         );
         assert_eq!(arena.actor_service_heap().attempts().len(), before + 1);
@@ -354,10 +354,10 @@ fn update_requires18c_then_signed_timer_bypasses_all_target_backing_and_rng() {
     assert_eq!(rng, 0);
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
     for (timer, micros, expected) in [(2, 1, 1), (0, u32::MAX, 1)] {
-        arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(timer);
+        arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(timer);
         update(&mut arena, actor, micros, &mut rng).unwrap();
         assert_eq!(
-            arena.ai_unit_actor(actor).unwrap().words_188_19c[1],
+            arena.ai_unit_actor(actor).unwrap().descriptor_words[1],
             Some(expected)
         );
         assert_eq!(rng, 0);
@@ -369,15 +369,15 @@ fn update_requires18c_then_signed_timer_bypasses_all_target_backing_and_rng() {
 fn expired_null_pair_sets_only_low_flag_without_reset_or_randomness() {
     let (mut arena, actor) = fixture();
     let family = arena.ai_unit_actor_mut(actor).unwrap();
-    family.words_188_19c[1] = Some(u32::MAX);
-    family.word_22e = 0x8000;
+    family.descriptor_words[1] = Some(u32::MAX);
+    family.change_flags = 0x8000;
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
     let mut rng = 0;
     update(&mut arena, actor, 0, &mut rng).unwrap();
     let family = arena.ai_unit_actor(actor).unwrap();
-    assert_eq!(family.word_22e, 0x8001);
+    assert_eq!(family.change_flags, 0x8001);
     assert_eq!(
-        family.words_188_19c[1..],
+        family.descriptor_words[1..],
         [Some(u32::MAX), None, None, None, None]
     );
     assert_eq!(rng, 0);
@@ -392,21 +392,24 @@ fn unsigned_score_choice_and_tie_reach_selected_cached_focus_after_one_rng() {
         let left = fixed(&mut arena, None);
         let right = fixed(&mut arena, None);
         let family = arena.ai_unit_actor_mut(actor).unwrap();
-        family.words_188_19c[1] = Some(0);
-        family.targets_1d4_1fc[1] = Some(left);
-        family.targets_1d4_1fc[3] = Some(right);
-        family.words_1d8_200[1] = left_score;
-        family.words_1d8_200[3] = right_score;
+        family.descriptor_words[1] = Some(0);
+        family.target_slots[1] = Some(left);
+        family.target_slots[3] = Some(right);
+        family.target_scores[1] = left_score;
+        family.target_scores[3] = right_score;
         let mut rng = 0;
         assert!(matches!(update(&mut arena, actor, 0, &mut rng),
             Err(ScientistPointUpdateError::RequiredTargetFocus { reference, .. })
             if reference == if choose_right { right } else { left }));
         assert_eq!(rng, 0x0013d573);
         assert_eq!(
-            arena.ai_unit_actor(actor).unwrap().words_188_19c[1],
+            arena.ai_unit_actor(actor).unwrap().descriptor_words[1],
             Some(1000304)
         );
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().words_188_19c[2], None);
+        assert_eq!(
+            arena.ai_unit_actor(actor).unwrap().descriptor_words[2],
+            None
+        );
     }
 }
 
@@ -427,8 +430,8 @@ fn captured_follow_refresh_writes_real_focus_velocity_and_settings_point() {
     }));
     let current = fixed(&mut arena, None);
     let family = arena.ai_unit_actor_mut(actor).unwrap();
-    family.words_188_19c[1] = Some(0);
-    family.targets_1d4_1fc[3] = Some(selected);
+    family.descriptor_words[1] = Some(0);
+    family.target_slots[3] = Some(selected);
     arena.derived_actor_mut(actor).unwrap().target = Some(current);
     let mut rng = 0;
     update(&mut arena, actor, 0, &mut rng).unwrap();
@@ -462,18 +465,21 @@ fn refresh_error_retains_timer_rng_and_captured_resource_without_distance_store(
     });
     let selected = arena.import_fixture_target(original);
     let family = arena.ai_unit_actor_mut(actor).unwrap();
-    family.words_188_19c[1] = Some(0);
-    family.targets_1d4_1fc[1] = Some(selected);
+    family.descriptor_words[1] = Some(0);
+    family.target_slots[1] = Some(selected);
     let mut rng = 0;
     assert!(matches!(update(&mut arena, actor, 0, &mut rng),
         Err(ScientistPointUpdateError::Object(ObjectError::ActorPositionUnknown(id))) if id == referent));
     assert_eq!(arena.native_target(selected).unwrap(), original);
     assert_eq!(rng, 0x0013d573);
     assert_eq!(
-        arena.ai_unit_actor(actor).unwrap().words_188_19c[1],
+        arena.ai_unit_actor(actor).unwrap().descriptor_words[1],
         Some(1000304)
     );
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().words_188_19c[2], None);
+    assert_eq!(
+        arena.ai_unit_actor(actor).unwrap().descriptor_words[2],
+        None
+    );
 }
 
 #[test]
@@ -481,8 +487,8 @@ fn actor_xyz_is_required_before_selected_cached_focus() {
     let (mut arena, actor) = fixture();
     let selected = fixed(&mut arena, None);
     let family = arena.ai_unit_actor_mut(actor).unwrap();
-    family.words_188_19c[1] = Some(0);
-    family.targets_1d4_1fc[1] = Some(selected);
+    family.descriptor_words[1] = Some(0);
+    family.target_slots[1] = Some(selected);
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
     let mut rng = 0;
     assert!(matches!(
@@ -510,11 +516,11 @@ fn far_close_parity_wrapping_and_bit31_use_exact_rng_and_point_units() {
             Some(point)
         );
         assert_eq!(
-            arena.ai_unit_actor(actor).unwrap().words_188_19c[1],
+            arena.ai_unit_actor(actor).unwrap().descriptor_words[1],
             Some(1000304)
         );
         assert_eq!(
-            arena.ai_unit_actor(actor).unwrap().words_188_19c[2],
+            arena.ai_unit_actor(actor).unwrap().descriptor_words[2],
             Some(distance)
         );
         assert_eq!(rng, 0x096ea295);
@@ -563,7 +569,7 @@ fn fresh_current148_fault_and_full_kind_gate_are_after_rng_and190() {
             );
         }
         assert_eq!(
-            arena.ai_unit_actor(actor).unwrap().words_188_19c[2],
+            arena.ai_unit_actor(actor).unwrap().descriptor_words[2],
             Some(1019)
         );
         assert_eq!(rng, 0x096ea295);

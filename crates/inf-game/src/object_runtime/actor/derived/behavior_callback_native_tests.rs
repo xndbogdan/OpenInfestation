@@ -86,7 +86,7 @@ impl Class {
     }
 
     fn assert_allocation_holes(self, arena: &ObjectArena, actor: ObjectId) {
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, None);
         if !matches!(self, Self::Pership | Self::AlienShip | Self::Base) {
             assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         }
@@ -256,7 +256,7 @@ impl FamilyBehaviorHost for Host {
         index: i32,
         entering: bool,
     ) -> Result<(), Self::Error> {
-        self.events.push(json!({"kind":"change", "index":index, "entering":entering, "current":arena.ai_unit_actor(actor).unwrap().word_184 as u32}));
+        self.events.push(json!({"kind":"change", "index":index, "entering":entering, "current":arena.ai_unit_actor(actor).unwrap().behavior_index as u32}));
         Ok(())
     }
     fn update(
@@ -267,7 +267,7 @@ impl FamilyBehaviorHost for Host {
         index: i32,
         microseconds: u32,
     ) -> Result<(), Self::Error> {
-        self.events.push(json!({"kind":"update", "index":index, "microseconds":microseconds, "duration":arena.ai_unit_actor(actor).unwrap().words_188_19c[5].unwrap()}));
+        self.events.push(json!({"kind":"update", "index":index, "microseconds":microseconds, "duration":arena.ai_unit_actor(actor).unwrap().descriptor_words[5].unwrap()}));
         Ok(())
     }
     fn occasional_sound(
@@ -387,14 +387,14 @@ fn dispatcher_matches_original_duration_order_live_aliases_and_later_failure() {
         let (mut arena, actor) = fixture(class);
         arena.actor_mut(actor).unwrap().life_state = word(&case["lifecycle"]);
         let state = arena.ai_unit_actor_mut(actor).unwrap();
-        state.word_184 = case["current"].as_i64().unwrap() as i32;
-        state.word_22e = case["flags"].as_u64().unwrap_or(0) as u16;
-        state.word_21c = 1_000_000;
-        state.words_188_19c[0] = Some(0);
-        state.words_188_19c[5] = Some(0);
+        state.behavior_index = case["current"].as_i64().unwrap() as i32;
+        state.change_flags = case["flags"].as_u64().unwrap_or(0) as u16;
+        state.reselect_delay_micros = 1_000_000;
+        state.descriptor_words[0] = Some(0);
+        state.descriptor_words[5] = Some(0);
         state.words_204_208[0] = Some(100);
         state.words_204_208[1] = Some(0x1234_5678);
-        state.byte_22c = 0x51;
+        state.target_is_actor = 0x51;
         if let Ok(state) = arena.ground_unit_actor_mut(actor) {
             state.byte_260 = 0x62;
         }
@@ -468,14 +468,14 @@ fn dispatcher_matches_original_duration_order_live_aliases_and_later_failure() {
         assert_eq!(host.rng, word(&case["final_rng"]));
         let state = arena.ai_unit_actor(actor).unwrap();
         let expected = &case["final"];
-        assert_eq!(state.word_184 as u32, word(&expected["current"]));
-        assert_eq!(state.words_188_19c[0], Some(word(&expected["elapsed"])));
-        assert_eq!(state.words_188_19c[5], Some(word(&expected["duration"])));
-        assert_eq!(state.word_21c, word(&expected["timer"]));
-        assert_eq!(u32::from(state.word_22e), word(&expected["flags"]));
+        assert_eq!(state.behavior_index as u32, word(&expected["current"]));
+        assert_eq!(state.descriptor_words[0], Some(word(&expected["elapsed"])));
+        assert_eq!(state.descriptor_words[5], Some(word(&expected["duration"])));
+        assert_eq!(state.reselect_delay_micros, word(&expected["timer"]));
+        assert_eq!(u32::from(state.change_flags), word(&expected["flags"]));
         let clear = &expected["clear"];
         assert_eq!(state.words_204_208[1], Some(word(&clear["word_208"])));
-        assert_eq!(u32::from(state.byte_22c), word(&clear["byte_22c"]));
+        assert_eq!(u32::from(state.target_is_actor), word(&clear["byte_22c"]));
         assert_eq!(
             arena.object(actor).unwrap().base.flags,
             word(&clear["flags"])

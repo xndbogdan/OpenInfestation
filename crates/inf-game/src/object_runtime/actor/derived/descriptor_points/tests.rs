@@ -117,9 +117,9 @@ fn point_changes_and_stay_updates_match_138_original_literal_wrapper_receipts() 
             .descriptor(case["index"].as_i64().unwrap() as i32)
             .unwrap();
         let state = arena.ai_unit_actor_mut(actor).unwrap();
-        state.position_222 = Some(words(case, "home"));
-        state.words_188_19c[1] = Some(case["timer"].as_u64().unwrap() as u32);
-        state.word_228 = case["status"].as_u64().unwrap() as u32;
+        state.home_position = Some(words(case, "home"));
+        state.descriptor_words[1] = Some(case["timer"].as_u64().unwrap() as u32);
+        state.status = case["status"].as_u64().unwrap() as u32;
         let target = old_target(case, actor).map(|data| arena.import_fixture_target(data));
         arena.derived_actor_mut(actor).unwrap().target = target;
         let stop = case["stop"].as_str();
@@ -127,7 +127,7 @@ fn point_changes_and_stay_updates_match_138_original_literal_wrapper_receipts() 
             arena.actor_handles = None;
         } else if stop == Some("point") {
             if descriptor.change_address == 0x435190 {
-                arena.ai_unit_actor_mut(actor).unwrap().position_222 = None;
+                arena.ai_unit_actor_mut(actor).unwrap().home_position = None;
             } else {
                 arena.owned_mut(actor).unwrap().state.base.position_words = None;
             }
@@ -202,17 +202,17 @@ fn point_changes_and_stay_updates_match_138_original_literal_wrapper_receipts() 
         );
         let family_after = arena.ai_unit_actor(actor).unwrap();
         assert_eq!(
-            family_after.word_228 as u64,
+            family_after.status as u64,
             case["final_status"].as_u64().unwrap(),
             "{case}"
         );
         assert_eq!(
-            family_after.words_188_19c[1].unwrap() as u64,
+            family_after.descriptor_words[1].unwrap() as u64,
             case["final_timer"].as_u64().unwrap(),
             "{case}"
         );
-        family_before.word_228 = family_after.word_228;
-        family_before.words_188_19c[1] = family_after.words_188_19c[1];
+        family_before.status = family_after.status;
+        family_before.descriptor_words[1] = family_after.descriptor_words[1];
         assert_eq!(
             &family_before, family_after,
             "other family fields changed: {case}"
@@ -264,7 +264,7 @@ fn zero_entry_and_actual_allocator_null_bypass_unavailable_sources() {
     let actor = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
     arena.actor_handles = None;
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
-    arena.ai_unit_actor_mut(actor).unwrap().position_222 = None;
+    arena.ai_unit_actor_mut(actor).unwrap().home_position = None;
     for kind in [
         FamilyPointTargetChangeKind::Roam,
         FamilyPointTargetChangeKind::Home,

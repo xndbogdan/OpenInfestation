@@ -106,7 +106,7 @@ impl ObjectArena {
         source: ObjectId,
         target: ObjectId,
     ) -> Result<(), ObjectError> {
-        if self.ai_unit_actor(source)?.helper_218.is_none() {
+        if self.ai_unit_actor(source)?.helper.is_none() {
             return Ok(());
         }
         let Some(reference) = self.derived_actor(source)?.target else {
@@ -118,7 +118,7 @@ impl ObjectArena {
         }
         self.probe_unit_actor_mut(source)?.word_238 = 3000;
         self.ai_unit_actor_mut(source)?
-            .helper_218
+            .helper
             .as_mut()
             .expect("the callback has no intervening helper mutation")
             .words_00_04[1] = Some(0);
@@ -169,11 +169,11 @@ impl ObjectArena {
         rng: &mut u32,
         host: &mut H,
     ) -> Result<(), ActorFamilyDamageError<H::Error>> {
-        self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+        self.ai_unit_actor_mut(actor)?.change_flags |= 1;
         self.react_derived_actor_damage(actor, callback, rng, host)
             .map_err(ActorFamilyDamageError::Reaction)?;
         self.activate_family_damage_prefix(actor)?;
-        self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+        self.ai_unit_actor_mut(actor)?.change_flags |= 1;
 
         if (callback.adjusted_damage != 0
             || host
@@ -251,11 +251,11 @@ impl ObjectArena {
         request: ActorFamilyTargetRequest,
     ) -> Result<bool, ActorFamilyTargetError> {
         let state = self.ai_unit_actor_mut(actor)?;
-        let count = state.count_1a0;
+        let count = state.entry_count;
         let mut index = 0usize;
         while (index as i32) < count as i32 {
             let entry = state
-                .entries_1a4
+                .handle_entries
                 .get_mut(index)
                 .ok_or(ActorFamilyTargetError::TargetCount { actor, count })?;
             if entry.handle == request.source {
@@ -266,18 +266,18 @@ impl ObjectArena {
             index += 1;
         }
         if index < 4 {
-            let entry = &mut state.entries_1a4[index];
+            let entry = &mut state.handle_entries[index];
             entry.handle = request.source;
             entry.word_08 = request.word_08;
             entry.word_04 = request.word_04;
             // Signed-nonpositive counts also write slot0, then increment the
             // original DWORD. They are not normalized to a fabricated zero.
-            state.count_1a0 = count.wrapping_add(1);
+            state.entry_count = count.wrapping_add(1);
             return Ok(true);
         }
         let mut minimum = u32::MAX;
         let mut selected = 0;
-        for (index, entry) in state.entries_1a4.iter().enumerate() {
+        for (index, entry) in state.handle_entries.iter().enumerate() {
             let score = target_score(entry.word_08, entry.word_04);
             if score < minimum {
                 minimum = score;
@@ -287,7 +287,7 @@ impl ObjectArena {
         if target_score(request.word_08, request.word_04) <= minimum {
             return Ok(false);
         }
-        let entry = &mut state.entries_1a4[selected];
+        let entry = &mut state.handle_entries[selected];
         entry.handle = request.source;
         entry.word_08 = request.word_08;
         entry.word_04 = request.word_04;

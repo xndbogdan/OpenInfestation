@@ -35,7 +35,7 @@ impl Fixture {
             crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
         // Neither B4 nor task owner nor source20C selects this virtual policy.
         arena.actor_mut(owner).unwrap().team = u32::MAX;
-        arena.ai_unit_actor_mut(owner).unwrap().word_20c = 0xdead_beef;
+        arena.ai_unit_actor_mut(owner).unwrap().placement_reference = 0xdead_beef;
         let mut host = Host::new();
         host.tasks = ProcessTaskRuntime::default();
         Self {
@@ -66,7 +66,10 @@ impl Fixture {
     }
 
     fn count(&mut self, count: u32) {
-        self.arena.ai_unit_actor_mut(self.owner).unwrap().count_1a0 = count;
+        self.arena
+            .ai_unit_actor_mut(self.owner)
+            .unwrap()
+            .entry_count = count;
     }
 
     fn run(
@@ -107,10 +110,10 @@ impl Fixture {
         let first = self.arena.import_fixture_target(target);
         let second = self.arena.import_fixture_target(target);
         let state = self.arena.ai_unit_actor_mut(self.owner).unwrap();
-        state.targets_1d4_1fc[0] = Some(first);
-        state.targets_1d4_1fc[1] = Some(second);
-        state.words_1d8_200[0] = 701;
-        state.words_1d8_200[1] = 702;
+        state.target_slots[0] = Some(first);
+        state.target_slots[1] = Some(second);
+        state.target_scores[0] = 701;
+        state.target_scores[1] = 702;
     }
 }
 
@@ -140,7 +143,7 @@ fn zero_count_only_clears_secondary_while_negative_counts_clear_both_without_inp
         }
         assert_eq!(allocator.calls, 0);
         assert_eq!(f.host.creates, 0);
-        assert_eq!(f.arena.ai_unit_actor(f.owner).unwrap().count_1a0, count);
+        assert_eq!(f.arena.ai_unit_actor(f.owner).unwrap().entry_count, count);
         assert_eq!(f.rng, 7);
     }
 }
@@ -165,7 +168,7 @@ fn scientist_enum_dispatch_admits_lifecycle_one_and_secondary_zero_without_prima
     assert!(f.target(FamilyTargetSlot::Target1d4).target.is_none());
     assert_eq!(allocator.calls, 1);
     assert_eq!(f.host.creates, 0);
-    assert_eq!(f.arena.ai_unit_actor(f.owner).unwrap().count_1a0, 1);
+    assert_eq!(f.arena.ai_unit_actor(f.owner).unwrap().entry_count, 1);
 }
 
 #[test]
@@ -189,8 +192,8 @@ fn signed_extended_xz_strict_radius_and_ties_preserve_valid_rows() {
             if position[0] == 0x8001 { 24 } else { 0 }
         );
         let state = f.arena.ai_unit_actor(f.owner).unwrap();
-        assert_eq!(state.entries_1a4[0].handle, handle);
-        assert_eq!(state.count_1a0, 1);
+        assert_eq!(state.handle_entries[0].handle, handle);
+        assert_eq!(state.entry_count, 1);
     }
     let mut f = Fixture::new();
     let first = f.candidate([0; 3]);
@@ -257,8 +260,8 @@ fn mutable_gate_retains_current_secondary_and_square_but_rereads_later_position_
             derived.behavior = None;
             arena.owned_mut(owner).unwrap().state.base.position_words = Some([self_x, 0, 0]);
             let family = arena.ai_unit_actor_mut(owner).unwrap();
-            family.count_1a0 = 2;
-            family.entries_1a4[0].word_04 = 0x0b40_0000;
+            family.entry_count = 2;
+            family.handle_entries[0].word_04 = 0x0b40_0000;
             context.process.process_null_handle = None;
         }));
         let mut allocator = AllocationPlan::default();
@@ -288,7 +291,7 @@ fn stopped_gate_keeps_resolver_prefix_and_skips_prune_and_both_publishers() {
     ];
     f.count(2);
     f.row(1, candidate, 0, 0x0b40_0000);
-    f.arena.ai_unit_actor_mut(f.owner).unwrap().entries_1a4[0].handle =
+    f.arena.ai_unit_actor_mut(f.owner).unwrap().handle_entries[0].handle =
         ActorHandle::from_raw(0xdead_beef);
     f.host.fail = true;
     let mut allocator = AllocationPlan::default();
@@ -297,8 +300,8 @@ fn stopped_gate_keeps_resolver_prefix_and_skips_prune_and_both_publishers() {
         Err(FamilySelectionError::Gate(_))
     ));
     let state = f.arena.ai_unit_actor(f.owner).unwrap();
-    assert_eq!(state.count_1a0, 2);
-    assert_eq!(state.entries_1a4[0].handle, NULL);
+    assert_eq!(state.entry_count, 2);
+    assert_eq!(state.handle_entries[0].handle, NULL);
     assert_eq!(f.target(FamilyTargetSlot::Target1d4), before[0]);
     assert_eq!(f.target(FamilyTargetSlot::Target1dc), before[1]);
     assert_eq!(allocator.calls, 0);
@@ -310,9 +313,9 @@ fn resolver_dirty_prune_uses_new_live_null_instead_of_earlier_null_write() {
     let candidate = f.candidate([0; 3]);
     f.count(3);
     f.row(1, candidate, 0, 0x0b40_0000);
-    f.arena.ai_unit_actor_mut(f.owner).unwrap().entries_1a4[0].handle =
+    f.arena.ai_unit_actor_mut(f.owner).unwrap().handle_entries[0].handle =
         ActorHandle::from_raw(0xdead_beef);
-    f.arena.ai_unit_actor_mut(f.owner).unwrap().entries_1a4[2].handle =
+    f.arena.ai_unit_actor_mut(f.owner).unwrap().handle_entries[2].handle =
         ActorHandle::from_raw(0xdead_dead);
     let new_null = ActorHandle::from_raw(0x8765_4321);
     f.host.effect = Some(Box::new(move |_, _, context| {
@@ -320,9 +323,9 @@ fn resolver_dirty_prune_uses_new_live_null_instead_of_earlier_null_write() {
     }));
     f.run(&mut AllocationPlan::default()).unwrap();
     let state = f.arena.ai_unit_actor(f.owner).unwrap();
-    assert_eq!(state.count_1a0, 2);
-    assert_eq!(state.entries_1a4[0].handle, NULL); // old NULL now counts as a survivor.
-    assert_eq!(state.entries_1a4[2].handle, new_null);
+    assert_eq!(state.entry_count, 2);
+    assert_eq!(state.handle_entries[0].handle, NULL); // old NULL now counts as a survivor.
+    assert_eq!(state.handle_entries[2].handle, new_null);
 }
 
 #[test]
@@ -336,10 +339,10 @@ fn secondary_publisher_precedes_primary_with_null_success_and_crossed_failure_pr
         let first = f.arena.import_fixture_target(old);
         let second = f.arena.import_fixture_target(old);
         let family = f.arena.ai_unit_actor_mut(f.owner).unwrap();
-        family.targets_1d4_1fc[0] = Some(first);
-        family.targets_1d4_1fc[1] = Some(second);
-        family.words_1d8_200[0] = 701;
-        family.words_1d8_200[1] = 702;
+        family.target_slots[0] = Some(first);
+        family.target_slots[1] = Some(second);
+        family.target_scores[0] = 701;
+        family.target_scores[1] = 702;
         let mut allocator = AllocationPlan {
             calls: 0,
             fail: false,

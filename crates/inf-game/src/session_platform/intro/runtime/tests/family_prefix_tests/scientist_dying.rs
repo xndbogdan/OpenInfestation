@@ -78,8 +78,8 @@ fn supply_dying_schedule(world: &mut WorldSession, actor: ObjectId, entered: boo
             let DerivedActorClass::AiUnit(family) = &mut derived.class else {
                 panic!("family actor")
             };
-            family.word_184 = if entered { 1 } else { -1 };
-            family.words_188_19c[0] = Some(if entered { 10_000_001 } else { 0 });
+            family.behavior_index = if entered { 1 } else { -1 };
+            family.descriptor_words[0] = Some(if entered { 10_000_001 } else { 0 });
         })
         .unwrap();
     let flags = world.arena.object(actor).unwrap().base.flags & !0x8200_0000;
@@ -277,7 +277,7 @@ fn production_scientist_dying_failure_keeps_the_effect_prefix_without_replay() {
         world.arena.derived_actor(actor).unwrap().engine_scale_a,
         Some(0x8000)
     );
-    assert_eq!(world.arena.ai_unit_actor(actor).unwrap().word_184, -1);
+    assert_eq!(world.arena.ai_unit_actor(actor).unwrap().behavior_index, -1);
     assert_eq!(world.rng, expected_rng);
     // The first real debris allocation precedes its required process source.
     assert_eq!(owners.particles.free_count(), 399);

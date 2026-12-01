@@ -282,15 +282,15 @@ fn task_source_precedes_null_position_and_failed_reference_keeps_reset_prefix() 
         })
         .unwrap();
     let state = f.arena.ai_unit_actor_mut(owner).unwrap();
-    state.word_20c = handle.raw();
-    state.word_210 = 77;
+    state.placement_reference = handle.raw();
+    state.placement_target = 77;
     assert_eq!(
         f.run(owner),
         Err(FamilyActorListSelectionError::MissingPosition(owner))
     );
     let state = f.arena.ai_unit_actor(owner).unwrap();
-    assert_eq!(state.word_20c, NULL.raw());
-    assert_eq!(state.word_210, 0);
+    assert_eq!(state.placement_reference, NULL.raw());
+    assert_eq!(state.placement_target, 0);
     assert!(f.allocations.calls.is_empty());
 }
 
@@ -336,7 +336,10 @@ fn self_and_inactive_cc_null_friend_contribute_signed_truncated_group_velocity()
     assert!(!f.arena.intro_active_component(friend).unwrap());
     let live_null = ActorHandle::from_raw(0x7654_0000);
     f.process.process_null_handle = Some(live_null);
-    f.arena.ai_unit_actor_mut(owner).unwrap().word_20c = live_null.raw();
+    f.arena
+        .ai_unit_actor_mut(owner)
+        .unwrap()
+        .placement_reference = live_null.raw();
     assert!(f.run(owner).unwrap());
     assert_eq!(f.allocations.calls, [NativeTargetClass::FixedPosition]);
     assert_eq!(f.host.creates, 0);
@@ -572,7 +575,7 @@ fn three_publishers_continue_after_true_and_keep_crossed_third_failure_prefix() 
     let old = f
         .arena
         .import_fixture_target(NativeTarget::ActorFollow(old));
-    f.arena.ai_unit_actor_mut(owner).unwrap().targets_1d4_1fc[2] = Some(old);
+    f.arena.ai_unit_actor_mut(owner).unwrap().target_slots[2] = Some(old);
     f.allocations.outcomes = VecDeque::from([
         Ok(false), // real allocation NULL still returns true to the publisher.
         Ok(true),

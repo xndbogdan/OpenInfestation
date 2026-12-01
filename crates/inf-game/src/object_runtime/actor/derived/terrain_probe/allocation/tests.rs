@@ -283,7 +283,7 @@ impl FamilyTerrainProbeMissHost for MissHost {
             arena.object(actor).unwrap().base.position_words,
             Some(self.expected_position)
         );
-        assert_ne!(arena.ai_unit_actor(actor).unwrap().word_22e & 0x8000, 0);
+        assert_ne!(arena.ai_unit_actor(actor).unwrap().change_flags & 0x8000, 0);
         self.calls.push("collision");
         Err("required collision owner")
     }
@@ -320,7 +320,7 @@ fn real_miss_kernel_can_reborrow_arena_and_retains_collision_failure_prefix() {
         arena.object(actor).unwrap().base.position_words,
         Some([4160, 64, 4160])
     );
-    assert_ne!(arena.ai_unit_actor(actor).unwrap().word_22e & 0x8000, 0);
+    assert_ne!(arena.ai_unit_actor(actor).unwrap().change_flags & 0x8000, 0);
     assert_eq!(
         (
             decoded(&arena, actor).word_04(),

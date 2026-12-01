@@ -317,8 +317,8 @@ fn literal_periodic_producers_match_original_native_wrapper_factory_and_lifecycl
             state.word_270 = case["old_score"].as_u64().unwrap() as u32;
         } else {
             let state = arena.ai_unit_actor_mut(actor).unwrap();
-            state.targets_1d4_1fc[5] = old;
-            state.words_1d8_200[5] = case["old_score"].as_u64().unwrap() as u32;
+            state.target_slots[5] = old;
+            state.target_scores[5] = case["old_score"].as_u64().unwrap() as u32;
         }
         let mut host = Host {
             rng: case["rng"].as_u64().unwrap() as u32,

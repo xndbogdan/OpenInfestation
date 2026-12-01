@@ -154,7 +154,7 @@ impl ObjectArena {
                 effect: "00429FF0 probe scan",
                 error,
             })?;
-        let flags = self.ai_unit_actor(actor)?.word_22e;
+        let flags = self.ai_unit_actor(actor)?.change_flags;
         if flags & 0xffe0 == 0 {
             return Ok(false);
         }
@@ -197,7 +197,7 @@ impl ObjectArena {
             self.owned_mut(actor)?.state.base.position_words = Some(moved);
         }
         let previous = self.probe_unit_actor(actor)?.word_238;
-        if previous != 0 && self.ai_unit_actor(actor)?.word_22e & 0x240 == 0 {
+        if previous != 0 && self.ai_unit_actor(actor)?.change_flags & 0x240 == 0 {
             let step = microseconds >> 10;
             self.probe_unit_actor_mut(actor)?.word_238 = if u32::from(previous) > step {
                 previous.wrapping_sub(step as u16)
@@ -207,10 +207,10 @@ impl ObjectArena {
             controls[1] = 0;
             return Ok(true);
         }
-        let flags = self.ai_unit_actor(actor)?.word_22e;
+        let flags = self.ai_unit_actor(actor)?.change_flags;
         let (forward, turn, add_flag) = policies(flags);
         if add_flag {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 0x20;
+            self.ai_unit_actor_mut(actor)?.change_flags |= 0x20;
         }
         let magnitude = controls[1].wrapping_abs();
         controls[1] = match forward {

@@ -14,7 +14,8 @@ fn mutate(arena: &mut ObjectArena, actor: ObjectId, fields: &Value) {
     for (name, value) in fields {
         match name.as_str() {
             "flags" => {
-                arena.ai_unit_actor_mut(actor).unwrap().word_22e = value.as_u64().unwrap() as u16
+                arena.ai_unit_actor_mut(actor).unwrap().change_flags =
+                    value.as_u64().unwrap() as u16
             }
             "position" => {
                 arena.owned_mut(actor).unwrap().state.base.position_words = value
@@ -53,7 +54,7 @@ impl FamilyObstacleProbeHost for Host<'_> {
         self.events.push(json!([
             point[0],
             point[1],
-            arena.ai_unit_actor(actor).unwrap().word_22e
+            arena.ai_unit_actor(actor).unwrap().change_flags
         ]));
         mutate(arena, actor, &self.spec["mutations"][ordinal.to_string()]);
         if self.spec["failure"].as_u64() == Some(ordinal as u64) {
@@ -140,13 +141,13 @@ fn original_geometry_order_flags_mutations_and_failure_prefixes_match() {
             }
             Err(other) => panic!("unexpected case{ordinal}: {other:?}"),
         };
-        let actual = json!({"error":error,"events":host.events,"flags":arena.ai_unit_actor(actor).unwrap().word_22e,
+        let actual = json!({"error":error,"events":host.events,"flags":arena.ai_unit_actor(actor).unwrap().change_flags,
             "position":arena.object(actor).unwrap().base.position_words,"cache":arena.probe_unit_actor(actor).unwrap().probe_234.is_some(),
             "dirty":arena.object(actor).unwrap().base.dirty_word});
         let mut expected = expected.clone();
         expected.as_object_mut().unwrap().remove("input");
         assert_eq!(actual, expected, "native sequence {ordinal}");
         assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, None);
     }
 }

@@ -176,8 +176,8 @@ fn pership_dying_matches_native_entry_and_update() {
         state.word_c8 = get(case, "word_c8", 0) as u16;
         state.word_ca = Some(get(case, "word_ca", 0) as u16);
         let family = arena.ai_unit_actor_mut(actor).unwrap();
-        family.words_188_19c[0] = Some(get(case, "elapsed", 0) as u32);
-        family.word_228 = 0x53_1244;
+        family.descriptor_words[0] = Some(get(case, "elapsed", 0) as u32);
+        family.status = 0x53_1244;
         let pership = arena.pership_actor_mut(actor).unwrap();
         pership.word_230 = 500;
         pership.byte_238 = 1;
@@ -234,8 +234,8 @@ fn pership_dying_matches_native_entry_and_update() {
         let object = arena.actor(actor).unwrap();
         let port = json!({
             "target": target,
-            "word_188": family.words_188_19c[0].unwrap(),
-            "word_228": family.word_228,
+            "word_188": family.descriptor_words[0].unwrap(),
+            "word_228": family.status,
             "word_230": pership.word_230,
             "byte_238": pership.byte_238,
             "word_c8": object.word_c8,

@@ -143,8 +143,8 @@ fn alien_ship_lifecycle_matches_original_callbacks_and_stopped_prefixes() {
         a.word_c8 = u(&i["color"]) as u16;
         a.word_ca = Some(u(&i["color_timer"]) as u16);
         let state = arena.ai_unit_actor_mut(actor).unwrap();
-        state.word_228 = u(&i["status"]);
-        state.words_188_19c[0] = Some(u(&i["elapsed"]));
+        state.status = u(&i["status"]);
+        state.descriptor_words[0] = Some(u(&i["elapsed"]));
         let state = arena.alien_ship_actor_mut(actor).unwrap();
         state.byte_238 = u(&i["byte238"]) as u8;
         state.word_230 = u(&i["offset"]);
@@ -196,7 +196,7 @@ fn alien_ship_lifecycle_matches_original_callbacks_and_stopped_prefixes() {
         let s = arena.alien_ship_actor(actor).unwrap();
         let target=arena.derived_actor(actor).unwrap().target.map(|r| { let t=arena.native_target(r).unwrap();json!({"focus":t.raw_focus_08_words().unwrap(),"kind":t.kind_word(),"source":t.handle_04().raw()}) });
         assert_eq!(
-            json!({"position":arena.object(actor).unwrap().base.position_words.unwrap(),"velocity":a.velocity,"angular":a.spin,"flags":arena.object(actor).unwrap().base.flags,"source":a.handle.raw(),"status":arena.ai_unit_actor(actor).unwrap().word_228,"offset":s.word_230,"byte238":s.byte_238,"color":a.word_c8,"color_timer":a.word_ca.unwrap(),"rng":rng,"target":target}),
+            json!({"position":arena.object(actor).unwrap().base.position_words.unwrap(),"velocity":a.velocity,"angular":a.spin,"flags":arena.object(actor).unwrap().base.flags,"source":a.handle.raw(),"status":arena.ai_unit_actor(actor).unwrap().status,"offset":s.word_230,"byte238":s.byte_238,"color":a.word_c8,"color_timer":a.word_ca.unwrap(),"rng":rng,"target":target}),
             case["output"],
             "case {index} state"
         );
@@ -222,7 +222,7 @@ fn alien_ship_dying_source_failure_follows_allocation_but_null_allocation_skips_
         ),
         Err(AlienShipLifecycleError::MissingProcessNull { .. })
     ));
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x530d3c);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().status, 0x530d3c);
     assert_eq!(
         arena.actor_service_heap().attempts().len(),
         before_attempts + 1

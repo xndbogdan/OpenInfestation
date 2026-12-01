@@ -52,7 +52,10 @@ fn fixture() -> (ObjectArena, ObjectId) {
             &mut 0,
         )
         .unwrap();
-    arena.ai_unit_actor_mut(actor).unwrap().word_21c = 100;
+    arena
+        .ai_unit_actor_mut(actor)
+        .unwrap()
+        .reselect_delay_micros = 100;
     (arena, actor)
 }
 
@@ -74,10 +77,10 @@ impl Host {
         increment: u32,
     ) -> Result<(), &'static str> {
         let state = arena.ai_unit_actor_mut(actor).unwrap();
-        let before = state.word_21c;
-        state.word_21c = before.wrapping_add(increment);
+        let before = state.reselect_delay_micros;
+        state.reselect_delay_micros = before.wrapping_add(increment);
         event["before"] = json!(before);
-        event["after"] = json!(state.word_21c);
+        event["after"] = json!(state.reselect_delay_micros);
         let failed = self.stop_at.as_deref() == event["kind"].as_str();
         self.events.push(event);
         if failed {
@@ -272,7 +275,7 @@ fn original_periodic_wrapper_matches_mutable_services_and_failed_prefixes() {
         }
         assert_eq!(host.events, *case["events"].as_array().unwrap(), "{case}");
         assert_eq!(
-            u64::from(arena.ai_unit_actor(actor).unwrap().word_21c),
+            u64::from(arena.ai_unit_actor(actor).unwrap().reselect_delay_micros),
             case["final_timer"].as_u64().unwrap()
         );
     }
@@ -282,9 +285,9 @@ fn original_periodic_wrapper_matches_mutable_services_and_failed_prefixes() {
 fn dispatcher_publishes_rng_timer_and_cursor_before_required_periodic_failure() {
     let (mut arena, actor) = fixture();
     let state = arena.ai_unit_actor_mut(actor).unwrap();
-    state.word_21c = 0;
-    state.word_220 = Some(0);
-    state.word_22e = 0;
+    state.reselect_delay_micros = 0;
+    state.home_word = Some(0);
+    state.change_flags = 0;
     let mut host = Host {
         stop_at: Some("probe".into()),
         ..Default::default()
@@ -313,8 +316,8 @@ fn dispatcher_publishes_rng_timer_and_cursor_before_required_periodic_failure() 
         "failed callback has not reached release"
     );
     let state = arena.ai_unit_actor(actor).unwrap();
-    assert_eq!(state.word_21c, 250025);
-    assert_eq!(state.word_220, Some(1));
+    assert_eq!(state.reselect_delay_micros, 250025);
+    assert_eq!(state.home_word, Some(1));
 }
 
 #[test]
@@ -331,5 +334,8 @@ fn invalid_periodic_index_fails_before_any_service_or_actor_write() {
         })
     );
     assert!(host.events.is_empty());
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_21c, 100);
+    assert_eq!(
+        arena.ai_unit_actor(actor).unwrap().reselect_delay_micros,
+        100
+    );
 }

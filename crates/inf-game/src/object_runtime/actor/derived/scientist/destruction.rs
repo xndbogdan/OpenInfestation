@@ -16,7 +16,7 @@ impl ObjectArena {
         let family = self
             .ai_unit_actor(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?;
-        let index = family.word_184;
+        let index = family.behavior_index;
         if index < 0 {
             // All negative values bypass the table and retain their value.
             return Ok(());
@@ -58,7 +58,7 @@ impl ObjectArena {
         // 00467239 is reached only after the selected callback returns.
         self.ai_unit_actor_mut(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?
-            .word_184 = -1;
+            .behavior_index = -1;
         Ok(())
     }
 }

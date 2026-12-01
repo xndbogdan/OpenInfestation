@@ -129,14 +129,14 @@ impl ObjectArena {
         }
         match request {
             AlienShipDescriptorRequest::ChangeObject { .. } => {
-                self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_11f0;
-                let Some(reference) = self.ai_unit_actor(actor)?.targets_1d4_1fc[5] else {
+                self.ai_unit_actor_mut(actor)?.status = 0x0053_11f0;
+                let Some(reference) = self.ai_unit_actor(actor)?.target_slots[5] else {
                     return Ok(());
                 };
                 let Some(route) = self.native_target(reference)?.object_referent() else {
                     return Ok(());
                 };
-                let reference = self.ai_unit_actor(actor)?.targets_1d4_1fc[5].ok_or(required(
+                let reference = self.ai_unit_actor(actor)?.target_slots[5].ok_or(required(
                     actor,
                     0x1fc,
                     0x0043_f732,
@@ -205,8 +205,8 @@ impl ObjectArena {
             self.alien_ship_actor_mut(actor)?.word_234 = 2000;
         }
         let height = self.alien_ship_actor(actor)?.word_234.wrapping_shl(14);
-        self.ai_unit_actor_mut(actor)?.words_188_19c[2] = Some(height);
-        self.ai_unit_actor_mut(actor)?.words_188_19c[3] = Some(height);
+        self.ai_unit_actor_mut(actor)?.descriptor_words[2] = Some(height);
+        self.ai_unit_actor_mut(actor)?.descriptor_words[3] = Some(height);
         let point = self.alien_ship_position(route)?;
         let actor_point = self.alien_ship_position(actor)?;
         self.derived_actor_mut(actor)?.target_distance = Some(word_distance(point, actor_point));
@@ -232,13 +232,13 @@ impl ObjectArena {
         let source = self.native_target(captured)?.object_referent();
         self.alien_ship_actor_mut(actor)?.byte_238 = 1;
         let Some(source) = source else {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 4;
+            self.ai_unit_actor_mut(actor)?.change_flags |= 4;
             return Ok(());
         };
         let distance = self.alien_ship_distance(actor)? as i32;
         if distance < i32::from(self.object(actor)?.base.size >> 1) + 256 {
             let Some(next) = self.route_next(source)? else {
-                self.ai_unit_actor_mut(actor)?.word_22e |= 4;
+                self.ai_unit_actor_mut(actor)?.change_flags |= 4;
                 return Ok(());
             };
             return self.alien_ship_set_route(actor, next, terrain);
@@ -270,7 +270,7 @@ impl ObjectArena {
                     return Ok(());
                 }
                 if vy > self.alien_ship_distance(actor)? as i32 {
-                    self.ai_unit_actor_mut(actor)?.words_188_19c[3] =
+                    self.ai_unit_actor_mut(actor)?.descriptor_words[3] =
                         Some(height.wrapping_sub(delta));
                     self.alien_ship_actor_mut(actor)?.word_234 =
                         ((height.wrapping_sub(delta) as i32) >> 14) as u32;
@@ -279,10 +279,10 @@ impl ObjectArena {
                     return Ok(());
                 }
             }
-            self.ai_unit_actor_mut(actor)?.words_188_19c[3] = Some(height.wrapping_add(delta));
+            self.ai_unit_actor_mut(actor)?.descriptor_words[3] = Some(height.wrapping_add(delta));
         } else if horizontal > 200 {
             let initial = self.alien_ship_family_word(actor, 2, 0x190, 0x0043_f6bc)?;
-            self.ai_unit_actor_mut(actor)?.words_188_19c[3] = Some(initial);
+            self.ai_unit_actor_mut(actor)?.descriptor_words[3] = Some(initial);
         }
         let height = self.alien_ship_family_word(actor, 3, 0x194, 0x0043_f6d2)?;
         self.alien_ship_actor_mut(actor)?.word_234 = ((height as i32) >> 14) as u32;
@@ -299,16 +299,16 @@ impl ObjectArena {
             self.alien_ship_actor_mut(actor)?.word_264 = 0;
             return Ok(());
         }
-        self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_1244;
+        self.ai_unit_actor_mut(actor)?.status = 0x0053_1244;
         let draw = u32::from(name_entry_rng_next(context.rng) as u16) >> 8;
         self.ai_unit_actor_mut(actor)?.words_204_208[1] = Some(draw + 500);
         self.alien_ship_actor_mut(actor)?.word_260 = Some(draw + 501);
         let draw = u32::from(name_entry_rng_next(context.rng) as u16) >> 10;
         self.alien_ship_actor_mut(actor)?.word_230 = draw + 75;
-        if self.ai_unit_actor(actor)?.targets_1d4_1fc[4].is_none()
-            && self.ai_unit_actor(actor)?.targets_1d4_1fc[0].is_none()
+        if self.ai_unit_actor(actor)?.target_slots[4].is_none()
+            && self.ai_unit_actor(actor)?.target_slots[0].is_none()
         {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+            self.ai_unit_actor_mut(actor)?.change_flags |= 1;
             return Ok(());
         }
         self.alien_ship_reset_timer(actor, 2_000_000, context.rng)?;
@@ -320,7 +320,7 @@ impl ObjectArena {
             .resolve_target_actor(&self.native_target(clone)?)?
             .is_some()
         {
-            self.ai_unit_actor_mut(actor)?.byte_22c = 1;
+            self.ai_unit_actor_mut(actor)?.target_is_actor = 1;
         }
         Ok(())
     }
@@ -331,10 +331,10 @@ impl ObjectArena {
         initial: u32,
         rng: &mut u32,
     ) -> Result<(), AlienShipDescriptorError<E>> {
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(initial);
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(initial);
         let draw = u32::from(name_entry_rng_next(rng) as u16) << 4;
         let timer = self.alien_ship_family_word(actor, 1, 0x18c, 0x0043_d39b)?;
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(timer.wrapping_add(draw));
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(timer.wrapping_add(draw));
         Ok(())
     }
 
@@ -346,11 +346,11 @@ impl ObjectArena {
         address: u32,
     ) -> Result<NativeHeapRef, AlienShipDescriptorError<E>> {
         let family = self.ai_unit_actor(actor)?;
-        let left = family.targets_1d4_1fc[first];
-        let right = family.targets_1d4_1fc[preferred];
+        let left = family.target_slots[first];
+        let right = family.target_slots[preferred];
         match (left, right) {
             (Some(_), Some(right))
-                if family.words_1d8_200[preferred] > family.words_1d8_200[first] =>
+                if family.target_scores[preferred] > family.target_scores[first] =>
             {
                 Ok(right)
             }
@@ -366,7 +366,7 @@ impl ObjectArena {
         offset: u16,
         address: u32,
     ) -> Result<u32, AlienShipDescriptorError<E>> {
-        self.ai_unit_actor(actor)?.words_188_19c[index].ok_or(required(actor, offset, address))
+        self.ai_unit_actor(actor)?.descriptor_words[index].ok_or(required(actor, offset, address))
     }
     fn alien_ship_distance<E>(&self, actor: ObjectId) -> Result<u32, AlienShipDescriptorError<E>> {
         self.derived_actor(actor)?

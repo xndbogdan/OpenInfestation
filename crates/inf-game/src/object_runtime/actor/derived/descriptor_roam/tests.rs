@@ -87,7 +87,7 @@ fn released_current_reaches_rng_and_terrain_before_kind_read() {
     let sine = [0; 4096];
     let terrain = terrain(256, 4);
     let (mut arena, actor) = arena(&sine);
-    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(0);
+    arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(0);
     let released = arena.import_fixture_target(target(Some("fixed"), 8, actor).unwrap());
     arena.release_actor_service(released).unwrap();
     arena.derived_actor_mut(actor).unwrap().target = Some(released);
@@ -118,7 +118,7 @@ fn released_current_reaches_rng_and_terrain_before_kind_read() {
     crate::name_entry::name_entry_rng_next(&mut expected_rng);
     assert_eq!(rng, expected_rng);
     host.unavailable = false;
-    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(0);
+    arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(0);
     assert_eq!(
         arena.update_family_roam_target(
             actor,
@@ -223,7 +223,7 @@ impl ActorTerrainHost for Host<'_> {
                     arena.owned_mut(actor).unwrap().state.base.position_words = Some([7, 8, 9])
                 }
                 Some("timer") => {
-                    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(0x7654_3210)
+                    arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(0x7654_3210)
                 }
                 Some("sampling") => {}
                 None => {}
@@ -280,7 +280,7 @@ fn roam_matches_original_literal_wrappers_signed_timers_and_live_acquisition() {
             Some(std::array::from_fn(|i| {
                 case["position"][i].as_u64().unwrap() as u16
             }));
-        arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] =
+        arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] =
             Some(case["timer"].as_u64().unwrap() as u32);
         let current = target(
             case["old_class"].as_str(),
@@ -342,7 +342,7 @@ fn roam_matches_original_literal_wrappers_signed_timers_and_live_acquisition() {
                 "{case}"
             );
             assert_eq!(
-                arena.ai_unit_actor(actor).unwrap().words_188_19c[1].unwrap() as u64,
+                arena.ai_unit_actor(actor).unwrap().descriptor_words[1].unwrap() as u64,
                 step["timer"].as_u64().unwrap(),
                 "{case}"
             );
@@ -354,7 +354,7 @@ fn roam_matches_original_literal_wrappers_signed_timers_and_live_acquisition() {
         }
         assert_eq!(arena.object(actor).unwrap().base, expected_base, "{case}");
         let mut expected_family = family_before;
-        expected_family.words_188_19c[1] = Some(case["final_timer"].as_u64().unwrap() as u32);
+        expected_family.descriptor_words[1] = Some(case["final_timer"].as_u64().unwrap() as u32);
         assert_eq!(
             arena.ai_unit_actor(actor).unwrap(),
             &expected_family,
@@ -395,7 +395,7 @@ fn unknown_timer_fails_before_rng_and_decay_bypasses_unavailable_later_sources()
         calls: 0,
     };
     let mut rng = 0x1234_5678;
-    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = None;
+    arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = None;
     assert_eq!(
         arena.update_family_roam_target(
             actor,
@@ -410,7 +410,7 @@ fn unknown_timer_fails_before_rng_and_decay_bypasses_unavailable_later_sources()
     );
     assert_eq!(rng, 0x1234_5678);
     assert_eq!(host.calls, 0);
-    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(0x7fff_ffff);
+    arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(0x7fff_ffff);
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
     arena.derived_actor_mut(actor).unwrap().target = None;
     assert_eq!(
@@ -426,7 +426,7 @@ fn unknown_timer_fails_before_rng_and_decay_bypasses_unavailable_later_sources()
         Ok(())
     );
     assert_eq!(
-        arena.ai_unit_actor(actor).unwrap().words_188_19c[1],
+        arena.ai_unit_actor(actor).unwrap().descriptor_words[1],
         Some(0x8000_0000)
     );
     assert_eq!(rng, 0x1234_5678);

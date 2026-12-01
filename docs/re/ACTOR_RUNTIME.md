@@ -710,7 +710,7 @@ is null in every case, so replacement destruction remains statically proven
 and tested through portable lifetime ownership. Fixture SHA-256:
 `EF306E051F616D55336185BBC133F12BBBDB8E6D783EFB1225B1C11A252AFBCD`.
 
-[`Selector77State`](../../crates/inf-game/src/object_runtime/actor/derived/selector77.rs)
+[`Selector77State`](../../crates/inf-game/src/object_runtime/actor/derived/eye.rs)
 adds constructor `00407410`: fourteen zero bytes at `+184`, null state at
 `+1A4/+1A8`, the explicit global null handle at `+1B0`, and a **second**
 process RNG draw shifted left two into `+198`. Position `+192` remains
@@ -830,7 +830,7 @@ resources and destroys it, and runs the vehicle's row 0 and the mode table
 
 ## Selector 11 construction and commands
 
-[`Selector11State`](../../crates/inf-game/src/object_runtime/actor/derived/selector11.rs)
+[`Selector11State`](../../crates/inf-game/src/object_runtime/actor/derived/turret.rs)
 owns `004014F0` above the central derived prefix, with final vtable
 `0051F080`. It adds five zero DWORDs at `+188..+198`; defaults
 `+1A0=2000`, `+1A2=9`, `+1A4=50`, `+1A6=512`, `+1A8=256`; and zero
@@ -875,7 +875,7 @@ manager `00479870`, then event 0x13 only when the manager result and replication
 byte are nonzero. The manager reads M+40/G+48, the existing actor-list header;
 it does not introduce a separate base-object list.
 
-The [selector-11 +AC owner](../../crates/inf-game/src/object_runtime/actor/derived/selector11/retirement.rs)
+The [selector-11 +AC owner](../../crates/inf-game/src/object_runtime/actor/derived/turret/retirement.rs)
 and generalized [world-radius dispatcher](../../crates/inf-game/src/world_radius_effect/dispatch.rs)
 are composed by the [production host](../../crates/inf-game/src/session_platform/intro/retirement.rs).
 It executes the first radius call, snapshots current XYZ for the process
@@ -1043,12 +1043,12 @@ memory and remaining furniture callbacks retain explicit service errors.
 
 ### Selector-11 turret update and retarget
 
-[`tick_selector11`](../../crates/inf-game/src/object_runtime/actor/derived/selector11/update.rs)
+[`tick_selector11`](../../crates/inf-game/src/object_runtime/actor/derived/turret/update.rs)
 owns virtual `+24=004019E0`. After the shared status owner `0047C990`, a
 signed WORD Y below `H12 +0 >> 005483BC` retires through `0047CE90` without
 returning; `+C4=2` returns; a negative delay `+144` returns, and a positive
 one is counted down (floor zero) before physics `0047B1E0(delta,0x1F)` and
-return. [Proximity](../../crates/inf-game/src/object_runtime/actor/derived/selector11/update/proximity.rs)
+return. [Proximity](../../crates/inf-game/src/object_runtime/actor/derived/turret/update/proximity.rs)
 `00401920` then damages the first player's primary actor within 500 units
 (`0047C7C0`: strength `(600-d)<<3`, channel 3, this handle, period 2 s) and,
 when `0047DD80`'s reread square is at most 250000, calls that actor's `+98`
@@ -1089,7 +1089,7 @@ turn on both axes reaches the firing gate:
 `+08`, and the selected entry with `[5]=0`, `[0]!=0` and `[7]<6000000`
 queue `0048D0D0(delta, normalized offset, 0)`.
 
-[Retarget](../../crates/inf-game/src/object_runtime/actor/derived/selector11/update/retarget.rs)
+[Retarget](../../crates/inf-game/src/object_runtime/actor/derived/turret/update/retarget.rs)
 `004015F0` clears `+1AE&8` and releases an old target with `+1AE|=1`. While
 `+1B0` is zero, flag 4 selects scanner B `00475F50`, whose filter `004014C0`
 needs a live candidate (`+C4` 3) whose virtual `+74` answers: of the
@@ -1134,7 +1134,7 @@ runs `004015F0` over 66 supplied worlds whose candidates carry real final
 tables and whose team task carries its real relation table; 31 find a
 target. SHA-256:
 `4EA590F6BA62774A21C442CF54A5C50BACDE2391C184BDF2E76554E72B911F20`.
-The [production host](../../crates/inf-game/src/session_platform/world_actor_update/selector11.rs)
+The [production host](../../crates/inf-game/src/session_platform/world_actor_update/turret.rs)
 supplies children, model refresh, damage and shots. Its radiation notice,
 the player's `+98` code `0x17`, reaches [the vehicle's
 messages](VEHICLE_DRIVE_RUNTIME.md#the-vehicles-messages-00420be0), which

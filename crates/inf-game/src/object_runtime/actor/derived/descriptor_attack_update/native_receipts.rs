@@ -106,7 +106,8 @@ impl FamilyAttackUpdateHost for ReceiptHost<'_> {
         for (key, value) in mutation {
             match key.as_str() {
                 "flags22E" => {
-                    arena.ai_unit_actor_mut(actor).unwrap().word_22e = word(value).unwrap() as u16
+                    arena.ai_unit_actor_mut(actor).unwrap().change_flags =
+                        word(value).unwrap() as u16
                 }
                 "distance14C" => {
                     arena.derived_actor_mut(actor).unwrap().target_distance = word(value)
@@ -119,19 +120,19 @@ impl FamilyAttackUpdateHost for ReceiptHost<'_> {
                     let helper = arena
                         .ai_unit_actor_mut(actor)
                         .unwrap()
-                        .helper_218
+                        .helper
                         .as_mut()
                         .unwrap();
                     helper.words_00_04 = std::array::from_fn(|i| word(&value[i]));
                 }
                 "helper_id" => {
-                    if let Some(old) = arena.ai_unit_actor_mut(actor).unwrap().helper_218.take() {
+                    if let Some(old) = arena.ai_unit_actor_mut(actor).unwrap().helper.take() {
                         self.detached_helpers
                             .insert(self.helper_id.take().unwrap(), old);
                     }
                     self.helper_id = value.as_str().map(str::to_owned);
                     if let Some(id) = &self.helper_id {
-                        arena.ai_unit_actor_mut(actor).unwrap().helper_218 =
+                        arena.ai_unit_actor_mut(actor).unwrap().helper =
                             self.detached_helpers.remove(id);
                     }
                 }
@@ -291,15 +292,15 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
         state.target_status = word(&spec["state150"]);
         state.radius = word(&spec["radius164"]).unwrap() as i32;
         let family = arena.ai_unit_actor_mut(actor).unwrap();
-        family.words_188_19c[1] = word(&spec["timer18C"]);
-        family.word_22e = word(&spec["flags22E"]).unwrap() as u16;
+        family.descriptor_words[1] = word(&spec["timer18C"]);
+        family.change_flags = word(&spec["flags22E"]).unwrap() as u16;
         for (ordinal, index) in [(0, 0), (1, 4)] {
             let id = spec["source_ids"][ordinal].as_str();
-            family.targets_1d4_1fc[index] = id.map(|id| targets[id]);
-            family.words_1d8_200[index] = word(&spec["scores"][ordinal]).unwrap();
+            family.target_slots[index] = id.map(|id| targets[id]);
+            family.target_scores[index] = word(&spec["scores"][ordinal]).unwrap();
         }
-        family.helper_218 = helper(&spec["helper"]);
-        let helper_id = family.helper_218.as_ref().map(|_| "helper".to_owned());
+        family.helper = helper(&spec["helper"]);
+        let helper_id = family.helper.as_ref().map(|_| "helper".to_owned());
         // These are independent native sources. Only reached follow resolve
         // needs unavailable548888; fixed/object clone needs548894 instead.
         // The fresh process getter and actor resolver remain distinct owners.
@@ -348,7 +349,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
         let family = arena.ai_unit_actor(actor).unwrap();
         let expected_actor = &case["actor"];
         assert_eq!(
-            json!(family.words_188_19c[1]),
+            json!(family.descriptor_words[1]),
             expected_actor["timer18C"],
             "{name}: timer"
         );
@@ -373,7 +374,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
             "{name}: position"
         );
         assert_eq!(
-            json!(family.word_22e),
+            json!(family.change_flags),
             expected_actor["flags22E"],
             "{name}: flags"
         );
@@ -403,23 +404,23 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
         }
         for (ordinal, index) in [(0, 0), (1, 4)] {
             assert_eq!(
-                json!(family.words_1d8_200[index]),
+                json!(family.target_scores[index]),
                 expected_actor["scores"][ordinal],
                 "{name}: score"
             );
             if let Some(id) = expected_actor["source_ids"][ordinal].as_str() {
                 if arena
                     .actor_service_heap()
-                    .state(family.targets_1d4_1fc[index].unwrap())
+                    .state(family.target_slots[index].unwrap())
                     .unwrap()
                     == ActorServiceResourceState::Released
                 {
                     assert_eq!(case["targets"][id]["custody"], "released");
-                    assert!(family.targets_1d4_1fc[index].is_some());
+                    assert!(family.target_slots[index].is_some());
                 } else {
                     compare_target(
                         arena
-                            .native_target(family.targets_1d4_1fc[index].unwrap())
+                            .native_target(family.target_slots[index].unwrap())
                             .unwrap(),
                         &case["targets"][id],
                         referent,
@@ -427,7 +428,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
                     );
                 }
             } else {
-                assert_eq!(family.targets_1d4_1fc[index], None);
+                assert_eq!(family.target_slots[index], None);
             }
         }
         assert_eq!(
@@ -436,7 +437,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
             "{name}: helper identity"
         );
         if let Some(id) = &host.helper_id {
-            let live = family.helper_218.as_ref().unwrap();
+            let live = family.helper.as_ref().unwrap();
             assert_eq!(
                 json!(live.words_00_04),
                 case["helpers"][id]["words00_04"],
@@ -453,7 +454,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
                 "{name}: notification service owns record words"
             );
         } else {
-            assert_eq!(family.helper_218, None);
+            assert_eq!(family.helper, None);
         }
         for (id, detached) in &host.detached_helpers {
             assert_eq!(

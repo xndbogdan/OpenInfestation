@@ -9,7 +9,7 @@ Selector10/12/36 callbacks do not substitute for these virtuals.
 
 ## Construction and descriptor selection
 
-The [retained class owner](../../crates/inf-game/src/object_runtime/actor/derived/selector35.rs)
+The [retained class owner](../../crates/inf-game/src/object_runtime/actor/derived/alien_ship.rs)
 implements `0043D070`, payload initialization `0043D1C0`, commands `0043D270`
 and postinitialization `0043F760`. The constructor leaves active descriptor
 `+184 = -1`; later `+D8` can change it. Neither construction nor the owned
@@ -24,7 +24,7 @@ PE loader-zero portion of `.data`, not an actor constructor. Route update
 sets the byte's low bit before publishing its lazily derived threshold.
 These fields are not reset when the display or world is replaced.
 
-The [descriptor kernel](../../crates/inf-game/src/object_runtime/actor/derived/selector35/descriptor.rs)
+The [descriptor kernel](../../crates/inf-game/src/object_runtime/actor/derived/alien_ship/descriptor.rs)
 authenticates the actual class and uses an explicit request selected by the
 native wrapper. Production borrows the same process state, target heap,
 terrain, settings and RNG as the enclosing family dispatch.
@@ -255,7 +255,7 @@ every case.
 
 ## Target, clearance and firing continuation
 
-[tail.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector35/tail.rs)
+[tail.rs](../../crates/inf-game/src/object_runtime/actor/derived/alien_ship/tail.rs)
 owns `0043E766..0043EE61`, after a normal family prefix and `+D8` return.
 It returns controls to the separate motion virtual; a genuine NULL `+148`
 returns zero controls and still reaches that motion call.
@@ -291,7 +291,7 @@ only when its native zero-turn and speed gates allow it.
 
 ## Motion and persistent audio
 
-[motion.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector35/motion.rs)
+[motion.rs](../../crates/inf-game/src/object_runtime/actor/derived/alien_ship/motion.rs)
 owns virtual `+118 = 0043EF60`. It preserves the live state gate, thrust
 budget, wrapped WORD controls, class drift and alternate-axis policy. Vector
 normalization follows FPCW `027F`: Z squared plus Y squared, then X squared,
@@ -302,7 +302,7 @@ The actual angular response `0047D440`, force limiter `00426AE0` and physics
 `0047B1E0` are shared owners. Alternate ground decay uses arithmetic right
 shift. Byte `+250` is cleared only after normal physics return.
 
-[audio.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector35/audio.rs)
+[audio.rs](../../crates/inf-game/src/object_runtime/actor/derived/alien_ship/audio.rs)
 owns `0043EE75..0043EF55`, after normal motion. The actual camera getter runs
 first; a genuine NULL camera returns normally without sound reads. Fresh
 actor/camera WORD coordinates produce wrapped signed differences and an
@@ -315,7 +315,7 @@ and pitch 65536. An existing record updates without another H9 lookup.
 Creation retains the sound owner's allocation-before-position-read order.
 Playback and voice teardown remain with the shared [audio owner](AUDIO_RUNTIME.md).
 
-The [production adapter](../../crates/inf-game/src/session_platform/world_actor_update/selector35.rs)
+The [production adapter](../../crates/inf-game/src/session_platform/world_actor_update/alien_ship.rs)
 orders target/clearance/firing, motion and persistent audio. It borrows current
 H12/H11/H8, process furniture state, sound records, camera inputs and the same
 live RNG. A reached error retains earlier writes and stops this actor's feature;
@@ -323,7 +323,7 @@ later passes do not replay the incomplete continuation.
 
 ## Dying and dormant lifecycle
 
-[lifecycle.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector35/lifecycle.rs)
+[lifecycle.rs](../../crates/inf-game/src/object_runtime/actor/derived/alien_ship/lifecycle.rs)
 owns `+120 = 0043DEB0`, `+11C = 0043DFA0`, `+E0 = 0043E120` and
 `+DC = 0043E1C0`. Their production wrappers borrow the existing live
 [dying-service context](../../crates/inf-game/src/session_platform/world_actor_behavior/family_dying.rs)
@@ -372,7 +372,7 @@ earlier write when a reached service fails.
 Destructor `0043D0F0` reinstalls `0052273C` and, for a nonnegative `+184`,
 calls the selected `00533D38` descriptor's change with argument false before
 storing `-1` and delegating to shared `00428750`.
-[destruction.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector35/destruction.rs)
+[destruction.rs](../../crates/inf-game/src/object_runtime/actor/derived/alien_ship/destruction.rs)
 runs that exit inside `ObjectArena::destroy`. Ten exits are entry-only under
 this vtable and write nothing: `+120 0043DEB0`, `+128 0043DE00`,
 `+E8 0043F700`, `+E4 00428AB0` (the [Flying Escort](#flying-escort-descriptor-9)), `0043E660`, `0043D780`, `0043D9A0` and

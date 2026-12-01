@@ -55,7 +55,7 @@ fn initialize(arena: &mut ObjectArena, actor: ObjectId, state150: u32, distance:
     state.target = Some(target);
     state.target_status = Some(state150);
     state.target_distance = Some(distance);
-    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(0);
+    arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(0);
 }
 
 fn update_request(delta: u32) -> FamilyAttackUpdateRequest {
@@ -88,8 +88,8 @@ impl FamilyAttackUpdateHost for Host {
         self.records.push(request);
         if let Some(flags) = self.flags_after_notify {
             let family = arena.ai_unit_actor_mut(actor).unwrap();
-            family.word_22e = flags;
-            family.helper_218 = None;
+            family.change_flags = flags;
+            family.helper = None;
         }
         if self.notify_error {
             Err("notify")
@@ -117,7 +117,7 @@ impl FamilyAttackHost for Host {
 fn first_attack_entry_keeps_constructor_unknown_until_the_later_movement_writer() {
     let (mut arena, actor) = arena();
     let selected = arena.import_fixture_target(fixed(7, [1, 2, 3]));
-    arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(selected);
+    arena.ai_unit_actor_mut(actor).unwrap().target_slots[0] = Some(selected);
     arena.derived_actor_mut(actor).unwrap().sound_ids = Some([0; 4]);
     let mut host = Host::default();
     arena.change_family_attack(actor, true, &mut host).unwrap();
@@ -131,7 +131,7 @@ fn first_attack_entry_keeps_constructor_unknown_until_the_later_movement_writer(
         Some([1, 2, 3])
     );
     assert_eq!(arena.derived_actor(actor).unwrap().target_status, None);
-    let timer = arena.ai_unit_actor(actor).unwrap().words_188_19c[1];
+    let timer = arena.ai_unit_actor(actor).unwrap().descriptor_words[1];
     assert_eq!(timer, Some(2_000_000));
     let mut rng = 0x1234_5678;
     // 004297FF entry is followed by 00429876 update within the same +D8.
@@ -146,7 +146,10 @@ fn first_attack_entry_keeps_constructor_unknown_until_the_later_movement_writer(
     );
     assert_eq!(rng, 0x1234_5678);
     assert_eq!(arena.derived_actor(actor).unwrap().target, Some(current));
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().words_188_19c[1], timer);
+    assert_eq!(
+        arena.ai_unit_actor(actor).unwrap().descriptor_words[1],
+        timer
+    );
     assert!(host.records.is_empty());
 }
 
@@ -161,7 +164,7 @@ fn constructor_unknowns_null_flag_and_lazy_timer_reads() {
     arena
         .update_family_attack(actor, update_request(1), &mut rng, &mut host)
         .unwrap();
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0x10);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().change_flags, 0x10);
     assert_eq!(rng, 7);
     assert_eq!(arena.actor_service_heap().attempts().len(), 0);
     initialize(&mut arena, actor, 4, 3000);
@@ -176,7 +179,7 @@ fn constructor_unknowns_null_flag_and_lazy_timer_reads() {
     let mut expected_rng = 7;
     name_entry_rng_next(&mut expected_rng);
     assert_eq!(rng, expected_rng); // expired timer bypassed unknown150 until after draw
-    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(10);
+    arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(10);
     let old_rng = rng;
     assert_eq!(
         arena.update_family_attack(actor, update_request(1), &mut rng, &mut host),
@@ -187,7 +190,7 @@ fn constructor_unknowns_null_flag_and_lazy_timer_reads() {
     );
     assert_eq!(rng, old_rng);
     assert_eq!(
-        arena.ai_unit_actor(actor).unwrap().words_188_19c[1],
+        arena.ai_unit_actor(actor).unwrap().descriptor_words[1],
         Some(10)
     );
 }
@@ -208,14 +211,14 @@ fn equal_handles_bypass_refresh_and_focus_but_reach_later_unknown_words() {
             target.word_10 = u32::MAX;
         }
         let selected_ref = arena.import_fixture_target(selected);
-        arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(selected_ref);
+        arena.ai_unit_actor_mut(actor).unwrap().target_slots[0] = Some(selected_ref);
         let state = arena.derived_actor_mut(actor).unwrap();
         if missing == 0x150 {
             state.target_status = None;
         } else {
             state.target_distance = None;
         }
-        arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0xa510;
+        arena.ai_unit_actor_mut(actor).unwrap().change_flags = 0xa510;
         let mut rng = 7;
         let mut expected_rng = 7;
         name_entry_rng_next(&mut expected_rng);
@@ -234,7 +237,7 @@ fn equal_handles_bypass_refresh_and_focus_but_reach_later_unknown_words() {
             Some(current_ref)
         );
         assert_eq!(arena.actor_service_heap().attempts().len(), 3);
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0xa510);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().change_flags, 0xa510);
     }
 }
 
@@ -244,20 +247,20 @@ fn released_presence_bypasses_dereference_until_reached_and_unselected_source_su
     initialize(&mut arena, actor, 4, 3000);
     let released = arena.derived_actor(actor).unwrap().target.unwrap();
     arena.release_actor_service(released).unwrap();
-    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(10);
+    arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(10);
     let mut rng = 7;
     let mut host = Host::default();
     arena
         .update_family_attack(actor, update_request(1), &mut rng, &mut host)
         .unwrap();
     assert_eq!(rng, 7);
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().change_flags, 0);
     // An expired timer with no sources also does not dereference current148.
     arena
         .update_family_attack(actor, update_request(10), &mut rng, &mut host)
         .unwrap();
     let selected = arena.import_fixture_target(fixed(1, [1, 2, 3]));
-    arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(selected);
+    arena.ai_unit_actor_mut(actor).unwrap().target_slots[0] = Some(selected);
     assert_eq!(
         arena.update_family_attack(actor, update_request(u32::MAX >> 1), &mut rng, &mut host),
         Err(FamilyAttackUpdateError::Object(
@@ -269,9 +272,9 @@ fn released_presence_bypasses_dereference_until_reached_and_unselected_source_su
     arena.release_actor_service(unused).unwrap();
     arena.derived_actor_mut(actor).unwrap().target = Some(current);
     let family = arena.ai_unit_actor_mut(actor).unwrap();
-    family.targets_1d4_1fc[4] = Some(unused);
-    family.words_1d8_200[0] = u32::MAX;
-    family.words_1d8_200[4] = 1;
+    family.target_slots[4] = Some(unused);
+    family.target_scores[0] = u32::MAX;
+    family.target_scores[4] = 1;
     arena
         .update_family_attack(actor, update_request(i32::MAX as u32), &mut rng, &mut host)
         .unwrap();
@@ -292,7 +295,7 @@ fn release_before_clone_distinguishes_null_allocation_and_missing_constructor() 
         initialize(&mut arena, actor, 2, 3000);
         let old = arena.derived_actor(actor).unwrap().target.unwrap();
         let selected = arena.import_fixture_target(fixed(2, [9, 8, 7]));
-        arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(selected);
+        arena.ai_unit_actor_mut(actor).unwrap().target_slots[0] = Some(selected);
         let before = arena.actor_service_heap().attempts().len();
         arena.actor_service_heap_mut().script([allocation]);
         let mut host = Host {
@@ -340,7 +343,7 @@ fn live_follow_refresh_commits_cache_even_when_lifecycle_bypasses_retarget() {
     live.life_state = 1;
     arena.owned_mut(referent).unwrap().state.base.flags |= 0x40000;
     let target = arena.import_fixture_target(target);
-    arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(target);
+    arena.ai_unit_actor_mut(actor).unwrap().target_slots[0] = Some(target);
     let mut host = Host::default();
     arena
         .update_family_attack(
@@ -372,10 +375,10 @@ fn helper_delta_wrap_and_mutable_notification_preserve_reached_writes() {
         initialize(&mut arena, actor, 4, 10);
         let target = arena.import_fixture_target(fixed(77, [65535, 32768, 0]));
         arena.derived_actor_mut(actor).unwrap().target = Some(target);
-        arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(100);
+        arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[1] = Some(100);
         let mut helper = UnitHelper482ff0::new(None);
         helper.words_00_04 = [None, Some(8_000_000)];
-        arena.ai_unit_actor_mut(actor).unwrap().helper_218 = Some(Box::new(helper));
+        arena.ai_unit_actor_mut(actor).unwrap().helper = Some(Box::new(helper));
         let mut host = Host {
             flags_after_notify: Some(0xab01),
             notify_error: fails,
@@ -391,7 +394,7 @@ fn helper_delta_wrap_and_mutable_notification_preserve_reached_writes() {
             }]
         );
         assert_eq!(
-            arena.ai_unit_actor(actor).unwrap().word_22e,
+            arena.ai_unit_actor(actor).unwrap().change_flags,
             if fails { 0xab01 } else { 0xab0d }
         );
         assert_eq!(
@@ -407,7 +410,7 @@ fn helper_delta_wrap_and_mutable_notification_preserve_reached_writes() {
     initialize(&mut arena, actor, 4, 10);
     let mut helper = UnitHelper482ff0::new(None);
     helper.words_00_04[1] = Some(0x7fff_ffff);
-    arena.ai_unit_actor_mut(actor).unwrap().helper_218 = Some(Box::new(helper));
+    arena.ai_unit_actor_mut(actor).unwrap().helper = Some(Box::new(helper));
     arena
         .update_family_attack(actor, update_request(1), &mut 7, &mut Host::default())
         .unwrap();
@@ -415,7 +418,7 @@ fn helper_delta_wrap_and_mutable_notification_preserve_reached_writes() {
         arena
             .ai_unit_actor(actor)
             .unwrap()
-            .helper_218
+            .helper
             .as_ref()
             .unwrap()
             .words_00_04[1],
@@ -432,8 +435,8 @@ fn current_clear_destroy_and_entry_publication_observe_released_custody() {
     let current = arena.derived_actor(actor).unwrap().target.unwrap();
     arena.release_actor_service(current).unwrap();
     let family = arena.ai_unit_actor_mut(actor).unwrap();
-    family.targets_1d4_1fc[5] = Some(source);
-    family.helper_218 = Some(Box::new(UnitHelper482ff0::new(None)));
+    family.target_slots[5] = Some(source);
+    family.helper = Some(Box::new(UnitHelper482ff0::new(None)));
     arena.derived_actor_mut(actor).unwrap().secondary_target = Some(secondary);
     let released_error = ObjectError::ActorServiceHeap(ActorServiceHeapError::Released(current));
     assert_eq!(
@@ -451,9 +454,9 @@ fn current_clear_destroy_and_entry_publication_observe_released_custody() {
         }),
         Err(released_error.clone())
     );
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().helper_218, None);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().helper, None);
     assert_eq!(
-        arena.ai_unit_actor(actor).unwrap().targets_1d4_1fc[5],
+        arena.ai_unit_actor(actor).unwrap().target_slots[5],
         Some(source)
     );
     assert_eq!(
@@ -510,7 +513,7 @@ fn attack_entry_only_resets_current_custody_at_completed_clone_publication() {
     arena.release_actor_service(current).unwrap();
     arena.derived_actor_mut(actor).unwrap().target = Some(current);
     let source = arena.import_fixture_target(fixed(7, [1, 2, 3]));
-    arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(source);
+    arena.ai_unit_actor_mut(actor).unwrap().target_slots[0] = Some(source);
     arena
         .actor_service_heap_mut()
         .script([FixtureActorServiceAllocation::Error(71)]);

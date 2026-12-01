@@ -83,7 +83,7 @@ fn actual_group_flags_and_entry_dword_timers_change_in_place_only() {
         arena.object(actor).unwrap(),
         expected_arena.object(expected_actor).unwrap()
     );
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, None);
 }
 
 #[test]

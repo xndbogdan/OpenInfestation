@@ -94,7 +94,7 @@ impl ObjectArena {
                 self.pership_actor(actor)?;
             }
         }
-        self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_0d30;
+        self.ai_unit_actor_mut(actor)?.status = 0x0053_0d30;
         let target = if let Some(reference) = self
             .allocate_actor_service(ActorServiceAllocationRequest {
                 kind: ActorServiceResourceKind::Target(NativeTargetClass::FixedPosition),
@@ -118,15 +118,15 @@ impl ObjectArena {
         };
         self.derived_actor_mut(actor)?.target = target;
         let family = self.ai_unit_actor_mut(actor)?;
-        family.words_188_19c[1] = Some(0);
-        family.words_188_19c[2] = Some(0);
+        family.descriptor_words[1] = Some(0);
+        family.descriptor_words[2] = Some(0);
         let random = name_entry_rng_next(rng) & 0xffff;
         let family = self.ai_unit_actor_mut(actor)?;
-        family.byte_22c = 0;
+        family.target_is_actor = 0;
         if request.kind != FamilyEvadeEntryKind::Pership128 {
             family.words_204_208[1] = Some(0);
         }
-        family.words_188_19c[3] = Some((random >> 5).wrapping_add(2000));
+        family.descriptor_words[3] = Some((random >> 5).wrapping_add(2000));
         if request.kind == FamilyEvadeEntryKind::AlienShip128 {
             //43DE93/43DE99: these stores follow the complete shared suffix.
             let state = self.alien_ship_actor_mut(actor)?;
@@ -149,7 +149,7 @@ impl ObjectArena {
     ) -> Result<(), FamilyTimedDescriptorError> {
         self.ground_unit_actor(actor)?;
         let missing = |offset| FamilyTimedDescriptorError::MissingField { actor, offset };
-        let timer = self.ai_unit_actor(actor)?.words_188_19c[1].ok_or_else(|| missing(0x18c))?;
+        let timer = self.ai_unit_actor(actor)?.descriptor_words[1].ok_or_else(|| missing(0x18c))?;
         if (timer as i32) > (request.microseconds as i32) {
             let state = self
                 .derived_actor(actor)?
@@ -158,9 +158,9 @@ impl ObjectArena {
             if (state as i32) >= 3 {
                 let family = self.ai_unit_actor_mut(actor)?;
                 if request.kind == FamilyTimedDescriptorKind::Point124 {
-                    family.words_188_19c[2] = Some(20_000);
+                    family.descriptor_words[2] = Some(20_000);
                 }
-                family.words_188_19c[1] = Some(timer.wrapping_sub(request.microseconds));
+                family.descriptor_words[1] = Some(timer.wrapping_sub(request.microseconds));
                 return Ok(());
             }
         }
@@ -169,27 +169,27 @@ impl ObjectArena {
         } else {
             500_000u32
         };
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(period);
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(period);
         let increment = (name_entry_rng_next(rng) & 0xffff) << 4;
         let family = self.ai_unit_actor_mut(actor)?;
         if request.kind == FamilyTimedDescriptorKind::Retry130 {
             //423A5B ORs the low byte, preserving its unrelated high byte.
-            family.word_22e |= 0x10;
-            family.words_188_19c[1] = Some(period.wrapping_add(increment));
+            family.change_flags |= 0x10;
+            family.descriptor_words[1] = Some(period.wrapping_add(increment));
             return Ok(());
         }
-        family.words_188_19c[1] = Some(period.wrapping_add(increment));
-        if family.targets_1d4_1fc[3].is_none() && family.targets_1d4_1fc[1].is_none() {
-            family.word_22e |= 1;
+        family.descriptor_words[1] = Some(period.wrapping_add(increment));
+        if family.target_slots[3].is_none() && family.target_slots[1].is_none() {
+            family.change_flags |= 1;
             return Ok(());
         }
-        family.words_188_19c[1] = Some(1_000_000);
+        family.descriptor_words[1] = Some(1_000_000);
         let increment = (name_entry_rng_next(rng) & 0xffff) << 4;
         let family = self.ai_unit_actor_mut(actor)?;
-        family.words_188_19c[1] = Some(1_000_000 + increment);
-        let selected = match (family.targets_1d4_1fc[3], family.targets_1d4_1fc[1]) {
+        family.descriptor_words[1] = Some(1_000_000 + increment);
+        let selected = match (family.target_slots[3], family.target_slots[1]) {
             (Some(a), Some(b)) => {
-                if family.words_1d8_200[3] > family.words_1d8_200[1] {
+                if family.target_scores[3] > family.target_scores[1] {
                     a
                 } else {
                     b
@@ -237,7 +237,7 @@ impl ObjectArena {
             x = x.wrapping_shl(shift);
             z = z.wrapping_shl(shift);
         }
-        self.ai_unit_actor_mut(actor)?.words_188_19c[2] = Some(length);
+        self.ai_unit_actor_mut(actor)?.descriptor_words[2] = Some(length);
         let current = self
             .derived_actor(actor)?
             .target

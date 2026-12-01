@@ -2385,7 +2385,7 @@ fn level1_respawn_carries_the_saved_items_back_into_the_vehicle() {
         assert_eq!(actor.team, 2);
         assert_eq!(Some(actor.health), actor.maximum_health);
         assert_eq!(
-            arena.ai_unit_actor(item).unwrap().word_228,
+            arena.ai_unit_actor(item).unwrap().status,
             crate::object_runtime::CAPTURED_STATUS_TEXT
         );
     }

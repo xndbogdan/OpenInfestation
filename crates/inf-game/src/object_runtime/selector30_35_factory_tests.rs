@@ -157,7 +157,7 @@ fn retail_alien_ship_placements_share_h13_custody_and_run_terrain_commands() {
             // Admission overwrites the payload's temporary Y+0400 home.
             placement.position_words
         };
-        assert_eq!(family.position_222, Some(expected_home));
+        assert_eq!(family.home_position, Some(expected_home));
         assert_eq!(family.word_214, if index == 80 { 0 } else { 0x100 });
         let state = arena.alien_ship_actor(object).unwrap();
         assert_eq!(state.byte_251, Some(u8::from(index != 80)));
@@ -199,7 +199,7 @@ fn retail_alien_ship_placements_share_h13_custody_and_run_terrain_commands() {
         arena
             .initialize_after_load(object, Default::default())
             .unwrap();
-        assert_eq!(arena.ai_unit_actor(object).unwrap().word_20c, 0);
+        assert_eq!(arena.ai_unit_actor(object).unwrap().placement_reference, 0);
         arena
             .destroy(crate::object_runtime::ObjectDestructionRequest {
                 object: object,
@@ -278,7 +278,7 @@ fn alien_ship_retained_h14_alias_is_fresh_through_post_listeners_network_and_aft
         let family = arena.ai_unit_actor(object).unwrap();
         assert_eq!(family.word_214, 0x0100_0000);
         assert_eq!(
-            family.position_222,
+            family.home_position,
             Some([
                 14000,
                 0xfffe_u16.wrapping_add(placements.terrain().height_at([14000, 45036]) as u16),
@@ -299,14 +299,17 @@ fn alien_ship_retained_h14_alias_is_fresh_through_post_listeners_network_and_aft
         .initialize_after_load(objects[1], Default::default())
         .unwrap();
     assert_eq!(
-        arena.ai_unit_actor(objects[1]).unwrap().word_20c,
+        arena.ai_unit_actor(objects[1]).unwrap().placement_reference,
         first_handle.raw()
     );
     // A second invocation interprets the resulting handle as a placement number.
     arena
         .initialize_after_load(objects[1], Default::default())
         .unwrap();
-    assert_eq!(arena.ai_unit_actor(objects[1]).unwrap().word_20c, 0);
+    assert_eq!(
+        arena.ai_unit_actor(objects[1]).unwrap().placement_reference,
+        0
+    );
     let source = commands.allocation.source().to_vec();
     commands
         .allocation

@@ -281,21 +281,21 @@ impl ObjectArena {
         };
         // 00425AB0's mode; 00425A40 changes only a differing one.
         if self.ground_unit_actor(object)?.word_266 != mode {
-            if self.ai_unit_actor(object)?.word_184 != -1 {
+            if self.ai_unit_actor(object)?.behavior_index != -1 {
                 return Err(DerivedActorError::FamilyBehaviorBoundary(object));
             }
-            self.ai_unit_actor_mut(object)?.word_22e |= 0x0c;
+            self.ai_unit_actor_mut(object)?.change_flags |= 0x0c;
             self.ground_unit_actor_mut(object)?.word_266 = mode;
         }
         self.finish_actor_initialization(object)?;
         // This exact family's +7C is 004027A0: return +140. It is not the
         // similarly located field in the probe or movement allocations.
-        if self.ai_unit_actor(object)?.helper_218.is_none() && behavior_present {
+        if self.ai_unit_actor(object)?.helper.is_none() && behavior_present {
             // Only the reached fresh allocation receives modeled +00 backing.
             let initial_handle = self
                 .actor_allocation
                 .initial_dword(ActorAllocationDwordCarry::FamilyHelper00);
-            self.ai_unit_actor_mut(object)?.helper_218 =
+            self.ai_unit_actor_mut(object)?.helper =
                 Some(Box::new(UnitHelper482ff0::new(initial_handle)));
         }
         Ok(())

@@ -6,7 +6,7 @@ actor state and registration remain in [ACTOR_RUNTIME.md](ACTOR_RUNTIME.md).
 The authored record layout is owned by
 [INSTANCE_ASSETS.md](INSTANCE_ASSETS.md#selector-60-placement-spawn-lists).
 The runtime implementation is
-[`selector60.rs`](../../crates/inf-game/src/object_runtime/actor/derived/selector60.rs),
+[`selector60.rs`](../../crates/inf-game/src/object_runtime/actor/derived/objectives.rs),
 with shared mutable allocation custody in
 [`allocation.rs`](../../crates/inf-game/src/object_runtime/allocation.rs).
 
@@ -42,7 +42,7 @@ those callbacks.
 
 ## Update and spawn ordering
 
-[`selector60/update.rs`](../../crates/inf-game/src/object_runtime/actor/derived/selector60/update.rs)
+[`selector60/update.rs`](../../crates/inf-game/src/object_runtime/actor/derived/objectives/update.rs)
 owns the complete `00480910` arithmetic. Negative signed `+144` returns;
 positive `+144` stores its signed countdown result, calls shared
 `0047B1E0(delta,1F)` and returns even when that tick reaches zero. With zero
@@ -197,7 +197,7 @@ retained-table boundary also stops cleanup, `ObjectConstructionError::Cleanup`
 reports the still-published object ID and destruction error. Earlier command
 effects, retained input, actor-list membership and handle registration remain
 inspectable; the factory does not claim that cleanup succeeded. The focused
-[`selector60_factory_tests.rs`](../../crates/inf-game/src/object_runtime/selector60_factory_tests.rs)
+[`selector60_factory_tests.rs`](../../crates/inf-game/src/object_runtime/objectives_factory_tests.rs)
 test verifies that boundary and explicit recovery through a valid empty list.
 
 Typed pointer slots have opaque zero bytes in diagnostic scalar snapshots;
@@ -229,12 +229,12 @@ WORD (an unsigned compare against 4 sends negative values to the default):
 Spawners reach it when their own spawns touch them: the 25-world sweep's
 pair contacts in worlds 15, 17, 20 and 21 (`tomspawn`, placements 83, 98
 and 102, 83, and 80) stopped there until the port's world damage host ran
-it ([`selector60_reacts_to_damage`](../../crates/inf-game/src/object_runtime/actor/derived/selector60.rs)).
+it ([`selector60_reacts_to_damage`](../../crates/inf-game/src/object_runtime/actor/derived/objectives.rs)).
 
 ## Evidence and verification limits
 
 Static retail disassembly establishes the source order above. Host tests in
-[`selector60_tests.rs`](../../crates/inf-game/src/object_runtime/actor/derived/selector60_tests.rs)
+[`selector60_tests.rs`](../../crates/inf-game/src/object_runtime/actor/derived/objectives_tests.rs)
 exercise lazy reads, dynamic count overlap, pointer custody, actor lookup,
 disposal, orphan lifetime, dangling cleanup and explicit scalar/address
 boundaries.

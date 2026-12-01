@@ -432,7 +432,7 @@ fn component_exists_with_inactive_byte_and_notification_precedes_capture_and_fre
             &mut 0,
         )
         .unwrap();
-    assert_eq!(arena.ai_unit_actor(source).unwrap().byte_22c, 0);
+    assert_eq!(arena.ai_unit_actor(source).unwrap().target_is_actor, 0);
     assert_eq!(
         arena.actor_damage_source_component(source).unwrap(),
         Some(source)

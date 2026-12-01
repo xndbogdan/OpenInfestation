@@ -249,7 +249,7 @@ impl ObjectArena {
             return Ok(None);
         };
         if distance as i32 >= self.derived_actor(actor)?.radius
-            || self.ai_unit_actor(actor)?.byte_22c == 0
+            || self.ai_unit_actor(actor)?.target_is_actor == 0
             || self.derived_actor(actor)?.target_status != Some(3)
         {
             return Ok(None);

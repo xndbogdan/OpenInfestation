@@ -1627,7 +1627,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                 arena
                     .ai_unit_actor(actor)
                     .ok()
-                    .map(|state| state.word_22e & 1 != 0)
+                    .map(|state| state.change_flags & 1 != 0)
             })
             .flatten();
         apply_world_actor_damage(

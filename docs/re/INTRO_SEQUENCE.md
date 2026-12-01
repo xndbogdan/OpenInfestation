@@ -635,7 +635,7 @@ ten-byte EXE table at `00531250`. It then writes WORD +1B2 = 2000, calls
 `0047E190(2)`, and records placement death. `0047E190` changes H12 terrain
 cell flags: after its height gate, argument 2 executes three RNG-selected
 cell operations clearing the high nibble. The
-[selector-11 retirement owner](../../crates/inf-game/src/object_runtime/actor/derived/selector11/retirement.rs)
+[selector-11 retirement owner](../../crates/inf-game/src/object_runtime/actor/derived/turret/retirement.rs)
 now executes this complete ordered +AC, preserving all reached writes on a
 required-service failure. Thirteen
 [original-bytecode cases](../../crates/inf-game/tests/fixtures/selector11_retirement_native.json)

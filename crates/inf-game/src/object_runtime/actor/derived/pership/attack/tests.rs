@@ -107,10 +107,10 @@ fn pership_attack_matches_38_original_cases() {
         derived.target_status = Some(u(&i["words"]["0x150"]));
         derived.secondary_far = Some(u(&i["words"]["0x15c"]));
         let family = arena.ai_unit_actor_mut(actor).unwrap();
-        family.words_188_19c[1] = Some(u(&i["words"]["0x18c"]));
-        family.word_228 = u(&i["words"]["0x228"]);
-        family.word_22e = u(&i["flags22e"]) as u16;
-        family.byte_22c = u(&i["byte22c"]) as u8;
+        family.descriptor_words[1] = Some(u(&i["words"]["0x18c"]));
+        family.status = u(&i["words"]["0x228"]);
+        family.change_flags = u(&i["flags22e"]) as u16;
+        family.target_is_actor = u(&i["byte22c"]) as u8;
         let state = arena.pership_actor_mut(actor).unwrap();
         state.word_230 = u(&i["words"]["0x230"]);
         state.word_234 = u(&i["words"]["0x234"]);
@@ -119,10 +119,10 @@ fn pership_attack_matches_38_original_cases() {
         let current = target(&mut arena, &i["current"], object);
         let secondary = target(&mut arena, &i["secondary"], object);
         let family = arena.ai_unit_actor_mut(actor).unwrap();
-        family.targets_1d4_1fc[0] = source;
-        family.words_1d8_200[0] = u(&i["source_score"]);
-        family.targets_1d4_1fc[4] = preferred;
-        family.words_1d8_200[4] = u(&i["preferred_score"]);
+        family.target_slots[0] = source;
+        family.target_scores[0] = u(&i["source_score"]);
+        family.target_slots[4] = preferred;
+        family.target_scores[4] = u(&i["preferred_score"]);
         arena.derived_actor_mut(actor).unwrap().target = current;
         arena.derived_actor_mut(actor).unwrap().secondary_target = secondary;
         arena
@@ -165,13 +165,13 @@ fn pership_attack_matches_38_original_cases() {
                 "0x14c": derived.target_distance.unwrap(),
                 "0x150": derived.target_status.unwrap(),
                 "0x15c": derived.secondary_far.unwrap(),
-                "0x18c": family.words_188_19c[1].unwrap(),
-                "0x228": family.word_228,
+                "0x18c": family.descriptor_words[1].unwrap(),
+                "0x228": family.status,
                 "0x230": state.word_230,
                 "0x234": state.word_234,
             },
-            "flags22e": family.word_22e,
-            "byte22c": family.byte_22c,
+            "flags22e": family.change_flags,
+            "byte22c": family.target_is_actor,
             "rng": rng,
             "current": projected(&arena, derived.target),
             "secondary": projected(&arena, derived.secondary_target),
@@ -221,7 +221,7 @@ fn entry_clone_focus_is_unknown_unless_the_extended_carry_supplies_zero() {
             focus_14: Some(point),
             velocity_1a: Some([0; 3]),
         }));
-        arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(source);
+        arena.ai_unit_actor_mut(actor).unwrap().target_slots[0] = Some(source);
         let mut rng = 0x1234_5678;
         let mut context = PershipAttackContext {
             rng: &mut rng,

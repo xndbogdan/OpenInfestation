@@ -53,7 +53,7 @@ impl ObjectArena {
         match request {
             FamilyDormantRequest::Change { entering: false } => Ok(()),
             FamilyDormantRequest::Change { entering: true } => {
-                self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_0d44;
+                self.ai_unit_actor_mut(actor)?.status = 0x0053_0d44;
                 if class != FamilyUpdateClass::Scientist {
                     //00424790 leaves list bits0/1 intact; only low flag changes
                     //mark byte38 bit2. Do not use the list-membership setters.

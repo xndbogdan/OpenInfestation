@@ -89,8 +89,8 @@ impl ObjectArena {
             TargetStorage::Common(index) => {
                 let family = self.ai_unit_actor(actor)?;
                 NativeWeightedTarget {
-                    target: family.targets_1d4_1fc[index],
-                    score: family.words_1d8_200[index],
+                    target: family.target_slots[index],
+                    score: family.target_scores[index],
                 }
             }
             TargetStorage::Scientist(index) => {
@@ -124,8 +124,8 @@ impl ObjectArena {
         match slot.storage() {
             TargetStorage::Common(index) => {
                 let family = self.ai_unit_actor_mut(actor)?;
-                family.targets_1d4_1fc[index] = pair.target;
-                family.words_1d8_200[index] = pair.score;
+                family.target_slots[index] = pair.target;
+                family.target_scores[index] = pair.score;
             }
             TargetStorage::Scientist(index) => {
                 let ProbeUnitClass::Scientist(state) = &mut self.probe_unit_actor_mut(actor)?.class
@@ -156,7 +156,7 @@ impl ObjectArena {
             self.release_actor_service(reference)?;
         }
         self.derived_actor_mut(actor)?.secondary_target = None;
-        self.ai_unit_actor_mut(actor)?.byte_22c = 0;
+        self.ai_unit_actor_mut(actor)?.target_is_actor = 0;
         Ok(())
     }
 

@@ -11,8 +11,7 @@ fn arena() -> (ObjectArena, ObjectId) {
     let actor = arena
         .allocate_ai_unit_actor(super::super::tests::construction(), &mut 0)
         .unwrap();
-    arena.ai_unit_actor_mut(actor).unwrap().helper_218 =
-        Some(Box::new(UnitHelper482ff0::new(None)));
+    arena.ai_unit_actor_mut(actor).unwrap().helper = Some(Box::new(UnitHelper482ff0::new(None)));
     arena.actor_handles = None; // Query never resolves handles.
     (arena, actor)
 }

@@ -74,12 +74,12 @@ fn case(input: &Value) -> Case {
                 focus_14: None,
                 velocity_1a: None,
             }));
-            arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[index] = Some(held);
+            arena.ai_unit_actor_mut(actor).unwrap().target_slots[index] = Some(held);
         }
     }
     let family = arena.ai_unit_actor_mut(actor).unwrap();
-    family.word_22e = (u(&input["bytes_22c"]) >> 16) as u16;
-    family.word_228 = SENTINEL;
+    family.change_flags = (u(&input["bytes_22c"]) >> 16) as u16;
+    family.status = SENTINEL;
     family.words_204_208[1] = Some(SENTINEL);
     let owner = Arc::new(RuntimeAllocation::new(vec![0; 16].into(), ByteSpan::new(0, 16)).unwrap());
     owner
@@ -143,7 +143,7 @@ fn every_native_score_matches_the_port() {
             "{input}"
         );
         // The score writes nothing.
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, SENTINEL);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().status, SENTINEL);
     }
     assert_eq!(seen, 27);
 }
@@ -168,14 +168,14 @@ fn every_native_change_matches_the_port() {
             .change_family_follow_player(actor, u(&input["entering"]) & 0xff != 0)
             .unwrap();
         let family = arena.ai_unit_actor(actor).unwrap();
-        assert_eq!(family.word_228, u(&output["status_228"]), "{input}");
+        assert_eq!(family.status, u(&output["status_228"]), "{input}");
         assert_eq!(
             family.words_204_208[1],
             Some(u(&output["distance_208"])),
             "{input}"
         );
         assert_eq!(
-            family.word_22e,
+            family.change_flags,
             (u(&output["bytes_22c"]) >> 16) as u16,
             "{input}"
         );
@@ -308,7 +308,7 @@ fn terra_novas_craft_attacks_first_and_follows_a_nearby_player_once_clear() {
         velocity_1a: None,
     }));
     let family = arena.ai_unit_actor_mut(craft).unwrap();
-    family.targets_1d4_1fc[0] = Some(enemy);
-    family.words_1d8_200[0] = 300;
+    family.target_slots[0] = Some(enemy);
+    family.target_scores[0] = 300;
     assert_eq!(scores(&mut arena, 1000), [150_000, 0, 12_500, 0, 0, 0, 0]);
 }

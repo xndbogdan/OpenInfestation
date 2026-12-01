@@ -150,7 +150,7 @@ missing retained custody must preserve that preceding draw.
 `004350F6` and `0043F976` perform the family/selector-34 +0C and selector-35 +0E reads;
 their pointers are reread after the calls to `0048F060`. The existing
 [family retained owner](../../crates/inf-game/src/object_runtime/actor/derived/ground_unit.rs)
-and [selector-35 retained owner](../../crates/inf-game/src/object_runtime/actor/derived/selector35.rs)
+and [selector-35 retained owner](../../crates/inf-game/src/object_runtime/actor/derived/alien_ship.rs)
 already preserve those shared mutable allocations. The family constructor
 payload and command 24 can replace +23C; selectors 34/35 retain their payload +58
 and command 23 operand.
@@ -1062,7 +1062,7 @@ effect, fire and audio services retain their own boundaries.
 
 ### Selector77 NULL-target update
 
-[`tick_selector77`](../../crates/inf-game/src/object_runtime/actor/derived/selector77/update.rs)
+[`tick_selector77`](../../crates/inf-game/src/object_runtime/actor/derived/eye/update.rs)
 owns `00407CA0`, idle `00407B00`, steering `004081B0`, extension `004080C0`
 and the live `00407760` target controls. The shared Flag1 adapter admits actual class77 at
 ordinary+24 visits in any world; `80000000/+3C` stays separate. It borrows
@@ -1089,16 +1089,16 @@ Strict construction leaves WORD19C and DWORD1A0 unknown. The explicit
 only in the selected production approximation;19E remains unknown and1AC has
 its reached update writer. Required reads, service errors and RNG failures
 retain earlier mutations. The adapter logs and stops only that actor until
-world replacement. [Kernel tests](../../crates/inf-game/src/object_runtime/actor/derived/selector77/update/tests.rs)
+world replacement. [Kernel tests](../../crates/inf-game/src/object_runtime/actor/derived/eye/update/tests.rs)
 pin widths/order and complete native guards;
-[loaded dispatch tests](../../crates/inf-game/src/session_platform/intro/runtime/tests/selector77_tests.rs)
+[loaded dispatch tests](../../crates/inf-game/src/session_platform/intro/runtime/tests/eye_tests.rs)
 pin class admission and stopped custody. A loaded positive-delta schedule
 advances actual190, reads it through packed getter6, then crosses the retained
 timer and executes the real first-player far-distance return. It keeps actor
 XYZ/basis, player, mission, target and process RNG custody; scheduling is
 isolated and uses the selected allocation approximation.
 
-The separate [target control](../../crates/inf-game/src/object_runtime/actor/derived/selector77/update/target.rs)
+The separate [target control](../../crates/inf-game/src/object_runtime/actor/derived/eye/update/target.rs)
 uses the saved eye origin and current target focus, publishes distance, then
 applies the selected weapon's velocity lead, ballistic and spread policies.
 It preserves the original basis/steering WORDs and direct shot admission at

@@ -407,7 +407,7 @@ impl ObjectArena {
         let actor = self.actor(object)?;
         let basis = std::array::from_fn(|i| f32::from_bits(actor.rotating.basis.words[i + 1]));
         let lifecycle = actor.life_state as i32;
-        let word_188 = self.ai_unit_actor(object)?.words_188_19c[0];
+        let word_188 = self.ai_unit_actor(object)?.descriptor_words[0];
         let family = self.ground_unit_actor(object)?;
         let (word_240, table_244) = (family.word_240, family.table_244);
         let inputs = WalkerCustomInputs {

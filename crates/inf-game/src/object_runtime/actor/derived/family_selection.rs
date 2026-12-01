@@ -199,7 +199,7 @@ impl ObjectArena {
         index: u32,
     ) -> Result<super::FamilyHandleEntry, FamilyTargetTableError> {
         self.ai_unit_actor(table.owner)?
-            .entries_1a4
+            .handle_entries
             .get(index as usize)
             .copied()
             .ok_or(FamilyTargetTableError::UnrepresentedEntry {
@@ -225,7 +225,7 @@ impl ObjectArena {
             }
         }
         let null = null_at(process, 0x0048_2f73)?;
-        self.ai_unit_actor_mut(table.owner)?.entries_1a4[index as usize].handle = null;
+        self.ai_unit_actor_mut(table.owner)?.handle_entries[index as usize].handle = null;
         Ok(None)
     }
 
@@ -238,7 +238,7 @@ impl ObjectArena {
     ) -> Result<(), FamilyTargetTableError> {
         if index < 4 {
             let null = null_at(process, 0x0048_2fd9)?;
-            self.ai_unit_actor_mut(table.owner)?.entries_1a4[index as usize].handle = null;
+            self.ai_unit_actor_mut(table.owner)?.handle_entries[index as usize].handle = null;
         }
         Ok(())
     }
@@ -251,12 +251,12 @@ impl ObjectArena {
         handle: ActorHandle,
         process: &ParticleFactoryProcessState,
     ) -> Result<(), FamilyTargetTableError> {
-        let count = self.ai_unit_actor(table.owner)?.count_1a0 as i32;
+        let count = self.ai_unit_actor(table.owner)?.entry_count as i32;
         let mut index = 0;
         while index < count {
             if self.family_entry(table, index as u32)?.handle == handle {
                 let null = null_at(process, 0x0048_2fb2)?;
-                self.ai_unit_actor_mut(table.owner)?.entries_1a4[index as usize].handle = null;
+                self.ai_unit_actor_mut(table.owner)?.handle_entries[index as usize].handle = null;
                 return self.prune_family_target_table(table, process);
             }
             index += 1;
@@ -274,32 +274,34 @@ impl ObjectArena {
         process: &ParticleFactoryProcessState,
     ) -> Result<(), FamilyTargetTableError> {
         let (mut input, mut survivor, mut dead) = (0u32, 0u32, 0u32);
-        while (input as i32) < self.ai_unit_actor(table.owner)?.count_1a0 as i32 {
+        while (input as i32) < self.ai_unit_actor(table.owner)?.entry_count as i32 {
             let null = null_at(process, 0x0048_2d6e)?;
             if self.family_entry(table, input)?.handle == null {
                 dead = dead.wrapping_add(1);
             } else {
                 if input != survivor {
                     let handle = self.family_entry(table, survivor)?.handle;
-                    self.ai_unit_actor_mut(table.owner)?.entries_1a4[input as usize].handle =
+                    self.ai_unit_actor_mut(table.owner)?.handle_entries[input as usize].handle =
                         handle;
                     let word = self.family_entry(table, survivor)?.word_04;
-                    self.ai_unit_actor_mut(table.owner)?.entries_1a4[input as usize].word_04 = word;
+                    self.ai_unit_actor_mut(table.owner)?.handle_entries[input as usize].word_04 =
+                        word;
                     let word = self.family_entry(table, survivor)?.word_08;
-                    self.ai_unit_actor_mut(table.owner)?.entries_1a4[input as usize].word_08 = word;
+                    self.ai_unit_actor_mut(table.owner)?.handle_entries[input as usize].word_08 =
+                        word;
                 }
                 survivor = survivor.wrapping_add(1);
             }
             input = input.wrapping_add(1);
         }
-        while (survivor as i32) < self.ai_unit_actor(table.owner)?.count_1a0 as i32 {
+        while (survivor as i32) < self.ai_unit_actor(table.owner)?.entry_count as i32 {
             let null = null_at(process, 0x0048_2dc2)?;
             self.family_entry(table, survivor)?;
-            self.ai_unit_actor_mut(table.owner)?.entries_1a4[survivor as usize].handle = null;
+            self.ai_unit_actor_mut(table.owner)?.handle_entries[survivor as usize].handle = null;
             survivor = survivor.wrapping_add(1);
         }
         let family = self.ai_unit_actor_mut(table.owner)?;
-        family.count_1a0 = family.count_1a0.wrapping_sub(dead);
+        family.entry_count = family.entry_count.wrapping_sub(dead);
         Ok(())
     }
 
@@ -342,7 +344,7 @@ impl ObjectArena {
         let (mut primary, mut secondary) =
             (FamilyTargetSelection::EMPTY, FamilyTargetSelection::EMPTY);
         let (mut index, mut dirty) = (0u32, false);
-        while (index as i32) < self.ai_unit_actor(request.table.owner)?.count_1a0 as i32 {
+        while (index as i32) < self.ai_unit_actor(request.table.owner)?.entry_count as i32 {
             let candidate =
                 self.resolve_family_table_entry(request.table, index, context.process)?;
             let invalid = match candidate {
@@ -459,7 +461,7 @@ impl ObjectArena {
                 address: 0x0042_8dd1,
             },
         )?;
-        let source = ActorHandle::from_raw(self.ai_unit_actor(actor)?.word_20c);
+        let source = ActorHandle::from_raw(self.ai_unit_actor(actor)?.placement_reference);
         let (mut primary, mut secondary) =
             (FamilyTargetSelection::EMPTY, FamilyTargetSelection::EMPTY);
         if source != null {
@@ -479,7 +481,7 @@ impl ObjectArena {
                 });
                 if let Some(component) = self.actor_damage_source_component(reference)? {
                     let table = FamilyTargetTable { owner: component };
-                    if self.ai_unit_actor(component)?.count_1a0 != 0 {
+                    if self.ai_unit_actor(component)?.entry_count != 0 {
                         self.scan_family_targets(
                             FamilyTargetScanRequest {
                                 actor,
@@ -503,11 +505,11 @@ impl ObjectArena {
                     },
                 )?;
                 let family = self.ai_unit_actor_mut(actor)?;
-                family.word_210 = 0;
-                family.word_20c = null.raw();
+                family.placement_target = 0;
+                family.placement_reference = null.raw();
             }
         }
-        if self.ai_unit_actor(actor)?.count_1a0 != 0 {
+        if self.ai_unit_actor(actor)?.entry_count != 0 {
             self.scan_family_targets(
                 FamilyTargetScanRequest {
                     actor,

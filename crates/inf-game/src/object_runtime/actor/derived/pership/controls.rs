@@ -83,7 +83,7 @@ impl ObjectArena {
             .ok_or(field(actor, 0x148, 0x0043_42b3))?;
         let mut focus = self.pership_focus(current, 0x0043_42db)?;
         if self.native_target(current)?.kind_word() == 2
-            && self.ai_unit_actor(actor)?.byte_22c == 0
+            && self.ai_unit_actor(actor)?.target_is_actor == 0
             && status as i32 > 0
         {
             // Three actual virtual+08 reads, with current148 reread between
@@ -182,7 +182,7 @@ impl ObjectArena {
             };
             if self.derived_actor(actor)?.behavior.is_some()
                 && (distance as i32) < self.derived_actor(actor)?.radius
-                && self.ai_unit_actor(actor)?.byte_22c != 0
+                && self.ai_unit_actor(actor)?.target_is_actor != 0
                 && self.derived_actor(actor)?.target_status == Some(3)
             {
                 let behavior = self.derived_actor(actor)?.behavior.as_ref().unwrap();

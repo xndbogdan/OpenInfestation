@@ -1,6 +1,11 @@
-//! class 60 (objectives) construction 00480800, retained command 00480B30, after-load
-//! 00480BB0 and row lifetime 00480460/00480500/00480880. Update/spawning is
-//! owned by the update child module over the same retained row allocations.
+//! The world's objective owner (class 60): its list of goals, their
+//! per-frame progress, and the command slots that drive them. It spawns
+//! actors as goals advance.
+//!
+//! Retail: construction 00480800, retained command 00480B30, after-load
+//! 00480BB0, and row lifetime 00480460, 00480500 and 00480880. The update
+//! and the spawning live in the `update` child module, over the same
+//! retained row allocations.
 
 use std::sync::Arc;
 
@@ -66,6 +71,7 @@ impl PartialEq for RetainedSpawnList {
 }
 impl Eq for RetainedSpawnList {}
 
+/// Class 60 (constructor 00480800, table 00527DE8): the world's objective owner and its goal rows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ObjectivesState {
     /// Portable per-allocation containment; never an emulated native byte.

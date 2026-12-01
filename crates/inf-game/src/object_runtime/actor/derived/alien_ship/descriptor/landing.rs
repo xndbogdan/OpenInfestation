@@ -38,9 +38,9 @@ impl ObjectArena {
         // 0043E67C: +04 is the process NULL 0054E894, +08 the position.
         self.alien_ship_point_at_self(actor, context)?;
         let family = self.ai_unit_actor_mut(actor)?;
-        family.words_188_19c[1] = Some(0);
-        family.words_188_19c[2] = Some(0);
-        family.byte_22c = 0;
+        family.descriptor_words[1] = Some(0);
+        family.descriptor_words[2] = Some(0);
+        family.target_is_actor = 0;
         family.words_204_208[1] = Some(0);
         Ok(())
     }
@@ -58,14 +58,14 @@ impl ObjectArena {
         if self.alien_ship_actor(actor)?.byte_26c != 0
             || self.derived_actor(actor)?.target.is_none()
         {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+            self.ai_unit_actor_mut(actor)?.change_flags |= 1;
             return Ok(());
         }
         let stage = self.alien_ship_family_word(actor, 2, 0x190, 0x0043_e3b3)?;
         let delta = delta as i32;
         match stage {
             1 => {
-                self.ai_unit_actor_mut(actor)?.word_228 = TRAVELING;
+                self.ai_unit_actor_mut(actor)?.status = TRAVELING;
                 let size = u32::from(self.object(actor)?.base.size);
                 let height = self.alien_ship_height(actor, 0x0043_e5b1)?;
                 let mut next = 1;
@@ -75,7 +75,7 @@ impl ObjectArena {
                     if (speed as u16 as i16) < LANDING_SPEED {
                         next = 2;
                         let descent = self.alien_ship_actor(actor)?.word_234.wrapping_shl(12);
-                        self.ai_unit_actor_mut(actor)?.words_188_19c[3] = Some(descent);
+                        self.ai_unit_actor_mut(actor)?.descriptor_words[3] = Some(descent);
                         self.alien_ship_actor_mut(actor)?.word_230 = 0;
                     }
                 } else {
@@ -87,44 +87,44 @@ impl ObjectArena {
                 if self.derived_actor(actor)?.secondary_target.is_some() {
                     next = 0;
                 }
-                self.ai_unit_actor_mut(actor)?.words_188_19c[2] = Some(next);
+                self.ai_unit_actor_mut(actor)?.descriptor_words[2] = Some(next);
             }
             2 => {
-                self.ai_unit_actor_mut(actor)?.word_228 = LANDING;
+                self.ai_unit_actor_mut(actor)?.status = LANDING;
                 let size = u32::from(self.object(actor)?.base.size);
                 if self.alien_ship_height(actor, 0x0043_e527)? > (size >> 1) as i32 {
-                    self.ai_unit_actor_mut(actor)?.words_188_19c[2] = Some(1);
+                    self.ai_unit_actor_mut(actor)?.descriptor_words[2] = Some(1);
                     return Ok(());
                 }
                 let timer = self.alien_ship_family_word(actor, 3, 0x194, 0x0043_e557)? as i32;
                 if timer > delta {
                     let left = timer.wrapping_sub(delta);
                     let family = self.ai_unit_actor_mut(actor)?;
-                    family.words_188_19c[2] = Some(2);
-                    family.words_188_19c[3] = Some(left as u32);
+                    family.descriptor_words[2] = Some(2);
+                    family.descriptor_words[3] = Some(left as u32);
                     self.alien_ship_actor_mut(actor)?.word_234 = (left >> 12) as u32;
                     return Ok(());
                 }
                 let random = name_entry_rng_next(context.rng) & 0xffff;
                 let family = self.ai_unit_actor_mut(actor)?;
-                family.words_188_19c[2] = Some(3);
-                family.words_188_19c[3] = Some((random + 0x2625a) << 5);
+                family.descriptor_words[2] = Some(3);
+                family.descriptor_words[3] = Some((random + 0x2625a) << 5);
             }
             3 => {
-                self.ai_unit_actor_mut(actor)?.word_228 = WAITING;
+                self.ai_unit_actor_mut(actor)?.status = WAITING;
                 self.alien_ship_actor_mut(actor)?.word_234 = 0;
                 let timer = self.alien_ship_family_word(actor, 3, 0x194, 0x0043_e4cd)? as i32;
                 if timer > delta {
                     let left = timer.wrapping_sub(delta);
                     let family = self.ai_unit_actor_mut(actor)?;
-                    family.words_188_19c[2] = Some(3);
-                    family.words_188_19c[3] = Some(left as u32);
+                    family.descriptor_words[2] = Some(3);
+                    family.descriptor_words[3] = Some(left as u32);
                     self.alien_ship_actor_mut(actor)?.word_234 = (left >> 20) as u32;
                     return Ok(());
                 }
                 let family = self.ai_unit_actor_mut(actor)?;
-                family.word_22e |= 1;
-                family.words_188_19c[2] = Some(0);
+                family.change_flags |= 1;
+                family.descriptor_words[2] = Some(0);
             }
             _ => {
                 if self.alien_ship_find_site(actor, context.rng)? {
@@ -137,13 +137,13 @@ impl ObjectArena {
                             target.set_focus_08_words(point);
                             self.write_native_target(reference, target)?;
                         }
-                        self.ai_unit_actor_mut(actor)?.words_188_19c[2] = Some(1);
+                        self.ai_unit_actor_mut(actor)?.descriptor_words[2] = Some(1);
                         return Ok(());
                     }
                 }
                 let family = self.ai_unit_actor_mut(actor)?;
-                family.word_22e |= 1;
-                family.words_188_19c[2] = Some(stage);
+                family.change_flags |= 1;
+                family.descriptor_words[2] = Some(stage);
             }
         }
         Ok(())

@@ -296,17 +296,17 @@ fn authenticated_concrete_d8_profiles_and_signed_timer_prefixes_match() {
         let (mut arena, actor) = fixture(Some(profile));
         arena.actor_mut(actor).unwrap().life_state = 3;
         let state = arena.ai_unit_actor_mut(actor).unwrap();
-        state.word_184 = 2;
-        state.word_22e = 2; // Owned lock avoids unowned later selection effects.
-        state.words_188_19c[0] = Some(0);
-        state.word_210 = word(&case["timer"]);
-        state.word_20c = 0x8765_4321;
-        state.helper_218 = case["helper"].as_u64().map(|count| {
+        state.behavior_index = 2;
+        state.change_flags = 2; // Owned lock avoids unowned later selection effects.
+        state.descriptor_words[0] = Some(0);
+        state.placement_target = word(&case["timer"]);
+        state.placement_reference = 0x8765_4321;
+        state.helper = case["helper"].as_u64().map(|count| {
             let mut helper = UnitHelper482ff0::new(None);
             helper.word_08 = count as u32;
             Box::new(helper)
         });
-        let helper_before = state.helper_218.clone();
+        let helper_before = state.helper.clone();
         let mut host = Host::new(123);
         let time = word(&case["microseconds"]);
         assert_eq!(
@@ -327,10 +327,14 @@ fn authenticated_concrete_d8_profiles_and_signed_timer_prefixes_match() {
         );
         let boundary = &case["boundary"];
         let state = arena.ai_unit_actor(actor).unwrap();
-        assert_eq!(state.word_210, word(&boundary["timer"]), "{case}");
-        assert_eq!(state.word_20c, word(&boundary["target"]), "{case}");
+        assert_eq!(state.placement_target, word(&boundary["timer"]), "{case}");
         assert_eq!(
-            state.helper_218, helper_before,
+            state.placement_reference,
+            word(&boundary["target"]),
+            "{case}"
+        );
+        assert_eq!(
+            state.helper, helper_before,
             "empty/negative helper preserves holes"
         );
         assert_eq!(
@@ -340,8 +344,8 @@ fn authenticated_concrete_d8_profiles_and_signed_timer_prefixes_match() {
             ]
         );
         assert_eq!(host.rng, 123);
-        assert_eq!(state.word_220, None);
-        assert_eq!(state.words_188_19c[5], None);
+        assert_eq!(state.home_word, None);
+        assert_eq!(state.descriptor_words[5], None);
         // class 34 (pership)/35 derive directly from 428650, without 429E20's +230.
         if !matches!(
             profile,
@@ -366,12 +370,12 @@ fn positive_helper_entries_read_unwritten_weight_only_on_wrappers_that_fade() {
         let (mut arena, actor) = fixture(Some(profile));
         arena.actor_mut(actor).unwrap().life_state = 3;
         let state = arena.ai_unit_actor_mut(actor).unwrap();
-        state.word_184 = 2;
-        state.word_22e = 2;
-        state.words_188_19c[0] = Some(0);
+        state.behavior_index = 2;
+        state.change_flags = 2;
+        state.descriptor_words[0] = Some(0);
         let mut helper = UnitHelper482ff0::new(None);
         helper.word_08 = 1;
-        state.helper_218 = Some(Box::new(helper));
+        state.helper = Some(Box::new(helper));
         let before = state.clone();
         let mut host = Host::new(123);
         let result = arena.dispatch_actor_family_behavior(
@@ -428,17 +432,17 @@ fn actual_wrapper_fades_positive_history_before_descriptor_update() {
         let (mut arena, actor) = fixture(Some(profile));
         arena.actor_mut(actor).unwrap().life_state = 3;
         let state = arena.ai_unit_actor_mut(actor).unwrap();
-        state.word_184 = 2;
-        state.word_22e = 2;
-        state.words_188_19c[0] = Some(0);
+        state.behavior_index = 2;
+        state.change_flags = 2;
+        state.descriptor_words[0] = Some(0);
         let mut helper = UnitHelper482ff0::new(None);
         helper.word_08 = 2;
         helper.records[0].weight = Some(50);
         helper.records[1].weight = Some(0);
         helper.records[1].handle = Some(ActorHandle::from_raw(7));
         helper.records[1].padding = Some(0xbeef);
-        state.helper_218 = Some(Box::new(helper));
-        let before = state.helper_218.clone();
+        state.helper = Some(Box::new(helper));
+        let before = state.helper.clone();
         let mut host = Host::new(123);
         assert_eq!(
             arena.dispatch_actor_family_behavior(
@@ -455,12 +459,7 @@ fn actual_wrapper_fades_positive_history_before_descriptor_update() {
             })
         );
         assert_eq!(host.events.len(), 1);
-        let helper = arena
-            .ai_unit_actor(actor)
-            .unwrap()
-            .helper_218
-            .as_ref()
-            .unwrap();
+        let helper = arena.ai_unit_actor(actor).unwrap().helper.as_ref().unwrap();
         if matches!(
             profile,
             FamilyBehaviorProfile::Scientist {

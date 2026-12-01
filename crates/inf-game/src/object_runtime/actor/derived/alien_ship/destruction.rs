@@ -18,7 +18,7 @@ impl ObjectArena {
         self.alien_ship_actor(actor).is_ok()
             && self.ai_unit_actor(actor).is_ok_and(|family| {
                 FamilyBehaviorProfile::AlienShip
-                    .descriptor(family.word_184)
+                    .descriptor(family.behavior_index)
                     .is_some_and(|descriptor| descriptor.change_address == 0x0046_9380)
             })
     }
@@ -42,7 +42,7 @@ impl ObjectArena {
             rng,
         )?;
         // 0043D12A stores -1 only after the selected callback returns.
-        self.ai_unit_actor_mut(actor)?.word_184 = -1;
+        self.ai_unit_actor_mut(actor)?.behavior_index = -1;
         Ok(())
     }
 
@@ -55,7 +55,7 @@ impl ObjectArena {
         let index = self
             .ai_unit_actor(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?
-            .word_184;
+            .behavior_index;
         if index < 0 {
             // 0043D110 skips the table and retains every negative value.
             return Ok(());
@@ -86,7 +86,7 @@ impl ObjectArena {
         // 0043D12A stores -1 only after the selected callback returns.
         self.ai_unit_actor_mut(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?
-            .word_184 = -1;
+            .behavior_index = -1;
         Ok(())
     }
 }
@@ -136,16 +136,16 @@ mod tests {
     fn alien_ship_descriptor_exits_clear_the_index_and_only_attack_writes() {
         for index in 1..12 {
             let (mut arena, actor) = ship();
-            arena.ai_unit_actor_mut(actor).unwrap().word_184 = index;
+            arena.ai_unit_actor_mut(actor).unwrap().behavior_index = index;
             arena.alien_ship_actor_mut(actor).unwrap().word_264 = 0x55;
             let before_family = arena.ai_unit_actor(actor).unwrap().clone();
             arena
                 .exit_alien_ship_behavior_for_destruction(actor)
                 .unwrap();
             let mut expected = before_family;
-            expected.word_184 = -1;
+            expected.behavior_index = -1;
             let crate::object_runtime::AiUnitClass::AlienShip(state) = &mut expected.class else {
-                unreachable!("selector35 fixture");
+                unreachable!("alien ship fixture");
             };
             if index == 2 {
                 state.word_264 = 0;
@@ -162,18 +162,18 @@ mod tests {
     #[test]
     fn dormant_exit_and_out_of_table_index_are_boundaries_negative_is_retained() {
         let (mut arena, actor) = ship();
-        arena.ai_unit_actor_mut(actor).unwrap().word_184 = -3;
+        arena.ai_unit_actor_mut(actor).unwrap().behavior_index = -3;
         arena
             .exit_alien_ship_behavior_for_destruction(actor)
             .unwrap();
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, -3);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().behavior_index, -3);
         for index in [0, 12] {
-            arena.ai_unit_actor_mut(actor).unwrap().word_184 = index;
+            arena.ai_unit_actor_mut(actor).unwrap().behavior_index = index;
             assert_eq!(
                 arena.exit_alien_ship_behavior_for_destruction(actor),
                 Err(ObjectError::FamilyBehaviorDestructionBoundary(actor))
             );
-            assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, index);
+            assert_eq!(arena.ai_unit_actor(actor).unwrap().behavior_index, index);
         }
     }
 }

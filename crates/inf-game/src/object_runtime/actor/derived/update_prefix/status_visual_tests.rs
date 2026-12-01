@@ -309,7 +309,7 @@ fn authenticated_status_visual_preserves_native_packets_draw_order_and_failure_p
         assert_eq!(snapshot(&arena, actor), case.final_state, "{}", case.name);
         assert_eq!(host.rng, case.final_rng, "{}", case.name);
         assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, None);
         if let Some(position) = case.mutation.as_ref().and_then(|value| value.position) {
             assert_eq!(
                 arena.object(actor).unwrap().base.position_words,

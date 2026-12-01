@@ -26,7 +26,7 @@ impl CreationListenerEffects for Listener {
         assert_eq!(arena.object(object)?.base.flags & INITIALIZED_FLAG, 0);
         assert!(arena.probe_unit_actor(object)?.probe_234.is_some());
         assert_eq!(
-            arena.ai_unit_actor(object)?.helper_218.is_some(),
+            arena.ai_unit_actor(object)?.helper.is_some(),
             arena.derived_actor(object)?.behavior.is_some()
         );
         self.failed = Some((object, arena.actor(object)?.handle));
@@ -92,7 +92,7 @@ pub(super) fn assert_retired_helpers_released(retired: ObjectState) {
     let DerivedActorClass::AiUnit(family) = derived.class else {
         panic!("family")
     };
-    assert!(family.helper_218.is_none());
+    assert!(family.helper.is_none());
     let AiUnitClass::ProbeUnit(probe) = family.class else {
         panic!("probe owner")
     };
@@ -190,8 +190,8 @@ fn retail_tracked_tank_placements_share_h13_addresses_and_own_cleared_probe_stor
             .unwrap()
             .behavior
             .is_some();
-        assert_eq!(family.helper_218.is_some(), behavior);
-        if let Some(helper) = &family.helper_218 {
+        assert_eq!(family.helper.is_some(), behavior);
+        if let Some(helper) = &family.helper {
             assert_eq!(helper.word_08, 0);
             assert_eq!(helper.words_00_04, [None; 2]);
             assert_eq!(
@@ -252,7 +252,7 @@ fn tracked_tank_command_modes_and_shared_h14_ratio_reads_remain_live() {
         );
         let family = factory.arena.ai_unit_actor(object).unwrap();
         assert_eq!(family.word_214, 1536);
-        assert!(family.helper_218.is_some());
+        assert!(family.helper.is_some());
         assert_eq!(
             factory.arena.ground_unit_actor(object).unwrap().word_266,
             mode

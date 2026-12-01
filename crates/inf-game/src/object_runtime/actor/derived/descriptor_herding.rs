@@ -46,8 +46,8 @@ impl ObjectArena {
             return Ok(());
         }
         // 00427A7B captures +1E4 before 00427A81 publishes the status.
-        let source = self.ai_unit_actor(actor)?.targets_1d4_1fc[2];
-        self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_11dc;
+        let source = self.ai_unit_actor(actor)?.target_slots[2];
+        self.ai_unit_actor_mut(actor)?.status = 0x0053_11dc;
         let Some(reference) = source else {
             return Ok(());
         };
@@ -77,18 +77,18 @@ impl ObjectArena {
                 },
             )?;
             if (status as i32) >= 3 {
-                self.ai_unit_actor_mut(actor)?.words_188_19c[1] =
+                self.ai_unit_actor_mut(actor)?.descriptor_words[1] =
                     Some(timer.wrapping_sub(microseconds));
                 return Ok(());
             }
         }
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(timer.wrapping_add(250_000));
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(timer.wrapping_add(250_000));
         let draw = name_entry_rng_next(process_rng) & 0xffff;
         let timer = self.herding_word(actor, 1, 0x18c, 0x0042_7ad8)?;
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(timer.wrapping_add(draw << 2));
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(timer.wrapping_add(draw << 2));
         self.scan_family_herd(actor, constructor_null)?;
-        let Some(herd) = self.ai_unit_actor(actor)?.targets_1d4_1fc[2] else {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+        let Some(herd) = self.ai_unit_actor(actor)?.target_slots[2] else {
+            self.ai_unit_actor_mut(actor)?.change_flags |= 1;
             return Ok(());
         };
         let current = self
@@ -188,11 +188,13 @@ impl ObjectArena {
         offset: u16,
         address: u32,
     ) -> Result<u32, FamilyHerdingError> {
-        self.ai_unit_actor(actor)?.words_188_19c[index].ok_or(FamilyHerdingError::Uninitialized {
-            actor,
-            offset,
-            address,
-        })
+        self.ai_unit_actor(actor)?.descriptor_words[index].ok_or(
+            FamilyHerdingError::Uninitialized {
+                actor,
+                offset,
+                address,
+            },
+        )
     }
 
     fn herding_position(&self, actor: ObjectId) -> Result<[u16; 3], FamilyHerdingError> {

@@ -43,7 +43,7 @@ impl ObjectArena {
     /// unsigned, and `00427620` returns `+164` less its root (`0048EFC0`).
     /// The current flag the wrapper passes is ignored (`RET 4`).
     pub(super) fn follow_player_source(&mut self, actor: ObjectId) -> Result<i32, ObjectError> {
-        let targets = self.ai_unit_actor(actor)?.targets_1d4_1fc;
+        let targets = self.ai_unit_actor(actor)?.target_slots;
         if targets[4].is_some() || targets[0].is_some() {
             return Ok(0);
         }
@@ -92,9 +92,9 @@ impl ObjectArena {
         if !self.follows_player_as_ground_unit(actor)? {
             return Err(FamilyFollowPlayerError::RequiredActorVirtual(actor));
         }
-        self.ai_unit_actor_mut(actor)?.word_228 = FOLLOW_PLAYER_STATUS;
+        self.ai_unit_actor_mut(actor)?.status = FOLLOW_PLAYER_STATUS;
         let player = self.first_player_primary_actor()?;
-        let targets = self.ai_unit_actor(actor)?.targets_1d4_1fc;
+        let targets = self.ai_unit_actor(actor)?.target_slots;
         match player {
             Some(player) if targets[4].is_none() && targets[0].is_none() => {
                 let handle = self.actor(player)?.handle;
@@ -104,7 +104,7 @@ impl ObjectArena {
                 let size = u32::from(self.object(player)?.base.size);
                 self.ai_unit_actor_mut(actor)?.words_204_208[1] = Some(size + 0x100);
             }
-            _ => self.ai_unit_actor_mut(actor)?.word_22e |= 4,
+            _ => self.ai_unit_actor_mut(actor)?.change_flags |= 4,
         }
         Ok(())
     }

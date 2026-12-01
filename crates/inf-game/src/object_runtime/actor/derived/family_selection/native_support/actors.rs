@@ -95,12 +95,12 @@ pub(super) fn supply_actor_fields(
         derived.behavior = supplied["behavior"].as_bool().unwrap().then(behavior);
     }
     if let Ok(family) = arena.ai_unit_actor_mut(id) {
-        family.count_1a0 = number(&supplied["count"]);
-        family.word_20c = number(&supplied["source"]);
-        family.word_210 = number(&supplied["timer"]);
+        family.entry_count = number(&supplied["count"]);
+        family.placement_reference = number(&supplied["source"]);
+        family.placement_target = number(&supplied["timer"]);
         family.word_214 = number(&supplied["boost"]);
         for (row, supplied) in family
-            .entries_1a4
+            .handle_entries
             .iter_mut()
             .zip(supplied["rows"].as_array().unwrap())
         {
@@ -110,7 +110,7 @@ pub(super) fn supply_actor_fields(
                 word_08: number(&supplied[2]),
             };
         }
-        family.helper_218 = supplied["helper"].as_bool().unwrap().then(|| {
+        family.helper = supplied["helper"].as_bool().unwrap().then(|| {
             Box::new(UnitHelper482ff0 {
                 words_00_04: [Some(0); 2],
                 word_08: 0,
@@ -225,8 +225,8 @@ pub(in crate::object_runtime::actor::derived) fn supplied_arena(
                 let target = supplied_target(old, ids[3].unwrap())
                     .map(|data| arena.import_fixture_target(data));
                 let family = arena.ai_unit_actor_mut(id).unwrap();
-                family.targets_1d4_1fc[slot] = target;
-                family.words_1d8_200[slot] = if old.is_null() {
+                family.target_slots[slot] = target;
+                family.target_scores[slot] = if old.is_null() {
                     0
                 } else {
                     number(&old["score"])

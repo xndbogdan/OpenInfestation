@@ -71,18 +71,18 @@ fn actor_fixture(class: Class) -> (ObjectArena, ObjectId) {
 
 fn snapshot(arena: &ObjectArena, actor: ObjectId) -> Value {
     json!({
-        "flags": arena.ai_unit_actor(actor).unwrap().word_22e,
+        "flags": arena.ai_unit_actor(actor).unwrap().change_flags,
         "position": arena.object(actor).unwrap().base.position_words,
         "velocity": arena.actor(actor).unwrap().velocity,
         "dirty": arena.object(actor).unwrap().base.dirty_word,
         "byte_160": arena.derived_actor(actor).unwrap().byte_160,
-        "descriptor": arena.ai_unit_actor(actor).unwrap().word_228,
+        "descriptor": arena.ai_unit_actor(actor).unwrap().status,
     })
 }
 
 fn mutate(arena: &mut ObjectArena, actor: ObjectId, mutation: &Value) {
     if let Some(flags) = mutation["flags"].as_u64() {
-        arena.ai_unit_actor_mut(actor).unwrap().word_22e = flags as u16;
+        arena.ai_unit_actor_mut(actor).unwrap().change_flags = flags as u16;
     }
     if let Some(position) = mutation.get("position") {
         arena.owned_mut(actor).unwrap().state.base.position_words =
@@ -101,7 +101,7 @@ fn mutate(arena: &mut ObjectArena, actor: ObjectId, mutation: &Value) {
         arena.derived_actor_mut(actor).unwrap().byte_160 = mode as u8;
     }
     if let Some(descriptor) = mutation["descriptor"].as_u64() {
-        arena.ai_unit_actor_mut(actor).unwrap().word_228 = descriptor as u32;
+        arena.ai_unit_actor_mut(actor).unwrap().status = descriptor as u32;
     }
 }
 
@@ -221,7 +221,7 @@ fn guard_routes_all_represented_vtables_without_position_or_operand_acquisition(
         Class::TrackedTank,
     ] {
         let (mut arena, actor) = actor_fixture(class);
-        arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0xffff;
+        arena.ai_unit_actor_mut(actor).unwrap().change_flags = 0xffff;
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
         let drops = Rc::new(Cell::new(0));
         let mut request = FamilyCollisionGuardRequest {
@@ -232,7 +232,7 @@ fn guard_routes_all_represented_vtables_without_position_or_operand_acquisition(
             arena.dispatch_family_collision_guard(&mut request, &mut ForbiddenContinuation),
             Ok(1)
         );
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0x7fff);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().change_flags, 0x7fff);
         assert_eq!(arena.object(actor).unwrap().base.position_words, None);
         assert_eq!(drops.get(), 0);
         drop(request);
@@ -250,7 +250,7 @@ fn admission_does_not_apply_guard_to_base_or_pership_35_callbacks() {
     ] {
         let (mut arena, actor) = actor_fixture(class);
         if !matches!(class, Class::Derived) {
-            arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0x8001;
+            arena.ai_unit_actor_mut(actor).unwrap().change_flags = 0x8001;
         }
         let drops = Rc::new(Cell::new(0));
         let mut request = FamilyCollisionGuardRequest {
@@ -262,7 +262,7 @@ fn admission_does_not_apply_guard_to_base_or_pership_35_callbacks() {
             Err(FamilyCollisionGuardError::Object(_))
         ));
         if !matches!(class, Class::Derived) {
-            assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0x8001);
+            assert_eq!(arena.ai_unit_actor(actor).unwrap().change_flags, 0x8001);
         }
         assert_eq!(drops.get(), 0);
     }

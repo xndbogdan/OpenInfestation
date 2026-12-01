@@ -64,11 +64,11 @@ fn set_word(arena: &mut ObjectArena, actor: ObjectId, at: u16, value: u32) {
         0x150 => arena.derived_actor_mut(actor).unwrap().target_status = Some(value),
         0x15c => arena.derived_actor_mut(actor).unwrap().secondary_far = Some(value),
         0x18c..=0x194 => {
-            arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[((at - 0x188) / 4) as usize] =
+            arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[((at - 0x188) / 4) as usize] =
                 Some(value)
         }
         0x208 => arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(value),
-        0x228 => arena.ai_unit_actor_mut(actor).unwrap().word_228 = value,
+        0x228 => arena.ai_unit_actor_mut(actor).unwrap().status = value,
         0x230 => arena.alien_ship_actor_mut(actor).unwrap().word_230 = value,
         0x234 => arena.alien_ship_actor_mut(actor).unwrap().word_234 = value,
         0x260 => arena.alien_ship_actor_mut(actor).unwrap().word_260 = Some(value),
@@ -81,11 +81,11 @@ fn get_word(arena: &ObjectArena, actor: ObjectId, at: u16) -> u32 {
         0x14c => arena.derived_actor(actor).unwrap().target_distance.unwrap(),
         0x150 => arena.derived_actor(actor).unwrap().target_status.unwrap(),
         0x15c => arena.derived_actor(actor).unwrap().secondary_far.unwrap(),
-        0x18c..=0x194 => {
-            arena.ai_unit_actor(actor).unwrap().words_188_19c[((at - 0x188) / 4) as usize].unwrap()
-        }
+        0x18c..=0x194 => arena.ai_unit_actor(actor).unwrap().descriptor_words
+            [((at - 0x188) / 4) as usize]
+            .unwrap(),
         0x208 => arena.ai_unit_actor(actor).unwrap().words_204_208[1].unwrap(),
-        0x228 => arena.ai_unit_actor(actor).unwrap().word_228,
+        0x228 => arena.ai_unit_actor(actor).unwrap().status,
         0x230 => arena.alien_ship_actor(actor).unwrap().word_230,
         0x234 => arena.alien_ship_actor(actor).unwrap().word_234,
         0x260 => arena.alien_ship_actor(actor).unwrap().word_260.unwrap(),
@@ -183,8 +183,8 @@ fn alien_ship_descriptors_match_65_complete_native_cases() {
         for at in FIELDS {
             set_word(&mut arena, actor, at, u(&i["words"][format!("0x{at:x}")]));
         }
-        arena.ai_unit_actor_mut(actor).unwrap().word_22e = u(&i["flags22e"]) as u16;
-        arena.ai_unit_actor_mut(actor).unwrap().byte_22c = u(&i["byte22c"]) as u8;
+        arena.ai_unit_actor_mut(actor).unwrap().change_flags = u(&i["flags22e"]) as u16;
+        arena.ai_unit_actor_mut(actor).unwrap().target_is_actor = u(&i["byte22c"]) as u8;
         arena.alien_ship_actor_mut(actor).unwrap().byte_238 = u(&i["byte238"]) as u8;
         arena.alien_ship_actor_mut(actor).unwrap().byte_250 = u(&i["byte250"]) as u8;
         let route = arena.allocate(ObjectClassKind::RouteNode);
@@ -225,8 +225,8 @@ fn alien_ship_descriptors_match_65_complete_native_cases() {
             (slots[1], "preferred", preferred, "preferred_score"),
         ] {
             let family = arena.ai_unit_actor_mut(actor).unwrap();
-            family.targets_1d4_1fc[slot] = i[key].as_bool().unwrap().then_some(r);
-            family.words_1d8_200[slot] = u(&i[score]);
+            family.target_slots[slot] = i[key].as_bool().unwrap().then_some(r);
+            family.target_scores[slot] = u(&i[score]);
         }
         let initial_attempts = arena.actor_service_heap().attempts().len();
         let mut rng = u(&i["rng"]);
@@ -271,7 +271,7 @@ fn alien_ship_descriptors_match_65_complete_native_cases() {
         let family = arena.ai_unit_actor(actor).unwrap();
         let class = arena.alien_ship_actor(actor).unwrap();
         let derived = arena.derived_actor(actor).unwrap();
-        let actual = json!({"words":actual_words,"flags22e":family.word_22e,"byte22c":family.byte_22c,"byte238":class.byte_238,"rng":rng,"global_flags":process.flags_547638,"global_threshold":process.threshold_54762c as u32,"current":target_value(&arena,derived.target),"secondary":target_value(&arena,derived.secondary_target)});
+        let actual = json!({"words":actual_words,"flags22e":family.change_flags,"byte22c":family.target_is_actor,"byte238":class.byte_238,"rng":rng,"global_flags":process.flags_547638,"global_threshold":process.threshold_54762c as u32,"current":target_value(&arena,derived.target),"secondary":target_value(&arena,derived.secondary_target)});
         assert_eq!(&actual, out, "case{index}/{mode}");
         let events = case["events"].as_array().unwrap();
         let allocated: Vec<_> = arena.actor_service_heap().attempts()[initial_attempts..]
@@ -298,7 +298,7 @@ fn alien_ship_descriptors_match_65_complete_native_cases() {
             "case{index} terrain"
         );
         assert_eq!(
-            family.words_188_19c[5], None,
+            family.descriptor_words[5], None,
             "descriptor must not invent19C"
         );
     }
@@ -342,7 +342,7 @@ fn alien_ship_descriptor_whole_bodies_and_process_startup_are_guarded() {
 fn alien_ship_null_clone_and_missing_source_retain_native_prefixes() {
     let (mut arena, actor) = fixture();
     let source = target(&mut arena, 7, [1, 2, 3], None);
-    arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(source);
+    arena.ai_unit_actor_mut(actor).unwrap().target_slots[0] = Some(source);
     arena
         .actor_service_heap_mut()
         .script([FixtureActorServiceAllocation::Null]);
@@ -368,7 +368,7 @@ fn alien_ship_null_clone_and_missing_source_retain_native_prefixes() {
         AlienShipDescriptorError::RequiredField { offset: 0x148, .. }
     ));
     assert!(arena.derived_actor(actor).unwrap().target.is_none());
-    assert!(arena.ai_unit_actor(actor).unwrap().words_188_19c[1].unwrap() >= 2_000_000);
+    assert!(arena.ai_unit_actor(actor).unwrap().descriptor_words[1].unwrap() >= 2_000_000);
     let expected_rng = rng;
     let error = arena
         .run_alien_ship_descriptor(
@@ -457,8 +457,8 @@ fn alien_ship_landing_matches_the_native_cases() {
             }
         }
         let family = arena.ai_unit_actor_mut(actor).unwrap();
-        family.word_22e = u(&i["flags22e"]) as u16;
-        family.byte_22c = u(&i["byte22c"]) as u8;
+        family.change_flags = u(&i["flags22e"]) as u16;
+        family.target_is_actor = u(&i["byte22c"]) as u8;
         arena.alien_ship_actor_mut(actor).unwrap().byte_26c = u(&i["byte26c"]) as u8;
         let route = arena.allocate(ObjectClassKind::RouteNode);
         let object = (u(&i["current_kind"]) == 16).then_some(route);
@@ -537,7 +537,7 @@ fn alien_ship_landing_matches_the_native_cases() {
             .collect();
         let family = arena.ai_unit_actor(actor).unwrap();
         let derived = arena.derived_actor(actor).unwrap();
-        let actual = json!({"words":actual_words,"flags22e":family.word_22e,"byte22c":family.byte_22c,"byte26c":class.byte_26c,"rng":rng,"eax":Value::Null,"current":target_value(&arena,derived.target),"current_is_original":derived.target == Some(current),"secondary":target_value(&arena,derived.secondary_target)});
+        let actual = json!({"words":actual_words,"flags22e":family.change_flags,"byte22c":family.target_is_actor,"byte26c":class.byte_26c,"rng":rng,"eax":Value::Null,"current":target_value(&arena,derived.target),"current_is_original":derived.target == Some(current),"secondary":target_value(&arena,derived.secondary_target)});
         assert_eq!(&actual, out, "case{index}");
         let events = case["events"].as_array().unwrap();
         assert_eq!(

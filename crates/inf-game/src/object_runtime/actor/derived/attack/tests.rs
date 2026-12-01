@@ -39,7 +39,7 @@ impl FamilyAttackHost for Host<'_> {
             return Err("sound");
         }
         if let Some(flags) = self.spec["sound_flags"].as_u64() {
-            arena.ai_unit_actor_mut(actor).unwrap().word_22e = flags as u16;
+            arena.ai_unit_actor_mut(actor).unwrap().change_flags = flags as u16;
         }
         Ok(())
     }
@@ -128,15 +128,15 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
             arena.actor_handles.as_mut().unwrap().release(b_handle);
         }
         let state = arena.ai_unit_actor_mut(actor).unwrap();
-        state.targets_1d4_1fc[0] = targets[0];
-        state.targets_1d4_1fc[4] = targets[1];
-        state.words_1d8_200[0] = spec["score_a"].as_u64().unwrap_or(1) as u32;
-        state.words_1d8_200[4] = spec["score_b"].as_u64().unwrap_or(2) as u32;
-        state.word_228 = 99;
-        state.words_188_19c[1] = Some(77);
+        state.target_slots[0] = targets[0];
+        state.target_slots[4] = targets[1];
+        state.target_scores[0] = spec["score_a"].as_u64().unwrap_or(1) as u32;
+        state.target_scores[4] = spec["score_b"].as_u64().unwrap_or(2) as u32;
+        state.status = 99;
+        state.descriptor_words[1] = Some(77);
         state.words_204_208[1] = Some(88);
-        state.byte_22c = 7;
-        state.word_22e = 12;
+        state.target_is_actor = 7;
+        state.change_flags = 12;
         if let Some(helper) = spec["helper"].as_array() {
             let handle = match helper[0].as_str() {
                 Some("A") => a_handle.raw(),
@@ -148,7 +148,7 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
             if let Some(unknown) = spec["helper_unknown"].as_u64() {
                 owner.words_00_04[(unknown / 4) as usize] = None;
             }
-            state.helper_218 = Some(Box::new(owner));
+            state.helper = Some(Box::new(owner));
         }
         let old_target = if spec["old_target"] == true {
             Some(NativeTarget::ActorFollow(
@@ -220,7 +220,7 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
             }
         };
         let helper = state
-            .helper_218
+            .helper
             .as_ref()
             .map(|h| json!([h.words_00_04[0].map(label), h.words_00_04[1]]));
         let target = arena.derived_actor(actor).unwrap().target.map(|reference| {
@@ -232,8 +232,8 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
                 "B"
             }
         });
-        let actual = json!({"error":error,"events":host.events,"target":target,"timer":state.words_188_19c[1],"policy":state.word_228,
-            "range":state.words_204_208[1],"enabled":state.byte_22c,"flags":state.word_22e,"helper":helper,"rng":host.rng});
+        let actual = json!({"error":error,"events":host.events,"target":target,"timer":state.descriptor_words[1],"policy":state.status,
+            "range":state.words_204_208[1],"enabled":state.target_is_actor,"flags":state.change_flags,"helper":helper,"rng":host.rng});
         let mut expected = expected.clone();
         expected.as_object_mut().unwrap().remove("input");
         let expected_events = expected["events"].as_array().unwrap().clone();

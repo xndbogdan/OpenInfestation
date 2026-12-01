@@ -18,15 +18,15 @@ impl ObjectArena {
             ))? as i32
                 > 2
         {
-            self.ai_unit_actor_mut(actor)?.words_188_19c[2] = Some(20_000);
-            self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(timer.wrapping_sub(delta));
+            self.ai_unit_actor_mut(actor)?.descriptor_words[2] = Some(20_000);
+            self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(timer.wrapping_sub(delta));
             return Ok(());
         }
         self.alien_ship_reset_timer(actor, 2_000_000, context.rng)?;
-        if self.ai_unit_actor(actor)?.targets_1d4_1fc[3].is_none()
-            && self.ai_unit_actor(actor)?.targets_1d4_1fc[1].is_none()
+        if self.ai_unit_actor(actor)?.target_slots[3].is_none()
+            && self.ai_unit_actor(actor)?.target_slots[1].is_none()
         {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+            self.ai_unit_actor_mut(actor)?.change_flags |= 1;
             return Ok(());
         }
         self.alien_ship_reset_timer(actor, 1_000_000, context.rng)?;

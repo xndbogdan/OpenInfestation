@@ -49,7 +49,7 @@ impl ObjectArena {
         request: ScientistPointUpdateRequest<'_>,
     ) -> Result<(), ScientistPointUpdateError> {
         self.scientist_actor(actor)?;
-        let timer = self.ai_unit_actor(actor)?.words_188_19c[1].ok_or(
+        let timer = self.ai_unit_actor(actor)?.descriptor_words[1].ok_or(
             ScientistPointUpdateError::RequiredField {
                 actor,
                 offset: 0x18c,
@@ -57,20 +57,20 @@ impl ObjectArena {
             },
         )?;
         if (timer as i32) > (request.microseconds as i32) {
-            self.ai_unit_actor_mut(actor)?.words_188_19c[1] =
+            self.ai_unit_actor_mut(actor)?.descriptor_words[1] =
                 Some(timer.wrapping_sub(request.microseconds));
             return Ok(());
         }
         //1EC is tested before1DC. The NULL pair does not reset the timer.
-        if self.ai_unit_actor(actor)?.targets_1d4_1fc[3].is_none()
-            && self.ai_unit_actor(actor)?.targets_1d4_1fc[1].is_none()
+        if self.ai_unit_actor(actor)?.target_slots[3].is_none()
+            && self.ai_unit_actor(actor)?.target_slots[1].is_none()
         {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+            self.ai_unit_actor_mut(actor)?.change_flags |= 1;
             return Ok(());
         }
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(1_000_000);
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(1_000_000);
         let draw = name_entry_rng_next(request.rng) as u16;
-        let timer = self.ai_unit_actor(actor)?.words_188_19c[1].ok_or(
+        let timer = self.ai_unit_actor(actor)?.descriptor_words[1].ok_or(
             ScientistPointUpdateError::RequiredField {
                 actor,
                 offset: 0x18c,
@@ -78,15 +78,15 @@ impl ObjectArena {
             },
         )?;
         //Native captures fresh1EC before publishing the added timer.
-        let right = self.ai_unit_actor(actor)?.targets_1d4_1fc[3];
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] =
+        let right = self.ai_unit_actor(actor)?.target_slots[3];
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] =
             Some(timer.wrapping_add(u32::from(draw) << 4));
         let selected = if let Some(right) = right {
-            let left = self.ai_unit_actor(actor)?.targets_1d4_1fc[1];
+            let left = self.ai_unit_actor(actor)?.target_slots[1];
             match left {
                 Some(left) => {
-                    let right_score = self.ai_unit_actor(actor)?.words_1d8_200[3];
-                    let left_score = self.ai_unit_actor(actor)?.words_1d8_200[1];
+                    let right_score = self.ai_unit_actor(actor)?.target_scores[3];
+                    let left_score = self.ai_unit_actor(actor)?.target_scores[1];
                     if right_score > left_score {
                         Some(right)
                     } else {
@@ -96,7 +96,7 @@ impl ObjectArena {
                 None => Some(right),
             }
         } else {
-            self.ai_unit_actor(actor)?.targets_1d4_1fc[1]
+            self.ai_unit_actor(actor)?.target_slots[1]
         }
         .ok_or(ScientistPointUpdateError::RequiredField {
             actor,
@@ -170,7 +170,7 @@ impl ObjectArena {
                 address: 0x0046_7580,
             },
         )?;
-        self.ai_unit_actor_mut(actor)?.words_188_19c[2] = Some(distance);
+        self.ai_unit_actor_mut(actor)?.descriptor_words[2] = Some(distance);
         let current =
             self.derived_actor(actor)?
                 .target

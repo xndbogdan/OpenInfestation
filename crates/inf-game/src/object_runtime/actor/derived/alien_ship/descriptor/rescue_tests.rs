@@ -60,13 +60,13 @@ fn set_word(arena: &mut ObjectArena, actor: ObjectId, at: u16, value: u32) {
     match at {
         0x144 => arena.derived_actor_mut(actor).unwrap().delay = value as i32,
         0x14c => arena.derived_actor_mut(actor).unwrap().target_distance = Some(value),
-        0x184 => arena.ai_unit_actor_mut(actor).unwrap().word_184 = value as i32,
+        0x184 => arena.ai_unit_actor_mut(actor).unwrap().behavior_index = value as i32,
         0x18c..=0x194 => {
-            arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[usize::from((at - 0x188) / 4)] =
-                Some(value)
+            arena.ai_unit_actor_mut(actor).unwrap().descriptor_words
+                [usize::from((at - 0x188) / 4)] = Some(value)
         }
         0x208 => arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(value),
-        0x228 => arena.ai_unit_actor_mut(actor).unwrap().word_228 = value,
+        0x228 => arena.ai_unit_actor_mut(actor).unwrap().status = value,
         0x230 => arena.alien_ship_actor_mut(actor).unwrap().word_230 = value,
         0x234 => arena.alien_ship_actor_mut(actor).unwrap().word_234 = value,
         0x244 => arena.alien_ship_actor_mut(actor).unwrap().word_244 = value,
@@ -84,10 +84,10 @@ fn get_word(arena: &ObjectArena, actor: ObjectId, at: u16) -> u32 {
     match at {
         0x144 => derived.delay as u32,
         0x14c => derived.target_distance.unwrap(),
-        0x184 => family.word_184 as u32,
-        0x18c..=0x194 => family.words_188_19c[usize::from((at - 0x188) / 4)].unwrap(),
+        0x184 => family.behavior_index as u32,
+        0x18c..=0x194 => family.descriptor_words[usize::from((at - 0x188) / 4)].unwrap(),
         0x208 => family.words_204_208[1].unwrap(),
-        0x228 => family.word_228,
+        0x228 => family.status,
         0x230 => state.word_230,
         0x234 => state.word_234,
         0x244 => state.word_244,
@@ -214,7 +214,7 @@ fn alien_ship_rescue_matches_the_original() {
             .map(|value| (value.as_f64().unwrap() as f32).to_bits())
             .collect();
         actor.rotating.basis.words[1..].copy_from_slice(&basis);
-        arena.ai_unit_actor_mut(ship).unwrap().word_22e = u(&i["word22e"]) as u16;
+        arena.ai_unit_actor_mut(ship).unwrap().change_flags = u(&i["word22e"]) as u16;
         let bytes: Vec<u8> = i["bytes240"]
             .as_array()
             .unwrap()
@@ -390,7 +390,7 @@ fn alien_ship_rescue_matches_the_original() {
                 .collect::<serde_json::Map<_, _>>(),
             "bytes240": state.bytes_240.map(Option::unwrap),
             "byte238": state.byte_238,
-            "word22e": family.word_22e,
+            "word22e": family.change_flags,
             "flags2c": if disposed("ship") { out["flags2c"].clone() } else { json!(base.flags) },
             "dirty38": if disposed("ship") { out["dirty38"].clone() } else { json!(base.dirty_word) },
             "eax": eax,

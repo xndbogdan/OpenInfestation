@@ -392,7 +392,7 @@ fn mission22_retained_references_pin_selector_and_virtual_cc_policy() {
             else {
                 panic!("native self-returning +CC must read owned +22C");
             };
-            state.byte_22c = 1;
+            state.target_is_actor = 1;
             assert!(world.arena.intro_active_component(actor).unwrap());
         }
     }

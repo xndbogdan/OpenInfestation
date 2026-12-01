@@ -232,7 +232,7 @@ pub(crate) fn begin_collision_prefix_observation(
         "alias_is_546b48": process.pair_alias_is_546b48(),
         "fallback": {"state": process.fallback_payload().state,
             "lookup": process.fallback_payload().resource_lookup.raw()},
-        "guard_word22e": arena.ai_unit_actor(actor).ok().map(|s| s.word_22e)});
+        "guard_word22e": arena.ai_unit_actor(actor).ok().map(|s| s.change_flags)});
     Some(CollisionPrefixObservation {
         actor,
         point,
@@ -257,7 +257,7 @@ pub(crate) fn finish_collision_prefix_observation(
         "literal_ret_registration_attempted": process.literal_ret_registration_attempted(),
         "fallback": {"state": process.fallback_payload().state,
             "lookup": process.fallback_payload().resource_lookup.raw()},
-        "guard_word22e": arena.ai_unit_actor(observation.actor).ok().map(|s| s.word_22e),
+        "guard_word22e": arena.ai_unit_actor(observation.actor).ok().map(|s| s.change_flags),
         "temporary_xyz": arena.object(observation.actor).ok().and_then(|s| s.base.position_words)});
     RECORDER.with(|r| {
         if let Some(r) = r.borrow_mut().as_mut() {
@@ -310,7 +310,7 @@ pub(crate) fn post_step_cache(arena: &ObjectArena, packet: &MissPacket) -> Resul
         "relative_in_window": in_window, "encoded_nibble_at_snapshot_xz": encoded,
         "snapshot_xz": packet.position_words, "coordinate_source": format!("{:?}", packet.stage),
         "bounds": "Actual post-step bytes at the packet coordinate. A normal packet uses the snapped collision center, not the original cache-request point; this sample is not attributed as that request completion.",
-        "guard_word22e": arena.ai_unit_actor(packet.actor).map_err(|e| e.to_string())?.word_22e,
+        "guard_word22e": arena.ai_unit_actor(packet.actor).map_err(|e| e.to_string())?.change_flags,
         "current_xyz": arena.object(packet.actor).map_err(|e| e.to_string())?.base.position_words,
         "word_04": cache.word_04(), "word_06": cache.word_06(), "words": cache.words()}))
 }

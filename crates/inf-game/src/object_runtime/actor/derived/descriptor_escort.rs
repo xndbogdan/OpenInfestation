@@ -42,8 +42,8 @@ impl ObjectArena {
         if !entering {
             return Ok(());
         }
-        self.ai_unit_actor_mut(actor)?.word_228 = FLYING_ESCORT_STATUS;
-        let handle = ActorHandle::from_raw(self.ai_unit_actor(actor)?.word_20c);
+        self.ai_unit_actor_mut(actor)?.status = FLYING_ESCORT_STATUS;
+        let handle = ActorHandle::from_raw(self.ai_unit_actor(actor)?.placement_reference);
         let target = self
             .follow_target_resource(FollowTargetRequest::resolve_actor(handle))?
             .ok_or(FlyingEscortError::NullTarget(actor))?;
@@ -69,7 +69,7 @@ impl ObjectArena {
     /// asks for a new choice (`+22E |= 1`).
     pub fn update_flying_escort(&mut self, actor: ObjectId) -> Result<(), FlyingEscortError> {
         let unknown = |offset| FlyingEscortError::Uninitialized { actor, offset };
-        let elapsed = self.ai_unit_actor(actor)?.words_188_19c[0].ok_or(unknown(0x188))?;
+        let elapsed = self.ai_unit_actor(actor)?.descriptor_words[0].ok_or(unknown(0x188))?;
         if (elapsed as i32) <= 500_000 {
             return Ok(());
         }
@@ -78,7 +78,7 @@ impl ObjectArena {
             .target_distance
             .ok_or(unknown(0x14c))?;
         if (distance as i32) < 500 {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+            self.ai_unit_actor_mut(actor)?.change_flags |= 1;
         }
         Ok(())
     }

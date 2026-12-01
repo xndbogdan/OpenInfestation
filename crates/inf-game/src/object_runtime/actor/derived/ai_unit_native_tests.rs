@@ -163,24 +163,24 @@ pub(super) fn snapshot_from_prefix(
     for value in result["objects"].as_array_mut().unwrap() {
         let object = objects[&word(&value["id"])];
         let state = arena.ai_unit_actor(object).unwrap();
-        assert_eq!(state.words_188_19c, [None; 6]);
+        assert_eq!(state.descriptor_words, [None; 6]);
         assert_eq!(state.words_204_208, [None; 2]);
-        assert_eq!((state.word_220, state.byte_22d), (None, None));
+        assert_eq!((state.home_word, state.byte_22d), (None, None));
         let entries: Vec<_> = state
-            .entries_1a4
+            .handle_entries
             .iter()
             .map(|entry| [entry.handle.raw(), entry.word_04, entry.word_08])
             .collect();
         let pairs: Vec<_> = state
-            .words_1d8_200
+            .target_scores
             .iter()
             .map(|&value| [0, value])
             .collect();
         value["common_428650"] = json!({
-            "word_184":state.word_184 as u32,"word_1a0":state.count_1a0,"entries_1a4_1d0":entries,
-            "pairs_1d4_200":pairs,"word_20c":state.word_20c,"word_210":state.word_210,
-            "word_214":state.word_214,"word_218":u32::from(state.helper_218.is_some()),"word_21c":state.word_21c,"home_222":state.position_222,
-            "word_228":state.word_228,"byte_22c":state.byte_22c,"word_22e":state.word_22e,
+            "word_184":state.behavior_index as u32,"word_1a0":state.entry_count,"entries_1a4_1d0":entries,
+            "pairs_1d4_200":pairs,"word_20c":state.placement_reference,"word_210":state.placement_target,
+            "word_214":state.word_214,"word_218":u32::from(state.helper.is_some()),"word_21c":state.reselect_delay_micros,"home_222":state.home_position,
+            "word_228":state.status,"byte_22c":state.target_is_actor,"word_22e":state.change_flags,
         });
         if let AiUnitClass::AlienShip(ship) = &state.class {
             assert_eq!(ship.word_260, None);

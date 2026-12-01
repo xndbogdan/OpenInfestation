@@ -145,7 +145,7 @@ fn registry_shape(arena: &ObjectArena) -> String {
 fn normalize_expected_carries(arena: &mut ObjectArena, object: ObjectId, class: Constructor) {
     match class {
         Constructor::AiUnit | Constructor::Pership | Constructor::AlienShip => {
-            arena.ai_unit_actor_mut(object).unwrap().word_220 = Some(0);
+            arena.ai_unit_actor_mut(object).unwrap().home_word = Some(0);
         }
         Constructor::ProbeUnit
         | Constructor::GroundUnit
@@ -153,7 +153,7 @@ fn normalize_expected_carries(arena: &mut ObjectArena, object: ObjectId, class: 
         | Constructor::Scientist
         | Constructor::TrackedTank => {
             let state = arena.ai_unit_actor_mut(object).unwrap();
-            state.word_220 = Some(0);
+            state.home_word = Some(0);
             let AiUnitClass::ProbeUnit(state) = &mut state.class else {
                 panic!("real inherited constructor")
             };
@@ -300,7 +300,7 @@ fn selection_is_once_and_survives_an_empty_arena_after_actual_actor_retirement()
     );
     assert_eq!(format!("{arena:?}"), before);
     let later = arena.allocate_probe_unit_actor(request(), &mut 0).unwrap();
-    assert_eq!(arena.ai_unit_actor(later).unwrap().word_220, Some(0));
+    assert_eq!(arena.ai_unit_actor(later).unwrap().home_word, Some(0));
     assert_eq!(arena.probe_unit_actor(later).unwrap().word_230, Some(0));
 }
 
@@ -405,7 +405,7 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
     // Explicit supplied post-construction history. These stores do not stand
     // in for an unimplemented Eye update or captured original heap values.
     let state = arena.ai_unit_actor_mut(family).unwrap();
-    state.word_220 = Some(0x1234);
+    state.home_word = Some(0x1234);
     let AiUnitClass::ProbeUnit(state) = &mut state.class else {
         unreachable!()
     };
@@ -421,7 +421,10 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
     let later_eye = arena.allocate_eye_actor(request(), &mut 0).unwrap();
     assert_eq!(arena.object(family).unwrap(), &before_family);
     assert_eq!(arena.object(eye).unwrap(), &before_eye);
-    assert_eq!(arena.ai_unit_actor(later_family).unwrap().word_220, Some(0));
+    assert_eq!(
+        arena.ai_unit_actor(later_family).unwrap().home_word,
+        Some(0)
+    );
     assert_eq!(
         arena.probe_unit_actor(later_family).unwrap().word_230,
         Some(0)
@@ -434,7 +437,7 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
     );
     assert_eq!(arena.probe_unit_actor(later_family).unwrap().word_23a, None);
     assert_eq!(
-        arena.ai_unit_actor(later_family).unwrap().position_222,
+        arena.ai_unit_actor(later_family).unwrap().home_position,
         None
     );
 }

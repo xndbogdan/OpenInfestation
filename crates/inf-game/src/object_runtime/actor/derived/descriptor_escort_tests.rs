@@ -25,15 +25,15 @@ fn helniazines_ships_enter_and_run_the_flying_escort() {
     // The ship escorts another actor: here the first other ship.
     let escorted = ships.iter().copied().find(|&other| other != ship).unwrap();
     let handle = arena.actor(escorted).unwrap().handle;
-    arena.ai_unit_actor_mut(ship).unwrap().word_20c = handle.raw();
+    arena.ai_unit_actor_mut(ship).unwrap().placement_reference = handle.raw();
     arena.change_flying_escort(ship, false).unwrap();
     assert_ne!(
-        arena.ai_unit_actor(ship).unwrap().word_228,
+        arena.ai_unit_actor(ship).unwrap().status,
         FLYING_ESCORT_STATUS
     );
     arena.change_flying_escort(ship, true).unwrap();
     assert_eq!(
-        arena.ai_unit_actor(ship).unwrap().word_228,
+        arena.ai_unit_actor(ship).unwrap().status,
         FLYING_ESCORT_STATUS
     );
     let target = arena.derived_actor(ship).unwrap().target.unwrap();
@@ -49,11 +49,11 @@ fn helniazines_ships_enter_and_run_the_flying_escort() {
 
     // The update asks for a new choice past 0.5 s within 500 of its target.
     let mut asks = |elapsed: u32, distance: u32| {
-        arena.ai_unit_actor_mut(ship).unwrap().word_22e &= !1;
-        arena.ai_unit_actor_mut(ship).unwrap().words_188_19c[0] = Some(elapsed);
+        arena.ai_unit_actor_mut(ship).unwrap().change_flags &= !1;
+        arena.ai_unit_actor_mut(ship).unwrap().descriptor_words[0] = Some(elapsed);
         arena.derived_actor_mut(ship).unwrap().target_distance = Some(distance);
         arena.update_flying_escort(ship).unwrap();
-        arena.ai_unit_actor(ship).unwrap().word_22e & 1 != 0
+        arena.ai_unit_actor(ship).unwrap().change_flags & 1 != 0
     };
     assert!(!asks(500_000, 100));
     assert!(asks(500_001, 499));

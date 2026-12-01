@@ -68,7 +68,7 @@ impl ObjectArena {
             .expect("non-rejected native probe writes Y");
         // 00429F81 precedes the old-position read, including on a missing
         // position failure. Direct stores never dirty XYZ or update its basis.
-        self.ai_unit_actor_mut(actor)?.word_22e |= 0x8000;
+        self.ai_unit_actor_mut(actor)?.change_flags |= 0x8000;
         let previous = self
             .object(actor)?
             .base
@@ -81,12 +81,12 @@ impl ObjectArena {
                 effect: "0047C1D0 collision",
                 error,
             })?;
-        let guard_survives = self.ai_unit_actor(actor)?.word_22e & 0x8000 != 0;
+        let guard_survives = self.ai_unit_actor(actor)?.change_flags & 0x8000 != 0;
         self.owned_mut(actor)?.state.base.position_words = Some(previous);
         if guard_survives {
             // Clear only the guard, after restoring XYZ. All other callback
             // flags and mutations survive; there is no failure cleanup guard.
-            self.ai_unit_actor_mut(actor)?.word_22e &= 0x7fff;
+            self.ai_unit_actor_mut(actor)?.change_flags &= 0x7fff;
         }
         Ok(!guard_survives)
     }

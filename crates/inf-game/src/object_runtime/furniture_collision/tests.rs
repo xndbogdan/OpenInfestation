@@ -539,7 +539,7 @@ fn actual_cache_miss_zero_lookup_restores_xyz_guard_and_completes_same_allocatio
         .unwrap();
     assert_eq!(answer, 0);
     assert_eq!(a.object(id).unwrap().base.position_words, previous);
-    assert_eq!(a.ai_unit_actor(id).unwrap().word_22e & 0x8000, 0);
+    assert_eq!(a.ai_unit_actor(id).unwrap().change_flags & 0x8000, 0);
     assert_eq!(
         a.probe_unit_actor(id)
             .unwrap()
@@ -593,7 +593,7 @@ fn actual_cache_miss_active_error_keeps_temporary_xyz_guard_and_uncompleted_resu
         a.object(id).unwrap().base.position_words,
         Some([1088, 64, 1088])
     );
-    assert_ne!(a.ai_unit_actor(id).unwrap().word_22e & 0x8000, 0);
+    assert_ne!(a.ai_unit_actor(id).unwrap().change_flags & 0x8000, 0);
     assert!(a
         .probe_unit_actor(id)
         .unwrap()
@@ -683,6 +683,6 @@ fn multiple_active_cells_prepare_actor_once_and_normal_miss_restores_original_xy
         [1088, 64, 1088]
     );
     assert_eq!(a.object(id).unwrap().base.position_words, previous);
-    assert_eq!(a.ai_unit_actor(id).unwrap().word_22e & 0x8000, 0);
+    assert_eq!(a.ai_unit_actor(id).unwrap().change_flags & 0x8000, 0);
     assert!(host.process.pair_alias_is_546b48());
 }

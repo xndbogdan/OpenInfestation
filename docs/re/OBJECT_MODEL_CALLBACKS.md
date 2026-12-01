@@ -507,7 +507,7 @@ The eye was compared directly against retail on 2026-10-05 and its appearance
 was approved; no executable/build, frame or pose was recorded for that check.
 A complete production pose timeline remains a separate acceptance condition.
 
-[Callback tests](../../crates/inf-game/src/object_runtime/model_custom_vertex/selector77_tests.rs)
+[Callback tests](../../crates/inf-game/src/object_runtime/model_custom_vertex/eye_tests.rs)
 guard the complete original callback/constructor/helper bodies and vtable,
 LOWBYTE aliases, unsigned rows, fresh recapture, optional group error prefixes,
 output-before-Y failure and genuine behavior completion. Checked complete-known

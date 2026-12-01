@@ -73,7 +73,7 @@ impl FamilyBehaviorHost for Host {
     ) -> Result<u32, Self::Error> {
         assert!(input.is_none());
         let index = request.index;
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, Some(index));
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, Some(index));
         self.events.push(format!("probe {index}"));
         Ok(0)
     }
@@ -122,7 +122,7 @@ impl FamilyBehaviorHost for Host {
     ) -> Result<(), Self::Error> {
         self.events.push(format!("change {index} {entering}"));
         if entering {
-            assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, -1);
+            assert_eq!(arena.ai_unit_actor(actor).unwrap().behavior_index, -1);
             assert_eq!(
                 arena.ai_unit_actor(actor).unwrap().words_204_208[0],
                 Some(self.bias as u32)
@@ -141,11 +141,11 @@ impl FamilyBehaviorHost for Host {
         index: i32,
         microseconds: u32,
     ) -> Result<(), Self::Error> {
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, index);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().behavior_index, index);
         if let Some(expected) = self.expected_process_null {
             let state = arena.ai_unit_actor(actor).unwrap();
-            assert_eq!(state.word_210, 0);
-            assert_eq!(state.word_20c, expected.raw());
+            assert_eq!(state.placement_target, 0);
+            assert_eq!(state.placement_reference, expected.raw());
         }
         self.events.push(format!("update {index} {microseconds}"));
         Ok(())
@@ -165,12 +165,12 @@ impl FamilyBehaviorHost for Host {
 fn first_scan_preserves_unknown_cursor_after_reached_rng_timer_and_target_decay() {
     let (mut arena, actor) = fixture();
     let state = arena.ai_unit_actor_mut(actor).unwrap();
-    state.word_22e = 0x0c;
-    state.count_1a0 = 2;
-    state.entries_1a4[0].word_04 = 0;
-    state.entries_1a4[0].word_08 = 100;
-    state.entries_1a4[1].word_04 = 101;
-    state.entries_1a4[1].word_08 = 99;
+    state.change_flags = 0x0c;
+    state.entry_count = 2;
+    state.handle_entries[0].word_04 = 0;
+    state.handle_entries[0].word_08 = 100;
+    state.handle_entries[1].word_04 = 101;
+    state.handle_entries[1].word_08 = 99;
     let mut host = Host {
         randoms: [0xffff_0007].into(),
         ..Default::default()
@@ -183,16 +183,22 @@ fn first_scan_preserves_unknown_cursor_after_reached_rng_timer_and_target_decay(
         })
     );
     let state = arena.ai_unit_actor(actor).unwrap();
-    assert_eq!(state.word_21c, 1_000_028);
-    assert_eq!(state.word_22e, 0x0d);
-    assert_eq!(state.word_220, None);
-    assert_eq!(state.words_188_19c, [None; 6]);
+    assert_eq!(state.reselect_delay_micros, 1_000_028);
+    assert_eq!(state.change_flags, 0x0d);
+    assert_eq!(state.home_word, None);
+    assert_eq!(state.descriptor_words, [None; 6]);
     assert_eq!(
-        (state.entries_1a4[0].word_04, state.entries_1a4[0].word_08),
+        (
+            state.handle_entries[0].word_04,
+            state.handle_entries[0].word_08
+        ),
         (1, 1)
     );
     assert_eq!(
-        (state.entries_1a4[1].word_04, state.entries_1a4[1].word_08),
+        (
+            state.handle_entries[1].word_04,
+            state.handle_entries[1].word_08
+        ),
         (1, 1)
     );
     assert_eq!(host.events, ["random"]);
@@ -202,8 +208,8 @@ fn first_scan_preserves_unknown_cursor_after_reached_rng_timer_and_target_decay(
 fn full_scan_wraps_word_before_modulo_and_selects_first_strict_positive_tie() {
     let (mut arena, actor) = fixture();
     let state = arena.ai_unit_actor_mut(actor).unwrap();
-    state.word_22e = 8;
-    state.word_220 = Some(u16::MAX);
+    state.change_flags = 8;
+    state.home_word = Some(u16::MAX);
     let mut host = Host {
         randoms: [9, 1, 7].into(),
         scores: [0, 0, 10, 10, 0, -1, 0, 0],
@@ -222,12 +228,12 @@ fn full_scan_wraps_word_before_modulo_and_selects_first_strict_positive_tie() {
         ["change 2 true", "random", "update 2 40000"]
     );
     let state = arena.ai_unit_actor(actor).unwrap();
-    assert_eq!(state.word_184, 2);
-    assert_eq!(state.word_220, Some(2));
-    assert_eq!(state.word_21c, 1_000_036);
-    assert_eq!(state.word_22e, 0);
-    assert_eq!(state.words_188_19c[0], Some(40_000));
-    assert_eq!(state.words_188_19c[5], Some((46_875 + 7) << 6));
+    assert_eq!(state.behavior_index, 2);
+    assert_eq!(state.home_word, Some(2));
+    assert_eq!(state.reselect_delay_micros, 1_000_036);
+    assert_eq!(state.change_flags, 0);
+    assert_eq!(state.descriptor_words[0], Some(40_000));
+    assert_eq!(state.descriptor_words[5], Some((46_875 + 7) << 6));
     assert_eq!(state.words_204_208[0], Some(37));
 }
 
@@ -235,11 +241,11 @@ fn full_scan_wraps_word_before_modulo_and_selects_first_strict_positive_tie() {
 fn failing_entry_keeps_selected_bias_but_does_not_publish_index_or_elapsed() {
     let (mut arena, actor) = fixture();
     let state = arena.ai_unit_actor_mut(actor).unwrap();
-    state.word_22e = 1;
-    state.word_21c = 1_000_000;
+    state.change_flags = 1;
+    state.reselect_delay_micros = 1_000_000;
     // Bit 1 resets +21C before scanning, so this fixture must supply a
     // cursor and both actual draws to reach its intended entry callback.
-    state.word_220 = Some(0);
+    state.home_word = Some(0);
     let mut host = Host {
         randoms: [1, 1].into(),
         scores: [0, 0, 10, 0, 0, 0, 0, 0],
@@ -255,30 +261,30 @@ fn failing_entry_keeps_selected_bias_but_does_not_publish_index_or_elapsed() {
         })
     ));
     let state = arena.ai_unit_actor(actor).unwrap();
-    assert_eq!(state.word_184, -1);
-    assert_eq!(state.words_188_19c[0], None);
-    assert_eq!(state.words_188_19c[5], None);
+    assert_eq!(state.behavior_index, -1);
+    assert_eq!(state.descriptor_words[0], None);
+    assert_eq!(state.descriptor_words[5], None);
     assert_eq!(state.words_204_208[0], Some(51));
-    assert_eq!(state.word_228, 0x0053_1230);
-    assert_eq!(state.word_22e, 0);
+    assert_eq!(state.status, 0x0053_1230);
+    assert_eq!(state.change_flags, 0);
 }
 
 #[test]
 fn lock_skips_scans_and_selection_but_runs_update_and_wrapping_elapsed_tail() {
     let (mut arena, actor) = fixture();
     let state = arena.ai_unit_actor_mut(actor).unwrap();
-    state.word_184 = 3;
-    state.word_22e = 0x87;
-    state.words_188_19c[0] = Some(u32::MAX - 5);
-    state.word_21c = 1000;
+    state.behavior_index = 3;
+    state.change_flags = 0x87;
+    state.descriptor_words[0] = Some(u32::MAX - 5);
+    state.reselect_delay_micros = 1000;
     let mut host = Host::default();
     arena
         .dispatch_family_behavior(actor, request(10), &mut host)
         .unwrap();
     let state = arena.ai_unit_actor(actor).unwrap();
-    assert_eq!(state.word_22e, 0x80);
-    assert_eq!(state.word_21c, 1000);
-    assert_eq!(state.words_188_19c[0], Some(4));
+    assert_eq!(state.change_flags, 0x80);
+    assert_eq!(state.reselect_delay_micros, 1000);
+    assert_eq!(state.descriptor_words[0], Some(4));
     assert_eq!(host.events, ["update 3 10"]);
 }
 
@@ -286,8 +292,8 @@ fn lock_skips_scans_and_selection_but_runs_update_and_wrapping_elapsed_tail() {
 fn forced_exit_failure_keeps_native_preceding_index_and_flags() {
     let (mut arena, actor) = fixture();
     let state = arena.ai_unit_actor_mut(actor).unwrap();
-    state.word_184 = 3;
-    state.word_22e = 4;
+    state.behavior_index = 3;
+    state.change_flags = 4;
     let mut host = Host {
         fail: Some("exit"),
         ..Default::default()
@@ -299,8 +305,8 @@ fn forced_exit_failure_keeps_native_preceding_index_and_flags() {
             ..
         })
     ));
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, 3);
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 4);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().behavior_index, 3);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().change_flags, 4);
     assert_eq!(host.events, ["change 3 false"]);
 }
 
@@ -308,10 +314,10 @@ fn forced_exit_failure_keeps_native_preceding_index_and_flags() {
 fn signed_decision_timer_and_current_bias_keep_native_asymmetries() {
     let (mut arena, actor) = fixture();
     let state = arena.ai_unit_actor_mut(actor).unwrap();
-    state.word_184 = 2;
-    state.word_21c = 1_000_000;
-    state.words_188_19c[0] = Some(468_750);
-    state.words_188_19c[5] = Some(u32::MAX); // signed -1 must reselect.
+    state.behavior_index = 2;
+    state.reselect_delay_micros = 1_000_000;
+    state.descriptor_words[0] = Some(468_750);
+    state.descriptor_words[5] = Some(u32::MAX); // signed -1 must reselect.
     state.words_204_208[0] = Some(32);
     let mut host = Host {
         randoms: [1, 7].into(),
@@ -324,7 +330,7 @@ fn signed_decision_timer_and_current_bias_keep_native_asymmetries() {
     assert!(host.events.iter().any(|event| event == "score 2 true 60"));
     assert_eq!(host.events[1], "random");
     assert_eq!(
-        arena.ai_unit_actor(actor).unwrap().words_188_19c[0],
+        arena.ai_unit_actor(actor).unwrap().descriptor_words[0],
         Some(468_760)
     );
     assert_eq!(arena.ai_unit_actor(actor).unwrap().words_204_208[1], None);
@@ -353,9 +359,9 @@ fn null_descriptor_wrapper_returns_before_any_allocation_read_on_live_actor() {
 #[test]
 fn negative_embedded_count_is_native_empty_but_positive_overflow_fails_at_feature() {
     let (mut arena, actor) = fixture();
-    arena.ai_unit_actor_mut(actor).unwrap().count_1a0 = u32::MAX;
+    arena.ai_unit_actor_mut(actor).unwrap().entry_count = u32::MAX;
     arena.decay_family_target_entries::<()>(actor, 100).unwrap();
-    arena.ai_unit_actor_mut(actor).unwrap().count_1a0 = 5;
+    arena.ai_unit_actor_mut(actor).unwrap().entry_count = 5;
     assert_eq!(
         arena.decay_family_target_entries::<()>(actor, 100),
         Err(FamilyBehaviorError::TargetCount { actor, count: 5 })
@@ -426,10 +432,10 @@ fn alien_ship_expiry_fixture() -> (ObjectArena, ObjectId) {
         )
         .unwrap();
     let state = arena.ai_unit_actor_mut(actor).unwrap();
-    state.word_184 = 3;
-    state.word_22e = 2;
-    state.words_188_19c[0] = Some(17);
-    state.word_20c = 0x7654_3210;
+    state.behavior_index = 3;
+    state.change_flags = 2;
+    state.descriptor_words[0] = Some(17);
+    state.placement_reference = 0x7654_3210;
     (arena, actor)
 }
 
@@ -443,7 +449,7 @@ fn alien_ship_d8_expiry_reads_process_null_before_the_first_descriptor_callback(
         (0, None, 0, 0x7654_3210),
     ] {
         let (mut arena, actor) = alien_ship_expiry_fixture();
-        arena.ai_unit_actor_mut(actor).unwrap().word_210 = timer;
+        arena.ai_unit_actor_mut(actor).unwrap().placement_target = timer;
         let registry_before = format!("{:?}", arena.actor_handles());
         assert_ne!(arena.actor_handles().unwrap().null_handle(), process_null);
         let mut host = Host {
@@ -462,12 +468,12 @@ fn alien_ship_d8_expiry_reads_process_null_before_the_first_descriptor_callback(
             .unwrap();
         let state = arena.ai_unit_actor(actor).unwrap();
         assert_eq!(
-            (state.word_210, state.word_20c),
+            (state.placement_target, state.placement_reference),
             (expected_timer, expected_handle)
         );
-        assert_eq!(state.words_188_19c[0], Some(54));
-        assert_eq!(state.word_184, 3);
-        assert_eq!(state.word_22e, 0);
+        assert_eq!(state.descriptor_words[0], Some(54));
+        assert_eq!(state.behavior_index, 3);
+        assert_eq!(state.change_flags, 0);
         assert_eq!(host.events, ["update 3 37"]);
         assert_eq!(format!("{:?}", arena.actor_handles()), registry_before);
     }
@@ -477,11 +483,11 @@ fn alien_ship_d8_expiry_reads_process_null_before_the_first_descriptor_callback(
 fn alien_ship_d8_missing_process_null_keeps_timer_clear_and_old_handle_before_host() {
     for timer in [37, 0x8000_0000] {
         let (mut arena, actor) = alien_ship_expiry_fixture();
-        arena.ai_unit_actor_mut(actor).unwrap().word_210 = timer;
+        arena.ai_unit_actor_mut(actor).unwrap().placement_target = timer;
         let before = format!("{arena:?}");
-        let marker = format!("word_210: {timer},");
+        let marker = format!("placement_target: {timer},");
         assert_eq!(before.matches(&marker).count(), 1);
-        let expected = before.replacen(&marker, "word_210: 0,", 1);
+        let expected = before.replacen(&marker, "placement_target: 0,", 1);
         let mut host = Host::default();
         assert_eq!(
             arena.dispatch_actor_family_behavior(
@@ -494,7 +500,10 @@ fn alien_ship_d8_missing_process_null_keeps_timer_clear_and_old_handle_before_ho
             ),
             Err(FamilyBehaviorError::MissingProcessNullHandle { actor })
         );
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_20c, 0x7654_3210);
+        assert_eq!(
+            arena.ai_unit_actor(actor).unwrap().placement_reference,
+            0x7654_3210
+        );
         assert_eq!(format!("{arena:?}"), expected);
         assert!(host.events.is_empty());
     }

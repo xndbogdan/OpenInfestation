@@ -155,7 +155,7 @@ impl ObjectArena {
     /// Vtables520E58/520860/51F080/527DE8/51FBB0 return null (00401300).
     pub fn intro_active_component(&self, derived: ObjectId) -> Result<bool, ObjectError> {
         Ok(match &self.derived_actor(derived)?.class {
-            DerivedActorClass::AiUnit(state) => state.byte_22c != 0,
+            DerivedActorClass::AiUnit(state) => state.target_is_actor != 0,
             DerivedActorClass::Base
             | DerivedActorClass::AcamVehicle(_)
             | DerivedActorClass::Turret(_)

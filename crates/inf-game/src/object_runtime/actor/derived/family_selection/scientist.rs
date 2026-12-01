@@ -18,7 +18,7 @@ impl ObjectArena {
         let table = FamilyTargetTable { owner: actor };
         let radius = self.derived_actor(actor)?.radius as u32;
         let radius_squared = radius.wrapping_mul(radius);
-        let initial_count = self.ai_unit_actor(actor)?.count_1a0;
+        let initial_count = self.ai_unit_actor(actor)?.entry_count;
         if initial_count == 0 {
             // 00468882 supplies a literal NULL and zero score only to DC.
             return Ok(self.publish_family_target(
@@ -99,7 +99,7 @@ impl ObjectArena {
                     }
                 }
                 // 0046881D reloads count before advancing the captured cursor.
-                let count = self.ai_unit_actor(actor)?.count_1a0;
+                let count = self.ai_unit_actor(actor)?.entry_count;
                 index = index.wrapping_add(1);
                 if (index as i32) >= count as i32 {
                     break;

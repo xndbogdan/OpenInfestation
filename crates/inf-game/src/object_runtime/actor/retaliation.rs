@@ -121,9 +121,9 @@ impl ObjectArena {
         let null =
             process_null_handle.ok_or(ActorRetaliationError::MissingProcessNullHandle(actor))?;
         let family = self.ai_unit_actor(actor)?;
-        let retained = family.word_20c;
+        let retained = family.placement_reference;
         if retained != null.raw() {
-            if family.word_210 == 0 {
+            if family.placement_target == 0 {
                 return Ok(());
             }
             if retained != source.raw() && (name_entry_rng_next(rng) as u16) >= 0x800 {
@@ -133,9 +133,9 @@ impl ObjectArena {
         let draw = name_entry_rng_next(rng);
         let delay = self.derived_actor(actor)?.delay;
         let family = self.ai_unit_actor_mut(actor)?;
-        family.word_20c = source.raw();
+        family.placement_reference = source.raw();
         // Native (low16(RNG)+156250)<<7: a wrapping microsecond timer.
-        family.word_210 = ((draw & 0xffff) + 156_250) << 7;
+        family.placement_target = ((draw & 0xffff) + 156_250) << 7;
         if delay < 0 {
             self.derived_actor_mut(actor)?.delay = delay.wrapping_mul(-1000);
         }

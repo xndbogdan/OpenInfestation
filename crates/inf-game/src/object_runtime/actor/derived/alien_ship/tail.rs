@@ -92,7 +92,9 @@ impl ObjectArena {
             .ok_or(field(actor, 0x148, 0x0043_e77d))?;
         let target = self.native_target(current)?;
         let mut focus = self.alien_ship_tail_focus(current, 0x0043_e7a4)?;
-        if target.kind_word() == 2 && self.ai_unit_actor(actor)?.byte_22c == 0 && status as i32 > 0
+        if target.kind_word() == 2
+            && self.ai_unit_actor(actor)?.target_is_actor == 0
+            && status as i32 > 0
         {
             let first = target
                 .velocity_words(request.firing.process_velocity)?
@@ -203,7 +205,7 @@ impl ObjectArena {
         }
         if self.derived_actor(actor)?.behavior.is_some()
             && (distance as i32) < self.derived_actor(actor)?.radius
-            && self.ai_unit_actor(actor)?.byte_22c != 0
+            && self.ai_unit_actor(actor)?.target_is_actor != 0
             && self.derived_actor(actor)?.target_status == Some(3)
         {
             let local = self.actor(actor)?.rotating.basis.inverse_words(world);

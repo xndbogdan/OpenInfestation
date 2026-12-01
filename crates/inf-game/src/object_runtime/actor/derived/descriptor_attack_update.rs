@@ -96,10 +96,10 @@ impl ObjectArena {
             .derived_actor(actor)?
             .target_148_native_pointer_present()
         {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 0x10;
+            self.ai_unit_actor_mut(actor)?.change_flags |= 0x10;
             return Ok(());
         }
-        let timer = self.ai_unit_actor(actor)?.words_188_19c[1].ok_or(
+        let timer = self.ai_unit_actor(actor)?.descriptor_words[1].ok_or(
             FamilyAttackUpdateError::Uninitialized {
                 actor,
                 offset: 0x18c,
@@ -108,7 +108,7 @@ impl ObjectArena {
         if (timer as i32) > (request.microseconds as i32)
             && (self.attack_state_150(actor)? as i32) >= 3
         {
-            self.ai_unit_actor_mut(actor)?.words_188_19c[1] =
+            self.ai_unit_actor_mut(actor)?.descriptor_words[1] =
                 Some(timer.wrapping_sub(request.microseconds));
         } else {
             self.attack_reset_period(actor, process_rng)?;
@@ -149,14 +149,12 @@ impl ObjectArena {
                             if (distance.wrapping_mul(4) as i32) < (previous.wrapping_mul(3) as i32)
                             {
                                 self.attack_replace_current(actor, selected_ref, host)?;
-                                if let Some(helper) =
-                                    self.ai_unit_actor_mut(actor)?.helper_218.as_mut()
+                                if let Some(helper) = self.ai_unit_actor_mut(actor)?.helper.as_mut()
                                 {
                                     helper.words_00_04[0] = Some(selected.handle_04().raw());
                                 }
                                 // Native reloads +218 between the two stores.
-                                if let Some(helper) =
-                                    self.ai_unit_actor_mut(actor)?.helper_218.as_mut()
+                                if let Some(helper) = self.ai_unit_actor_mut(actor)?.helper.as_mut()
                                 {
                                     helper.words_00_04[1] = Some(0);
                                 }
@@ -168,14 +166,14 @@ impl ObjectArena {
             if (self.attack_state_150(actor)? as i32) < 3
                 && (name_entry_rng_next(process_rng) & 0xffff) < 0x2000
             {
-                self.ai_unit_actor_mut(actor)?.word_22e |= 0x10;
+                self.ai_unit_actor_mut(actor)?.change_flags |= 0x10;
             }
         }
         let previous = self.attack_distance_14c(actor)?;
         if (previous as i32) >= self.derived_actor(actor)?.radius {
             return Ok(());
         }
-        let Some(helper) = self.ai_unit_actor_mut(actor)?.helper_218.as_mut() else {
+        let Some(helper) = self.ai_unit_actor_mut(actor)?.helper.as_mut() else {
             return Ok(());
         };
         let time = helper.words_00_04[1]
@@ -206,7 +204,7 @@ impl ObjectArena {
         };
         host.record_attack_helper(self, actor, record)
             .map_err(FamilyAttackUpdateError::Helper)?;
-        self.ai_unit_actor_mut(actor)?.word_22e |= 0x0c;
+        self.ai_unit_actor_mut(actor)?.change_flags |= 0x0c;
         Ok(())
     }
 
@@ -244,9 +242,9 @@ impl ObjectArena {
         actor: ObjectId,
         process_rng: &mut u32,
     ) -> Result<(), ObjectError> {
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(2_000_000);
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(2_000_000);
         let draw = name_entry_rng_next(process_rng) & 0xffff;
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(2_000_000 + (draw << 4));
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(2_000_000 + (draw << 4));
         Ok(())
     }
 

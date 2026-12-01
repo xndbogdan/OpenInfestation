@@ -245,19 +245,20 @@ impl ObjectArena {
         match profile {
             // 0043F880 and 00435050 share this prefix byte for byte.
             FamilyBehaviorProfile::AlienShip | FamilyBehaviorProfile::Pership => {
-                let timer = self.ai_unit_actor(actor)?.word_210;
+                let timer = self.ai_unit_actor(actor)?.placement_target;
                 if timer != 0 {
                     if (timer as i32) > (microseconds as i32) {
-                        self.ai_unit_actor_mut(actor)?.word_210 = timer.wrapping_sub(microseconds);
+                        self.ai_unit_actor_mut(actor)?.placement_target =
+                            timer.wrapping_sub(microseconds);
                     } else {
-                        self.ai_unit_actor_mut(actor)?.word_210 = 0;
+                        self.ai_unit_actor_mut(actor)?.placement_target = 0;
                         // 0043F8D7 clears +210 before 0043F8E1 reads the
                         // actual process 0054E894. Registry lookup has a
                         // separate NULL identity and cannot supply this store.
                         let null = helper_inputs
                             .process_null_handle
                             .ok_or(FamilyBehaviorError::MissingProcessNullHandle { actor })?;
-                        self.ai_unit_actor_mut(actor)?.word_20c = null.raw();
+                        self.ai_unit_actor_mut(actor)?.placement_reference = null.raw();
                     }
                 }
             }
@@ -265,7 +266,7 @@ impl ObjectArena {
             | FamilyBehaviorProfile::Scientist {
                 behavior_present: true,
             } => {
-                if self.ai_unit_actor(actor)?.helper_218.is_some() {
+                if self.ai_unit_actor(actor)?.helper.is_some() {
                     self.fade_family_helper_history(actor, microseconds, helper_inputs)?;
                 }
             }
@@ -301,10 +302,10 @@ impl ObjectArena {
             0
         } else if lifecycle == 1 {
             1
-        } else if self.ai_unit_actor(actor)?.word_22e & 2 != 0
-            && self.ai_unit_actor(actor)?.word_184 > 1
+        } else if self.ai_unit_actor(actor)?.change_flags & 2 != 0
+            && self.ai_unit_actor(actor)?.behavior_index > 1
         {
-            self.ai_unit_actor(actor)?.word_184
+            self.ai_unit_actor(actor)?.behavior_index
         } else {
             let Some(profile) = request.profile else {
                 return Ok(());
@@ -312,40 +313,40 @@ impl ObjectArena {
             let (_, descriptor_count) = profile
                 .descriptor_table()
                 .ok_or(FamilyBehaviorError::UnsupportedProfile(actor))?;
-            if self.ai_unit_actor(actor)?.word_22e & 4 != 0 {
-                let index = self.ai_unit_actor(actor)?.word_184;
+            if self.ai_unit_actor(actor)?.change_flags & 4 != 0 {
+                let index = self.ai_unit_actor(actor)?.behavior_index;
                 if index >= 0 {
                     host.change(self, actor, profile, index, false)
                         .map_err(|error| FamilyBehaviorError::Host {
                             effect: "forced behavior exit",
                             error,
                         })?;
-                    self.ai_unit_actor_mut(actor)?.word_184 = -1;
+                    self.ai_unit_actor_mut(actor)?.behavior_index = -1;
                 }
             }
-            if self.ai_unit_actor(actor)?.word_22e & 0x0d != 0 {
-                self.ai_unit_actor_mut(actor)?.word_21c = 0;
+            if self.ai_unit_actor(actor)?.change_flags & 0x0d != 0 {
+                self.ai_unit_actor_mut(actor)?.reselect_delay_micros = 0;
             }
             self.decay_family_target_entries(actor, time)?;
-            let timer = self.ai_unit_actor(actor)?.word_21c;
+            let timer = self.ai_unit_actor(actor)?.reselect_delay_micros;
             if timer > time {
-                self.ai_unit_actor_mut(actor)?.word_21c = timer.wrapping_sub(time);
+                self.ai_unit_actor_mut(actor)?.reselect_delay_micros = timer.wrapping_sub(time);
             } else if request.periodic_scan {
                 let (_, count) = profile.periodic_table();
-                let full_scan = self.ai_unit_actor(actor)?.word_22e & 8 != 0;
+                let full_scan = self.ai_unit_actor(actor)?.change_flags & 8 != 0;
                 let random = host.random().map_err(|error| FamilyBehaviorError::Host {
                     effect: "periodic RNG",
                     error,
                 })?;
                 let state = self.ai_unit_actor_mut(actor)?;
                 if full_scan {
-                    state.word_22e |= 1;
+                    state.change_flags |= 1;
                 }
-                state.word_21c = (random & 0xffff)
+                state.reselect_delay_micros = (random & 0xffff)
                     .wrapping_mul(4)
                     .wrapping_add(if full_scan { 1_000_000 } else { 250_000 });
                 for _ in 0..if full_scan { count } else { 1 } {
-                    let previous = self.ai_unit_actor(actor)?.word_220.ok_or(
+                    let previous = self.ai_unit_actor(actor)?.home_word.ok_or(
                         FamilyBehaviorError::Uninitialized {
                             actor,
                             offset: 0x220,
@@ -353,21 +354,21 @@ impl ObjectArena {
                     )?;
                     // 004295B3 increments a WORD before zero extension and IDIV.
                     let index = (i32::from(previous.wrapping_add(1)) % count) as u16;
-                    self.ai_unit_actor_mut(actor)?.word_220 = Some(index);
+                    self.ai_unit_actor_mut(actor)?.home_word = Some(index);
                     if self.family_behavior_periodic_probe(actor, profile, index, host)? {
-                        self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+                        self.ai_unit_actor_mut(actor)?.change_flags |= 1;
                     }
                 }
             }
-            let timer = if self.ai_unit_actor(actor)?.word_22e & 1 == 0 {
+            let timer = if self.ai_unit_actor(actor)?.change_flags & 1 == 0 {
                 Some(self.family_behavior_word(actor, 0x19c)? as i32)
             } else {
                 None
             };
             if timer.is_some_and(|timer| timer > time as i32) {
-                self.ai_unit_actor_mut(actor)?.words_188_19c[5] =
+                self.ai_unit_actor_mut(actor)?.descriptor_words[5] =
                     Some((timer.unwrap() as u32).wrapping_sub(time));
-                self.ai_unit_actor(actor)?.word_184
+                self.ai_unit_actor(actor)?.behavior_index
             } else {
                 let random = host.random().map_err(|error| FamilyBehaviorError::Host {
                     effect: "occasional sound RNG",
@@ -395,8 +396,8 @@ impl ObjectArena {
                         })?;
                     }
                 }
-                self.ai_unit_actor_mut(actor)?.word_22e &= 0xfffe;
-                let current = self.ai_unit_actor(actor)?.word_184;
+                self.ai_unit_actor_mut(actor)?.change_flags &= 0xfffe;
+                let current = self.ai_unit_actor(actor)?.behavior_index;
                 if current >= 0 {
                     let duration = self.family_behavior_duration(
                         actor,
@@ -405,12 +406,12 @@ impl ObjectArena {
                         "current duration",
                         host,
                     )?;
-                    self.ai_unit_actor_mut(actor)?.words_188_19c[5] = Some(duration);
+                    self.ai_unit_actor_mut(actor)?.descriptor_words[5] = Some(duration);
                 }
                 let mut selected = -1;
                 let mut best = 0;
                 for index in 2..descriptor_count {
-                    let current = index == self.ai_unit_actor(actor)?.word_184;
+                    let current = index == self.ai_unit_actor(actor)?.behavior_index;
                     let bias = if current {
                         let elapsed = self.family_behavior_word(actor, 0x188)? as i32;
                         if elapsed < 7_500_000 {
@@ -439,8 +440,8 @@ impl ObjectArena {
                 selected
             }
         };
-        self.ai_unit_actor_mut(actor)?.word_22e &= 0xffe0;
-        let current = self.ai_unit_actor(actor)?.word_184;
+        self.ai_unit_actor_mut(actor)?.change_flags &= 0xffe0;
+        let current = self.ai_unit_actor(actor)?.behavior_index;
         if selected != current {
             let profile = request
                 .profile
@@ -452,7 +453,7 @@ impl ObjectArena {
                         error,
                     })?;
             }
-            self.ai_unit_actor_mut(actor)?.word_228 = if selected < 0 {
+            self.ai_unit_actor_mut(actor)?.status = if selected < 0 {
                 0x0053_1220
             } else {
                 0x0053_1230
@@ -461,8 +462,8 @@ impl ObjectArena {
             if selected < 0 {
                 let state = self.ai_unit_actor_mut(actor)?;
                 state.words_204_208[0] = Some(0);
-                state.word_184 = -1;
-                state.words_188_19c[5] = Some(1_000_000);
+                state.behavior_index = -1;
+                state.descriptor_words[5] = Some(1_000_000);
             } else {
                 // Forced lifecycle 0/1 carries an opaque stack-wrapper pointer
                 // at native +204. It is not an invented portable address.
@@ -472,7 +473,7 @@ impl ObjectArena {
                         effect: "behavior entry",
                         error,
                     })?;
-                self.ai_unit_actor_mut(actor)?.word_184 = selected;
+                self.ai_unit_actor_mut(actor)?.behavior_index = selected;
                 let duration = self.family_behavior_duration(
                     actor,
                     profile,
@@ -480,11 +481,11 @@ impl ObjectArena {
                     "entered duration",
                     host,
                 )?;
-                self.ai_unit_actor_mut(actor)?.words_188_19c[5] = Some(duration);
+                self.ai_unit_actor_mut(actor)?.descriptor_words[5] = Some(duration);
             }
-            self.ai_unit_actor_mut(actor)?.words_188_19c[0] = Some(0);
+            self.ai_unit_actor_mut(actor)?.descriptor_words[0] = Some(0);
         }
-        let current = self.ai_unit_actor(actor)?.word_184;
+        let current = self.ai_unit_actor(actor)?.behavior_index;
         if current >= 0 {
             let profile = request
                 .profile
@@ -496,7 +497,7 @@ impl ObjectArena {
                 })?;
         }
         let elapsed = self.family_behavior_word(actor, 0x188)?;
-        self.ai_unit_actor_mut(actor)?.words_188_19c[0] = Some(elapsed.wrapping_add(time));
+        self.ai_unit_actor_mut(actor)?.descriptor_words[0] = Some(elapsed.wrapping_add(time));
         Ok(())
     }
 
@@ -624,7 +625,7 @@ impl ObjectArena {
     ) -> Result<u32, FamilyBehaviorError<E>> {
         let state = self.ai_unit_actor(actor)?;
         let value = match offset {
-            0x188..=0x19c => state.words_188_19c[usize::from((offset - 0x188) / 4)],
+            0x188..=0x19c => state.descriptor_words[usize::from((offset - 0x188) / 4)],
             0x204 => state.words_204_208[0],
             _ => unreachable!("private native field lookup"),
         };
@@ -639,16 +640,16 @@ impl ObjectArena {
         let state = self.ai_unit_actor_mut(actor)?;
         // 00482DE0 admits signed-positive count only; the fixed embedded
         // allocation holds four twelve-byte entries.
-        if state.count_1a0 as i32 <= 0 {
+        if state.entry_count as i32 <= 0 {
             return Ok(());
         }
-        if state.count_1a0 > 4 {
+        if state.entry_count > 4 {
             return Err(FamilyBehaviorError::TargetCount {
                 actor,
-                count: state.count_1a0,
+                count: state.entry_count,
             });
         }
-        for entry in &mut state.entries_1a4[..state.count_1a0 as usize] {
+        for entry in &mut state.handle_entries[..state.entry_count as usize] {
             // The +08 writer precedes +04 in retail.
             entry.word_08 = if entry.word_08 == 0 || entry.word_08 <= time {
                 1

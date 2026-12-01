@@ -80,10 +80,10 @@ impl ObjectArena {
             return Ok(());
         }
         self.pership_actor(actor)?;
-        let preferred_present = self.ai_unit_actor(actor)?.targets_1d4_1fc[4].is_some();
-        self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_1244;
-        if !preferred_present && self.ai_unit_actor(actor)?.targets_1d4_1fc[0].is_none() {
-            self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+        let preferred_present = self.ai_unit_actor(actor)?.target_slots[4].is_some();
+        self.ai_unit_actor_mut(actor)?.status = 0x0053_1244;
+        if !preferred_present && self.ai_unit_actor(actor)?.target_slots[0].is_none() {
+            self.ai_unit_actor_mut(actor)?.change_flags |= 1;
             return Ok(());
         }
         self.pership_attack_rearm(actor, 2_000_000, context.rng)?;
@@ -98,7 +98,7 @@ impl ObjectArena {
             .resolve_target_actor(&self.native_target(clone)?)?
             .is_some()
         {
-            self.ai_unit_actor_mut(actor)?.byte_22c = 1;
+            self.ai_unit_actor_mut(actor)?.target_is_actor = 1;
         }
         Ok(())
     }
@@ -122,7 +122,7 @@ impl ObjectArena {
         let state = self.pership_actor_mut(actor)?;
         state.word_230 = 200;
         state.word_234 = if (distance as i32) <= 1000 { 350 } else { 600 };
-        let timer = self.ai_unit_actor(actor)?.words_188_19c[1].ok_or(required(
+        let timer = self.ai_unit_actor(actor)?.descriptor_words[1].ok_or(required(
             actor,
             0x18c,
             0x0043_3d0c,
@@ -135,12 +135,12 @@ impl ObjectArena {
             ))? as i32)
                 >= 3;
         if decays {
-            self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(timer.wrapping_sub(delta));
+            self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(timer.wrapping_sub(delta));
         } else {
             self.pership_attack_rearm(actor, 1_000_000, context.rng)?;
             let family = self.ai_unit_actor(actor)?;
-            if family.targets_1d4_1fc[4].is_none() && family.targets_1d4_1fc[0].is_none() {
-                self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+            if family.target_slots[4].is_none() && family.target_slots[0].is_none() {
+                self.ai_unit_actor_mut(actor)?.change_flags |= 1;
             } else {
                 self.pership_attack_rearm(actor, 2_000_000, context.rng)?;
                 let selected = self.pership_attack_source(actor, 0x0043_3dc4)?;
@@ -261,11 +261,11 @@ impl ObjectArena {
         period: u32,
         rng: &mut u32,
     ) -> Result<(), PershipAttackError> {
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(period);
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(period);
         let draw = (name_entry_rng_next(rng) & 0xffff) << 4;
-        let timer = self.ai_unit_actor(actor)?.words_188_19c[1]
+        let timer = self.ai_unit_actor(actor)?.descriptor_words[1]
             .expect("period store precedes the pure process draw");
-        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(timer.wrapping_add(draw));
+        self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(timer.wrapping_add(draw));
         Ok(())
     }
 

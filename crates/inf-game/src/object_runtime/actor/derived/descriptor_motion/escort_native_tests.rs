@@ -57,8 +57,8 @@ fn escort_source_matches_original_wrappers_and_miss_writes() {
             assert_eq!(arena.resolve_actor_handle(stale), Ok(None), "{name}");
             stale.raw()
         };
-        arena.ai_unit_actor_mut(actor).unwrap().word_20c = handle;
-        arena.ai_unit_actor_mut(actor).unwrap().word_210 = 0x5555;
+        arena.ai_unit_actor_mut(actor).unwrap().placement_reference = handle;
+        arena.ai_unit_actor_mut(actor).unwrap().placement_target = 0x5555;
         let result = arena.score_family_descriptor_in_process(
             actor,
             FamilyDescriptorScoreRequest {
@@ -82,7 +82,7 @@ fn escort_source_matches_original_wrappers_and_miss_writes() {
             handle
         };
         assert_eq!(
-            (family.word_20c, family.word_210),
+            (family.placement_reference, family.placement_target),
             (expected_20c, word(&case["final_210"])),
             "{name}"
         );

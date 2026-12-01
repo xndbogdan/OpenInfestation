@@ -47,7 +47,7 @@ impl ObjectArena {
     ) -> Result<u8, FamilyCollisionGuardError<H::Error>> {
         let actor = request.actor;
         self.probe_unit_actor(actor)?;
-        let flags = &mut self.ai_unit_actor_mut(actor)?.word_22e;
+        let flags = &mut self.ai_unit_actor_mut(actor)?.change_flags;
         if *flags & 0x8000 != 0 {
             // 0042A76C..0042A77A reads no stack operand and clears only 8000.
             // In particular, do not acquire/decode the contact before this arm.

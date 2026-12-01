@@ -186,7 +186,7 @@ fn a_fuel_truck_dies_in_its_fuel_blast_and_ejects_nobody() {
     let source = arena.actor(truck).unwrap().handle;
     assert_eq!(arena.derived_actor(truck).unwrap().word_174, Some(2));
     assert_eq!(recorder.stages, [1]);
-    assert_eq!(arena.ai_unit_actor(truck).unwrap().word_228, 0x0053_0d3c);
+    assert_eq!(arena.ai_unit_actor(truck).unwrap().status, 0x0053_0d3c);
     assert_eq!(entry.len(), 5, "{entry:?}");
     assert_eq!(
         entry[0],

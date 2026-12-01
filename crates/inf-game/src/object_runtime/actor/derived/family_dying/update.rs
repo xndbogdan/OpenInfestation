@@ -31,17 +31,18 @@ impl ObjectArena {
         let family = self.ground_unit_actor(actor)?;
         let stage = family.word_240;
         let table = family.table_244;
-        let elapsed =
-            self.ai_unit_actor(actor)?.words_188_19c[0].ok_or(FamilyDyingError::RequiredField {
+        let elapsed = self.ai_unit_actor(actor)?.descriptor_words[0].ok_or(
+            FamilyDyingError::RequiredField {
                 actor,
                 offset: 0x188,
                 address: 0x4245a0,
-            })?;
+            },
+        )?;
         let threshold = host
             .read_dword(table.wrapping_add(stage.wrapping_mul(4)))
             .map_err(|error| service(0x4245a6, error))?;
         if elapsed as i32 > threshold as i32 {
-            self.ai_unit_actor_mut(actor)?.words_188_19c[0] = Some(0);
+            self.ai_unit_actor_mut(actor)?.descriptor_words[0] = Some(0);
             if stage as i32 >= 3 {
                 return self.finish_family_dying(actor, host, rng);
             }
@@ -209,12 +210,13 @@ impl ObjectArena {
         let family = self.ground_unit_actor(actor)?;
         let stage = family.word_240;
         let table = family.table_244;
-        let elapsed =
-            self.ai_unit_actor(actor)?.words_188_19c[0].ok_or(FamilyDyingError::RequiredField {
+        let elapsed = self.ai_unit_actor(actor)?.descriptor_words[0].ok_or(
+            FamilyDyingError::RequiredField {
                 actor,
                 offset: 0x188,
                 address: 0x481ff5,
-            })? as i32;
+            },
+        )? as i32;
         let divisor = host
             .read_dword(table.wrapping_add(stage.wrapping_mul(4)))
             .map_err(|error| service(0x481ffb, error))? as i32

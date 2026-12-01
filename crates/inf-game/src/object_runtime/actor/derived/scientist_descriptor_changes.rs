@@ -79,7 +79,7 @@ impl ObjectArena {
                     return Ok(());
                 }
                 let target = self.scientist_actor(actor)?.targets_26c_284[0];
-                self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_a12c;
+                self.ai_unit_actor_mut(actor)?.status = 0x0053_a12c;
                 let replacement = match target {
                     Some(reference) => self.clone_native_target(reference, constructor_null)?,
                     None => None,
@@ -96,7 +96,7 @@ impl ObjectArena {
                 }
                 self.scientist_actor(actor)?;
                 //4675ED precedes the actual0x14 reservation, including failure.
-                self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_a148;
+                self.ai_unit_actor_mut(actor)?.status = 0x0053_a148;
                 let reference = self
                     .allocate_actor_service(ActorServiceAllocationRequest {
                         kind: ActorServiceResourceKind::Target(NativeTargetClass::FixedPosition),
@@ -127,7 +127,7 @@ impl ObjectArena {
                     None
                 };
                 self.derived_actor_mut(actor)?.target = replacement;
-                self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(0);
+                self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(0);
             }
             ScientistDescriptorChangeKind::Target274 => {
                 //467345/49: LOWBYTE false bypasses even actor custody.
@@ -136,7 +136,7 @@ impl ObjectArena {
                 }
                 //46734B captures source before467351 publishes status.
                 let target = self.scientist_actor(actor)?.targets_26c_284[1];
-                self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_a138;
+                self.ai_unit_actor_mut(actor)?.status = 0x0053_a138;
                 if let Some(reference) = target {
                     let cloned = self.clone_native_target(reference, constructor_null)?;
                     self.derived_actor_mut(actor)?.target = cloned;
@@ -156,13 +156,13 @@ impl ObjectArena {
                 //467770/76: unsigned scores are captured before status.
                 let left = self.scientist_actor(actor)?.word_280;
                 let right = self.scientist_actor(actor)?.word_288;
-                self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_a154;
+                self.ai_unit_actor_mut(actor)?.status = 0x0053_a154;
                 self.scientist_actor_mut(actor)?.byte_29c = 1;
                 let target =
                     self.scientist_actor(actor)?.targets_26c_284[if left > right { 2 } else { 3 }];
                 let Some(reference) = target else {
-                    self.ai_unit_actor_mut(actor)?.word_22e |= 1;
-                    self.ai_unit_actor_mut(actor)?.words_188_19c[3] = Some(1);
+                    self.ai_unit_actor_mut(actor)?.change_flags |= 1;
+                    self.ai_unit_actor_mut(actor)?.descriptor_words[3] = Some(1);
                     return Ok(());
                 };
                 //4677AC resolves the original target's +10 before clone+04.
@@ -172,16 +172,16 @@ impl ObjectArena {
                 let cloned = self.clone_native_target(reference, constructor_null)?;
                 self.derived_actor_mut(actor)?.target = cloned;
                 self.ai_unit_actor_mut(actor)?.words_204_208[1] = Some(128);
-                self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(0);
-                self.ai_unit_actor_mut(actor)?.words_188_19c[2] = Some(4_000_000);
-                self.ai_unit_actor_mut(actor)?.words_188_19c[3] = Some(0);
+                self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(0);
+                self.ai_unit_actor_mut(actor)?.descriptor_words[2] = Some(4_000_000);
+                self.ai_unit_actor_mut(actor)?.descriptor_words[3] = Some(0);
                 //4677EC is reached only after the successful clone/store suffix.
                 let threshold = if let Some(referent) = referent {
                     u32::from(self.object(referent)?.base.size) + 288
                 } else {
                     288
                 };
-                self.ai_unit_actor_mut(actor)?.words_188_19c[4] = Some(threshold);
+                self.ai_unit_actor_mut(actor)?.descriptor_words[4] = Some(threshold);
             }
         }
         Ok(())

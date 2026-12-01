@@ -21,7 +21,7 @@ impl ObjectArena {
         self.ground_unit_actor_mut(actor)?.word_240 = 0;
         host.stage_change(self, actor, 1, rng)
             .map_err(|error| service(0x4242a5, error))?;
-        self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_0d3c;
+        self.ai_unit_actor_mut(actor)?.status = 0x0053_0d3c;
         let base = &mut self.owned_mut(actor)?.state.base;
         mark_flag_change(base, base.flags | 0x100);
         let kind = self

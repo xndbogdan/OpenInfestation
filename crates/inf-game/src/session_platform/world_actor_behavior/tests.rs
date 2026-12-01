@@ -250,7 +250,7 @@ fn point_change_reads_actual_process_after_allocation_and_retains_reached_status
         };
         assert_eq!(target.handle_04.raw(), 0x1020_3040);
         assert_eq!(target.focus_08, expected);
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x0053_11e4);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().status, 0x0053_11e4);
         assert_eq!(*host.process_rng, rng);
 
         let other = constructor_actor(arena, host);
@@ -264,7 +264,7 @@ fn point_change_reads_actual_process_after_allocation_and_retains_reached_status
             })
         ));
         assert_eq!(arena.actor_service_heap().attempts().len(), attempts + 1);
-        assert_eq!(arena.ai_unit_actor(other).unwrap().word_228, 0x0053_11e4);
+        assert_eq!(arena.ai_unit_actor(other).unwrap().status, 0x0053_11e4);
         assert_eq!(arena.derived_actor(other).unwrap().target, None);
         assert_eq!(*host.process_rng, rng);
         // Native allocationNULL precedes even the absent process read.

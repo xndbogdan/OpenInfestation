@@ -35,7 +35,7 @@ impl ObjectArena {
             ))? as i32
                 > 2
         {
-            self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(timer.wrapping_sub(delta));
+            self.ai_unit_actor_mut(actor)?.descriptor_words[1] = Some(timer.wrapping_sub(delta));
         } else {
             self.alien_ship_reset_timer(actor, 1_000_000, context.rng)?;
             if self.alien_ship_actor(actor)?.word_264 == 0
@@ -57,10 +57,10 @@ impl ObjectArena {
             if (horizontal as i32) < value as i32 {
                 self.alien_ship_actor_mut(actor)?.word_230 = horizontal;
             }
-            if self.ai_unit_actor(actor)?.targets_1d4_1fc[4].is_none()
-                && self.ai_unit_actor(actor)?.targets_1d4_1fc[0].is_none()
+            if self.ai_unit_actor(actor)?.target_slots[4].is_none()
+                && self.ai_unit_actor(actor)?.target_slots[0].is_none()
             {
-                self.ai_unit_actor_mut(actor)?.word_22e |= 1;
+                self.ai_unit_actor_mut(actor)?.change_flags |= 1;
             } else {
                 self.alien_ship_reset_timer(actor, 2_000_000, context.rng)?;
                 let selected = self.alien_ship_weighted(actor, 0, 4, 0x0043_d449)?;

@@ -159,7 +159,7 @@ fn airborne_live_actor_bypasses_alignment_and_table_reads_but_executes_physics()
     );
     assert_eq!(arena.actor(actor).unwrap().rotating.basis.words[0], 0);
     assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, None);
 }
 
 #[test]

@@ -260,7 +260,7 @@ impl ObjectArena {
         actor: ObjectId,
     ) -> Result<&UnitHelper482ff0, FamilyHelperHistoryError> {
         self.ai_unit_actor(actor)?
-            .helper_218
+            .helper
             .as_deref()
             .ok_or(FamilyHelperHistoryError::MissingHelper(actor))
     }
@@ -269,7 +269,7 @@ impl ObjectArena {
         actor: ObjectId,
     ) -> Result<&mut UnitHelper482ff0, FamilyHelperHistoryError> {
         self.ai_unit_actor_mut(actor)?
-            .helper_218
+            .helper
             .as_deref_mut()
             .ok_or(FamilyHelperHistoryError::MissingHelper(actor))
     }

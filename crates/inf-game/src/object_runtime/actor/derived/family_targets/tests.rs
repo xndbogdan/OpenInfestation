@@ -95,7 +95,7 @@ fn scientist_four_slots_are_independent_and_destroy_before_lower_owners() {
     let references = arena.scientist_actor(actor).unwrap().targets_26c_284;
     let middle = references[1].unwrap();
     arena.release_actor_service(middle).unwrap();
-    arena.ai_unit_actor_mut(actor).unwrap().helper_218 =
+    arena.ai_unit_actor_mut(actor).unwrap().helper =
         Some(Box::new(super::super::UnitHelper482ff0::new(None)));
     let probe_before = arena.probe_unit_actor(actor).unwrap().probe_234.clone();
     let handle = arena.actor(actor).unwrap().handle;
@@ -124,7 +124,7 @@ fn scientist_four_slots_are_independent_and_destroy_before_lower_owners() {
         arena.probe_unit_actor(actor).unwrap().probe_234,
         probe_before
     );
-    assert!(arena.ai_unit_actor(actor).unwrap().helper_218.is_some());
+    assert!(arena.ai_unit_actor(actor).unwrap().helper.is_some());
     assert_eq!(arena.resolve_actor_handle(handle).unwrap(), Some(actor));
     assert!(arena.object(referent).is_ok());
 }
@@ -163,7 +163,7 @@ fn scientist_completed_retirement_relinquishes_all_resource_custody() {
             )
             .unwrap();
     }
-    let common_references = arena.ai_unit_actor(actor).unwrap().targets_1d4_1fc;
+    let common_references = arena.ai_unit_actor(actor).unwrap().target_slots;
     let selector_references = arena.scientist_actor(actor).unwrap().targets_26c_284;
     let retired = arena
         .destroy(crate::object_runtime::ObjectDestructionRequest {
@@ -180,7 +180,7 @@ fn scientist_completed_retirement_relinquishes_all_resource_custody() {
     let super::super::DerivedActorClass::AiUnit(family) = derived.class else {
         panic!()
     };
-    assert_eq!(family.targets_1d4_1fc, common_references);
+    assert_eq!(family.target_slots, common_references);
     for reference in common_references
         .into_iter()
         .chain(selector_references)
@@ -253,7 +253,7 @@ fn every_native_pair_uses_one_shared_publication_owner_and_real_constructor_null
         ));
     }
     assert_eq!(
-        arena.ai_unit_actor(owner).unwrap().words_1d8_200,
+        arena.ai_unit_actor(owner).unwrap().target_scores,
         [
             0x8000_0000,
             0x8000_0001,
@@ -322,7 +322,7 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
         assert_ne!(Some(secondary), source.target);
         arena.derived_actor_mut(actor).unwrap().target = Some(current);
         arena.derived_actor_mut(actor).unwrap().secondary_target = Some(secondary);
-        arena.ai_unit_actor_mut(actor).unwrap().byte_22c = 1;
+        arena.ai_unit_actor_mut(actor).unwrap().target_is_actor = 1;
         arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(100);
         arena.owned_mut(actor).unwrap().state.base.flags |= 0x0400_0000;
         let old_dirty = arena.object(actor).unwrap().base.dirty_word;
@@ -341,7 +341,7 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
             arena.actor_service_heap().state(source.target.unwrap()),
             Ok(ActorServiceResourceState::Target(_))
         ));
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().byte_22c, 0);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().target_is_actor, 0);
         assert_eq!(
             arena.ai_unit_actor(actor).unwrap().words_204_208[1],
             Some(0)
@@ -403,7 +403,7 @@ fn destruction_releases_owned_resources_but_invalid_exit_boundary_retains_them()
     assert_ne!(Some(secondary), source.target);
     arena.derived_actor_mut(owner).unwrap().target = Some(current);
     arena.derived_actor_mut(owner).unwrap().secondary_target = Some(secondary);
-    arena.ai_unit_actor_mut(owner).unwrap().word_184 = 99;
+    arena.ai_unit_actor_mut(owner).unwrap().behavior_index = 99;
     let handle = arena.actor(owner).unwrap().handle;
     assert_eq!(
         arena.destroy(crate::object_runtime::ObjectDestructionRequest {
@@ -420,7 +420,7 @@ fn destruction_releases_owned_resources_but_invalid_exit_boundary_retains_them()
     );
     assert_eq!(arena.derived_actor(owner).unwrap().target, Some(current));
     assert_eq!(arena.resolve_actor_handle(handle).unwrap(), Some(owner));
-    arena.ai_unit_actor_mut(owner).unwrap().word_184 = -1;
+    arena.ai_unit_actor_mut(owner).unwrap().behavior_index = -1;
     let retired = arena
         .destroy(crate::object_runtime::ObjectDestructionRequest {
             object: owner,
@@ -439,7 +439,7 @@ fn destruction_releases_owned_resources_but_invalid_exit_boundary_retains_them()
         panic!()
     };
     assert_eq!(
-        family.targets_1d4_1fc,
+        family.target_slots,
         [source.target, None, None, None, None, None]
     );
     for reference in [source.target.unwrap(), current, secondary] {
@@ -448,7 +448,7 @@ fn destruction_releases_owned_resources_but_invalid_exit_boundary_retains_them()
             Ok(ActorServiceResourceState::Released)
         );
     }
-    assert_eq!(family.words_1d8_200, [17, 0, 0, 0, 0, 0]);
+    assert_eq!(family.target_scores, [17, 0, 0, 0, 0, 0]);
     assert!(arena.object(referent).is_ok());
     assert_eq!(arena.resolve_actor_handle(handle).unwrap(), None);
 }
@@ -475,7 +475,7 @@ fn released_source_preserves_publication_order_current_clear_and_reverse_destruc
             )
             .unwrap();
     }
-    let references = arena.ai_unit_actor(owner).unwrap().targets_1d4_1fc;
+    let references = arena.ai_unit_actor(owner).unwrap().target_slots;
     let crossed = references[1].unwrap();
     arena
         .actor_service_heap_mut()
@@ -558,7 +558,7 @@ fn released_source_preserves_publication_order_current_clear_and_reverse_destruc
         arena.actor_service_heap().state(crossed),
         Ok(ActorServiceResourceState::Released)
     );
-    arena.ai_unit_actor_mut(owner).unwrap().helper_218 = Some(Box::new(
+    arena.ai_unit_actor_mut(owner).unwrap().helper = Some(Box::new(
         crate::object_runtime::actor::derived::UnitHelper482ff0::new(None),
     ));
     let handle = arena.actor(owner).unwrap().handle;
@@ -572,8 +572,8 @@ fn released_source_preserves_publication_order_current_clear_and_reverse_destruc
         ))
     );
     let family = arena.ai_unit_actor(owner).unwrap();
-    assert!(family.helper_218.is_none());
-    assert_eq!(family.targets_1d4_1fc, references);
+    assert!(family.helper.is_none());
+    assert_eq!(family.target_slots, references);
     for index in [1, 4, 5] {
         assert_eq!(
             arena.actor_service_heap().state(references[index].unwrap()),
@@ -662,7 +662,7 @@ fn clear_wrappers_match_eight_original_native_instruction_receipts() {
         };
         arena.derived_actor_mut(actor).unwrap().target = Some(current);
         arena.derived_actor_mut(actor).unwrap().secondary_target = secondary;
-        arena.ai_unit_actor_mut(actor).unwrap().byte_22c = 1;
+        arena.ai_unit_actor_mut(actor).unwrap().target_is_actor = 1;
         arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(0x1234_5678);
         arena.owned_mut(actor).unwrap().state.base.flags = 0x0400_0100;
         arena.owned_mut(actor).unwrap().state.base.dirty_word = 0x40;
@@ -684,7 +684,7 @@ fn clear_wrappers_match_eight_original_native_instruction_receipts() {
             Ok(ActorServiceResourceState::Target(_))
         ));
         assert_eq!(
-            arena.ai_unit_actor(actor).unwrap().byte_22c,
+            arena.ai_unit_actor(actor).unwrap().target_is_actor,
             u8::try_from(case["byte_22c"].as_u64().unwrap()).unwrap()
         );
         assert_eq!(

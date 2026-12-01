@@ -687,7 +687,7 @@ fn family_actors_take_their_homes_at_admission() {
     let mut nemians = 0;
     for &actor in arena.actor_list() {
         if let Ok(family) = arena.ai_unit_actor(actor) {
-            assert!(family.position_222.is_some(), "world 15 {actor:?}");
+            assert!(family.home_position.is_some(), "world 15 {actor:?}");
             if matches!(
                 arena.ground_unit_actor(actor).map(|state| &state.class),
                 Ok(crate::object_runtime::GroundUnitClass::Walker(state)) if state.swing.is_some()
@@ -711,12 +711,12 @@ fn family_actors_take_their_homes_at_admission() {
         if position.map(|p| [p[0], p[2]]) == Some([37202, 20987]) {
             truck = Some(actor);
         }
-        assert!(family.position_222.is_some(), "{actor:?} at {position:?}");
+        assert!(family.home_position.is_some(), "{actor:?} at {position:?}");
         homes += 1;
     }
     let truck = truck.expect("Oolbryte's supply truck");
     assert_eq!(
-        arena.ai_unit_actor(truck).unwrap().position_222,
+        arena.ai_unit_actor(truck).unwrap().home_position,
         arena.object(truck).unwrap().base.position_words
     );
     assert!(homes > 1, "{homes}");

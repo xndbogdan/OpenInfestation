@@ -125,10 +125,10 @@ fn extended_constructor_matrix_changes_only_the_old_carries_distance_and_family_
             // Family +18C/+19C are the only extended family-shell carries;
             // strict leaves both unknown.
             for index in [1, 5] {
-                let strict_word = strict.ai_unit_actor(expected).unwrap().words_188_19c[index];
-                let word = extended.ai_unit_actor(actual).unwrap().words_188_19c[index];
+                let strict_word = strict.ai_unit_actor(expected).unwrap().descriptor_words[index];
+                let word = extended.ai_unit_actor(actual).unwrap().descriptor_words[index];
                 assert_eq!((strict_word, word), (None, Some(0)), "{class:?} +{index}");
-                strict.ai_unit_actor_mut(expected).unwrap().words_188_19c[index] = Some(0);
+                strict.ai_unit_actor_mut(expected).unwrap().descriptor_words[index] = Some(0);
             }
         }
         assert_eq!(
@@ -207,14 +207,14 @@ fn both_fresh_helper_gates_are_explicit_and_preserve_existing_header_and_rows() 
             prepare_finish(&mut arena, actor, class, &allocation);
             assert!(arena.derived_actor(actor).unwrap().behavior.is_none());
             finish(&mut arena, actor, class, Some(&terrain), &grants).unwrap();
-            assert!(arena.ai_unit_actor(actor).unwrap().helper_218.is_none());
+            assert!(arena.ai_unit_actor(actor).unwrap().helper.is_none());
             arena.derived_actor_mut(actor).unwrap().behavior =
                 crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
             finish(&mut arena, actor, class, Some(&terrain), &grants).unwrap();
             let helper = arena
                 .ai_unit_actor_mut(actor)
                 .unwrap()
-                .helper_218
+                .helper
                 .as_mut()
                 .unwrap();
             assert_eq!(
@@ -230,7 +230,7 @@ fn both_fresh_helper_gates_are_explicit_and_preserve_existing_header_and_rows() 
             let before = helper.as_ref().clone();
             finish(&mut arena, actor, class, Some(&terrain), &grants).unwrap();
             assert_eq!(
-                arena.ai_unit_actor(actor).unwrap().helper_218.as_deref(),
+                arena.ai_unit_actor(actor).unwrap().helper.as_deref(),
                 Some(&before)
             );
         }
@@ -253,7 +253,7 @@ fn helper_creation_waits_for_earlier_postinit_reads_and_keeps_clamp_prefix_on_er
         Err(crate::object_runtime::DerivedActorError::MissingScientistTerrain)
     ));
     assert_eq!(allocation.word(16).unwrap(), 1000);
-    assert!(arena.ai_unit_actor(actor).unwrap().helper_218.is_none());
+    assert!(arena.ai_unit_actor(actor).unwrap().helper.is_none());
     assert_eq!(arena.derived_actor(actor).unwrap().target_distance, Some(0));
     let common = construct(&mut arena, Constructor::Walker, &mut 0, &grants);
     arena.derived_actor_mut(common).unwrap().behavior =
@@ -262,7 +262,7 @@ fn helper_creation_waits_for_earlier_postinit_reads_and_keeps_clamp_prefix_on_er
         finish(&mut arena, common, Constructor::Walker, None, &grants),
         Err(crate::object_runtime::DerivedActorError::MissingGroundUnitPayload)
     ));
-    assert!(arena.ai_unit_actor(common).unwrap().helper_218.is_none());
+    assert!(arena.ai_unit_actor(common).unwrap().helper.is_none());
 }
 
 #[test]
@@ -272,7 +272,7 @@ fn helper_initialize_writes_only_count_and_keeps_supplied_header_and_padding() {
         let helper = arena
             .ai_unit_actor_mut(actor)
             .unwrap()
-            .helper_218
+            .helper
             .as_mut()
             .unwrap();
         helper.words_00_04[0] = Some(0x1234_5678);
@@ -334,7 +334,7 @@ fn attack_fixture(policy: ActorAllocationPolicy) -> (ObjectArena, ObjectId, Obje
         .follow_target(FollowTargetRequest::resolve_actor(handle))
         .unwrap();
     let reference = arena.import_fixture_target(NativeTarget::ActorFollow(data));
-    arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(reference);
+    arena.ai_unit_actor_mut(actor).unwrap().target_slots[0] = Some(reference);
     let allocation = retained(vec![0; 18]);
     prepare_finish(&mut arena, actor, Constructor::Walker, &allocation);
     arena.derived_actor_mut(actor).unwrap().behavior =
@@ -373,14 +373,14 @@ fn actual_attack_mismatch_writes_helper_timer_but_strict_and_old_stop_at_header(
         assert_eq!(host.rng, expected_rng);
         assert!(arena.derived_actor(actor).unwrap().target.is_some());
         let family = arena.ai_unit_actor(actor).unwrap();
-        assert_eq!(family.word_228, 0x0053_1244);
+        assert_eq!(family.status, 0x0053_1244);
         assert_eq!(
-            family.words_188_19c[1],
+            family.descriptor_words[1],
             Some(2_000_000 + ((random & 0xffff) << 4))
         );
         assert_eq!(family.words_204_208[1], Some(450));
-        assert_eq!(family.byte_22c, 1);
-        let helper = family.helper_218.as_ref().unwrap();
+        assert_eq!(family.target_is_actor, 1);
+        let helper = family.helper.as_ref().unwrap();
         assert_eq!(
             helper.words_00_04,
             if policy == EXTENDED {
@@ -400,7 +400,7 @@ fn actual_attack_equality_keeps_unknown_timer_required_and_retains_signed_half_o
     arena
         .ai_unit_actor_mut(actor)
         .unwrap()
-        .helper_218
+        .helper
         .as_mut()
         .unwrap()
         .words_00_04[0] = Some(handle);
@@ -417,7 +417,7 @@ fn actual_attack_equality_keeps_unknown_timer_required_and_retains_signed_half_o
     arena
         .ai_unit_actor_mut(actor)
         .unwrap()
-        .helper_218
+        .helper
         .as_mut()
         .unwrap()
         .words_00_04[1] = Some((-5_i32) as u32);
@@ -438,7 +438,7 @@ fn actual_attack_equality_keeps_unknown_timer_required_and_retains_signed_half_o
         arena
             .ai_unit_actor(actor)
             .unwrap()
-            .helper_218
+            .helper
             .as_ref()
             .unwrap()
             .words_00_04,
@@ -456,7 +456,7 @@ fn real_object_target_writer_overrides_backing_and_failure_preserves_zero_and_cl
     arena.owned_mut(source).unwrap().state.base.position_words = Some([3, 4, 0]);
     let data = arena.object_position_target(source).unwrap();
     let reference = arena.import_fixture_target(NativeTarget::ObjectPosition(data));
-    arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[5] = Some(reference);
+    arena.ai_unit_actor_mut(actor).unwrap().target_slots[5] = Some(reference);
     let request = FamilyObjectTargetChangeRequest { entering: true };
     assert_eq!(arena.derived_actor(actor).unwrap().target_distance, Some(0));
     arena
@@ -474,7 +474,7 @@ fn real_object_target_writer_overrides_backing_and_failure_preserves_zero_and_cl
     assert_eq!(arena.object(actor).unwrap(), &snapshot);
     // Fresh allocation backing remains in place if XYZ fails after real clone publication.
     let next = construct(&mut arena, Constructor::Scientist, &mut 0, &grants);
-    arena.ai_unit_actor_mut(next).unwrap().targets_1d4_1fc[5] = Some(reference);
+    arena.ai_unit_actor_mut(next).unwrap().target_slots[5] = Some(reference);
     let before_size = arena.ai_unit_actor(next).unwrap().words_204_208[1];
     assert_eq!(
         arena.change_family_object_target(
@@ -492,7 +492,7 @@ fn real_object_target_writer_overrides_backing_and_failure_preserves_zero_and_cl
         arena.ai_unit_actor(next).unwrap().words_204_208[1],
         before_size
     );
-    assert_eq!(arena.ai_unit_actor(next).unwrap().word_228, 0x0053_11f0);
+    assert_eq!(arena.ai_unit_actor(next).unwrap().status, 0x0053_11f0);
 }
 
 // The genuine follow-target branch does not acquire terrain. Any terrain or
@@ -566,27 +566,36 @@ fn preferred_update_keeps_zero_grant_lazy_and_extended_distance_does_not_fill_la
         arena
             .update_scientist_preferred_target(actor, request, &mut host)
             .unwrap();
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e & 0x0c, 0x0c);
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().words_188_19c[4], None);
+        assert_eq!(
+            arena.ai_unit_actor(actor).unwrap().change_flags & 0x0c,
+            0x0c
+        );
+        assert_eq!(
+            arena.ai_unit_actor(actor).unwrap().descriptor_words[4],
+            None
+        );
         arena.actor_mut(actor).unwrap().grant_id = 1;
         let result = arena.update_scientist_preferred_target(actor, request, &mut host);
         let expected = if policy == EXTENDED { 0x198 } else { 0x14c };
         assert!(
             matches!(result, Err(ScientistPreferredUpdateError::RequiredField { actor: stopped, offset }) if stopped == actor && offset == expected)
         );
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().words_188_19c[2], None);
+        assert_eq!(
+            arena.ai_unit_actor(actor).unwrap().descriptor_words[2],
+            None
+        );
         if policy == EXTENDED {
-            arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[4] = Some(0);
+            arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[4] = Some(0);
             assert!(
                 matches!(arena.update_scientist_preferred_target(actor, request, &mut host),
                 Err(ScientistPreferredUpdateError::RequiredField { actor: stopped, offset: 0x190 }) if stopped == actor)
             );
-            arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[2] = Some(1000);
+            arena.ai_unit_actor_mut(actor).unwrap().descriptor_words[2] = Some(1000);
             arena
                 .update_scientist_preferred_target(actor, request, &mut host)
                 .unwrap();
             assert_eq!(
-                arena.ai_unit_actor(actor).unwrap().words_188_19c[2],
+                arena.ai_unit_actor(actor).unwrap().descriptor_words[2],
                 Some(999)
             );
         }

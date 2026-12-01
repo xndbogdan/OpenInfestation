@@ -308,7 +308,7 @@ impl ObjectArena {
         if (distance as i32) >= derived.radius {
             return Ok(());
         }
-        if self.ai_unit_actor(actor)?.byte_22c == 0 {
+        if self.ai_unit_actor(actor)?.target_is_actor == 0 {
             return Ok(());
         }
         if derived.target_status != Some(3) {

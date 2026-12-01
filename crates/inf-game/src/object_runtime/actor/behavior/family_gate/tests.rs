@@ -83,7 +83,7 @@ impl BehaviorPredicateHost for Host<'_> {
                 ActorHandle::from_raw(word(value).unwrap());
         }
         if let Some(value) = changes.get("helper") {
-            arena.ai_unit_actor_mut(self.owner).unwrap().helper_218 = helper(value);
+            arena.ai_unit_actor_mut(self.owner).unwrap().helper = helper(value);
         }
         if let Some(value) = changes.get("behavior") {
             arena.derived_actor_mut(self.owner).unwrap().behavior =
@@ -211,7 +211,7 @@ fn candidate_gate_matches_native_branches_mutable_prefixes_and_every_wrapped_tai
             .position_words = position(&input["candidate_position"]);
         arena.actor_mut(candidate).unwrap().handle =
             ActorHandle::from_raw(word(&input["candidate_handle"]).unwrap());
-        arena.ai_unit_actor_mut(owner).unwrap().helper_218 = helper(&input["helper"]);
+        arena.ai_unit_actor_mut(owner).unwrap().helper = helper(&input["helper"]);
         arena.derived_actor_mut(owner).unwrap().behavior = behavior(input["behavior"] == true);
         // The gate compares raw handle values, without registry resolution.
         arena.actor_handles = None;
@@ -334,7 +334,7 @@ fn candidate_gate_matches_native_branches_mutable_prefixes_and_every_wrapped_tai
             "{name}"
         );
         assert_eq!(
-            &arena.ai_unit_actor(owner).unwrap().helper_218,
+            &arena.ai_unit_actor(owner).unwrap().helper,
             &helper(expected("helper")),
             "{name}: no invented helper writes"
         );

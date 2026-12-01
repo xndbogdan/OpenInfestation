@@ -69,7 +69,7 @@ fn constructor_adds_no_rng_and_preserves_partly_initialized_packed_word() {
     );
     assert!(state.retained_23c.is_none());
     assert_eq!(state.handle_268.raw(), 0x1234);
-    assert_eq!(arena.ai_unit_actor(object).unwrap().word_184, -1);
+    assert_eq!(arena.ai_unit_actor(object).unwrap().behavior_index, -1);
     arena
         .destroy(crate::object_runtime::ObjectDestructionRequest {
             object: object,

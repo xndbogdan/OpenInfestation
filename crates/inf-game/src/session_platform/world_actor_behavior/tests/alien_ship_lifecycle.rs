@@ -50,7 +50,7 @@ fn actor(
             let DerivedActorClass::AiUnit(family) = &mut derived.class else {
                 panic!("family")
             };
-            family.words_188_19c[0] = Some(0);
+            family.descriptor_words[0] = Some(0);
             let AiUnitClass::AlienShip(state) = &mut family.class else {
                 panic!("selector35")
             };
@@ -101,7 +101,7 @@ fn alien_ship_lifecycle_production_wrappers_emit_and_retire_by_actual_b0() {
                     let DerivedActorClass::AiUnit(family) = &mut derived.class else {
                         panic!("family")
                     };
-                    family.words_188_19c[0] = Some(15_000_001);
+                    family.descriptor_words[0] = Some(15_000_001);
                 })
                 .unwrap();
             FamilyBehaviorHost::update(host, arena, actor, profile, 1, 125000).unwrap();
@@ -127,7 +127,7 @@ fn alien_ship_lifecycle_production_dormant_false_entry_and_update_use_real_birth
         arena
             .apply_payload_flags(actor, flags | 0x8000_0000)
             .unwrap();
-        let before = arena.ai_unit_actor(actor).unwrap().word_228;
+        let before = arena.ai_unit_actor(actor).unwrap().status;
         let rng = *host.process_rng;
         FamilyBehaviorHost::change(
             host,
@@ -139,7 +139,7 @@ fn alien_ship_lifecycle_production_dormant_false_entry_and_update_use_real_birth
         )
         .unwrap();
         assert_ne!(*host.process_rng, rng);
-        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, before);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().status, before);
         host.particle_load_factor = 0xc000;
         FamilyBehaviorHost::update(
             host,

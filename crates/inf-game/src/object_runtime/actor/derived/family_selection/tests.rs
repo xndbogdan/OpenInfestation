@@ -204,11 +204,12 @@ fn row(
     primary: u32,
 ) {
     let handle = arena.actor(candidate).unwrap().handle;
-    arena.ai_unit_actor_mut(owner).unwrap().entries_1a4[index] = super::super::FamilyHandleEntry {
-        handle,
-        word_04: secondary,
-        word_08: primary,
-    };
+    arena.ai_unit_actor_mut(owner).unwrap().handle_entries[index] =
+        super::super::FamilyHandleEntry {
+            handle,
+            word_04: secondary,
+            word_08: primary,
+        };
 }
 
 #[test]
@@ -218,38 +219,38 @@ fn reverse_prune_preserves_native_holes_weights_and_count_policy() {
         let owner = family(&mut arena, [0; 3]);
         let table = FamilyTargetTable { owner };
         let family = arena.ai_unit_actor_mut(owner).unwrap();
-        family.count_1a0 = 3;
-        for (i, entry) in family.entries_1a4.iter_mut().enumerate() {
+        family.entry_count = 3;
+        for (i, entry) in family.handle_entries.iter_mut().enumerate() {
             entry.handle = ActorHandle::from_raw(0x101 + i as u32);
             entry.word_04 = 0x1100_0000 + i as u32;
             entry.word_08 = 0x2200_0000 + i as u32;
         }
-        family.entries_1a4[usize::from(middle)].handle = NULL;
-        let original = family.entries_1a4;
+        family.handle_entries[usize::from(middle)].handle = NULL;
+        let original = family.handle_entries;
         arena.prune_family_target_table(table, &process()).unwrap();
         let after = arena.ai_unit_actor(owner).unwrap();
-        assert_eq!(after.count_1a0, 2);
+        assert_eq!(after.entry_count, 2);
         if middle {
-            assert_eq!(after.entries_1a4[0], original[0]);
-            assert_eq!(after.entries_1a4[1], original[1]);
-            assert_eq!(after.entries_1a4[2], original[1]);
+            assert_eq!(after.handle_entries[0], original[0]);
+            assert_eq!(after.handle_entries[1], original[1]);
+            assert_eq!(after.handle_entries[2], original[1]);
         } else {
-            assert_eq!(&after.entries_1a4[..3], &[original[0]; 3]);
+            assert_eq!(&after.handle_entries[..3], &[original[0]; 3]);
         }
-        assert_eq!(after.entries_1a4[3], original[3]);
+        assert_eq!(after.handle_entries[3], original[3]);
     }
     let mut arena = arena();
     let owner = family(&mut arena, [0; 3]);
     let mut process = process();
     process.process_null_handle = None;
     for count in [0, u32::MAX, 0x8000_0000] {
-        arena.ai_unit_actor_mut(owner).unwrap().count_1a0 = count;
+        arena.ai_unit_actor_mut(owner).unwrap().entry_count = count;
         arena
             .prune_family_target_table(FamilyTargetTable { owner }, &process)
             .unwrap();
-        assert_eq!(arena.ai_unit_actor(owner).unwrap().count_1a0, count);
+        assert_eq!(arena.ai_unit_actor(owner).unwrap().entry_count, count);
     }
-    arena.ai_unit_actor_mut(owner).unwrap().count_1a0 = 5;
+    arena.ai_unit_actor_mut(owner).unwrap().entry_count = 5;
     assert!(matches!(
         arena.prune_family_target_table(FamilyTargetTable { owner }, &process),
         Err(FamilyTargetTableError::MissingProcessNull { address: 0x482d6e })
@@ -259,7 +260,7 @@ fn reverse_prune_preserves_native_holes_weights_and_count_policy() {
         arena.prune_family_target_table(FamilyTargetTable { owner }, &process),
         Err(FamilyTargetTableError::UnrepresentedEntry { index: 4, .. })
     ));
-    assert_eq!(arena.ai_unit_actor(owner).unwrap().count_1a0, 5);
+    assert_eq!(arena.ai_unit_actor(owner).unwrap().entry_count, 5);
 }
 
 #[test]
@@ -305,7 +306,7 @@ fn resolver_runs_on_current_null_identity_and_clear_guard_is_unsigned_lazy() {
         Err(FamilyTargetTableError::MissingProcessNull { address: 0x482f73 })
     ));
     assert_eq!(
-        arena.ai_unit_actor(owner).unwrap().entries_1a4[0].handle,
+        arena.ai_unit_actor(owner).unwrap().handle_entries[0].handle,
         candidate_handle
     );
 }
@@ -314,7 +315,7 @@ fn resolver_runs_on_current_null_identity_and_clear_guard_is_unsigned_lazy() {
 fn signed_count_still_requires_task_source_and_zero_best_keeps_unwritten_pointer() {
     let mut arena = arena();
     let owner = family(&mut arena, [0; 3]);
-    arena.ai_unit_actor_mut(owner).unwrap().count_1a0 = u32::MAX;
+    arena.ai_unit_actor_mut(owner).unwrap().entry_count = u32::MAX;
     let mut host = Host::new();
     let mut tables = tables();
     let mut process = process();
@@ -365,7 +366,7 @@ fn signed_extended_xz_and_unsigned_squared_root_gate_are_distinct_from_word_wrap
     let owner = family(&mut arena, [0x8000, 0, 0x8000]);
     let candidate = family(&mut arena, [0x7fff, 0, 0x7fff]);
     arena.derived_actor_mut(owner).unwrap().radius = 65535;
-    arena.ai_unit_actor_mut(owner).unwrap().count_1a0 = 1;
+    arena.ai_unit_actor_mut(owner).unwrap().entry_count = 1;
     row(&mut arena, owner, 0, candidate, 0x0b40_0000, 0x0b40_0000);
     let mut host = Host::new();
     let mut tables = tables();
@@ -405,14 +406,14 @@ fn mutable_gate_rereads_secondary_and_count_but_retains_base_and_task_source() {
     let owner = family(&mut arena, [0; 3]);
     let candidate = family(&mut arena, [0; 3]);
     arena.derived_actor_mut(owner).unwrap().radius = 100;
-    arena.ai_unit_actor_mut(owner).unwrap().count_1a0 = 1;
+    arena.ai_unit_actor_mut(owner).unwrap().entry_count = 1;
     row(&mut arena, owner, 0, candidate, 0x0b40_0000, 0x0b40_0000);
     let handle = arena.actor(candidate).unwrap().handle;
     let mut host = Host::new();
     host.effect = Some(Box::new(move |tasks, arena, _| {
         arena.derived_actor_mut(owner).unwrap().radius = 4;
-        arena.ai_unit_actor_mut(owner).unwrap().entries_1a4[0].word_04 = 0;
-        arena.ai_unit_actor_mut(owner).unwrap().count_1a0 = 0;
+        arena.ai_unit_actor_mut(owner).unwrap().handle_entries[0].word_04 = 0;
+        arena.ai_unit_actor_mut(owner).unwrap().entry_count = 0;
         let task = tasks.owner(3).unwrap().unwrap();
         tasks.write_source(task, handle).unwrap();
     }));
@@ -449,7 +450,7 @@ fn mutable_gate_rereads_secondary_and_count_but_retains_base_and_task_source() {
             .source,
         handle
     );
-    assert_eq!(arena.ai_unit_actor(owner).unwrap().count_1a0, 0);
+    assert_eq!(arena.ai_unit_actor(owner).unwrap().entry_count, 0);
 }
 
 #[test]
@@ -458,7 +459,7 @@ fn rejected_primary_still_selects_secondary_and_gate_failure_skips_prune_outputs
     let owner = family(&mut arena, [0; 3]);
     let candidate = family(&mut arena, [0; 3]);
     arena.derived_actor_mut(owner).unwrap().radius = 100;
-    arena.ai_unit_actor_mut(owner).unwrap().count_1a0 = 2;
+    arena.ai_unit_actor_mut(owner).unwrap().entry_count = 2;
     row(&mut arena, owner, 1, candidate, 0, 0x0b40_0000);
     let mut host = Host::new();
     host.fail = true;
@@ -488,9 +489,9 @@ fn rejected_primary_still_selects_secondary_and_gate_failure_skips_prune_outputs
         ),
         Err(FamilyTargetScanError::Gate(_))
     ));
-    assert_eq!(arena.ai_unit_actor(owner).unwrap().count_1a0, 2);
+    assert_eq!(arena.ai_unit_actor(owner).unwrap().entry_count, 2);
     assert_eq!(
-        arena.ai_unit_actor(owner).unwrap().entries_1a4[0].handle,
+        arena.ai_unit_actor(owner).unwrap().handle_entries[0].handle,
         NULL
     );
     assert_eq!(primary, FamilyTargetSelection::EMPTY);
@@ -510,9 +511,9 @@ fn rejected_primary_still_selects_secondary_and_gate_failure_skips_prune_outputs
         .unwrap();
     assert_eq!(primary, FamilyTargetSelection::EMPTY);
     assert_eq!(secondary.score, 25);
-    assert_eq!(arena.ai_unit_actor(owner).unwrap().count_1a0, 1);
+    assert_eq!(arena.ai_unit_actor(owner).unwrap().entry_count, 1);
     assert_eq!(
-        arena.ai_unit_actor(owner).unwrap().entries_1a4[1].handle,
+        arena.ai_unit_actor(owner).unwrap().handle_entries[1].handle,
         NULL
     );
 }
@@ -525,9 +526,9 @@ fn outer_rereads_live_task_source_between_scans_and_always_reaches_second_publis
     let candidate = family(&mut arena, [2, 2, 2]);
     arena.derived_actor_mut(owner).unwrap().radius = 8;
     let source = arena.actor(reference).unwrap().handle.raw();
-    arena.ai_unit_actor_mut(owner).unwrap().word_20c = source;
-    arena.ai_unit_actor_mut(owner).unwrap().count_1a0 = 1;
-    arena.ai_unit_actor_mut(reference).unwrap().count_1a0 = 1;
+    arena.ai_unit_actor_mut(owner).unwrap().placement_reference = source;
+    arena.ai_unit_actor_mut(owner).unwrap().entry_count = 1;
+    arena.ai_unit_actor_mut(reference).unwrap().entry_count = 1;
     row(&mut arena, reference, 0, candidate, 0, 0x0b40_0000);
     row(&mut arena, owner, 0, candidate, 0, 0x0b40_0000);
     let handle = arena.actor(candidate).unwrap().handle;
@@ -572,8 +573,8 @@ fn outer_rereads_live_task_source_between_scans_and_always_reaches_second_publis
     let task = host.tasks.owner(3).unwrap().unwrap();
     host.tasks.write_source(task, NULL).unwrap();
     host.effect = None;
-    arena.ai_unit_actor_mut(owner).unwrap().word_20c = NULL.raw();
-    arena.ai_unit_actor_mut(owner).unwrap().targets_1d4_1fc[0] = None;
+    arena.ai_unit_actor_mut(owner).unwrap().placement_reference = NULL.raw();
+    arena.ai_unit_actor_mut(owner).unwrap().target_slots[0] = None;
     allocator.calls = 0;
     assert!(allocator
         .select(
@@ -594,11 +595,11 @@ fn wrapped_boost_zero_candidate_and_crossed_allocator_failure_preserve_publisher
     let candidate = family(&mut arena, [0; 3]);
     let source = arena.actor(reference).unwrap().handle.raw();
     arena.derived_actor_mut(owner).unwrap().radius = 4;
-    arena.ai_unit_actor_mut(owner).unwrap().word_20c = source;
+    arena.ai_unit_actor_mut(owner).unwrap().placement_reference = source;
     arena.ai_unit_actor_mut(owner).unwrap().word_214 = 0x8000_0000;
-    arena.ai_unit_actor_mut(owner).unwrap().count_1a0 = u32::MAX;
-    arena.ai_unit_actor_mut(owner).unwrap().words_1d8_200[0] = 777;
-    arena.ai_unit_actor_mut(reference).unwrap().count_1a0 = 1;
+    arena.ai_unit_actor_mut(owner).unwrap().entry_count = u32::MAX;
+    arena.ai_unit_actor_mut(owner).unwrap().target_scores[0] = 777;
+    arena.ai_unit_actor_mut(reference).unwrap().entry_count = 1;
     row(&mut arena, reference, 0, candidate, 0, 1);
     let mut host = Host::new();
     let mut tables = tables();
@@ -637,11 +638,11 @@ fn wrapped_boost_zero_candidate_and_crossed_allocator_failure_preserve_publisher
     let old = arena.import_fixture_target(crate::object_runtime::NativeTarget::ObjectPosition(old));
     let second =
         arena.import_fixture_target(crate::object_runtime::NativeTarget::ActorFollow(second));
-    arena.ai_unit_actor_mut(owner).unwrap().targets_1d4_1fc[0] = Some(old);
-    arena.ai_unit_actor_mut(owner).unwrap().targets_1d4_1fc[1] = Some(second);
-    arena.ai_unit_actor_mut(owner).unwrap().words_1d8_200[1] = 900;
-    arena.ai_unit_actor_mut(owner).unwrap().word_20c = NULL.raw();
-    arena.ai_unit_actor_mut(owner).unwrap().count_1a0 = 1;
+    arena.ai_unit_actor_mut(owner).unwrap().target_slots[0] = Some(old);
+    arena.ai_unit_actor_mut(owner).unwrap().target_slots[1] = Some(second);
+    arena.ai_unit_actor_mut(owner).unwrap().target_scores[1] = 900;
+    arena.ai_unit_actor_mut(owner).unwrap().placement_reference = NULL.raw();
+    arena.ai_unit_actor_mut(owner).unwrap().entry_count = 1;
     row(&mut arena, owner, 0, candidate, 0, 0x0b40_0000);
     allocator.fail = true;
     assert!(matches!(

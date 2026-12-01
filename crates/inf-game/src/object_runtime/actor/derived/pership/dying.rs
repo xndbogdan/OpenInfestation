@@ -83,7 +83,7 @@ impl ObjectArena {
                 if entering as u8 == 0 {
                     return Ok(());
                 }
-                self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_0d3c;
+                self.ai_unit_actor_mut(actor)?.status = 0x0053_0d3c;
                 let target = match self
                     .allocate_actor_service(ActorServiceAllocationRequest {
                         kind: ActorServiceResourceKind::Target(NativeTargetClass::FixedPosition),
@@ -115,7 +115,7 @@ impl ObjectArena {
                 Ok(())
             }
             PershipDyingRequest::Update { microseconds } => {
-                let elapsed = self.ai_unit_actor(actor)?.words_188_19c[0].ok_or(
+                let elapsed = self.ai_unit_actor(actor)?.descriptor_words[0].ok_or(
                     PershipDyingError::RequiredField {
                         actor,
                         offset: 0x188,

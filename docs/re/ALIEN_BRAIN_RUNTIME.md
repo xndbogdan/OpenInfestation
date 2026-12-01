@@ -309,7 +309,7 @@ it bursts (`0048A8B0`: 16 debris of type 5 round it, central type 1, speed
 8), plays sound 9 and is disposed; otherwise the timer falls. Either way
 the boulder's update follows, so the woken remains fall and roll.
 
-The port [builds both](../../crates/inf-game/src/object_runtime/actor/derived/selector77/death.rs).
+The port [builds both](../../crates/inf-game/src/object_runtime/actor/derived/eye/death.rs).
 check_eye_death.py runs `00408560` over 48
 eyes with their own `+D8` and `+4C`, the real square root, rotations,
 transform and sine table; the port matches every burst, the sound, the
@@ -328,7 +328,7 @@ axis (the tip in its frame, `0047A660`, `x*x + y*y < 0x57E4`), leaves its
 source through its `+B4`, and dies. The port held `00407BB0` as a typed
 boundary until 2026-10-21, so a rocket or the implanter only bumped an eye
 (as reported); it now
-[ports the arm](../../crates/inf-game/src/object_runtime/actor/derived/selector77/contact.rs).
+[ports the arm](../../crates/inf-game/src/object_runtime/actor/derived/eye/contact.rs).
 check_eye_strike.py runs `00407BB0` over 96
 eyes and partners (the tip and the partner's frame natively, partners on
 the grenade's answering table or the shared actor's silent one), and the

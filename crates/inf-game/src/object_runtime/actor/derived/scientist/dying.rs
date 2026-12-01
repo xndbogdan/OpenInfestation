@@ -147,7 +147,7 @@ impl ObjectArena {
             }
             ScientistDyingRequest::Update => {
                 self.scientist_actor(actor)?;
-                let elapsed = self.ai_unit_actor(actor)?.words_188_19c[0].ok_or(
+                let elapsed = self.ai_unit_actor(actor)?.descriptor_words[0].ok_or(
                     ScientistDyingError::RequiredField {
                         actor,
                         offset: 0x188,

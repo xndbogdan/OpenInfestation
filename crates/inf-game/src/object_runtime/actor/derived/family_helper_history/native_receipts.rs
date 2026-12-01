@@ -117,7 +117,7 @@ fn unchanged_native_constructor_record_fade_clear_match_every_portable_history()
                 "{name}: constructor"
             );
         }
-        arena.ai_unit_actor_mut(actor).unwrap().helper_218 = Some(Box::new(helper));
+        arena.ai_unit_actor_mut(actor).unwrap().helper = Some(Box::new(helper));
         let inputs = FamilyHelperHistoryInputs {
             process_null_handle: word(&input["process_null_handle"]).map(ActorHandle::from_raw),
         };

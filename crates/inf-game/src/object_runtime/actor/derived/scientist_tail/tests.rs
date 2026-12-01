@@ -233,7 +233,7 @@ fn null_primary_enters_real_motion_with_post_acquisition_xyz_and_original_tables
     assert_eq!(arena.actor(actor).unwrap().velocity, [0; 3]);
     assert_eq!(arena.actor(actor).unwrap().rotating.basis.words[0], 2);
     assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().home_word, None);
 }
 
 #[test]
@@ -454,7 +454,7 @@ fn first_actual_cache_miss_retains_flag_and_window_prefix_before_motion() {
     let primary = fixed(&mut arena, Some([4096, 64, 4496]));
     arena.derived_actor_mut(actor).unwrap().target = Some(primary);
     arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(0);
-    arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0xfff5;
+    arena.ai_unit_actor_mut(actor).unwrap().change_flags = 0xfff5;
     let mut host = Terrain::new();
     miss(
         tick(&mut arena, actor, &mut host, 40000).unwrap_err(),
@@ -465,7 +465,7 @@ fn first_actual_cache_miss_retains_flag_and_window_prefix_before_motion() {
         arena.derived_actor(actor).unwrap().target_distance,
         Some(400)
     );
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0x15);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().change_flags, 0x15);
     let cache = arena
         .probe_unit_actor(actor)
         .unwrap()
@@ -513,7 +513,7 @@ fn supplied_populated_cache_uses_real_hit_path_before_actual_terrain_acquisition
             .map(|allocation| allocation.decoded_cache()),
         Some(&before)
     );
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e & 0xffe0, 0);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().change_flags & 0xffe0, 0);
     assert_eq!(
         arena.derived_actor(actor).unwrap().target_distance,
         Some(200)
@@ -543,7 +543,7 @@ fn firing_uses_signed_entry18_index_and_reached_exact_gate_without_motion() {
         derived.radius = 1000;
         derived.behavior = Some(behavior);
         arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(100);
-        arena.ai_unit_actor_mut(actor).unwrap().byte_22c = 1;
+        arena.ai_unit_actor_mut(actor).unwrap().target_is_actor = 1;
         let mut host = Terrain::new();
         host.fail = true;
         let error = tick(&mut arena, actor, &mut host, 40000).unwrap_err();

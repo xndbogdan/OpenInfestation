@@ -144,7 +144,7 @@ impl ObjectArena {
         let mut basis = NativeBasis::INITIAL; //actual402680/402690 constructor ratios
         let mut weapon_world = None;
         let predicted = if (distance as i32) < self.derived_actor(actor)?.radius
-            && self.ai_unit_actor(actor)?.byte_22c != 0
+            && self.ai_unit_actor(actor)?.target_is_actor != 0
         {
             let point = self.actor_behavior_position(
                 actor,
@@ -216,7 +216,7 @@ impl ObjectArena {
         let state = self.tracked_tank_tail_state_mut::<H::Error>(actor)?;
         state.word_26c = (state.word_26c & 0x0000_ffff) | (u32::from(next) << 16);
         if (distance as i32) >= range
-            || self.ai_unit_actor(actor)?.byte_22c == 0
+            || self.ai_unit_actor(actor)?.target_is_actor == 0
             || self.derived_actor(actor)?.target_status != Some(3)
         {
             return Ok(());

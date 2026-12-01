@@ -1,8 +1,14 @@
-//! class 34 (pership): 00433B20/00433C00/00433C90/00434FA0, vtable 00521EAC.
-//! Destructor 00433B90 exits any selected 005329F8 descriptor, then
-//! delegates to 00428750; ribbon +25C is not released by the ship.
-//! The +24 update 00434210 is the shared family prefix (class 35 (alien ship) shape),
-//! +D8 00435050, then controls, motion (+118 00434C10) and engine audio.
+//! The allied ship (class 34, retail model name `pership`): it flies on the
+//! shared AI-unit behaviors, trails an engine ribbon, and plays its engine
+//! sound.
+//!
+//! Retail: constructors 00433B20, 00433C00, 00433C90 and 00434FA0, vtable
+//! 00521EAC. The destructor (00433B90) leaves any selected behavior
+//! descriptor (table 005329F8) and then hands over to the AI-unit destructor
+//! (00428750); the ship does not release its ribbon (+25C). Each frame
+//! (00434210) runs the flyer prefix shared with the alien ship (class 35),
+//! then +D8 (00435050), the controls, the motion (+118, 00434C10) and the
+//! engine audio.
 
 mod attack;
 mod audio;
@@ -51,6 +57,7 @@ impl PartialEq for RetainedPershipData {
 }
 impl Eq for RetainedPershipData {}
 
+/// Class 34 (constructor 00433B20, table 00521EAC): the allied ship's own state, after the AI unit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PershipState {
     pub word_230: u32,
@@ -148,7 +155,7 @@ impl ObjectArena {
             .base
             .position_words
             .ok_or(DerivedActorError::MissingPosition(object))?;
-        self.ai_unit_actor_mut(object)?.position_222 = Some([x, y.wrapping_add(0x400), z]);
+        self.ai_unit_actor_mut(object)?.home_position = Some([x, y.wrapping_add(0x400), z]);
         let state = self.pership_actor_mut(object)?;
         state.table_24c = Some(0x0053_29f0);
         state.table_254 = Some(0x0053_29e0);

@@ -209,7 +209,7 @@ impl ObjectArena {
             return Ok(());
         };
         self.selector55_mut(beamer)?.charge_138 = 0;
-        self.ai_unit_actor_mut(view)?.word_22e |= BEAMED_BITS_22E;
+        self.ai_unit_actor_mut(view)?.change_flags |= BEAMED_BITS_22E;
         self.join_vehicle_team(view, BEAMED_TEAM, context)?;
         self.beamer_flash(person, host, rng)?;
         let arrival = self

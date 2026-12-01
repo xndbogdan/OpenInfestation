@@ -66,7 +66,7 @@ fn draw() -> ObjectDrawProcessState {
 }
 fn inactive(arena: &mut ObjectArena, actor: ObjectId) {
     arena.derived_actor_mut(actor).unwrap().radius = 0;
-    arena.ai_unit_actor_mut(actor).unwrap().byte_22c = 0;
+    arena.ai_unit_actor_mut(actor).unwrap().target_is_actor = 0;
 }
 fn behavior(arena: &mut ObjectArena, actor: ObjectId, cached: bool) {
     // Actual 426C80 builder with explicitly supplied admitted guard mode.
@@ -338,7 +338,7 @@ fn active_weapon_reads_actual_unknown_relative_or_cached_world_before_angle_stor
         let (mut arena, actor) = fixture();
         following(&mut arena, actor, [0, 0, 100], 3);
         arena.derived_actor_mut(actor).unwrap().radius = 1000;
-        arena.ai_unit_actor_mut(actor).unwrap().byte_22c = 1;
+        arena.ai_unit_actor_mut(actor).unwrap().target_is_actor = 1;
         behavior(&mut arena, actor, cached);
         if cached {
             arena
@@ -371,7 +371,7 @@ fn reached_payload_failure_does_not_turn_real_group_world_into_a_default_or_run_
     let (mut arena, actor) = fixture();
     following(&mut arena, actor, [0, 0, 100], 3);
     arena.derived_actor_mut(actor).unwrap().radius = 1000;
-    arena.ai_unit_actor_mut(actor).unwrap().byte_22c = 1;
+    arena.ai_unit_actor_mut(actor).unwrap().target_is_actor = 1;
     behavior(&mut arena, actor, true);
     let mut rng = 99;
     assert!(matches!(
@@ -404,7 +404,7 @@ fn genuine_timer_rng_and_expiry_stores_precede_firing_or_required_effect() {
         let (mut arena, actor) = fixture();
         following(&mut arena, actor, [0, 0, 100], 3);
         arena.derived_actor_mut(actor).unwrap().radius = 1000;
-        arena.ai_unit_actor_mut(actor).unwrap().byte_22c = 1;
+        arena.ai_unit_actor_mut(actor).unwrap().target_is_actor = 1;
         behavior(&mut arena, actor, true);
         payload(&mut arena, actor, 1);
         arena.owned_mut(actor).unwrap().state.base.flags |= 0x0200_0000;
@@ -478,7 +478,7 @@ fn actual_weapon_failure_follows_counter_writes_and_precedes_fresh148_avoidance(
     state.groups_1c.truncate(1);
     state.groups_1c[0].word_0c = 3;
     arena.actor_mut(actor).unwrap().velocity = [0, 0, 300];
-    let before = arena.ai_unit_actor(actor).unwrap().word_22e;
+    let before = arena.ai_unit_actor(actor).unwrap().change_flags;
     assert!(matches!(
         visit(&mut arena, actor, &process(), 0),
         Err(TrackedTankTailPrefixError::BehaviorTick(
@@ -504,7 +504,7 @@ fn actual_weapon_failure_follows_counter_writes_and_precedes_fresh148_avoidance(
             .word_0c,
         1
     );
-    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, before);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().change_flags, before);
 }
 
 #[test]

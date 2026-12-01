@@ -206,9 +206,9 @@ fn retail_pership_placements_run_the_factory_and_share_resident_h13_custody() {
             )
         );
         retained.push(state.retained_23c.clone().unwrap());
-        assert_eq!(arena.ai_unit_actor(object).unwrap().word_184, -1);
+        assert_eq!(arena.ai_unit_actor(object).unwrap().behavior_index, -1);
         assert_eq!(
-            arena.ai_unit_actor(object).unwrap().position_222,
+            arena.ai_unit_actor(object).unwrap().home_position,
             Some(expected_home)
         );
         let base = &arena.object(object).unwrap().base;
@@ -314,7 +314,7 @@ fn pership_h14_alias_is_fresh_through_postinit_listeners_network_and_after_load(
         let family = arena.ai_unit_actor(object).unwrap();
         assert_eq!(family.word_214, 0x0100_0000);
         assert_eq!(
-            family.position_222,
+            family.home_position,
             Some([
                 14000,
                 0xfffe_u16.wrapping_add(placements.terrain().height_at([14000, 45036]) as u16),
@@ -335,13 +335,16 @@ fn pership_h14_alias_is_fresh_through_postinit_listeners_network_and_after_load(
         .initialize_after_load(objects[1], Default::default())
         .unwrap();
     assert_eq!(
-        arena.ai_unit_actor(objects[1]).unwrap().word_20c,
+        arena.ai_unit_actor(objects[1]).unwrap().placement_reference,
         first_handle.raw()
     );
     arena
         .initialize_after_load(objects[1], Default::default())
         .unwrap();
-    assert_eq!(arena.ai_unit_actor(objects[1]).unwrap().word_20c, 0);
+    assert_eq!(
+        arena.ai_unit_actor(objects[1]).unwrap().placement_reference,
+        0
+    );
     let original = commands.allocation.source().to_vec();
     commands
         .allocation

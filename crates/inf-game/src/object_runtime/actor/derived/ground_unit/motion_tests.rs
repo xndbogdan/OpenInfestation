@@ -171,7 +171,7 @@ fn the_family_motion_drives_as_selector_10s_without_its_mode_and_helper() {
                 class10.owned_mut(class10_actor).unwrap().state.base.size = 1024;
                 for (arena, actor) in [(&mut family, family_actor), (&mut class10, class10_actor)] {
                     arena.owned_mut(actor).unwrap().state.base.flags |= flags;
-                    arena.ai_unit_actor_mut(actor).unwrap().word_22e |= boost;
+                    arena.ai_unit_actor_mut(actor).unwrap().change_flags |= boost;
                     arena.actor_mut(actor).unwrap().velocity = [300, (-100_i16) as u16, 20];
                 }
                 let mut terrain = Terrain::new(0);
@@ -336,7 +336,7 @@ fn seed(arena: &mut ObjectArena, actor: ObjectId, fields: &Fields) {
     derived.byte_160 = fields.byte_160;
     derived.engine_scale_a = Some(fields.scales[0]);
     derived.engine_scale_b = Some(fields.scales[1]);
-    arena.ai_unit_actor_mut(actor).unwrap().word_22e = fields.word_22e;
+    arena.ai_unit_actor_mut(actor).unwrap().change_flags = fields.word_22e;
     let family = arena.ground_unit_actor_mut(actor).unwrap();
     [
         family.table_250,
@@ -366,7 +366,7 @@ fn read(arena: &ObjectArena, actor: ObjectId) -> Fields {
             derived.engine_scale_a.unwrap(),
             derived.engine_scale_b.unwrap(),
         ],
-        word_22e: arena.ai_unit_actor(actor).unwrap().word_22e,
+        word_22e: arena.ai_unit_actor(actor).unwrap().change_flags,
         tables: [
             family.table_250,
             family.table_254,

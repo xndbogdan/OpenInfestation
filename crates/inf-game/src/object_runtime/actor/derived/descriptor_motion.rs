@@ -218,17 +218,17 @@ impl ObjectArena {
         }
         let source = match request.kind {
             Kind::Max1e0And1f0 => {
-                let words = &self.ai_unit_actor(actor)?.words_1d8_200;
+                let words = &self.ai_unit_actor(actor)?.target_scores;
                 words[1].max(words[3]) as i32
             }
-            Kind::Score1e8 => self.ai_unit_actor(actor)?.words_1d8_200[2] as i32,
+            Kind::Score1e8 => self.ai_unit_actor(actor)?.target_scores[2] as i32,
             Kind::HalfRadius164Common | Kind::HalfRadius164Scientist => {
                 self.derived_actor(actor)?.radius / 2
             }
             Kind::Max1d8And1f8Common | Kind::Max1d8And1f8Scientist => {
                 // Actual final vtable +F0 is 00405730 for each represented
                 // retained class. Its first DWORD is +1F8, then unsigned +1D8.
-                let words = &self.ai_unit_actor(actor)?.words_1d8_200;
+                let words = &self.ai_unit_actor(actor)?.target_scores;
                 words[4].max(words[0]) as i32
             }
             Kind::ScientistScore270 => {
@@ -281,9 +281,9 @@ impl ObjectArena {
                     //Some Released is still nonNULL; no heap dereference occurs.
                     if [0usize, 1, 4, 3]
                         .into_iter()
-                        .all(|index| family.targets_1d4_1fc[index].is_none())
+                        .all(|index| family.target_slots[index].is_none())
                     {
-                        let carry = family.words_188_19c[2].ok_or(
+                        let carry = family.descriptor_words[2].ok_or(
                             FamilyDescriptorScoreError::Uninitialized {
                                 actor,
                                 offset: 0x190,
@@ -335,7 +335,9 @@ impl ObjectArena {
             // last touch's 0043F860 deadline), and 1 after.
             Kind::Source43d730 if self.alien_ship_actor(actor).is_ok() => {
                 let count = self.alien_ship_rescue_byte(actor, 2)?;
-                if count == 0 || (!request.current && self.ai_unit_actor(actor)?.word_184 != -1) {
+                if count == 0
+                    || (!request.current && self.ai_unit_actor(actor)?.behavior_index != -1)
+                {
                     0
                 } else {
                     let clock = clock.ok_or(FamilyDescriptorScoreError::MissingProcessClock {
@@ -478,7 +480,7 @@ impl ObjectArena {
         actor: ObjectId,
         null: ActorHandle,
     ) -> Result<i32, FamilyDescriptorScoreError> {
-        let handle = self.ai_unit_actor(actor)?.word_20c;
+        let handle = self.ai_unit_actor(actor)?.placement_reference;
         if handle == null.raw() {
             return Ok(0);
         }
@@ -512,8 +514,8 @@ impl ObjectArena {
             }
         }
         let family = self.ai_unit_actor_mut(actor)?;
-        family.word_210 = 0;
-        family.word_20c = null.raw();
+        family.placement_target = 0;
+        family.placement_reference = null.raw();
         Ok(0)
     }
 
@@ -523,7 +525,7 @@ impl ObjectArena {
             .base
             .position_words
             .ok_or(ObjectError::ActorPositionUnknown(actor))?;
-        let home = self.ai_unit_actor(actor)?.position_222.ok_or(
+        let home = self.ai_unit_actor(actor)?.home_position.ok_or(
             FamilyDescriptorScoreError::Uninitialized {
                 actor,
                 offset: 0x224,
