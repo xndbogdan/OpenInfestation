@@ -16,9 +16,10 @@ use super::disposal::{
     ObjectDisposalState,
 };
 use super::{
-    ActorExtension, CameraFactoryInputs, LiveGrantContext, ObjectAfterLoadInputs, ObjectArena,
-    ObjectClass, ObjectError, ObjectId, ObjectList, ObjectNode, PlayerAttachError,
-    RuntimeAllocationError, SoundTeardownService, WorldCleanupError,
+    ActorExtension, CameraFactoryInputs, GrantOwner, LiveGrantContext, LiveGrantError,
+    LiveGrantOperation, LiveGrantRequest, ObjectAfterLoadInputs, ObjectArena, ObjectClass,
+    ObjectError, ObjectId, ObjectList, ObjectNode, PlayerAttachError, RuntimeAllocationError,
+    SoundTeardownService, WorldCleanupError,
 };
 use crate::world_mission::WorldMission;
 
@@ -298,6 +299,9 @@ pub enum WorldLoadError {
     /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Attach(#[from] PlayerAttachError),
+    /// Passed up unchanged from `LiveGrantError`.
+    #[error(transparent)]
+    Grant(#[from] LiveGrantError),
     /// Passed up unchanged from `RuntimeAllocationError`.
     #[error(transparent)]
     Allocation(#[from] RuntimeAllocationError),
@@ -324,8 +328,8 @@ pub enum WorldLoadError {
     )]
     LinkUnlockBoundary(super::ObjectId),
     /// A completed target's message 8 releases a barrier at load whose
-    /// nonzero `+7A` would go to the first player's grants, which the load
-    /// does not lend.
+    /// nonzero `+7A` would go to the first player's grants, which a clean
+    /// import does not lend.
     #[error("barrier {0:?} releases at load with a grant for the first player")]
     BarrierGrantBoundary(super::ObjectId),
     /// Selector-88 array pointer field lacks its exact relocation.
@@ -435,21 +439,27 @@ impl ObjectArena {
         disposal: Option<WorldLoadDisposal<'_, '_>>,
     ) -> Result<(), WorldLoadError> {
         self.finalize_routes()?;
-        let mut mission = match disposal {
+        let (mut mission, grants) = match disposal {
             Some(mut disposal) => {
                 // A placement the save completed disposes its Force Field
                 // here, whose destructor unbinds the camera factory's list.
                 let listeners = camera.as_deref_mut().map(|camera| &mut *camera.listeners);
                 self.drain_loaded_disposal(&mut disposal, listeners)?;
-                Some(disposal.mission)
+                (Some(disposal.mission), Some(disposal.grants))
             }
             None => {
                 self.drain_disposal()?;
-                None
+                (None, None)
             }
         };
         for role in [ObjectList::Flag0Primary, ObjectList::Parking] {
-            self.run_after_load_traversal(role, inputs, &mut camera, mission.as_deref_mut())?;
+            self.run_after_load_traversal(
+                role,
+                inputs,
+                &mut camera,
+                mission.as_deref_mut(),
+                grants,
+            )?;
         }
         Ok(())
     }
@@ -461,6 +471,7 @@ impl ObjectArena {
         inputs: ObjectAfterLoadInputs<'_>,
         camera: &mut Option<&mut CameraFactoryInputs<'_>>,
         mut mission: Option<&mut WorldMission>,
+        grants: Option<&LiveGrantContext<'_>>,
     ) -> Result<(), WorldLoadError> {
         if self.course_target(object).is_ok() {
             let completion = inputs
@@ -484,11 +495,24 @@ impl ObjectArena {
                         )?),
                         None => Err(WorldLoadError::LinkUnlockBoundary(delivery.target)),
                     },
-                    // 00411CE0's release: without a grant, or without a first
-                    // player (00488AA0), it only disposes the barrier.
+                    // 00411CE0's release: a nonzero +7A goes to the first player's
+                    // grants (00488AA0, 004750C0) when there is one; the barrier
+                    // then disposes itself.
                     FamilyLinkChange::Release { grant } => {
-                        if grant != 0 && arena.first_player().is_some() {
-                            return Err(WorldLoadError::BarrierGrantBoundary(delivery.target));
+                        if grant != 0 {
+                            if let Some(player) = arena.first_player() {
+                                let grants = grants
+                                    .ok_or(WorldLoadError::BarrierGrantBoundary(delivery.target))?;
+                                arena.mutate_live_grants(
+                                    LiveGrantRequest {
+                                        target: GrantOwner::Player9c(player),
+                                        operation: LiveGrantOperation::SetRaw {
+                                            id: u32::from(grant),
+                                        },
+                                    },
+                                    grants,
+                                )?;
+                            }
                         }
                         Ok(arena.dispose(delivery.target)?)
                     }
@@ -597,6 +621,7 @@ impl ObjectArena {
         inputs: ObjectAfterLoadInputs<'_>,
         camera: &mut Option<&mut CameraFactoryInputs<'_>>,
         mut mission: Option<&mut WorldMission>,
+        grants: Option<&LiveGrantContext<'_>>,
     ) -> Result<(), WorldLoadError> {
         'restart: loop {
             let physical = self.list_owners[role as usize];
@@ -604,7 +629,13 @@ impl ObjectArena {
             while let Some(node) = cursor {
                 let cached = self.next_node(node, physical)?;
                 if self.object(node.object)?.base.flags & AFTER_LOAD_FLAG == 0 {
-                    self.after_load_callback(node.object, inputs, camera, mission.as_deref_mut())?;
+                    self.after_load_callback(
+                        node.object,
+                        inputs,
+                        camera,
+                        mission.as_deref_mut(),
+                        grants,
+                    )?;
                     let membership = self.owned(node.object)?.memberships[node.kind as usize];
                     if self.next_node(node, membership)? != cached {
                         continue 'restart;

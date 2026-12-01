@@ -144,3 +144,40 @@ fn completed_placements_dispose_unless_their_plus54_keeps_them() {
     assert!(!arena.actor_completion_kept(pending).unwrap());
     assert_eq!(arena.actor(gate).unwrap().death_index, 1);
 }
+
+/// Revisiting the Defence Satellite after course targets 28 and 29 (load
+/// serials 16 and 17) died: each one's after-load link sends barrier 27
+/// message 7 and then 8 (0043B720), which leaves it no link, so 00411CE0
+/// grants its +7A (60) to the first player and the barrier disposes itself.
+#[test]
+fn a_dead_course_target_releases_its_barrier_and_grants_its_7a_at_load() {
+    use crate::terrain_runtime::TerrainSpacing;
+    let barrier = |arena: &ObjectArena| {
+        arena.actor_list().iter().copied().find(|&actor| {
+            arena.barrier(actor).is_ok() && arena.object(actor).unwrap().base.placement_word == 27
+        })
+    };
+    let owned = |world: &crate::world_backend::WorldSession| {
+        let player = world.arena.first_player().unwrap();
+        world.arena.world_player(player).unwrap().grants_9c[60 / 32] & 1 << (60 % 32) != 0
+    };
+    let (_, _, before) =
+        crate::test_worlds::offline_world_with_completion(16, [0; 4], TerrainSpacing::Units256);
+    let found = barrier(&before.arena).expect("the Defence Satellite's barrier 27");
+    // Each of the two targets that link to it keeps it linked.
+    assert_eq!(before.arena.barrier(found).unwrap().links_15c, 2);
+    assert_eq!(before.arena.actor(found).unwrap().grant_id, 60);
+    assert!(!owned(&before));
+    let (_, _, after) = crate::test_worlds::offline_world_with_completion(
+        16,
+        [3 << 16, 0, 0, 0],
+        TerrainSpacing::Units256,
+    );
+    let gone = barrier(&after.arena).expect("the barrier waits in the disposal list");
+    assert!(after
+        .arena
+        .list(ObjectList::Disposal)
+        .iter()
+        .any(|node| node.object == gone));
+    assert!(owned(&after));
+}
