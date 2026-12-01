@@ -397,22 +397,25 @@ pub enum ActorConstructionError {
     BehaviorResourceSelector(u16),
 }
 
-/// Fields initialized by the shared actor constructor. Unwritten scalar
-/// fields that a later payload consumes stay None; omitted native holes have
-/// no portable value. Arena access is read-only so handle/list custody cannot
-/// be bypassed by changing this record.
+/// The record every actor shares, filled in by the shared actor constructor
+/// (0047A7A0): team, health, velocity, spin, capture and flash state. A field
+/// the constructor leaves unwritten and that a later payload consumes stays
+/// `None`; native holes with no portable value are omitted. The arena only
+/// hands out read access, so nothing can change this record and bypass the
+/// handle and list bookkeeping.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ActorState {
     pub extension: ActorExtension,
     pub rotating: RotatingVisual,
     pub word_6c: u32,
-    /// The bits of +6C retail sets from stack residue: a Force Field's
-    /// creation listener (00477350) testing an actor 0048D820 built at its
+    /// The bits of +6C that retail sets from stack residue: a Force Field's
+    /// creation listener (00477350) tests an actor that 0048D820 built over
     /// eight unwritten stack bytes. A reader that reaches one stops.
     pub unknown_6c: u32,
     /// +70 (retail): handle published by a capture.
-    /// Native+70, unwritten by 0047A7A0. Shared capture publishes a source
-    /// handle; release publishes the actual process NULL only when reached.
+    /// The constructor (0047A7A0) leaves it unwritten. A capture publishes the
+    /// source handle; a release publishes the process's actual NULL only when
+    /// that path is reached.
     pub capture_source: Option<ActorHandle>,
     /// +74 (retail): `size >> 3`, stored by post-initialisation.
     pub size_eighth: u16,
@@ -427,45 +430,52 @@ pub struct ActorState {
     pub retaliation_7d: u8,
     /// +80 (retail): signed clock for the retaliation cooldown.
     pub cooldown_until: u32,
-    /// Native +84. Registration is released by ObjectArena::destroy.
+    /// +84 (retail): the actor's own handle. `ObjectArena::destroy` releases
+    /// the registration.
     pub handle: ActorHandle,
-    /// Native +88, initialized from the explicit null handle.
+    /// +88 (retail): the owner, initialised to the explicit null handle.
     pub owner_handle: ActorHandle,
     /// +8C (retail): mass (`+8C >> 6` in the force maths).
     pub mass: u16,
-    /// +8E..+92 (retail): velocity, three signed WORDs; `0047B510` adds impulses into it.
+    /// +8E..+92 (retail): velocity, three signed WORDs; `0047B510` adds
+    /// impulses into it.
     pub velocity: [u16; 3],
-    /// +94..+9C (retail): spin (angular velocity), three DWORDs; `0047B470` adds into it.
+    /// +94..+9C (retail): spin (angular velocity), three DWORDs; `0047B470`
+    /// adds into it.
     pub spin: [u32; 3],
     pub health: u16,
     pub maximum_health: Option<u16>,
-    /// Native +A4 retains shared immutable response storage.
+    /// +A4 (retail): the shared, read-only damage response table.
     pub damage_table: ActorDamageTable,
     // +A8/+AC/+B0 are represented by the arena's ordered actor IDs.
-    /// +B4 (retail): team or classification (0..18); indexes the per-team task table and the statistics.
+    /// +B4 (retail): team or classification (0..18); indexes the per-team
+    /// task table and the statistics.
     pub team: u32,
     /// +B8 (retail): flash colour stored by `0047DEA0`.
-    /// +B8/+BC/+C0 are unwritten by 0047A7A0.0047DEA0 stores the
-    /// actual caller color/near/far;0047DFA0 rereads them in that order.
+    /// +B8, +BC and +C0 are unwritten by the constructor (0047A7A0).
+    /// 0047DEA0 stores the caller's colour, near and far values, and 0047DFA0
+    /// reads them back in that order.
     pub flash_color: Option<u32>,
     /// +BC (retail): flash near distance stored by `0047DEA0`.
     pub flash_near: Option<i32>,
     /// +C0 (retail): flash far distance stored by `0047DEA0`.
     pub flash_far: Option<i32>,
     /// +C4 (retail): lifecycle state (3 = alive, the constructor default).
-    /// Signed lifecycle state consumed by 0047D670, independent of +B4 and
-    /// the constructor selector. Construction starts at state 3 (alive).
+    /// A signed state read by 0047D670, independent of the team (+B4) and of
+    /// the actor's class. Construction starts at state 3 (alive).
     pub life_state: u32,
     pub word_c8: u16,
-    /// +CA is unwritten by 0047A7A0;004283E0 publishes the hit color55.
+    /// +CA is unwritten by the constructor (0047A7A0); 004283E0 publishes the
+    /// hit colour, 55.
     pub word_ca: Option<u16>,
     pub word_cc: u16,
     pub word_ce: u16,
     /// +D0 (retail): stored by the mode command `00427670`.
     pub mode_byte: u8,
     /// +D4 (retail): flags saved when the actor is captured.
-    /// Native+D4, unwritten by 0047A7A0.0047D821 saves pre-capture flags here.
-    /// This is distinct from derived target storage at+1D4.
+    /// The constructor (0047A7A0) leaves it unwritten; 0047D821 saves the
+    /// flags from before the capture here. It is not the derived actor's
+    /// target storage at +1D4.
     pub flags_before_capture: Option<u32>,
     pub word_d8: u32,
     pub word_dc: u32,

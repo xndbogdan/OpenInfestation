@@ -251,15 +251,20 @@ pub struct DerivedActorConstructionRequest<'a> {
     pub world_mask_limits: [i8; 2],
 }
 
-/// The prefix added by 00425E60. Targets +148/+154 and behavior +140 own
-/// concrete resources. Sound+168 is a process-qualified record token. Unwritten
-/// carries stay unknown in strict arenas. Selected extended allocation backing
-/// supplies fresh +14C only; +150/+158/+15C remain unknown until real writers.
+/// The part of an actor that the derived-actor constructor (00425E60) adds
+/// after the shared record: health ratio, behavior, targets, engagement
+/// radius and sounds. The targets (+148, +154) and the behavior (+140) own
+/// real resources. The engine sound (+168) is a process-qualified record
+/// token. Fields the constructor leaves unwritten stay unknown (`None`) in
+/// strict arenas: the allocation backing supplies a fresh target distance
+/// (+14C) only, and the target status and secondary fields (+150, +158,
+/// +15C) stay unknown until a real writer runs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DerivedActorState {
     pub class: DerivedActorClass,
     /// +138 (retail): health ratio * 100, published by `00426270`; vehicles use it differently.
-    /// Scalar DWORD138:425E60 leaves it unwritten;426270 publishes ratio*100 SAR12.
+    /// The constructor (00425E60) leaves it unwritten; 00426270 publishes the
+    /// ratio (times 100, shifted right by 12).
     pub health_percent: Option<u32>,
     pub byte_13c: u8,
     pub byte_13d: Option<u8>,
@@ -270,15 +275,16 @@ pub struct DerivedActorState {
     /// +148 (retail): primary target.
     pub target: Option<crate::object_runtime::NativeHeapRef>,
     /// +14C (retail): distance to the target, compared with `+164`.
-    /// Native425E60 skips14C. Selected fresh backing is separate from later
-    /// target geometry publications and never reseeds an existing actor.
+    /// The constructor (00425E60) skips it. The fresh allocation backing is
+    /// separate from later target geometry publications and never reseeds an
+    /// existing actor.
     pub target_distance: Option<u32>,
     /// +150 (retail): target status count (3 or more means retarget).
     pub target_status: Option<u32>,
     /// +154 (retail): secondary target.
     pub secondary_target: Option<crate::object_runtime::NativeHeapRef>,
     /// +158 (retail): distance to the secondary target.
-    /// Native constructor425E60 leaves these secondary-target carries unwritten.
+    /// The constructor (00425E60) leaves the secondary-target values unwritten.
     pub secondary_distance: Option<u32>,
     /// +15C (retail): set when the secondary target is beyond half the radius.
     pub secondary_far: Option<u32>,
@@ -286,10 +292,12 @@ pub struct DerivedActorState {
     /// +164 (retail): engagement radius (2500 for the trucks).
     pub radius: i32,
     /// +168 (retail): looping engine sound.
-    ///425E60 initializes168 toNULL; teardown follows140.
+    /// The constructor (00425E60) sets it to NULL; teardown follows the
+    /// behavior (+140).
     pub engine_sound: Option<crate::process_sound::ProcessSoundRef>,
     /// +16C (retail): engine scale (zeroed without contact).
-    ///425E60 leaves16C/170 unwritten; class10 audio424BF7/BFD publishes both.
+    /// The constructor (00425E60) leaves +16C and +170 unwritten; the walker's
+    /// audio (424BF7, 424BFD) publishes both.
     pub engine_scale_a: Option<u32>,
     /// +170 (retail): engine scale (zeroed without contact).
     pub engine_scale_b: Option<u32>,
@@ -306,8 +314,9 @@ impl DerivedActorState {
     }
 }
 
-/// The concrete class above the common 00425E60 prefix. Selectors 7 and 33
-/// share Base; 11, 60 and 77 preserve their own final-class state and callbacks.
+/// The concrete class above the common 00425E60 prefix. Classes 7 and 33
+/// share `Base`; classes 11, 60 and 77 keep their own final-class state and
+/// callbacks.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DerivedActorClass {
     Base,
@@ -425,10 +434,10 @@ impl ObjectArena {
         } else {
             (1_u16 << count) - 1
         };
-        let word_14c = self
+        let target_distance = self
             .actor_allocation
             .initial_dword(ActorAllocationDwordCarry::Derived14c);
-        let word_150 = self
+        let target_status = self
             .actor_allocation
             .initial_dword(ActorAllocationDwordCarry::Derived150);
         let actor = self.actor_mut(object)?;
@@ -442,8 +451,8 @@ impl ObjectArena {
             delay: 0,
             target: None,
 
-            target_distance: word_14c,
-            target_status: word_150,
+            target_distance,
+            target_status,
             secondary_target: None,
             secondary_distance: None,
             secondary_far: None,
