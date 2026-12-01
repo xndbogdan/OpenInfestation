@@ -1,4 +1,4 @@
-//! The Alien Brain's ending director (selector 78) over world 19 and the
+//! The Alien Brain's ending director (class 78) over world 19 and the
 //! production updates. The tests stand in for the brain where it steps the
 //! phase (3 when its attack ends, 5 when it has opened). Offline worlds hold
 //! no player input references, so the player's update stops and the update
@@ -14,7 +14,7 @@ fn director(world: &WorldSession) -> ObjectId {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| world.arena.selector78(actor).is_ok())
+        .filter(|&actor| world.arena.ending_director(actor).is_ok())
         .collect();
     assert_eq!(directors.len(), 1, "the Alien Brain places one director");
     directors[0]
@@ -26,18 +26,18 @@ fn camera(world: &WorldSession) -> ObjectId {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| world.arena.selector16(actor).is_ok())
+        .find(|&actor| world.arena.world_camera_state(actor).is_ok())
         .expect("the world's camera")
 }
 
 /// The handle the camera's primary (00410E70) or secondary (0040F710)
 /// target follows.
 fn followed(world: &WorldSession, secondary: bool) -> ActorHandle {
-    let camera = world.arena.selector16(camera(world)).unwrap();
+    let camera = world.arena.world_camera_state(camera(world)).unwrap();
     let target = if secondary {
         camera.target_190
     } else {
-        camera.target_18c
+        camera.camera_target
     };
     world
         .arena
@@ -80,13 +80,13 @@ impl Ending {
     fn tick(&mut self) {
         self.owners
             .tick(&mut self.world, &self.runtime, &self.assets, 40_000);
-        assert_eq!(self.world.actor_updates.selector78_stops, Vec::new());
+        assert_eq!(self.world.actor_updates.ending_director_stops, Vec::new());
     }
 
     fn state(&self) -> u32 {
         self.world
             .arena
-            .selector78(self.director)
+            .ending_director(self.director)
             .unwrap()
             .state_160
     }
@@ -110,7 +110,7 @@ impl Ending {
     }
 
     fn helpers(&self) -> (ObjectId, ObjectId) {
-        let state = self.world.arena.selector78(self.director).unwrap();
+        let state = self.world.arena.ending_director(self.director).unwrap();
         (state.helper_164.unwrap(), state.helper_168.unwrap())
     }
 
@@ -138,11 +138,11 @@ fn the_director_takes_the_player_and_shows_the_aliens_dying() {
     let world = &ending.world;
     assert!(world.listeners.registrations().any(|listener| {
         listener.owner == ending.director
-            && listener.interface == CreationListenerInterface::Selector78
+            && listener.interface == CreationListenerInterface::EndingDirector
     }));
     assert!(world
         .arena
-        .selector78(ending.director)
+        .ending_director(ending.director)
         .unwrap()
         .routes_154
         .is_some());
@@ -153,8 +153,8 @@ fn the_director_takes_the_player_and_shows_the_aliens_dying() {
     ending.set_phase(1);
     ending.run_until(5, |ending| ending.state() == 2);
     let (guide, bug) = ending.helpers();
-    assert!(ending.world.arena.selector90(guide).is_ok());
-    assert!(ending.world.arena.selector90(bug).is_ok());
+    assert!(ending.world.arena.cinematic_helper(guide).is_ok());
+    assert!(ending.world.arena.cinematic_helper(bug).is_ok());
     let player = ending.world.arena.first_player().unwrap();
     assert_eq!(
         ending
@@ -170,7 +170,7 @@ fn the_director_takes_the_player_and_shows_the_aliens_dying() {
         ending
             .world
             .arena
-            .selector16(camera(&ending.world))
+            .world_camera_state(camera(&ending.world))
             .unwrap()
             .byte_184,
         1
@@ -185,7 +185,7 @@ fn the_director_takes_the_player_and_shows_the_aliens_dying() {
         ending
             .world
             .arena
-            .selector78(ending.director)
+            .ending_director(ending.director)
             .unwrap()
             .victim_16c
             != null
@@ -193,7 +193,7 @@ fn the_director_takes_the_player_and_shows_the_aliens_dying() {
     let victim = ending
         .world
         .arena
-        .selector78(ending.director)
+        .ending_director(ending.director)
         .unwrap()
         .victim_16c;
     let eye = ending
@@ -217,7 +217,7 @@ fn the_director_takes_the_player_and_shows_the_aliens_dying() {
             .filter(|&&actor| {
                 world
                     .arena
-                    .selector59(actor)
+                    .boulders(actor)
                     .is_ok_and(|state| state.timer_148.is_some())
             })
             .count()
@@ -277,7 +277,10 @@ fn the_bug_flies_out_and_the_world_ends() {
     let flags = ending.world.arena.object(bug).unwrap().base.flags;
     assert_eq!(flags & 0x801, 0x801, "the bug is drawn");
     ending.run_until(3000, |ending| ending.state() == 6);
-    assert_eq!(ending.world.arena.selector90(bug).unwrap().byte_140, 1);
+    assert_eq!(
+        ending.world.arena.cinematic_helper(bug).unwrap().byte_140,
+        1
+    );
     ending.run_until(30, |ending| ending.world.actor_updates.cheat_flags_84 != 0);
     assert_eq!(ending.world.actor_updates.cheat_flags_84, 0x40);
     assert!(ending.owners.state.transition_pending());

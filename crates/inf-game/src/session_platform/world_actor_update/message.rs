@@ -240,7 +240,7 @@ pub(crate) fn broadcast_world_actor_message(
 }
 
 /// `0047DD20(radius, 0xF, 0)` from a mining rig the vehicle drops, outside
-/// the world's actor tick: the mines (selector 53) answer it, every other
+/// the world's actor tick: the mines (class 53) answer it, every other
 /// receiver within the radius returns 0; an answer that would need the
 /// world's owners stops the call.
 pub(crate) fn call_world_mines(
@@ -261,7 +261,7 @@ pub(crate) fn call_world_mines(
                         ActorMessage {
                             sender: Some(rig),
                             distance_squared,
-                            code: crate::object_runtime::SELECTOR52_MINE_CALL,
+                            code: crate::object_runtime::MINING_RIG_MINE_CALL,
                             argument: 0,
                         },
                         PlayerActorLookupContext {

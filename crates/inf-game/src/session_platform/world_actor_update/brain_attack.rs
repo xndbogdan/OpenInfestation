@@ -1,19 +1,20 @@
-//! The Alien Brain's attack from the world tick (selector 62's 00464050):
-//! the ribbons (selector 67 through 00486600 and 004869B0), the resources
+//! The Alien Brain's attack from the world tick (class 62's 00464050):
+//! the ribbons (class 67 through 00486600 and 004869B0), the resources
 //! 0x36 and 0x38 through the child factory (00460310), the radius blocks
 //! at 00539820 (004887D0) and the world flash (00487D70). The brain itself
-//! (selector 85's 00405FC0) adds its debris sparks (004665D0), the liquid
+//! (class 85's 00405FC0) adds its debris sparks (004665D0), the liquid
 //! plane, the Invulnerability it grants (0046B2B0), its lifecycle (0047D670)
 //! and the camera shake (005483B0).
 
 use inf_formats::native_basis::NativeBasisMath;
 
-use super::{grenade26::spark, missile::world_flash, WorldFamilyUpdateHost, WorldRibbonHost};
+use super::{grenade::spark, missile::world_flash, WorldFamilyUpdateHost, WorldRibbonHost};
 use crate::{
     grant_text::PickupTextData,
     object_runtime::{
-        construct_selector67_ribbon, ActorChildResource, ActorHandle, ActorStateChangeRequest,
-        ObjectArena, ObjectId, PlayerId, Selector62Host, Selector67FactoryRequest, Selector85Host,
+        construct_engine_trail_ribbon, ActorChildResource, ActorHandle, ActorStateChangeRequest,
+        AlienAttackHost, AlienBrainHost, EngineTrailFactoryRequest, ObjectArena, ObjectId,
+        PlayerId,
     },
     session_platform::{
         cheats::{pickup, GrantLoan, GrantTables},
@@ -38,9 +39,9 @@ pub(crate) struct WorldBrainAttackHost<'a, 'exe> {
 }
 
 impl WorldBrainAttackHost<'_, '_> {
-    fn ribbon_factory(&self) -> Selector67FactoryRequest<'_> {
+    fn ribbon_factory(&self) -> EngineTrailFactoryRequest<'_> {
         let owners = &self.family.owners;
-        Selector67FactoryRequest {
+        EngineTrailFactoryRequest {
             runtime: owners.residency,
             process: &*owners.factory_process,
             network_active: owners.factory_process.network_flag != 0,
@@ -48,7 +49,7 @@ impl WorldBrainAttackHost<'_, '_> {
     }
 }
 
-impl Selector62Host for WorldBrainAttackHost<'_, '_> {
+impl AlienAttackHost for WorldBrainAttackHost<'_, '_> {
     type Error = String;
 
     fn process_null(&self) -> Option<ActorHandle> {
@@ -64,7 +65,7 @@ impl Selector62Host for WorldBrainAttackHost<'_, '_> {
         arena: &mut ObjectArena,
         source: ActorHandle,
     ) -> Result<Option<ObjectId>, String> {
-        construct_selector67_ribbon(arena, &self.ribbon_factory(), source)
+        construct_engine_trail_ribbon(arena, &self.ribbon_factory(), source)
             .map_err(|error| format!("00486600 attack ribbon: {error}"))
     }
 
@@ -81,7 +82,7 @@ impl Selector62Host for WorldBrainAttackHost<'_, '_> {
             executable,
         };
         arena
-            .update_selector67_from_ship(ribbon, delta, point, executable, &mut host)
+            .update_engine_trail_from_ship(ribbon, delta, point, executable, &mut host)
             .map_err(|error| format!("004869B0 attack ribbon: {error}"))
     }
 
@@ -176,7 +177,7 @@ impl Selector62Host for WorldBrainAttackHost<'_, '_> {
     }
 }
 
-impl Selector85Host for WorldBrainAttackHost<'_, '_> {
+impl AlienBrainHost for WorldBrainAttackHost<'_, '_> {
     fn rng(&mut self) -> &mut u32 {
         &mut *self.family.rng
     }

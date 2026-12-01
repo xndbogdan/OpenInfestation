@@ -522,7 +522,7 @@ it names a banner whose carrier is the vehicle. In a network game with a
 banner held, Drop lets it go (`+59C` = 1 s, `+598` cleared) instead of
 dropping an item, and Pickup only zeroes `+59C`. The map marks banners
 ([briefing](BRIEFING_RUNTIME.md)).
-[`selector40`](../../crates/inf-game/src/object_runtime/actor/selector40.rs)
+[`selector40`](../../crates/inf-game/src/object_runtime/actor/banner.rs)
 ports them.
 
 Selector 45 is an arena's spawn marker (`0045BF00` over `0047A490`, table
@@ -534,7 +534,7 @@ offsets (`+8`, `+E`) turned by its basis into `+78` and `+7E` (`0047A6C0`);
 its commands (`0045C010`) set the team (3) or an offset as it stands (4, 5),
 the rest going to the rotating visual's `0047A1A0`. Its `+24` and `+3C` are
 `00405140`, its draw the visual's `0047AFC0`.
-[`selector45`](../../crates/inf-game/src/object_runtime/selector45.rs)
+[`selector45`](../../crates/inf-game/src/object_runtime/spawn_marker.rs)
 builds it; Capture the Banner's host lists four, two for each team.
 
 ### The territory
@@ -562,7 +562,7 @@ seconds) set them; world 27's are 100 and 20 s.
 | 40: `00475C40`, `00475C60` | the grant `[number, +8D]`; the claimer's `+8C` clears |
 | 41: `00475DB0`, `00475DF0` | `[holder, previous, scorer, amount]`: the line on each machine |
 
-[`selector46`](../../crates/inf-game/src/object_runtime/selector46.rs)
+[`selector46`](../../crates/inf-game/src/object_runtime/arena_territory.rs)
 builds it.
 
 ### The arenas' other classes
@@ -1106,7 +1106,7 @@ Powerball (world 25, mode 4) plays a ball (selector 91) into two goals
   `0x100`), and afterwards sets model `0x9C`, flag 4 and the height back
   (`00420A31..00420A5A`).
 
-[`selector91`](../../crates/inf-game/src/object_runtime/actor/selector91.rs)
+[`selector91`](../../crates/inf-game/src/object_runtime/actor/powerball_ball.rs)
 ports the ball, the goal's update, the restart and the knock; the goal is
 a [race part](../../crates/inf-game/src/object_runtime/race.rs).
 `check_powerball.py` runs the original routines

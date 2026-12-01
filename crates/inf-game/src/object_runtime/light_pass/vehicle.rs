@@ -256,7 +256,7 @@ impl ObjectArena {
         if matches!(mode, 1 | 2) {
             match self.world_camera_lookup()? {
                 WorldCameraLookup::Found(camera) => {
-                    if self.selector16(camera)?.mode_188 != 2 {
+                    if self.world_camera_state(camera)?.mode_188 != 2 {
                         let Some(position) = position else {
                             return stop(
                                 headlamp,

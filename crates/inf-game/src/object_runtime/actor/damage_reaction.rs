@@ -140,12 +140,12 @@ impl ObjectArena {
         Ok(())
     }
 
-    /// `0040E030`, the +B4 of the 0040D800 family's factory (selector 15),
+    /// `0040E030`, the +B4 of the 0040D800 family's factory (class 15),
     /// gate (30) and terrain bridge (37): nothing for zero damage or at a
     /// lifecycle of 1 or less (signed); otherwise the hit colour 55 at +CA
     /// and +C8 from the damage, as `004283E0` writes them, then `0047CBC0`.
     /// Unlike `004283E0` it neither rescales +144 nor clears flags.
-    pub fn react_family40d800_damage<H: ActorDamageReactionHost>(
+    pub fn react_structure_damage<H: ActorDamageReactionHost>(
         &mut self,
         actor: ObjectId,
         callback: ActorDamageCallback,

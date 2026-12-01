@@ -1893,7 +1893,7 @@ mod tests {
             true,
         );
         let gate = placements[RETURN_GATE].expect("world 1 places gate 73");
-        let state = session.arena.selector30_actor(gate).unwrap();
+        let state = session.arena.warpgate_actor(gate).unwrap();
         assert_eq!((state.word_15c, state.word_160), (COMMAND_CENTRE, 1));
         assert_eq!(session.arena.actor(gate).unwrap().team, 2);
         let trigger = placements[RETURN_HINT].expect("world 1 places hint 44");
@@ -1907,7 +1907,7 @@ mod tests {
         let start = placements[START_FACTORY].expect("world 1 places factory 2");
         assert_eq!(session.arena.actor(start).unwrap().grant_id, HOVERCRAFT);
         assert!(inf_formats::grant_is_owned(
-            &session.arena.selector15(start).unwrap().grants_198.mask_04,
+            &session.arena.factory(start).unwrap().grants_198.mask_04,
             u32::from(HOVERCRAFT)
         )
         .unwrap());
@@ -1919,7 +1919,7 @@ mod tests {
         assert!(inf_formats::grant_is_owned(
             &session
                 .arena
-                .selector15(gate_factory)
+                .factory(gate_factory)
                 .unwrap()
                 .grants_198
                 .mask_04,
@@ -2421,8 +2421,8 @@ mod tests {
             live_basis
         );
         // Destinations unchanged, and the dead gate is marked so it wakes.
-        assert_eq!(session.arena.selector30_actor(dead).unwrap().word_15c, 0);
-        let live_state = session.arena.selector30_actor(live).unwrap();
+        assert_eq!(session.arena.warpgate_actor(dead).unwrap().word_15c, 0);
+        let live_state = session.arena.warpgate_actor(live).unwrap();
         assert_eq!((live_state.word_15c, live_state.word_160), (2, 1));
         assert!(session.arena.pelagia_gate_locked(dead));
         assert!(!session.arena.pelagia_gate_locked(live));
@@ -2470,7 +2470,7 @@ mod tests {
         }
         // Gate 73 still leads to Terra Nova, and the factories hold retail's.
         let gate = placements[RETURN_GATE].expect("world 1 places gate 73");
-        let state = session.arena.selector30_actor(gate).unwrap();
+        let state = session.arena.warpgate_actor(gate).unwrap();
         assert_eq!((state.word_15c, state.word_160), (2, 1));
         let start = placements[START_FACTORY].expect("world 1 places factory 2");
         assert_ne!(session.arena.actor(start).unwrap().grant_id, HOVERCRAFT);
@@ -2627,7 +2627,7 @@ mod tests {
         );
         // Gate 2 still leads to Terra Nova, not the prototype world.
         let gate = placements[2].expect("the Command Centre places gate 2");
-        let state = session.arena.selector30_actor(gate).unwrap();
+        let state = session.arena.warpgate_actor(gate).unwrap();
         assert_eq!((state.word_15c, state.word_160), (2, 1));
     }
 
@@ -2875,9 +2875,9 @@ mod tests {
             let Some([x, _, z]) = base.position_words else {
                 continue;
             };
-            if session.arena.selector30_actor(*slot).is_ok() {
+            if session.arena.warpgate_actor(*slot).is_ok() {
                 note("gate", x, z, [255, 255, 0], false);
-            } else if session.arena.selector15(*slot).is_ok() {
+            } else if session.arena.factory(*slot).is_ok() {
                 note("factory", x, z, [255, 128, 0], false);
             } else if session.arena.scientist_actor(*slot).is_ok() {
                 note("scientist", x, z, [0, 255, 255], false);
@@ -2899,7 +2899,7 @@ mod tests {
                     _ => "pickup",
                 };
                 note(name, x, z, color, false);
-            } else if session.arena.selector50(*slot).is_ok() {
+            } else if session.arena.hint_trigger(*slot).is_ok() {
                 note("hint", x, z, [128, 128, 128], false);
             } else {
                 note("scenery", x, z, [64, 64, 64], false);

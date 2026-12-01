@@ -1,4 +1,4 @@
-//! The Alien Brain (selector 85) over world 19 and the production updates:
+//! The Alien Brain (class 85) over world 19 and the production updates:
 //! it saves the liquid plane while the aliens hold capture nodes and wakes
 //! when they hold none; collapsed, it sheds debris; from 5 s into state 7
 //! the liquid rises, and state 8 puts it back and restarts the brain.
@@ -11,14 +11,14 @@ fn brain(world: &WorldSession) -> ObjectId {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| world.arena.selector85(actor).is_ok())
+        .filter(|&actor| world.arena.alien_brain(actor).is_ok())
         .collect();
     assert_eq!(brains.len(), 1, "the Alien Brain places one brain");
     brains[0]
 }
 
 fn state(world: &WorldSession, brain: ObjectId) -> u32 {
-    world.arena.selector85(brain).unwrap().state_184
+    world.arena.alien_brain(brain).unwrap().state_184
 }
 
 #[test]
@@ -40,7 +40,7 @@ fn the_alien_brain_wakes_collapses_and_raises_the_liquid() {
     }
     assert_eq!(state(&world, brain), 0, "the aliens hold their nodes");
     assert_eq!(
-        world.arena.selector85(brain).unwrap().plane_19a,
+        world.arena.alien_brain(brain).unwrap().plane_19a,
         Some(level)
     );
 
@@ -52,7 +52,8 @@ fn the_alien_brain_wakes_collapses_and_raises_the_liquid() {
         .iter()
         .copied()
         .find(|&actor| {
-            world.arena.selector84(actor).is_err() && world.arena.actor(actor).unwrap().team != 0x12
+            world.arena.capture_node(actor).is_err()
+                && world.arena.actor(actor).unwrap().team != 0x12
         })
         .expect("a non-alien actor");
     let nodes: Vec<ObjectId> = world
@@ -60,32 +61,35 @@ fn the_alien_brain_wakes_collapses_and_raises_the_liquid() {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| world.arena.selector84(actor).is_ok())
+        .filter(|&actor| world.arena.capture_node(actor).is_ok())
         .collect();
     for node in nodes {
-        world.arena.touch_selector84(node, Some(capturer)).unwrap();
+        world
+            .arena
+            .touch_capture_node(node, Some(capturer))
+            .unwrap();
     }
     assert_eq!(world.arena.capture_node_counts().aliens_547620, 0);
     owners.tick(&mut world, &runtime, &assets, 40_000);
     assert_eq!(state(&world, brain), 1);
-    assert_eq!(world.arena.selector62(brain).unwrap().may_target_160, 0);
+    assert_eq!(world.arena.alien_attack(brain).unwrap().may_target_160, 0);
     // With no player's unit holding it as its target, it waits.
     owners.tick(&mut world, &runtime, &assets, 40_000);
     assert_eq!(state(&world, brain), 1);
 
     // Collapsed: register 2 closes, and debris goes off round it.
-    world.arena.selector85_mut(brain).unwrap().state_184 = 4;
+    world.arena.alien_brain_mut(brain).unwrap().state_184 = 4;
     let free = owners.particles.free_count();
     for _ in 0..20 {
         owners.tick(&mut world, &runtime, &assets, 40_000);
     }
-    let collapsed = world.arena.selector85(brain).unwrap();
+    let collapsed = world.arena.alien_brain(brain).unwrap();
     assert_eq!(collapsed.state_184, 4);
     assert!((1..0xffff).contains(&collapsed.registers_190[1]), "closing");
     assert!(owners.particles.free_count() < free, "debris sparks");
 
     // State 7, 10 s in: the liquid has risen a unit for every 45 ms past 5 s.
-    let brain_state = world.arena.selector85_mut(brain).unwrap();
+    let brain_state = world.arena.alien_brain_mut(brain).unwrap();
     brain_state.state_184 = 7;
     brain_state.clock_17c = 10_000_000;
     owners.tick(&mut world, &runtime, &assets, 40_000);
@@ -93,7 +97,7 @@ fn the_alien_brain_wakes_collapses_and_raises_the_liquid() {
     assert_eq!(world.terrain.plane_base(), risen);
     // Past 50 s state 8 puts it back and sets the restart, which the next
     // update takes: state 1 again.
-    world.arena.selector85_mut(brain).unwrap().clock_17c = 50_000_000;
+    world.arena.alien_brain_mut(brain).unwrap().clock_17c = 50_000_000;
     owners.tick(&mut world, &runtime, &assets, 40_000);
     assert_eq!(state(&world, brain), 8);
     owners.tick(&mut world, &runtime, &assets, 40_000);
@@ -102,5 +106,5 @@ fn the_alien_brain_wakes_collapses_and_raises_the_liquid() {
     owners.tick(&mut world, &runtime, &assets, 40_000);
     assert_eq!(state(&world, brain), 1);
     assert_eq!(world.arena.alien_brain_words().restart_546914, 0);
-    assert_eq!(world.actor_updates.selector62_stops, Vec::new());
+    assert_eq!(world.actor_updates.alien_attack_stops, Vec::new());
 }

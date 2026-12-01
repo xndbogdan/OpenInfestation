@@ -30,7 +30,7 @@ impl CreationListenerEffects for Listener {
             arena.derived_actor(object)?.behavior.is_some()
         );
         self.failed = Some((object, arena.actor(object)?.handle));
-        listeners.register(object, CreationListenerInterface::Selector78);
+        listeners.register(object, CreationListenerInterface::EndingDirector);
         Err(CreationListenerError::UnsupportedInterface(
             listener.interface,
         ))
@@ -395,7 +395,7 @@ fn tracked_tank_listener_failure_removes_new_bindings_and_owned_allocations() {
     let owner = factory.arena.allocate(ObjectClassKind::Base);
     let listener = factory
         .listeners
-        .register(owner, CreationListenerInterface::Selector18);
+        .register(owner, CreationListenerInterface::ForceField);
     let result = factory.construct(None, None);
     assert!(matches!(
         result,

@@ -101,7 +101,7 @@ pub(crate) enum WorldContactPassError {
     #[error("00455640 missile contact failed: {0}")]
     Missile(String),
     #[error("00456010 charge contact failed: {0}")]
-    Charge27(String),
+    StickyCharge(String),
     #[error("00403660 ball contact failed: {0}")]
     Ball(String),
     #[error("00458DC0 implant contact failed: {0}")]
@@ -120,7 +120,7 @@ pub(crate) enum WorldContactPassError {
 
 /// Final tables reached by 004790C0 whose +A0/+A4 are owned. Their +48 is
 /// 004026B0, and their +5C/+54/+64/+68 are NULL (00401300) except Scientist
-/// +5C, Selector2 +64, Selector30 +54 and the grenade's +68, which return
+/// +5C, Selector2 +64, Warpgate +54 and the grenade's +68, which return
 /// themselves (00404610).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::session_platform) enum PairClass {
@@ -128,22 +128,22 @@ pub(in crate::session_platform) enum PairClass {
     Selector2,
     Turret,
     Objectives,
-    Selector66,
+    DyingEffect,
     Eye,
     /// The gate 005289C0: +A0 00402720, +A4 00405570.
-    Selector30,
+    Warpgate,
     /// The factory 00521940, whose +48/+54/+5C/+64/+68/+A0/+A4 are the
     /// gate's; its +D0 is 0042F170.
-    Selector15,
+    Factory,
     /// The bridge 0051FF54, the gate's too; its +D0 is the family's
     /// 0040DAB0.
-    Selector37,
+    TerrainBridge,
     /// The course target or generator 00522398, the gate's too; its +D0 is
     /// 0043BEA0.
-    Selector39,
+    CourseTarget,
     /// The Boulders 0051F900: the shared prefix's +A0 00402720 and +48/+54/
     /// +5C/+64/+68, and their own +A4 00405E30, which crushes the partner.
-    Selector59,
+    Boulders,
     /// Powerball's ball 0051F1E0, the Boulders' table but for its +A0
     /// 00403630, which passes over its holder, and +A4 00403660.
     Ball,
@@ -154,23 +154,23 @@ pub(in crate::session_platform) enum PairClass {
     SharedPrefix,
     /// The grenade 005268AC and the mine 00525914: +A0 00455610, +A4
     /// 00455830, and +68 00404610, which answers itself.
-    Grenade26,
+    Grenade,
     /// The charge 00525848 (selector 27): the grenade's +A4 and +68, and
     /// its own +A0 00456010, which sticks it to an actor of another team.
-    Charge27,
+    StickyCharge,
     /// The missiles 00525B88 and 005259E8 (selectors 25 and 28): +A0
     /// 00455610 as the grenade's, +A4 00455640, and +68 00404610.
     Missile,
-    /// The rock 00525648 (selector 44): the shared prefix's +A0 00402720
+    /// The rock 00525648 (class 44): the shared prefix's +A0 00402720
     /// and +48/+54/+5C/+64/+68, and its own +A4 00454180, which retires it.
     Rock,
-    /// The Bomb 00525AB4 (selector 29): the shared +A0 00402720, the
+    /// The Bomb 00525AB4 (class 29): the shared +A0 00402720, the
     /// missiles' +A4 00455640, and +68 00404610, which answers itself.
     Bomb,
-    /// The capture node 00522488 (selector 84): the shared +A0 00402720
+    /// The capture node 00522488 (class 84): the shared +A0 00402720
     /// and +48/+54/+5C/+64/+68, and its own +A4 0043C150, which takes the
     /// team of a partner whose +5C answers.
-    Selector84,
+    CaptureNode,
 }
 
 pub(in crate::session_platform) fn pair_class(
@@ -180,33 +180,33 @@ pub(in crate::session_platform) fn pair_class(
     if let Ok(class) = arena.family_update_class(actor) {
         return Some(PairClass::Family(class));
     }
-    if arena.is_charge27(actor) {
-        return Some(PairClass::Charge27);
+    if arena.is_sticky_charge(actor) {
+        return Some(PairClass::StickyCharge);
     }
     if arena.is_thrown(actor) {
-        return Some(PairClass::Grenade26);
+        return Some(PairClass::Grenade);
     }
     if arena.is_missile(actor) {
         return Some(PairClass::Missile);
     }
-    if arena.is_bomb29(actor) {
+    if arena.is_bomb(actor) {
         return Some(PairClass::Bomb);
     }
     if arena.is_ball(actor) {
         return Some(PairClass::Ball);
     }
     match &arena.actor(actor).ok()?.extension {
-        ActorExtension::DyingEffect(_) => Some(PairClass::Selector66),
-        ActorExtension::Warpgate(_) => Some(PairClass::Selector30),
-        ActorExtension::Factory(_) => Some(PairClass::Selector15),
+        ActorExtension::DyingEffect(_) => Some(PairClass::DyingEffect),
+        ActorExtension::Warpgate(_) => Some(PairClass::Warpgate),
+        ActorExtension::Factory(_) => Some(PairClass::Factory),
         // The stabiliser 00527908 has the bridge's contact slots and +D0.
         ActorExtension::TerrainBridge(_)
         | ActorExtension::SeismicStabiliser(_)
-        | ActorExtension::Siren(_) => Some(PairClass::Selector37),
-        ActorExtension::CourseTarget(_) => Some(PairClass::Selector39),
-        ActorExtension::Boulders(_) => Some(PairClass::Selector59),
+        | ActorExtension::Siren(_) => Some(PairClass::TerrainBridge),
+        ActorExtension::CourseTarget(_) => Some(PairClass::CourseTarget),
+        ActorExtension::Boulders(_) => Some(PairClass::Boulders),
         ActorExtension::FallingRock(_) => Some(PairClass::Rock),
-        ActorExtension::CaptureNode(_) => Some(PairClass::Selector84),
+        ActorExtension::CaptureNode(_) => Some(PairClass::CaptureNode),
         ActorExtension::Shared
         | ActorExtension::EndingDirector(_)
         | ActorExtension::WorldCamera(_)
@@ -243,7 +243,7 @@ pub(in crate::session_platform) fn pair_class(
 fn answers_68(class: PairClass) -> bool {
     matches!(
         class,
-        PairClass::Grenade26 | PairClass::Charge27 | PairClass::Missile | PairClass::Bomb
+        PairClass::Grenade | PairClass::StickyCharge | PairClass::Missile | PairClass::Bomb
     )
 }
 
@@ -418,7 +418,7 @@ struct ContactGatePass<'h, 'a, 'exe> {
     host: &'h mut WorldContactPassHost<'a, 'exe>,
 }
 
-impl crate::object_runtime::Selector30PassHost for ContactGatePass<'_, '_, '_> {
+impl crate::object_runtime::WarpgatePassHost for ContactGatePass<'_, '_, '_> {
     type Error = String;
 
     fn find_player(
@@ -1043,18 +1043,18 @@ impl<'a> FurnitureCollisionPrefixHost for PassFurnitureHost<'_, 'a, '_> {
         // the ECM Unit's (005262CC) and the Remote Beamer's and its
         // receiver's (005274C4, 00526530) hold 0047BFD0 itself.
         if arena.acam_vehicle_actor(state.actor).is_ok()
-            || arena.selector57(state.actor).is_ok()
-            || arena.selector59(state.actor).is_ok()
-            || arena.selector73(state.actor).is_ok()
-            || arena.selector55(state.actor).is_ok()
-            || arena.is_selector56(state.actor)
-            || arena.selector17(state.actor).is_ok()
+            || arena.powerball_actor(state.actor).is_ok()
+            || arena.boulders(state.actor).is_ok()
+            || arena.ecm_unit(state.actor).is_ok()
+            || arena.remote_beamer(state.actor).is_ok()
+            || arena.is_receiver(state.actor)
+            || arena.prison_unit(state.actor).is_ok()
         {
             return self.respond(arena, state, contact);
         }
         // The rock's 00454190 retires it (0047CE90) and answers AL 1, which
         // ends the pass's furniture walk.
-        if arena.selector44(state.actor).is_ok() {
+        if arena.falling_rock(state.actor).is_ok() {
             let null = self.damage.factory_process.process_null_handle;
             arena
                 .retire_actor(
@@ -1067,9 +1067,9 @@ impl<'a> FurnitureCollisionPrefixHost for PassFurnitureHost<'_, 'a, '_> {
         }
         // The missiles' 00455660, the Bomb's too, detonates an armed one and
         // answers AL 0 without the shared response.
-        if arena.is_bomb29(state.actor) {
+        if arena.is_bomb(state.actor) {
             arena
-                .bomb29_touch(
+                .bomb_touch(
                     state.actor,
                     self.rng,
                     &mut crate::session_platform::world_actor_update::WorldMissileLifecycle {
@@ -1094,12 +1094,12 @@ impl<'a> FurnitureCollisionPrefixHost for PassFurnitureHost<'_, 'a, '_> {
         // The grenade's 00455880 marks an impact first and answers AL 0.
         if arena.is_thrown(state.actor) {
             arena
-                .grenade26_impact(state.actor)
+                .grenade_impact(state.actor)
                 .map_err(ResidentFurnitureCollisionError::Object)?;
             self.respond(arena, state, contact)?;
             return Ok(0);
         }
-        // Selector 66's table (0051F6C0) holds the same 0047BFD0 at +A8.
+        // Class 66's table (0051F6C0) holds the same 0047BFD0 at +A8.
         if matches!(
             arena.actor(state.actor).map(|actor| &actor.extension),
             Ok(ActorExtension::DyingEffect(_))
@@ -1270,10 +1270,10 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             // Partner +64 is Selector2's.
             PairClass::Family(FamilyUpdateClass::Scientist) => {
                 let partner_d0 = match other_class {
-                    PairClass::Selector30 => Some(0x0048_bd90),
-                    PairClass::Selector15 => Some(0x0042_f170),
-                    PairClass::Selector37 => Some(0x0040_dab0),
-                    PairClass::Selector39 => Some(0x0043_bea0),
+                    PairClass::Warpgate => Some(0x0048_bd90),
+                    PairClass::Factory => Some(0x0042_f170),
+                    PairClass::TerrainBridge => Some(0x0040_dab0),
+                    PairClass::CourseTarget => Some(0x0043_bea0),
                     _ => None,
                 };
                 if let Some(address) = partner_d0 {
@@ -1283,7 +1283,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                             match other_class {
                                 // The factory's +D0, where a scientist walks
                                 // in; a refusal sets +22E bit 0.
-                                PairClass::Selector15 => {
+                                PairClass::Factory => {
                                     if arena
                                         .scientist_reaches_factory(actor, other, self)
                                         .map_err(|error| {
@@ -1296,7 +1296,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                                 // The gate's 0048BD90 takes the scientist's
                                 // team, and a +18E gate passes it
                                 // (0048BE70); it answers 0 either way.
-                                PairClass::Selector30 => {
+                                PairClass::Warpgate => {
                                     if arena.pelagia_gate_locked(other) {
                                         self.wake_pelagia(arena, other, actor)?;
                                     }
@@ -1310,7 +1310,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                                         let (network_active, math) =
                                             (self.network_active, self.math);
                                         arena
-                                            .pass_selector30(
+                                            .pass_warpgate(
                                                 other,
                                                 actor,
                                                 network_active,
@@ -1324,7 +1324,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                                     arena.scientist_refused(actor)?;
                                 }
                                 // The bridge's +D0 is 0040DAB0 itself.
-                                PairClass::Selector37 => {
+                                PairClass::TerrainBridge => {
                                     if arena.scientist_reaches_bridge(actor, other, self).map_err(
                                         |error| WorldContactPassError::Staffing(error.to_string()),
                                     )? {
@@ -1333,7 +1333,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                                 }
                                 // The course target's 0043BEA0: the same
                                 // take, and a full one grants its +7A.
-                                PairClass::Selector39 => {
+                                PairClass::CourseTarget => {
                                     if arena
                                         .scientist_reaches_course_target(actor, other, self)
                                         .map_err(|error| {
@@ -1384,13 +1384,13 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                 return Ok(took);
             }
             // 00455610: the owner, for the grenade's first 500 ms.
-            PairClass::Grenade26 => return Ok(arena.grenade26_ignores(actor, other)?),
+            PairClass::Grenade => return Ok(arena.grenade_ignores(actor, other)?),
             // 00456010: its thrower while young; a teammate is a contact;
             // anyone else takes the charge.
-            PairClass::Charge27 => {
+            PairClass::StickyCharge => {
                 return arena
-                    .charge27_accepts(actor, other)
-                    .map_err(|error| WorldContactPassError::Charge27(error.to_string()))
+                    .sticky_charge_accepts(actor, other)
+                    .map_err(|error| WorldContactPassError::StickyCharge(error.to_string()))
             }
             // 00458DC0: the implant's player takes what it touches.
             PairClass::Missile if arena.is_implant(actor) => {
@@ -1412,16 +1412,16 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             | PairClass::Selector2
             | PairClass::Turret
             | PairClass::Objectives
-            | PairClass::Selector66
+            | PairClass::DyingEffect
             | PairClass::Eye
-            | PairClass::Selector30
-            | PairClass::Selector15
-            | PairClass::Selector37
-            | PairClass::Selector39
-            | PairClass::Selector59
+            | PairClass::Warpgate
+            | PairClass::Factory
+            | PairClass::TerrainBridge
+            | PairClass::CourseTarget
+            | PairClass::Boulders
             | PairClass::Rock
             | PairClass::Bomb
-            | PairClass::Selector84
+            | PairClass::CaptureNode
             | PairClass::SharedPrefix => {}
         }
         Ok(false)
@@ -1475,8 +1475,8 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                 arena.settle_pair_contact(actor)?
             }
             // 00455830: touching an actor whose +68 is null detonates it.
-            PairClass::Grenade26 | PairClass::Charge27 => {
-                arena.grenade26_touch(actor, other, answers_68(other_class))?;
+            PairClass::Grenade | PairClass::StickyCharge => {
+                arena.grenade_touch(actor, other, answers_68(other_class))?;
             }
             // 00455640: an armed missile detonates on any contact.
             PairClass::Missile => arena
@@ -1520,8 +1520,8 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                 }
             }
             // 00405E30: the boulder's change of speed crushes the partner.
-            PairClass::Selector59 => {
-                if let Some(packet) = arena.selector59_crush(actor, own_saved)? {
+            PairClass::Boulders => {
+                if let Some(packet) = arena.boulders_crush(actor, own_saved)? {
                     let source = arena.actor(actor)?.handle;
                     self.actor_damage(arena, other, ActorDamageRequest { packet, source })?;
                 }
@@ -1550,7 +1550,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             }
             // 00455640: an armed Bomb goes off on any contact.
             PairClass::Bomb => arena
-                .bomb29_touch(
+                .bomb_touch(
                     actor,
                     &mut *self.rng,
                     &mut crate::session_platform::world_actor_update::WorldMissileLifecycle {
@@ -1560,11 +1560,11 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                 .map_err(|error| WorldContactPassError::Missile(error.to_string()))?,
             // 0043C150: the partner's +5C, which scientist alone answers
             // (with itself), hands the node its team.
-            PairClass::Selector84 => {
+            PairClass::CaptureNode => {
                 let capturer = (other_class == PairClass::Family(FamilyUpdateClass::Scientist))
                     .then_some(other);
                 arena
-                    .touch_selector84(actor, capturer)
+                    .touch_capture_node(actor, capturer)
                     .map_err(|error| WorldContactPassError::CaptureNode(error.to_string()))?;
             }
             // 00454180: the rock retires (0047CE90).
@@ -1576,11 +1576,11 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                     .map_err(|error| WorldContactPassError::Retirement(format!("{error:?}")))?;
             }
             // 00405570 returns.
-            PairClass::Selector66
-            | PairClass::Selector30
-            | PairClass::Selector15
-            | PairClass::Selector37
-            | PairClass::Selector39
+            PairClass::DyingEffect
+            | PairClass::Warpgate
+            | PairClass::Factory
+            | PairClass::TerrainBridge
+            | PairClass::CourseTarget
             | PairClass::SharedPrefix => {}
         }
         Ok(())

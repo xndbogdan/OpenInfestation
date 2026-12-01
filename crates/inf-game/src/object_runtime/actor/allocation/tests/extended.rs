@@ -67,7 +67,7 @@ fn extended_constructor_matrix_changes_only_the_old_carries_distance_and_family_
         Constructor::AlienShip,
         Constructor::TrackedTank,
         Constructor::Eye,
-        Constructor::Selector30,
+        Constructor::Warpgate,
     ] {
         let mut strict = arena();
         let mut extended = selected(EXTENDED);
@@ -76,7 +76,7 @@ fn extended_constructor_matrix_changes_only_the_old_carries_distance_and_family_
         let expected = construct(&mut strict, class, &mut strict_rng, &grants);
         let actual = construct(&mut extended, class, &mut extended_rng, &grants);
         normalize_expected_carries(&mut strict, expected, class);
-        if !matches!(class, Constructor::Shared | Constructor::Selector30) {
+        if !matches!(class, Constructor::Shared | Constructor::Warpgate) {
             let state = extended.derived_actor(actual).unwrap();
             assert_eq!(
                 (state.target_distance, state.target_status),
@@ -101,9 +101,9 @@ fn extended_constructor_matrix_changes_only_the_old_carries_distance_and_family_
         }
         if let ActorExtension::Warpgate(state) = &mut strict.actor_mut(expected).unwrap().extension
         {
-            // Selector30 +158, the gate's held handle, is its only extended carry.
+            // Warpgate +158, the gate's held handle, is its only extended carry.
             let word = extended
-                .selector30_actor(actual)
+                .warpgate_actor(actual)
                 .unwrap()
                 .intermediate
                 .word_158;

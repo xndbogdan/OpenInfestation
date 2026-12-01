@@ -698,7 +698,7 @@ impl ObjectArena {
             .map_err(|_| ObjectError::MissingActorRegistry)?
             .and_then(|held| self.banner_of(held));
         let kept = match banner {
-            Some(banner) => self.selector40(banner)?.carrier_144 == own,
+            Some(banner) => self.banner(banner)?.carrier_144 == own,
             None => false,
         };
         if !kept {

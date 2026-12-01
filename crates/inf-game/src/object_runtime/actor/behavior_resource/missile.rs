@@ -6,7 +6,7 @@
 //! the contacts (+A4 00455640, +A8 00455660) and the lifecycle (+AC
 //! 00456B10, +B0 00455680). Selector 28's update (+24, 00457370) holds the
 //! missile about 50 above the ground beneath and ahead of it, flies it, runs
-//! the fuse (004555B0) and lays its exhaust ribbon (selector 67). Selector
+//! the fuse (004555B0) and lays its exhaust ribbon (class 67). Selector
 //! 25's (00458510) first homes on a type-2 target, its launcher's or one a
 //! scan finds, then runs 28's.
 
@@ -30,7 +30,7 @@ use inf_formats::native_basis::{
 /// the gap below which it steers toward it.
 const HOLD_HEIGHT: i32 = 50;
 const STEER_BELOW: i32 = 200;
-/// 0045851F/00458525: selector 25's speed limits without a slow payload.
+/// 0045851F/00458525: class 25's speed limits without a slow payload.
 const TOP_SPEED: i32 = 3500;
 const LOW_SPEED: i32 = 1500;
 /// 004585EC: closer than this, a target falling behind detonates it.
@@ -184,7 +184,7 @@ pub struct MissileLight {
     pub rgb: [u8; 3],
 }
 
-/// The tail's ribbon, sound and selector 25's homing fields.
+/// The tail's ribbon, sound and class 25's homing fields.
 pub(super) struct MissileTail<'a> {
     pub(super) ribbon: &'a mut Option<ObjectId>,
     pub(super) sound: &'a mut Option<crate::process_sound::ProcessSoundRef>,
@@ -258,7 +258,7 @@ impl ObjectArena {
         let state = self.missile(missile)?;
         let disrupted = match &state.tail {
             Family455560Tail::Zeroed14c { byte_150, .. }
-            | Family455560Tail::Selector25 { byte_150, .. } => *byte_150 != 0,
+            | Family455560Tail::Missile { byte_150, .. } => *byte_150 != 0,
             _ => return Err(ObjectError::NotBehaviorResource(missile)),
         };
         Ok((disrupted, state.word_13a))
@@ -268,7 +268,7 @@ impl ObjectArena {
         self.missile(object).is_ok()
     }
 
-    /// Selector 25, the homing missile.
+    /// Class 25, the homing missile.
     pub fn is_missile25(&self, object: ObjectId) -> bool {
         self.behavior_resource(object)
             .is_ok_and(|state| state.selector == 25)
@@ -289,7 +289,7 @@ impl ObjectArena {
                 sound: sound_154,
                 homing: None,
             }),
-            Family455560Tail::Selector25 {
+            Family455560Tail::Missile {
                 ribbon_14c,
                 sound_154,
                 word_158,
@@ -516,7 +516,7 @@ impl ObjectArena {
         Ok(())
     }
 
-    /// 00458510, selector 25's +24.
+    /// 00458510, class 25's +24.
     pub fn tick_missile25<H: MissileHost>(
         &mut self,
         missile: ObjectId,
@@ -841,7 +841,7 @@ impl ObjectArena {
             .wrapping_sub(i32::from(cy as i16))
             .wrapping_abs();
         let (air, low) = match &self.missile(missile)?.tail {
-            Family455560Tail::Selector25 {
+            Family455560Tail::Missile {
                 byte_15c, byte_15d, ..
             } => (*byte_15c, *byte_15d),
             _ => return Err(MissileError::NotMissile { missile }),
@@ -954,7 +954,7 @@ impl ObjectArena {
         if matches!(event, 0xb | 0xc) {
             match &mut self.missile_mut(missile)?.tail {
                 Family455560Tail::Zeroed14c { byte_150, .. }
-                | Family455560Tail::Selector25 { byte_150, .. } => *byte_150 = 1,
+                | Family455560Tail::Missile { byte_150, .. } => *byte_150 = 1,
                 _ => return Err(ObjectError::NotBehaviorResource(missile)),
             }
             return Ok(1);
@@ -1060,7 +1060,7 @@ impl ObjectArena {
         missile: ObjectId,
     ) -> Result<(), ObjectError> {
         let target = match &mut self.missile_mut(missile)?.tail {
-            Family455560Tail::Selector25 { target_160, .. } => target_160.take(),
+            Family455560Tail::Missile { target_160, .. } => target_160.take(),
             _ => return Err(ObjectError::NotBehaviorResource(missile)),
         };
         if let Some(target) = target {

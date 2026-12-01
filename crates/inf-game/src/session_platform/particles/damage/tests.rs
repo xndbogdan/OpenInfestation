@@ -372,7 +372,7 @@ fn shared_table_deaths_only_dispose() {
     static SINE: [u16; 4096] = [0; 4096];
     let arena = &mut session.world.as_mut().unwrap().arena;
     let actor = arena
-        .allocate_selector52(crate::object_runtime::ActorConstructionRequest {
+        .allocate_mining_rig(crate::object_runtime::ActorConstructionRequest {
             constructor_null:
                 crate::object_runtime::ActorConstructorNull::RegistrySnapshotApproximation,
             allocation_position: None,
@@ -445,7 +445,7 @@ fn powerball_message_five_retires_a_partner_sender() {
         },
     };
     let arena = &mut session.world.as_mut().unwrap().arena;
-    let ball = arena.allocate_selector57(request()).unwrap();
+    let ball = arena.allocate_powerball(request()).unwrap();
     let sender = arena.allocate_actor(request()).unwrap();
     let five = ActorMessage {
         sender: Some(sender),

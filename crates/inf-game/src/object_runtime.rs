@@ -23,12 +23,12 @@ pub use pickup::{
 mod actor;
 pub mod actor_record;
 pub use actor::{
-    ActorAttachmentError, ActorAttachmentHost, Selector66Error, Selector66Host, Selector66Particle,
-    Selector66State,
+    ActorAttachmentError, ActorAttachmentHost, DyingEffectError, DyingEffectHost,
+    DyingEffectParticle, DyingEffectState,
 };
 pub use actor::{ActorMessageError, ActorMessageReply, ActorMessageWalk};
 pub use actor::{
-    Bomb29Message, BombLifecycleHost, BOMB_DROPPED_HINT, BOMB_SELECTOR, BOMB_TAKEN_HINT,
+    BombLifecycleHost, BombMessage, BOMB_DROPPED_HINT, BOMB_SELECTOR, BOMB_TAKEN_HINT,
 };
 #[cfg(test)]
 mod class_destructors;
@@ -57,6 +57,7 @@ pub use disposal::{
 mod actor_handles;
 mod actor_terrain;
 mod allocation;
+mod arena_territory;
 mod attract_placement;
 mod construction;
 mod creation_listeners;
@@ -74,47 +75,54 @@ mod player;
 mod profiling;
 mod race;
 mod rotating;
-mod selector45;
-mod selector46;
-mod selector58;
+mod save_pad;
+mod spawn_marker;
+pub use arena_territory::{ArenaTerritoryState, TerritoryError, TerritoryRequest};
 pub use race::{
     encode_race_records, gate_beam, gate_sprite_slot, native_qsort, receive_race_records,
     vehicle_network, GateState, GoalState, RaceError, RaceObject, RacePart, RaceRequest, RaceState,
     RacerRecord, WrongWayState, POST_SINK, RACERS,
 };
-pub use selector45::Selector45State;
-pub use selector46::{Selector46State, TerritoryError, TerritoryRequest};
-pub use selector58::{Selector58Error, Selector58Host, Selector58State, PAD_SOUND};
-mod selector83;
-pub use selector83::{Selector83Error, Selector83Host, Selector83State, Selector83Table};
-mod selector76;
-pub use selector76::{Selector76Error, Selector76Host, Selector76Light, Selector76State};
+pub use save_pad::{SavePadError, SavePadHost, SavePadState, PAD_SOUND};
+pub use spawn_marker::SpawnMarkerState;
+mod sinking_ground;
+pub use sinking_ground::{
+    SinkingGroundError, SinkingGroundHost, SinkingGroundState, SinkingGroundTable,
+};
+mod flamethrower;
+pub use flamethrower::{FlamethrowerError, FlamethrowerHost, FlamethrowerLight, FlamethrowerState};
+mod course_gate;
+mod fading_visual;
 mod route;
-mod selector22;
-mod selector42;
-mod selector64;
-mod selector65;
-pub use selector42::Selector42State;
-pub use selector64::{
-    Selector64PassError, Selector64PassHost, Selector64State, SELECTOR64_LINK_MESSAGE,
+mod wake_trigger;
+mod water_splash;
+pub use course_gate::{
+    CourseGatePassError, CourseGatePassHost, CourseGateState, COURSE_GATE_LINK_MESSAGE,
 };
-mod selector43;
-pub use selector43::{
-    Selector43Error, Selector43Host, Selector43State, ERUPTION_EVENT, ROCK_RESOURCE,
+pub use wake_trigger::WakeTriggerState;
+mod timed_spawner;
+pub use timed_spawner::{
+    TimedSpawnerError, TimedSpawnerHost, TimedSpawnerState, ERUPTION_EVENT, ROCK_RESOURCE,
 };
-mod selector48;
-pub use selector48::{Selector48Error, Selector48Host, Selector48State, CEILING_HINT};
-mod selector81;
-pub use selector81::{Selector81Error, Selector81Host, Selector81State, MEMBER_RESOURCE};
-mod selector94;
-pub use selector94::{Selector94Error, Selector94Host, Selector94State};
-mod selector50;
-pub use selector50::{selector50_step, Selector50Error, Selector50State, Selector50Step};
-mod selector67;
-mod selector75;
-pub use selector75::{Selector75Cleanup, Selector75Error, Selector75State};
-mod selector86;
-mod selector93_factory;
+mod altitude_ceiling;
+pub use altitude_ceiling::{
+    AltitudeCeilingError, AltitudeCeilingHost, AltitudeCeilingState, CEILING_HINT,
+};
+mod slow_player_spawner;
+pub use slow_player_spawner::{
+    SlowPlayerSpawnerError, SlowPlayerSpawnerHost, SlowPlayerSpawnerState, MEMBER_RESOURCE,
+};
+mod banner_launcher;
+pub use banner_launcher::{BannerLauncherError, BannerLauncherHost, BannerLauncherState};
+mod hint_trigger;
+pub use hint_trigger::{hint_trigger_step, HintTriggerError, HintTriggerState, HintTriggerStep};
+mod engine_trail;
+mod furniture_marker;
+pub use furniture_marker::{
+    FurnitureMarkerCleanup, FurnitureMarkerCleanupError, FurnitureMarkerState,
+};
+mod attract_demo_factory;
+mod particle_emitter;
 mod targets;
 mod visual;
 pub(crate) use visual::{resident_model_metadata, resident_model_resource, ResidentModelBinding};
@@ -144,40 +152,42 @@ pub use actor::{
     TerrainSphereGrid,
 };
 pub use actor::{
-    encode_ball, read_ball_sync, BallError, BallHost, BallState, BallSync, GOAL_WON,
-    SOUND_DOUBLE_GOAL, SOUND_GOAL, SOUND_KICK_OFF,
-};
-pub use actor::{
-    force_field_dome, force_field_normal, laser31_draw, selector69_beam_width, selector69_beams,
-    selector69_draw, AcamVehicleState, Actor40d800State, ActorAngularAxis,
-    ActorAngularMotionRequest, ActorAngularMotionTable, ActorAngularResponseRequest,
-    ActorBehaviorGroup, ActorBehaviorPositionError, ActorBehaviorPositionRequest,
-    ActorBehaviorState, ActorBehaviorTable, ActorBehaviorTickError, ActorCommandContext,
-    ActorCommandError, ActorConstructionError, ActorConstructionRequest, ActorConstructorNull,
-    ActorDamageCallback, ActorDamageError, ActorDamageHost, ActorDamageOperation,
-    ActorDamagePacket, ActorDamageReactionEffect, ActorDamageReactionError,
-    ActorDamageReactionHost, ActorDamageRequest, ActorDamageTable, ActorExtension,
-    ActorFamilyDamageError, ActorFamilyDamageHost, ActorFamilyDamageOperation,
-    ActorFamilyTargetError, ActorFamilyTargetRequest, ActorForwardMotionRequest,
-    ActorForwardMotionTable, ActorInitializationRequest, ActorLateralMotionRequest,
-    ActorLateralMotionTable, ActorMessage, ActorMotionError, ActorMotionTables,
-    ActorPhysicsRequest, ActorRegistryConfig, ActorRetaliationError, ActorState,
-    ActorStateChangeEffect, ActorStateChangeError, ActorStateChangeHost, ActorStateChangeQuery,
-    ActorStateChangeRequest, ActorTerrainHost, ActorTimedDamageError, ActorTimedDamageHost,
-    ActorTimedDamageRequest, ActorWaterDamage, ActorWaterPlane, AiUnitClass, AiUnitState,
-    AlienShipClearanceHost, AlienShipDescriptorContext, AlienShipDescriptorError,
-    AlienShipDescriptorRequest, AlienShipInitializationRequest, AlienShipLifecycleEffect,
-    AlienShipLifecycleError, AlienShipLifecycleHost, AlienShipLifecycleRequest,
-    AlienShipMotionControls, AlienShipMotionError, AlienShipMotionRequest,
-    AlienShipPersistentAudioError, AlienShipPickupError, AlienShipRouteProcessState,
-    AlienShipState, AlienShipTailError, AlienShipTailRequest, ArenaIntroError, ArenaIntroHost,
-    ArenaIntroInputs, ArenaIntroRequest, ArenaIntroServices, ArenaIntroTickError, BannerError,
-    BannerHost, BannerRequest, BehaviorResourceClass, BehaviorResourceState, BoulderParticle,
-    CameraDerivedComponent, CameraDerivedTargetMode, CameraDerivedTargetRequest, CameraDrawRequest,
-    CameraGlobalState, CameraHeightRequest, CameraParameterBlock, CameraParameterState, CameraPose,
-    CameraPoseError, CameraPoseHost, CameraPoseTickRequest, CameraSettings, CameraSlewError,
-    CameraSlewRequest, DerivedActorClass, DerivedActorConstructionRequest, DerivedActorError,
-    DerivedActorState, DomePoint, DomeQuad, EyeState, Family455560State, Family455560Tail,
+    barrier_beam_width, barrier_beams, barrier_draw, force_field_dome, force_field_normal,
+    laser_draw, AcamVehicleState, ActorAngularAxis, ActorAngularMotionRequest,
+    ActorAngularMotionTable, ActorAngularResponseRequest, ActorBehaviorGroup,
+    ActorBehaviorPositionError, ActorBehaviorPositionRequest, ActorBehaviorState,
+    ActorBehaviorTable, ActorBehaviorTickError, ActorCommandContext, ActorCommandError,
+    ActorConstructionError, ActorConstructionRequest, ActorConstructorNull, ActorDamageCallback,
+    ActorDamageError, ActorDamageHost, ActorDamageOperation, ActorDamagePacket,
+    ActorDamageReactionEffect, ActorDamageReactionError, ActorDamageReactionHost,
+    ActorDamageRequest, ActorDamageTable, ActorExtension, ActorFamilyDamageError,
+    ActorFamilyDamageHost, ActorFamilyDamageOperation, ActorFamilyTargetError,
+    ActorFamilyTargetRequest, ActorForwardMotionRequest, ActorForwardMotionTable,
+    ActorInitializationRequest, ActorLateralMotionRequest, ActorLateralMotionTable, ActorMessage,
+    ActorMotionError, ActorMotionTables, ActorPhysicsRequest, ActorRegistryConfig,
+    ActorRetaliationError, ActorState, ActorStateChangeEffect, ActorStateChangeError,
+    ActorStateChangeHost, ActorStateChangeQuery, ActorStateChangeRequest, ActorTerrainHost,
+    ActorTimedDamageError, ActorTimedDamageHost, ActorTimedDamageRequest, ActorWaterDamage,
+    ActorWaterPlane, AiUnitClass, AiUnitState, AlienShipClearanceHost, AlienShipDescriptorContext,
+    AlienShipDescriptorError, AlienShipDescriptorRequest, AlienShipInitializationRequest,
+    AlienShipLifecycleEffect, AlienShipLifecycleError, AlienShipLifecycleHost,
+    AlienShipLifecycleRequest, AlienShipMotionControls, AlienShipMotionError,
+    AlienShipMotionRequest, AlienShipPersistentAudioError, AlienShipPickupError,
+    AlienShipRouteProcessState, AlienShipState, AlienShipTailError, AlienShipTailRequest,
+    ArenaIntroError, ArenaIntroHost, ArenaIntroInputs, ArenaIntroRequest, ArenaIntroServices,
+    ArenaIntroTickError, AttractDemoActorState, BannerError, BannerHost, BannerRequest,
+    BannerState, BarrierBolt, BarrierDrawError, BarrierError, BarrierFit, BarrierGeometry,
+    BarrierHost, BarrierMessage, BarrierProjected, BarrierQuad, BarrierState, BarrierUnwrittenFog,
+    BehaviorResourceClass, BehaviorResourceState, BoulderParticle, BouldersContactError,
+    BouldersContactHost, BouldersError, BouldersState, CameraDerivedComponent,
+    CameraDerivedTargetMode, CameraDerivedTargetRequest, CameraDrawRequest, CameraGlobalState,
+    CameraHeightRequest, CameraParameterBlock, CameraParameterState, CameraPose, CameraPoseError,
+    CameraPoseHost, CameraPoseTickRequest, CameraSettings, CameraSlewError, CameraSlewRequest,
+    CannonShotError, CannonShotHost, CinematicHelperByte, CinematicHelperError,
+    CinematicHelperMotionMode, CinematicHelperState, CinematicHelperTickRequest,
+    CinematicHelperWord, DerivedActorClass, DerivedActorConstructionRequest, DerivedActorError,
+    DerivedActorState, DomePoint, DomeQuad, EcmUnitState, EyeState, FallingRockDeathHost,
+    FallingRockError, FallingRockHost, FallingRockState, Family455560State, Family455560Tail,
     Family485f50State, FamilyAttackError, FamilyAttackHost, FamilyAvoidanceError,
     FamilyAvoidanceHost, FamilyBehaviorDescriptor, FamilyBehaviorDispatchRequest,
     FamilyBehaviorError, FamilyBehaviorHost, FamilyBehaviorProfile, FamilyCollisionGuardError,
@@ -188,61 +198,60 @@ pub use actor::{
     FamilyTargetProducerRequest, FamilyTargetSlot, FamilyTerrainProbeError,
     FamilyTerrainProbeMissError, FamilyTerrainProbeMissHost, FamilyUpdateClass, FamilyUpdateEffect,
     FamilyUpdateError, FamilyUpdateHost, FamilyUpdateProgress, FamilyUpdateRequest, ForceFieldBits,
-    ForceFieldDome, ForceFieldDrawError, GateEntry, GateRecord, Grenade26Error, Grenade26Host,
-    Grenade26Light, GroundUnitClass, GroundUnitInitializationRequest, GroundUnitState,
-    HeldCameraError, HeldCameraHost, ImplantTakeHost, InstanceCommandAllocation,
-    InstanceCommandAllocationError, IntroAdmissionError, IntroAdmissionInputs, IntroCallbackHost,
-    Laser31Beam, Laser31DrawError, LinkedEyeMessage, LinkedEyeState, MissileError, MissileHost,
+    ForceFieldDome, ForceFieldDrawError, ForceFieldError, ForceFieldHost, ForceFieldState,
+    GateEntry, GateRecord, GrenadeError, GrenadeHost, GrenadeLight, GroundUnitClass,
+    GroundUnitInitializationRequest, GroundUnitState, HeldCameraError, HeldCameraHost,
+    ImplantTakeHost, InstanceCommandAllocation, InstanceCommandAllocationError,
+    IntroAdmissionError, IntroAdmissionInputs, IntroCallbackHost, IntroStageIntroError,
+    IntroStageIntroScript, IntroStageState, LaserBeam, LaserDrawError, LinkedEyeMessage,
+    LinkedEyeState, MiningRigError, MiningRigHost, MiningRigState, MissileError, MissileHost,
     MissileLifecycleHost, MissileLight, MissileSteerHost, NativeCameraHost, NativeCameraInputs,
     NativeCameraServices, NativeFamilyUpdateError, NativeFamilyUpdateHost, NativeIntroServices,
     NativeIntroServicesError, ObjectivesError, ObjectivesRow, ObjectivesState,
     PershipAttackContext, PershipAttackError, PershipControlsError, PershipControlsRequest,
     PershipDyingEffect, PershipDyingError, PershipDyingHost, PershipDyingRequest,
     PershipInitializationRequest, PershipMotionControls, PershipMotionError, PershipMotionHost,
-    PershipMotionRequest, PershipPersistentAudioError, PershipState, PrisonHost, ProbeUnitClass,
-    ProbeUnitState, RetainedActorAllocation, RetainedAlienShipData, RetainedInstanceCommand,
-    RetainedPershipData, RetainedSpawnList, ScientistGrantContext, ScientistGrantDifferenceError,
-    ScientistGrantDifferenceRequest, ScientistInitializationRequest, ScientistMotionError,
-    ScientistMotionRequest, ScientistState, ScientistTerrainHost, Selector16State, Selector17Error,
-    Selector17State, Selector18Error, Selector18Host, Selector18State, Selector30Error,
-    Selector30PassError, Selector30PassHost, Selector30State, Selector30TickRequest,
-    Selector30UpdateError, Selector30UpdateHost, Selector40State, Selector44DeathHost,
-    Selector44Error, Selector44Host, Selector44State, Selector47Error, Selector47Host,
-    Selector47State, Selector49DeathHost, Selector49Error, Selector49State, Selector49UpdateHost,
-    Selector52Error, Selector52Host, Selector52State, Selector53Error, Selector53State,
-    Selector55State, Selector57DeathHost, Selector57Error, Selector59ContactError,
-    Selector59ContactHost, Selector59Error, Selector59State, Selector69Bolt, Selector69DrawError,
-    Selector69Error, Selector69Fit, Selector69Geometry, Selector69Host, Selector69Message,
-    Selector69Projected, Selector69Quad, Selector69State, Selector69UnwrittenFog, Selector73State,
-    Selector82Host, Selector88IntroError, Selector88IntroScript, Selector88State, Selector90Byte,
-    Selector90Error, Selector90MotionMode, Selector90State, Selector90TickRequest, Selector90Word,
-    Selector93State, Shot32Error, Shot32Host, SpawnerMemberState, TerrainProbeAllocation,
-    TerrainProbeCache, TerrainProbeError, TrackedTankState, TurretRadiusBlock, TurretRadiusError,
-    TurretRadiusOrigin, TurretRetirementError, TurretRetirementHost, TurretScanHost, TurretState,
-    TurretTickRequest, TurretUpdateError, TurretUpdateHost, UnitHelper482ff0, VehicleCarryContext,
-    VehicleCarryEffect, VehicleCarryError, VehicleCarryHost, VehicleDamageError, VehicleDamageHost,
-    VehicleDeathError, VehicleDriveError, VehicleDriveHost, VehicleDriveRequest, VehicleDriveState,
-    VehicleDropHost, VehicleDyingHost, VehicleDyingRequest, VehicleGround, VehicleHandleArray,
-    VehicleMessageEffect, VehicleMessageError, VehicleNetwork, VehiclePositionStep,
-    VehicleUpdateHost, VehicleUpdateReport, VehicleUpdateRequest, VehicleUpdateState,
-    VehicleWreckPending, WakeParticle, WalkerHelper, WalkerHelperChild, WalkerHelperChildClass,
-    WalkerHelperClass, WalkerState, BARRIER_AGE_RESIDUE_APPROXIMATION, BARRIER_MODE_0052F628,
-    BARRIER_TRACE_RESOURCE, CAPTURED_STATUS_TEXT, ECM_FLAG, ECM_GLOW_PHASE_APPROXIMATION,
+    PershipMotionRequest, PershipPersistentAudioError, PershipState, PickupSpawnerError,
+    PickupSpawnerState, PowerballDeathHost, PowerballError, PrisonHost, PrisonUnitError,
+    PrisonUnitState, ProbeUnitClass, ProbeUnitState, RemoteBeamerState, RetainedActorAllocation,
+    RetainedAlienShipData, RetainedInstanceCommand, RetainedPershipData, RetainedSpawnList,
+    ScientistGrantContext, ScientistGrantDifferenceError, ScientistGrantDifferenceRequest,
+    ScientistInitializationRequest, ScientistMotionError, ScientistMotionRequest, ScientistState,
+    ScientistTerrainHost, SeismicStabiliserDeathHost, SeismicStabiliserError,
+    SeismicStabiliserState, SeismicStabiliserUpdateHost, Selector82Host, SirenError, SirenHost,
+    SirenState, SpawnerMemberState, StructureState, TerrainProbeAllocation, TerrainProbeCache,
+    TerrainProbeError, TrackedTankState, TurretRadiusBlock, TurretRadiusError, TurretRadiusOrigin,
+    TurretRetirementError, TurretRetirementHost, TurretScanHost, TurretState, TurretTickRequest,
+    TurretUpdateError, TurretUpdateHost, UnitHelper482ff0, VehicleCarryContext, VehicleCarryEffect,
+    VehicleCarryError, VehicleCarryHost, VehicleDamageError, VehicleDamageHost, VehicleDeathError,
+    VehicleDriveError, VehicleDriveHost, VehicleDriveRequest, VehicleDriveState, VehicleDropHost,
+    VehicleDyingHost, VehicleDyingRequest, VehicleGround, VehicleHandleArray, VehicleMessageEffect,
+    VehicleMessageError, VehicleNetwork, VehiclePositionStep, VehicleUpdateHost,
+    VehicleUpdateReport, VehicleUpdateRequest, VehicleUpdateState, VehicleWreckPending,
+    WakeParticle, WalkerHelper, WalkerHelperChild, WalkerHelperChildClass, WalkerHelperClass,
+    WalkerState, WarpgateError, WarpgatePassError, WarpgatePassHost, WarpgateState,
+    WarpgateTickRequest, WarpgateUpdateError, WarpgateUpdateHost, WorldCameraState,
+    BARRIER_AGE_RESIDUE_APPROXIMATION, BARRIER_MODE_0052F628, BARRIER_TRACE_RESOURCE,
+    CANNON_SHOT_LIFE_MICROS, CAPTURED_STATUS_TEXT, ECM_FLAG, ECM_GLOW_PHASE_APPROXIMATION,
     FORCE_FIELD_BAND_SPRITE, FORCE_FIELD_BOTTOM_SPRITE, FORCE_FIELD_BOUNCE_CODE,
     FORCE_FIELD_DECAL_SPRITE, FORCE_FIELD_FADE, FORCE_FIELD_LIGHT_GREY, FORCE_FIELD_LIGHT_RGB,
     FORCE_FIELD_MODE, FORCE_FIELD_NOT_SECURED_HINT, FORCE_FIELD_NOT_SECURED_TEXT,
     FORCE_FIELD_SECURED_TEXT, LASER_MODE, LASER_NEGATIVE_TEXTURE_SLOT, LASER_TEXTURE_SLOT,
-    LASER_WIDTH_RESIDUE_APPROXIMATION, POWERBALL_PARTNER_RESOURCE, POWERBALL_RETIRE_MESSAGE,
-    ROCK_BLASTS, ROCK_GLOW, ROCK_RETIRE_MESSAGE, ROCK_VISUALS, SELECTOR52_MINE_CALL,
-    SHOT32_LIFE_MICROS, SIREN_SOUND, VEHICLE_COLLISION_PITCH, VEHICLE_COLLISION_SOUND,
-    VEHICLE_HIT_FLASH_RADIUS,
+    LASER_WIDTH_RESIDUE_APPROXIMATION, MINING_RIG_MINE_CALL, POWERBALL_PARTNER_RESOURCE,
+    POWERBALL_RETIRE_MESSAGE, ROCK_BLASTS, ROCK_GLOW, ROCK_RETIRE_MESSAGE, ROCK_VISUALS,
+    SIREN_SOUND, VEHICLE_COLLISION_PITCH, VEHICLE_COLLISION_SOUND, VEHICLE_HIT_FLASH_RADIUS,
+};
+pub use actor::{
+    encode_ball, read_ball_sync, BallError, BallHost, BallState, BallSync, GOAL_WON,
+    SOUND_DOUBLE_GOAL, SOUND_GOAL, SOUND_KICK_OFF,
+};
+pub use actor::{
+    helniazine_zone_point_height, HelniazineZoneError, HelniazineZoneHost, HelniazineZoneState,
+    HELNIAZINE_ZONE_PARTICLE,
 };
 pub use actor::{
     segment_probe_43a380, walker_custom_425870, SegmentProbe, WalkerCustomInputs,
     WalkerCustomServices, WalkerLegError, WalkerLegGround, WheelGround,
-};
-pub use actor::{
-    selector74_point_height, Selector74Error, Selector74Host, Selector74State, SELECTOR74_PARTICLE,
 };
 pub use actor::{ActorAllocationPolicy, ActorAllocationPolicyError};
 pub use actor::{
@@ -266,7 +275,15 @@ pub use actor::{
     ActorVehicleCleanupNotificationRequest,
 };
 pub use actor::{
-    AlienBrainWords, Selector85Error, Selector85Host, Selector85State, BRAIN_INVULNERABILITY,
+    AlienAttackError, AlienAttackHost, AlienAttackState, ALIEN_ATTACK_BLAST, ALIEN_ATTACK_BLOCKS,
+    ALIEN_ATTACK_DURATIONS, ALIEN_ATTACK_LEAVING_BLAST,
+};
+pub use actor::{
+    AlienBrainError, AlienBrainHost, AlienBrainState, AlienBrainWords, BRAIN_INVULNERABILITY,
+};
+pub use actor::{
+    AttractDemoActorTickRequest, AttractDemoActorUpdateError, EyeDeathError, EyeDeathHost, EyeShot,
+    EyeTickRequest, EyeUpdateError, EyeUpdateHost, EYE_DEATH_CHILD, EYE_STALK_MODEL,
 };
 pub use actor::{
     BehaviorActorResourceRequest, BehaviorCacheStorageError, BehaviorComponentPacketSourceRequest,
@@ -278,16 +295,15 @@ pub use actor::{
     FamilyCandidateGateError, FamilyCandidateGateRequest, ProcessActorBehaviorTables,
 };
 pub use actor::{
-    BridgeTerrain, FactoryError, FactoryHost, FactoryStaffHost, FamilyDeathError, FamilyDeathHost,
-    FamilyLinkChange, Selector37Error, Selector37Host, Selector37State, Selector39AfterLoad,
-    Selector39Countdown, Selector39DeathHost, Selector39Error, Selector39Host,
-    Selector39LinkDelivery, Selector39MissionWrite, Selector39State, Selector39UpdateHost,
-    StaffReleaseHost, UnitBroadcast, UnitBroadcastCode, UnitBroadcastOutcome, BRIDGE_SOUND,
-    FUSE_SOUND,
+    BridgeTerrain, CourseTargetAfterLoad, CourseTargetCountdown, CourseTargetDeathHost,
+    CourseTargetError, CourseTargetHost, CourseTargetLinkDelivery, CourseTargetMissionWrite,
+    CourseTargetState, CourseTargetUpdateHost, FactoryError, FactoryHost, FactoryStaffHost,
+    FamilyDeathError, FamilyDeathHost, FamilyLinkChange, StaffReleaseHost, TerrainBridgeError,
+    TerrainBridgeHost, TerrainBridgeState, UnitBroadcast, UnitBroadcastCode, UnitBroadcastOutcome,
+    BRIDGE_SOUND, FUSE_SOUND,
 };
 pub use actor::{
-    EyeDeathError, EyeDeathHost, EyeShot, EyeTickRequest, EyeUpdateError, EyeUpdateHost,
-    Selector93TickRequest, Selector93UpdateError, EYE_DEATH_CHILD, EYE_STALK_MODEL,
+    EndingDirectorError, EndingDirectorHost, EndingDirectorState, ENDING_COMPLETION_BONUS,
 };
 pub use actor::{
     FamilyActorListSelectionError, FamilySelectionCandidate, FamilySelectionError,
@@ -301,14 +317,9 @@ pub use actor::{
     TrackedTankTailPrefixError, TrackedTankTailPrefixRequest,
 };
 pub use actor::{
-    Selector61DeathHost, Selector61Error, Selector61Host, Selector61State, Selector61UpdateRequest,
-    PURSUIT_SHIP_BLAST, PURSUIT_SHIP_EXPLOSION, PURSUIT_SHIP_VISUAL,
+    PursuitShipDeathHost, PursuitShipError, PursuitShipHost, PursuitShipState,
+    PursuitShipUpdateRequest, PURSUIT_SHIP_BLAST, PURSUIT_SHIP_EXPLOSION, PURSUIT_SHIP_VISUAL,
 };
-pub use actor::{
-    Selector62Error, Selector62Host, Selector62State, SELECTOR62_BLAST, SELECTOR62_BLOCKS,
-    SELECTOR62_DURATIONS, SELECTOR62_LEAVING_BLAST,
-};
-pub use actor::{Selector78Error, Selector78Host, Selector78State, ENDING_COMPLETION_BONUS};
 pub use actor::{
     WalkerHelperTickError, WalkerHelperTickRequest, WalkerMotionError, WalkerMotionNextPhase,
     WalkerMotionRequest, WalkerPersistentAudioError, WalkerTailNextPhase, WalkerTailPrefixError,
@@ -359,6 +370,9 @@ pub use actor_terrain::{
 };
 pub(crate) use allocation::refusing_writes;
 pub use allocation::{ObjectivesRowId, RuntimeAllocation, RuntimeAllocationError, RuntimePointer};
+pub use attract_demo_factory::{
+    construct_attract_demo_actor_direct, AttractDemoFactoryError, AttractDemoFactoryRequest,
+};
 pub(crate) use construction::{
     construct_behavior_resource, construct_world_object_from_source, resident_constructor_selector,
     ConstructionFailurePolicy, ConstructionPositionSource,
@@ -372,12 +386,23 @@ pub use creation_listeners::{
     CreationListener, CreationListenerEffects, CreationListenerError, CreationListenerId,
     CreationListenerInterface, CreationListeners,
 };
+pub use engine_trail::{
+    construct_engine_trail_ribbon, ribbon_sort_key, ribbon_sort_word, EngineTrailError,
+    EngineTrailFactoryError, EngineTrailFactoryRequest, EngineTrailHost, EngineTrailState,
+    RibbonCorner, RibbonDrawError, RibbonDrawInput, RibbonNode, RibbonQuad, RibbonSortError,
+    ENGINE_TRAIL_POSITION_APPROXIMATION, RIBBON_MODE_0053C568,
+};
+pub use fading_visual::FadingVisualState;
 pub use light_pass::{
     Flag0LightFailurePolicy, Flag0LightPassError, Flag0LightPassOmission, Flag0LightPassOutcome,
     Flag0LightPassRequest, ObjectLightCallbackBoundary, ObjectLightPolicySource, RearLamps,
     VehicleLamp,
 };
 pub use map_annotation::MapAnnotationState;
+pub use particle_emitter::{
+    ParticleEmitterState, ParticleEmitterTrail, ParticleEmitterUpdateError,
+    ParticleEmitterUpdateHost, RetainedParticleEmitterData,
+};
 #[cfg(test)]
 pub(crate) use player::player_analog_fixture;
 pub(crate) use player::WorldCameraLookup;
@@ -410,21 +435,6 @@ pub use player::{
 };
 pub use rotating::{RotatingVisual, RotatingVisualContext};
 pub use route::{RouteGroup, RouteGroupId, RouteNode};
-pub use selector22::Selector22State;
-pub use selector65::{Selector65Error, Selector65Host, Selector65State, SELECTOR65_LIMIT};
-pub use selector67::{
-    construct_selector67_ribbon, ribbon_sort_key, ribbon_sort_word, RibbonCorner, RibbonDrawError,
-    RibbonDrawInput, RibbonNode, RibbonQuad, RibbonSortError, Selector67Error,
-    Selector67FactoryError, Selector67FactoryRequest, Selector67Host, Selector67State,
-    RIBBON_MODE_0053C568, SELECTOR67_POSITION_APPROXIMATION,
-};
-pub use selector86::{
-    RetainedSelector86Data, Selector86State, Selector86Trail, Selector86UpdateError,
-    Selector86UpdateHost,
-};
-pub use selector93_factory::{
-    construct_selector93_direct, Selector93FactoryError, Selector93FactoryRequest,
-};
 #[cfg(test)]
 pub use targets::FixtureActorServiceAllocation;
 pub use targets::{
@@ -439,6 +449,7 @@ pub use targets::{
     FixedPositionTarget, FurniturePositionTarget, NativeTargetQueryError,
     PROCESS_VELOCITY_0055F0F8,
 };
+pub use water_splash::{WaterSplashError, WaterSplashHost, WaterSplashState, WATER_SPLASH_LIMIT};
 pub use world_contact::{
     ActorPairError, ActorPairHost, FurnitureContactResponse, FurnitureResponseError,
     FurnitureResponseHost, NetworkImpactGate, TerrainDestructionEffect, WorldContactError,
@@ -493,7 +504,7 @@ pub enum ObjectError {
     #[error(transparent)]
     ActorServiceHeap(#[from] ActorServiceHeapError),
     #[error(transparent)]
-    Selector30(#[from] Selector30Error),
+    Warpgate(#[from] WarpgateError),
     #[error("object {0:?} is not in the 00428650 actor family")]
     NotAiUnit(ObjectId),
     #[error("object {0:?} is not in the 00429E20 actor family")]
@@ -511,25 +522,25 @@ pub enum ObjectError {
     #[error("object {0:?} is not a timed pickup")]
     NotTimedPickup(ObjectId),
     #[error("object {0:?} is not a 0040D800-family actor")]
-    NotFamily40d800(ObjectId),
+    NotStructure(ObjectId),
     #[error("family actor {0:?} lacks the 0040D950 payload extension")]
     MissingFamily40d950Payload(ObjectId),
     #[error("object {0:?} is not a selector-58 pad")]
-    NotSelector58(ObjectId),
+    NotSavePad(ObjectId),
     #[error("object {0:?} is not a selector-45 spawn marker")]
-    NotSelector45(ObjectId),
+    NotSpawnMarker(ObjectId),
     #[error("object {0:?} is not a selector-46 territory")]
-    NotSelector46(ObjectId),
+    NotArenaTerritory(ObjectId),
     #[error("object {0:?} is not the race's selector 70, 71 or 72")]
     NotRaceObject(ObjectId),
     #[error("object {0:?} is not a selector-83 sinking patch")]
-    NotSelector83(ObjectId),
+    NotSinkingGround(ObjectId),
     #[error("object {0:?} is not a selector-15 factory")]
-    NotSelector15(ObjectId),
+    NotFactory(ObjectId),
     #[error("object {0:?} is not a selector-37 actor")]
-    NotSelector37(ObjectId),
+    NotTerrainBridge(ObjectId),
     #[error("object {0:?} is not a selector-39 actor")]
-    NotSelector39(ObjectId),
+    NotCourseTarget(ObjectId),
     #[error("link message to {0:?} reaches an unowned +98 receiver")]
     LinkMessageBoundary(ObjectId),
     #[error("placed pickup {0:?} reached its network-only 0046D7D0/0046D950 update path")]
@@ -545,74 +556,74 @@ pub enum ObjectError {
     #[error("object {0:?} has no actor state")]
     NotActor(ObjectId),
     #[error("object {0:?} is not a selector-88 actor")]
-    NotSelector88(ObjectId),
+    NotIntroStage(ObjectId),
     #[error("object {0:?} is not a selector-90 helper")]
-    NotSelector90(ObjectId),
+    NotCinematicHelper(ObjectId),
     #[error("object {0:?} is not selector66")]
-    NotSelector66(ObjectId),
+    NotDyingEffect(ObjectId),
     #[error("object {0:?} is not the constructor-93 demo actor")]
-    NotSelector93(ObjectId),
+    NotAttractDemoActor(ObjectId),
     #[error("object {0:?} is not a selector-53 pickup spawner")]
-    NotSelector53(ObjectId),
+    NotPickupSpawner(ObjectId),
     #[error("object {0:?} is not a selector-52 mining rig")]
-    NotSelector52(ObjectId),
+    NotMiningRig(ObjectId),
     #[error("object {0:?} is not a selector-57 Powerball")]
-    NotSelector57(ObjectId),
+    NotPowerball(ObjectId),
     #[error("object {0:?} is not a selector-40 banner")]
-    NotSelector40(ObjectId),
+    NotBanner(ObjectId),
     #[error("object {0:?} is not a selector-44 falling rock")]
-    NotSelector44(ObjectId),
+    NotFallingRock(ObjectId),
     #[error("object {0:?} is not a selector-73 ECM Unit")]
-    NotSelector73(ObjectId),
+    NotEcmUnit(ObjectId),
     #[error("object {0:?} is not a selector-55 Remote Beamer")]
-    NotSelector55(ObjectId),
+    NotRemoteBeamer(ObjectId),
     #[error("object {0:?} is not a selector-17 Prison Unit")]
-    NotSelector17(ObjectId),
+    NotPrisonUnit(ObjectId),
     #[error("Prison Unit {0:?}'s message 1 drops its prisoner (00412880), which the message path does not lend the hold's owners for")]
     PrisonerDrop(ObjectId),
     #[error("actor {actor:?} and {other:?} compare their +6C identities, whose bits retail sets from stack residue")]
     UnknownIdentity6c { actor: ObjectId, other: ObjectId },
     #[error("object {0:?} is not a selector-74 zone")]
-    NotSelector74(ObjectId),
+    NotHelniazineZone(ObjectId),
     #[error("object {0:?} is not a selector-61 Pursuit Ship")]
-    NotSelector61(ObjectId),
+    NotPursuitShip(ObjectId),
     #[error("object {0:?} is not a selector-62 attack")]
-    NotSelector62(ObjectId),
+    NotAlienAttack(ObjectId),
     #[error("zone {0:?} reaches its commands or finish before 0042D780 wrote its extents")]
-    Selector74ExtentsUnwritten(ObjectId),
+    HelniazineZoneExtentsUnwritten(ObjectId),
     #[error("zone {0:?} lacks 0042D780's payload reads")]
-    MissingSelector74Payload(ObjectId),
+    MissingHelniazineZonePayload(ObjectId),
     #[error("object {0:?} is not a selector-75 furniture marker")]
-    NotSelector75(ObjectId),
+    NotFurnitureMarker(ObjectId),
     #[error("object {0:?} is not a selector-84 capture node")]
-    NotSelector84(ObjectId),
+    NotCaptureNode(ObjectId),
     #[error("object {0:?} is not a selector-85 brain")]
-    NotSelector85(ObjectId),
+    NotAlienBrain(ObjectId),
     #[error("object {0:?} is not a selector-78 ending director")]
-    NotSelector78(ObjectId),
+    NotEndingDirector(ObjectId),
     /// 00407382: the listener writes helper +164, which state 1 never built.
     #[error("ending director {0:?}'s listener reaches its unbuilt helper +164")]
-    Selector78Helper(ObjectId),
+    EndingDirectorHelper(ObjectId),
     #[error("furniture marker {0:?}'s finish 00435310 tests a completion bit, which needs the loader's world completion words")]
-    Selector75CompletionUnknown(ObjectId),
+    FurnitureMarkerCompletionUnknown(ObjectId),
     #[error("furniture marker {0:?} has no position")]
-    Selector75Position(ObjectId),
+    FurnitureMarkerPosition(ObjectId),
     #[error("object {0:?} is not a selector-59 boulder")]
-    NotSelector59(ObjectId),
+    NotBoulders(ObjectId),
     #[error("object {0:?} is not Powerball's ball (selector 91)")]
     NotBall(ObjectId),
     #[error("object {0:?} is not a selector-18 Force Field")]
-    NotSelector18(ObjectId),
+    NotForceField(ObjectId),
     /// The Force Field's 004768D0 and the ending director's 00406750
     /// unbind the object's creation listeners.
     #[error("{0:?}'s destruction needs the creation-listener list its destructor unbinds")]
     ListenerOwnerBoundary(ObjectId),
     #[error("object {0:?} is not a selector-47 Siren")]
-    NotSelector47(ObjectId),
+    NotSiren(ObjectId),
     #[error("object {0:?} is not a selector-69 barrier")]
-    NotSelector69(ObjectId),
+    NotBarrier(ObjectId),
     #[error("object {0:?} is not a selector-49 Seismic Stabiliser")]
-    NotSelector49(ObjectId),
+    NotSeismicStabiliser(ObjectId),
     #[error("object {0:?} is not one of the behavior registry's resource classes")]
     NotBehaviorResource(ObjectId),
     #[error(
@@ -628,49 +639,49 @@ pub enum ObjectError {
     #[error("vehicle {0:?} holds a +54C sound record only an unported mode creates")]
     VehicleSound54c(ObjectId),
     #[error("object {0:?} is not a selector-86 emitter")]
-    NotSelector86(ObjectId),
+    NotParticleEmitter(ObjectId),
     #[error("object {0:?} is not a selector-22 fading visual")]
-    NotSelector22(ObjectId),
+    NotFadingVisual(ObjectId),
     #[error("object {0:?} is not selector 65")]
-    NotSelector65(ObjectId),
+    NotWaterSplash(ObjectId),
     #[error("object {0:?} is not a selector-43 spawner")]
-    NotSelector43(ObjectId),
+    NotTimedSpawner(ObjectId),
     #[error("object {0:?} is not a selector-81 spawner")]
-    NotSelector81(ObjectId),
+    NotSlowPlayerSpawner(ObjectId),
     #[error("object {0:?} is not the missile launcher (selector 94)")]
-    NotSelector94(ObjectId),
+    NotBannerLauncher(ObjectId),
     #[error("object {0:?} is not a selector-48 altitude ceiling")]
-    NotSelector48(ObjectId),
+    NotAltitudeCeiling(ObjectId),
     #[error("object {0:?} is not a selector-50 hint trigger")]
-    NotSelector50(ObjectId),
+    NotHintTrigger(ObjectId),
     #[error("object {0:?} is not a selector-42 wake trigger")]
-    NotSelector42(ObjectId),
+    NotWakeTrigger(ObjectId),
     #[error("object {0:?} is not a selector-64 course gate")]
-    NotSelector64(ObjectId),
+    NotCourseGate(ObjectId),
     #[error("object {0:?} has no position for the selector-64 gate test")]
-    Selector64PositionUnknown(ObjectId),
+    CourseGatePositionUnknown(ObjectId),
     #[error("course gate {0:?} cannot read or resolve its linked operand")]
-    Selector64Link(ObjectId),
+    CourseGateLink(ObjectId),
     /// 00440520 with no live actor and an extent above 0x7FFF transforms a
     /// stale stack offset.
     #[error("course gate {0:?} would transform a stale offset")]
-    Selector64StaleOffset(ObjectId),
+    CourseGateStaleOffset(ObjectId),
     #[error("object {0:?} has no position for the selector-42 ground test")]
-    Selector42PositionUnknown(ObjectId),
+    WakeTriggerPositionUnknown(ObjectId),
     #[error("object {0:?} is not a selector-67 ribbon")]
-    NotSelector67(ObjectId),
+    NotEngineTrail(ObjectId),
     #[error("selector-67 ribbon {0:?} requires its own +24 004866A0")]
-    Selector67UpdateBoundary(ObjectId),
+    EngineTrailUpdateBoundary(ObjectId),
     #[error("object {0:?} is not a selector-87 map annotation")]
     NotMapAnnotation(ObjectId),
     #[error("selector-86 object {0:?} requires its effects-spawning update policy")]
-    Selector86UpdateBoundary(ObjectId),
+    ParticleEmitterUpdateBoundary(ObjectId),
     #[error("actor {0:?} requires its own update policy and explicit time delta")]
     ActorUpdateBoundary(ObjectId),
     #[error("actor {0:?} requires its derived after-load policy")]
     ActorAfterLoadBoundary(ObjectId),
     #[error("object {0:?} is not the selector-16 camera")]
-    NotSelector16(ObjectId),
+    NotWorldCamera(ObjectId),
     #[error("actor {0:?} has no initialized position")]
     ActorPositionUnknown(ObjectId),
     #[error("target referent {0:?} has no initialized common-object position")]
@@ -772,7 +783,7 @@ pub enum ObjectClassKind {
     Base,
     /// 0047A030's intermediate class; no H13 selector ends at its vtable.
     VisualBase,
-    /// Selector89,0046E060,final527254.
+    /// DroppedPickup,0046E060,final527254.
     TimedPickup,
     /// Selector 14, 0046D840, final 00527208: the world-placed pickup.
     PlacedPickup,
@@ -853,23 +864,23 @@ pub struct TerrainLight {
 pub enum ObjectClass {
     Base,
     /// Class 86 (constructor 0042DE50): the nonvisual particle emitter.
-    ParticleEmitter(Selector86State),
+    ParticleEmitter(ParticleEmitterState),
     MapAnnotation(MapAnnotationState),
     Visual(VisualObject),
     TimedPickup(TimedPickupState),
     RotatingVisual(RotatingVisual),
     /// Class 58 (constructor 004753E0, table 00527838): the save pad.
-    SavePad(Selector58State),
+    SavePad(SavePadState),
     /// Class 45 (constructor 0045BF00, table 0052616C): an arena's spawn marker.
-    SpawnMarker(Selector45State),
+    SpawnMarker(SpawnMarkerState),
     /// Class 46 (constructor 00475610, table 005278A0): an arena's territory.
-    ArenaTerritory(Selector46State),
+    ArenaTerritory(ArenaTerritoryState),
     /// Selectors 70, 71 and 72.
     Race(Box<RaceObject>),
     /// Class 83 (constructor 0043C300, table 00522570): the sinking ground patch.
-    SinkingGround(Selector83State),
+    SinkingGround(SinkingGroundState),
     /// Class 76 (constructor 00431ED0, table 00521A40): the ACAM's flamethrower.
-    Flamethrower(Selector76State),
+    Flamethrower(FlamethrowerState),
     /// Shared 0047A7A0 prefix with an explicit final-class extension. Actor
     /// allocation requires registry, terrain and allocation-position inputs.
     Actor(Box<ActorState>),
@@ -891,29 +902,29 @@ pub enum ObjectClass {
         route: RouteNode,
     },
     /// Class 22 (constructor 0042DBE0, table 00521830): a visual that fades out.
-    FadingVisual(Selector22State),
+    FadingVisual(FadingVisualState),
     /// Class 65 (constructor 0042DC60, table 0052187C): the water splash.
-    WaterSplash(Selector65State),
+    WaterSplash(WaterSplashState),
     /// Class 43 (constructor 004541C0, table 00525730): the timed spawner.
-    TimedSpawner(Selector43State),
+    TimedSpawner(TimedSpawnerState),
     /// Class 81 (constructor 00409250, table 0051FE44): world 19's spawner round a slow player.
-    SlowPlayerSpawner(Selector81State),
+    SlowPlayerSpawner(SlowPlayerSpawnerState),
     /// Class 94 (constructor 004458E0, table 00524E20): Capture the Banner's missile launcher.
-    BannerLauncher(Selector94State),
+    BannerLauncher(BannerLauncherState),
     /// Class 48 (constructor 0043C7F0, table 005225D0): the altitude ceiling zone.
-    AltitudeCeiling(Selector48State),
+    AltitudeCeiling(AltitudeCeilingState),
     /// Class 75 (constructor 004352F0, table 00522008): the furniture marker.
-    FurnitureMarker(Selector75State),
+    FurnitureMarker(FurnitureMarkerState),
     /// Class 50 (constructor 0043FE60, table 00522888): the placed hint trigger.
-    HintTrigger(Selector50State),
+    HintTrigger(HintTriggerState),
     /// Class 42 (constructor 00401020, table 0051F018): the trigger that wakes other actors.
-    WakeTrigger(Selector42State),
+    WakeTrigger(WakeTriggerState),
     /// Class 64 (constructor 004407C0, table 00522A28): the course gate.
-    CourseGate(Selector64State),
+    CourseGate(CourseGateState),
     /// Class 67 (constructor 00486570, table 005286D8): the engine trail ribbon.
     /// 005286D8, the Pership ribbon: the base class with its own
     /// destructor, +24 and +2C.
-    EngineTrail(Selector67State),
+    EngineTrail(EngineTrailState),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -960,7 +971,7 @@ pub struct ObjectArena {
     /// Forward order of the process annotation list at 0055F170, which
     /// starts empty (0048C6C0).
     map_annotations: Vec<ObjectId>,
-    /// The spawn list 0054E2F8 of selector 45's markers, in link order.
+    /// The spawn list 0054E2F8 of class 45's markers, in link order.
     spawn_markers: Vec<ObjectId>,
     /// The territory list `0055EF10`.
     territories: Vec<ObjectId>,
@@ -1126,10 +1137,10 @@ impl ObjectArena {
                 class: match class {
                     ObjectClassKind::Base => ObjectClass::Base,
                     ObjectClassKind::ParticleEmitter => {
-                        ObjectClass::ParticleEmitter(Selector86State::new())
+                        ObjectClass::ParticleEmitter(ParticleEmitterState::new())
                     }
                     ObjectClassKind::FurnitureMarker => {
-                        ObjectClass::FurnitureMarker(Selector75State::new())
+                        ObjectClass::FurnitureMarker(FurnitureMarkerState::new())
                     }
                     ObjectClassKind::MapAnnotation => {
                         ObjectClass::MapAnnotation(MapAnnotationState::new())
@@ -1147,13 +1158,13 @@ impl ObjectArena {
                     ObjectClassKind::RotatingVisualBase => {
                         ObjectClass::RotatingVisual(RotatingVisual::new())
                     }
-                    ObjectClassKind::SavePad => ObjectClass::SavePad(Selector58State::new()),
+                    ObjectClassKind::SavePad => ObjectClass::SavePad(SavePadState::new()),
                     ObjectClassKind::SpawnMarker => {
-                        ObjectClass::SpawnMarker(Selector45State::new())
+                        ObjectClass::SpawnMarker(SpawnMarkerState::new())
                     }
                     // 00475610 numbers it one past the count 0055EF28.
                     ObjectClassKind::ArenaTerritory => ObjectClass::ArenaTerritory(
-                        Selector46State::new(self.territories.len() as u32 + 1),
+                        ArenaTerritoryState::new(self.territories.len() as u32 + 1),
                     ),
                     ObjectClassKind::Race => ObjectClass::Race(Box::new(RaceObject::new(70))),
                     ObjectClassKind::WrongWayZone => {
@@ -1164,10 +1175,10 @@ impl ObjectArena {
                         ObjectClass::Race(Box::new(RaceObject::new(92)))
                     }
                     ObjectClassKind::SinkingGround => {
-                        ObjectClass::SinkingGround(Selector83State::new())
+                        ObjectClass::SinkingGround(SinkingGroundState::new())
                     }
                     ObjectClassKind::Flamethrower => {
-                        ObjectClass::Flamethrower(Selector76State::new())
+                        ObjectClass::Flamethrower(FlamethrowerState::new())
                     }
                     ObjectClassKind::TerrainLight => ObjectClass::TerrainLight {
                         visual: VisualObject {
@@ -1188,30 +1199,30 @@ impl ObjectArena {
                         route: RouteNode::new(),
                     },
                     ObjectClassKind::FadingVisual => {
-                        ObjectClass::FadingVisual(Selector22State::new())
+                        ObjectClass::FadingVisual(FadingVisualState::new())
                     }
                     ObjectClassKind::WaterSplash => {
-                        ObjectClass::WaterSplash(Selector65State::new())
+                        ObjectClass::WaterSplash(WaterSplashState::new())
                     }
                     ObjectClassKind::TimedSpawner => {
-                        ObjectClass::TimedSpawner(Selector43State::new())
+                        ObjectClass::TimedSpawner(TimedSpawnerState::new())
                     }
                     ObjectClassKind::SlowPlayerSpawner => {
-                        ObjectClass::SlowPlayerSpawner(Selector81State::new())
+                        ObjectClass::SlowPlayerSpawner(SlowPlayerSpawnerState::new())
                     }
                     ObjectClassKind::BannerLauncher => {
-                        ObjectClass::BannerLauncher(Selector94State::default())
+                        ObjectClass::BannerLauncher(BannerLauncherState::default())
                     }
                     ObjectClassKind::AltitudeCeiling => {
-                        ObjectClass::AltitudeCeiling(Selector48State::new())
+                        ObjectClass::AltitudeCeiling(AltitudeCeilingState::new())
                     }
                     ObjectClassKind::HintTrigger => {
-                        ObjectClass::HintTrigger(Selector50State::new())
+                        ObjectClass::HintTrigger(HintTriggerState::new())
                     }
                     ObjectClassKind::WakeTrigger => {
-                        ObjectClass::WakeTrigger(Selector42State::new())
+                        ObjectClass::WakeTrigger(WakeTriggerState::new())
                     }
-                    ObjectClassKind::CourseGate => ObjectClass::CourseGate(Selector64State::new()),
+                    ObjectClassKind::CourseGate => ObjectClass::CourseGate(CourseGateState::new()),
                 },
             },
             memberships,
@@ -1349,8 +1360,8 @@ impl ObjectArena {
             }
         }
         let memberships = self.owned(object)?.memberships;
-        if self.selector16(object).is_ok() {
-            self.destroy_selector16_targets(object)?;
+        if self.world_camera_state(object).is_ok() {
+            self.destroy_world_camera_targets(object)?;
         }
         if self.objectives_actor(object).is_ok() {
             self.destroy_objectives_rows(object)?;
@@ -1358,10 +1369,10 @@ impl ObjectArena {
         if self.acam_vehicle_actor(object).is_ok() {
             self.destroy_acam_vehicle_owners(object, &mut request.sound)?;
         }
-        if self.selector17(object).is_ok() {
+        if self.prison_unit(object).is_ok() {
             // 0046E710: the hold's 00411E30 disposes the slot's live actor
             // (0047AD90, 00479FA0) before 0047AA60.
-            let handle = self.selector17(object)?.hold_144.handles[0];
+            let handle = self.prison_unit(object)?.hold_144.handles[0];
             if let Some(prisoner) = self
                 .resolve_actor_handle(handle)
                 .map_err(|_| ObjectError::MissingActorRegistry)?
@@ -1369,36 +1380,36 @@ impl ObjectArena {
                 self.dispose(prisoner)?;
             }
         }
-        if self.selector18(object).is_ok() {
+        if self.force_field(object).is_ok() {
             // 004768D0 before 0047AA60: the field goes off, clearing its bit
             // from every actor, and gives the bit back (0047DE80). Its
             // caller has already unregistered its listener binding.
-            self.retire_selector18(object)?;
+            self.retire_force_field(object)?;
         }
         if self.behavior_resource(object).is_ok() {
             // 004562F0/00456640/004582D0/00456A70 before 0047AA60.
             self.behavior_resource_teardown(object, process)?;
         }
-        if self.selector84(object).is_ok() {
+        if self.capture_node(object).is_ok() {
             // 0043C0C0 before 0047AA60: the node leaves its team's count.
-            self.release_selector84(object)?;
+            self.release_capture_node(object)?;
         }
         if self.is_ball(object) {
             // 004028A0 before the boulder's 00450440.
             self.end_ball(object)?;
         }
-        if self.selector61(object).is_ok() {
+        if self.pursuit_ship(object).is_ok() {
             // 00412990 deletes its target +148 (the target's +00), then tears
             // its weapon behavior +138 down (0048CD60), before 0047AA60.
-            if let Some(reference) = self.selector61_mut(object)?.target_148.take() {
+            if let Some(reference) = self.pursuit_ship_mut(object)?.follow_target.take() {
                 self.release_actor_service(reference)?;
             }
             self.teardown_actor_behavior(object, &mut request.sound)?;
         }
-        if self.selector62(object).is_ok() {
+        if self.alien_attack(object).is_ok() {
             // 00463FF0 deletes its target +15C before 0047AA60; the ribbons
             // stay to the world's walks.
-            if let Some(reference) = self.selector62_mut(object)?.target_15c.take() {
+            if let Some(reference) = self.alien_attack_mut(object)?.target_15c.take() {
                 self.release_actor_service(reference)?;
             }
         }
@@ -1495,7 +1506,7 @@ impl ObjectArena {
                         sound_154,
                         ..
                     }
-                    | crate::object_runtime::actor::Family455560Tail::Selector25 {
+                    | crate::object_runtime::actor::Family455560Tail::Missile {
                         sound_154,
                         ..
                     } = &mut family.tail
@@ -1766,32 +1777,32 @@ impl ObjectArena {
         if self.objectives_actor(object).is_ok() {
             self.initialize_objectives_after_load(object)?;
         }
-        if self.selector64(object).is_ok() {
-            self.initialize_selector64_after_load(object)?;
+        if self.course_gate(object).is_ok() {
+            self.initialize_course_gate_after_load(object)?;
         }
         if self.ai_unit_actor(object).is_ok() {
             self.initialize_ai_unit_after_load(object)?;
         }
-        if self.selector30_actor(object).is_ok() {
+        if self.warpgate_actor(object).is_ok() {
             let completion = inputs
                 .world_completion
                 .ok_or(ObjectError::MissingWorldCompletion(object))?;
-            self.initialize_selector30_after_load(object, completion)?;
+            self.initialize_warpgate_after_load(object, completion)?;
         }
         // 0051FF54's and 00521940's +34 is the family 0040DFC0.
-        if self.selector37(object).is_ok() || self.selector15(object).is_ok() {
+        if self.terrain_bridge(object).is_ok() || self.factory(object).is_ok() {
             let completion = inputs
                 .world_completion
                 .ok_or(ObjectError::MissingWorldCompletion(object))?;
-            self.family40d800_after_load(object, completion)?;
+            self.structure_after_load(object, completion)?;
         }
         // 00527908's and 00527CD4's +34 is 0047FE90: a completed stabiliser
         // or Siren disposes itself.
-        if self.selector49(object).is_ok() || self.selector47(object).is_ok() {
+        if self.seismic_stabiliser(object).is_ok() || self.siren(object).is_ok() {
             let completion = inputs
                 .world_completion
                 .ok_or(ObjectError::MissingWorldCompletion(object))?;
-            self.selector49_after_load(object, completion)?;
+            self.seismic_stabiliser_after_load(object, completion)?;
         }
         if let ObjectClass::Actor(actor) = &self.object(object)?.class {
             // The placed mine's 00525914 and the Bomb's 00525AB4 keep the
@@ -1858,10 +1869,10 @@ impl ObjectArena {
             return Err(ObjectError::ActorUpdateBoundary(object));
         }
         if matches!(self.object(object)?.class, ObjectClass::ParticleEmitter(_)) {
-            return Err(ObjectError::Selector86UpdateBoundary(object));
+            return Err(ObjectError::ParticleEmitterUpdateBoundary(object));
         }
         if matches!(self.object(object)?.class, ObjectClass::EngineTrail(_)) {
-            return Err(ObjectError::Selector67UpdateBoundary(object));
+            return Err(ObjectError::EngineTrailUpdateBoundary(object));
         }
         self.set_flag1(object, false)
     }

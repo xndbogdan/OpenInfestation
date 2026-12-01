@@ -11,9 +11,9 @@ fire chain that reaches the emitter belongs to
 
 The code lives in these places:
 
-- [grenade26.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/grenade26.rs):
+- [grenade.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/grenade.rs):
   the update, flight, fuse, detonation, light, messages and contacts.
-- [world_actor_update/grenade26.rs](../../crates/inf-game/src/session_platform/world_actor_update/grenade26.rs):
+- [world_actor_update/grenade.rs](../../crates/inf-game/src/session_platform/world_actor_update/grenade.rs):
   the world's services and the lifecycle host.
 - The actor-resource arm and the detonator in
   [emission.rs](../../crates/inf-game/src/object_runtime/actor/behavior/emission.rs).

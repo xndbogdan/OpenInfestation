@@ -8,9 +8,9 @@ destroying the generators drops it. The class is the shared actor's
 `0x12` (`0x184` bytes, `00476750(0x400, 0x300)`).
 
 The code lives in
-[selector18.rs](../../crates/inf-game/src/object_runtime/actor/selector18.rs)
+[force_field.rs](../../crates/inf-game/src/object_runtime/actor/force_field.rs)
 (the class),
-[selector18_draw.rs](../../crates/inf-game/src/object_runtime/actor/selector18_draw.rs)
+[force_field_draw.rs](../../crates/inf-game/src/object_runtime/actor/force_field_draw.rs)
 (the dome),
 [software_scene/force_field.rs](../../crates/inf-game/src/software_scene/force_field.rs)
 (the dome's packets) and

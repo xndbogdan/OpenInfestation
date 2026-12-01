@@ -1,4 +1,5 @@
-//! Flag0 object drawing, complete manager 00479570 and represented near policies.
+//! Flag0 object drawing, complete manager 00479570 and represented near
+//! policies.
 //!
 //! The same embedded node moves before fresh fields, terrain and virtual policy;
 //! only normal drain exchanges physical header owners and publishes53B890.
@@ -128,7 +129,7 @@ pub trait Flag0ObjectDrawHost {
 
     fn scene(&mut self, command: SceneCommand) -> Result<(), Self::Error>;
     fn attract_demo(&mut self) -> u8;
-    /// 004391B0()+64C, the UI state selector 42's draw reads.
+    /// 004391B0()+64C, the UI state class 42's draw reads.
     fn ui_state(&mut self) -> Option<u32> {
         None
     }
@@ -222,7 +223,7 @@ pub trait Flag0ObjectDrawHost {
         _context: &ObjectDrawContext,
     ) -> Result<(), ObjectDrawServiceError<Self::Error>> {
         Err(ObjectDrawServiceError::UnownedCallback(
-            ObjectDrawCallbackBoundary::Selector67Ribbon,
+            ObjectDrawCallbackBoundary::EngineTrailRibbon,
         ))
     }
     /// 004777A0, the Force Field's dome, after its +2C 00477370 has set the
@@ -234,7 +235,7 @@ pub trait Flag0ObjectDrawHost {
         _context: &ObjectDrawContext,
     ) -> Result<(), ObjectDrawServiceError<Self::Error>> {
         Err(ObjectDrawServiceError::UnownedCallback(
-            ObjectDrawCallbackBoundary::Selector18ForceField,
+            ObjectDrawCallbackBoundary::ForceFieldForceField,
         ))
     }
     /// 00485E60's 0048FE60 and beam 00485520, after the laser's pose and
@@ -246,7 +247,7 @@ pub trait Flag0ObjectDrawHost {
         _context: &ObjectDrawContext,
     ) -> Result<(), ObjectDrawServiceError<Self::Error>> {
         Err(ObjectDrawServiceError::UnownedCallback(
-            ObjectDrawCallbackBoundary::Selector31Laser,
+            ObjectDrawCallbackBoundary::LaserLaser,
         ))
     }
     /// 00411570, the barrier's +2C, over its bolts in order: a bolt on the
@@ -257,10 +258,10 @@ pub trait Flag0ObjectDrawHost {
         _arena: &mut ObjectArena,
         _barrier: ObjectId,
         _context: &ObjectDrawContext,
-        _bolts: &[super::Selector69Bolt],
+        _bolts: &[super::BarrierBolt],
     ) -> Result<(), ObjectDrawServiceError<Self::Error>> {
         Err(ObjectDrawServiceError::UnownedCallback(
-            ObjectDrawCallbackBoundary::Selector69Barrier,
+            ObjectDrawCallbackBoundary::BarrierBarrier,
         ))
     }
     /// 0046FB50 after its 0047AFC0, a race gate's posts, each a top and a
@@ -285,7 +286,7 @@ pub trait Flag0ObjectDrawHost {
         _points: &[[u16; 3]],
     ) -> Result<(), ObjectDrawServiceError<Self::Error>> {
         Err(ObjectDrawServiceError::UnownedCallback(
-            ObjectDrawCallbackBoundary::Selector74Zone,
+            ObjectDrawCallbackBoundary::HelniazineZoneZone,
         ))
     }
     /// 0046DAF0 owns collection, oriented particle emission and model policy.
@@ -389,7 +390,7 @@ impl ObjectDrawCone {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ObjectDrawCallbackBoundary {
-    Selector66Stopped,
+    DyingEffectStopped,
     /// The behavior registry's resource classes (the actors'
     /// 0047D910/00456180/00457620/00485E60/004860C0) without the services
     /// their draws read. 0048D820's objects leave the flag-0 list before any
@@ -399,29 +400,29 @@ pub enum ObjectDrawCallbackBoundary {
     /// sine table.
     FlamethrowerBasis,
     /// The ribbon's own +2C 00486B30 with two or more nodes.
-    Selector67Ribbon,
+    EngineTrailRibbon,
     /// A reached ribbon draw that stopped: zero lengths or unwritten bytes.
-    Selector67RibbonDraw {
+    EngineTrailRibbonDraw {
         reason: String,
     },
     /// The Force Field's dome 004777A0.
-    Selector18ForceField,
+    ForceFieldForceField,
     /// A reached dome that stopped: an unwritten projection byte, a zero
     /// divisor or a missing world input.
-    Selector18ForceFieldDraw {
+    ForceFieldForceFieldDraw {
         reason: String,
     },
     /// The laser's beam 00485520.
-    Selector31Laser,
+    LaserLaser,
     /// A reached beam that stopped: an unwritten aim or projection byte.
-    Selector31LaserDraw {
+    LaserLaserDraw {
         reason: String,
     },
     /// The barrier's own +2C 00411570.
-    Selector69Barrier,
+    BarrierBarrier,
     /// A reached barrier draw that stopped: an unwritten field, a zero
     /// divisor or an unprojected byte.
-    Selector69BarrierDraw {
+    BarrierBarrierDraw {
         reason: String,
     },
     /// A race gate's posts, `0046FB50`.
@@ -431,13 +432,13 @@ pub enum ObjectDrawCallbackBoundary {
         reason: String,
     },
     /// The zone's own +2C 0042D7D0.
-    Selector74Zone,
+    HelniazineZoneZone,
     /// The zone's draw turns its points by its timer +13C, which case 0x4A
     /// leaves to allocator residue: held while that start is unknown.
-    Selector74ZoneTimer,
+    HelniazineZoneZoneTimer,
     /// A reached zone draw that stopped: an unwritten field or no sine
     /// table.
-    Selector74ZoneDraw {
+    HelniazineZoneZoneDraw {
         reason: String,
     },
     /// The ball's 00403D30 placing a held ball: an unwritten field or no
@@ -455,12 +456,12 @@ pub enum ObjectDrawCallbackBoundary {
         reason: String,
     },
     /// The charge's draw 00456180: the process null or a field it reads.
-    Charge27 {
+    StickyCharge {
         reason: String,
     },
     Position,
     TerrainLightStorage,
-    /// Selector 42's draw needs the UI state.
+    /// Class 42's draw needs the UI state.
     UiState,
     /// The course gate's draw needs the H12 light and its style.
     GateLight,
@@ -570,7 +571,7 @@ impl ObjectArena {
         let mut outcome = Flag0ObjectDrawOutcome::default();
         crate::event_log::object_draw(request.context.view.eye, request.context.far);
         //47957B..59E captures entry far and low-WORD eye, independently of
-        //the live far later changed by47D910 or consumed by selector86.
+        //the live far later changed by47D910 or consumed by particle_emitter.
         let entry_far = request.context.far;
         let eye = request.context.view.eye.map(|value| value as u16);
         while let Some(&node) = self.list(ObjectList::Flag0Primary).first() {
@@ -825,7 +826,7 @@ impl ObjectArena {
                 Ok(())
             }
             ObjectClass::ParticleEmitter(_) => {
-                self.set_selector86_draw_distance(source, request.context.far)?;
+                self.set_particle_emitter_draw_distance(source, request.context.far)?;
                 Ok(())
             }
             // 00486B30 returns before any work without a second node.
@@ -872,7 +873,7 @@ impl ObjectArena {
                     .host
                     .ui_state()
                     .ok_or_else(|| unowned(source, ObjectDrawCallbackBoundary::UiState))?;
-                self.draw_selector42(source, ui_state)?;
+                self.draw_wake_trigger(source, ui_state)?;
                 Ok(())
             }
             // 00440640: the gate's light, then the common visual draw.
@@ -924,7 +925,7 @@ impl ObjectArena {
                 *request.lighting.tint_word = saved;
                 drawn
             }
-            ObjectClass::Flamethrower(_) => self.draw_selector76(source, request, outcome),
+            ObjectClass::Flamethrower(_) => self.draw_flamethrower(source, request, outcome),
             // 0047AFC0 for the race and selector 71; a gate's 0046FB50 runs
             // it first, then draws its posts.
             ObjectClass::Race(race) => {
@@ -937,7 +938,7 @@ impl ObjectArena {
             }
             ObjectClass::Actor(actor) => {
                 if matches!(&actor.extension, ActorExtension::DyingEffect(_)) {
-                    return self.draw_selector66(source, request, outcome);
+                    return self.draw_dying_effect(source, request, outcome);
                 }
                 // 0045BB50, the banner's +2C: where its carrier is, then the
                 // visual's 0047AFC0.
@@ -964,16 +965,16 @@ impl ObjectArena {
                     return self.draw_common_visual(source, request, outcome);
                 }
                 if matches!(&actor.extension, ActorExtension::Barrier(_)) {
-                    return self.draw_selector69(source, request);
+                    return self.draw_barrier(source, request);
                 }
                 if matches!(&actor.extension, ActorExtension::HelniazineZone(_)) {
-                    return self.draw_selector74(source, request);
+                    return self.draw_helniazine_zone(source, request);
                 }
                 if matches!(&actor.extension, ActorExtension::ForceField(_)) {
-                    return self.draw_selector18(source, request);
+                    return self.draw_force_field(source, request);
                 }
                 if matches!(&actor.extension, ActorExtension::FallingRock(_)) {
-                    return self.draw_selector44(source, request, outcome);
+                    return self.draw_falling_rock(source, request, outcome);
                 }
                 // 0046E480, the Prison Unit's +2C: the common 0047D910, then
                 // its hold's 004126E0, each held actor's own +2C.
@@ -994,9 +995,9 @@ impl ObjectArena {
                     // 004860C0: the cannon shot's draw only moves and aims it;
                     // the laser's 00485E60 then reaches and draws its beam.
                     let settings_7c = request.host.settings_7c();
-                    if let (true, Some(settings_7c)) = (self.is_shot32(source), settings_7c) {
+                    if let (true, Some(settings_7c)) = (self.is_cannon_shot(source), settings_7c) {
                         let network = *request.network_flag != 0;
-                        self.pose_shot32(source, network, settings_7c)
+                        self.pose_cannon_shot(source, network, settings_7c)
                             .map_err(|error| {
                                 unowned(
                                     source,
@@ -1005,10 +1006,10 @@ impl ObjectArena {
                                     },
                                 )
                             })?;
-                        if !self.is_laser31(source) {
+                        if !self.is_laser(source) {
                             return Ok(());
                         }
-                        self.reach_laser31(source, network)?;
+                        self.reach_laser(source, network)?;
                         return request
                             .host
                             .draw_laser(self, source, request.context)
@@ -1023,15 +1024,15 @@ impl ObjectArena {
                     }
                     // 00456180: the charge first returns to the actor it
                     // sticks to, then draws as the grenade does.
-                    if self.is_charge27(source) {
+                    if self.is_sticky_charge(source) {
                         let charge = |reason: String| {
-                            unowned(source, ObjectDrawCallbackBoundary::Charge27 { reason })
+                            unowned(source, ObjectDrawCallbackBoundary::StickyCharge { reason })
                         };
                         let null = request
                             .host
                             .process_null_handle()
                             .ok_or_else(|| charge("the process null 0054E894".into()))?;
-                        self.pose_charge27(source, null)
+                        self.pose_sticky_charge(source, null)
                             .map_err(|error| charge(error.to_string()))?;
                         return self.draw_common_actor(source, request, outcome);
                     }
@@ -1041,7 +1042,7 @@ impl ObjectArena {
                         return self.draw_common_actor(source, request, outcome);
                     }
                     // The Bomb's 00525AB4 keeps the common 0047D910.
-                    if self.is_bomb29(source) {
+                    if self.is_bomb(source) {
                         return self.draw_common_actor(source, request, outcome);
                     }
                     // 00457620: the missiles' too, unless live and flagged
@@ -1104,7 +1105,7 @@ impl ObjectArena {
     /// X and Z quartered by signed division) normalized like 0044FE17 in
     /// grey 0x20 (00490030), the context at the field (0048FE60, which the
     /// host's projection takes), then the dome 004777A0 while it is on.
-    fn draw_selector18<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
+    fn draw_force_field<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
         &mut self,
         source: ObjectId,
         request: &mut Flag0ObjectDrawRequest<'_, T, H>,
@@ -1122,7 +1123,7 @@ impl ObjectArena {
                 rgb: [grey; 3],
             })
             .map_err(Flag0ObjectDrawError::Host)?;
-        if !self.selector18(source)?.on_176 {
+        if !self.force_field(source)?.on_176 {
             return Ok(());
         }
         request
@@ -1136,7 +1137,7 @@ impl ObjectArena {
 
     /// `00411570`: the bolts' ground heights read H12/0 at each bolt on the
     /// ground, then the host births the sparks and draws the beams.
-    fn draw_selector69<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
+    fn draw_barrier<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
         &mut self,
         source: ObjectId,
         request: &mut Flag0ObjectDrawRequest<'_, T, H>,
@@ -1144,11 +1145,11 @@ impl ObjectArena {
         let stopped = |reason: String| {
             unowned(
                 source,
-                ObjectDrawCallbackBoundary::Selector69BarrierDraw { reason },
+                ObjectDrawCallbackBoundary::BarrierBarrierDraw { reason },
             )
         };
         let geometry = self
-            .selector69_geometry(source)
+            .barrier_geometry(source)
             .map_err(|error| stopped(error.to_string()))?;
         let bolts = geometry
             .bolts(|xz| {
@@ -1159,7 +1160,7 @@ impl ObjectArena {
             })
             .map_err(|error| match error.split_host() {
                 Err(error) => Flag0ObjectDrawError::Terrain(error),
-                Ok(super::Selector69Error::Object(error)) => error.into(),
+                Ok(super::BarrierError::Object(error)) => error.into(),
                 Ok(other) => stopped(other.to_string()),
             })?;
         request
@@ -1207,7 +1208,7 @@ impl ObjectArena {
 
     /// `0042D7D0`, the zone's +2C, which draws no model: its points, each on
     /// the ground under it (H12/0) plus 0x32, which the host births.
-    fn draw_selector74<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
+    fn draw_helniazine_zone<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
         &mut self,
         source: ObjectId,
         request: &mut Flag0ObjectDrawRequest<'_, T, H>,
@@ -1215,22 +1216,22 @@ impl ObjectArena {
         let stopped = |reason: String| {
             unowned(
                 source,
-                ObjectDrawCallbackBoundary::Selector74ZoneDraw { reason },
+                ObjectDrawCallbackBoundary::HelniazineZoneZoneDraw { reason },
             )
         };
         let sine = request
             .host
             .sine_quarter()
             .ok_or_else(|| stopped("the sine table 0053DF00".into()))?;
-        let points = self
-            .selector74_draw_points(source, &sine)
-            .map_err(|error| match error {
-                super::Selector74Error::Object(error) => error.into(),
-                super::Selector74Error::TimerResidue { .. } => {
-                    unowned(source, ObjectDrawCallbackBoundary::Selector74ZoneTimer)
-                }
-                other => stopped(other.to_string()),
-            })?;
+        let points =
+            self.helniazine_zone_draw_points(source, &sine)
+                .map_err(|error| match error {
+                    super::HelniazineZoneError::Object(error) => error.into(),
+                    super::HelniazineZoneError::TimerResidue { .. } => {
+                        unowned(source, ObjectDrawCallbackBoundary::HelniazineZoneZoneTimer)
+                    }
+                    other => stopped(other.to_string()),
+                })?;
         let mut births = Vec::with_capacity(points.len());
         for [x, z] in points {
             let ground = request
@@ -1238,7 +1239,7 @@ impl ObjectArena {
                 .terrain(self, source)
                 .map_err(Flag0ObjectDrawError::Terrain)?
                 .height_at([x, z]);
-            births.push([x, super::actor::selector74_point_height(ground), z]);
+            births.push([x, super::actor::helniazine_zone_point_height(ground), z]);
         }
         request
             .host
@@ -1251,22 +1252,22 @@ impl ObjectArena {
 
     ///4054C0 captures the referent position, temporarily lends helper XYZ and
     ///flag0 to its real+2C, then restores only after normal callback return.
-    fn draw_selector66<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
+    fn draw_dying_effect<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
         &mut self,
         source: ObjectId,
         request: &mut Flag0ObjectDrawRequest<'_, T, H>,
         outcome: &mut Flag0ObjectDrawOutcome,
     ) -> Result<(), Flag0ObjectDrawError<T::Error, H::Error>> {
-        self.draw_selector66_with(source, |arena, owner| {
+        self.draw_dying_effect_with(source, |arena, owner| {
             arena.draw_near_callback(owner, request, outcome)
         })
         .map_err(|error| match error {
-            super::Selector66Error::Service { error, .. } => error,
-            super::Selector66Error::Object(error) => error.into(),
-            super::Selector66Error::Construction(error) => error.into(),
-            super::Selector66Error::PreviouslyStopped(_)
-            | super::Selector66Error::Unwritten { .. } => {
-                unowned(source, ObjectDrawCallbackBoundary::Selector66Stopped)
+            super::DyingEffectError::Service { error, .. } => error,
+            super::DyingEffectError::Object(error) => error.into(),
+            super::DyingEffectError::Construction(error) => error.into(),
+            super::DyingEffectError::PreviouslyStopped(_)
+            | super::DyingEffectError::Unwritten { .. } => {
+                unowned(source, ObjectDrawCallbackBoundary::DyingEffectStopped)
             }
         })
     }
@@ -1351,7 +1352,7 @@ impl ObjectArena {
     /// context's own bounds back and published. As for the common actor
     /// draw, a port omission in the draw stands in for it and the bounds
     /// still return.
-    fn draw_selector44<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
+    fn draw_falling_rock<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
         &mut self,
         source: ObjectId,
         request: &mut Flag0ObjectDrawRequest<'_, T, H>,
@@ -1383,7 +1384,7 @@ impl ObjectArena {
     /// again at the flame's root, then the thrower's position and the saved
     /// basis back. As for the common actor draw, a port omission in the
     /// first draw stands in for it and the second still runs.
-    fn draw_selector76<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
+    fn draw_flamethrower<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
         &mut self,
         source: ObjectId,
         request: &mut Flag0ObjectDrawRequest<'_, T, H>,
@@ -1393,17 +1394,17 @@ impl ObjectArena {
             .host
             .basis_math()
             .ok_or_else(|| unowned(source, ObjectDrawCallbackBoundary::FlamethrowerBasis))?;
-        let saved = self.selector76_turn_for_draw(source, &math)?;
+        let saved = self.flamethrower_turn_for_draw(source, &math)?;
         let first = self.draw_common_visual(source, request, outcome);
         if let Err(error) = &first {
             if !matches!(error, Flag0ObjectDrawError::UnownedCallback { .. }) {
-                self.selector76_draw_restore(source, saved)?;
+                self.flamethrower_draw_restore(source, saved)?;
                 return first;
             }
         }
-        self.selector76_draw_at_root(source)?;
+        self.flamethrower_draw_at_root(source)?;
         let second = self.draw_common_visual(source, request, outcome);
-        self.selector76_draw_restore(source, saved)?;
+        self.flamethrower_draw_restore(source, saved)?;
         first.and(second)
     }
 

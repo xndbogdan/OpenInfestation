@@ -53,8 +53,8 @@ pub enum ActorBehaviorTable {
     Mode13 = 0x0053_0eb8,
     /// Selector 2 points +14 at its own +26C copy of these 00530158 bytes.
     AcamVehicleCopy = 0x0053_0158,
-    /// The Pursuit Ship's (selector 61) 0048CC70(2, 1, 0, 0052F748).
-    Selector61 = 0x0052_f748,
+    /// The Pursuit Ship's (class 61) 0048CC70(2, 1, 0, 0052F748).
+    PursuitShip = 0x0052_f748,
 }
 
 /// One 16-byte record in the allocation retained at behavior +1C.
@@ -152,8 +152,8 @@ impl crate::object_runtime::ObjectArena {
         &mut self,
         actor: crate::object_runtime::ObjectId,
     ) -> Result<&mut Option<ActorBehaviorState>, crate::object_runtime::ObjectError> {
-        if self.selector61(actor).is_ok() {
-            return Ok(&mut self.selector61_mut(actor)?.behavior_138);
+        if self.pursuit_ship(actor).is_ok() {
+            return Ok(&mut self.pursuit_ship_mut(actor)?.behavior_138);
         }
         Ok(&mut self.derived_actor_mut(actor)?.behavior)
     }

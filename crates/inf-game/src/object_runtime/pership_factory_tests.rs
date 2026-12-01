@@ -28,7 +28,7 @@ impl CreationListenerEffects for ObserveListeners {
         assert_eq!(arena.actor(object)?.size_eighth, base.size >> 3);
         self.seen.push((object, arena.actor(object)?.handle));
         if self.reject {
-            listeners.register(object, CreationListenerInterface::Selector78);
+            listeners.register(object, CreationListenerInterface::EndingDirector);
             Err(CreationListenerError::UnsupportedInterface(
                 listener.interface,
             ))
@@ -271,7 +271,7 @@ fn pership_h14_alias_is_fresh_through_postinit_listeners_network_and_after_load(
     let mut arena = arena();
     let owner = arena.allocate(ObjectClassKind::Base);
     let mut listeners = CreationListeners::new();
-    listeners.register(owner, CreationListenerInterface::Selector18);
+    listeners.register(owner, CreationListenerInterface::ForceField);
     let mut effects = ObserveListeners::default();
     let mut rng = 9;
     let mut objects = vec![];
@@ -501,7 +501,7 @@ fn pership_listener_failure_cleans_new_bindings_and_preserves_prior_owner() {
     let mut arena = arena();
     let owner = arena.allocate(ObjectClassKind::Base);
     let mut listeners = CreationListeners::new();
-    let listener = listeners.register(owner, CreationListenerInterface::Selector18);
+    let listener = listeners.register(owner, CreationListenerInterface::ForceField);
     let mut effects = ObserveListeners {
         reject: true,
         ..Default::default()
@@ -524,7 +524,7 @@ fn pership_listener_failure_cleans_new_bindings_and_preserves_prior_owner() {
     assert!(matches!(
         result,
         Err(ObjectConstructionError::CreationListener(
-            CreationListenerError::UnsupportedInterface(CreationListenerInterface::Selector18)
+            CreationListenerError::UnsupportedInterface(CreationListenerInterface::ForceField)
         ))
     ));
     assert_eq!(effects.seen.len(), 1);

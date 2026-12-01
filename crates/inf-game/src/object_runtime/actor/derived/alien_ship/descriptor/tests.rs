@@ -406,7 +406,7 @@ fn landing_site(arena: &mut ObjectArena, family: bool) -> ObjectId {
         },
     };
     if family {
-        arena.allocate_selector37(request).unwrap()
+        arena.allocate_terrain_bridge(request).unwrap()
     } else {
         arena
             .allocate_alien_ship_actor(
@@ -480,7 +480,7 @@ fn alien_ship_landing_matches_the_native_cases() {
             base.flags = u(&s["flags"]);
             base.position_words = Some(words(&s["position"]));
             base.size = u(&s["size"]) as u16;
-            if let Ok(state) = arena.family40d800_mut(site) {
+            if let Ok(state) = arena.structure_mut(site) {
                 state.byte_138 = u(&s["byte138"]) as u8;
             }
             let forward = s["forward"].as_array().unwrap();

@@ -82,7 +82,7 @@
 //! load's own draws (the terrain map, each constructor's, the camera's
 //! search) then start from retail's word, as `rng` does at the first tick.
 //!
-//! `captured_nodes` lists capture nodes (selector 84, the n-th in placement
+//! `captured_nodes` lists capture nodes (class 84, the n-th in placement
 //! order: world 19's six beacons) that the first player's vehicle takes at
 //! the first world tick, as a scientist's touch takes them (`0043C150`):
 //! each, with its linked gate, joins the vehicle's team and leaves the

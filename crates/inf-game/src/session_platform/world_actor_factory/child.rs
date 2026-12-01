@@ -31,10 +31,10 @@ pub(crate) struct WorldActorChildHost<'a, 'exe> {
     pub clock: u32,
     pub sine: &'a [u16; 4096],
     pub math: &'a NativeBasisMath,
-    /// The camera settings selector 16's constructor and the shot's
+    /// The camera settings class 16's constructor and the shot's
     /// camera read; a factory without them refuses both.
     pub camera_settings: Option<CameraSettings>,
-    /// The world start selector 30's constructor reads; a factory without
+    /// The world start class 30's constructor reads; a factory without
     /// it (the lifecycle's) refuses that class with MissingWorldStart.
     pub world_start: Option<&'a mut WorldStartState>,
     pub listeners: &'a mut CreationListeners,
@@ -497,7 +497,7 @@ impl ActorChildHost for WorldActorChildHost<'_, '_> {
         //and the factory 15 (521940), whose bought items are its children.
         //Other parent tables must establish their own virtual policy first.
         let admitted = arena.acam_vehicle_actor(parent).is_ok()
-            || arena.selector15(parent).is_ok()
+            || arena.factory(parent).is_ok()
             || arena.walker_actor(parent).is_ok()
             || arena.turret_actor(parent).is_ok()
             || arena.scientist_actor(parent).is_ok()

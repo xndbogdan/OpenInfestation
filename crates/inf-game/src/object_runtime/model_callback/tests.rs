@@ -174,7 +174,7 @@ fn eye_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut EyeState {
     state
 }
 
-fn selector30_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector30State {
+fn warpgate_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut WarpgateState {
     let ActorExtension::Warpgate(state) = &mut actor_mut(arena, object).extension else {
         panic!("actual selector30 constructor")
     };
@@ -270,7 +270,7 @@ fn common_tables_ignore_unavailable_payload_and_numeric_actor_identity() {
     let actors = [
         arena.allocate_actor(allocation()).unwrap(),
         arena
-            .allocate_selector16(
+            .allocate_world_camera(
                 allocation(),
                 CameraSettings {
                     first_person: 0,
@@ -278,9 +278,9 @@ fn common_tables_ignore_unavailable_payload_and_numeric_actor_identity() {
                 },
             )
             .unwrap(),
-        arena.allocate_selector88(allocation()).unwrap(),
-        arena.allocate_selector90(allocation()).unwrap(),
-        arena.allocate_selector93(allocation()).unwrap(),
+        arena.allocate_intro_stage(allocation()).unwrap(),
+        arena.allocate_cinematic_helper(allocation()).unwrap(),
+        arena.allocate_attract_demo_actor(allocation()).unwrap(),
     ];
     for object in actors {
         actor_mut(&mut arena, object).team = 2;
@@ -491,18 +491,18 @@ fn scientist_speed_overflow_thresholds_and_current_loader_flag_are_real_owners()
 }
 
 #[test]
-fn selector30_gate_precedes_selector_and_health_style_arithmetic_wraps() {
+fn warpgate_gate_precedes_selector_and_health_style_arithmetic_wraps() {
     let raw = executable_bytes();
     let mut arena = arena();
-    let object = arena.allocate_selector30_actor(allocation()).unwrap();
-    selector30_mut(&mut arena, object).word_164 = 1;
+    let object = arena.allocate_warpgate_actor(allocation()).unwrap();
+    warpgate_mut(&mut arena, object).word_164 = 1;
     values(&arena, object, &raw, &[(1, 0), (2, 0)]);
-    selector30_mut(&mut arena, object).word_164 = 0;
-    selector30_mut(&mut arena, object).word_168 = 0x10001;
+    warpgate_mut(&mut arena, object).word_164 = 0;
+    warpgate_mut(&mut arena, object).word_168 = 0x10001;
     values(&arena, object, &raw, &[(1, 0), (2, 1), (9, 0)]);
-    selector30_mut(&mut arena, object).word_168 = 1;
+    warpgate_mut(&mut arena, object).word_168 = 1;
     for (word, expected) in [(0, 65535), (1200, 0), (1201, 65482), (65535, 108)] {
-        selector30_mut(&mut arena, object).word_17c = word;
+        warpgate_mut(&mut arena, object).word_17c = word;
         values(&arena, object, &raw, &[(1, expected)]);
     }
 }
@@ -752,12 +752,12 @@ fn complete_original_callback_bodies_and_authored_packet_mode_bytes_are_guarded(
     );
 }
 
-/// 0043BF10, selector 39's +14, over hand-chosen timers that reach every
+/// 0043BF10, class 39's +14, over hand-chosen timers that reach every
 /// branch: lifecycle for selector 1; inside the last 250 ms of the +160
 /// window the signed /250 rise from 0xC000; under 200 ms the signed /200
 /// fall from 0xFFFF; otherwise the wrapped 0xC000. Other selectors are 0.
 #[test]
-fn selector39_target_callback_follows_its_destruction_timer() {
+fn course_target_target_callback_follows_its_destruction_timer() {
     let mut arena = ObjectArena::with_actor_registry(ActorRegistryConfig {
         owner_count: 17,
         initial_capacity: 8,
@@ -766,7 +766,7 @@ fn selector39_target_callback_follows_its_destruction_timer() {
     .unwrap();
     static SINE: [u16; 4096] = [0; 4096];
     let object = arena
-        .allocate_selector39(ActorConstructionRequest {
+        .allocate_course_target(ActorConstructionRequest {
             constructor_null:
                 crate::object_runtime::ActorConstructorNull::RegistrySnapshotApproximation,
             allocation_position: Some([0, 0, 0]),
@@ -785,7 +785,7 @@ fn selector39_target_callback_follows_its_destruction_timer() {
         let ActorExtension::CourseTarget(state) = &actor.extension else {
             unreachable!()
         };
-        selector39_value(actor, state, selector)
+        course_target_value(actor, state, selector)
     };
     assert_eq!(value(&arena, 1), 0); // fresh lifecycle 3
     arena.actor_mut(object).unwrap().life_state = 2;
@@ -797,7 +797,7 @@ fn selector39_target_callback_follows_its_destruction_timer() {
         else {
             unreachable!()
         };
-        state.byte_160 = seconds;
+        state.countdown_seconds = seconds;
         state.intermediate.word_150 = timer;
     };
     // A 30 s window: 29.900 s rises 150 ms past 29.750 s.
@@ -853,7 +853,7 @@ fn guided_mounts_fold_and_unfold_through_a_crossing_mode_change() {
     assert_eq!(deploy(&mut arena, 1, [5, 0x2000, 5, 1], 0xabcd), 0xabcd);
 }
 
-/// The flamethrower's flame (selector 76, table 00521A40) answers through its
+/// The flamethrower's flame (class 76, table 00521A40) answers through its
 /// own +14, 004324E0: query 1 is 0x10000 less its growth +70, as a WORD;
 /// every other query comes back as asked.
 #[test]
@@ -867,7 +867,7 @@ fn the_flame_answers_through_004324e0() {
         (0x1_0000, 0),
         (0x0f00, 0xf100),
     ] {
-        arena.selector76_mut(flame).unwrap().dword_70 = growth;
+        arena.flamethrower_mut(flame).unwrap().dword_70 = growth;
         values(&arena, flame, &raw, &[(1, left), (2, 2), (0x1_0003, 3)]);
     }
 }

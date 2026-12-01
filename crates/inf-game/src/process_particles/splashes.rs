@@ -9,7 +9,7 @@ use inf_formats::FrontendExecutable;
 use super::ProcessParticleRuntime;
 
 /// `004893A0`'s splash class, born where debris, a projectile or a falling
-/// drop meets the water, and by selector 65 as the vehicle leaves it fast.
+/// drop meets the water, and by class 65 as the vehicle leaves it fast.
 pub const SPLASH_VTABLE: u32 = 0x0052_87b4;
 
 /// `0048A0F0`'s class, whose types 1 and 2 are the eight fireballs of an

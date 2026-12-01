@@ -130,7 +130,7 @@ pub struct WorldSession {
     pub tint_schedule: crate::world_tint::WorldTintSchedule,
     /// Selector-88 production attachment, selected from its retained script.
     pub intro_runtime: Option<IntroRuntimeState>,
-    /// Shared callback custody independent of a selector88 intro attachment.
+    /// Shared callback custody independent of a intro_stage intro attachment.
     pub actor_updates: WorldActorUpdateState,
     /// Port-only custody of the non-resumable post-effects retirement pass.
     /// A reached failure remains attached to this actual arena.
@@ -212,14 +212,14 @@ pub struct WorldActorUpdateState {
     /// World diagnostics for allocation-owned disposal callback/destructor stops.
     pub disposal: crate::object_runtime::ObjectDisposalState,
     pub unowned_callbacks_logged: bool,
-    /// Reached selector67 ribbon +24 004866A0 failures, kept like the others.
-    pub selector67_stops: Vec<(ObjectId, String)>,
+    /// Reached engine_trail ribbon +24 004866A0 failures, kept like the others.
+    pub engine_trail_stops: Vec<(ObjectId, String)>,
     /// Cannon shots whose update (00486250) stopped after reached writes.
-    pub shot32_stops: Vec<(ObjectId, String)>,
+    pub cannon_shot_stops: Vec<(ObjectId, String)>,
     /// Grenades whose update (00455E10) stopped after reached writes.
-    pub grenade26_stops: Vec<(ObjectId, String)>,
+    pub grenade_stops: Vec<(ObjectId, String)>,
     /// Flamethrowers whose update (00431FE0) stopped after reached writes.
-    pub selector76_stops: Vec<(ObjectId, String)>,
+    pub flamethrower_stops: Vec<(ObjectId, String)>,
     /// Settings +84 bits a gate's pass granted this tick (00463AB0()+84),
     /// which the session applies to the live settings.
     pub cheat_flags_84: u32,
@@ -228,17 +228,17 @@ pub struct WorldActorUpdateState {
     ///Timed nonactor pickups retain a reached countdown/disposal failure.
     pub pickup_stops: Vec<(ObjectId, String)>,
     /// Selector-50 hint triggers whose update stopped; each logs once.
-    pub selector50_stops: Vec<(ObjectId, String)>,
+    pub hint_trigger_stops: Vec<(ObjectId, String)>,
     /// Selector-48 altitude ceilings whose update stopped; each logs once.
-    pub selector48_stops: Vec<(ObjectId, String)>,
+    pub altitude_ceiling_stops: Vec<(ObjectId, String)>,
     /// Selector-43 timed spawners whose update stopped; each logs once.
-    pub selector43_stops: Vec<(ObjectId, String)>,
+    pub timed_spawner_stops: Vec<(ObjectId, String)>,
     /// Selector-44 falling rocks whose update stopped; each logs once.
-    pub selector44_stops: Vec<(ObjectId, String)>,
+    pub falling_rock_stops: Vec<(ObjectId, String)>,
     /// Selector-64 course gates whose update or pass stopped.
-    pub selector64_stops: Vec<(ObjectId, String)>,
+    pub course_gate_stops: Vec<(ObjectId, String)>,
     /// Factories whose update (0042EE30) stopped after reached writes.
-    pub selector15_stops: Vec<(ObjectId, String)>,
+    pub factory_stops: Vec<(ObjectId, String)>,
     /// FactoryDockPointApproximation is logged once per world.
     pub factory_dock_approximation_logged: bool,
     /// The shop's command, menu-destruction or cue drains that stopped.
@@ -246,17 +246,17 @@ pub struct WorldActorUpdateState {
     /// Reached +24 boundaries retain preceding mutations. Only a new runtime
     /// attachment resets this custody; no stopped prefix is silently retried.
     pub family_prefix_stops: Vec<FamilyPrefixStop>,
-    /// Complete selector93 errors retain reached prefixes and stop this actor
+    /// Complete attract_demo_actor errors retain reached prefixes and stop this actor
     /// until world replacement, without stopping other callbacks or phases.
-    pub selector93_stops: Vec<(ObjectId, String)>,
+    pub attract_demo_actor_stops: Vec<(ObjectId, String)>,
     /// Reached eye+24 failures retain status/timer/pose/RNG prefixes.
     /// These actors remain stopped until world replacement, without blocking
     /// other callbacks or replaying a partially completed update.
     pub eye_stops: Vec<(ObjectId, String)>,
     /// Reached Turret 004019E0 failures, kept the same way.
     pub turret_stops: Vec<(ObjectId, String)>,
-    /// Reached Selector30 0048B3F0 failures, kept the same way.
-    pub selector30_stops: Vec<(ObjectId, String)>,
+    /// Reached Warpgate 0048B3F0 failures, kept the same way.
+    pub warpgate_stops: Vec<(ObjectId, String)>,
     /// A stopped first-player block (0046A0E0/0046A260). Its reached writes
     /// stay; the vehicle returns to the update loop, whose +24 (00416090)
     /// stops a live vehicle at its controlled update.
@@ -267,51 +267,51 @@ pub struct WorldActorUpdateState {
     /// reached writes; each stays stopped until world replacement.
     pub vehicle_dying_stops: Vec<(ObjectId, String)>,
     /// Save pads whose update (00475420) stopped after reached writes.
-    pub selector58_stops: Vec<(ObjectId, String)>,
-    pub selector83_stops: Vec<(ObjectId, String)>,
+    pub save_pad_stops: Vec<(ObjectId, String)>,
+    pub sinking_ground_stops: Vec<(ObjectId, String)>,
     /// Pickup spawners whose update (004548E0) stopped after reached writes.
-    pub selector53_stops: Vec<(ObjectId, String)>,
+    pub pickup_spawner_stops: Vec<(ObjectId, String)>,
     /// Mining rigs whose update (00454630) stopped after reached writes.
-    pub selector52_stops: Vec<(ObjectId, String)>,
+    pub mining_rig_stops: Vec<(ObjectId, String)>,
     /// Powerballs whose update (004863F0) stopped after reached writes.
-    pub selector57_stops: Vec<(ObjectId, String)>,
+    pub powerball_stops: Vec<(ObjectId, String)>,
     /// ECM Units whose update (00450450) stopped after reached writes.
-    pub selector73_stops: Vec<(ObjectId, String)>,
+    pub ecm_unit_stops: Vec<(ObjectId, String)>,
     /// Remote Beamers whose update (00473D70) stopped after reached writes.
-    pub selector55_stops: Vec<(ObjectId, String)>,
+    pub remote_beamer_stops: Vec<(ObjectId, String)>,
     /// Prison Units whose update (0046E230) stopped after reached writes.
-    pub selector17_stops: Vec<(ObjectId, String)>,
+    pub prison_unit_stops: Vec<(ObjectId, String)>,
     /// Zones whose update (0042D570) stopped after reached writes.
-    pub selector74_stops: Vec<(ObjectId, String)>,
+    pub helniazine_zone_stops: Vec<(ObjectId, String)>,
     /// Pursuit Ships whose update (00412A10) stopped after reached writes.
-    pub selector61_stops: Vec<(ObjectId, String)>,
-    pub selector62_stops: Vec<(ObjectId, String)>,
+    pub pursuit_ship_stops: Vec<(ObjectId, String)>,
+    pub alien_attack_stops: Vec<(ObjectId, String)>,
     /// Ending directors whose update (004072A0) stopped after reached writes.
-    pub selector78_stops: Vec<(ObjectId, String)>,
-    pub selector81_stops: Vec<(ObjectId, String)>,
+    pub ending_director_stops: Vec<(ObjectId, String)>,
+    pub slow_player_spawner_stops: Vec<(ObjectId, String)>,
     /// Missile launchers whose update (00445930) stopped after reached writes.
-    pub selector94_stops: Vec<(ObjectId, String)>,
+    pub banner_launcher_stops: Vec<(ObjectId, String)>,
     /// Boulders whose update (004057D0) stopped after reached writes.
-    pub selector59_stops: Vec<(ObjectId, String)>,
+    pub boulders_stops: Vec<(ObjectId, String)>,
     /// Force Fields whose update (00476AE0) stopped after reached writes.
-    pub selector18_stops: Vec<(ObjectId, String)>,
+    pub force_field_stops: Vec<(ObjectId, String)>,
     /// Sirens whose update (0047FAC0) stopped after reached writes.
-    pub selector47_stops: Vec<(ObjectId, String)>,
+    pub siren_stops: Vec<(ObjectId, String)>,
     /// Course targets whose update (0043BB80) stopped after reached writes.
-    pub selector39_stops: Vec<(ObjectId, String)>,
+    pub course_target_stops: Vec<(ObjectId, String)>,
     /// Barriers whose update (00411380) stopped after reached writes.
-    pub selector69_stops: Vec<(ObjectId, String)>,
+    pub barrier_stops: Vec<(ObjectId, String)>,
     /// Stabilisers whose update (004765A0) stopped after reached writes.
-    pub selector49_stops: Vec<(ObjectId, String)>,
+    pub seismic_stabiliser_stops: Vec<(ObjectId, String)>,
     /// Bridges whose update (00409A20) stopped after reached writes.
-    pub selector37_stops: Vec<(ObjectId, String)>,
+    pub terrain_bridge_stops: Vec<(ObjectId, String)>,
     /// Territories whose update (00475800) stopped after reached writes.
-    pub selector46_stops: Vec<(ObjectId, String)>,
+    pub arena_territory_stops: Vec<(ObjectId, String)>,
     /// The race's and its wrong-way markers' updates that stopped.
     pub race_stops: Vec<(ObjectId, String)>,
     /// Banners and bases whose update (0045B5A0, 0045BDB0) stopped after
     /// reached writes.
-    pub selector40_stops: Vec<(ObjectId, String)>,
+    pub banner_stops: Vec<(ObjectId, String)>,
     /// Omitted key calls already logged in this world.
     pub key_omissions_logged: std::collections::BTreeSet<crate::object_runtime::PlayerKeyOmission>,
     /// A stopped key callback; later player keys are skipped.
@@ -410,7 +410,7 @@ pub enum FamilyPrefixStopReason {
     Failed(FamilyUpdateError<NativeFamilyUpdateError>),
 }
 
-/// Whether the loaded scene is driven by a cinematic controller. Selector 88
+/// Whether the loaded scene is driven by a cinematic controller. Class 88
 /// attaches during after-load, but the loader's later respawn clears +D8
 /// again; attachment alone is insufficient.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -608,12 +608,12 @@ impl CreationListenerEffects for EmptyListenerEffects {
         // actor constructions. A Force Field's binding runs 00477350, the
         // ending director's 00407350.
         match listener.interface {
-            crate::object_runtime::CreationListenerInterface::Selector18 => {
-                Ok(arena.selector18_listener(listener.owner, actor)?)
+            crate::object_runtime::CreationListenerInterface::ForceField => {
+                Ok(arena.force_field_listener(listener.owner, actor)?)
             }
             // 00407350: the ending director watches for its bug.
-            crate::object_runtime::CreationListenerInterface::Selector78 => {
-                Ok(arena.selector78_listener(listener.owner, actor)?)
+            crate::object_runtime::CreationListenerInterface::EndingDirector => {
+                Ok(arena.ending_director_listener(listener.owner, actor)?)
             }
         }
     }

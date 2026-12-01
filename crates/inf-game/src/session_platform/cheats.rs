@@ -1040,7 +1040,7 @@ impl<P: PortPlatform> PortSession<P> {
                         LiveGrantRequest {
                             target: GrantOwner::Player9c(first),
                             operation: LiveGrantOperation::Merge {
-                                source: GrantOwner::Selector15Factory198(factory),
+                                source: GrantOwner::FactoryFactory198(factory),
                             },
                         },
                         &LiveGrantContext {
@@ -1054,7 +1054,7 @@ impl<P: PortPlatform> PortSession<P> {
                 for id in 0..GRANT_IDS {
                     let mask = world
                         .arena
-                        .selector15(factory)
+                        .factory(factory)
                         .map_err(|error| error.to_string())?
                         .grants_198
                         .mask_04;

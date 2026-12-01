@@ -108,7 +108,7 @@ fn actor_request() -> crate::object_runtime::ActorConstructionRequest<'static> {
 
 /// 0047F6C0 asks a completed placement's virtual +54. The shared actor's
 /// 00401300 returns zero, so 00479FA0 queues it for the post-placement
-/// drain; selector 30's 00404610 returns the gate, which stays. A placement
+/// drain; class 30's 00404610 returns the gate, which stays. A placement
 /// whose serial is not completed is never asked.
 #[test]
 fn completed_placements_dispose_unless_their_plus54_keeps_them() {
@@ -119,7 +119,7 @@ fn completed_placements_dispose_unless_their_plus54_keeps_them() {
     })
     .unwrap();
     let shared = arena.allocate_actor(actor_request()).unwrap();
-    let gate = arena.allocate_selector30_actor(actor_request()).unwrap();
+    let gate = arena.allocate_warpgate_actor(actor_request()).unwrap();
     let pending = arena.allocate_actor(actor_request()).unwrap();
     for object in [shared, gate, pending] {
         arena.owned_mut(object).unwrap().state.base.placement_word = 0;

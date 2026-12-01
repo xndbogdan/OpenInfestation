@@ -95,7 +95,7 @@ impl MissileHost for Host<'_> {
         _: ActorHandle,
     ) -> Result<Option<ObjectId>, Infallible> {
         self.calls.push("486600".into());
-        Ok(Some(arena.allocate_selector67(ActorHandle::from_raw(0))))
+        Ok(Some(arena.allocate_engine_trail(ActorHandle::from_raw(0))))
     }
     fn extend_ribbon(
         &mut self,
@@ -240,7 +240,7 @@ fn seed_tail(
     target: Option<NativeHeapRef>,
 ) {
     match &mut arena.missile_mut(missile).unwrap().tail {
-        Family455560Tail::Selector25 {
+        Family455560Tail::Missile {
             ribbon_14c,
             byte_150,
             sound_154,
@@ -253,7 +253,7 @@ fn seed_tail(
         } => {
             *ribbon_14c = ribbon;
             *byte_150 = entry.byte_150;
-            // No selector 25 missile is steered, so none has a sound.
+            // No class 25 missile is steered, so none has a sound.
             assert_eq!(entry.sound, 0);
             *sound_154 = None;
             *word_158 = Some(entry.word_158);
@@ -273,7 +273,7 @@ fn read(arena: &ObjectArena, missile: ObjectId, recorded: &Fields) -> Fields {
     let object = arena.object(missile).unwrap();
     let actor = arena.actor(missile).unwrap();
     let state = arena.missile(missile).unwrap();
-    let Family455560Tail::Selector25 {
+    let Family455560Tail::Missile {
         ribbon_14c,
         byte_150,
         sound_154,
@@ -352,7 +352,7 @@ fn missile25_update_matches_every_recorded_tick() {
 }
 
 /// Every update of the five missiles Aerial Banner's base launchers
-/// (selector 94, `00458A50`) fired at the player's skimmer in the network
+/// (class 94, `00458A50`) fired at the player's skimmer in the network
 /// trace Infest03 of 2026-11-04 (detail 0, so coarse terrain), run as
 /// above on world 33. Each starts with its target and has no launcher.
 #[test]
@@ -425,8 +425,8 @@ fn replay_missile25_updates(fixture: &str, world_index: u32) -> (usize, Vec<Stri
         } else {
             launcher_handle
         };
-        let ribbon =
-            (update.entry.ribbon != 0).then(|| arena.allocate_selector67(ActorHandle::from_raw(0)));
+        let ribbon = (update.entry.ribbon != 0)
+            .then(|| arena.allocate_engine_trail(ActorHandle::from_raw(0)));
         let target = update.target_in.map(|target| {
             arena.import_fixture_target(NativeTarget::ActorFollow(follow(&target, vehicle_handle)))
         });
@@ -510,7 +510,7 @@ fn replay_missile25_updates(fixture: &str, world_index: u32) -> (usize, Vec<Stri
         // The target after the update: the clone or the seeded one,
         // refreshed.
         let target_after = match &arena.missile(missile).unwrap().tail {
-            Family455560Tail::Selector25 { target_160, .. } => *target_160,
+            Family455560Tail::Missile { target_160, .. } => *target_160,
             _ => unreachable!(),
         };
         let port_target = target_after.map(|target| {
@@ -778,7 +778,7 @@ fn missile25_score_matches_the_native_evaluator() {
             }
         }
         match &mut arena.missile_mut(missile).unwrap().tail {
-            Family455560Tail::Selector25 {
+            Family455560Tail::Missile {
                 byte_15c, byte_15d, ..
             } => {
                 *byte_15c = case.flags_15c[0];

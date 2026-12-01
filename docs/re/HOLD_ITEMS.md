@@ -11,7 +11,7 @@ play.
 ## The factory's item arm
 
 Production `0042E570` grants an upgrade and returns. Any other product goes
-to `0042E89E`, which the port's [factory](../../crates/inf-game/src/object_runtime/actor/selector15/factory.rs)
+to `0042E89E`, which the port's [factory](../../crates/inf-game/src/object_runtime/actor/factory/factory.rs)
 runs (`factory_items`, 2026-10-19). For each of `+18E` items, with the
 docked player's unit (`0046AE60`):
 
@@ -38,7 +38,7 @@ docked player's unit (`0046AE60`):
 
 The factory's final table `00521940` binds `+4C` to `0047AAF0` and `+48`
 (the child's source basis) to `004026B0`, as the shooters' tables do. The
-[tests](../../crates/inf-game/src/object_runtime/actor/selector15/factory_tests.rs)
+[tests](../../crates/inf-game/src/object_runtime/actor/factory/factory_tests.rs)
 buy a Bomb from Level 1's truck factory, which builds it at the dock point
 and loads it into the hold, and run four Remote Beamer items against a
 hold of three free slots: from the RNG's zero seed every point moves back
@@ -104,7 +104,7 @@ grant candidate is in [target selection](FAMILY_TARGET_SELECTION.md#grants-and-c
 
 ### In the port
 
-The ECM Unit is [built](../../crates/inf-game/src/object_runtime/actor/selector73.rs)
+The ECM Unit is [built](../../crates/inf-game/src/object_runtime/actor/ecm_unit.rs)
 (2026-10-14), because Infest04's player picks it up on Helniazine twice
 (`ecm-pickups.js`): the take at `7857E9` and `7B226C` (from the vehicle
 update's pickup, `0041789B` into `00421810` and `0041232D`), the drops at
@@ -194,7 +194,7 @@ at the vehicle (radius `0xF00`). [The detonator](SELECTOR26_RUNTIME.md#messages)
 covers it; the lab (tampered-run: `runtime_re/lab/scenarios/bomb-sonic-shock.json` (world 6's first start moved onto a Bomb, every upgrade owned)) sets off a Bomb never taken, and the port
 matches it.
 
-The port [builds it](../../crates/inf-game/src/object_runtime/actor/behavior_resource/bomb29.rs)
+The port [builds it](../../crates/inf-game/src/object_runtime/actor/behavior_resource/bomb.rs)
 for Altair Prime's three placements and Helniazine's two, and for the
 child factory. check_selector29.py runs its
 bodies over 49 cases (`selector29_native.json`), with the real fuse and
@@ -216,7 +216,7 @@ vehicle's handle `CC50002`, the mine's owner, as source) and the other at
 the mine's last update (`0x01CA146A` at `6B4F45:E97`), the port's tick
 queues the same 13 furniture records in the same order: the mine's two
 pylons, then the first Bomb's post, nine fence segments and corner
-([the test](../../crates/inf-game/src/session_platform/world_actor_update/grenade26_tests.rs)).
+([the test](../../crates/inf-game/src/session_platform/world_actor_update/grenade_tests.rs)).
 
 ## Portable mining rig, selector 52
 
@@ -251,7 +251,7 @@ and gives it the unit's basis.
 | `+00` | `0046E6F0` | scalar deleting destructor (`0046E710`: `00411E30`, `0047AA60`) |
 | filter `+4` | `0046E450` | scores only persons (a `+5C` view) of team `0x12`, nearest first (`-1 - distance`) |
 
-[`selector17.rs`](../../crates/inf-game/src/object_runtime/actor/selector17.rs)
+[`prison_unit.rs`](../../crates/inf-game/src/object_runtime/actor/prison_unit.rs)
 builds it (2026-10-19), with the vehicle's hold code taking either owner's
 slots. check_selector17.py runs the update
 over 50 states with an empty hold and actor list, the query, the filter
@@ -298,7 +298,7 @@ Case `0x37` allocates `0x138` bytes for the receiver: the shared
 `0047A7A0` and table `00526530`, the shared table but for its destructor
 `004110E0` (the shared body through `004854B0`).
 
-[`selector55.rs`](../../crates/inf-game/src/object_runtime/actor/selector55.rs)
+[`remote_beamer.rs`](../../crates/inf-game/src/object_runtime/actor/remote_beamer.rs)
 builds both (2026-10-19). check_selector55.py
 runs the update over 121 charges and deltas (102 reaching a full charge
 with an empty actor list) and the filter over 60 candidates, and the port

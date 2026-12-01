@@ -10,7 +10,7 @@ use inf_formats::native_basis::NativeBasisMath;
 use crate::{
     object_runtime::{
         ActorChildRequest, ActorChildResource, ActorHandle, ActorMessageWalk, EyeDeathHost,
-        ObjectArena, ObjectId, Selector44DeathHost, Selector57DeathHost, Selector61DeathHost,
+        FallingRockDeathHost, ObjectArena, ObjectId, PowerballDeathHost, PursuitShipDeathHost,
         EYE_DEATH_CHILD, EYE_STALK_MODEL,
     },
     process_particles::{
@@ -123,7 +123,7 @@ pub(crate) struct RockDeathHost<'h, 'a> {
     pub host: &'h mut ProductionRetirementHost<'a>,
 }
 
-impl Selector44DeathHost for RockDeathHost<'_, '_> {
+impl FallingRockDeathHost for RockDeathHost<'_, '_> {
     type Error = String;
 
     fn blast(
@@ -168,11 +168,11 @@ impl Selector44DeathHost for RockDeathHost<'_, '_> {
 }
 
 /// The Pursuit Ship's death (`00412FA0`).
-pub(crate) struct PursuitShipDeathHost<'h, 'a> {
+pub(crate) struct SessionPursuitShipDeathHost<'h, 'a> {
     pub host: &'h mut ProductionRetirementHost<'a>,
 }
 
-impl Selector61DeathHost for PursuitShipDeathHost<'_, '_> {
+impl PursuitShipDeathHost for SessionPursuitShipDeathHost<'_, '_> {
     type Error = String;
 
     fn visual(
@@ -254,11 +254,11 @@ impl Selector61DeathHost for PursuitShipDeathHost<'_, '_> {
 }
 
 /// The Powerball's death (`00486420`).
-pub(crate) struct PowerballDeathHost<'h, 'a> {
+pub(crate) struct SessionPowerballDeathHost<'h, 'a> {
     pub host: &'h mut ProductionRetirementHost<'a>,
 }
 
-impl Selector57DeathHost for PowerballDeathHost<'_, '_> {
+impl PowerballDeathHost for SessionPowerballDeathHost<'_, '_> {
     type Error = String;
 
     fn visual(

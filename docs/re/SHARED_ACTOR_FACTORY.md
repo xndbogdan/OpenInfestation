@@ -151,7 +151,7 @@ check_selector22_update.py runs the
 unchanged update over 1056 combinations of fade, threshold and delta,
 including the clamp edges, signed thresholds and wrapped products. It also
 steps the constructor's 0xFFFF start at 30 fps until disposal. The
-[Rust comparison](../../crates/inf-game/src/object_runtime/selector22/tests.rs)
+[Rust comparison](../../crates/inf-game/src/object_runtime/fading_visual/tests.rs)
 matches every stored value and disposal. In the intro smoke, the dying
 Selector36 creates four children with model `0x6E`. Each fades for seven
 125 ms ticks, and the disposal pass then destroys it.
@@ -162,7 +162,7 @@ The vehicle's water splash (H13 argument `0x3B`, H8 model 116, payload
 flags 3) is selector 65. Constructor `0042DC60` is selector 22's with
 `+48` = `00531FB0` (`0xA000`, never written), and its vtable `0052187C`
 is selector 22's but for its update `0042DC90`
-([selector65.rs](../../crates/inf-game/src/object_runtime/selector65.rs)):
+([water_splash.rs](../../crates/inf-game/src/object_runtime/water_splash.rs)):
 
 - the fade steps by `((delta >> 12) * clamp(+44, 0x1000, 0x4000)) >> 7`
   and disposes below `+48`, so at 125 ms ticks the splash lasts seven;
@@ -176,7 +176,7 @@ is selector 22's but for its update `0042DC90`
 check_selector65_update.py runs the
 unchanged update over 36 cases (fresh, mid and expiring fades, signed
 limits, zero, small and wrapped deltas, three terrain layouts) and the
-[Rust comparison](../../crates/inf-game/src/object_runtime/selector65/tests.rs)
+[Rust comparison](../../crates/inf-game/src/object_runtime/water_splash/tests.rs)
 matches each fade, disposal, splash position and the RNG.
 
 ## Validation and boundaries

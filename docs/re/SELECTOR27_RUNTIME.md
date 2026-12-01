@@ -8,9 +8,9 @@ marks it, usually the detonator. Construction and the payload belong to
 [ACTOR_RUNTIME.md](ACTOR_RUNTIME.md#behavior-registry-resource-classes).
 
 The code lives in
-[charge27.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/charge27.rs),
+[sticky_charge.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/sticky_charge.rs),
 with the grenade's flight, smoke, fuse, messages and detonation in
-[grenade26.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/grenade26.rs).
+[grenade.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/grenade.rs).
 
 ## Resource and table
 

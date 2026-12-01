@@ -1,4 +1,4 @@
-//! Arena-backed effects/queries for selector 88's recovered intro kernel.
+//! Arena-backed effects/queries for class 88's recovered intro kernel.
 //!
 //! The retained H14 script, helpers, camera targets, membership and pose writes
 //! share the live arena. Factory admission, retirement callbacks and mission
@@ -7,15 +7,15 @@
 use crate::object_runtime::FollowTargetRequest;
 use thiserror::Error;
 
-use super::{DerivedActorClass, Selector88IntroError, Selector88IntroScript};
+use super::{DerivedActorClass, IntroStageIntroError, IntroStageIntroScript};
 use crate::intro_sequence::{
     IntroActorList, IntroByte, IntroEffect, IntroError, IntroHost, IntroMembership, IntroRoute,
     IntroWord,
 };
 use crate::object_runtime::{
-    mark_flag_change, ActorConstructionError, ActorHandle, CameraSettings, ObjectArena,
-    ObjectError, ObjectId, PlayerAttachError, Selector90Byte, Selector90Error,
-    Selector90MotionMode, Selector90TickRequest, Selector90Word, WorldLoadError,
+    mark_flag_change, ActorConstructionError, ActorHandle, CameraSettings, CinematicHelperByte,
+    CinematicHelperError, CinematicHelperMotionMode, CinematicHelperTickRequest,
+    CinematicHelperWord, ObjectArena, ObjectError, ObjectId, PlayerAttachError, WorldLoadError,
 };
 use crate::ResidentRuntime;
 
@@ -31,7 +31,7 @@ pub use admission::{
 pub struct ArenaIntroInputs {
     pub camera_settings: CameraSettings,
     pub settings_7c: u32,
-    pub motion_mode: Selector90MotionMode,
+    pub motion_mode: CinematicHelperMotionMode,
     pub up: [f32; 3],
 }
 
@@ -73,7 +73,7 @@ pub enum ArenaIntroError<E> {
     #[error(transparent)]
     Script(#[from] WorldLoadError),
     #[error(transparent)]
-    Helper(#[from] Selector90Error),
+    Helper(#[from] CinematicHelperError),
     #[error(transparent)]
     Target(#[from] crate::object_runtime::NativeTargetError),
     #[error("intro host operation failed")]
@@ -83,14 +83,14 @@ pub enum ArenaIntroError<E> {
 #[derive(Debug, Error)]
 pub enum ArenaIntroTickError<E> {
     #[error(transparent)]
-    Controller(#[from] Selector88IntroError),
+    Controller(#[from] IntroStageIntroError),
     #[error(transparent)]
     Kernel(#[from] IntroError<ArenaIntroError<E>>),
 }
 
 pub struct ArenaIntroHost<'a, S: ArenaIntroServices> {
     arena: &'a mut ObjectArena,
-    script: Selector88IntroScript,
+    script: IntroStageIntroScript,
     request: ArenaIntroRequest<'a, S>,
 }
 
@@ -99,8 +99,8 @@ impl<'a, S: ArenaIntroServices> ArenaIntroHost<'a, S> {
         arena: &'a mut ObjectArena,
         controller: ObjectId,
         request: ArenaIntroRequest<'a, S>,
-    ) -> Result<Self, Selector88IntroError> {
-        let script = arena.selector88_intro_script(controller)?;
+    ) -> Result<Self, IntroStageIntroError> {
+        let script = arena.intro_stage_intro_script(controller)?;
         Ok(Self {
             arena,
             script,
@@ -166,22 +166,22 @@ impl ObjectArena {
 
     /// Run 00444930 against live objects, then publish all reached controller
     /// fields even on host failure. Allocation timers must already have an
-    /// explicit owner through supply_selector88_intro_allocation.
+    /// explicit owner through supply_intro_stage_intro_allocation.
     ///
     /// Controller state is local during the call. Arbitrary callbacks that
     /// inspect/mutate controller timers mid-call require a further synchronous
     /// publication owner; this adapter alone does not accept that alias domain.
-    pub fn tick_selector88_intro_live<S: ArenaIntroServices>(
+    pub fn tick_intro_stage_intro_live<S: ArenaIntroServices>(
         &mut self,
         controller: ObjectId,
         microseconds: u32,
         request: ArenaIntroRequest<'_, S>,
     ) -> Result<(), ArenaIntroTickError<S::Error>> {
-        let mut sequence = self.selector88_intro_sequence(controller)?;
+        let mut sequence = self.intro_stage_intro_sequence(controller)?;
         let mut host = ArenaIntroHost::new(self, controller, request)?;
         let result = sequence.tick(&mut host, microseconds);
         host.arena
-            .publish_selector88_intro_sequence(controller, &sequence)?;
+            .publish_intro_stage_intro_sequence(controller, &sequence)?;
         result?;
         Ok(())
     }
@@ -267,18 +267,18 @@ impl<S: ArenaIntroServices> IntroHost for ArenaIntroHost<'_, S> {
 
     fn word(&mut self, actor: ObjectId, field: IntroWord) -> Result<i32, Self::Error> {
         Ok(match field {
-            IntroWord::Helper138 => self.arena.selector90(actor)?.word_138,
-            IntroWord::Helper13c => self.arena.selector90(actor)?.word_13c,
+            IntroWord::Helper138 => self.arena.cinematic_helper(actor)?.word_138,
+            IntroWord::Helper13c => self.arena.cinematic_helper(actor)?.word_13c,
             IntroWord::DerivedDelay144 => self.arena.derived_actor(actor)?.delay,
         })
     }
 
     fn byte(&mut self, actor: ObjectId, field: IntroByte) -> Result<u8, Self::Error> {
         Ok(match field {
-            IntroByte::Helper140 => self.arena.selector90(actor)?.byte_140,
-            IntroByte::Helper142 => self.arena.selector90(actor)?.byte_142,
-            IntroByte::Camera184 => self.arena.selector16(actor)?.byte_184,
-            IntroByte::Camera187 => self.arena.selector16(actor)?.byte_187,
+            IntroByte::Helper140 => self.arena.cinematic_helper(actor)?.byte_140,
+            IntroByte::Helper142 => self.arena.cinematic_helper(actor)?.byte_142,
+            IntroByte::Camera184 => self.arena.world_camera_state(actor)?.byte_184,
+            IntroByte::Camera187 => self.arena.world_camera_state(actor)?.byte_187,
         })
     }
 
@@ -320,34 +320,38 @@ impl<S: ArenaIntroServices> IntroHost for ArenaIntroHost<'_, S> {
                 let position = self.position_words(source)?;
                 self.arena.copy_actor_position(actor, position)?;
             }
-            IntroEffect::HelperRoute { helper, route } => self.arena.replace_selector90_route(
-                helper,
-                route,
-                crate::object_runtime::WeightedTargetConstructorNull::Process(
-                    self.request.services,
-                ),
-            )?,
+            IntroEffect::HelperRoute { helper, route } => {
+                self.arena.replace_cinematic_helper_route(
+                    helper,
+                    route,
+                    crate::object_runtime::WeightedTargetConstructorNull::Process(
+                        self.request.services,
+                    ),
+                )?
+            }
             IntroEffect::HelperTarget { helper, handle } => {
                 let target =
                     self.arena
                         .follow_target_resource(FollowTargetRequest::resolve_actor(
                             ActorHandle::from_raw(handle),
                         ))?;
-                self.arena.replace_selector90_target(helper, target)?;
+                self.arena.replace_cinematic_helper_target(helper, target)?;
             }
             IntroEffect::Word {
                 actor,
                 field,
                 value,
             } => match field {
-                IntroWord::Helper138 => {
-                    self.arena
-                        .write_selector90_word(actor, Selector90Word::Approach138, value)?
-                }
-                IntroWord::Helper13c => {
-                    self.arena
-                        .write_selector90_word(actor, Selector90Word::Speed13c, value)?
-                }
+                IntroWord::Helper138 => self.arena.write_cinematic_helper_word(
+                    actor,
+                    CinematicHelperWord::Approach138,
+                    value,
+                )?,
+                IntroWord::Helper13c => self.arena.write_cinematic_helper_word(
+                    actor,
+                    CinematicHelperWord::Speed13c,
+                    value,
+                )?,
                 IntroWord::DerivedDelay144 => self.arena.derived_actor_mut(actor)?.delay = value,
             },
             IntroEffect::Byte {
@@ -355,16 +359,18 @@ impl<S: ArenaIntroServices> IntroHost for ArenaIntroHost<'_, S> {
                 field,
                 value,
             } => match field {
-                IntroByte::Helper140 => {
-                    self.arena
-                        .write_selector90_byte(actor, Selector90Byte::Arrival140, value)?
-                }
-                IntroByte::Helper142 => {
-                    self.arena
-                        .write_selector90_byte(actor, Selector90Byte::Mode142, value)?
-                }
-                IntroByte::Camera184 => self.arena.selector16_mut(actor)?.byte_184 = value,
-                IntroByte::Camera187 => self.arena.selector16_mut(actor)?.byte_187 = value,
+                IntroByte::Helper140 => self.arena.write_cinematic_helper_byte(
+                    actor,
+                    CinematicHelperByte::Arrival140,
+                    value,
+                )?,
+                IntroByte::Helper142 => self.arena.write_cinematic_helper_byte(
+                    actor,
+                    CinematicHelperByte::Mode142,
+                    value,
+                )?,
+                IntroByte::Camera184 => self.arena.world_camera_state_mut(actor)?.byte_184 = value,
+                IntroByte::Camera187 => self.arena.world_camera_state_mut(actor)?.byte_187 = value,
             },
             IntroEffect::CameraPrimary { camera, handle } => {
                 let target =
@@ -401,9 +407,9 @@ impl<S: ArenaIntroServices> IntroHost for ArenaIntroHost<'_, S> {
             IntroEffect::TickHelper {
                 helper,
                 scheduler_microseconds,
-            } => self.arena.tick_selector90(
+            } => self.arena.tick_cinematic_helper(
                 helper,
-                Selector90TickRequest {
+                CinematicHelperTickRequest {
                     microseconds: scheduler_microseconds,
                     motion_mode: self.request.inputs.motion_mode,
                     settings_7c: self.request.inputs.settings_7c,
@@ -412,7 +418,7 @@ impl<S: ArenaIntroServices> IntroHost for ArenaIntroHost<'_, S> {
             )?,
             IntroEffect::PlayerPoseFromHelper { player, helper } => {
                 // Helper +48 = 004026B0 always returns its persistent +44.
-                self.arena.selector90(helper)?;
+                self.arena.cinematic_helper(helper)?;
                 let basis = self.arena.actor(helper)?.rotating.basis;
                 let position = self.position_words(helper)?;
                 self.arena.owned_mut(player)?.state.base.position_words = Some(position);

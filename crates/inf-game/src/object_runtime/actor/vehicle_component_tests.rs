@@ -118,7 +118,7 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>, ObjectId) {
             .unwrap(),
         arena.allocate_eye_actor(derived(), &mut rng).unwrap(),
         arena
-            .allocate_selector16(
+            .allocate_world_camera(
                 allocation(),
                 CameraSettings {
                     first_person: 0,
@@ -126,10 +126,10 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>, ObjectId) {
                 },
             )
             .unwrap(),
-        arena.allocate_selector30_actor(allocation()).unwrap(),
-        arena.allocate_selector88(allocation()).unwrap(),
-        arena.allocate_selector90(allocation()).unwrap(),
-        arena.allocate_selector93(allocation()).unwrap(),
+        arena.allocate_warpgate_actor(allocation()).unwrap(),
+        arena.allocate_intro_stage(allocation()).unwrap(),
+        arena.allocate_cinematic_helper(allocation()).unwrap(),
+        arena.allocate_attract_demo_actor(allocation()).unwrap(),
     ];
     // Actual no-first-player constructor arm does not consume records.
     let table = GrantTable {
@@ -184,7 +184,7 @@ fn query_and_camera_adapter_keep_class_identity_distinct_from_live_special_byte(
     let mut arena = configured_arena();
     let mut rng = 1;
     let vehicle = vehicle(&mut arena, &mut rng);
-    let helper = arena.allocate_selector93(allocation()).unwrap();
+    let helper = arena.allocate_attract_demo_actor(allocation()).unwrap();
     // Supplied live bytes are not class/vtable changes; missing behavior and
     // registry remain irrelevant to the pure query and this camera adapter.
     arena.actor_handles = None;

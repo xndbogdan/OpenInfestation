@@ -413,7 +413,7 @@ the [altitude ceiling](#the-altitude-ceiling-selector-48) (48), the
 [furniture marker](#helniazines-furniture-marker-selector-75) (75) and the
 Alien Brain's [sinking patches](#the-sinking-patch-selector-83) (83); Kankutan's
 placed laser mines (38) now load as the
-[ACAM's mine](../../crates/inf-game/src/object_runtime/actor/behavior_resource/mine38.rs)
+[ACAM's mine](../../crates/inf-game/src/object_runtime/actor/behavior_resource/mine.rs)
 does: `004603B0`'s case `0x26` (`00460CA9`) is the resource factory's own
 (`0x164` bytes, `00455560(2000)`, `+13A` = 2000, table `00525914`), and
 their after-load `+34` is the shared `00401310`. The name is the H0 string at
@@ -439,7 +439,7 @@ Banner's banner and 41 its base. Selector 94's `+24` (`00445930`, table
 every 1.5 seconds (`+44` counts down), unless the last of its zones (`+40`:
 rectangles of a kind, a centre and half sizes) that holds the player is of
 another kind than 1. The port builds it
-([`selector94`](../../crates/inf-game/src/object_runtime/selector94.rs)):
+([`selector94`](../../crates/inf-game/src/object_runtime/banner_launcher.rs)):
 its command 2 keeps the zones' operand (a count and a relocated address of
 12-byte rectangles: world 33's are a wide kind-0 one and a kind-1 one
 inside it), and each missile is `00458A50`'s.
@@ -528,7 +528,7 @@ sign-extended, `<< [005372F8]`) plus the difference times the fraction,
 `SAR 16`, through `00450890` at 128-unit addressing.
 
 The port builds the class
-([selector83.rs](../../crates/inf-game/src/object_runtime/selector83.rs))
+([sinking_ground.rs](../../crates/inf-game/src/object_runtime/sinking_ground.rs))
 and updates it on the world tick (`WorldPatchHost`); its terrain writes
 use `TerrainRuntime::write_raw_height_128`. In the lab
 (`patch-world19.json`, with `patch_update` and `patch_move` logging each
@@ -546,7 +546,7 @@ are the hook's.
 
 ### The Pursuit Ship (selector 61)
 
-The port [builds it](../../crates/inf-game/src/object_runtime/actor/selector61.rs):
+The port [builds it](../../crates/inf-game/src/object_runtime/actor/pursuit_ship.rs):
 case `0x3D` of `004603B0` allocates `0x150` bytes for `004128C0`, the shared
 `0047A7A0` and then `+140 = 0`, `+144 = (0048F060 & 0x7F) + 0x50` (the gap
 it keeps to its target), `+148 = 0`, WORD `+14C = 0` and at `+138` the
@@ -590,7 +590,7 @@ at tick 13, and the ships roll, chase and fire as retail's do.
 
 ### The Alien Brain's attack (selector 62)
 
-The port [builds it](../../crates/inf-game/src/object_runtime/actor/selector62.rs):
+The port [builds it](../../crates/inf-game/src/object_runtime/actor/alien_attack.rs):
 case `0x3E` of `004603B0` allocates `0x178` bytes for `00463F60`, the shared
 `0047A7A0` and then `+138 = +13C = 0`, `+14C = +150 = 4000`,
 `+158 = +15C = 0`, BYTE `+160 = 1` and the five ribbon slots
@@ -710,7 +710,7 @@ nothing places; see [the eyes' death](ALIEN_BRAIN_RUNTIME.md#the-eyes-death).
 
 ### World 19's spawner (selector 81)
 
-The port [builds it](../../crates/inf-game/src/object_runtime/selector81.rs):
+The port [builds it](../../crates/inf-game/src/object_runtime/slow_player_spawner.rs):
 case `0x51` of `004603B0` allocates `0x5C` bytes for `00409250`, the base
 object `00479C60` and then `+40 = +50 = +54 = +58 = 0`, `+44 = 5`,
 `+48 = 1000`, `+4C = 20000`, table `0051FE44`. The table is the base
@@ -788,7 +788,7 @@ nothing to aim at, and sinks away.
 
 ### The altitude ceiling (selector 48)
 
-The port [builds it](../../crates/inf-game/src/object_runtime/selector48.rs)
+The port [builds it](../../crates/inf-game/src/object_runtime/altitude_ceiling.rs)
 as it builds selector 50: `0x4C` bytes over the visual base (`0047A030`),
 whose table `005225D0` differs from the visual base's only in the destructor,
 the commands `+04` and the update `+24`. Its constructor `0043C7F0` zeroes
@@ -822,7 +822,7 @@ the Defence Satellite's is relative (-1800 below its own 2977, so above
 
 Luna Azine (leaf 18), Shak'tahh (leaf 27, three) and Caradion (leaf 34)
 place the timed spawner. The port
-[builds it](../../crates/inf-game/src/object_runtime/selector43.rs) over
+[builds it](../../crates/inf-game/src/object_runtime/timed_spawner.rs) over
 the visual base, as it builds selector 48: `004541C0` (100 bytes, table
 `00525730`) differs from the visual base `00527B68` only in the
 destructor, the commands `+04` (`00454220`), the update `+24` (`00454310`)
@@ -847,7 +847,7 @@ and falls at (-0x400, -0x200, 0). Each rock is resource 0x18 (`00460310`
 with the process NULL), spun by `005377C8`'s local (0x400, 0x400, 0x400)
 (`0047B4B0`) and set moving (`0047DDF0`).
 
-The rock is a shared actor ([selector 44](../../crates/inf-game/src/object_runtime/actor/selector44.rs),
+The rock is a shared actor ([selector 44](../../crates/inf-game/src/object_runtime/actor/falling_rock.rs),
 `00453E70`, `0x140` bytes, table `00525648`). Its first update keeps
 gravity only for a rock thrown upward (`+90` above zero, mask 0x19, which
 sets `+139`); any other gets 0x18, so a falling rock, or a ring rock
@@ -890,7 +890,7 @@ alarm before their first update, which then
 ### Helniazine's zone (selector 74)
 
 Helniazine (leaf 16) places one. The port
-[builds it](../../crates/inf-game/src/object_runtime/actor/selector74.rs):
+[builds it](../../crates/inf-game/src/object_runtime/actor/helniazine_zone.rs):
 case `0x4A` (`0046157D`, `0x158` bytes) runs the shared `0047A7A0`, then
 `0042D550` sets the table `00521764` and clears the link byte `+148` and
 the link count `+14C`. The table is the shared actor's but for the
@@ -970,7 +970,7 @@ in the teardown `+00` (`00475400`, the same `00479D00`), the finish `+1C`
 (`00435310`) and the world cleanup `+30` (`00435360`). The constructor sets
 the kind `+40` to `0x0E`, the fence segments', and the index `+44` to
 `0xFF`. The port
-[builds it](../../crates/inf-game/src/object_runtime/selector75.rs) as
+[builds it](../../crates/inf-game/src/object_runtime/furniture_marker.rs) as
 the base object with those three bodies. It keeps a destroyed fence down
 when its world loads again.
 

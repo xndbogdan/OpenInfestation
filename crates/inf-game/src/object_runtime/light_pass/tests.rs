@@ -4,7 +4,7 @@ use crate::{
     object_runtime::{
         AcamVehicleState, ActorConstructionRequest, ActorHandle, ActorRegistryConfig,
         ActorTerrainInputs, ActorTerrainSurface, BaseContext, DerivedActorConstructionRequest,
-        ObjectClassKind, ObjectState, Selector30State, TerrainLight,
+        ObjectClassKind, ObjectState, TerrainLight, WarpgateState,
     },
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
     world_lighting::{TerrainLightColor, WORLD_LIGHT_BYTES},
@@ -81,8 +81,8 @@ fn stopped_construction_light_boundary_precedes_clamp_and_deposit_but_preserves_
         Flag0LightFailurePolicy::UnownedObjectLightCallbackApproximation,
     ] {
         let mut arena = arena();
-        let stopped = arena.allocate_selector30_actor(allocation()).unwrap();
-        selector30_mut(&mut arena, stopped).word_178 = u32::MAX;
+        let stopped = arena.allocate_warpgate_actor(allocation()).unwrap();
+        warpgate_mut(&mut arena, stopped).word_178 = u32::MAX;
         arena.apply_payload_flags(stopped, 0x0800_0003).unwrap();
         let native = arena.object(stopped).unwrap().clone();
         arena.stop_object_construction(stopped).unwrap();
@@ -241,7 +241,7 @@ fn vehicle_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut AcamVehicleSta
     vehicle
 }
 
-fn selector30_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector30State {
+fn warpgate_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut WarpgateState {
     let ObjectClass::Actor(actor) = &mut arena.owned_mut(object).unwrap().state.class else {
         panic!("actual actor allocation")
     };
@@ -716,15 +716,15 @@ fn deposit_settings_are_fresh_and_not_read_before_a_missing_position() {
 }
 
 #[test]
-fn selector30_unsigned_clamp_precedes_disabled_and_late_unknown_xyz_paths() {
+fn warpgate_unsigned_clamp_precedes_disabled_and_late_unknown_xyz_paths() {
     for (value, disabled, missing_position) in [
         (u32::MAX, true, false),
         (u32::MAX, false, true),
         (0, false, false),
     ] {
         let mut arena = arena();
-        let object = arena.allocate_selector30_actor(allocation()).unwrap();
-        let state = selector30_mut(&mut arena, object);
+        let object = arena.allocate_warpgate_actor(allocation()).unwrap();
+        let state = warpgate_mut(&mut arena, object);
         state.word_178 = value;
         state.byte_18e = u8::from(disabled);
         state.word_174 = 0xf00f_f704;
@@ -769,9 +769,9 @@ fn selector30_unsigned_clamp_precedes_disabled_and_late_unknown_xyz_paths() {
 }
 
 #[test]
-fn selector30_uses_clamped_shifted_radius_and_only_low_three_color_bytes() {
+fn warpgate_uses_clamped_shifted_radius_and_only_low_three_color_bytes() {
     let mut arena = arena();
-    let object = arena.allocate_selector30_actor(allocation()).unwrap();
+    let object = arena.allocate_warpgate_actor(allocation()).unwrap();
     arena
         .initialize_context(
             object,
@@ -781,7 +781,7 @@ fn selector30_uses_clamped_shifted_radius_and_only_low_three_color_bytes() {
             },
         )
         .unwrap();
-    let state = selector30_mut(&mut arena, object);
+    let state = warpgate_mut(&mut arena, object);
     state.word_178 = 0x8000_0000;
     state.word_174 = 0xf00f_f704;
     let mut expected = arena.object(object).unwrap().clone();
@@ -909,7 +909,7 @@ fn the_rear_glow_waits_for_a_third_person_camera() {
         state.gear = gear;
         if let Some(first_person) = camera {
             let camera = arena
-                .allocate_selector16(
+                .allocate_world_camera(
                     allocation(),
                     CameraSettings {
                         first_person,
@@ -956,7 +956,7 @@ fn a_traced_frame_keeps_the_rear_lamps_and_skips_the_glow() {
             state.mode_words[0] = 1;
             state.gear = gear;
             let camera = arena
-                .allocate_selector16(
+                .allocate_world_camera(
                     allocation(),
                     CameraSettings {
                         first_person: 0,
@@ -1007,8 +1007,8 @@ fn approximation_omits_only_current_callback_then_drains_and_exchanges_headers()
     let unknown = arena.allocate(ObjectClassKind::TerrainLight);
     let actor = vehicle(&mut arena);
     vehicle_mut(&mut arena, actor).headlights_on = 1;
-    let clamped = arena.allocate_selector30_actor(allocation()).unwrap();
-    selector30_mut(&mut arena, clamped).word_178 = u32::MAX;
+    let clamped = arena.allocate_warpgate_actor(allocation()).unwrap();
+    warpgate_mut(&mut arena, clamped).word_178 = u32::MAX;
     let later = arena.allocate(ObjectClassKind::Base);
     let stable = other_custody(&arena);
     let mut expected: Vec<(ObjectId, ObjectState)> = [unknown, actor, clamped, later]
@@ -1144,7 +1144,7 @@ fn generators_glow_and_shade_the_ground() {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| world.arena.selector39(actor).is_ok())
+        .filter(|&actor| world.arena.course_target(actor).is_ok())
         .collect();
     assert_eq!(generators.len(), 3);
     let mut grid = WorldLightGrid::default();
@@ -1219,7 +1219,7 @@ fn target_lights_match_the_native_receipt() {
             .map(|word| number(word) as u16)
             .collect();
         let target = arena
-            .allocate_selector39(ActorConstructionRequest {
+            .allocate_course_target(ActorConstructionRequest {
                 constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
                 allocation_position: Some([position[0], position[1], position[2]]),
                 owner: 1,
@@ -1232,7 +1232,7 @@ fn target_lights_match_the_native_receipt() {
                 },
             })
             .unwrap();
-        arena.selector39_mut(target).unwrap().byte_165 = number(&case["radiation_off"]) as u8;
+        arena.course_target_mut(target).unwrap().byte_165 = number(&case["radiation_off"]) as u8;
         arena.actor_mut(target).unwrap().life_state = number(&case["state"]) as u32;
         let mut rng = number(&case["rng"]) as u32;
         let lights = arena.target_lights(target, &mut rng).unwrap().unwrap();
@@ -1285,7 +1285,7 @@ fn factory_lights_match_the_native_receipt() {
         })
         .unwrap();
         let factory = arena
-            .allocate_selector15(ActorConstructionRequest {
+            .allocate_factory(ActorConstructionRequest {
                 constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
                 allocation_position: Some([0, 0, 0]),
                 owner: 1,
@@ -1306,8 +1306,8 @@ fn factory_lights_match_the_native_receipt() {
             .iter()
             .map(|word| number(word) as u16)
             .collect();
-        let state = arena.selector15_mut(factory).unwrap();
-        state.word_160 = number(&case["state"]) as u32;
+        let state = arena.factory_mut(factory).unwrap();
+        state.shop_state = number(&case["state"]) as u32;
         state.words_178_182 = Some([0, 0, 0, 0, number(&case["word_180"]) as u16, 0]);
         state.dock_190 = Some([dock[0], dock[1], dock[2]]);
         let mut rng = number(&case["rng"]) as u32;
@@ -1353,7 +1353,7 @@ fn producing_factories_light_their_dock_points() {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| world.arena.selector15(actor).is_ok())
+        .filter(|&actor| world.arena.factory(actor).is_ok())
         .collect();
     assert!(!factories.is_empty());
     for &factory in &factories {
@@ -1364,8 +1364,8 @@ fn producing_factories_light_their_dock_points() {
             .rotating
             .visual
             .model_word = FACTORY_CHIMNEY_MODEL;
-        let state = world.arena.selector15_mut(factory).unwrap();
-        state.word_160 = 5;
+        let state = world.arena.factory_mut(factory).unwrap();
+        state.shop_state = 5;
         state.words_178_182 = Some([0, 0, 0, 0, 1, 0]);
         state.dock_190 = Some([0x1000, 0, 0x2000]);
     }

@@ -6,7 +6,7 @@
 use crate::{
     object_runtime::{
         ActorHandle, CameraSettings, FamilyUpdateEffect, FamilyUpdateHost, NativeFamilyUpdateError,
-        ObjectArena, ObjectError, ObjectId, Selector47Host, SIREN_SOUND,
+        ObjectArena, ObjectError, ObjectId, SirenHost, SIREN_SOUND,
     },
     process_sound::{ProcessSoundRef, ProcessSoundVoiceTeardown},
     session_platform::world_actor_factory::{WorldCameraFactoryContext, WorldCameraInputs},
@@ -66,7 +66,7 @@ impl FamilyUpdateHost for WorldSirenHost<'_, '_> {
     }
 }
 
-impl Selector47Host for WorldSirenHost<'_, '_> {
+impl SirenHost for WorldSirenHost<'_, '_> {
     fn status_load_factor(&self) -> Option<i32> {
         Some(self.status_load_factor)
     }

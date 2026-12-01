@@ -4,14 +4,14 @@
 //! `0047EBF0` (the actor moves on its velocity and spin, a burning one
 //! trails, `+C8` counts down) around its own visible part.
 
-use super::grenade26::{Grenade26Error, Grenade26Host};
+use super::grenade::{GrenadeError, GrenadeHost};
 use super::missile::{MissileError, MissileHost, MissileLifecycleHost};
 use crate::object_runtime::actor::common_update::{
     RemoteActorError, RngRemoteHost, StatusTrailHost,
 };
 use crate::object_runtime::{ObjectArena, ObjectId};
 
-type GrenadeError<H> = Grenade26Error<<H as Grenade26Host>::Error>;
+type RemoteGrenadeError<H> = GrenadeError<<H as GrenadeHost>::Error>;
 type RemoteMissileError<H> = MissileError<<H as MissileLifecycleHost>::Error>;
 
 impl ObjectArena {
@@ -23,12 +23,12 @@ impl ObjectArena {
         sine_quarter: &[u16; 4096],
         rng: &mut u32,
         host: &mut H,
-    ) -> Result<(), GrenadeError<H>>
+    ) -> Result<(), RemoteGrenadeError<H>>
     where
-        H: Grenade26Host + StatusTrailHost<Error = <H as Grenade26Host>::Error>,
-        <H as Grenade26Host>::Error: std::fmt::Display,
+        H: GrenadeHost + StatusTrailHost<Error = <H as GrenadeHost>::Error>,
+        <H as GrenadeHost>::Error: std::fmt::Display,
     {
-        self.grenade26_smoke(thrown, rng, host)?;
+        self.grenade_smoke(thrown, rng, host)?;
         self.thrown_mut(thrown)?.byte_138 = 1;
         let load = host.status_load_factor();
         self.tick_remote_actor(
@@ -39,10 +39,10 @@ impl ObjectArena {
             &mut RngRemoteHost { host, rng },
         )
         .map_err(|error| match error {
-            RemoteActorError::Object(error) => Grenade26Error::Object(error),
-            RemoteActorError::Motion(error) => Grenade26Error::Motion(error),
-            RemoteActorError::Status(error) => Grenade26Error::Status(error),
-            RemoteActorError::Host(error) => Grenade26Error::Host(error),
+            RemoteActorError::Object(error) => GrenadeError::Object(error),
+            RemoteActorError::Motion(error) => GrenadeError::Motion(error),
+            RemoteActorError::Status(error) => GrenadeError::Status(error),
+            RemoteActorError::Host(error) => GrenadeError::Host(error),
         })
     }
 

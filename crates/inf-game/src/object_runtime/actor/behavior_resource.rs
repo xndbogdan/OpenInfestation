@@ -68,12 +68,12 @@ pub enum Family455560Tail {
         handle_154: Option<ActorHandle>,
         offset_158: Option<[u16; 3]>,
     },
-    /// Selector 38 (00460CD8): as selectors 26/27, plus DWORDs +15C (the
+    /// Class 38 (00460CD8): as selectors 26/27, plus DWORDs +15C (the
     /// type-2 target the update tracks, which the destructor 00456640
     /// deletes) and +160 (its tracked squared distance) zeroed, then
     /// +138 = 0 and +13A = 0x7D0. 00456740 then stores BYTE +154 and DWORD
     /// +158.
-    Selector38 {
+    Mine {
         byte_14c: Option<u8>,
         byte_14d: Option<u8>,
         byte_14e: u8,
@@ -84,15 +84,15 @@ pub enum Family455560Tail {
         object_15c: Option<NativeHeapRef>,
         dword_160: u32,
     },
-    /// Selector 29, the Bomb (00457FE0): +138 = 0 and DWORD +14C, the fuse
+    /// Class 29, the Bomb (00457FE0): +138 = 0 and DWORD +14C, the fuse
     /// length, from the WORD +13A (2000). Its command 16 stores both.
-    Selector29 { dword_14c: u32 },
-    /// Selector 25 (00458250): the ribbon +14C, BYTE +150, DWORD +154
+    Bomb { dword_14c: u32 },
+    /// Class 25 (00458250): the ribbon +14C, BYTE +150, DWORD +154
     /// (sound), WORD +15A (the speed), BYTE +15E and the target +160 (which
     /// the destructor 004582D0 deletes) zeroed, BYTEs +15C/+15D = 1, then
     /// +13A = 10,000. 00458330 then stores +15A, +15C, +15D and maybe +15E.
     /// The update writes WORD +158, the target's last distance.
-    Selector25 {
+    Missile {
         ribbon_14c: Option<ObjectId>,
         byte_150: u8,
         sound_154: Option<crate::process_sound::ProcessSoundRef>,
@@ -105,7 +105,7 @@ pub enum Family455560Tail {
     },
 }
 
-/// 00485F50: +140 = 600,000, +144 = 0, +148 = 6 and +14C = 1. Selector 31's
+/// 00485F50: +140 = 600,000, +144 = 0, +148 = 6 and +14C = 1. Class 31's
 /// 00485480 then zeroes WORD +150 and DWORD +154 and sets +148 = 8.
 /// 00485440 later stores the payload WORD +44 at +146.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -120,32 +120,30 @@ pub struct Family485f50State {
     /// The packet channel 004863D0 copies.
     pub byte_148: u8,
     pub dword_14c: u32,
-    /// Selector 31's WORD +150 and DWORD +154.
-    pub selector31: Option<(u16, u32)>,
+    /// Class 31's WORD +150 and DWORD +154.
+    pub laser: Option<(u16, u32)>,
 }
 
-mod bomb29;
-mod charge27;
-mod grenade26;
+mod bomb;
+mod cannon_shot;
+mod grenade;
 mod implant;
-mod laser31;
-mod mine38;
+mod laser;
+mod mine;
 mod missile;
 mod remote;
-mod shot32;
+mod sticky_charge;
 #[cfg(test)]
 mod thrown_test_host;
-pub use bomb29::{
-    Bomb29Message, BombLifecycleHost, BOMB_DROPPED_HINT, BOMB_SELECTOR, BOMB_TAKEN_HINT,
-};
-pub use grenade26::{Grenade26Error, Grenade26Host, Grenade26Light};
+pub use bomb::{BombLifecycleHost, BombMessage, BOMB_DROPPED_HINT, BOMB_SELECTOR, BOMB_TAKEN_HINT};
+pub use cannon_shot::{CannonShotError, CannonShotHost, CANNON_SHOT_LIFE_MICROS};
+pub use grenade::{GrenadeError, GrenadeHost, GrenadeLight};
 pub use implant::{ImplantTakeHost, MissileSteerHost};
-pub use laser31::{
-    laser31_draw, Laser31Beam, Laser31DrawError, LASER_MODE, LASER_NEGATIVE_TEXTURE_SLOT,
+pub use laser::{
+    laser_draw, LaserBeam, LaserDrawError, LASER_MODE, LASER_NEGATIVE_TEXTURE_SLOT,
     LASER_TEXTURE_SLOT, LASER_WIDTH_RESIDUE_APPROXIMATION,
 };
 pub use missile::{MissileError, MissileHost, MissileLifecycleHost, MissileLight};
-pub use shot32::{Shot32Error, Shot32Host, SHOT32_LIFE_MICROS};
 
 /// The registry's resource classes construct through this path only.
 pub(crate) const BEHAVIOR_RESOURCE_SELECTORS: [u16; 8] = [25, 26, 27, 28, 31, 32, 38, 68];
@@ -173,7 +171,7 @@ impl BehaviorResourceState {
         };
         let class = match selector {
             25 => {
-                let mut class = family(Family455560Tail::Selector25 {
+                let mut class = family(Family455560Tail::Missile {
                     ribbon_14c: None,
                     byte_150: 0,
                     sound_154: None,
@@ -197,7 +195,7 @@ impl BehaviorResourceState {
                 sound_154: None,
             }),
             38 => {
-                let mut class = family(Family455560Tail::Selector38 {
+                let mut class = family(Family455560Tail::Mine {
                     byte_14c: None,
                     byte_14d: None,
                     byte_14e: 0,
@@ -214,7 +212,7 @@ impl BehaviorResourceState {
                 class
             }
             29 => {
-                let mut class = family(Family455560Tail::Selector29 { dword_14c: 0x7d0 });
+                let mut class = family(Family455560Tail::Bomb { dword_14c: 0x7d0 });
                 if let BehaviorResourceClass::Family455560(state) = &mut class {
                     state.byte_138 = 0;
                 }
@@ -227,7 +225,7 @@ impl BehaviorResourceState {
                 word_146: None,
                 byte_148: if selector == 31 { 8 } else { 6 },
                 dword_14c: 1,
-                selector31: (selector == 31).then_some((0, 0)),
+                laser: (selector == 31).then_some((0, 0)),
             }),
             _ => return None,
         };
@@ -256,7 +254,7 @@ impl BehaviorResourceState {
                 state.bytes_13e = Some(bytes_44.value);
                 match (&mut state.tail, tail) {
                     (
-                        Family455560Tail::Zeroed14c { .. } | Family455560Tail::Selector29 { .. },
+                        Family455560Tail::Zeroed14c { .. } | Family455560Tail::Bomb { .. },
                         T::None,
                     ) => {}
                     (
@@ -270,7 +268,7 @@ impl BehaviorResourceState {
                         flag_bits(&mut state.word_13a, &mut state.dword_148, byte_54.value);
                     }
                     (
-                        Family455560Tail::Selector38 {
+                        Family455560Tail::Mine {
                             byte_14c,
                             byte_14d,
                             byte_154,
@@ -295,7 +293,7 @@ impl BehaviorResourceState {
                         }
                     }
                     (
-                        Family455560Tail::Selector25 {
+                        Family455560Tail::Missile {
                             word_15a,
                             byte_15c,
                             byte_15d,
@@ -445,7 +443,7 @@ impl ObjectArena {
         if let ActorExtension::BehaviorResource(state) = &mut self.actor_mut(object)?.extension {
             if let BehaviorResourceClass::Family455560(family) = &mut state.class {
                 if let Family455560Tail::Flags14c { byte_14e, .. }
-                | Family455560Tail::Selector38 { byte_14e, .. } = &mut family.tail
+                | Family455560Tail::Mine { byte_14e, .. } = &mut family.tail
                 {
                     *byte_14e = 1;
                     return Ok(());
@@ -484,12 +482,12 @@ impl ObjectArena {
         let state = self.behavior_resource(object)?.clone();
         if let BehaviorResourceClass::Family455560(family) = &state.class {
             match family.tail {
-                Family455560Tail::Selector25 { .. } => self.release_missile25_target(object)?,
-                Family455560Tail::Selector38 { .. } => self.release_mine38_target(object)?,
+                Family455560Tail::Missile { .. } => self.release_missile25_target(object)?,
+                Family455560Tail::Mine { .. } => self.release_mine_target(object)?,
                 _ => {}
             }
             if state.selector == 27 {
-                self.charge27_owner_notice(object, process)?;
+                self.sticky_charge_owner_notice(object, process)?;
             }
         }
         Ok(())

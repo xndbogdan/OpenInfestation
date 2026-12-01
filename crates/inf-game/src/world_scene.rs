@@ -113,7 +113,7 @@ pub struct WorldFrameInputs {
     /// The current production input policy retains constructor zero until
     /// 00421DC0's player look/zoom controls are owned.
     pub scale_5c0: i16,
-    /// Retained G+5C5, published by selector16 pose before its target callbacks.
+    /// Retained G+5C5, published by world_camera pose before its target callbacks.
     /// False selects native focal decay; true selects special-view easing.
     pub special_view_active: bool,
     /// Live surface pixels for viewport and center.

@@ -4,8 +4,8 @@ use super::*;
 use crate::model_context::{ModelContext, ModelDispatch};
 use crate::model_vertices::ModelVertexProjector;
 use crate::object_runtime::{
-    gate_beam, gate_sprite_slot, ribbon_sort_key, ObjectArena, ObjectDrawCallbackBoundary,
-    ObjectDrawContext, ObjectDrawServiceError, ObjectId, Selector69Projected,
+    gate_beam, gate_sprite_slot, ribbon_sort_key, BarrierProjected, ObjectArena,
+    ObjectDrawCallbackBoundary, ObjectDrawContext, ObjectDrawServiceError, ObjectId,
 };
 use inf_formats::native_basis::NativeBasis;
 
@@ -57,7 +57,7 @@ impl SoftwareScene<'_, '_> {
             fog_factor: environment.fog_factor,
         };
         let focal_x = environment.projection.focal[0];
-        let mut project = |point: [u16; 3]| -> Result<Selector69Projected, String> {
+        let mut project = |point: [u16; 3]| -> Result<BarrierProjected, String> {
             let local =
                 std::array::from_fn(
                     |axis| i32::from(point[axis].wrapping_sub(origin[axis]) as i16),
@@ -70,7 +70,7 @@ impl SoftwareScene<'_, '_> {
                 Ok(depth) => depth as i32,
                 Err(error) => match error {},
             };
-            Ok(Selector69Projected {
+            Ok(BarrierProjected {
                 xy: output
                     .read_u32(0)
                     .ok_or("the projection left its XY unwritten")?,

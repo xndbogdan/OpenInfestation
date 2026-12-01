@@ -131,7 +131,7 @@ pub(super) fn tick_world_camera(world: &mut WorldSession, context: WorldCameraTi
         // Remastered one.
         let mode = world
             .arena
-            .selector16(camera)
+            .world_camera_state(camera)
             .map_or(0, |camera| camera.mode_188);
         let seconds = (context.microseconds as f32 / 1.0e6).min(0.25);
         context.orbit.tick_orbit(

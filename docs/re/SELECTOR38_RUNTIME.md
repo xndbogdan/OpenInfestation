@@ -11,9 +11,9 @@ construction prefix and payload belong to
 [ACTOR_RUNTIME.md](ACTOR_RUNTIME.md#behavior-registry-resource-classes).
 
 The code lives in
-[mine38.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/mine38.rs),
+[mine.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/mine.rs),
 with the world's services in
-[world_actor_update/grenade26.rs](../../crates/inf-game/src/session_platform/world_actor_update/grenade26.rs).
+[world_actor_update/grenade.rs](../../crates/inf-game/src/session_platform/world_actor_update/grenade.rs).
 
 ## Table
 

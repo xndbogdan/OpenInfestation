@@ -1,4 +1,4 @@
-//! The Alien Brain's ending director (selector 78) from the world tick: its
+//! The Alien Brain's ending director (class 78) from the world tick: its
 //! helpers (00462750) and the camera (00478E00) through the intro's factory
 //! inputs, the player's take (0046AE90), the sparks (004665D0), retirements
 //! (0047CE90) with the world's damage owners, and the world's end
@@ -7,12 +7,12 @@
 
 use inf_formats::native_basis::NativeBasisMath;
 
-use super::{grenade26::spark, WorldFamilyUpdateHost};
+use super::{grenade::spark, WorldFamilyUpdateHost};
 use crate::{
     object_runtime::{
-        ActorConstructorNull, ActorHandle, ArenaIntroServices, CameraSettings,
-        IntroAdmissionInputs, ObjectArena, ObjectId, PlayerId, Selector78Host,
-        TargetNullHandleSource, ENDING_COMPLETION_BONUS,
+        ActorConstructorNull, ActorHandle, ArenaIntroServices, CameraSettings, EndingDirectorHost,
+        IntroAdmissionInputs, ObjectArena, ObjectId, PlayerId, TargetNullHandleSource,
+        ENDING_COMPLETION_BONUS,
     },
     session::SessionPhase,
     session_platform::{
@@ -137,7 +137,7 @@ impl ArenaIntroServices for WorldDirectorHost<'_, '_> {
     }
 }
 
-impl Selector78Host for WorldDirectorHost<'_, '_> {
+impl EndingDirectorHost for WorldDirectorHost<'_, '_> {
     fn rng(&mut self) -> &mut u32 {
         self.family.rng
     }

@@ -2,7 +2,7 @@
 //!
 //! Constructor 0048D9F0 allocates0x158 bytes and 00480FC0/00480FD0 clear
 //! them. The loader clears the same allocation after player setup. This view
-//! owns the recovered damage/retirement matrices and selector18 counter; other
+//! owns the recovered damage/retirement matrices and force_field counter; other
 //! bytes stay in the retained mission record for their separate consumers.
 
 use crate::world_mission::RECORD_0C_BYTES;
@@ -86,7 +86,7 @@ impl<'a> WorldStatistics<'a> {
     }
 
     ///00481010 increments one DWORD with x86 wrapping; it neither clears
-    /// other counters nor applies the extra selector18 increment itself.
+    /// other counters nor applies the extra force_field increment itself.
     pub fn record_attribution(&mut self, attribution: ActorRetirementAttribution) {
         self.increment(attribution.byte_offset());
     }
@@ -130,13 +130,13 @@ impl<'a> WorldStatistics<'a> {
         self.record[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
     }
 
-    pub fn selector18_retirements(&self) -> u32 {
+    pub fn force_field_retirements(&self) -> u32 {
         self.read_word(0x154)
     }
 
     ///0047D6E5 increments captured owner's +154 only after rereading target
     /// +B4 and finding18. Call-site ordering belongs to 0047D670.
-    pub fn increment_selector18_retirements(&mut self) {
+    pub fn increment_force_field_retirements(&mut self) {
         self.increment(0x154);
     }
 

@@ -12,9 +12,9 @@
 use thiserror::Error;
 
 use super::{
-    construct_selector93_direct, ActorConstructionError, ActorHandle, ActorTerrainHost,
-    CameraSettings, FollowTargetRequest, NativeTargetClass, ObjectArena, ObjectError, ObjectId,
-    Selector93FactoryError, Selector93FactoryRequest,
+    construct_attract_demo_actor_direct, ActorConstructionError, ActorHandle, ActorTerrainHost,
+    AttractDemoFactoryError, AttractDemoFactoryRequest, CameraSettings, FollowTargetRequest,
+    NativeTargetClass, ObjectArena, ObjectError, ObjectId,
 };
 use crate::word_resources::{resolve_h1_word, H1WordError};
 
@@ -31,7 +31,7 @@ pub struct AttractActorSetupState {
 
 pub struct AttractActorSetupRequest<'a> {
     pub publication: &'a mut AttractActorSetupState,
-    pub factory: Selector93FactoryRequest<'a>,
+    pub factory: AttractDemoFactoryRequest<'a>,
     /// Actual camera captured by the enclosing caller before the outer guards.
     pub camera: ObjectId,
     /// Current immutable settings for the reached replacement phase.
@@ -43,7 +43,7 @@ pub enum AttractActorSetupError<T> {
     #[error(transparent)]
     Position(#[from] H1WordError),
     #[error(transparent)]
-    Factory(#[from] Selector93FactoryError),
+    Factory(#[from] AttractDemoFactoryError),
     #[error(transparent)]
     Object(#[from] ObjectError),
     #[error(transparent)]
@@ -77,7 +77,7 @@ pub fn setup_attract_actor<H: ActorTerrainHost>(
 fn place_actor<T: ActorTerrainHost>(
     arena: &mut ObjectArena,
     publication: &mut AttractActorSetupState,
-    factory: Selector93FactoryRequest<'_>,
+    factory: AttractDemoFactoryRequest<'_>,
     terrain: &mut T,
 ) -> Result<ObjectId, AttractActorSetupError<T::Error>> {
     // 004879E3 consumes the first raw DWORD, before even factory preflight.
@@ -85,7 +85,7 @@ fn place_actor<T: ActorTerrainHost>(
     // placement. Shared source validation is the typed admission boundary.
     let packed_xz = resolve_h1_word(factory.runtime, 0)?;
     let xz = [packed_xz as u16, (packed_xz >> 16) as u16];
-    let object = construct_selector93_direct(arena, factory)?;
+    let object = construct_attract_demo_actor_direct(arena, factory)?;
 
     // 004879EE stores the object before the fresh actor+84 read004879F4.
     publication.object_5e0 = Some(object);

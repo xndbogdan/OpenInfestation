@@ -123,16 +123,16 @@ fn construct_actor(
             )
         }
         "shared" => arena.allocate_actor(actor),
-        "selector16" => arena.allocate_selector16(
+        "selector16" => arena.allocate_world_camera(
             actor,
             CameraSettings {
                 first_person: 0,
                 camera_style: 0,
             },
         ),
-        "selector30" => arena.allocate_selector30_actor(actor),
-        "selector88" => arena.allocate_selector88(actor),
-        "selector90" => arena.allocate_selector90(actor),
+        "selector30" => arena.allocate_warpgate_actor(actor),
+        "selector88" => arena.allocate_intro_stage(actor),
+        "selector90" => arena.allocate_cinematic_helper(actor),
         other => panic!("unadmitted constructor {other}"),
     }
     .unwrap()

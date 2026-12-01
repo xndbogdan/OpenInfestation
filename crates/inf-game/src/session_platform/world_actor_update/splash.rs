@@ -3,7 +3,7 @@
 //! 00489600 through the process pool.
 
 use crate::{
-    object_runtime::Selector65Host,
+    object_runtime::WaterSplashHost,
     process_particles::{
         births::{ParticleBirthInputs, ParticleBirthRequest},
         factories::ParticleFactoryProcessState,
@@ -20,7 +20,7 @@ pub(crate) struct WorldSplashHost<'a, 'exe> {
     pub phase: u32,
 }
 
-impl Selector65Host for WorldSplashHost<'_, '_> {
+impl WaterSplashHost for WorldSplashHost<'_, '_> {
     type Error = String;
 
     fn under_water(&self, xz: [u16; 2]) -> Result<bool, String> {

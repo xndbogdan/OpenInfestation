@@ -102,8 +102,8 @@ fn retirement_matrix_is_target_major_wrapping_and_preserves_other_statistics() {
     assert_eq!(&record[0xf0..], &[0xa5; RECORD_0C_BYTES - 0xf0]);
     record[0x154..].copy_from_slice(&u32::MAX.to_le_bytes());
     let mut statistics = WorldStatistics::from_record(&mut record);
-    statistics.increment_selector18_retirements();
-    assert_eq!(statistics.selector18_retirements(), 0);
+    statistics.increment_force_field_retirements();
+    assert_eq!(statistics.force_field_retirements(), 0);
     assert_eq!(&record[0xf0..0x154], &[0xa5; 0x64]);
 }
 

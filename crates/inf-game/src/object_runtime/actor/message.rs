@@ -69,7 +69,7 @@ pub enum ActorMessageError {
     #[error(transparent)]
     Vehicle(#[from] VehicleMessageError),
     #[error(transparent)]
-    Selector47(#[from] super::Selector47Error<std::convert::Infallible>),
+    Siren(#[from] super::SirenError<std::convert::Infallible>),
     #[error("{actor:?}'s +98 {function:08X} for message {code:#x} is not ported")]
     Unported {
         actor: ObjectId,
@@ -96,25 +96,25 @@ enum Receiver {
     Scientist,
     Objectives,
     Shared4045f0,
-    Selector53,
-    Selector52,
-    Selector17,
-    Selector74,
-    Selector18,
-    Selector44,
-    Selector57,
-    Bomb29,
-    Selector47,
-    Selector69,
-    Selector49,
-    Selector66,
-    Selector30,
-    Selector15,
-    Selector37,
-    Selector39,
+    PickupSpawner,
+    MiningRig,
+    PrisonUnit,
+    HelniazineZone,
+    ForceField,
+    FallingRock,
+    Powerball,
+    Bomb,
+    Siren,
+    Barrier,
+    SeismicStabiliser,
+    DyingEffect,
+    Warpgate,
+    Factory,
+    TerrainBridge,
+    CourseTarget,
     Thrown,
     Missile,
-    Shot32,
+    CannonShot,
 }
 
 /// 8000 (`00402462`, `004270BC`), the floor a signed WORD timer is raised
@@ -136,11 +136,11 @@ impl ObjectArena {
         if self.is_missile(actor) {
             return Ok(Some(Receiver::Missile));
         }
-        if self.is_bomb29(actor) {
-            return Ok(Some(Receiver::Bomb29));
+        if self.is_bomb(actor) {
+            return Ok(Some(Receiver::Bomb));
         }
-        if self.is_shot32(actor) {
-            return Ok(Some(Receiver::Shot32));
+        if self.is_cannon_shot(actor) {
+            return Ok(Some(Receiver::CannonShot));
         }
         Ok(match &self.actor(actor)?.extension {
             ActorExtension::Derived(derived) => match &derived.class {
@@ -174,23 +174,23 @@ impl ObjectArena {
             | ActorExtension::CaptureNode(_)
             | ActorExtension::CinematicHelper(_)
             | ActorExtension::AttractDemoActor(_) => Some(Receiver::Shared4045f0),
-            ActorExtension::PickupSpawner(_) => Some(Receiver::Selector53),
-            ActorExtension::MiningRig(_) => Some(Receiver::Selector52),
-            ActorExtension::PrisonUnit(_) => Some(Receiver::Selector17),
-            ActorExtension::HelniazineZone(_) => Some(Receiver::Selector74),
-            ActorExtension::ForceField(_) => Some(Receiver::Selector18),
-            ActorExtension::FallingRock(_) => Some(Receiver::Selector44),
-            ActorExtension::Powerball => Some(Receiver::Selector57),
+            ActorExtension::PickupSpawner(_) => Some(Receiver::PickupSpawner),
+            ActorExtension::MiningRig(_) => Some(Receiver::MiningRig),
+            ActorExtension::PrisonUnit(_) => Some(Receiver::PrisonUnit),
+            ActorExtension::HelniazineZone(_) => Some(Receiver::HelniazineZone),
+            ActorExtension::ForceField(_) => Some(Receiver::ForceField),
+            ActorExtension::FallingRock(_) => Some(Receiver::FallingRock),
+            ActorExtension::Powerball => Some(Receiver::Powerball),
             // The banner's and the base's tables keep the shared +98.
             ActorExtension::Banner(_) | ActorExtension::BannerBase => Some(Receiver::Shared4045f0),
-            ActorExtension::Siren(_) => Some(Receiver::Selector47),
-            ActorExtension::Barrier(_) => Some(Receiver::Selector69),
-            ActorExtension::SeismicStabiliser(_) => Some(Receiver::Selector49),
-            ActorExtension::DyingEffect(_) => Some(Receiver::Selector66),
-            ActorExtension::Warpgate(_) => Some(Receiver::Selector30),
-            ActorExtension::Factory(_) => Some(Receiver::Selector15),
-            ActorExtension::TerrainBridge(_) => Some(Receiver::Selector37),
-            ActorExtension::CourseTarget(_) => Some(Receiver::Selector39),
+            ActorExtension::Siren(_) => Some(Receiver::Siren),
+            ActorExtension::Barrier(_) => Some(Receiver::Barrier),
+            ActorExtension::SeismicStabiliser(_) => Some(Receiver::SeismicStabiliser),
+            ActorExtension::DyingEffect(_) => Some(Receiver::DyingEffect),
+            ActorExtension::Warpgate(_) => Some(Receiver::Warpgate),
+            ActorExtension::Factory(_) => Some(Receiver::Factory),
+            ActorExtension::TerrainBridge(_) => Some(Receiver::TerrainBridge),
+            ActorExtension::CourseTarget(_) => Some(Receiver::CourseTarget),
             ActorExtension::BehaviorResource(_) => None,
         })
     }
@@ -221,7 +221,7 @@ impl ObjectArena {
                 context,
                 network_active,
             )?)),
-            Receiver::Thrown => Ok(ActorMessageReply::Done(self.grenade26_message(
+            Receiver::Thrown => Ok(ActorMessageReply::Done(self.grenade_message(
                 actor,
                 message.sender,
                 code as u32,
@@ -229,16 +229,16 @@ impl ObjectArena {
             Receiver::Missile => Ok(ActorMessageReply::Done(
                 self.missile_message(actor, code as u32)?,
             )),
-            Receiver::Bomb29 => {
-                if self.bomb29_message(actor, message.sender, code, network_active)?
-                    == super::Bomb29Message::Dispose
+            Receiver::Bomb => {
+                if self.bomb_message(actor, message.sender, code, network_active)?
+                    == super::BombMessage::Dispose
                 {
                     self.dispose(actor)?;
                 }
                 Ok(ActorMessageReply::Done(0))
             }
-            Receiver::Shot32 => Ok(ActorMessageReply::Done(u32::from(
-                self.retrigger_shot32(actor, code as u32)?,
+            Receiver::CannonShot => Ok(ActorMessageReply::Done(u32::from(
+                self.retrigger_cannon_shot(actor, code as u32)?,
             ))),
             // 00408A70: message 3 makes the eye a follower; message 2's
             // strike (00408DA0) runs in the eyes' own update.
@@ -279,34 +279,34 @@ impl ObjectArena {
                 _ => Ok(ActorMessageReply::Done(0)),
             },
             Receiver::Shared4045f0 => Ok(ActorMessageReply::Done(0)),
-            Receiver::Selector53 => match code {
-                0xf => Ok(ActorMessageReply::Done(self.call_selector53(actor)?)),
+            Receiver::PickupSpawner => match code {
+                0xf => Ok(ActorMessageReply::Done(self.call_pickup_spawner(actor)?)),
                 _ => Ok(ActorMessageReply::Done(0)),
             },
-            Receiver::Selector52 => {
-                self.selector52_message(actor, code)?;
+            Receiver::MiningRig => {
+                self.mining_rig_message(actor, code)?;
                 Ok(ActorMessageReply::Done(0))
             }
             // 0046E4A0: message 1 resets the Prison Unit; every message
             // answers 0.
-            Receiver::Selector17 => {
-                self.selector17_message(actor, code)?;
+            Receiver::PrisonUnit => {
+                self.prison_unit_message(actor, code)?;
                 Ok(ActorMessageReply::Done(0))
             }
             // 0042D6B0: links 7 and 8; every message answers 0.
-            Receiver::Selector74 => {
-                self.selector74_message(actor, code)?;
+            Receiver::HelniazineZone => {
+                self.helniazine_zone_message(actor, code)?;
                 Ok(ActorMessageReply::Done(0))
             }
-            Receiver::Selector18 => Ok(ActorMessageReply::Done(
-                self.selector18_message(actor, code)?,
+            Receiver::ForceField => Ok(ActorMessageReply::Done(
+                self.force_field_message(actor, code)?,
             )),
-            Receiver::Selector44 => Ok(if code == super::ROCK_RETIRE_MESSAGE {
+            Receiver::FallingRock => Ok(if code == super::ROCK_RETIRE_MESSAGE {
                 ActorMessageReply::Retire
             } else {
                 ActorMessageReply::Done(0)
             }),
-            Receiver::Selector57 => match code {
+            Receiver::Powerball => match code {
                 super::POWERBALL_RETIRE_MESSAGE => match message.sender {
                     Some(sender) => Ok(ActorMessageReply::RetireWithSender { sender }),
                     None => Err(ActorMessageError::NullSender {
@@ -319,71 +319,71 @@ impl ObjectArena {
             },
             // 0047FE10 passes links 7 and 8 to 0040DE70, whose lifecycle
             // arms the port does not own here; it answers 0.
-            Receiver::Selector47 => match code {
+            Receiver::Siren => match code {
                 7 | 8 => Err(unported(0x0040_de70)),
                 _ => {
-                    self.selector47_message(actor, code, message.argument)?;
+                    self.siren_message(actor, code, message.argument)?;
                     Ok(ActorMessageReply::Done(0))
                 }
             },
-            Receiver::Selector69 => Ok(match self.selector69_message(actor, code)? {
-                super::Selector69Message::Done => ActorMessageReply::Done(0),
-                super::Selector69Message::Release { grant } => ActorMessageReply::Release { grant },
+            Receiver::Barrier => Ok(match self.barrier_message(actor, code)? {
+                super::BarrierMessage::Done => ActorMessageReply::Done(0),
+                super::BarrierMessage::Release { grant } => ActorMessageReply::Release { grant },
             }),
-            Receiver::Selector66 => match code {
+            Receiver::DyingEffect => match code {
                 5 if message.argument != 0 => Err(unported(0x0040_5490)),
                 _ => Ok(ActorMessageReply::Done(0)),
             },
-            Receiver::Selector30 => match code {
+            Receiver::Warpgate => match code {
                 0xd => Ok(ActorMessageReply::Done(0)),
                 0x14 => {
-                    self.selector30_count_up(actor, message.argument)?;
+                    self.warpgate_count_up(actor, message.argument)?;
                     Ok(ActorMessageReply::Done(0))
                 }
                 0x15 => Err(unported(0x0048_c470)),
                 _ => family40de70(code),
             },
-            Receiver::Selector15 => match code {
+            Receiver::Factory => match code {
                 6 | 0x18 => Err(unported(0x0042_f380)),
                 // 0042F3E7..0042F44B, then 0040DE70, which answers 0.
                 0xd if self.object(actor)?.base.flags & 0x8000_0000 == 0 => {
                     Ok(match self.smoke_out_factory(actor)? {
                         Some(player) => ActorMessageReply::PlayerText {
                             player,
-                            string: super::selector15::FACTORY_NEUTRALISED_TEXT,
+                            string: super::factory::FACTORY_NEUTRALISED_TEXT,
                         },
                         None => ActorMessageReply::Done(0),
                     })
                 }
                 _ => family40de70(code),
             },
-            Receiver::Selector49 => family40de70(code),
-            Receiver::Selector37 => match code {
+            Receiver::SeismicStabiliser => family40de70(code),
+            Receiver::TerrainBridge => match code {
                 7 | 8 => family40de70(code),
                 // 0040A180 restarts +170 for 2 (+167 clear) or 3 (+167 set),
                 // then the family's 0040DE70 answers 0.
                 _ => {
-                    self.selector37_message(actor, code)?;
+                    self.terrain_bridge_message(actor, code)?;
                     Ok(ActorMessageReply::Done(0))
                 }
             },
-            Receiver::Selector39 => match code {
+            Receiver::CourseTarget => match code {
                 0xb | 0xc => {
-                    let state = self.selector39_mut(actor)?;
+                    let state = self.course_target_mut(actor)?;
                     state.byte_164 = u8::from(code == 0xc);
-                    Ok(if state.byte_160 != 0 {
+                    Ok(if state.countdown_seconds != 0 {
                         ActorMessageReply::Retire
                     } else {
                         ActorMessageReply::Done(0)
                     })
                 }
                 0x14 => {
-                    let state = self.selector39_mut(actor)?;
+                    let state = self.course_target_mut(actor)?;
                     state.byte_166 = state.byte_166.wrapping_add(message.argument as u8);
                     Ok(ActorMessageReply::Done(0))
                 }
                 0x15 => {
-                    let state = self.selector39_mut(actor)?;
+                    let state = self.course_target_mut(actor)?;
                     state.byte_166 = state.byte_166.wrapping_sub(message.argument as u8);
                     Ok(ActorMessageReply::Done(0))
                 }

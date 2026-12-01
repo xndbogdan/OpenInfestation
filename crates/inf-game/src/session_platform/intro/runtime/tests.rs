@@ -9,12 +9,12 @@ use crate::{Installation, ResidencyRequest};
 use serde_json::Value;
 
 mod approach_tests;
+mod attract_demo_actor_tests;
 mod burn_tests;
 mod contact_tests;
 mod eye_tests;
 mod fall_tests;
 mod family_prefix_tests;
-mod selector93_tests;
 mod unheld_tests;
 
 fn authored_surface_snap(assets: &FrontendAssets) -> u8 {
@@ -99,7 +99,7 @@ fn loaded() -> (
 fn production_intro_admission_moves_authored_helper_and_publishes_camera_pose() {
     let (runtime, assets, mut world, _maps) = loaded();
     let controller = world.intro_runtime.as_ref().unwrap().controller;
-    assert_eq!(world.arena.selector88(controller).unwrap().word_140, None);
+    assert_eq!(world.arena.intro_stage(controller).unwrap().word_140, None);
     let inverse = inf_formats::parse_frontend_inverse_sine_table(
         inf_formats::FrontendExecutable::parse(assets.executable_bytes())
             .unwrap()
@@ -237,7 +237,7 @@ fn production_intro_admission_moves_authored_helper_and_publishes_camera_pose() 
         let attachment = world.intro_runtime.as_ref().unwrap();
         assert_eq!(attachment.controller_failure, None);
         assert_eq!(world.camera_failure, None);
-        let sequence = world.arena.selector88_intro_sequence(controller).unwrap();
+        let sequence = world.arena.intro_stage_intro_sequence(controller).unwrap();
         assert_eq!(sequence.stage_148, 1);
         assert_eq!(sequence.sequential_timer_150, None);
         let helper = sequence.primary_helper_154.unwrap();

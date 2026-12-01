@@ -31,7 +31,7 @@ mod damage;
 mod damage_family;
 mod damage_reaction;
 mod derived;
-mod family40d800;
+mod structure;
 pub use derived::{
     FamilyDyingAudio, FamilyDyingEffect, FamilyDyingError, FamilyDyingHost, FamilyDyingRequest,
     FamilyDyingSpawnRequest,
@@ -42,137 +42,144 @@ pub use derived::{
     ObjectivesSpawnResult, ObjectivesSpawnRow, ObjectivesUpdateError, ObjectivesUpdateHost,
 };
 pub use derived::{ScientistDyingError, ScientistDyingHost, ScientistDyingRequest};
-pub use family40d800::{FamilyDeathError, FamilyDeathHost, FamilyLinkChange};
+pub use structure::{FamilyDeathError, FamilyDeathHost, FamilyLinkChange};
 mod behavior_resource;
 pub(crate) use behavior_resource::BEHAVIOR_RESOURCE_SELECTORS;
 pub use behavior_resource::{
-    laser31_draw, BehaviorResourceClass, BehaviorResourceState, Family455560State,
-    Family455560Tail, Family485f50State, Grenade26Error, Grenade26Host, Grenade26Light,
-    ImplantTakeHost, Laser31Beam, Laser31DrawError, MissileError, MissileHost,
-    MissileLifecycleHost, MissileLight, MissileSteerHost, Shot32Error, Shot32Host, LASER_MODE,
+    laser_draw, BehaviorResourceClass, BehaviorResourceState, CannonShotError, CannonShotHost,
+    Family455560State, Family455560Tail, Family485f50State, GrenadeError, GrenadeHost,
+    GrenadeLight, ImplantTakeHost, LaserBeam, LaserDrawError, MissileError, MissileHost,
+    MissileLifecycleHost, MissileLight, MissileSteerHost, CANNON_SHOT_LIFE_MICROS, LASER_MODE,
     LASER_NEGATIVE_TEXTURE_SLOT, LASER_TEXTURE_SLOT, LASER_WIDTH_RESIDUE_APPROXIMATION,
-    SHOT32_LIFE_MICROS,
 };
 pub use behavior_resource::{
-    Bomb29Message, BombLifecycleHost, BOMB_DROPPED_HINT, BOMB_SELECTOR, BOMB_TAKEN_HINT,
+    BombLifecycleHost, BombMessage, BOMB_DROPPED_HINT, BOMB_SELECTOR, BOMB_TAKEN_HINT,
 };
 mod grant_notification;
 mod message;
 pub use message::{ActorMessageError, ActorMessageReply, ActorMessageWalk};
+mod factory;
 mod initialization;
 mod interactions;
 mod intro;
 mod retaliation;
-mod selector15;
-mod selector16;
-mod selector30;
-pub(crate) use selector15::{selector15_light_is_idle, selector15_value};
-pub use selector15::{
-    FactoryError, FactoryHost, FactoryStaffHost, Selector15State, StaffReleaseHost, UnitBroadcast,
+mod warpgate;
+mod world_camera;
+pub(crate) use factory::{factory_light_is_idle, factory_value};
+pub use factory::{
+    FactoryError, FactoryHost, FactoryStaffHost, FactoryState, StaffReleaseHost, UnitBroadcast,
     UnitBroadcastCode, UnitBroadcastOutcome,
 };
-mod selector37;
-pub use selector37::{
-    BridgeTerrain, Selector37Error, Selector37Host, Selector37State, BRIDGE_SOUND,
+mod terrain_bridge;
+pub use terrain_bridge::{
+    BridgeTerrain, TerrainBridgeError, TerrainBridgeHost, TerrainBridgeState, BRIDGE_SOUND,
 };
-mod selector39;
-pub use selector39::{
-    Selector39AfterLoad, Selector39Countdown, Selector39DeathHost, Selector39Error, Selector39Host,
-    Selector39LinkDelivery, Selector39MissionWrite, Selector39State, Selector39UpdateHost,
-    FUSE_SOUND,
+mod course_target;
+pub use course_target::{
+    CourseTargetAfterLoad, CourseTargetCountdown, CourseTargetDeathHost, CourseTargetError,
+    CourseTargetHost, CourseTargetLinkDelivery, CourseTargetMissionWrite, CourseTargetState,
+    CourseTargetUpdateHost, FUSE_SOUND,
 };
-mod selector53;
-pub use selector53::{Selector53Error, Selector53State};
-mod selector47;
-pub use selector47::{Selector47Error, Selector47Host, Selector47State, SIREN_SOUND};
-mod selector52;
+mod pickup_spawner;
+pub use pickup_spawner::{PickupSpawnerError, PickupSpawnerState};
+mod siren;
+pub use siren::{SirenError, SirenHost, SirenState, SIREN_SOUND};
+mod mining_rig;
 pub(crate) use derived::nemian_value;
-pub(crate) use selector17::selector17_value;
-pub use selector17::{PrisonHost, Selector17Error, Selector17State, PRISON_RADIUS};
-pub(crate) use selector52::selector52_value;
-pub use selector52::{Selector52Error, Selector52Host, Selector52State, SELECTOR52_MINE_CALL};
-pub use selector55::{Selector55State, BEAMER_RANGE};
-pub(crate) use selector73::wave_colour;
-pub use selector73::{Selector73State, ECM_FLAG, ECM_GLOW_PHASE_APPROXIMATION};
-mod selector74;
-pub use selector74::{
-    selector74_point_height, Selector74Error, Selector74Host, Selector74State, SELECTOR74_PARTICLE,
+pub(crate) use ecm_unit::wave_colour;
+pub use ecm_unit::{EcmUnitState, ECM_FLAG, ECM_GLOW_PHASE_APPROXIMATION};
+pub(crate) use mining_rig::mining_rig_value;
+pub use mining_rig::{MiningRigError, MiningRigHost, MiningRigState, MINING_RIG_MINE_CALL};
+pub(crate) use prison_unit::prison_unit_value;
+pub use prison_unit::{PrisonHost, PrisonUnitError, PrisonUnitState, PRISON_RADIUS};
+pub use remote_beamer::{RemoteBeamerState, BEAMER_RANGE};
+mod helniazine_zone;
+pub use helniazine_zone::{
+    helniazine_zone_point_height, HelniazineZoneError, HelniazineZoneHost, HelniazineZoneState,
+    HELNIAZINE_ZONE_PARTICLE,
 };
-mod selector78;
-pub use selector78::{
-    Selector78Error, Selector78Host, Selector78State, COMPLETION_BONUS as ENDING_COMPLETION_BONUS,
+mod ending_director;
+pub use ending_director::{
+    EndingDirectorError, EndingDirectorHost, EndingDirectorState,
+    COMPLETION_BONUS as ENDING_COMPLETION_BONUS,
 };
-mod selector84;
-pub use selector84::{CaptureNodeCounts, Selector84State};
-mod selector85;
-pub use selector85::{
-    AlienBrainWords, Selector85Error, Selector85Host, Selector85State, BRAIN_INVULNERABILITY,
+mod capture_node;
+pub use capture_node::{CaptureNodeCounts, CaptureNodeState};
+mod alien_brain;
+pub use alien_brain::{
+    AlienBrainError, AlienBrainHost, AlienBrainState, AlienBrainWords, BRAIN_INVULNERABILITY,
 };
-mod selector62;
-pub use selector62::{
-    Selector62Error, Selector62Host, Selector62State, SELECTOR62_BLAST, SELECTOR62_BLOCKS,
-    SELECTOR62_DURATIONS, SELECTOR62_LEAVING_BLAST,
+mod alien_attack;
+pub use alien_attack::{
+    AlienAttackError, AlienAttackHost, AlienAttackState, ALIEN_ATTACK_BLAST, ALIEN_ATTACK_BLOCKS,
+    ALIEN_ATTACK_DURATIONS, ALIEN_ATTACK_LEAVING_BLAST,
 };
-mod selector61;
-pub use selector61::{
-    Selector61DeathHost, Selector61Error, Selector61Host, Selector61State, Selector61UpdateRequest,
-    PURSUIT_SHIP_BLAST, PURSUIT_SHIP_EXPLOSION, PURSUIT_SHIP_VISUAL,
+mod pursuit_ship;
+pub use pursuit_ship::{
+    PursuitShipDeathHost, PursuitShipError, PursuitShipHost, PursuitShipState,
+    PursuitShipUpdateRequest, PURSUIT_SHIP_BLAST, PURSUIT_SHIP_EXPLOSION, PURSUIT_SHIP_VISUAL,
 };
-mod selector59;
-pub use selector59::{
-    BoulderParticle, Selector59ContactError, Selector59ContactHost, Selector59Error,
-    Selector59State, Selector82Host,
+mod boulders;
+pub use boulders::{
+    BoulderParticle, BouldersContactError, BouldersContactHost, BouldersError, BouldersState,
+    Selector82Host,
 };
-mod selector91;
-pub use selector91::{
+mod powerball_ball;
+pub use powerball_ball::{
     encode_ball, read_ball_sync, BallError, BallHost, BallState, BallSync, GOAL_WON,
     SOUND_DOUBLE_GOAL, SOUND_GOAL, SOUND_KICK_OFF,
 };
-mod selector18;
-pub use selector18::{
-    force_field_normal, ForceFieldBits, Selector18Error, Selector18Host, Selector18State,
+mod force_field;
+pub use force_field::{
+    force_field_normal, ForceFieldBits, ForceFieldError, ForceFieldHost, ForceFieldState,
     FORCE_FIELD_BOUNCE_CODE, FORCE_FIELD_FADE, FORCE_FIELD_LIGHT_RGB, FORCE_FIELD_NOT_SECURED_HINT,
     FORCE_FIELD_NOT_SECURED_TEXT, FORCE_FIELD_SECURED_TEXT,
 };
-mod selector18_draw;
-pub use selector18_draw::{
+mod force_field_draw;
+pub use force_field_draw::{
     force_field_dome, DomePoint, DomeQuad, ForceFieldDome, ForceFieldDrawError,
     FORCE_FIELD_BAND_SPRITE, FORCE_FIELD_BOTTOM_SPRITE, FORCE_FIELD_DECAL_SPRITE,
     FORCE_FIELD_LIGHT_GREY, FORCE_FIELD_MODE,
 };
-mod selector44;
-pub use selector44::{
-    Selector44DeathHost, Selector44Error, Selector44Host, Selector44State, ROCK_BLASTS,
+mod falling_rock;
+pub use falling_rock::{
+    FallingRockDeathHost, FallingRockError, FallingRockHost, FallingRockState, ROCK_BLASTS,
     ROCK_DRAW_FADE, ROCK_GLOW, ROCK_RETIRE_MESSAGE, ROCK_VISUALS,
 };
-mod selector17;
-mod selector40;
-mod selector55;
-mod selector57;
-mod selector73;
-pub use selector40::{BannerError, BannerHost, BannerRequest, Selector40State};
-pub use selector57::{
-    Selector57DeathHost, Selector57Error, POWERBALL_PARTNER_RESOURCE, POWERBALL_RETIRE_MESSAGE,
+mod banner;
+mod ecm_unit;
+mod powerball;
+mod prison_unit;
+mod remote_beamer;
+pub use banner::{BannerError, BannerHost, BannerRequest, BannerState};
+pub use powerball::{
+    PowerballDeathHost, PowerballError, POWERBALL_PARTNER_RESOURCE, POWERBALL_RETIRE_MESSAGE,
 };
-mod selector49;
-pub use selector49::{Selector49DeathHost, Selector49Error, Selector49State, Selector49UpdateHost};
-mod selector69;
-pub use selector69::{
-    selector69_beam_width, selector69_beams, selector69_draw, Selector69Bolt, Selector69DrawError,
-    Selector69Error, Selector69Fit, Selector69Geometry, Selector69Host, Selector69Message,
-    Selector69Projected, Selector69Quad, Selector69State, Selector69UnwrittenFog,
-    BARRIER_AGE_RESIDUE_APPROXIMATION, BARRIER_MODE_0052F628, BARRIER_TRACE_RESOURCE,
+mod seismic_stabiliser;
+pub use seismic_stabiliser::{
+    SeismicStabiliserDeathHost, SeismicStabiliserError, SeismicStabiliserState,
+    SeismicStabiliserUpdateHost,
 };
-mod selector66;
-pub use selector66::{Selector66Error, Selector66Host, Selector66Particle, Selector66State};
-mod selector88;
-mod selector90;
-mod selector93;
+mod barrier;
+pub use barrier::{
+    barrier_beam_width, barrier_beams, barrier_draw, BarrierBolt, BarrierDrawError, BarrierError,
+    BarrierFit, BarrierGeometry, BarrierHost, BarrierMessage, BarrierProjected, BarrierQuad,
+    BarrierState, BarrierUnwrittenFog, BARRIER_AGE_RESIDUE_APPROXIMATION, BARRIER_MODE_0052F628,
+    BARRIER_TRACE_RESOURCE,
+};
+mod dying_effect;
+pub use dying_effect::{DyingEffectError, DyingEffectHost, DyingEffectParticle, DyingEffectState};
+mod attract_demo_actor;
+mod cinematic_helper;
+mod intro_stage;
 mod state_change;
 mod terrain;
 pub(in crate::object_runtime) use allocation::{ActorAllocationDwordCarry, ActorAllocationService};
 pub use allocation::{ActorAllocationPolicy, ActorAllocationPolicyError};
 pub use angular_response::ActorAngularResponseRequest;
+pub use attract_demo_actor::{
+    AttractDemoActorState, AttractDemoActorTickRequest, AttractDemoActorUpdateError,
+};
 pub use behavior::{
     ActorBehaviorGroup, ActorBehaviorPositionError, ActorBehaviorPositionRequest,
     ActorBehaviorState, ActorBehaviorTable, ActorBehaviorTickError, BehaviorActorResourceRequest,
@@ -187,6 +194,10 @@ pub use behavior::{
 pub use capture::{
     ActorCaptureContext, ActorCaptureError, ActorCaptureHost, ActorCapturePlayerCommand,
     ActorCaptureRequest, ActorCaptureSavedFlags,
+};
+pub use cinematic_helper::{
+    CinematicHelperByte, CinematicHelperError, CinematicHelperMotionMode, CinematicHelperState,
+    CinematicHelperTickRequest, CinematicHelperWord,
 };
 pub use collision_geometry::{
     apply_contact_geometry, terrain_sphere_contact, CollisionContact, ContactAxisNormals,
@@ -298,7 +309,6 @@ pub use derived::{
     WalkerMotionRequest, WalkerPersistentAudioError, WalkerTailNextPhase, WalkerTailPrefixError,
     WalkerTailPrefixRequest,
 };
-pub use family40d800::Actor40d800State;
 pub use grant_notification::{
     ActorGrantDifferenceDelivery, ActorGrantDifferenceNotificationError,
     ActorGrantDifferenceNotificationRequest, ActorVehicleCleanupNotificationError,
@@ -315,32 +325,28 @@ pub use intro::{
     ArenaIntroTickError, IntroAdmissionError, IntroAdmissionInputs, IntroCallbackHost,
     NativeIntroServices, NativeIntroServicesError,
 };
+pub use intro_stage::{
+    InstanceCommandAllocation, InstanceCommandAllocationError, IntroStageIntroError,
+    IntroStageIntroScript, IntroStageState, RetainedInstanceCommand,
+};
 pub use retaliation::ActorRetaliationError;
-pub use selector16::{
-    CameraDerivedComponent, CameraDerivedTargetMode, CameraDerivedTargetRequest, CameraDrawRequest,
-    CameraGlobalState, CameraHeightRequest, CameraParameterBlock, CameraParameterState, CameraPose,
-    CameraPoseError, CameraPoseHost, CameraPoseTickRequest, CameraSettings, CameraSlewError,
-    CameraSlewRequest, HeldCameraError, HeldCameraHost, NativeCameraHost, NativeCameraInputs,
-    NativeCameraServices, Selector16State,
-};
-pub use selector30::{
-    GateEntry, GateRecord, Selector30Error, Selector30PassError, Selector30PassHost,
-    Selector30State, Selector30TickRequest, Selector30UpdateError, Selector30UpdateHost,
-};
-pub use selector88::{
-    InstanceCommandAllocation, InstanceCommandAllocationError, RetainedInstanceCommand,
-    Selector88IntroError, Selector88IntroScript, Selector88State,
-};
-pub use selector90::{
-    Selector90Byte, Selector90Error, Selector90MotionMode, Selector90State, Selector90TickRequest,
-    Selector90Word,
-};
-pub use selector93::{Selector93State, Selector93TickRequest, Selector93UpdateError};
 pub use state_change::{
     ActorStateChangeEffect, ActorStateChangeError, ActorStateChangeHost, ActorStateChangeQuery,
     ActorStateChangeRequest,
 };
+pub use structure::StructureState;
 pub use terrain::ActorTerrainHost;
+pub use warpgate::{
+    GateEntry, GateRecord, WarpgateError, WarpgatePassError, WarpgatePassHost, WarpgateState,
+    WarpgateTickRequest, WarpgateUpdateError, WarpgateUpdateHost,
+};
+pub use world_camera::{
+    CameraDerivedComponent, CameraDerivedTargetMode, CameraDerivedTargetRequest, CameraDrawRequest,
+    CameraGlobalState, CameraHeightRequest, CameraParameterBlock, CameraParameterState, CameraPose,
+    CameraPoseError, CameraPoseHost, CameraPoseTickRequest, CameraSettings, CameraSlewError,
+    CameraSlewRequest, HeldCameraError, HeldCameraHost, NativeCameraHost, NativeCameraInputs,
+    NativeCameraServices, WorldCameraState,
+};
 
 use super::{
     classify_actor_terrain, mark_flag_change, ActorHandle, ActorHandleError, ActorHandles,
@@ -535,90 +541,90 @@ pub enum ActorExtension {
     Shared,
     Derived(Box<DerivedActorState>),
     /// Class 15 (constructor 0042E250, table 00521940): the factory and its shop screens.
-    Factory(Box<Selector15State>),
+    Factory(Box<FactoryState>),
     /// Class 16 (constructor 0040F590, table 005204D0): the world camera.
-    WorldCamera(Box<Selector16State>),
+    WorldCamera(Box<WorldCameraState>),
     /// Class 30 (constructor 0048B170): the Warpgate.
-    Warpgate(Box<Selector30State>),
+    Warpgate(Box<WarpgateState>),
     /// Class 37 (constructor 004099A0, table 0051FF54): the terrain bridge.
-    TerrainBridge(Box<Selector37State>),
+    TerrainBridge(Box<TerrainBridgeState>),
     /// Class 39 (constructor 0043B6D0, table 00522398): the destructible course target.
-    CourseTarget(Box<Selector39State>),
+    CourseTarget(Box<CourseTargetState>),
     /// Class 53 (table 00526648): the pickup spawner.
-    PickupSpawner(Box<Selector53State>),
+    PickupSpawner(Box<PickupSpawnerState>),
     /// Class 52 (constructor 004110E0, table 00526714): the portable mining rig.
     /// The portable mining rig: 00526714 over the shared table.
-    MiningRig(Box<Selector52State>),
+    MiningRig(Box<MiningRigState>),
     /// Class 73 (table 005262CC): the ECM Unit.
     /// The ECM Unit: 005262CC over the shared table.
-    EcmUnit(Box<Selector73State>),
+    EcmUnit(Box<EcmUnitState>),
     /// Class 55 (constructor 00473D10, table 005274C4): the Remote Beamer.
     /// The Remote Beamer: 005274C4 over the shared table.
-    RemoteBeamer(Box<Selector55State>),
+    RemoteBeamer(Box<RemoteBeamerState>),
     /// Class 17 (constructor 0046E120, table 005272A0): the Prison Unit.
     /// The Prison Unit: 005272A0 over the shared table, with its one-slot
     /// hold at +144.
-    PrisonUnit(Box<Selector17State>),
+    PrisonUnit(Box<PrisonUnitState>),
     /// Class 56 (table 00526530): the receiver, sibling of the Remote Beamer.
     /// The Remote Beamer's receiver: 00526530 over the shared table, with
     /// no fields of its own.
     Receiver,
     /// Class 74 (table 00521764): Helniazine's zone.
     /// Helniazine's zone: 00521764 over the shared table.
-    HelniazineZone(Box<Selector74State>),
+    HelniazineZone(Box<HelniazineZoneState>),
     /// Class 61 (constructor 004128C0, table 00520700): the Pursuit Ship.
     /// The Pursuit Ship: 00520700 over the shared table.
-    PursuitShip(Box<Selector61State>),
+    PursuitShip(Box<PursuitShipState>),
     /// Class 62 (constructor 00463F60, table 00526DC8): the Alien Brain's attack.
     /// The Alien Brain's attack: 00526DC8 over the shared table.
-    AlienAttack(Box<Selector62State>),
+    AlienAttack(Box<AlienAttackState>),
     /// Class 84 (constructor 0043C070, table 00522488): the Alien Brain's capture node.
     /// The Alien Brain's capture node: 00522488 over the shared table.
-    CaptureNode(Selector84State),
+    CaptureNode(CaptureNodeState),
     /// Class 78 (constructor 00406640, table 0051FA9C): the Alien Brain's ending director.
     /// The Alien Brain's ending director: 0051FA9C over the shared table,
     /// with the creation listener 0051FA98 at +138.
-    EndingDirector(Box<Selector78State>),
+    EndingDirector(Box<EndingDirectorState>),
     /// Class 47 (constructor 0047FA40, table 00527CD4): the Siren.
     /// The Siren: 00527CD4 over the 0040D800 family.
-    Siren(Box<Selector47State>),
+    Siren(Box<SirenState>),
     /// Class 44 (constructor 00453E70, table 00525648): the falling rock.
     /// The falling rock: 00525648 over the shared table.
-    FallingRock(Box<Selector44State>),
+    FallingRock(Box<FallingRockState>),
     /// Class 57 (table 00526464): the Powerball.
     /// The Powerball: 00526464 over the shared table, with no fields of
     /// its own.
     Powerball,
     /// Class 40 (constructor 0045B4A0, table 005260A0): Capture the Banner's banner.
     /// Capture the Banner's banner: 005260A0 over the shared table.
-    Banner(Box<Selector40State>),
+    Banner(Box<BannerState>),
     /// Class 41 (table 005267E0): Capture the Banner's base.
     /// Capture the Banner's base: 005267E0 over the shared table, with no
     /// fields of its own.
     BannerBase,
     /// Class 59 (constructor 00405780, table 0051F900): the Boulders.
     /// The Boulders: 0051F900 over the shared table.
-    Boulders(Box<Selector59State>),
+    Boulders(Box<BouldersState>),
     /// Class 18 (constructor 00476750, table 005279E0): the Force Field dome.
     /// The Force Field: 005279E0 over the shared table, with the creation
     /// listener 005279DC at +138.
-    ForceField(Box<Selector18State>),
+    ForceField(Box<ForceFieldState>),
     /// Class 69 (table 005205D8): the barrier.
     /// The barrier: 005205D8 over the shared table.
-    Barrier(Box<Selector69State>),
+    Barrier(Box<BarrierState>),
     /// Class 49 (constructor 00476380, table 00527908): the Seismic Stabiliser.
     /// The Seismic Stabiliser: 00527908 over the 0040D800 family.
-    SeismicStabiliser(Box<Selector49State>),
+    SeismicStabiliser(Box<SeismicStabiliserState>),
     /// Class 66 (constructor 00405170): the temporary model and effect owner of a dying actor.
-    DyingEffect(Box<Selector66State>),
+    DyingEffect(Box<DyingEffectState>),
     /// Selectors 25..28, 31, 32, 38 and 68, built only by 0048D820.
     BehaviorResource(Box<BehaviorResourceState>),
     /// Class 88 (constructor 00443890, table 00524AC0): the intro-sequence stage actor.
-    IntroStage(Box<Selector88State>),
+    IntroStage(Box<IntroStageState>),
     /// Class 90 (constructor 00462660, table 00526B50): the cinematic movement helper.
-    CinematicHelper(Box<Selector90State>),
+    CinematicHelper(Box<CinematicHelperState>),
     /// Class 93 (constructor 00440010, table 005228F0): the demo actor of the attract cycle.
-    AttractDemoActor(Box<Selector93State>),
+    AttractDemoActor(Box<AttractDemoActorState>),
 }
 
 impl ObjectArena {
@@ -814,7 +820,7 @@ impl ObjectArena {
     }
 
     /// Shared 004404D0: copy six packed XYZ bytes only. The original body
-    /// also serves selector90 intro helpers; no basis, velocity, dirty, target
+    /// also serves cinematic_helper intro helpers; no basis, velocity, dirty, target
     /// or membership reset belongs to this phase. WORD bit patterns are raw.
     pub fn copy_actor_position(
         &mut self,

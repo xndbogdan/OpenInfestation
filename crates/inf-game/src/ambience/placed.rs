@@ -170,13 +170,13 @@ impl Surveyor {
                 continue;
             };
             let offset = offset_from(eye, position);
-            if let (Some(source), Ok(state)) = (field, arena.selector18(id)) {
+            if let (Some(source), Ok(state)) = (field, arena.force_field(id)) {
                 // Its dome's wall: within it, the hum is all around.
                 let across = offset[0].hypot(offset[2]);
                 let distance = (across - state.radius_154 as f32).max(0.0);
                 let strength = (state.fade_160 as f32 / 500_000.0).clamp(0.0, 1.0);
                 push(Place::Actor(id), source, offset, distance, strength);
-            } else if let (Some(source), Ok(posts)) = (barrier, arena.selector69_posts(id)) {
+            } else if let (Some(source), Ok(posts)) = (barrier, arena.barrier_posts(id)) {
                 let line = nearest_on_line(offset_from(eye, posts[0]), offset_from(eye, posts[1]));
                 push(Place::Actor(id), source, line, length(line), 1.0);
             } else if let Ok(actor) = arena.actor(id) {

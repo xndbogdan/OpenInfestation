@@ -9,11 +9,11 @@ Selector 30's own construction and update stay in
 and handle lookup belong to [ACTOR_RUNTIME.md](ACTOR_RUNTIME.md).
 
 The implementations are
-[family40d800.rs](../../crates/inf-game/src/object_runtime/actor/family40d800.rs),
-[selector15.rs](../../crates/inf-game/src/object_runtime/actor/selector15.rs),
-[selector37.rs](../../crates/inf-game/src/object_runtime/actor/selector37.rs),
-[selector39.rs](../../crates/inf-game/src/object_runtime/actor/selector39.rs)
-and [selector47.rs](../../crates/inf-game/src/object_runtime/actor/selector47.rs).
+[structure.rs](../../crates/inf-game/src/object_runtime/actor/structure.rs),
+[factory.rs](../../crates/inf-game/src/object_runtime/actor/factory.rs),
+[terrain_bridge.rs](../../crates/inf-game/src/object_runtime/actor/terrain_bridge.rs),
+[course_target.rs](../../crates/inf-game/src/object_runtime/actor/course_target.rs)
+and [siren.rs](../../crates/inf-game/src/object_runtime/actor/siren.rs).
 
 ## Family prefix
 
@@ -61,7 +61,7 @@ takes the last of their health. It records the placement's death
 the actor (`0047E190(5)`) and sets the fuse `+150` to 1,000 microseconds with
 `+14E` set, else 2 s. Neither class's update reads the fuse: only the base
 update `0040DB40` burns one, and no constructor bank holds a selector that
-keeps the base table (23). [The port](../../crates/inf-game/src/object_runtime/actor/family40d800.rs)
+keeps the base table (23). [The port](../../crates/inf-game/src/object_runtime/actor/structure.rs)
 runs it from the world's state-one dispatch; before, a dying factory or bridge
 stopped there. No lab scenario kills one: a buggy firing at Level 1's truck
 factory for 3,000 passes (`level1-factory-light`'s start) never damages it.
@@ -127,7 +127,7 @@ then always runs `0040DE70`. Its `+34` is the family `0040DFC0`.
 
 ### The bridge's update `00409A20`
 
-[The port](../../crates/inf-game/src/object_runtime/actor/selector37/bridge.rs)
+[The port](../../crates/inf-game/src/object_runtime/actor/terrain_bridge/bridge.rs)
 runs the whole update, for dry and water bridges:
 
 1. **Sampling.** The first update samples the strip's ends under the
@@ -189,7 +189,7 @@ course death: `+16C` runs out over eight updates with the sound, then 32
 updates of `+170` write its 140 cells each and set commands 0x33 and 0x31.
 The cells rise from -320 toward -48 in steps of 16, and it stays raised
 when the first target comes back. [The bridge
-test](../../crates/inf-game/src/object_runtime/actor/selector37/bridge_tests.rs)
+test](../../crates/inf-game/src/object_runtime/actor/terrain_bridge/bridge_tests.rs)
 replays those 60 updates over the loaded Level 1
 ([bridge_rise_native.json](../../crates/inf-game/tests/fixtures/bridge_rise_native.json)).
 It matches the sampled ends, the cells before, each update's timers, sound
@@ -271,7 +271,7 @@ scientist stood by the hangar and nothing was granted. Covered by
 
 ### The target's life
 
-[The port](../../crates/inf-game/src/object_runtime/actor/selector39/course.rs)
+[The port](../../crates/inf-game/src/object_runtime/actor/course_target/course.rs)
 follows a target from its damage to its return:
 
 - **Damage `+B4` (`0043BD90`).** A target with `+161` or `+166` set takes
@@ -377,17 +377,17 @@ bolts' and pulses' phase depends on it; the port starts it at zero
 (`BarrierAgeResidueApproximation`).
 
 So the barrier destroys whatever crosses it until target 189 dies.
-[The port](../../crates/inf-game/src/object_runtime/actor/selector69.rs)
+[The port](../../crates/inf-game/src/object_runtime/actor/barrier.rs)
 builds it. check_selector69.py runs the
 commands, ground fit, update, light, draw and `+98` over 71 cases and
-the [tests](../../crates/inf-game/src/object_runtime/actor/selector69_tests.rs)
+the [tests](../../crates/inf-game/src/object_runtime/actor/barrier_tests.rs)
 match every sample, kill, light, spark and packet byte. On Level 1's fine
 terrain the port's ground fit stands placement 190 exactly as Infest01 and
 Infest02 recorded at its first update
 (`barrier-fit.js`): at 340 between
 ends 575 and 105, posts `(23508, 168, 37457)` and `(22502, 12, 38109)`,
 one link.
-[The course tests](../../crates/inf-game/src/object_runtime/actor/selector39/course_tests.rs)
+[The course tests](../../crates/inf-game/src/object_runtime/actor/course_target/course_tests.rs)
 replay the three course deaths, the bridge's opening and closing, and target
 0x14's 240-update fuse, and check the damage guard.
 
@@ -516,7 +516,7 @@ update then runs the family's `0040DB40`:
 `0047C990` ends each branch. The port ran none of this before: its first
 update stopped at `0040DB40` and the world never updated the generator
 again, so its radiation could fire once at most.
-[A test](../../crates/inf-game/src/object_runtime/actor/selector39/course_tests.rs)
+[A test](../../crates/inf-game/src/object_runtime/actor/course_target/course_tests.rs)
 runs world 11's 0x13 generator through the radiation, the death, 15
 burning updates and the explosion. No recording shoots a generator:
 `generator-life.js` finds
@@ -623,7 +623,7 @@ stay native. The same fix paces the shake dust the stabiliser's death shakes
 loose (`0044C4A0` runs per drawn frame): unpaced it scales with the display
 rate instead. The camera shake itself keeps every tick.
 [The mission](../../crates/inf-game/src/world_mission.rs) owns the
-arithmetic, and [a test](../../crates/inf-game/src/object_runtime/actor/selector39/course_tests.rs)
+arithmetic, and [a test](../../crates/inf-game/src/object_runtime/actor/course_target/course_tests.rs)
 knocks out one of world 12's generators, regrows a quarter of its health
 a quarter of the way through and brings it back at the end.
 
@@ -654,7 +654,7 @@ type selector 12 embeds at `+24C`. Bytes `+1BD/+1BF` become 1;
 | `+28` | `00431DC0` | production states other than 4..6 (`+160`) return at once. The grant state (5) draws twice from the RNG and lights the dock point `+190`/`+194` (`0045B1A0`), radius `((draw & 0x3F) + 0x60) * 2` in (32, 32, 96); the second draw decides nothing. Then in states 4..6 the chimney model (`+42` = 0x9D) with WORD `+180` set lights it again, radius 300 in (64, 64, 0). The colours are the startup initializer `0042E200`'s. Ported in the light pass (`factory_lights`), with the receipt's 40 cases and the lab's `level1-factory-light` (every RNG step alike); without the RNG, a dock point or the chimney's `+180` it is the `FactoryProduction` boundary |
 | `+98` | `0042F380` | 6 and `0x18` answer the unit's broadcast (below); `0xD` on a local factory is [the smoke](ACTOR_INTERACTIONS.md#smoke); others reach `0040DE70` |
 | `+34` | `0040DFC0` | the family after-load |
-| `+24` | `0042EE30` | production update ([`factory.rs`](../../crates/inf-game/src/object_runtime/actor/selector15/factory.rs)), with its item arm `0042E89E` (below) |
+| `+24` | `0042EE30` | production update ([`factory.rs`](../../crates/inf-game/src/object_runtime/actor/factory/factory.rs)), with its item arm `0042E89E` (below) |
 
 `+3C/+C0/+C4` are network paths (`00431A90`, `00431AD0`, `00431C00`). A null
 notification makes `004750C0` the pure ownership closure, which the port
@@ -729,7 +729,7 @@ five of the second token) at the second, and the production titles.
 
 ### Docking, the shop and production
 
-The factory is a shop. [Its update](../../crates/inf-game/src/object_runtime/actor/selector15/factory.rs)
+The factory is a shop. [Its update](../../crates/inf-game/src/object_runtime/actor/factory/factory.rs)
 `0042EE30(delta)` first handles the dock `+188`. While it holds the process
 NULL, the cooldown `+1C4` counts down; once it is spent, the first player's
 primary unit (`0046B030`) is tested at the pad (`0042EC60`):
@@ -913,7 +913,7 @@ looks its player up first, and the grenades', mines' (`004557F0`, also
 selector 27's) and missiles' (`00456AD0`, also selector 68's) `+98`s act on
 other codes.
 
-The [port](../../crates/inf-game/src/object_runtime/actor/selector15/broadcast.rs)
+The [port](../../crates/inf-game/src/object_runtime/actor/factory/broadcast.rs)
 runs both broadcasts and the factory's arms. A key callback queues its
 broadcast with the unit it found, and the gameplay router runs it with the
 shop's tables before the next input event, so the screen's `00443070`
@@ -929,7 +929,7 @@ docks the vehicle at `DE5FA4:DCE` in state 6, and the shop's `004137D0` at
 `DE5FA5:13A7` pushes onto the computer's controller `03856E50`. All five of
 Infest02's Escapes call `00443070` before `00469480` and its 0x18
 broadcast; none is near a factory.
-[The factory tests](../../crates/inf-game/src/object_runtime/actor/selector15/factory_tests.rs)
+[The factory tests](../../crates/inf-game/src/object_runtime/actor/factory/factory_tests.rs)
 follow both Tab timings over Level 1's truck factory and Escape in
 Facilities and in the Options.
 
@@ -940,7 +940,7 @@ factory its pad test waits (FactoryDockPointApproximation, logged once).
 Infest01's first dock matches the port's pull tick for tick (13 distinct
 rows of the `dockpull` query, from (9080, 90, 8400) on).
 
-The shop's [commands](../../crates/inf-game/src/object_runtime/actor/selector15/shop.rs)
+The shop's [commands](../../crates/inf-game/src/object_runtime/actor/factory/shop.rs)
 are the menu's: its virtual +4 `00431660` sounds the navigation at the
 factory (2 for the selection, 3 and 5 for AdjustPrevious and AdjustNext),
 then `00452E20` moves the selection or runs the selected row's action:
@@ -962,7 +962,7 @@ Evacuate factory (`0042F780`) finds the docked player (`0046B090` of
 answers. It sends out the whole staff `+140` through `0040DCB0`, then the
 shop backs out (`00431710`), which fades the controller out. The terrain
 bridge's rise sends its staff out through `0040DCB0` too, to no vehicle.
-[`0040DCB0`](../../crates/inf-game/src/object_runtime/actor/selector15/staff.rs) does nothing for a remote factory. For each
+[`0040DCB0`](../../crates/inf-game/src/object_runtime/actor/factory/staff.rs) does nothing for a remote factory. For each
 scientist:
 
 - It spawns at the factory's `+146` offset turned by the factory's basis
@@ -983,14 +983,14 @@ In Infest01 (the `staff` and `evacuate` queries) the factory at
 its `+146` was (0, 0, -1000). Both spawned at (47223, 16, 27207); the world
 factory set them on the ground at team 1. Each took team 2 and the vehicle's
 position (47219, 53, 26734) and boarded, and the factory ended at team 0
-with `+38` 0x202. [The factory tests](../../crates/inf-game/src/object_runtime/actor/selector15/factory_tests.rs) replay that evacuation from
+with `+38` 0x202. [The factory tests](../../crates/inf-game/src/object_runtime/actor/factory/factory_tests.rs) replay that evacuation from
 the loaded factory, an evacuation without a vehicle, and Evacuate from the
 docked shop.
 
 ### Staffing (`0042F170`, `0040DAB0`, Beam down `0042F670`)
 
 A scientist joins a factory through its `+D0`
-([`0042F170`](../../crates/inf-game/src/object_runtime/actor/selector15/staff.rs)). The factory needs free staff (`+CC`,
+([`0042F170`](../../crates/inf-game/src/object_runtime/actor/factory/staff.rs)). The factory needs free staff (`+CC`,
 [`0040E090`](ACTOR_INTERACTIONS.md#staffed-relation-0040e090) with no
 source). The scientist's grants then join the factory's `+198`
 (`00475350`), and `0040DAB0` takes it:
@@ -1008,7 +1008,7 @@ The terrain bridge's `+D0` is `0040DAB0` itself, through the same staff
 query: a bridge short of staff takes a scientist the same way, and a full
 or remote one refuses it, which sets the scientist's `+22E` bit 0. The port
 runs both through one
-[`take_scientist_staff`](../../crates/inf-game/src/object_runtime/actor/selector15/staff.rs);
+[`take_scientist_staff`](../../crates/inf-game/src/object_runtime/actor/factory/staff.rs);
 Altair Prime's [scientist gate](SELECTOR30_RUNTIME.md#a-scientist-takes-a-gate-0048bd90)
 sends its scientist to the bridge.
 
@@ -1029,7 +1029,7 @@ Two paths reach it:
   hold keeps the absorbed actors' handles until
   [its next tick](VEHICLE_DRIVE_RUNTIME.md#the-hold-00412380) clears them.
 
-No recording reaches either path. [The factory tests](../../crates/inf-game/src/object_runtime/actor/selector15/factory_tests.rs)
+No recording reaches either path. [The factory tests](../../crates/inf-game/src/object_runtime/actor/factory/factory_tests.rs)
 check the staffing rules, the relation and Beam down from the docked shop.
 A live probe evacuates Infest01's factory, drops a scientist, and watches it
 walk back in.

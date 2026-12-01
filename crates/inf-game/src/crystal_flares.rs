@@ -732,11 +732,11 @@ fn laser_shots(arena: &crate::object_runtime::ObjectArena) -> Vec<Shot> {
     for list in [ObjectList::Flag0Primary, ObjectList::Flag0Secondary] {
         for node in arena.list(list) {
             let laser = node.object;
-            if !seen.insert(laser) || !arena.is_laser31(laser) {
+            if !seen.insert(laser) || !arena.is_laser(laser) {
                 continue;
             }
             let (Ok(beam), Some(origin)) = (
-                arena.laser31_beam::<()>(laser),
+                arena.laser_beam::<()>(laser),
                 arena
                     .object(laser)
                     .ok()

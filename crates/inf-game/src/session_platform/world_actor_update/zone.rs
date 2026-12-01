@@ -3,7 +3,7 @@
 //! missiles' states, which own the 00455560 family's deaths and give the
 //! rest, the zone's own disposal among them, to the world's.
 
-use crate::object_runtime::{ObjectArena, ObjectId, Selector74Host};
+use crate::object_runtime::{HelniazineZoneHost, ObjectArena, ObjectId};
 
 use super::{MissileStates, WorldFamilyUpdateHost};
 
@@ -11,7 +11,7 @@ pub(crate) struct WorldZoneHost<'a, 'exe> {
     pub family: WorldFamilyUpdateHost<'a, 'exe>,
 }
 
-impl Selector74Host for WorldZoneHost<'_, '_> {
+impl HelniazineZoneHost for WorldZoneHost<'_, '_> {
     type Error = String;
 
     fn retire(&mut self, arena: &mut ObjectArena, actor: ObjectId) -> Result<(), String> {

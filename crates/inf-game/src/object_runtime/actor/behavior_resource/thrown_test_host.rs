@@ -1,6 +1,6 @@
 //! The recording host the grenade's and the mine's update tests share.
 
-use super::grenade26::Grenade26Host;
+use super::grenade::GrenadeHost;
 use crate::object_runtime::{
     ActorHandle, ActorStateChangeEffect, ActorStateChangeHost, ActorStateChangeQuery,
     ActorStateChangeRequest, ObjectArena, ObjectId,
@@ -32,7 +32,7 @@ impl crate::object_runtime::StatusTrailHost for Host<'_> {
     }
 }
 
-impl Grenade26Host for Host<'_> {
+impl GrenadeHost for Host<'_> {
     type Error = std::convert::Infallible;
     fn load_factor(&self) -> u32 {
         0x10000
@@ -224,19 +224,19 @@ impl ActorStateChangeHost for Lifecycle<'_, '_> {
             ActorStateChangeEffect::StateOne { actor, .. } => {
                 self.host.calls.push("458f80");
                 arena
-                    .grenade26_state_one(actor)
+                    .grenade_state_one(actor)
                     .map_err(|error| error.to_string())
             }
-            ActorStateChangeEffect::StateZero { actor, .. } if arena.is_mine38(actor) => {
+            ActorStateChangeEffect::StateZero { actor, .. } if arena.is_mine(actor) => {
                 self.host.calls.push("4566a0");
                 arena
-                    .detonate_mine38(actor, self.rng, self.host)
+                    .detonate_mine(actor, self.rng, self.host)
                     .map_err(|error| error.to_string())
             }
             ActorStateChangeEffect::StateZero { actor, .. } => {
                 self.host.calls.push("4564b0");
                 arena
-                    .detonate_grenade26(actor, self.rng, self.host)
+                    .detonate_grenade(actor, self.rng, self.host)
                     .map_err(|error| error.to_string())
             }
             other => Err(format!("unexpected {other:?}")),

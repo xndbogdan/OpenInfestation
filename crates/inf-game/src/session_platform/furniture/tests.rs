@@ -704,7 +704,7 @@ fn furniture_camera_record_runs_the_world_flash_gate_and_continues() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&object| world.arena.selector16(object).is_ok())
+        .find(|&object| world.arena.world_camera_state(object).is_ok())
         .expect("004375D0 acquires the world camera");
     let camera_position = world.arena.object(camera).unwrap().base.position_words;
     // The callback's stack XYZ: aligned key XZ with the raw terrain height.

@@ -59,7 +59,7 @@ executable's instruction ordering. Executable policy is in
 [intro_sequence.rs](../../crates/inf-game/src/intro_sequence.rs), with a
 required `IntroHost` for every query and effect. The actor's actual retained
 allocation and timer state are exposed by
-[selector88/intro.rs](../../crates/inf-game/src/object_runtime/actor/selector88/intro.rs).
+[intro_stage/intro.rs](../../crates/inf-game/src/object_runtime/actor/intro_stage/intro.rs).
 The adapter shares the existing `Arc<RuntimeAllocation>` and relocation
 records; it does not reconstruct the script from copied values.
 
@@ -263,8 +263,8 @@ allocation before constructing its replacement; the old raw reference remains
 in the slot until the new store, without resetting arrival or fractional-motion
 fields. The movement kernel currently admits route-node motion separately;
 constructor acceptance alone does not establish movement for every common object.
-The [selector 90 owner](../../crates/inf-game/src/object_runtime/actor/selector90.rs)
-and its [motion kernel](../../crates/inf-game/src/object_runtime/actor/selector90/motion.rs)
+The [selector 90 owner](../../crates/inf-game/src/object_runtime/actor/cinematic_helper.rs)
+and its [motion kernel](../../crates/inf-game/src/object_runtime/actor/cinematic_helper/motion.rs)
 now implement these data-bearing lifetimes and the retail virtual +24 at
 `00462BA0`, which is absent from the bulk decompile. Factory `00462750` passes
 H13 resource argument **142** to `004600F0`/`00460120`; 142 is not a constructor
@@ -308,7 +308,7 @@ The shared signed-WORD normalizer now selects this explicit
 policy; route normalization retains its distinct denominator precision.
 Both the settings +7C value and up-vector remain explicit host inputs. A
 never-resolved target's unwritten focus fails at that feature rather than
-inventing a point. The [focused tests](../../crates/inf-game/src/object_runtime/actor/selector90/tests.rs)
+inventing a point. The [focused tests](../../crates/inf-game/src/object_runtime/actor/cinematic_helper/tests.rs)
 cover replacement custody, fractional/whole integration, unsigned product
 wrapping, live successor selection, approach cap, arrival and stopped facing.
 

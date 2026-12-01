@@ -25,7 +25,7 @@ fn simple_update_production_parks_all_42_terrain_lights_and_ticks_real_camera() 
         .arena
         .list(ObjectList::Flag1Primary)
         .iter()
-        .find(|node| world.arena.selector16(node.object).is_ok())
+        .find(|node| world.arena.world_camera_state(node.object).is_ok())
         .unwrap()
         .object;
     let mut selected = lights.clone();

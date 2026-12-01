@@ -38,7 +38,9 @@ use crate::{
     process_tasks::ProcessTaskRuntime,
     session::SessionState,
     session_platform::{
-        intro::retirement::{lifecycle_attribute, lifecycle_query, lifecycle_selector18_statistic},
+        intro::retirement::{
+            lifecycle_attribute, lifecycle_force_field_statistic, lifecycle_query,
+        },
         particles::damage::{BehaviorFactoryLoan, WorldDamageOwners},
         world_actor_behavior::particles::WorldSelectionServices,
         world_actor_factory::{
@@ -54,9 +56,9 @@ use crate::{
     ResidentRuntime,
 };
 
-/// `00405427`: the drop's attachment is H13 resource 46 (selector 66).
+/// `00405427`: the drop's attachment is H13 resource 46 (class 66).
 const DROP_ATTACHMENT_RESOURCE: u32 = 46;
-/// `00417B5E`: the water splash is H13 resource 0x3B (selector 65).
+/// `00417B5E`: the water splash is H13 resource 0x3B (class 65).
 const WATER_SPLASH_RESOURCE: u32 = 0x3b;
 
 /// The take's and the drop's lower effects: the slot flash `00489A90`
@@ -164,8 +166,8 @@ pub(crate) struct WorldVehicleHost<'a, 'exe> {
 }
 
 impl WorldVehicleHost<'_, '_> {
-    fn ribbon_factory(&self) -> crate::object_runtime::Selector67FactoryRequest<'_> {
-        crate::object_runtime::Selector67FactoryRequest {
+    fn ribbon_factory(&self) -> crate::object_runtime::EngineTrailFactoryRequest<'_> {
+        crate::object_runtime::EngineTrailFactoryRequest {
             runtime: self.residency,
             process: self.factory_process,
             network_active: self.factory_process.network_flag != 0,
@@ -253,7 +255,7 @@ impl VehicleUpdateHost for WorldVehicleHost<'_, '_> {
         arena: &mut ObjectArena,
         source: ActorHandle,
     ) -> Result<Option<ObjectId>, String> {
-        crate::object_runtime::construct_selector67_ribbon(arena, &self.ribbon_factory(), source)
+        crate::object_runtime::construct_engine_trail_ribbon(arena, &self.ribbon_factory(), source)
             .map_err(|error| format!("00486600 wake ribbon: {error}"))
     }
     fn extend_ribbon(
@@ -268,7 +270,7 @@ impl VehicleUpdateHost for WorldVehicleHost<'_, '_> {
             executable: self.executable,
         };
         arena
-            .update_selector67_from_ship(ribbon, delta, point, self.executable, &mut host)
+            .update_engine_trail_from_ship(ribbon, delta, point, self.executable, &mut host)
             .map_err(|error| format!("004869B0 wake ribbon: {error}"))
     }
     #[track_caller]
@@ -527,7 +529,7 @@ impl VehicleUpdateHost for WorldVehicleHost<'_, '_> {
             },
         };
         arena
-            .tick_selector62(attack, delta, &mut host)
+            .tick_alien_attack(attack, delta, &mut host)
             .map_err(|error| format!("00464930 carried attack {attack:?}: {error}"))?;
         Ok(true)
     }
@@ -868,7 +870,7 @@ impl ActorAttachmentHost for WorldVehicleHost<'_, '_> {
         microseconds: u32,
         rng: &mut u32,
     ) -> Result<(), String> {
-        let mut host = super::WorldSelector66Host {
+        let mut host = super::WorldDyingEffectHost {
             residency: self.residency,
             terrain: self.terrain,
             terrain_source: self.terrain_source,
@@ -878,7 +880,7 @@ impl ActorAttachmentHost for WorldVehicleHost<'_, '_> {
             phase: u32::from(self.session.current_phase().id()),
         };
         arena
-            .tick_selector66(actor, microseconds, &mut host, rng)
+            .tick_dying_effect(actor, microseconds, &mut host, rng)
             .map_err(|error| error.to_string())
     }
 }
@@ -1092,8 +1094,8 @@ impl ActorStateChangeHost for VehicleLifecycleHost<'_> {
         effect: ActorStateChangeEffect<()>,
     ) -> Result<(), String> {
         match effect {
-            ActorStateChangeEffect::IncrementSelector18Statistic { owner: () } => {
-                lifecycle_selector18_statistic(self.mission)
+            ActorStateChangeEffect::IncrementForceFieldStatistic { owner: () } => {
+                lifecycle_force_field_statistic(self.mission)
             }
             ActorStateChangeEffect::RecordPlacementDeath { index } => {
                 let inhibit = self.mission.inhibit_byte_08;

@@ -3,7 +3,7 @@
 //! the world's message delivery, and the answers add up.
 
 use crate::object_runtime::{
-    ActorMessageWalk, ObjectArena, ObjectId, Selector52Host, SELECTOR52_MINE_CALL,
+    ActorMessageWalk, MiningRigHost, ObjectArena, ObjectId, MINING_RIG_MINE_CALL,
 };
 
 use super::{broadcast_world_actor_message, WorldFamilyUpdateHost};
@@ -12,7 +12,7 @@ pub(crate) struct WorldRigHost<'a, 'exe> {
     pub family: WorldFamilyUpdateHost<'a, 'exe>,
 }
 
-impl Selector52Host for WorldRigHost<'_, '_> {
+impl MiningRigHost for WorldRigHost<'_, '_> {
     type Error = String;
 
     fn call_mines(
@@ -26,7 +26,7 @@ impl Selector52Host for WorldRigHost<'_, '_> {
             arena,
             rig,
             ActorMessageWalk::Radius { radius },
-            SELECTOR52_MINE_CALL,
+            MINING_RIG_MINE_CALL,
             0,
             &mut family.owners,
             None,

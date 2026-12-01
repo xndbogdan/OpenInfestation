@@ -91,7 +91,7 @@ unchanged player/cache/slot owners. Repeated calls observe changes to the same
 supplied process owner.
 
 The eight [completion tests](../../crates/inf-game/src/world_completion_tests.rs)
-and nine [native camera-host tests](../../crates/inf-game/src/object_runtime/actor/selector16/native/tests.rs)
+and nine [native camera-host tests](../../crates/inf-game/src/object_runtime/actor/world_camera/native/tests.rs)
 also pass in release mode. They preserve network/cleanup/null-actor bypasses,
 cleanup before missing lookup input, rejection before mission writes, lookup
 failure before camera fallback/resolution/view/attachment, and the actual

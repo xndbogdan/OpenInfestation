@@ -38,7 +38,7 @@ the run folder and frame. Side-by-side sheets of the key frames are in
 
 Every grenade that lands in a lake goes off under the water: it sinks
 toward a depth of 100 to 1,000 units that its handle picks
-(`grenade26.rs:497-519`) and its 2 s fuse runs out there. Retail's water is
+(`grenade.rs:497-519`) and its 2 s fuse runs out there. Retail's water is
 translucent, so retail shows the fireball and its ring through it, with
 blue streaks flying out above (`r5gl/f280` to `f316`). The raster draws
 the fireball and ring over the traced picture, and the traced water's
@@ -119,11 +119,11 @@ plane past the mesh's reach seen from below) waits for a later
 stage. Retail's,
 and Normal's, still has none: retail's camera keeps its eye 32 to 80
 units above the higher of the ground and the water
-(`selector16/pose/terrain.rs:68-103`, called for every mode at
+(`world_camera/pose/terrain.rs:68-103`, called for every mode at
 `pose.rs:340`), and it leaves first person when the vehicle sinks more than
 256 units (`pose.rs:341-356`). In Altair's deep water the F12 eye stayed at
 the surface until the buggy drowned (`u3/`). One caveat: that clamp reads
-the waves at clock 0 (`selector16/native.rs:214-221`), while the drawn
+the waves at clock 0 (`world_camera/native.rs:214-221`), while the drawn
 water moves, so a passing crest could put the eye under the surface for a
 moment. We did not see it happen.
 

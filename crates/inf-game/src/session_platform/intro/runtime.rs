@@ -1,4 +1,4 @@
-//! Production subset of 004875A0: native selector88 callback, its helpers,
+//! Production subset of 004875A0: native intro_stage callback, its helpers,
 //! admitted family +24 prefixes, constructor77 NULL-target updates and complete
 //! constructor93 update. Shared
 //! callbacks are independent of an intro controller; camera follows separately.
@@ -10,9 +10,9 @@ use crate::{
     frontend_assets::FrontendAssets,
     object_runtime::{
         ActorWaterPlane, ArenaIntroInputs, ArenaIntroRequest, ArenaIntroServices,
-        CreationListenerEffects, CreationListeners, EyeTickRequest, FamilyUpdateClass,
-        FamilyUpdateProgress, FamilyUpdateRequest, IntroAdmissionInputs, ObjectArena, ObjectId,
-        ScientistTailRequest, Selector90MotionMode, Selector93TickRequest,
+        AttractDemoActorTickRequest, CinematicHelperMotionMode, CreationListenerEffects,
+        CreationListeners, EyeTickRequest, FamilyUpdateClass, FamilyUpdateProgress,
+        FamilyUpdateRequest, IntroAdmissionInputs, ObjectArena, ObjectId, ScientistTailRequest,
         TrackedTankTailPrefixRequest,
     },
     process_particles::{factories::ParticleFactoryProcessState, ProcessParticleRuntime},
@@ -220,13 +220,13 @@ impl<P: PortPlatform> PortSession<P> {
                     .actor_list()
                     .iter()
                     .copied()
-                    .filter(|&actor| world.arena.selector84(actor).is_ok())
+                    .filter(|&actor| world.arena.capture_node(actor).is_ok())
                     .collect();
                 for index in nodes {
                     let taken = match (all.get(index), vehicle) {
                         (Some(&node), Some(_)) => world
                             .arena
-                            .touch_selector84(node, vehicle)
+                            .touch_capture_node(node, vehicle)
                             .map(|()| node)
                             .map_err(|error| error.to_string()),
                         (None, _) => Err(format!("node {index} is past the world's {}", all.len())),
@@ -560,7 +560,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
     drain_world_disposal(world, &mut context);
     // 004875A0 calls 00478F20 in every loaded world. Its Flag1 transfer and
     // concrete +24/+3C dispatch do not depend on an intro attachment; only
-    // the selector88 controller services below borrow that attachment.
+    // the intro_stage controller services below borrow that attachment.
     let attachment = &mut world.intro_runtime;
     if let Some(attachment) = attachment.as_mut().filter(|attachment| {
         !attachment.deadline_approximation_applied && attachment.controller_failure.is_none()
@@ -657,8 +657,8 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
         }
         // 0045B5A0 and 0045BDB0, the banner's and the base's +24 (and
         // through 00461C50 their +3C).
-        if arena.selector40(actor).is_ok() || arena.is_selector41(actor) {
-            if callbacks.selector40_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if arena.banner(actor).is_ok() || arena.is_banner_base(actor) {
+            if callbacks.banner_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let result = (|| -> Result<(), String> {
@@ -684,22 +684,22 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     text: context.pickup_text.as_ref(),
                     clock: context.animation_clock.animation_value(),
                 };
-                if arena.is_selector41(actor) {
-                    arena.tick_selector41(actor, &request, &mut host)
+                if arena.is_banner_base(actor) {
+                    arena.tick_banner_base(actor, &request, &mut host)
                 } else {
-                    arena.tick_selector40(actor, &request, &mut host)
+                    arena.tick_banner(actor, &request, &mut host)
                 }
                 .map_err(|error| error.to_string())
             })();
             if let Err(error) = result {
                 eprintln!("World banner stopped after reached writes: {actor:?} {error}");
-                callbacks.selector40_stops.push((actor, error));
+                callbacks.banner_stops.push((actor, error));
             }
             return;
         }
         // 00475800, the territory's +24 and (through 00461C50) its +3C.
-        if arena.selector46(actor).is_ok() {
-            if callbacks.selector46_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if arena.arena_territory(actor).is_ok() {
+            if callbacks.arena_territory_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let request = crate::object_runtime::TerritoryRequest {
@@ -708,9 +708,9 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 host: context.factory_process.host_flag != 0,
                 resident: context.residency,
             };
-            if let Err(error) = arena.tick_selector46(actor, &request) {
+            if let Err(error) = arena.tick_arena_territory(actor, &request) {
                 eprintln!("World territory stopped after reached writes: {actor:?} {error}");
-                callbacks.selector46_stops.push((actor, error.to_string()));
+                callbacks.arena_territory_stops.push((actor, error.to_string()));
             }
             return;
         }
@@ -795,11 +795,11 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
         }
         // 00440520, the selector-64 course gate's own +24; a pass runs its
         // +4C (00440810) with the world's services.
-        if !alternate_3c && arena.selector64(actor).is_ok() {
-            if callbacks.selector64_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.course_gate(actor).is_ok() {
+            if callbacks.course_gate_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
-            let result = match arena.tick_selector64(actor, context.microseconds) {
+            let result = match arena.tick_course_gate(actor, context.microseconds) {
                 Ok(None) => Ok(()),
                 Ok(Some(crosser)) => {
                     match inf_formats::FrontendExecutable::parse(context.assets.executable_bytes()) {
@@ -836,7 +836,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                 rng: &mut world.rng,
                             };
                             arena
-                                .pass_selector64_gate(actor, crosser, &mut host)
+                                .pass_course_gate_gate(actor, crosser, &mut host)
                                 .map_err(|error| error.to_string())
                         }
                         Err(error) => Err(error.to_string()),
@@ -846,18 +846,18 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             };
             if let Err(error) = result {
                 eprintln!("World selector64 gate stopped after reached writes: {actor:?} {error}");
-                callbacks.selector64_stops.push((actor, error));
+                callbacks.course_gate_stops.push((actor, error));
             }
             return;
         }
         // 0042EE30, the factory's own +24: docking, the pull, production;
         // or 00431A90, another machine's factory's +3C: the docking alone.
-        if arena.selector15(actor).is_ok() {
-            if callbacks.selector15_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if arena.factory(actor).is_ok() {
+            if callbacks.factory_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             if arena
-                .selector15(actor)
+                .factory(actor)
                 .is_ok_and(|state| state.dock_190.is_none())
                 && !callbacks.factory_dock_approximation_logged
             {
@@ -896,21 +896,21 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     clock: context.animation_clock.animation_value(),
                 };
                 if alternate_3c {
-                    arena.tick_remote_selector15(actor, &mut host)
+                    arena.tick_remote_factory(actor, &mut host)
                 } else {
-                    arena.tick_selector15(actor, context.microseconds as i32, &mut host)
+                    arena.tick_factory(actor, context.microseconds as i32, &mut host)
                 }
                 .map_err(|error| error.to_string())
             })();
             if let Err(error) = result {
                 eprintln!("World factory stopped after reached writes: {actor:?} {error}");
-                callbacks.selector15_stops.push((actor, error));
+                callbacks.factory_stops.push((actor, error));
             }
             return;
         }
         // 0043FEB0, the selector-50 hint trigger's own +24.
-        if !alternate_3c && arena.selector50(actor).is_ok() {
-            if callbacks.selector50_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.hint_trigger(actor).is_ok() {
+            if callbacks.hint_trigger_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -926,15 +926,15 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 executable: Some(executable),
                 resident: Some(context.residency),
             };
-            if let Err(error) = arena.tick_selector50(actor, context.microseconds, &command) {
+            if let Err(error) = arena.tick_hint_trigger(actor, context.microseconds, &command) {
                 eprintln!("World selector50 trigger stopped after reached writes: {actor:?} {error}");
-                callbacks.selector50_stops.push((actor, error.to_string()));
+                callbacks.hint_trigger_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 0043C8F0, the selector-48 altitude ceiling's own +24.
-        if !alternate_3c && arena.selector48(actor).is_ok() {
-            if callbacks.selector48_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.altitude_ceiling(actor).is_ok() {
+            if callbacks.altitude_ceiling_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let result = (|| -> Result<(), String> {
@@ -949,18 +949,18 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     phase: u32::from(context.state.current_phase().id()),
                 };
                 arena
-                    .tick_selector48(actor, context.microseconds, &mut world.rng, &mut host)
+                    .tick_altitude_ceiling(actor, context.microseconds, &mut world.rng, &mut host)
                     .map_err(|error| error.to_string())
             })();
             if let Err(error) = result {
                 eprintln!("World altitude ceiling stopped after reached writes: {actor:?} {error}");
-                callbacks.selector48_stops.push((actor, error));
+                callbacks.altitude_ceiling_stops.push((actor, error));
             }
             return;
         }
         // 00454310, the selector-43 timed spawner's own +24.
-        if !alternate_3c && arena.selector43(actor).is_ok() {
-            if callbacks.selector43_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.timed_spawner(actor).is_ok() {
+            if callbacks.timed_spawner_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let result = (|| -> Result<(), String> {
@@ -1002,18 +1002,18 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     listener_effects: &mut spawner_effects,
                 };
                 arena
-                    .tick_selector43(actor, context.microseconds, sine, &mut world.rng, &mut host)
+                    .tick_timed_spawner(actor, context.microseconds, sine, &mut world.rng, &mut host)
                     .map_err(|error| error.to_string())
             })();
             if let Err(error) = result {
                 eprintln!("World timed spawner stopped after reached writes: {actor:?} {error}");
-                callbacks.selector43_stops.push((actor, error));
+                callbacks.timed_spawner_stops.push((actor, error));
             }
             return;
         }
-        // 00409390, world 19's spawner's own +24 (selector 81).
-        if !alternate_3c && arena.selector81(actor).is_ok() {
-            if callbacks.selector81_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        // 00409390, world 19's spawner's own +24 (class 81).
+        if !alternate_3c && arena.slow_player_spawner(actor).is_ok() {
+            if callbacks.slow_player_spawner_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let result = (|| -> Result<(), String> {
@@ -1055,19 +1055,19 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     listener_effects: &mut spawner_effects,
                 };
                 arena
-                    .tick_selector81(actor, context.microseconds, sine, &mut world.rng, &mut host)
+                    .tick_slow_player_spawner(actor, context.microseconds, sine, &mut world.rng, &mut host)
                     .map_err(|error| error.to_string())
             })();
             if let Err(error) = result {
                 eprintln!("World spawner stopped after reached writes: {actor:?} {error}");
-                callbacks.selector81_stops.push((actor, error));
+                callbacks.slow_player_spawner_stops.push((actor, error));
             }
             return;
         }
         // 00445930, Capture the Banner's missile launcher's own +24
-        // (selector 94); its missiles update through the grenade's host.
-        if !alternate_3c && arena.selector94(actor).is_ok() {
-            if callbacks.selector94_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        // (class 94); its missiles update through the grenade's host.
+        if !alternate_3c && arena.banner_launcher(actor).is_ok() {
+            if callbacks.banner_launcher_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let result = (|| -> Result<(), String> {
@@ -1114,18 +1114,18 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     voices: Some(&mut context.voices),
                 };
                 arena
-                    .tick_selector94(actor, context.microseconds, &mut world.rng, &mut host)
+                    .tick_banner_launcher(actor, context.microseconds, &mut world.rng, &mut host)
                     .map_err(|error| error.to_string())
             })();
             if let Err(error) = result {
                 eprintln!("World missile launcher stopped after reached writes: {actor:?} {error}");
-                callbacks.selector94_stops.push((actor, error));
+                callbacks.banner_launcher_stops.push((actor, error));
             }
             return;
         }
-        // 004866A0, the selector67 ribbon's own +24; its +3C is 00405140.
-        if !alternate_3c && arena.selector67(actor).is_ok() {
-            if callbacks.selector67_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        // 004866A0, the engine_trail ribbon's own +24; its +3C is 00405140.
+        if !alternate_3c && arena.engine_trail(actor).is_ok() {
+            if callbacks.engine_trail_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -1137,22 +1137,22 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     }
                 };
             let mut host = crate::session_platform::world_actor_update::WorldRibbonHost {
-                factory: crate::object_runtime::Selector67FactoryRequest {
+                factory: crate::object_runtime::EngineTrailFactoryRequest {
                     runtime: context.residency,
                     process: &*context.factory_process,
                     network_active: context.factory_process.network_flag != 0,
                 },
                 executable,
             };
-            if let Err(error) = arena.tick_selector67(actor, context.microseconds, executable, &mut host)
+            if let Err(error) = arena.tick_engine_trail(actor, context.microseconds, executable, &mut host)
             {
                 eprintln!("World selector67 ribbon stopped after reached writes: {actor:?} {error}");
-                callbacks.selector67_stops.push((actor, error.to_string()));
+                callbacks.engine_trail_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 0042DC90, the water splash's own +24.
-        if !alternate_3c && arena.selector65(actor).is_ok() {
+        if !alternate_3c && arena.water_splash(actor).is_ok() {
             let result = (|| -> Result<(), String> {
                 let executable =
                     inf_formats::FrontendExecutable::parse(context.assets.executable_bytes())
@@ -1165,7 +1165,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     phase: u32::from(context.state.current_phase().id()),
                 };
                 arena
-                    .tick_selector65(
+                    .tick_water_splash(
                         actor,
                         context.microseconds,
                         sine,
@@ -1182,8 +1182,8 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
         }
         // 00486250, the cannon shot's own +24, or another machine's shot's
         // +3C.
-        if arena.is_shot32(actor) {
-            if callbacks.shot32_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if arena.is_cannon_shot(actor) {
+            if callbacks.cannon_shot_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let result = (|| -> Result<(), String> {
@@ -1214,21 +1214,21 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     world_flags: world.world_flags,
                 };
                 if alternate_3c {
-                    arena.tick_remote_shot32(actor, context.microseconds, &mut world.rng, &mut host)
+                    arena.tick_remote_cannon_shot(actor, context.microseconds, &mut world.rng, &mut host)
                 } else {
-                    arena.tick_shot32(actor, context.microseconds, &mut world.rng, &mut host)
+                    arena.tick_cannon_shot(actor, context.microseconds, &mut world.rng, &mut host)
                 }
                 .map_err(|error| error.to_string())
             })();
             if let Err(error) = result {
                 eprintln!("World cannon shot stopped after reached writes: {actor:?} {error}");
-                callbacks.shot32_stops.push((actor, error));
+                callbacks.cannon_shot_stops.push((actor, error));
             }
             return;
         }
         // 00431FE0, the flamethrower's own +24.
-        if !alternate_3c && arena.selector76(actor).is_ok() {
-            if callbacks.selector76_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.flamethrower(actor).is_ok() {
+            if callbacks.flamethrower_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let result = (|| -> Result<(), String> {
@@ -1265,22 +1265,22 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     rng: &mut world.rng,
                 };
                 arena
-                    .tick_selector76(actor, context.microseconds, &mut host)
+                    .tick_flamethrower(actor, context.microseconds, &mut host)
                     .map_err(|error| format!("{error:?}"))
             })();
             if let Err(error) = result {
                 eprintln!("World flamethrower stopped after reached writes: {actor:?} {error}");
-                callbacks.selector76_stops.push((actor, error));
+                callbacks.flamethrower_stops.push((actor, error));
             }
             return;
         }
         // 00455E10, the grenade's own +24, the charge's 00455F30, the mine's
         // 00456860, and the missiles' 00457370 (selector 28) and 00458510
-        // (selector 25). Another machine's run their +3C: 004559B0 (the
+        // (class 25). Another machine's run their +3C: 004559B0 (the
         // grenade, charge and mine), 00457660 (the missiles) and the shared
         // 0047EBF0 (the Bomb).
-        if arena.is_thrown(actor) || arena.is_missile(actor) || arena.is_bomb29(actor) {
-            if callbacks.grenade26_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if arena.is_thrown(actor) || arena.is_missile(actor) || arena.is_bomb(actor) {
+            if callbacks.grenade_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let result = (|| -> Result<(), String> {
@@ -1329,7 +1329,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     voices: Some(&mut context.voices),
                 };
                 let delta = context.microseconds;
-                if alternate_3c && arena.is_bomb29(actor) {
+                if alternate_3c && arena.is_bomb(actor) {
                     use crate::object_runtime::StatusTrailHost;
                     let load = Some(host.status_load_factor());
                     let mut remote = crate::object_runtime::RngRemoteHost {
@@ -1347,10 +1347,10 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     arena
                         .tick_remote_thrown(actor, delta, sine, &mut world.rng, &mut host)
                         .map_err(|error| error.to_string())
-                } else if arena.is_bomb29(actor) {
+                } else if arena.is_bomb(actor) {
                     // 00458C80, the Bomb's fuse while armed.
                     arena
-                        .tick_bomb29(actor, context.microseconds, &mut world.rng, &mut host)
+                        .tick_bomb(actor, context.microseconds, &mut world.rng, &mut host)
                         .map_err(|error| error.to_string())
                 } else if arena.is_missile25(actor) {
                     arena
@@ -1372,11 +1372,11 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                             .tick_implant(actor, &mut world.rng, &mut host)
                             .map_err(|error| error.to_string()),
                     }
-                } else if arena.is_charge27(actor) {
+                } else if arena.is_sticky_charge(actor) {
                     // 00455F6A compares +154 with the live process null.
                     let null = null.ok_or("00455F30 needs the process null 0054E894")?;
                     arena
-                        .tick_charge27(
+                        .tick_sticky_charge(
                             actor,
                             context.microseconds,
                             null,
@@ -1385,25 +1385,25 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                             &mut host,
                         )
                         .map_err(|error| error.to_string())
-                } else if arena.is_mine38(actor) {
+                } else if arena.is_mine(actor) {
                     arena
-                        .tick_mine38(actor, context.microseconds, sine, &mut world.rng, &mut host)
+                        .tick_mine(actor, context.microseconds, sine, &mut world.rng, &mut host)
                         .map_err(|error| error.to_string())
                 } else {
                     arena
-                        .tick_grenade26(actor, context.microseconds, sine, &mut world.rng, &mut host)
+                        .tick_grenade(actor, context.microseconds, sine, &mut world.rng, &mut host)
                         .map_err(|error| error.to_string())
                 }
             })();
             if let Err(error) = result {
                 eprintln!("World grenade stopped after reached writes: {actor:?} {error}");
-                callbacks.grenade26_stops.push((actor, error));
+                callbacks.grenade_stops.push((actor, error));
             }
             return;
         }
-        if !alternate_3c && arena.selector86(actor).is_ok() {
+        if !alternate_3c && arena.particle_emitter(actor).is_ok() {
             if arena
-                .selector86(actor)
+                .particle_emitter(actor)
                 .is_ok_and(|state| state.update_stopped)
             {
                 return;
@@ -1416,7 +1416,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                         return;
                     }
                 };
-            let mut host = crate::session_platform::world_actor_update::WorldSelector86Host {
+            let mut host = crate::session_platform::world_actor_update::WorldParticleEmitterHost {
                 residency: context.residency,
                 terrain: &world.terrain,
                 terrain_source: &world.terrain_source,
@@ -1427,7 +1427,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 sine,
                 phase: u32::from(context.state.current_phase().id()),
             };
-            if let Err(error) = arena.tick_selector86(
+            if let Err(error) = arena.tick_particle_emitter(
                 actor,
                 context.microseconds,
                 executable,
@@ -1479,19 +1479,19 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             }
             return;
         }
-        if !alternate_3c && arena.selector66(actor).is_ok() {
-            if arena.selector66(actor).is_ok_and(|state| state.update_stopped) { return; }
+        if !alternate_3c && arena.dying_effect_state(actor).is_ok() {
+            if arena.dying_effect_state(actor).is_ok_and(|state| state.update_stopped) { return; }
             let executable = match inf_formats::FrontendExecutable::parse(context.assets.executable_bytes()) {
                 Ok(executable) => executable,
                 Err(error) => { eprintln!("World selector66 source unavailable: {error}"); return; }
             };
-            let mut host = crate::session_platform::world_actor_update::WorldSelector66Host {
+            let mut host = crate::session_platform::world_actor_update::WorldDyingEffectHost {
                 residency: context.residency, terrain: &world.terrain,
                 terrain_source: &world.terrain_source, particles: context.particles,
                 process: context.factory_process, executable,
                 phase: u32::from(context.state.current_phase().id()),
             };
-            if let Err(error) = arena.tick_selector66(actor,context.microseconds,&mut host,&mut world.rng) {
+            if let Err(error) = arena.tick_dying_effect(actor,context.microseconds,&mut host,&mut world.rng) {
                 eprintln!("World selector66 stopped after reached writes: {actor:?} {error}");
             }
             return;
@@ -1581,8 +1581,8 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             return;
         }
         // 00475420, the save pad's own +24.
-        if !alternate_3c && arena.selector58(actor).is_ok() {
-            if callbacks.selector58_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.save_pad(actor).is_ok() {
+            if callbacks.save_pad_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let mut host = crate::session_platform::world_actor_update::WorldPadHost {
@@ -1592,29 +1592,29 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 math: &math,
                 inverse_sine: context.inverse_sine,
             };
-            if let Err(error) = arena.tick_selector58(actor, context.microseconds, &mut host) {
+            if let Err(error) = arena.tick_save_pad(actor, context.microseconds, &mut host) {
                 eprintln!("World save pad stopped after reached writes: {actor:?} {error}");
-                callbacks.selector58_stops.push((actor, error.to_string()));
+                callbacks.save_pad_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 0043C3D0, the sinking patch's own +24.
-        if !alternate_3c && arena.selector83(actor).is_ok() {
-            if callbacks.selector83_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.sinking_ground(actor).is_ok() {
+            if callbacks.sinking_ground_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let mut host = crate::session_platform::world_actor_update::WorldPatchHost {
                 terrain: &mut world.terrain,
             };
-            if let Err(error) = arena.tick_selector83(actor, context.microseconds, &mut host) {
+            if let Err(error) = arena.tick_sinking_ground(actor, context.microseconds, &mut host) {
                 eprintln!("World sinking patch stopped after reached writes: {actor:?} {error}");
-                callbacks.selector83_stops.push((actor, error.to_string()));
+                callbacks.sinking_ground_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 004548E0, the pickup spawner's own +24.
-        if !alternate_3c && arena.selector53(actor).is_ok() {
-            if callbacks.selector53_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.pickup_spawner(actor).is_ok() {
+            if callbacks.pickup_spawner_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -1643,16 +1643,16 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 terrain_source: &world.terrain_source,
             };
             if let Err(error) =
-                arena.tick_selector53(actor, context.microseconds, &mut host, &mut world.rng)
+                arena.tick_pickup_spawner(actor, context.microseconds, &mut host, &mut world.rng)
             {
                 eprintln!("World pickup spawner stopped after reached writes: {actor:?} {error}");
-                callbacks.selector53_stops.push((actor, error.to_string()));
+                callbacks.pickup_spawner_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 0046E230, the Prison Unit's own +24.
-        if !alternate_3c && arena.selector17(actor).is_ok() {
-            if callbacks.selector17_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.prison_unit(actor).is_ok() {
+            if callbacks.prison_unit_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -1691,20 +1691,20 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     rng: &mut world.rng,
                     sine_quarter: sine,
             };
-            if let Err(error) = arena.tick_selector17(
+            if let Err(error) = arena.tick_prison_unit(
                 actor,
                 context.microseconds,
                 Some(world.fade.performance.particle_load_factor as i32),
                 &mut host,
             ) {
                 eprintln!("World Prison Unit stopped after reached writes: {actor:?} {error}");
-                callbacks.selector17_stops.push((actor, error.to_string()));
+                callbacks.prison_unit_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 00454630, the mining rig's own +24.
-        if !alternate_3c && arena.selector52(actor).is_ok() {
-            if callbacks.selector52_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.mining_rig(actor).is_ok() {
+            if callbacks.mining_rig_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -1745,22 +1745,22 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     sine_quarter: sine,
                 },
             };
-            if let Err(error) = arena.tick_selector52(actor, context.microseconds, &mut host) {
+            if let Err(error) = arena.tick_mining_rig(actor, context.microseconds, &mut host) {
                 eprintln!("World mining rig stopped after reached writes: {actor:?} {error}");
-                callbacks.selector52_stops.push((actor, error.to_string()));
+                callbacks.mining_rig_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 0043C0F0, the capture node's own +24: its clock.
-        if !alternate_3c && arena.selector84(actor).is_ok() {
-            if let Err(error) = arena.tick_selector84(actor, context.microseconds) {
+        if !alternate_3c && arena.capture_node(actor).is_ok() {
+            if let Err(error) = arena.tick_capture_node(actor, context.microseconds) {
                 eprintln!("World capture node stopped: {actor:?} {error}");
             }
             return;
         }
         // 0042D570, the zone's own +24.
-        if !alternate_3c && arena.selector74(actor).is_ok() {
-            if callbacks.selector74_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.helniazine_zone(actor).is_ok() {
+            if callbacks.helniazine_zone_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -1801,15 +1801,15 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     sine_quarter: sine,
                 },
             };
-            if let Err(error) = arena.tick_selector74(actor, context.microseconds, &mut host) {
+            if let Err(error) = arena.tick_helniazine_zone(actor, context.microseconds, &mut host) {
                 eprintln!("World zone stopped after reached writes: {actor:?} {error}");
-                callbacks.selector74_stops.push((actor, error.to_string()));
+                callbacks.helniazine_zone_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 00412A10, the Pursuit Ship's own +24.
-        if !alternate_3c && arena.selector61(actor).is_ok() {
-            if callbacks.selector61_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.pursuit_ship(actor).is_ok() {
+            if callbacks.pursuit_ship_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -1820,7 +1820,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                         return;
                     }
                 };
-            let request = crate::object_runtime::Selector61UpdateRequest {
+            let request = crate::object_runtime::PursuitShipUpdateRequest {
                 microseconds: context.microseconds,
                 settings_7c: context.inputs.settings_7c,
                 inverse_sine: context.inverse_sine,
@@ -1856,16 +1856,16 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     sine_quarter: sine,
                 },
             };
-            if let Err(error) = arena.tick_selector61(actor, request, &mut host) {
+            if let Err(error) = arena.tick_pursuit_ship(actor, request, &mut host) {
                 eprintln!("World Pursuit Ship stopped after reached writes: {actor:?} {error}");
-                callbacks.selector61_stops.push((actor, error.to_string()));
+                callbacks.pursuit_ship_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 004072A0, the Alien Brain's ending director's own +24 until the
         // player takes it; then the player's update runs it.
-        if !alternate_3c && arena.selector78(actor).is_ok() {
-            if callbacks.selector78_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.ending_director(actor).is_ok() {
+            if callbacks.ending_director_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -1879,7 +1879,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             let inputs = ArenaIntroInputs {
                 camera_settings: context.inputs.camera_settings,
                 settings_7c: context.inputs.settings_7c,
-                motion_mode: Selector90MotionMode::FractionalThousandths,
+                motion_mode: CinematicHelperMotionMode::FractionalThousandths,
                 up: *context.up,
             };
             let (result, phase) = {
@@ -1921,7 +1921,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     listener_effects: RequiredListenerEffects,
                 };
                 let result =
-                    arena.tick_selector78(actor, context.microseconds, inputs, &mut host);
+                    arena.tick_ending_director(actor, context.microseconds, inputs, &mut host);
                 (result.map_err(|error| error.to_string()), host.requested_phase)
             };
             if let Some(phase) = phase {
@@ -1929,14 +1929,14 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             }
             if let Err(error) = result {
                 eprintln!("World director stopped after reached writes: {actor:?} {error}");
-                callbacks.selector78_stops.push((actor, error));
+                callbacks.ending_director_stops.push((actor, error));
             }
             return;
         }
         // 00464050, the Alien Brain's attack's own +24, or the brain's
         // 00405FC0, which runs the attack in its state 2.
-        if !alternate_3c && arena.selector62(actor).is_ok() {
-            if callbacks.selector62_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.alien_attack(actor).is_ok() {
+            if callbacks.alien_attack_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -1979,35 +1979,35 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     sine_quarter: sine,
                 },
             };
-            let result = if arena.selector85(actor).is_ok() {
+            let result = if arena.alien_brain(actor).is_ok() {
                 arena
-                    .tick_selector85(actor, context.microseconds, sine, &mut host)
+                    .tick_alien_brain(actor, context.microseconds, sine, &mut host)
                     .map_err(|error| format!("brain: {error}"))
             } else {
                 arena
-                    .tick_selector62(actor, context.microseconds, &mut host)
+                    .tick_alien_attack(actor, context.microseconds, &mut host)
                     .map_err(|error| error.to_string())
             };
             if let Err(error) = result {
                 eprintln!("World attack stopped after reached writes: {actor:?} {error}");
-                callbacks.selector62_stops.push((actor, error));
+                callbacks.alien_attack_stops.push((actor, error));
             }
             return;
         }
         // 00450450, the ECM Unit's own +24.
-        if !alternate_3c && arena.selector73(actor).is_ok() {
-            if callbacks.selector73_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.ecm_unit(actor).is_ok() {
+            if callbacks.ecm_unit_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
-            if let Err(error) = arena.tick_selector73(actor, context.microseconds, sine) {
+            if let Err(error) = arena.tick_ecm_unit(actor, context.microseconds, sine) {
                 eprintln!("World ECM Unit stopped after reached writes: {actor:?} {error}");
-                callbacks.selector73_stops.push((actor, error.to_string()));
+                callbacks.ecm_unit_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 00473D70, the Remote Beamer's own +24.
-        if !alternate_3c && arena.selector55(actor).is_ok() {
-            if callbacks.selector55_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.remote_beamer(actor).is_ok() {
+            if callbacks.remote_beamer_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let result = (|| -> Result<(), String> {
@@ -2029,18 +2029,18 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     phase: u32::from(context.state.current_phase().id()),
                 };
                 arena
-                    .tick_selector55(actor, context.microseconds, carry, &mut effects, &mut world.rng)
+                    .tick_remote_beamer(actor, context.microseconds, carry, &mut effects, &mut world.rng)
                     .map_err(|error| error.to_string())
             })();
             if let Err(error) = result {
                 eprintln!("World Remote Beamer stopped after reached writes: {actor:?} {error}");
-                callbacks.selector55_stops.push((actor, error));
+                callbacks.remote_beamer_stops.push((actor, error));
             }
             return;
         }
         // 004863F0, the Powerball's own +24.
-        if !alternate_3c && arena.selector57(actor).is_ok() {
-            if callbacks.selector57_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.powerball_actor(actor).is_ok() {
+            if callbacks.powerball_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -2080,7 +2080,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 rng: &mut world.rng,
                 sine_quarter: sine,
             };
-            if let Err(error) = arena.tick_selector57(
+            if let Err(error) = arena.tick_powerball(
                 actor,
                 context.microseconds,
                 Some(status_load_factor),
@@ -2088,13 +2088,13 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 &mut host,
             ) {
                 eprintln!("World Powerball stopped after reached writes: {actor:?} {error}");
-                callbacks.selector57_stops.push((actor, error.to_string()));
+                callbacks.powerball_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 00453ED0, the falling rock's own +24.
-        if !alternate_3c && arena.selector44(actor).is_ok() {
-            if callbacks.selector44_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.falling_rock(actor).is_ok() {
+            if callbacks.falling_rock_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -2135,15 +2135,15 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     sine_quarter: sine,
                 },
             };
-            if let Err(error) = arena.tick_selector44(actor, context.microseconds, sine, &mut host) {
+            if let Err(error) = arena.tick_falling_rock(actor, context.microseconds, sine, &mut host) {
                 eprintln!("World rock stopped after reached writes: {actor:?} {error}");
-                callbacks.selector44_stops.push((actor, error.to_string()));
+                callbacks.falling_rock_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 00403300, Powerball's ball's +24, and 00402DD0, its +3C.
         if arena.is_ball(actor) {
-            if callbacks.selector59_stops.iter().any(|(stopped, _)| *stopped == actor) {
+            if callbacks.boulders_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -2200,13 +2200,13 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             };
             if let Err(error) = result {
                 eprintln!("World ball stopped after reached writes: {actor:?} {error}");
-                callbacks.selector59_stops.push((actor, error.to_string()));
+                callbacks.boulders_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 004057D0, the Boulders' own +24.
-        if !alternate_3c && arena.selector59(actor).is_ok() {
-            if callbacks.selector59_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.boulders(actor).is_ok() {
+            if callbacks.boulders_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -2248,7 +2248,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             };
             // 004098C0 for selector 82, an eye's remains, else 004057D0.
             let result = if arena
-                .selector59(actor)
+                .boulders(actor)
                 .is_ok_and(|state| state.timer_148.is_some())
             {
                 arena.tick_selector82(
@@ -2259,7 +2259,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     &mut host,
                 )
             } else {
-                arena.tick_selector59(
+                arena.tick_boulders(
                     actor,
                     context.microseconds,
                     Some(status_load_factor),
@@ -2269,13 +2269,13 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             };
             if let Err(error) = result {
                 eprintln!("World boulder stopped after reached writes: {actor:?} {error}");
-                callbacks.selector59_stops.push((actor, error.to_string()));
+                callbacks.boulders_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 00476AE0, the Force Field's own +24.
-        if !alternate_3c && arena.selector18(actor).is_ok() {
-            if callbacks.selector18_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.force_field(actor).is_ok() {
+            if callbacks.force_field_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -2316,15 +2316,15 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     sine_quarter: sine,
                 },
             };
-            if let Err(error) = arena.tick_selector18(actor, context.microseconds, &mut host) {
+            if let Err(error) = arena.tick_force_field(actor, context.microseconds, &mut host) {
                 eprintln!("World force field stopped after reached writes: {actor:?} {error}");
-                callbacks.selector18_stops.push((actor, error.to_string()));
+                callbacks.force_field_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 0043BB80, the course target's own +24.
-        if !alternate_3c && arena.selector39(actor).is_ok() {
-            if callbacks.selector39_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.course_target(actor).is_ok() {
+            if callbacks.course_target_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -2373,15 +2373,15 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 },
                 status_load_factor,
             };
-            if let Err(error) = arena.tick_selector39(actor, context.microseconds, &mut host) {
+            if let Err(error) = arena.tick_course_target(actor, context.microseconds, &mut host) {
                 eprintln!("World course target stopped after reached writes: {actor:?} {error}");
-                callbacks.selector39_stops.push((actor, error.to_string()));
+                callbacks.course_target_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 00411380, the barrier's own +24.
-        if !alternate_3c && arena.selector69(actor).is_ok() {
-            if callbacks.selector69_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.barrier(actor).is_ok() {
+            if callbacks.barrier_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -2429,15 +2429,15 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     sine_quarter: sine,
                 },
             };
-            if let Err(error) = arena.tick_selector69(actor, context.microseconds, &mut host) {
+            if let Err(error) = arena.tick_barrier(actor, context.microseconds, &mut host) {
                 eprintln!("World barrier stopped after reached writes: {actor:?} {error}");
-                callbacks.selector69_stops.push((actor, error.to_string()));
+                callbacks.barrier_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 0047FAC0, the Siren's own +24.
-        if !alternate_3c && arena.selector47(actor).is_ok() {
-            if callbacks.selector47_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.siren(actor).is_ok() {
+            if callbacks.siren_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -2486,15 +2486,15 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     sine_quarter: sine,
                 },
             };
-            if let Err(error) = arena.tick_selector47(actor, context.microseconds, &mut host) {
+            if let Err(error) = arena.tick_siren(actor, context.microseconds, &mut host) {
                 eprintln!("World Siren stopped after reached writes: {actor:?} {error}");
-                callbacks.selector47_stops.push((actor, error.to_string()));
+                callbacks.siren_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 004765A0, the stabiliser's own +24.
-        if !alternate_3c && arena.selector49(actor).is_ok() {
-            if callbacks.selector49_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.seismic_stabiliser(actor).is_ok() {
+            if callbacks.seismic_stabiliser_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -2541,15 +2541,15 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     sine_quarter: sine,
                 },
             };
-            if let Err(error) = arena.tick_selector49(actor, context.microseconds, &mut host) {
+            if let Err(error) = arena.tick_seismic_stabiliser(actor, context.microseconds, &mut host) {
                 eprintln!("World stabiliser stopped after reached writes: {actor:?} {error}");
-                callbacks.selector49_stops.push((actor, error.to_string()));
+                callbacks.seismic_stabiliser_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 00409A20, the bridge's own +24.
-        if !alternate_3c && arena.selector37(actor).is_ok() {
-            if callbacks.selector37_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.terrain_bridge(actor).is_ok() {
+            if callbacks.terrain_bridge_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable =
@@ -2594,9 +2594,9 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 detail: context.inputs.settings_70,
                 world_flags: world.world_flags,
             };
-            if let Err(error) = arena.tick_selector37(actor, context.microseconds, &mut host) {
+            if let Err(error) = arena.tick_terrain_bridge(actor, context.microseconds, &mut host) {
                 eprintln!("World bridge stopped after reached writes: {actor:?} {error}");
-                callbacks.selector37_stops.push((actor, error.to_string()));
+                callbacks.terrain_bridge_stops.push((actor, error.to_string()));
             }
             return;
         }
@@ -2631,7 +2631,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
         // 00420F40 and 0047EBF0: the +3C of a vehicle, a camera or a plain
         // actor (00527C00) another machine owns. A stop is logged once and
         // tried again each pass.
-        let shared_3c = arena.selector16(actor).is_ok()
+        let shared_3c = arena.world_camera_state(actor).is_ok()
             || arena.actor(actor).is_ok_and(|state| {
                 matches!(state.extension, crate::object_runtime::ActorExtension::Shared)
             });
@@ -3039,8 +3039,8 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
         }
         // 0048B3F0, the gate's +24; another machine's gate runs it as its
         // +3C (0048C4E0).
-        if arena.selector30_actor(actor).is_ok() {
-            if callbacks.selector30_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if arena.warpgate_actor(actor).is_ok() {
+            if callbacks.warpgate_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let Ok(executable) =
@@ -3048,13 +3048,13 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             else {
                 return;
             };
-            let request = crate::object_runtime::Selector30TickRequest {
+            let request = crate::object_runtime::WarpgateTickRequest {
                 animation_clock: context.animation_clock.animation_value(),
                 process_null_handle: context.factory_process.process_null_handle,
                 network_active: context.factory_process.network_flag != 0,
                 mission_elapsed_ms: world.mission.dword_38,
             };
-            let mut host = crate::session_platform::world_actor_update::WorldSelector30Host {
+            let mut host = crate::session_platform::world_actor_update::WorldWarpgateHost {
                 sounds: &mut *context.sounds,
                 residency: context.residency,
                 voices: &mut context.voices,
@@ -3074,14 +3074,14 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 rng: &mut world.rng,
                 cheat_flags: &mut callbacks.cheat_flags_84,
             };
-            if let Err(error) = arena.tick_selector30(actor, request, &mut host) {
+            if let Err(error) = arena.tick_warpgate(actor, request, &mut host) {
                 eprintln!("World actor feature stopped after reached writes: {actor:?} constructor30 virtual+24: {error}");
-                callbacks.selector30_stops.push((actor, error.to_string()));
+                callbacks.warpgate_stops.push((actor, error.to_string()));
             }
             return;
         }
-        if !alternate_3c && arena.selector93(actor).is_ok() {
-            if callbacks.selector93_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.attract_demo_actor(actor).is_ok() {
+            if callbacks.attract_demo_actor_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let mut terrain = WorldActorTerrainHost {
@@ -3089,9 +3089,9 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 source: &world.terrain_source,
                 prepared: &world.terrain,
             };
-            if let Err(error) = arena.tick_selector93(
+            if let Err(error) = arena.tick_attract_demo_actor(
                 actor,
-                Selector93TickRequest {
+                AttractDemoActorTickRequest {
                     microseconds: context.microseconds,
                     settings_7c: context.inputs.settings_7c,
                     math: &math,
@@ -3103,7 +3103,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 &mut terrain,
             ) {
                 eprintln!("World actor feature stopped after reached writes: {actor:?} constructor93 virtual+24: {error}");
-                callbacks.selector93_stops.push((actor, error.to_string()));
+                callbacks.attract_demo_actor_stops.push((actor, error.to_string()));
             }
             return;
         }
@@ -3454,7 +3454,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                     },
                                     camera: &mut camera, sounds: &mut *context.sounds,
                                     voices: &mut context.voices,
-                                    ribbon: crate::object_runtime::Selector67FactoryRequest {
+                                    ribbon: crate::object_runtime::EngineTrailFactoryRequest {
                                         runtime: context.residency,
                                         process: &*context.factory_process,
                                         network_active: context.factory_process.network_flag != 0,
@@ -3639,7 +3639,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             listeners: &mut *listeners,
             listener_effects: &mut listener_effects,
         };
-        if let Err(error) = arena.tick_selector88_intro_live(
+        if let Err(error) = arena.tick_intro_stage_intro_live(
             actor,
             context.microseconds,
             ArenaIntroRequest {
@@ -3649,7 +3649,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     settings_7c: context.inputs.settings_7c,
                     // Executable 00538BC0 starts at one; all current-up
                     // consumers borrow the retained CRT-initialized owner.
-                    motion_mode: Selector90MotionMode::FractionalThousandths,
+                    motion_mode: CinematicHelperMotionMode::FractionalThousandths,
                     up: *context.up,
                 },
                 services: &mut services,
@@ -4097,7 +4097,7 @@ fn tick_world_player(
     };
     match call {
         PlayerVehicleCall::Update44
-            if updates.player_vehicle_stop.is_none() && arena.selector16(actor).is_ok() =>
+            if updates.player_vehicle_stop.is_none() && arena.world_camera_state(actor).is_ok() =>
         {
             // 0040F890, the camera's +44 while the player holds it.
             let outcome = (|| -> Result<(), String> {
@@ -4550,13 +4550,13 @@ fn tick_world_player(
             }
         }
         PlayerVehicleCall::Update44 | PlayerVehicleCall::Update24
-            if updates.player_vehicle_stop.is_none() && arena.selector78(actor).is_ok() =>
+            if updates.player_vehicle_stop.is_none() && arena.ending_director(actor).is_ok() =>
         {
             // 00407340, the ending director's +44 once the player has taken
             // it, runs its +24 (004072A0), as the player's update does below
             // lifecycle 3.
             if updates
-                .selector78_stops
+                .ending_director_stops
                 .iter()
                 .any(|(stopped, _)| *stopped == actor)
             {
@@ -4574,7 +4574,8 @@ fn tick_world_player(
             let inputs = crate::object_runtime::ArenaIntroInputs {
                 camera_settings: context.inputs.camera_settings,
                 settings_7c: context.inputs.settings_7c,
-                motion_mode: crate::object_runtime::Selector90MotionMode::FractionalThousandths,
+                motion_mode:
+                    crate::object_runtime::CinematicHelperMotionMode::FractionalThousandths,
                 up: *context.up,
             };
             let (result, phase) = {
@@ -4615,7 +4616,8 @@ fn tick_world_player(
                     requested_phase: None,
                     listener_effects: RequiredListenerEffects,
                 };
-                let result = arena.tick_selector78(actor, context.microseconds, inputs, &mut host);
+                let result =
+                    arena.tick_ending_director(actor, context.microseconds, inputs, &mut host);
                 (
                     result.map_err(|error| error.to_string()),
                     host.requested_phase,
@@ -4626,7 +4628,7 @@ fn tick_world_player(
             }
             if let Err(error) = result {
                 eprintln!("World director stopped after reached writes: {actor:?} {error}");
-                updates.selector78_stops.push((actor, error));
+                updates.ending_director_stops.push((actor, error));
             }
         }
         PlayerVehicleCall::Update44

@@ -1,8 +1,8 @@
-//! The sinking patch's update `0043C3D0` (selector 83): the world's H12 and
+//! The sinking patch's update `0043C3D0` (class 83): the world's H12 and
 //! the world camera `00478E00`.
 
 use crate::{
-    object_runtime::{ObjectArena, Selector83Host, WorldCameraLookup},
+    object_runtime::{ObjectArena, SinkingGroundHost, WorldCameraLookup},
     terrain_runtime::TerrainRuntime,
 };
 
@@ -10,7 +10,7 @@ pub(crate) struct WorldPatchHost<'a> {
     pub terrain: &'a mut TerrainRuntime,
 }
 
-impl Selector83Host for WorldPatchHost<'_> {
+impl SinkingGroundHost for WorldPatchHost<'_> {
     type Error = String;
 
     fn terrain(&mut self) -> Option<&mut TerrainRuntime> {

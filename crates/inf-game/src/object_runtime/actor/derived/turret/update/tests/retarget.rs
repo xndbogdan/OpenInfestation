@@ -218,7 +218,7 @@ fn turret_retarget_matches_native_segment_b() {
             let position = words(&spec["position"]);
             let candidate = match spec["class"].as_str().unwrap_or("shared") {
                 "shared" => arena.allocate_actor(construction(position).actor),
-                "gate" => arena.allocate_selector30_actor(construction(position).actor),
+                "gate" => arena.allocate_warpgate_actor(construction(position).actor),
                 "vehicle" => {
                     let mut request = construction(position);
                     request.actor.terrain.terrain = Some(ActorTerrainSurface {

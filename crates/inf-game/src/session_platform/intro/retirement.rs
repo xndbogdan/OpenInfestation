@@ -146,8 +146,8 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
         effect: ActorStateChangeEffect<()>,
     ) -> Result<(), String> {
         match effect {
-            ActorStateChangeEffect::IncrementSelector18Statistic { owner: () } => {
-                lifecycle_selector18_statistic(self.owners.mission)
+            ActorStateChangeEffect::IncrementForceFieldStatistic { owner: () } => {
+                lifecycle_force_field_statistic(self.owners.mission)
             }
             ActorStateChangeEffect::RecordPlacementDeath { index } => {
                 self.owners.placement_death(arena, index, 0)
@@ -174,7 +174,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                             .map_err(|error| format!("{error:?}"))
                     }
                     ActorExtension::CourseTarget(_) => arena
-                        .retire_selector39(
+                        .retire_course_target(
                             actor,
                             &mut crate::session_platform::world_actor_update::TargetDeathHost {
                                 host: self,
@@ -182,7 +182,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                         )
                         .map_err(|error| format!("0043B910 course target death: {error}")),
                     ActorExtension::BehaviorResource(_) if arena.is_thrown(actor) => arena
-                        .grenade26_state_one(actor)
+                        .grenade_state_one(actor)
                         .map_err(|error| format!("00458F80 grenade state 1: {error}")),
                     ActorExtension::Derived(derived)
                         if matches!(derived.class, DerivedActorClass::AcamVehicle(_)) =>
@@ -233,15 +233,15 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                     // 005262CC+AC = 0042DA90: the ECM Unit's holder loses
                     // the ECM, then the same disposal.
                     ActorExtension::EcmUnit(_) => arena
-                        .retire_selector73(actor)
+                        .retire_ecm_unit(actor)
                         .map_err(|error| format!("0042DA90 ECM Unit death: {error}")),
                     // 00526464+AC = 00486420: the Powerball's visual 0x36
                     // (+4C), burst, message 0xC to the actors within 2000
                     // and disposal.
                     ActorExtension::Powerball => arena
-                        .retire_selector57(
+                        .retire_powerball(
                             actor,
-                            &mut crate::session_platform::world_actor_update::PowerballDeathHost {
+                            &mut crate::session_platform::world_actor_update::SessionPowerballDeathHost {
                                 host: self,
                             },
                         )
@@ -265,13 +265,13 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                     // 00525AB4+AC = 00458F60: the Bomb goes to state 0 with
                     // its own handle, whose +B0 (00458DA0) the missiles'
                     // lifecycle runs.
-                    ActorExtension::BehaviorResource(_) if arena.is_bomb29(actor) => {
+                    ActorExtension::BehaviorResource(_) if arena.is_bomb(actor) => {
                         let ProductionRetirementHost { owners, rng } = self;
                         let mut owners = owners
                             .world_damage_owners()
                             .ok_or("00458F60 Bomb death needs the world's damage owners")?;
                         arena
-                            .bomb29_state_one(
+                            .bomb_state_one(
                                 actor,
                                 rng,
                                 &mut crate::session_platform::world_actor_update::WorldMissileLifecycle {
@@ -283,9 +283,9 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                     // 00520700+AC = 00412FA0: the Pursuit Ship's visual 0x37,
                     // burst, blast, explosion and disposal.
                     ActorExtension::PursuitShip(_) => arena
-                        .retire_selector61(
+                        .retire_pursuit_ship(
                             actor,
-                            &mut crate::session_platform::world_actor_update::PursuitShipDeathHost {
+                            &mut crate::session_platform::world_actor_update::SessionPursuitShipDeathHost {
                                 host: self,
                             },
                         )
@@ -293,7 +293,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                     // 00525648+AC = 00453F30: the rock's blasts, burst,
                     // visuals 0x36 and 0x37 and disposal.
                     ActorExtension::FallingRock(_) => arena
-                        .retire_selector44(
+                        .retire_falling_rock(
                             actor,
                             &mut crate::session_platform::world_actor_update::RockDeathHost {
                                 host: self,
@@ -324,20 +324,20 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                     }
                     // 005289C0+AC = 0048C630: the gate shuts to model 0x11E.
                     ActorExtension::Warpgate(_) => arena
-                        .retire_selector30(actor, self.owners.residency)
+                        .retire_warpgate(actor, self.owners.residency)
                         .map_err(|error| format!("0048C630 gate death: {error}")),
                     // 00527CD4+AC = 0047FAB0: the Siren starts its 2 s death.
                     ActorExtension::Siren(_) => arena
-                        .retire_selector47(actor)
+                        .retire_siren(actor)
                         .map_err(|error| format!("0047FAB0 Siren death: {error}")),
                     // 005203C0+AC = 0040DE20 on the factory (00521940) and the
                     // terrain bridge (0051FF54).
                     ActorExtension::Factory(_) | ActorExtension::TerrainBridge(_) => arena
-                        .retire_family40d800(actor, self)
+                        .retire_structure(actor, self)
                         .map_err(|error| format!("{error}")),
                     // 00527908+AC = 00476520, the stabiliser's death.
                     ActorExtension::SeismicStabiliser(_) => arena
-                        .retire_selector49(
+                        .retire_seismic_stabiliser(
                             actor,
                             &mut crate::session_platform::world_actor_update::StabiliserDeathHost {
                                 host: self,
@@ -355,7 +355,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                 actor,
                 source,
                 argument,
-            } if arena.is_missile(actor) || arena.is_bomb29(actor) => {
+            } if arena.is_missile(actor) || arena.is_bomb(actor) => {
                 let ProductionRetirementHost { owners, rng } = self;
                 let mut owners = owners
                     .world_damage_owners()
@@ -397,7 +397,7 @@ pub(crate) fn lifecycle_query(
         ActorStateChangeQuery::ExcludesAttribution68 => {
             // The grenade's, the mine's, the missiles' and the Bomb's +68
             // (00404610) answers itself.
-            if arena.is_thrown(actor) || arena.is_missile(actor) || arena.is_bomb29(actor) {
+            if arena.is_thrown(actor) || arena.is_missile(actor) || arena.is_bomb(actor) {
                 return Ok(true);
             }
             match &arena
@@ -457,12 +457,12 @@ pub(crate) fn lifecycle_attribute(
 }
 
 /// The lifecycle's selector-18 retirement count in W+0C.
-pub(crate) fn lifecycle_selector18_statistic(mission: &mut WorldMission) -> Result<(), String> {
+pub(crate) fn lifecycle_force_field_statistic(mission: &mut WorldMission) -> Result<(), String> {
     let record = mission
         .record_0c
         .as_mut()
         .ok_or("captured retirement statistics allocation W+0C is absent")?;
-    WorldStatistics::from_record(record).increment_selector18_retirements();
+    WorldStatistics::from_record(record).increment_force_field_retirements();
     Ok(())
 }
 

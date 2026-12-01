@@ -5,7 +5,7 @@
 //! 0048DE64's placement resets, each placement's H13 factory call with
 //! 0047F6C0 on constructed actors and the fresh per-placement attract suffix,
 //! then 00404D40, the 00479840 drain and both
-//! +20 passes (selector 88 binds the first player), the player branch with
+//! +20 passes (class 88 binds the first player), the player branch with
 //! 0046A890, and the mission tail. Resource activation, sound/frame setup,
 //! complete attract/network admission and the later briefing remain separate.
 //! CleanImport requires an empty world-object arena. RetainedAfterMissionPrelude
@@ -353,10 +353,10 @@ pub fn load_world(
             }
             // A hint trigger's command 5 queries the first player through
             // NULL natively, which faults; a playerless load skips it.
-            Err(ObjectConstructionError::Selector50(error))
+            Err(ObjectConstructionError::HintTrigger(error))
                 if matches!(
                     *error,
-                    crate::object_runtime::Selector50Error::MissingFirstPlayer(_)
+                    crate::object_runtime::HintTriggerError::MissingFirstPlayer(_)
                 ) =>
             {
                 eprintln!(
@@ -384,8 +384,8 @@ pub fn load_world(
                 }
                 // The marker's finish found its bit: its 00437110 removes the
                 // chain from the world's terrain before the next placement.
-                if arena.selector75(object).is_ok() {
-                    if let Some((xz, kind)) = arena.take_selector75_chain(object)? {
+                if arena.furniture_marker(object).is_ok() {
+                    if let Some((xz, kind)) = arena.take_furniture_marker_chain(object)? {
                         state
                             .furniture
                             .as_mut()

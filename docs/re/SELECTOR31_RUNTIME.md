@@ -10,9 +10,9 @@ the final table `00528524`, zeroes the angle WORD `+150` and the age DWORD
 [ACTOR_RUNTIME.md](ACTOR_RUNTIME.md#behavior-registry-resource-classes).
 
 The code lives in
-[laser31.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/laser31.rs)
+[laser.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/laser.rs)
 (the reach and the beam),
-[shot32.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/shot32.rs)
+[cannon_shot.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/cannon_shot.rs)
 (the shared update, repeat and pose) and
 [software_scene/laser.rs](../../crates/inf-game/src/software_scene/laser.rs)
 (the beam's quads on the scene).

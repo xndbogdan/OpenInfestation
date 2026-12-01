@@ -84,7 +84,7 @@ pub fn read_effect_quad<'a>(
         PrimitiveCallback::EffectQuadFar => true,
         _ => return Err(EffectPixelError::Packet),
     };
-    // The selector67 ribbon's 00486B30 allocates four blocks for its near
+    // The engine_trail ribbon's 00486B30 allocates four blocks for its near
     // quads; 004D78A0/004B75F0 read only the first three.
     let blocks = command.payload_blocks;
     let admitted = if far {

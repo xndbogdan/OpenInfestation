@@ -649,7 +649,10 @@ fn physical_flag0_nodes_move_in_order_and_class_only_near_callbacks_keep_other_o
         (3, 3, 0, 0)
     );
     assert_eq!(
-        arena.selector86(objects[1]).unwrap().distance_squared_48,
+        arena
+            .particle_emitter(objects[1])
+            .unwrap()
+            .distance_squared_48,
         2500
     );
     assert_eq!(arena.list(ObjectList::Flag0Primary), flag0(&[objects[1]]));
@@ -834,7 +837,7 @@ fn unowned_model_omission_restores_far_and_keeps_pending_prefix_then_uses_fresh_
         arena.apply_payload_flags(object, 0x0100_0083).unwrap();
         let emitter = arena.allocate(ObjectClassKind::ParticleEmitter);
         position(&mut arena, emitter, [0, 0, 10], 32);
-        let emitter_before = arena.selector86(emitter).unwrap().clone();
+        let emitter_before = arena.particle_emitter(emitter).unwrap().clone();
         let before = other_custody(&arena);
         let headers = arena.list_owners;
         let value = terrain();
@@ -855,7 +858,7 @@ fn unowned_model_omission_restores_far_and_keeps_pending_prefix_then_uses_fresh_
             assert_eq!(arena.list_owners, headers);
             assert_eq!(arena.list(ObjectList::Flag0Primary), flag0(&[emitter]));
             assert_eq!(fixture.process.completion_53b890, 0x71);
-            assert_eq!(*arena.selector86(emitter).unwrap(), emitter_before);
+            assert_eq!(*arena.particle_emitter(emitter).unwrap(), emitter_before);
         } else {
             let outcome = result.unwrap();
             assert_eq!((outcome.visited, outcome.near_callbacks), (2, 2));
@@ -871,7 +874,7 @@ fn unowned_model_omission_restores_far_and_keeps_pending_prefix_then_uses_fresh_
             );
             // The emitter sees the restored far (100), half of it squared.
             assert_eq!(
-                arena.selector86(emitter).unwrap().distance_squared_48,
+                arena.particle_emitter(emitter).unwrap().distance_squared_48,
                 50 * 50
             );
             assert_eq!(
@@ -1370,7 +1373,7 @@ fn the_flamethrower_draws_its_wave_at_the_thrower_and_at_the_root() {
     let mut arena = arena();
     let flame = visual(&mut arena, ObjectClassKind::Flamethrower, [0, 0, 10], 110);
     let saved = {
-        let state = arena.selector76_mut(flame).unwrap();
+        let state = arena.flamethrower_mut(flame).unwrap();
         state.owner_position_78 = Some([0, 0, 10]);
         state.root_7e = Some([3, 0, 118]);
         state.rotating.basis.words[2] = 0.5_f32.to_bits();
@@ -1429,7 +1432,7 @@ fn the_flamethrower_draws_its_wave_at_the_thrower_and_at_the_root() {
         arena.object(flame).unwrap().base.position_words,
         Some([0, 0, 10])
     );
-    assert_eq!(arena.selector76(flame).unwrap().rotating.basis, saved);
+    assert_eq!(arena.flamethrower(flame).unwrap().rotating.basis, saved);
 }
 
 #[test]
@@ -1636,7 +1639,7 @@ fn retails_cone_is_45_degrees_with_its_native_wrapping() {
 }
 
 /// The rock's +2C 00454000 against the original under Unicorn
-/// (`selector44_native.json`'s draws, `check_selector44.py`):
+/// (`falling_rock_native.json`'s draws, `check_falling_rock.py`):
 /// the context's fade bounds both 0x3FFF and published (0048FB00), the
 /// common draw with them, then the context's own back and published. The
 /// harness records 0047D910 as one call; here it runs, and the rock sits
@@ -1660,7 +1663,7 @@ fn the_rock_draws_unfogged_as_the_original() {
         let mut fixture = Fixture::new(&raw);
         [fixture.context.near, fixture.context.far] = bounds;
         let mut arena = arena();
-        let rock = arena.allocate_selector44(allocation()).unwrap();
+        let rock = arena.allocate_falling_rock(allocation()).unwrap();
         position(&mut arena, rock, [0, 0, 10], 0);
         model_word(&mut arena, rock, 23);
         let value = terrain();
@@ -1682,7 +1685,7 @@ fn the_rock_draws_unfogged_as_the_original() {
             failure_policy: Flag0ObjectDrawFailurePolicy::Stop,
         };
         arena
-            .draw_selector44(rock, &mut request, &mut Flag0ObjectDrawOutcome::default())
+            .draw_falling_rock(rock, &mut request, &mut Flag0ObjectDrawOutcome::default())
             .unwrap();
         let events: Vec<serde_json::Value> = trace
             .borrow()

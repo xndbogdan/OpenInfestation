@@ -1,4 +1,4 @@
-//! Canonical actor +50/+54, Selector30 numeric +CC and void +9C callbacks.
+//! Canonical actor +50/+54, Warpgate numeric +CC and void +9C callbacks.
 //!
 //! The actor-bearing APIs authenticate the actual represented class before
 //! dispatch. Direct constant-body calls with stale pointers, arbitrary virtual
@@ -17,7 +17,7 @@ use crate::{
 pub enum ActorComponentQueryMode {
     /// Every represented canonical +50 table selects the null 00401300 body.
     Self50,
-    /// Selector30 selects 00404610 (self); other represented +54s are null.
+    /// Warpgate selects 00404610 (self); other represented +54s are null.
     Interaction54,
 }
 
@@ -27,7 +27,7 @@ pub struct ActorComponentQueryRequest {
     pub mode: ActorComponentQueryMode,
 }
 
-/// 0048BE30's numeric +CC on the actual component returned by Selector30 +54.
+/// 0048BE30's numeric +CC on the actual component returned by Warpgate +54.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorInteractionRelationRequest {
     pub component: ObjectId,
@@ -64,7 +64,7 @@ pub enum ActorInteractionError {
     #[error(transparent)]
     Object(#[from] ObjectError),
     #[error("interaction component {0:?} answers +CC with a relation the port does not own")]
-    NotSelector30(ObjectId),
+    NotWarpgate(ObjectId),
     #[error("actor {actor:?} has no known interaction byte at +{offset:03X}")]
     Uninitialized { actor: ObjectId, offset: u16 },
     #[error("0043F86A requires the actual 005471C0 animation clock")]
@@ -75,7 +75,7 @@ pub enum ActorInteractionError {
 enum CanonicalBinding {
     NullComponentNoOp,
     /// +54 = 00404610 and the RET8 +9C: the 0040D800 family's tables.
-    Family40d800,
+    Structure,
     /// The factory's 00521940 also answers +50 with itself.
     Factory,
     AlienShip,
@@ -102,7 +102,7 @@ fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
         | ActorExtension::TerrainBridge(_)
         | ActorExtension::Siren(_)
         | ActorExtension::SeismicStabiliser(_)
-        | ActorExtension::CourseTarget(_) => CanonicalBinding::Family40d800,
+        | ActorExtension::CourseTarget(_) => CanonicalBinding::Structure,
         ActorExtension::Shared
         | ActorExtension::EndingDirector(_)
         | ActorExtension::PursuitShip(_)
@@ -142,7 +142,7 @@ impl ObjectArena {
         Ok(match (request.mode, binding) {
             (
                 ActorComponentQueryMode::Interaction54,
-                CanonicalBinding::Family40d800 | CanonicalBinding::Factory,
+                CanonicalBinding::Structure | CanonicalBinding::Factory,
             )
             | (ActorComponentQueryMode::Self50, CanonicalBinding::Factory) => Some(request.actor),
             (ActorComponentQueryMode::Self50, _)
@@ -169,7 +169,7 @@ impl ObjectArena {
             | ActorExtension::CourseTarget(_) => {
                 return Ok(self.free_staff(request.component, request.source)?);
             }
-            _ => return Err(ActorInteractionError::NotSelector30(request.component)),
+            _ => return Err(ActorInteractionError::NotWarpgate(request.component)),
         };
         if state.byte_18e != 0 {
             return Ok(1);
@@ -197,7 +197,7 @@ impl ObjectArena {
     ) -> Result<(), ActorInteractionError> {
         match canonical_binding(self.actor(request.candidate)?) {
             CanonicalBinding::NullComponentNoOp
-            | CanonicalBinding::Family40d800
+            | CanonicalBinding::Structure
             | CanonicalBinding::Factory => Ok(()),
             CanonicalBinding::AlienShip => {
                 let AiUnitClass::AlienShip(state) =

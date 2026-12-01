@@ -11,10 +11,10 @@ chain and its world-start side effects, the update `0048B3F0` and the pass
 [ACTOR_RUNTIME.md](ACTOR_RUNTIME.md). This selector does not inherit
 `00425E60` and consumes no constructor RNG draw.
 
-The implementations are [selector30.rs](../../crates/inf-game/src/object_runtime/actor/selector30.rs),
-its [update](../../crates/inf-game/src/object_runtime/actor/selector30/update.rs)
-and [pass](../../crates/inf-game/src/object_runtime/actor/selector30/pass.rs),
-the world's [services](../../crates/inf-game/src/session_platform/world_actor_update/selector30.rs)
+The implementations are [warpgate.rs](../../crates/inf-game/src/object_runtime/actor/warpgate.rs),
+its [update](../../crates/inf-game/src/object_runtime/actor/warpgate/update.rs)
+and [pass](../../crates/inf-game/src/object_runtime/actor/warpgate/pass.rs),
+the world's [services](../../crates/inf-game/src/session_platform/world_actor_update/warpgate.rs)
 and [world_start.rs](../../crates/inf-game/src/world_start.rs). They admit
 fresh mode-0 construction, commands, postinitialization, network initialization,
 after-load, the update with its persistent sound record and the pass.
@@ -183,7 +183,7 @@ a live record through `00487FE0` before `0047AA60` unregisters and unlinks.
 
 ## Update
 
-[`tick_selector30`](../../crates/inf-game/src/object_runtime/actor/selector30/update.rs)
+[`tick_selector30`](../../crates/inf-game/src/object_runtime/actor/warpgate/update.rs)
 owns virtual `+24=0048B3F0`. A set byte `+166` with a nonnegative `+164`
 publishes it as WORD `G+1D8` (the mission's `W+28`) with `0x119` at `G+1DA`
 (`W+2A`) at `0048B411`, and the update goes on as below. No recording
@@ -309,7 +309,7 @@ pass's scientist arm (`00468160`) reaches the gate's `+D0`, `0048BD90`:
    (`0048B230`) restores the flip from that bit.
 3. A `+18E` gate then passes the scientist (`0048BE70`). It answers 0.
 
-[The port](../../crates/inf-game/src/object_runtime/actor/selector30/pass.rs)
+[The port](../../crates/inf-game/src/object_runtime/actor/warpgate/pass.rs)
 runs the entry from the [pair pass](WORLD_CONTACT.md), the `+18E` pass with
 the update's own services, and the scientist's refusal bit (`00468191`,
 `+22E |= 1`) after the gate answers 0.
@@ -462,7 +462,7 @@ disposed (`00479FA0`); `+168` is cleared either way. Sanrel-Dek's
 stabiliser retires its linked gate this way when it dies (`00476594`),
 and the Cheats Menu's level sweep reaches gates of the aliens' side. The
 port runs it
-([`retire_selector30`](../../crates/inf-game/src/object_runtime/actor/selector30.rs)),
+([`retire_selector30`](../../crates/inf-game/src/object_runtime/actor/warpgate.rs)),
 and the lab's Sanrel-Dek sweep matches retail
 ([the Cheats Menu](PLAYER_MESSAGES.md#the-cheats-menu)).
 

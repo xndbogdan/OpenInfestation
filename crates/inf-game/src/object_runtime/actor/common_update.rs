@@ -1,4 +1,4 @@
-//!0047AD30, the shared actor+24 countdown inherited by selector16, and
+//!0047AD30, the shared actor+24 countdown inherited by world_camera, and
 //! 0047EBF0, the shared +3C of an actor another machine owns.
 use thiserror::Error;
 

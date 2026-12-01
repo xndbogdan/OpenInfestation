@@ -4,9 +4,9 @@
 //! released field's grant (`004750C0`).
 
 use crate::object_runtime::{
-    ActorMessage, GrantOwner, LiveGrantContext, LiveGrantOperation, LiveGrantRequest, ObjectArena,
-    ObjectId, PlayerActorLookupContext, PlayerActorLookupRequest, PlayerCommandContext,
-    PlayerCommandOperation, PlayerCommandRequest, PlayerId, Selector18Host,
+    ActorMessage, ForceFieldHost, GrantOwner, LiveGrantContext, LiveGrantOperation,
+    LiveGrantRequest, ObjectArena, ObjectId, PlayerActorLookupContext, PlayerActorLookupRequest,
+    PlayerCommandContext, PlayerCommandOperation, PlayerCommandRequest, PlayerId,
     FORCE_FIELD_BOUNCE_CODE,
 };
 
@@ -25,7 +25,7 @@ fn position(arena: &ObjectArena, object: ObjectId) -> Result<[u16; 3], String> {
         .ok_or_else(|| format!("{object:?}'s position is unknown"))
 }
 
-impl Selector18Host for WorldForceFieldHost<'_, '_> {
+impl ForceFieldHost for WorldForceFieldHost<'_, '_> {
     type Error = String;
 
     fn find_player(
@@ -131,9 +131,9 @@ impl Selector18Host for WorldForceFieldHost<'_, '_> {
         // vehicle, whose packet takes the argument slot's top byte: a stack
         // address's, zero, as for NULL.
         if let Some(offset) = correction {
-            if arena.selector66(actor).is_ok() {
+            if arena.dying_effect_state(actor).is_ok() {
                 return arena
-                    .offset_selector66(actor, FORCE_FIELD_BOUNCE_CODE as u32, Some(offset))
+                    .offset_dying_effect(actor, FORCE_FIELD_BOUNCE_CODE as u32, Some(offset))
                     .map(|_| ())
                     .map_err(|error| format!("00405490: {error}"));
             }

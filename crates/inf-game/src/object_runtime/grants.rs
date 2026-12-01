@@ -44,7 +44,7 @@ pub enum GrantOwner {
     Player9c(PlayerId),
     /// The factory's mask `+198`, which docking merges into the player's
     /// and then overwrites with it.
-    Selector15Factory198(ObjectId),
+    FactoryFactory198(ObjectId),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -185,9 +185,7 @@ impl ObjectArena {
                 &self.scientist_actor(actor)?.grants_24c.mask_04
             }
             GrantOwner::Player9c(player) => &self.world_player(player)?.grants_9c,
-            GrantOwner::Selector15Factory198(factory) => {
-                &self.selector15(factory)?.grants_198.mask_04
-            }
+            GrantOwner::FactoryFactory198(factory) => &self.factory(factory)?.grants_198.mask_04,
         };
         mask.get(word_index)
             .copied()
@@ -205,8 +203,8 @@ impl ObjectArena {
                 &mut self.scientist_actor_mut(actor)?.grants_24c.mask_04
             }
             GrantOwner::Player9c(player) => &mut self.world_player_mut(player)?.grants_9c,
-            GrantOwner::Selector15Factory198(factory) => {
-                &mut self.selector15_mut(factory)?.grants_198.mask_04
+            GrantOwner::FactoryFactory198(factory) => {
+                &mut self.factory_mut(factory)?.grants_198.mask_04
             }
         };
         *mask

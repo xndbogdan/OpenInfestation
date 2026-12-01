@@ -148,11 +148,11 @@ impl ActorStateChangeHost for StopAtAc<'_> {
             ActorStateChangeEffect::StateOne { .. } => {
                 Err("fixture reached actual virtual+AC".into())
             }
-            ActorStateChangeEffect::IncrementSelector18Statistic { .. } => {
+            ActorStateChangeEffect::IncrementForceFieldStatistic { .. } => {
                 WorldStatistics::from_record(
                     self.0.record_0c.as_mut().ok_or("missing W+0C statistics")?,
                 )
-                .increment_selector18_retirements();
+                .increment_force_field_retirements();
                 Ok(())
             }
             ActorStateChangeEffect::RecordPlacementDeath { index } => self

@@ -547,7 +547,7 @@ impl TerrainRuntime {
     }
 
     /// 00450890 under 00450350's 128-unit addressing (`005372F0` = 0x80,
-    /// `005372F4` = 0x7F) whatever the terrain detail, as selector 83's
+    /// `005372F4` = 0x7F) whatever the terrain detail, as class 83's
     /// patch writes its cells.
     pub fn write_raw_height_128(&mut self, [x, z]: [u16; 2], height: i32) {
         self.write_raw_height_cell([x >> 7, z >> 7], height);

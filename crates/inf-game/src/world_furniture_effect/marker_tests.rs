@@ -1,6 +1,6 @@
 //! The marker's chain removal against 00437150 under Unicorn
-//! ([selector75_native.json](../../tests/fixtures/selector75_native.json),
-//! `check_selector75.py`).
+//! ([furniture_marker_native.json](../../tests/fixtures/furniture_marker_native.json),
+//! `check_furniture_marker.py`).
 
 use inf_formats::{
     parse_terrain_bank, ByteSpan, HandlerFraming, HandlerId, HandlerRegion, TerrainEntry,
@@ -150,7 +150,7 @@ fn helniazine_marker(
     ]
     .into_iter()
     .flat_map(|role| world.arena.list(role).iter().map(|node| node.object))
-    .filter(|&object| world.arena.selector75(object).is_ok())
+    .filter(|&object| world.arena.furniture_marker(object).is_ok())
     .collect();
     found.dedup();
     assert_eq!(found.len(), 1);
@@ -211,7 +211,7 @@ fn helniazines_marker_takes_the_recordings_serial() {
         world.arena.object(marker).unwrap().base.position_words,
         Some([39350, 64320, 19947])
     );
-    let state = *world.arena.selector75(marker).unwrap();
+    let state = *world.arena.furniture_marker(marker).unwrap();
     assert_eq!(
         (state.kind_40, state.index_44, state.chain_due),
         (0x0e, 41, false)
@@ -234,7 +234,7 @@ fn a_completed_marker_takes_the_fence_down_at_load() {
     );
     let executable = inf_formats::FrontendExecutable::parse(assets.executable_bytes()).unwrap();
     let marker = helniazine_marker(&world);
-    let state = *world.arena.selector75(marker).unwrap();
+    let state = *world.arena.furniture_marker(marker).unwrap();
     assert_eq!((state.index_44, state.chain_due), (41, false));
     assert_eq!(
         standing_fence(&mut world, [39350, 19947], &resident, executable),
@@ -259,8 +259,8 @@ fn leaving_without_the_fence_marks_the_marker() {
     world.mission.inhibit_byte_08 = 1;
     let mut before = world.mission.current_world_completion().unwrap();
     for expected in [
-        crate::object_runtime::Selector75Cleanup::Stood(30),
-        crate::object_runtime::Selector75Cleanup::Marked,
+        crate::object_runtime::FurnitureMarkerCleanup::Stood(30),
+        crate::object_runtime::FurnitureMarkerCleanup::Marked,
     ] {
         let mut furniture = MarkerFurniture {
             terrain: &mut world.terrain,
@@ -279,7 +279,7 @@ fn leaving_without_the_fence_marks_the_marker() {
         assert_eq!(
             world
                 .arena
-                .cleanup_selector75(marker, &mut furniture, &mut world.mission)
+                .cleanup_furniture_marker(marker, &mut furniture, &mut world.mission)
                 .unwrap(),
             expected
         );

@@ -4,7 +4,7 @@
 use inf_formats::native_basis::NativeBasisMath;
 
 use crate::{
-    object_runtime::{ObjectArena, PlayerId, Selector58Host, PAD_SOUND},
+    object_runtime::{ObjectArena, PlayerId, SavePadHost, PAD_SOUND},
     process_particles::audio::ParticleSoundRequest,
     process_sound::ProcessSoundRuntime,
     ResidentRuntime,
@@ -20,7 +20,7 @@ pub(crate) struct WorldPadHost<'a> {
     pub inverse_sine: &'a [i16; 1024],
 }
 
-impl Selector58Host for WorldPadHost<'_> {
+impl SavePadHost for WorldPadHost<'_> {
     type Error = String;
 
     fn chime(&mut self, position: [u16; 3], pitch: u32) -> Result<(), String> {

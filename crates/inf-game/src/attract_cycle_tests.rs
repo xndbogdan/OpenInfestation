@@ -3,8 +3,8 @@ use crate::{
     frontend_assets::FrontendAssets,
     object_runtime::{
         ActorConstructionRequest, ActorExtension, ActorHandle, ActorHandles, ActorRegistryConfig,
-        ActorServiceResourceKind, ActorTerrainInputs, CreationListener, CreationListenerEffects,
-        CreationListenerError, CreationListeners, NativeTargetClass, Selector93FactoryRequest,
+        ActorServiceResourceKind, ActorTerrainInputs, AttractDemoFactoryRequest, CreationListener,
+        CreationListenerEffects, CreationListenerError, CreationListeners, NativeTargetClass,
     },
     process_particles::{audio::ParticleSoundRequest, factories::ParticleFactoryProcessState},
     process_sound::ProcessSoundRuntime,
@@ -172,7 +172,7 @@ impl Owners {
         })
         .unwrap();
         let keeper = arena.allocate_actor(allocation()).unwrap();
-        let camera = arena.allocate_selector16(allocation(), SETTINGS).unwrap();
+        let camera = arena.allocate_world_camera(allocation(), SETTINGS).unwrap();
         let mut state = AttractCycleState::from_native_constructor_fields();
         state.publication.attract_demo_handle = Some(arena.actor(keeper).unwrap().handle);
         Self {
@@ -211,7 +211,7 @@ impl Owners {
                 captured_camera: call.camera,
                 tick: call.tick,
                 selections: source.assets.attract_selections(),
-                factory: Selector93FactoryRequest {
+                factory: AttractDemoFactoryRequest {
                     allocation: allocation(),
                     process: &self.process,
                     local_owner: 1,
@@ -609,9 +609,9 @@ fn actual_current_banks_setup_sound_cleanup_and_real_player_complete_the_cycle()
     );
     assert!(owner
         .arena
-        .selector16(owner.camera)
+        .world_camera_state(owner.camera)
         .unwrap()
-        .target_18c
+        .camera_target
         .is_some());
     assert_eq!(owner.arena.world_player(first).unwrap(), &first_before);
     assert_eq!(owner.arena.world_player(second).unwrap(), &second_before);

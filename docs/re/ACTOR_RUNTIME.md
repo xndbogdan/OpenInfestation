@@ -393,7 +393,7 @@ actor list: each actor with flag `00200000` whose ground square is at most
 `+144` into `+144 × -1000` and clears flags `04600000`. The trigger then
 disposes itself (`00479FA0`).
 
-The [port](../../crates/inf-game/src/object_runtime/selector42.rs)
+The [port](../../crates/inf-game/src/object_runtime/wake_trigger.rs)
 constructs, commands, updates and draws the triggers. Level 1 places two;
 Infest01 updates each 707 times and never fires one (bundle
 `.tmp/infestation-ttd/20261008-152412-858-wake/`). Infest02 fires two
@@ -402,7 +402,7 @@ later (bundle `.tmp/infestation-ttd/20261008-152553-576-wake02/`): at
 `44B0002F` → `4090002F`, `+144` -1 → 1000), and at `1EF4DF:13B9` a draw
 (`+4C` and `+4D` set) wakes four within 2500 (`46B00867` → `42900867`) after
 177 briefing draws under UI state 3 left it waiting. The
-[port's test](../../crates/inf-game/src/object_runtime/selector42_tests.rs)
+[port's test](../../crates/inf-game/src/object_runtime/wake_trigger_tests.rs)
 replays both and matches every sleeper's flags and `+144`.
 
 ### Selector 64 course gates
@@ -455,12 +455,12 @@ every other class as ignoring 0x15: Shak'tahh's turret gates stopped at
 an "unported `+98`" and Defence Satellite's barriers stayed. It now sends
 every link but a warpgate through the shared dispatcher (`message.rs`)
 and the world's effects, as other senders do
-([test](../../crates/inf-game/src/object_runtime/selector64_tests.rs),
+([test](../../crates/inf-game/src/object_runtime/course_gate_tests.rs),
 over both worlds' real links).
 
 Level 1 places 13 gates (extents 400 and 250), none linked. Infest01
 passes two (bundle `.tmp/infestation-ttd/20261008-154513-091-gates/`); the
-[port's test](../../crates/inf-game/src/object_runtime/selector64_tests.rs)
+[port's test](../../crates/inf-game/src/object_runtime/course_gate_tests.rs)
 replays every update around both passes (bundle
 `.tmp/infestation-ttd/20261008-154702-626-gates2/`) and matches each side,
 animation and passed byte and both repairs.
@@ -514,7 +514,7 @@ the gate 16 and the two Selector34 ships 21 and 22 (`spawner` query,
 `.tmp/infestation-ttd/20261009-052913-096-spawner-i01/`). Infest01 updates
 the first spawner 385 times, until its eighth pickup empties it, and the
 others 707 times, with 2, 1 and 2 drops. [The port's
-test](../../crates/inf-game/src/object_runtime/actor/selector53_tests.rs)
+test](../../crates/inf-game/src/object_runtime/actor/pickup_spawner_tests.rs)
 replays all four from their first update and matches each of the 13 drops:
 the position `0046D870` receives, the RNG, the pickup's kind and value, and
 the timer and count after.
@@ -544,7 +544,7 @@ leaf 24 eight. Infest04 and Infest03 build world 11's and update it 517 and
 199 times, and the only message it gets is `0x16`; it never dies. It
 settles on the ground: each update takes its velocity from the contact's
 40 to -81 and its height down 10, and the contact pushes it back.
-[The port](../../crates/inf-game/src/object_runtime/actor/selector57.rs)
+[The port](../../crates/inf-game/src/object_runtime/actor/powerball.rs)
 builds all nine, runs the update and `+98`, and admits it to the shared
 callbacks and to the terrain and furniture contacts (its table's `0047D2F0`
 and `0047BFD0`); the world delivers message 5's two retirements. Its death
@@ -619,7 +619,7 @@ through its 232 updates. Infest04 builds world 20's two and three
 spawned; placement 3's own boulder is destroyed between its
 construction and the first update. Their 6,633 updates, 4,338 contacts and 688 pair reactions
 include five crushes, one of the player's vehicle by 1804.
-[The port](../../crates/inf-game/src/object_runtime/actor/selector59.rs)
+[The port](../../crates/inf-game/src/object_runtime/actor/boulders.rs)
 builds the class, its commands, update, network completion, terrain,
 furniture and pair contacts. Its tests match the construction and load of
 every placed boulder the recordings build, six updates (one rolling), sixteen dust-throwing
@@ -666,7 +666,7 @@ course target links the first three; the fourth runs empty. Infest04
 builds them, links them at load and updates the linked ones 2,564 times,
 each calling the mines within 2000 and changing nothing; no rig is picked
 up. Infest03 shows the same on Helniazine and three unlinked, stopped rigs
-on world 7. [The port](../../crates/inf-game/src/object_runtime/actor/selector52.rs)
+on world 7. [The port](../../crates/inf-game/src/object_runtime/actor/mining_rig.rs)
 builds the class, its commands, links, update and model values, and
 admits it to the after-load and shared callbacks. Its tests match the four
 rigs' construction and links and three of their updates
@@ -1517,7 +1517,7 @@ destruction; later movement/collision and behavior transitions remain open.
 
 ## Selector 88 construction and retained commands
 
-[`Selector88State`](../../crates/inf-game/src/object_runtime/actor/selector88.rs)
+[`Selector88State`](../../crates/inf-game/src/object_runtime/actor/intro_stage.rs)
 represents constructor `00443890`: call shared `0047A7A0`, install final
 vtable `00524AC0`, then zero DWORDs `+13C/+144/+148/+14C/+154/+158`.
 The constructor does not initialize `+138/+140/+150`; these remain unknown
@@ -1530,7 +1530,7 @@ The final class reuses context `+08=0047A610`, payload wrapper
 Its H13 payload has no extra class-specific reads. Command `00443900`
 forwards signed codes at most 15 to `0047ADA0`; code 16 stores the operand
 address at `+13C` without reading any operand bytes. Larger codes reject.
-[`InstanceCommandAllocation`](../../crates/inf-game/src/object_runtime/actor/selector88.rs)
+[`InstanceCommandAllocation`](../../crates/inf-game/src/object_runtime/actor/intro_stage.rs)
 owns one source allocation and relocation metadata. All placements using
 that allocation share its `Arc`; the retained value holds that identity and
 an allocation-relative offset. A one-past operand address is valid at this
@@ -1592,7 +1592,7 @@ The [selector-88 receipt](../../crates/inf-game/tests/fixtures/selector88_initia
 contains 16 cases and 48 snapshots, with 16 complete entries each into
 identity startup `00439630`, constructor `00443890`, listener startup
 `00460010` and initialization `00460120`, plus 32 genuine owner-table
-initialization tails. The [comparison](../../crates/inf-game/src/object_runtime/selector88_native_tests.rs)
+initialization tails. The [comparison](../../crates/inf-game/src/object_runtime/intro_stage_native_tests.rs)
 checks 43 snapshots: all constructor/input states and all 11 supported
 empty-list mode-0 initialization cases. Native mode-1/2, already-initialized
 and two nonempty-list endpoints remain outside that full host comparison.
@@ -1878,7 +1878,7 @@ Selector 16 (`0040F590`, vtable `005204D0`) initializes parameter blocks at
 (default `0047AAE0`: accept mode 0 only); a refusal retries with 0 for a
 nonzero mode or 2 for zero, and `+188` becomes 3 for mode 0 or 2 otherwise.
 
-The [class-aware view-mode owner](../../crates/inf-game/src/object_runtime/actor/selector16.rs)
+The [class-aware view-mode owner](../../crates/inf-game/src/object_runtime/actor/world_camera.rs)
 dispatches the represented vtables explicitly:
 
 | Represented actor class | Native +80 | Reached policy |
@@ -1896,7 +1896,7 @@ bytecode checker records all 256 bytes for
 each of the four methods against original instructions, including repeated
 same-mode list operations. Its [receipt](../../crates/inf-game/tests/fixtures/actor_view_modes_native.json)
 pins the class/vtable matrix and is compared by
-[focused tests](../../crates/inf-game/src/object_runtime/actor/selector16/view_mode_tests.rs).
+[focused tests](../../crates/inf-game/src/object_runtime/actor/world_camera/view_mode_tests.rs).
 This establishes view-mode dispatch and target-replacement prefixes, not the
 remaining camera arithmetic, actor tasks or a matched cinematic.
 
@@ -1908,7 +1908,7 @@ different write set and does not resolve the actor.
 `00410E70` first resets an existing target's mode, frees it and writes
 `+188 = 3`, then installs the new one and reapplies First Person. The
 [player owner](../../crates/inf-game/src/object_runtime/player.rs) and
-[camera owner](../../crates/inf-game/src/object_runtime/actor/selector16.rs)
+[camera owner](../../crates/inf-game/src/object_runtime/actor/world_camera.rs)
 reproduce the recorded camera handle `08E10001`, flags `48100002`, blocks,
 `+187/+188` and follow target `08E20001` at `(343D, 00E0, B11E)`. Camera
 commands `0040F7D0`, network `+40 = 00410F50` and drawing remain separate

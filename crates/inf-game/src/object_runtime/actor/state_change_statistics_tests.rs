@@ -107,8 +107,8 @@ impl ActorStateChangeHost for RetirementHost<'_> {
         effect: ActorStateChangeEffect<()>,
     ) -> Result<(), Self::Error> {
         match effect {
-            ActorStateChangeEffect::IncrementSelector18Statistic { .. } => {
-                self.statistics.increment_selector18_retirements();
+            ActorStateChangeEffect::IncrementForceFieldStatistic { .. } => {
+                self.statistics.increment_force_field_retirements();
                 Ok(())
             }
             ActorStateChangeEffect::StateOne { .. } => Err("unowned state-one callback"),
@@ -133,7 +133,7 @@ fn retirement_statistics_survive_the_later_required_state_one_failure() {
         ActorStatisticCategory::B4ZeroOrUnresolved
     );
     assert_eq!(host.statistics.attribution_count(attribution), 1);
-    assert_eq!(host.statistics.selector18_retirements(), 1);
+    assert_eq!(host.statistics.force_field_retirements(), 1);
     assert_eq!(arena.actor(target).unwrap().life_state, 1);
     assert_eq!(arena.actor(target).unwrap().health, 0);
     assert_eq!(arena.object(target).unwrap().base.flags & 0x8000, 0x8000);

@@ -542,7 +542,7 @@ impl ObjectArena {
             let Some(banner) = self.banner_of(actor) else {
                 continue;
             };
-            if self.selector40(banner)?.away_138 != 0 {
+            if self.banner(banner)?.away_138 != 0 {
                 placements.push(self.object(banner)?.base.placement_word as i16);
                 self.dispose(banner)?;
             }
@@ -557,7 +557,7 @@ impl ObjectArena {
     fn shown_message_brake(&self, unit: ObjectId) -> Result<i32, PlayerUpdateError> {
         let vehicle = match self.acam_vehicle_actor(unit) {
             Ok(vehicle) => vehicle,
-            Err(_) if self.selector16(unit).is_ok() => return Ok(0),
+            Err(_) if self.world_camera_state(unit).is_ok() => return Ok(0),
             Err(_) => return Err(PlayerUpdateError::MessageBrakeView(unit)),
         };
         if !matches!(vehicle.mode_words[0], 1 | 2) {

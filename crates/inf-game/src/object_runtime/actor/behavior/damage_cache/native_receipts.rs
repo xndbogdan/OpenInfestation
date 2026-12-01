@@ -70,7 +70,7 @@ fn table(name: &str) -> ActorBehaviorTable {
     }
 }
 fn payload(responses: &[Option<u8>]) -> Arc<ActorConstructorPayload> {
-    // Selector56 exposes the proven shared 0047AD70 prefix. Its class is not
+    // Receiver exposes the proven shared 0047AD70 prefix. Its class is not
     // constructed here; the candidate retains the canonical ten-pair payload.
     let mut source = vec![0xa5; 9];
     source.extend_from_slice(&55_u16.to_le_bytes());

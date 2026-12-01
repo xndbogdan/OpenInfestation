@@ -13,7 +13,7 @@ use crate::{
     scene_sprite::{DirectSpriteMode, DirectSpriteQuad},
 };
 
-/// Virtual `+70`'s pickup spawner (selector 53): its kind `+138` and count
+/// Virtual `+70`'s pickup spawner (class 53): its kind `+138` and count
 /// `+139`, both signed bytes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MapSpawner {

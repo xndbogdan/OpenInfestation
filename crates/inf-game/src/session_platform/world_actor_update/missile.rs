@@ -1,5 +1,5 @@
 //! The missiles' services (selectors 25, 28 and the implant, 68): the
-//! heights, the exhaust ribbon (selector 67 through 00486600 and 004869B0),
+//! heights, the exhaust ribbon (class 67 through 00486600 and 004869B0),
 //! the target refresh's settings, the inverse sine table, and the lifecycle
 //! 0047D670 over the world's damage owners, whose states 1 and 0 come back
 //! to the missile: the radius effect of its block (004887D0) and the
@@ -11,10 +11,10 @@
 use super::WorldGrenadeHost;
 use crate::{
     object_runtime::{
-        construct_selector67_ribbon, ActorChildResource, ActorHandle, ActorStateChangeEffect,
+        construct_engine_trail_ribbon, ActorChildResource, ActorHandle, ActorStateChangeEffect,
         ActorStateChangeHost, ActorStateChangeQuery, ActorStateChangeRequest, BombLifecycleHost,
-        ImplantTakeHost, MissileHost, MissileLifecycleHost, MissileSteerHost, ObjectArena,
-        ObjectId, PlayerId, Selector67FactoryRequest,
+        EngineTrailFactoryRequest, ImplantTakeHost, MissileHost, MissileLifecycleHost,
+        MissileSteerHost, ObjectArena, ObjectId, PlayerId,
     },
     process_particles::births::{ParticleBirthInputs, ParticleBirthRequest, ParticleBurst},
     process_sound::ProcessParticleSoundQueue,
@@ -255,8 +255,8 @@ impl ActorStateChangeHost for MissileStates<'_, '_, '_> {
                 )
                 .map_err(|error| format!("00456B10 missile state 1: {error}")),
             // 00458F60 and 00458DA0, the Bomb's.
-            ActorStateChangeEffect::StateOne { actor, .. } if arena.is_bomb29(actor) => arena
-                .bomb29_state_one(
+            ActorStateChangeEffect::StateOne { actor, .. } if arena.is_bomb(actor) => arena
+                .bomb_state_one(
                     actor,
                     self.rng,
                     &mut WorldMissileLifecycle {
@@ -264,8 +264,8 @@ impl ActorStateChangeHost for MissileStates<'_, '_, '_> {
                     },
                 )
                 .map_err(|error| format!("00458F60 Bomb state 1: {error}")),
-            ActorStateChangeEffect::StateZero { actor, .. } if arena.is_bomb29(actor) => arena
-                .bomb29_state_zero(
+            ActorStateChangeEffect::StateZero { actor, .. } if arena.is_bomb(actor) => arena
+                .bomb_state_zero(
                     actor,
                     self.rng,
                     &mut WorldMissileLifecycle {
@@ -462,7 +462,7 @@ impl MissileHost for WorldGrenadeHost<'_, '_> {
         arena: &mut ObjectArena,
         source: ActorHandle,
     ) -> Result<Option<ObjectId>, String> {
-        construct_selector67_ribbon(arena, &self.ribbon_factory(), source)
+        construct_engine_trail_ribbon(arena, &self.ribbon_factory(), source)
             .map_err(|error| format!("00486600 missile ribbon: {error}"))
     }
 
@@ -479,7 +479,7 @@ impl MissileHost for WorldGrenadeHost<'_, '_> {
             executable,
         };
         arena
-            .update_selector67_from_ship(ribbon, delta, point, executable, &mut host)
+            .update_engine_trail_from_ship(ribbon, delta, point, executable, &mut host)
             .map_err(|error| format!("004869B0 missile ribbon: {error}"))
     }
 
@@ -508,8 +508,8 @@ impl MissileHost for WorldGrenadeHost<'_, '_> {
 }
 
 impl WorldGrenadeHost<'_, '_> {
-    fn ribbon_factory(&self) -> Selector67FactoryRequest<'_> {
-        Selector67FactoryRequest {
+    fn ribbon_factory(&self) -> EngineTrailFactoryRequest<'_> {
+        EngineTrailFactoryRequest {
             runtime: self.owners.residency,
             process: &*self.owners.factory_process,
             network_active: self.owners.factory_process.network_flag != 0,
@@ -534,13 +534,13 @@ pub(crate) fn inverse_sine_table(
 #[path = "missile_tests.rs"]
 mod tests;
 
-/// `00458A50`'s resource: selector 25, the launcher's missile.
+/// `00458A50`'s resource: class 25, the launcher's missile.
 const LAUNCHER_MISSILE: u32 = 0x6e;
 
-impl crate::object_runtime::Selector94Host for WorldGrenadeHost<'_, '_> {
+impl crate::object_runtime::BannerLauncherHost for WorldGrenadeHost<'_, '_> {
     type Error = String;
 
-    /// `00458A50`: H13 0x6E (selector 25) through `004600F0` (mode 0, no
+    /// `00458A50`: H13 0x6E (class 25) through `004600F0` (mode 0, no
     /// position, so +32 keeps the allocation's words), placed at `position`
     /// and turned on `target`, then its `+24` with 0. A refused one is
     /// nothing.

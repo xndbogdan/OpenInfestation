@@ -1,4 +1,4 @@
-//! Actual selector30 capture through original H8 common/late service paths.
+//! Actual warpgate capture through original H8 common/late service paths.
 //!
 //! Constructor30 with H12 NULL declares this callback domain. Prefix budgets
 //! and the injected later projector fault are portable test boundaries; these
@@ -30,8 +30,8 @@ fn original62_child63_first_full8_capture_uses_same_source_in_both_roots() {
             let (assets, tables, resident) = fixture(); //real Boot->48 parent1
             let executable = FrontendExecutable::parse(assets.executable_bytes()).unwrap();
             let mut arena = arena();
-            let source = arena.allocate_selector30_actor(allocation()).unwrap();
-            assert_eq!(arena.selector30_actor(source).unwrap().position_16c, None);
+            let source = arena.allocate_warpgate_actor(allocation()).unwrap();
+            assert_eq!(arena.warpgate_actor(source).unwrap().position_16c, None);
             assert_eq!(arena.object(source).unwrap().base.position_words, None);
             let arena_before = format!("{arena:?}");
             let clock = AnimationClock::default();
@@ -181,7 +181,7 @@ fn original62_child63_first_full8_capture_uses_same_source_in_both_roots() {
                 assert_eq!(call.extras, [44, 0]);
                 assert_eq!(call.output, caller_rebase(call.words, context.view.eye));
                 assert_eq!(
-                    arena.selector30_actor(source).unwrap().position_16c,
+                    arena.warpgate_actor(source).unwrap().position_16c,
                     Some(call.words)
                 );
                 assert_eq!(capture30_service_custody(&arena, source), arena_before);
@@ -200,7 +200,7 @@ fn original63_full8_capture_and_eye_rebase_survive_later_projector_error() {
     let (assets, tables, resident) = fixture();
     let executable = FrontendExecutable::parse(assets.executable_bytes()).unwrap();
     let mut arena = arena();
-    let source = arena.allocate_selector30_actor(allocation()).unwrap();
+    let source = arena.allocate_warpgate_actor(allocation()).unwrap();
     let arena_before = format!("{arena:?}");
     let clock = AnimationClock::default();
     let context = ObjectDrawContext {
@@ -298,7 +298,7 @@ fn original63_full8_capture_and_eye_rebase_survive_later_projector_error() {
         ));
     }
     assert_eq!(
-        arena.selector30_actor(source).unwrap().position_16c,
+        arena.warpgate_actor(source).unwrap().position_16c,
         Some(captured)
     );
     assert_eq!(capture30_service_custody(&arena, source), arena_before);

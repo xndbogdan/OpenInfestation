@@ -362,7 +362,7 @@ fn actor_virtual_74(arena: &ObjectArena, actor: ObjectId) -> Result<bool, Object
     ))
 }
 
-/// Virtual +54: only Selector30 (0048B170's table) returns itself.
+/// Virtual +54: only Warpgate (0048B170's table) returns itself.
 fn actor_virtual_54(arena: &ObjectArena, actor: ObjectId) -> Result<bool, ObjectError> {
     Ok(matches!(
         represented_actor(arena, actor)?,

@@ -328,7 +328,7 @@ fn production_tracked_tank_dying_entry_runs_the_attached_effect_until_manager_di
         .actor_list()
         .iter()
         .copied()
-        .find(|&object| world.arena.selector66(object).is_ok())
+        .find(|&object| world.arena.dying_effect_state(object).is_ok())
         .expect("actual dying child receives a selector66 effect helper");
     let helper_handle = world.arena.actor(helper).unwrap().handle;
     let referent_handle = world.arena.actor(helper).unwrap().owner_handle;
@@ -338,10 +338,13 @@ fn production_tracked_tank_dying_entry_runs_the_attached_effect_until_manager_di
         .unwrap()
         .unwrap();
     assert_ne!(referent, actor);
-    assert_eq!(world.arena.selector66(helper).unwrap().elapsed_13c, 1);
+    assert_eq!(
+        world.arena.dying_effect_state(helper).unwrap().elapsed_13c,
+        1
+    );
     assert!(world
         .arena
-        .selector66(helper)
+        .dying_effect_state(helper)
         .unwrap()
         .saved_flags_138
         .is_some());
@@ -369,7 +372,7 @@ fn production_tracked_tank_dying_entry_runs_the_attached_effect_until_manager_di
     only_callbacks(&mut world, &[helper]);
     world
         .arena
-        .offset_selector66(helper, 5, Some([1, 0, 0]))
+        .offset_dying_effect(helper, 5, Some([1, 0, 0]))
         .unwrap();
     let pending_before = owners.particles.pending(1).unwrap().clone();
     let free_before = owners.particles.free_count();
@@ -393,7 +396,7 @@ fn production_tracked_tank_dying_entry_runs_the_attached_effect_until_manager_di
         world.arena.object(referent).unwrap().base.position_words,
         Some(position)
     );
-    let helper_state = world.arena.selector66(helper).unwrap();
+    let helper_state = world.arena.dying_effect_state(helper).unwrap();
     assert_eq!(helper_state.elapsed_13c, 10_001);
     assert_eq!(helper_state.previous_position_144, position.map(Some));
     assert!(!helper_state.update_stopped);
@@ -419,7 +422,7 @@ fn production_tracked_tank_dying_entry_runs_the_attached_effect_until_manager_di
     // An explicitly expired timer enters the real queue after another smoke
     // birth. The following manager pass performs +30 and destruction, keeping
     // the separate referent and already constructed particles alive.
-    let state = world.arena.selector66_mut(helper).unwrap();
+    let state = world.arena.dying_effect_state_mut(helper).unwrap();
     state.elapsed_13c = 6_000_000;
     state.idle_140 = 500_000;
     owners.tick(&mut world, &runtime, &assets, 0);

@@ -185,7 +185,7 @@ fn owned_target_methods_and_live_callers_match_original_bytecode() {
                 object_snapshot(Some(object), first, other)
             }
             ("object", "route_replace") | ("follow", "follow_replace") => {
-                let helper = arena.allocate_selector90(allocation(None)).unwrap();
+                let helper = arena.allocate_cinematic_helper(allocation(None)).unwrap();
                 if case["has_old"] == true {
                     let old = arena.import_fixture_target(if kind == "object" {
                         NativeTarget::ObjectPosition(object)
@@ -205,7 +205,7 @@ fn owned_target_methods_and_live_callers_match_original_bytecode() {
                 }
                 if kind == "object" {
                     arena
-                        .replace_selector90_route(
+                        .replace_cinematic_helper_route(
                             helper,
                             (case["has_new"] == true).then_some(other),
                             WeightedTargetConstructorNull::ActorRegistry,
@@ -213,7 +213,7 @@ fn owned_target_methods_and_live_callers_match_original_bytecode() {
                         .unwrap();
                     object_snapshot(
                         arena
-                            .selector90(helper)
+                            .cinematic_helper(helper)
                             .unwrap()
                             .route_150
                             .map(|reference| arena.object_position_target_data(reference).unwrap()),
@@ -223,10 +223,10 @@ fn owned_target_methods_and_live_callers_match_original_bytecode() {
                 } else {
                     let new = (case["has_new"] == true)
                         .then(|| arena.import_fixture_target(NativeTarget::ActorFollow(follow)));
-                    arena.replace_selector90_target(helper, new).unwrap();
+                    arena.replace_cinematic_helper_target(helper, new).unwrap();
                     follow_snapshot(
                         arena
-                            .selector90(helper)
+                            .cinematic_helper(helper)
                             .unwrap()
                             .target_154
                             .map(|reference| arena.actor_follow_target(reference).unwrap()),
@@ -239,7 +239,7 @@ fn owned_target_methods_and_live_callers_match_original_bytecode() {
                     camera_style: 0,
                 };
                 let camera = arena
-                    .allocate_selector16(allocation(None), settings)
+                    .allocate_world_camera(allocation(None), settings)
                     .unwrap();
                 let old = (case["has_old"] == true)
                     .then(|| arena.import_fixture_target(NativeTarget::ActorFollow(follow)));
@@ -250,7 +250,7 @@ fn owned_target_methods_and_live_callers_match_original_bytecode() {
                 {
                     state.mode_188 = 7;
                     if operation == "camera_replace" {
-                        state.target_18c = old;
+                        state.camera_target = old;
                     } else {
                         state.target_190 = old;
                     }
@@ -259,16 +259,16 @@ fn owned_target_methods_and_live_callers_match_original_bytecode() {
                     arena.replace_camera_target(camera, new, settings).unwrap();
                     follow_snapshot(
                         arena
-                            .selector16(camera)
+                            .world_camera_state(camera)
                             .unwrap()
-                            .target_18c
+                            .camera_target
                             .map(|reference| arena.actor_follow_target(reference).unwrap()),
                     )
                 } else {
                     arena.replace_camera_secondary_target(camera, new).unwrap();
                     follow_snapshot(
                         arena
-                            .selector16(camera)
+                            .world_camera_state(camera)
                             .unwrap()
                             .target_190
                             .map(|reference| arena.actor_follow_target(reference).unwrap()),

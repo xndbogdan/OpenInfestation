@@ -461,7 +461,7 @@ impl WeaponFiringRuntime<'_, '_> {
 const FLAMETHROWER_RESOURCE: u16 = 0x82;
 
 impl WeaponFiringRuntime<'_, '_> {
-    /// 00431EF0, resource 0x82's flamethrower (selector 76): the registry
+    /// 00431EF0, resource 0x82's flamethrower (class 76): the registry
     /// object built with the process null (004600F0). A local owner's flame
     /// goes to every machine first (00431F5F, message 25). The object keeps
     /// the owner's handle at +6C and runs its update once with no time,
@@ -486,8 +486,8 @@ impl WeaponFiringRuntime<'_, '_> {
             .map_err(|error| WeaponEmissionError::Shot(error.to_string()))?;
         if let Some(flame) = flame {
             let handle = arena.actor(actor)?.handle;
-            arena.arm_selector76(flame, handle)?;
-            arena.selector76_follow(flame)?;
+            arena.arm_flamethrower(flame, handle)?;
+            arena.flamethrower_follow(flame)?;
         }
         Ok(())
     }
@@ -642,10 +642,10 @@ impl WeaponFiringEmitter for WeaponFiringRuntime<'_, '_> {
                     if let Some(shot) = earlier_shot(arena, entry)? {
                         // +98(owner, 0, 2, 0). A grenade or mine thrown
                         // in the group holds its handle; 004557F0 answers 0.
-                        retriggered = if arena.is_shot32(shot) {
-                            arena.retrigger_shot32(shot, 2)?
+                        retriggered = if arena.is_cannon_shot(shot) {
+                            arena.retrigger_cannon_shot(shot, 2)?
                         } else if arena.is_thrown(shot) {
-                            arena.grenade26_message(shot, Some(actor), 2)? != 0
+                            arena.grenade_message(shot, Some(actor), 2)? != 0
                         } else if arena.is_missile(shot) {
                             // 00456AD0 answers event 2 with 0.
                             arena.missile_message(shot, 2)? != 0
@@ -712,8 +712,8 @@ impl WeaponFiringEmitter for WeaponFiringRuntime<'_, '_> {
                         }
                         // +6C answers the shot: it takes the group, and flag 0x40
                         // turns a positive strength into -strength / 10.
-                        if arena.is_shot32(shot) {
-                            arena.set_shot32_group(shot, group as u16, flags & 0x40 != 0)?;
+                        if arena.is_cannon_shot(shot) {
+                            arena.set_cannon_shot_group(shot, group as u16, flags & 0x40 != 0)?;
                         }
                         if arena.object(actor)?.base.flags & 0x10 != 0
                             && arena.object(shot)?.base.flags & 0x200 != 0

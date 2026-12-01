@@ -1,5 +1,5 @@
 // Complete canonical consumers: player world/spawn/attach camera, camera
-// reselect, selector93 and selector90 route/follow publication. These guards
+// reselect, attract_demo_actor and cinematic_helper route/follow publication. These guards
 // authenticate static ordering; portable heap failure policy is tested separately.
 #[test]
 fn original_target_consumers_preserve_allocation_read_and_publication_order() {
@@ -110,7 +110,7 @@ fn original_target_consumers_preserve_allocation_read_and_publication_order() {
     );
     assert_eq!(raw(0x00462cea, 6), &[0x8b, 0x0d, 0x94, 0xe8, 0x54, 0x00]);
     assert_eq!(raw(0x00462d15, 6), &[0x89, 0x87, 0x50, 0x01, 0x00, 0x00]);
-    // Selector93 allocation NULL still publishes148=NULL and reaches angular tail.
+    // AttractDemoActor allocation NULL still publishes148=NULL and reaches angular tail.
     assert_eq!(
         raw(0x004401f6, 22),
         &[

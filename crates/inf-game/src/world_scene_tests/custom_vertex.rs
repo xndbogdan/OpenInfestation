@@ -16,7 +16,7 @@ struct ActualPacketObservation {
     // Some identifies the actual typed class60 source, independently of H8.
     before_cache: Option<(u8, Option<[u16; 3]>)>,
     after_cache: Option<(u8, Option<[u16; 3]>)>,
-    // Outer Some identifies the genuine typed selector30 source; inner None
+    // Outer Some identifies the genuine typed warpgate source; inner None
     // is its constructor-unwritten16C row, independently of model/slot.
     before_position16c: Option<Option<[u16; 3]>>,
     after_position16c: Option<Option<[u16; 3]>>,
@@ -66,7 +66,7 @@ impl Flag0ObjectDrawHost for ActualPacketObserver<'_, '_, '_> {
             .map(|state| (state.byte_184, state.position_198));
         let before_position16c = request
             .arena
-            .selector30_actor(packet.source)
+            .warpgate_actor(packet.source)
             .ok()
             .map(|state| state.position_16c);
         // The explicit reborrow ends at the real backend's return. The same
@@ -84,7 +84,7 @@ impl Flag0ObjectDrawHost for ActualPacketObserver<'_, '_, '_> {
             .map(|state| (state.byte_184, state.position_198));
         let after_position16c = request
             .arena
-            .selector30_actor(packet.source)
+            .warpgate_actor(packet.source)
             .ok()
             .map(|state| state.position_16c);
         let exact_pre_owner_unowned_8 = matches!(
@@ -228,20 +228,20 @@ fn loaded_flag0_custom_capture_source_joins() {
     );
     assert!(result.is_ok(), "result={result:?}");
     assert_post_owner_source_join(&observer);
-    let selector30_reaches: Vec<_> = observer
+    let warpgate_reaches: Vec<_> = observer
         .packets
         .iter()
         .filter(|row| {
             row.before_position16c == Some(None) && matches!(row.after_position16c, Some(Some(_)))
         })
         .collect();
-    println!("actual selector30 capture packets={selector30_reaches:?}");
+    println!("actual selector30 capture packets={warpgate_reaches:?}");
     assert!(
-        !selector30_reaches.is_empty(),
+        !warpgate_reaches.is_empty(),
         "actual packets={:?}",
         observer.packets
     );
-    for row in selector30_reaches {
+    for row in warpgate_reaches {
         // Select the actual typed source mutation first; model/root are only
         // witnesses of the original reached packet, never admission policy.
         assert_eq!(row.actor_model_word, Some(62), "{row:?}");

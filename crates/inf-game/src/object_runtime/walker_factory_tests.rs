@@ -331,7 +331,7 @@ fn walker_listener_failure_after_helper_acquisition_cleans_all_owned_state() {
     let owner = factory.arena.allocate(ObjectClassKind::Base);
     let listener = factory
         .listeners
-        .register(owner, CreationListenerInterface::Selector18);
+        .register(owner, CreationListenerInterface::ForceField);
     let mut effects = HelperListener::default();
     let mut actor = inputs(&factory.math, &mut factory.listeners, &mut effects);
     actor.derived = Some(DerivedActorFactoryInputs {

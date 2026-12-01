@@ -14,7 +14,7 @@ use inf_formats::{
 use super::{DerivedActorClass, DerivedActorConstructionRequest, DerivedActorError};
 use crate::object_runtime::{
     actor::{
-        behavior::select_actor_behavior, family40d800::FamilyLinkChange, ActorCommandContext,
+        behavior::select_actor_behavior, structure::FamilyLinkChange, ActorCommandContext,
         ActorCommandError, ActorConstructionError, ActorStateChangeRequest,
     },
     ObjectArena, ObjectError, ObjectId,

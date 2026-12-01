@@ -2,7 +2,7 @@ use super::*;
 use crate::object_runtime::ObjectClassKind;
 
 // These objects supply stable identities for list-protocol tests. Test effects
-// deliberately do not claim to implement selector 18 or 78 actor behavior.
+// deliberately do not claim to implement class 18 or 78 actor behavior.
 fn identities(arena: &mut ObjectArena, count: usize) -> Vec<ObjectId> {
     (0..count)
         .map(|_| arena.allocate(ObjectClassKind::Base))
@@ -10,7 +10,7 @@ fn identities(arena: &mut ObjectArena, count: usize) -> Vec<ObjectId> {
 }
 
 fn append(listeners: &mut CreationListeners, owner: ObjectId) -> CreationListenerId {
-    listeners.register(owner, CreationListenerInterface::Selector18)
+    listeners.register(owner, CreationListenerInterface::ForceField)
 }
 
 fn assert_finished(listeners: &CreationListeners) {
@@ -109,7 +109,7 @@ fn binding_ids_and_owner_cleanup_do_not_destroy_objects() {
     let mut listeners = CreationListeners::new();
     let first = append(&mut listeners, objects[0]);
     let middle = append(&mut listeners, objects[1]);
-    let last = listeners.register(objects[0], CreationListenerInterface::Selector78);
+    let last = listeners.register(objects[0], CreationListenerInterface::EndingDirector);
     assert_eq!(listeners.unregister_owner(objects[0]), 2);
     assert_eq!(
         listeners.registrations().map(|v| v.id).collect::<Vec<_>>(),
@@ -172,7 +172,7 @@ fn empty_walk_needs_no_callback_but_a_reached_binding_requires_dispatch() {
     assert_eq!(
         listeners.notify(object, &mut arena, &mut effects),
         Err(CreationListenerError::UnsupportedInterface(
-            CreationListenerInterface::Selector18
+            CreationListenerInterface::ForceField
         ))
     );
     assert_eq!(effects.calls, 1);

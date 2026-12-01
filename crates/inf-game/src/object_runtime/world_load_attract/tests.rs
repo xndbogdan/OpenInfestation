@@ -93,7 +93,7 @@ fn canonical_object_query_returns_self_or_null_without_reading_live_component_fi
         derived(&mut arena, &mut rng),
         vehicle(&mut arena, &mut rng),
         arena
-            .allocate_selector16(
+            .allocate_world_camera(
                 allocation(),
                 CameraSettings {
                     first_person: 0,
@@ -101,10 +101,10 @@ fn canonical_object_query_returns_self_or_null_without_reading_live_component_fi
                 },
             )
             .unwrap(),
-        arena.allocate_selector30_actor(allocation()).unwrap(),
-        arena.allocate_selector88(allocation()).unwrap(),
-        arena.allocate_selector90(allocation()).unwrap(),
-        arena.allocate_selector93(allocation()).unwrap(),
+        arena.allocate_warpgate_actor(allocation()).unwrap(),
+        arena.allocate_intro_stage(allocation()).unwrap(),
+        arena.allocate_cinematic_helper(allocation()).unwrap(),
+        arena.allocate_attract_demo_actor(allocation()).unwrap(),
     ];
     let nonactors = [
         ObjectClassKind::Base,
@@ -171,7 +171,7 @@ fn nonactor_and_actor_null_derived_paths_preserve_all_owners_without_registry_or
     let nonactor = arena.allocate(ObjectClassKind::TerrainLight);
     let shared = arena.allocate_actor(allocation()).unwrap();
     let camera = arena
-        .allocate_selector16(
+        .allocate_world_camera(
             allocation(),
             CameraSettings {
                 first_person: 0,
@@ -179,7 +179,7 @@ fn nonactor_and_actor_null_derived_paths_preserve_all_owners_without_registry_or
             },
         )
         .unwrap();
-    let demo = arena.allocate_selector93(allocation()).unwrap();
+    let demo = arena.allocate_attract_demo_actor(allocation()).unwrap();
     arena.actor_handles = None;
     let before = format!("{arena:?}");
     for object in [nonactor, shared, camera, demo] {

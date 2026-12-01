@@ -275,6 +275,6 @@ Level 1 places 22 triggers. Infest01 updates each 707 times (bundle
 [selector50_triggers_native.json](../../crates/inf-game/tests/fixtures/selector50_triggers_native.json)
 keeps each trigger's first update and the 1,138 in-range or resetting
 ones, 831 of which set the command; the
-[port's step](../../crates/inf-game/src/object_runtime/selector50.rs)
+[port's step](../../crates/inf-game/src/object_runtime/hint_trigger.rs)
 matches every stored timer and every set. The port constructs, commands
 and updates the triggers; their hints reach the message boxes.

@@ -5,29 +5,29 @@
 use super::alien_ship::{WorldAlienShipClearanceError, WorldAlienShipClearanceHost};
 use crate::{
     object_runtime::{
-        construct_selector67_ribbon, ActorConstructionError, ActorHandle, ActorWeaponFireContext,
-        CameraFactoryInputs, ObjectArena, ObjectError, ObjectId, PershipControlsError,
+        construct_engine_trail_ribbon, ActorConstructionError, ActorHandle, ActorWeaponFireContext,
+        CameraFactoryInputs, EngineTrailError, EngineTrailFactoryError, EngineTrailFactoryRequest,
+        EngineTrailHost, ObjectArena, ObjectError, ObjectId, PershipControlsError,
         PershipControlsRequest, PershipMotionError, PershipMotionHost, PershipMotionRequest,
-        PershipPersistentAudioError, PlayerAttachError, Selector67Error, Selector67FactoryError,
-        Selector67FactoryRequest, Selector67Host,
+        PershipPersistentAudioError, PlayerAttachError,
     },
     process_sound::{ProcessSoundRuntime, ProcessSoundVoiceTeardown},
 };
 use inf_formats::FrontendExecutable;
 use thiserror::Error;
 
-/// The selector67 ribbon 005286D8 behind Pership motion: 00486600
+/// The engine_trail ribbon 005286D8 behind Pership motion: 00486600
 /// creates it into +25C, then 004869B0 drives it every frame. The world
 /// pass's own +24 004866A0 uses the same services.
 pub(crate) struct WorldRibbonHost<'a> {
-    pub factory: Selector67FactoryRequest<'a>,
+    pub factory: EngineTrailFactoryRequest<'a>,
     pub executable: FrontendExecutable<'a>,
 }
 
 #[derive(Debug, Error)]
 pub enum WorldRibbonServiceError {
     #[error(transparent)]
-    Factory(#[from] Selector67FactoryError),
+    Factory(#[from] EngineTrailFactoryError),
     #[error(transparent)]
     Handle(#[from] ActorConstructionError),
 }
@@ -35,16 +35,16 @@ pub enum WorldRibbonServiceError {
 #[derive(Debug, Error)]
 pub enum WorldPershipRibbonError {
     #[error(transparent)]
-    Create(#[from] Selector67FactoryError),
+    Create(#[from] EngineTrailFactoryError),
     #[error(transparent)]
-    Ribbon(#[from] Selector67Error<WorldRibbonServiceError>),
+    Ribbon(#[from] EngineTrailError<WorldRibbonServiceError>),
     #[error("pership ship {0:?} has no +32 position for 004869B0")]
     ShipPosition(ObjectId),
     #[error(transparent)]
     Object(#[from] ObjectError),
 }
 
-impl Selector67Host for WorldRibbonHost<'_> {
+impl EngineTrailHost for WorldRibbonHost<'_> {
     type Error = WorldRibbonServiceError;
 
     fn split_ribbon(&mut self, arena: &mut ObjectArena) -> Result<Option<ObjectId>, Self::Error> {
@@ -52,8 +52,8 @@ impl Selector67Host for WorldRibbonHost<'_> {
             .factory
             .process
             .process_null_handle
-            .ok_or(Selector67FactoryError::MissingProcessNull)?;
-        Ok(construct_selector67_ribbon(arena, &self.factory, source)?)
+            .ok_or(EngineTrailFactoryError::MissingProcessNull)?;
+        Ok(construct_engine_trail_ribbon(arena, &self.factory, source)?)
     }
 
     fn owner_resolves(
@@ -73,7 +73,7 @@ impl PershipMotionHost for WorldRibbonHost<'_> {
         arena: &mut ObjectArena,
         source: ActorHandle,
     ) -> Result<Option<ObjectId>, Self::Error> {
-        Ok(construct_selector67_ribbon(arena, &self.factory, source)?)
+        Ok(construct_engine_trail_ribbon(arena, &self.factory, source)?)
     }
 
     /// 00434EBC passes the ship's live +32.
@@ -90,7 +90,7 @@ impl PershipMotionHost for WorldRibbonHost<'_> {
             .position_words
             .ok_or(WorldPershipRibbonError::ShipPosition(position_owner))?;
         let executable = self.executable;
-        arena.update_selector67_from_ship(trail, microseconds, point, executable, self)?;
+        arena.update_engine_trail_from_ship(trail, microseconds, point, executable, self)?;
         Ok(())
     }
 }
@@ -106,7 +106,7 @@ pub(crate) struct WorldPershipTailContext<'a, 'exe, 'camera> {
     pub camera: &'a mut CameraFactoryInputs<'camera>,
     pub sounds: &'a mut ProcessSoundRuntime,
     pub voices: &'a mut dyn ProcessSoundVoiceTeardown,
-    pub ribbon: Selector67FactoryRequest<'a>,
+    pub ribbon: EngineTrailFactoryRequest<'a>,
 }
 
 #[derive(Debug, Error)]

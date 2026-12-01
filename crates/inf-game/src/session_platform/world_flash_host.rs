@@ -158,7 +158,9 @@ impl crate::world_flash::WorldFlashHost for WorldFlashCameraHost<'_> {
 
 fn camera_basis(arena: &mut ObjectArena, camera: ObjectId) -> Result<NativeBasis, String> {
     //478E00's admitted final camera table supplies the rotating basis.
-    arena.selector16(camera).map_err(|e| e.to_string())?;
+    arena
+        .world_camera_state(camera)
+        .map_err(|e| e.to_string())?;
     Ok(arena
         .actor(camera)
         .map_err(|e| e.to_string())?

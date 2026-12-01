@@ -302,9 +302,14 @@ fn camera_follows(
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| world.arena.selector16(actor).is_ok())
+        .find(|&actor| world.arena.world_camera_state(actor).is_ok())
         .unwrap();
-    let target = world.arena.selector16(camera).unwrap().target_18c.unwrap();
+    let target = world
+        .arena
+        .world_camera_state(camera)
+        .unwrap()
+        .camera_target
+        .unwrap();
     world.arena.actor_follow_target(target).unwrap().handle_04
 }
 
@@ -539,12 +544,12 @@ fn a_pilot_guided_rocket_flies_under_the_players_hand_and_explodes() {
     assert_eq!(world.arena.actor(rocket).unwrap().life_state, 0);
 }
 
-/// 00458A50 for Capture the Banner's launcher (selector 94): H13 0x6E
-/// builds selector 25 at the point, following the target and facing it,
+/// 00458A50 for Capture the Banner's launcher (class 94): H13 0x6E
+/// builds class 25 at the point, following the target and facing it,
 /// and its first update runs with 0.
 #[test]
 fn the_launchers_missile_faces_and_follows_its_target() {
-    use crate::object_runtime::Selector94Host;
+    use crate::object_runtime::BannerLauncherHost;
     let (resident, assets, mut world) =
         crate::test_worlds::offline_world(18, crate::terrain_runtime::TerrainSpacing::Units256);
     let executable = FrontendExecutable::parse(assets.executable_bytes()).unwrap();
@@ -614,7 +619,7 @@ fn the_launchers_missile_faces_and_follows_its_target() {
     assert_eq!(base.position_words, Some(start));
     // Its follow target names the vehicle; it faces that target's refreshed
     // point, the offset over its spilled length.
-    let crate::object_runtime::Family455560Tail::Selector25 {
+    let crate::object_runtime::Family455560Tail::Missile {
         target_160: Some(follow),
         word_158,
         ..

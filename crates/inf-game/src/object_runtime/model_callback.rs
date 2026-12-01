@@ -14,9 +14,9 @@ use inf_formats::{native_basis::isqrt_48efc0, FrontendExecutable, FrontendExecut
 use thiserror::Error;
 
 use super::{
-    AcamVehicleState, ActorExtension, ActorState, AiUnitClass, DerivedActorClass,
-    DerivedActorState, GroundUnitClass, ObjectArena, ObjectClass, ObjectError, ObjectId,
-    ProbeUnitClass, Selector30State, Selector39State,
+    AcamVehicleState, ActorExtension, ActorState, AiUnitClass, CourseTargetState,
+    DerivedActorClass, DerivedActorState, GroundUnitClass, ObjectArena, ObjectClass, ObjectError,
+    ObjectId, ProbeUnitClass, WarpgateState,
 };
 use crate::frontend_camera::AnimationClockSource;
 
@@ -152,13 +152,14 @@ impl ObjectModelCallbacks<'_> {
     ) -> Result<u16, ObjectModelCallbackError> {
         match &actor.extension {
             ActorExtension::Derived(derived) => self.derived_value(actor, derived, selector),
-            ActorExtension::Factory(state) => super::actor::selector15_value(state, selector)
-                .ok_or(ObjectModelCallbackError::RequiredField {
+            ActorExtension::Factory(state) => super::actor::factory_value(state, selector).ok_or(
+                ObjectModelCallbackError::RequiredField {
                     object: self.source,
                     offset: 0x172_u32.wrapping_add(selector.wrapping_mul(2)),
-                }),
-            ActorExtension::Warpgate(state) => Ok(selector30_value(state, selector)),
-            ActorExtension::CourseTarget(state) => Ok(selector39_value(actor, state, selector)),
+                },
+            ),
+            ActorExtension::Warpgate(state) => Ok(warpgate_value(state, selector)),
+            ActorExtension::CourseTarget(state) => Ok(course_target_value(actor, state, selector)),
             ActorExtension::BehaviorResource(state) => Ok(state.model_value_14(selector)),
             // 0047FAA0: the Siren's WORD at +158 plus twice the selector.
             ActorExtension::Siren(state) => {
@@ -170,7 +171,7 @@ impl ObjectModelCallbacks<'_> {
                     })
             }
             // 00454720 over the mining rig's level.
-            ActorExtension::MiningRig(state) => Ok(super::actor::selector52_value(state, selector)),
+            ActorExtension::MiningRig(state) => Ok(super::actor::mining_rig_value(state, selector)),
             // 0043C200 over the capture clock.
             ActorExtension::CaptureNode(state) => Ok(state.model_value(selector)),
             // The brain's 00406630; the attack keeps the shared 0047A020.
@@ -186,7 +187,7 @@ impl ObjectModelCallbacks<'_> {
                 None => Ok(0),
             },
             ActorExtension::PrisonUnit(state) => {
-                Ok(super::actor::selector17_value(state, selector))
+                Ok(super::actor::prison_unit_value(state, selector))
             }
             // 00473D50, the Remote Beamer's: query 1 is its charge; any
             // other DWORD comes back as asked.
@@ -408,7 +409,7 @@ fn derived_value(state: &DerivedActorState, selector: u32) -> u16 {
     }
 }
 
-fn selector30_value(state: &Selector30State, selector: u32) -> u16 {
+fn warpgate_value(state: &WarpgateState, selector: u32) -> u16 {
     if state.word_164 != 0 {
         return 0;
     }
@@ -424,16 +425,16 @@ fn selector30_value(state: &Selector30State, selector: u32) -> u16 {
     }
 }
 
-/// 0043BF10, selector 39's +14. Selector 1 reports a lifecycle other than
+/// 0043BF10, class 39's +14. Selector 1 reports a lifecycle other than
 /// 3. Selector 2 animates the +150 destruction timer against +160 seconds:
 /// unsigned millisecond tests, then the signed magic divisions by 250 and
 /// 200. A timer of 200 ms or more inside the window wraps to 0xC000.
-fn selector39_value(actor: &ActorState, state: &Selector39State, selector: u32) -> u16 {
+fn course_target_value(actor: &ActorState, state: &CourseTargetState, selector: u32) -> u16 {
     match selector {
         1 => u16::from(actor.life_state != 3),
         2 => {
             let timer = state.intermediate.word_150;
-            let window = u32::from(state.byte_160) * 1000;
+            let window = u32::from(state.countdown_seconds) * 1000;
             let elapsed = timer / 1000;
             if elapsed > window.wrapping_sub(250) {
                 let rise = elapsed.wrapping_sub(window).wrapping_add(250);

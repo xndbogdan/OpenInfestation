@@ -120,7 +120,7 @@ fn level_one_swings_its_tint_from_the_start() {
 }
 
 /// Back on Artoria after its four generators died on an earlier visit: the
-/// course target they completed (load serial 79, the one selector 39 with
+/// course target they completed (load serial 79, the one class 39 with
 /// +162) is recorded finished. The load clears mission +13 for flag 0x1000,
 /// then the target's after-load (0043B720) sets G+1C3, the same byte, so the
 /// schedule runs and the world goes dark again within its second, as

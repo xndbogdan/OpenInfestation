@@ -135,7 +135,7 @@ fn the_tunings_names_find_retails_machines() {
         .arena
         .actor_list()
         .iter()
-        .filter(|&&id| world.arena.selector18(id).is_ok())
+        .filter(|&&id| world.arena.force_field(id).is_ok())
         .count();
     assert!(fields >= 1, "Luna Azine's shield");
 }

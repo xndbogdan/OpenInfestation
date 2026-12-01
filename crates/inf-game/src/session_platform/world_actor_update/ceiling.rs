@@ -1,11 +1,11 @@
 //! Production services for the altitude ceiling's update 0043C8F0
-//! (selector 48): its shots through the particle factory 00466710 and its
+//! (class 48): its shots through the particle factory 00466710 and its
 //! hint to the first player (0046C760).
 
 use crate::{
     object_runtime::{
-        ObjectArena, PlayerCommandContext, PlayerCommandOperation, PlayerCommandRequest, PlayerId,
-        Selector48Host, CEILING_HINT,
+        AltitudeCeilingHost, ObjectArena, PlayerCommandContext, PlayerCommandOperation,
+        PlayerCommandRequest, PlayerId, CEILING_HINT,
     },
     process_particles::{
         factories::{
@@ -56,7 +56,7 @@ impl ParticleFactoryHost for ShotServices {
     }
 }
 
-impl Selector48Host for WorldCeilingHost<'_, '_> {
+impl AltitudeCeilingHost for WorldCeilingHost<'_, '_> {
     type Error = String;
 
     fn shot(

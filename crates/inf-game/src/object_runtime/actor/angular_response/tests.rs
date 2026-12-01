@@ -29,7 +29,7 @@ fn fixture() -> (ObjectArena, ObjectId) {
         null_handle: ActorHandle::from_raw(0),
     })
     .unwrap();
-    let actor = arena.allocate_selector93(allocation()).unwrap();
+    let actor = arena.allocate_attract_demo_actor(allocation()).unwrap();
     (arena, actor)
 }
 

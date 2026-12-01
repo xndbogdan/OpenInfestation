@@ -199,7 +199,7 @@ fn canonical_actors() -> (ObjectArena, Vec<(&'static str, ObjectId)>) {
         (
             "selector16",
             arena
-                .allocate_selector16(
+                .allocate_world_camera(
                     request().actor,
                     CameraSettings {
                         first_person: 0,
@@ -210,15 +210,15 @@ fn canonical_actors() -> (ObjectArena, Vec<(&'static str, ObjectId)>) {
         ),
         (
             "selector30",
-            arena.allocate_selector30_actor(request().actor).unwrap(),
+            arena.allocate_warpgate_actor(request().actor).unwrap(),
         ),
         (
             "selector88",
-            arena.allocate_selector88(request().actor).unwrap(),
+            arena.allocate_intro_stage(request().actor).unwrap(),
         ),
         (
             "selector90",
-            arena.allocate_selector90(request().actor).unwrap(),
+            arena.allocate_cinematic_helper(request().actor).unwrap(),
         ),
     ];
     actors.push(("selector12", scientist(&mut arena, &[1, 174], 0xfe)));
@@ -672,7 +672,7 @@ fn vehicle_cleanup_all_19_actual_classes_preserve_full_state_without_grant_suffi
     let (mut arena, mut actors) = canonical_actors();
     actors.push((
         "selector93",
-        arena.allocate_selector93(request().actor).unwrap(),
+        arena.allocate_attract_demo_actor(request().actor).unwrap(),
     ));
     let first = arena.add_world_player(mask(&[]));
     let second = arena.add_world_player(mask(&[1, 174]));

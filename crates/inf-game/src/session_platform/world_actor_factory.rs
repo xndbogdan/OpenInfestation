@@ -122,12 +122,12 @@ impl CreationListenerEffects for RequiredListenerEffects {
     ) -> Result<(), CreationListenerError> {
         match listener.interface {
             // 00477350: the Force Field marks the new actor.
-            crate::object_runtime::CreationListenerInterface::Selector18 => {
-                Ok(arena.selector18_listener(listener.owner, actor)?)
+            crate::object_runtime::CreationListenerInterface::ForceField => {
+                Ok(arena.force_field_listener(listener.owner, actor)?)
             }
             // 00407350: the ending director watches for its bug.
-            crate::object_runtime::CreationListenerInterface::Selector78 => {
-                Ok(arena.selector78_listener(listener.owner, actor)?)
+            crate::object_runtime::CreationListenerInterface::EndingDirector => {
+                Ok(arena.ending_director_listener(listener.owner, actor)?)
             }
         }
     }

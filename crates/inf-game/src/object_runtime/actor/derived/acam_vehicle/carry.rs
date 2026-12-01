@@ -383,7 +383,7 @@ impl ObjectArena {
         &self,
         owner: ObjectId,
     ) -> Result<&crate::object_runtime::VehicleHandleArray, DerivedActorError> {
-        if let Ok(prison) = self.selector17(owner) {
+        if let Ok(prison) = self.prison_unit(owner) {
             return Ok(&prison.hold_144);
         }
         Ok(&self.acam_vehicle_actor(owner)?.hold_slots)
@@ -393,8 +393,8 @@ impl ObjectArena {
         &mut self,
         owner: ObjectId,
     ) -> Result<&mut crate::object_runtime::VehicleHandleArray, DerivedActorError> {
-        if self.selector17(owner).is_ok() {
-            return Ok(&mut self.selector17_mut(owner)?.hold_144);
+        if self.prison_unit(owner).is_ok() {
+            return Ok(&mut self.prison_unit_mut(owner)?.hold_144);
         }
         Ok(&mut self.acam_vehicle_actor_mut(owner)?.hold_slots)
     }
@@ -508,21 +508,21 @@ impl ObjectArena {
         if self.scientist_actor(actor).is_ok() {
             return self.capture_scientist(actor, source, saved, context);
         }
-        if self.selector73(actor).is_ok() {
-            return self.capture_selector73(actor, source, saved, context);
+        if self.ecm_unit(actor).is_ok() {
+            return self.capture_ecm_unit(actor, source, saved, context);
         }
-        if self.is_bomb29(actor) {
-            return self.capture_bomb29(actor, 1, source, saved, context);
+        if self.is_bomb(actor) {
+            return self.capture_bomb(actor, 1, source, saved, context);
         }
-        if self.selector52(actor).is_ok() {
-            return self.capture_selector52(actor, source, saved, context);
+        if self.mining_rig(actor).is_ok() {
+            return self.capture_mining_rig(actor, source, saved, context);
         }
         // 00473FB0, the Remote Beamer's +8C: the shared body, and an
         // admitted attach empties the charge.
-        if self.selector55(actor).is_ok() {
+        if self.remote_beamer(actor).is_ok() {
             let captured = self.shared_capture(actor, 1, source, saved, context)?;
             if captured {
-                self.attach_selector55(actor)?;
+                self.attach_remote_beamer(actor)?;
             }
             return Ok(captured);
         }
@@ -530,13 +530,13 @@ impl ObjectArena {
         // the Alien Brain attack's (its table 00526DC8 differs from the
         // shared one in +00, +24, +28 and +90 only). The brain, selector
         // 85, fails the pickup filter and keeps the boundary.
-        if self.is_selector56(actor) || self.is_carryable_attack(actor) {
+        if self.is_receiver(actor) || self.is_carryable_attack(actor) {
             return self.shared_capture(actor, 1, source, saved, context);
         }
         // 0046E530, the Prison Unit's +8C: after the shared body an attach
         // takes the holder's team (dirty 2) and tells the first player 0x10
         // (0046C760, not silent).
-        if self.selector17(actor).is_ok() {
+        if self.prison_unit(actor).is_ok() {
             if !self.shared_capture(actor, 1, source, saved, context)? {
                 return Ok(false);
             }
@@ -574,7 +574,7 @@ impl ObjectArena {
         source: ActorHandle,
         context: VehicleCarryContext<'_>,
     ) -> Result<(), VehicleCarryError<E>> {
-        let state = self.selector17(prison)?;
+        let state = self.prison_unit(prison)?;
         if state.holding_15e != 0 {
             return Err(VehicleCarryError::PrisonerTaskSource(prison));
         }
@@ -610,7 +610,7 @@ impl ObjectArena {
     /// one class of that family a vehicle's pickup can take (the brain's
     /// team is 0x12). Its +8C is the shared body.
     fn is_carryable_attack(&self, actor: ObjectId) -> bool {
-        self.selector62(actor).is_ok() && self.selector85(actor).is_err()
+        self.alien_attack(actor).is_ok() && self.alien_brain(actor).is_err()
     }
 
     /// The shared body `0047D7C0` with `operation`, as a class's +8C
@@ -644,7 +644,7 @@ impl ObjectArena {
     /// level refuses with the first player's hint 0x18 (0046C760); an empty
     /// one gives its loader's player (0046B090) hint 0x1F and the rig's grant
     /// 0x23 (004750C0 on +9C), then the shared body 0047D7C0.
-    fn capture_selector52<E>(
+    fn capture_mining_rig<E>(
         &mut self,
         actor: ObjectId,
         source: ActorHandle,
@@ -660,7 +660,7 @@ impl ObjectArena {
                 &context.commands(),
             )
         };
-        if self.selector52(actor)?.level_140 != 0 {
+        if self.mining_rig(actor)?.level_140 != 0 {
             let player = self
                 .first_player()
                 .ok_or(VehicleCarryError::MissingFirstPlayer(actor))?;
@@ -706,7 +706,7 @@ impl ObjectArena {
     /// its fuse and names the holder its owner), the first player's hint
     /// (0x1A on a take, 0x19 on a drop; 0046C760, not silent), then the
     /// shared body 0047D7C0.
-    fn capture_bomb29<E>(
+    fn capture_bomb<E>(
         &mut self,
         actor: ObjectId,
         operation: u32,
@@ -714,7 +714,7 @@ impl ObjectArena {
         saved: &mut ActorCaptureSavedFlags,
         context: VehicleCarryContext<'_>,
     ) -> Result<bool, VehicleCarryError<E>> {
-        let hint = self.bomb29_capture(actor, operation, source)?;
+        let hint = self.bomb_capture(actor, operation, source)?;
         let player = self
             .first_player()
             .ok_or(VehicleCarryError::MissingFirstPlayer(actor))?;
@@ -746,7 +746,7 @@ impl ObjectArena {
     /// 0042D9E0, the ECM Unit's +8C, on its attach arm: the shared body
     /// 0047D7C0, and an admitted attach names the vehicle as the holder at
     /// +144.
-    fn capture_selector73<E>(
+    fn capture_ecm_unit<E>(
         &mut self,
         actor: ObjectId,
         source: ActorHandle,
@@ -767,7 +767,7 @@ impl ObjectArena {
             &mut CaptureCommands { context },
         )?;
         if captured {
-            self.attach_selector73(actor, source)?;
+            self.attach_ecm_unit(actor, source)?;
         }
         Ok(captured)
     }
@@ -993,11 +993,11 @@ impl ObjectArena {
         host: &mut H,
         rng: &mut u32,
     ) -> Result<(), VehicleCarryError<H::Error>> {
-        if self.selector73(actor).is_ok() {
-            return self.release_selector73(actor, null, saved, context);
+        if self.ecm_unit(actor).is_ok() {
+            return self.release_ecm_unit(actor, null, saved, context);
         }
         // 0046E530's release arm: the shared body, then its tail.
-        if self.selector17(actor).is_ok() {
+        if self.prison_unit(actor).is_ok() {
             if self.shared_capture(actor, 0, null, saved, context)? {
                 self.prison_carry_tail(actor, null, context)?;
             }
@@ -1005,20 +1005,20 @@ impl ObjectArena {
         }
         // The Remote Beamer's 00473FB0 and the receiver's 0047D7C0 release
         // through the shared body alone.
-        if self.selector55(actor).is_ok()
-            || self.is_selector56(actor)
+        if self.remote_beamer(actor).is_ok()
+            || self.is_receiver(actor)
             || self.is_carryable_attack(actor)
         {
             return self
                 .shared_capture(actor, 0, null, saved, context)
                 .map(|_| ());
         }
-        if self.is_bomb29(actor) {
+        if self.is_bomb(actor) {
             return self
-                .capture_bomb29(actor, 0, null, saved, context)
+                .capture_bomb(actor, 0, null, saved, context)
                 .map(|_| ());
         }
-        if self.selector52(actor).is_ok() {
+        if self.mining_rig(actor).is_ok() {
             // 00454839..00454867: a release the shared body admits calls
             // the mines, and any answer starts the filling.
             let mut process = *context.process;
@@ -1040,7 +1040,7 @@ impl ObjectArena {
                     .map_err(VehicleCarryError::Host)?
                     != 0
             {
-                self.selector52_mut(actor)?.filling_142 = 1;
+                self.mining_rig_mut(actor)?.filling_142 = 1;
             }
             return Ok(());
         }
@@ -1096,7 +1096,7 @@ impl ObjectArena {
 
     /// 0042D9E0's detach arm: the shared release 0047D7C0, and an admitted
     /// release drops the holder (`0042DA0F..0042DA43`).
-    fn release_selector73<E>(
+    fn release_ecm_unit<E>(
         &mut self,
         actor: ObjectId,
         null: ActorHandle,
@@ -1117,7 +1117,7 @@ impl ObjectArena {
             &mut CaptureCommands { context },
         )?;
         if released {
-            self.release_selector73_holder(actor, null)?;
+            self.release_ecm_unit_holder(actor, null)?;
         }
         Ok(())
     }
@@ -1224,7 +1224,7 @@ impl ObjectArena {
         if self.scientist_actor(actor).is_ok() {
             return Ok(Some(actor));
         }
-        let item = self.is_bomb29(actor)
+        let item = self.is_bomb(actor)
             || self.is_carryable_attack(actor)
             || matches!(
                 self.actor(actor)?.extension,

@@ -2,7 +2,7 @@
 //! selectors 25 and 28; selector 68's `00458F30` only calls it): what a
 //! player steering a missile or the Cranial Implanter sees over the world.
 //!
-//! A missile a chain grenade or selector 57 has disrupted (+150) first fills
+//! A missile a chain grenade or class 57 has disrupted (+150) first fills
 //! the screen with static (`00456B50`). With the "HUD" setting it then draws
 //! a narrow chevron on the screen's centre, five upright bars (`0047F080`,
 //! W/100 wide and 18H/100 tall, style 1 for the rest and 0 for the fill): at

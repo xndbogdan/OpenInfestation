@@ -11,9 +11,9 @@ fire chain that reaches the emitter belongs to
 
 The code lives in four places:
 
-- [shot32.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/shot32.rs):
+- [cannon_shot.rs](../../crates/inf-game/src/object_runtime/actor/behavior_resource/cannon_shot.rs):
   the update, draw, repeat and group.
-- [world_actor_update/shot32.rs](../../crates/inf-game/src/session_platform/world_actor_update/shot32.rs):
+- [world_actor_update/cannon_shot.rs](../../crates/inf-game/src/session_platform/world_actor_update/cannon_shot.rs):
   the world's spark and delivery.
 - The actor-resource arm of
   [emission.rs](../../crates/inf-game/src/object_runtime/actor/behavior/emission.rs).

@@ -18,7 +18,7 @@ fn independent_terrain_event_writer_is_authored_only_in_three_later_worlds() {
     let root = data_root();
     let bytes = std::fs::read(root.join("Infest.exe")).unwrap();
     let executable = FrontendExecutable::parse(&bytes).unwrap();
-    // Selector49 final vtable: postinitialize, update, state1 and damage.
+    // SeismicStabiliser final vtable: postinitialize, update, state1 and damage.
     for (slot, method) in [
         (0x1c, 0x0047_6470),
         (0x24, 0x0047_65a0),

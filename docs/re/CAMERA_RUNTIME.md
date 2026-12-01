@@ -13,7 +13,7 @@ ordering, and do not constitute retail scene acceptance.
 
 ## State and target custody
 
-[selector16.rs](../../crates/inf-game/src/object_runtime/actor/selector16.rs)
+[world_camera.rs](../../crates/inf-game/src/object_runtime/actor/world_camera.rs)
 keeps the constructor's written and unwritten fields distinct. The two camera
 parameter blocks at `+138/+15C` contain signed WORD velocity and wrapping WORD
 position vectors. Their current and desired vectors remain unwritten until a
@@ -50,7 +50,7 @@ and conditionally frees its own allocation. It does not resolve or delete the
 referent, read focus/velocity, or consume settings. Empty pointers bypass the
 child calls and still reach shared handle, actor FIFO and common-node removal.
 
-[destruction.rs](../../crates/inf-game/src/object_runtime/actor/selector16/destruction.rs)
+[destruction.rs](../../crates/inf-game/src/object_runtime/actor/world_camera/destruction.rs)
 is consumed by `ObjectArena::destroy` before that shared tail. The private
 camera custody fields distinguish a constructor NULL (`Published` with no
 target) from a released present allocation (`Released` with no owned target).
@@ -65,7 +65,7 @@ their reached primary reads. Secondary replacement and the alternate generic
 pose branch check secondary custody only when that pointer is reached. Normal
 new or NULL publication establishes `Published` custody. This preserves the
 ordinary mode policies and late errors without treating a freed pointer as a
-constructor NULL. [Owning tests](../../crates/inf-game/src/object_runtime/actor/selector16/destruction/tests.rs)
+constructor NULL. [Owning tests](../../crates/inf-game/src/object_runtime/actor/world_camera/destruction/tests.rs)
 use genuine constructors and registry/list owners, plus explicitly supplied
 interrupted custody; they cover child order, referent preservation, setter
 prefixes and lazy pose reads. Arbitrary target subclasses, raw aliases, native
@@ -84,7 +84,7 @@ helper-only admission and existing-camera reuse retain their lazy bypass.
 
 ## Smoothing arithmetic and units
 
-[parameters.rs](../../crates/inf-game/src/object_runtime/actor/selector16/parameters.rs)
+[parameters.rs](../../crates/inf-game/src/object_runtime/actor/world_camera/parameters.rs)
 implements `0040F190/0040F1C0`. Tick time is microseconds; the routine first
 uses unsigned `delta >> 5`, and motion products divide by 32768 with signed
 truncation toward zero. Coordinate subtraction, softened differences,
@@ -131,7 +131,7 @@ dedicated camera-pose phase. Its distinct `+3C=0047EBF0` remains a named boundar
 The complete original countdown body is covered by 54 native cases in
 [simple_object_updates_native.json](../../crates/inf-game/tests/fixtures/simple_object_updates_native.json).
 
-[pose.rs](../../crates/inf-game/src/object_runtime/actor/selector16/pose.rs)
+[pose.rs](../../crates/inf-game/src/object_runtime/actor/world_camera/pose.rs)
 uses one data-bearing `CameraPoseTickRequest`: time, settings, process up
 vector, process shake switch/state, shared RNG, original sine table math,
 and a required host. Target refresh precedes target selection, desired
@@ -142,7 +142,7 @@ replaces the primary target. Byte `+186` adds tick time to `+19C` until the
 valid target gate succeeds, or the signed timer exceeds 5,000,000.
 
 The target policies are implemented in
-[targets.rs](../../crates/inf-game/src/object_runtime/actor/selector16/pose/targets.rs):
+[targets.rs](../../crates/inf-game/src/object_runtime/actor/world_camera/pose/targets.rs):
 mode zero uses the camera actor's position/velocity as eye and target as
 look; mode one transforms the signed local WORD offset through the target
 basis; mode three uses the derived camera consumer if present. Shared
@@ -271,7 +271,7 @@ late velocity and parameter-publication checks.
 
 ### Terrain clamp and later pose publication
 
-[terrain.rs](../../crates/inf-game/src/object_runtime/actor/selector16/pose/terrain.rs)
+[terrain.rs](../../crates/inf-game/src/object_runtime/actor/world_camera/pose/terrain.rs)
 owns `00410BF0`'s line samples from target focus, beginning 128 units away,
 and the subsequent eye floor clamp. The clamp queries desired-eye X/Z,
 chooses the larger interpolated terrain/water surface, and adds
@@ -304,7 +304,7 @@ computed writers or native execution of every consumer.
 The selector-90 motion switch `00538BC0` is executable-initialized DWORD one;
 its fractional-thousandths path is independent of camera microsecond units.
 
-[shake.rs](../../crates/inf-game/src/object_runtime/actor/selector16/pose/shake.rs)
+[shake.rs](../../crates/inf-game/src/object_runtime/actor/world_camera/pose/shake.rs)
 preserves process interval/pause/step timers and the shared LCG. Interval
 expiration draws a pause `(random + 0x7A12)*16`. Pause expiration draws an
 interval `(random + 0x1312D)*64` and still reaches the step in that tick.
@@ -323,7 +323,7 @@ it.
 
 ## Native host, rotation and draw publication
 
-[native.rs](../../crates/inf-game/src/object_runtime/actor/selector16/native.rs)
+[native.rs](../../crates/inf-game/src/object_runtime/actor/world_camera/native.rs)
 implements `CameraPoseHost` as `NativeCameraHost`. Its data-bearing
 `NativeCameraInputs` carries retained H12 terrain, H14 world flags, the
 original quarter-sine table and original signed inverse-sine table. Raw
@@ -369,7 +369,7 @@ attachment/factory owner. Vehicle Chase and the special-view reader are
 arena-owned phases; special-view activation retains its required writer
 boundary. Neither supplies captured poses.
 
-[rotation.rs](../../crates/inf-game/src/object_runtime/actor/selector16/pose/rotation.rs)
+[rotation.rs](../../crates/inf-game/src/object_runtime/actor/world_camera/pose/rotation.rs)
 owns `0047A760 -> 004909E0 -> 00490FC0/00491D10`: transform the signed local
 WORD rotation vector through the current basis with nearest-even low-WORD
 rounding, normalize that world vector, and use its rounded length as one

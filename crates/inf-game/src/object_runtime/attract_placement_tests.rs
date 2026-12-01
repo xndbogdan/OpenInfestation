@@ -66,7 +66,11 @@ fn camera_target(
     camera: ObjectId,
     expected: super::super::ActorFollowTarget,
 ) -> NativeHeapRef {
-    let reference = arena.selector16(camera).unwrap().target_18c.unwrap();
+    let reference = arena
+        .world_camera_state(camera)
+        .unwrap()
+        .camera_target
+        .unwrap();
     assert_eq!(
         arena.native_target(reference).unwrap(),
         NativeTarget::ActorFollow(expected)
@@ -98,7 +102,7 @@ fn setup() -> (ObjectArena, ObjectId, ObjectId, AttractActorSetupState) {
     })
     .unwrap();
     let keeper = arena.allocate_actor(allocation()).unwrap();
-    let camera = arena.allocate_selector16(allocation(), SETTINGS).unwrap();
+    let camera = arena.allocate_world_camera(allocation(), SETTINGS).unwrap();
     let publication = AttractActorSetupState {
         object_5e0: Some(keeper),
         attract_demo_handle: Some(ActorHandle::from_raw(0x1234_5678)),
@@ -112,8 +116,8 @@ fn factory<'a>(
     process: &'a ParticleFactoryProcessState,
     listeners: &'a mut CreationListeners,
     effects: &'a mut dyn CreationListenerEffects,
-) -> Selector93FactoryRequest<'a> {
-    Selector93FactoryRequest {
+) -> AttractDemoFactoryRequest<'a> {
+    AttractDemoFactoryRequest {
         allocation: allocation(),
         process,
         local_owner: 1,
@@ -667,7 +671,7 @@ fn missing_h1_precedes_factory_null_preflight_and_all_publication() {
     let initial = format!("{arena:?}");
     let old_publication = publication.clone();
     let mut listeners = CreationListeners::new();
-    listeners.register(keeper, CreationListenerInterface::Selector18);
+    listeners.register(keeper, CreationListenerInterface::ForceField);
     let listeners_before = format!("{listeners:?}");
     let mut effects = RequiredEffects;
     let mut host = Observe::new(&terrain);
@@ -730,7 +734,7 @@ fn reached_factory_error_retains_actor_but_not_game_publication_or_terrain() {
         &mut host,
     )
     .unwrap_err();
-    let AttractActorSetupError::Factory(Selector93FactoryError::Published { object, source }) =
+    let AttractActorSetupError::Factory(AttractDemoFactoryError::Published { object, source }) =
         error
     else {
         panic!("required H13 prefix")
@@ -848,7 +852,7 @@ fn listener_failure_retains_callback_effects_without_game_publication() {
     let allocation_start = allocation_fixture(&mut arena, Ok(false));
     let old_publication = publication.clone();
     let mut listeners = CreationListeners::new();
-    listeners.register(keeper, CreationListenerInterface::Selector18);
+    listeners.register(keeper, CreationListenerInterface::ForceField);
     let mut effects = Effects {
         effect: ListenerEffect::Required,
         called: None,
@@ -872,7 +876,7 @@ fn listener_failure_retains_callback_effects_without_game_publication() {
             &mut host,
         ),
         Err(AttractActorSetupError::Factory(
-            Selector93FactoryError::Published {
+            AttractDemoFactoryError::Published {
                 source: ObjectConstructionError::CreationListener(_),
                 ..
             }
@@ -902,7 +906,7 @@ fn resolver_error_retains_both_game_stores_and_no_late_terrain() {
     let (mut arena, keeper, camera, mut publication) = setup();
     let allocation_start = allocation_fixture(&mut arena, Ok(false));
     let mut listeners = CreationListeners::new();
-    listeners.register(keeper, CreationListenerInterface::Selector18);
+    listeners.register(keeper, CreationListenerInterface::ForceField);
     let mut effects = Effects {
         effect: ListenerEffect::RemoveRegistry,
         called: None,
@@ -1043,7 +1047,7 @@ fn expected_camera(before: &ObjectState, target: Option<NativeHeapRef>, mode: u3
     let ActorExtension::WorldCamera(state) = &mut actor.extension else {
         panic!("selector16")
     };
-    state.target_18c = target;
+    state.camera_target = target;
     state.mode_188 = mode;
     state.byte_184 = 0;
     state.block_138.word_18 = 0;
@@ -1171,7 +1175,7 @@ fn allocation_and_invalid_camera_errors_retain_whole_completed_placement() {
                 AttractActorSetupError::Allocation(ActorServiceHeapError::FixtureFailure(71))
             )),
             Ok(_) => assert!(
-                matches!(error, AttractActorSetupError::Object(ObjectError::NotSelector16(id)) if id == keeper)
+                matches!(error, AttractActorSetupError::Object(ObjectError::NotWorldCamera(id)) if id == keeper)
             ),
         }
         assert_eq!(
@@ -1471,7 +1475,7 @@ fn replacement_errors_do_not_reach_attract_byte_or_parameter_stores() {
     let ActorExtension::WorldCamera(state) = &mut actor.extension else {
         panic!("selector16")
     };
-    state.target_18c = Some(new_target);
+    state.camera_target = Some(new_target);
     state.mode_188 = 3;
     assert!(matches!(
         arena.complete_attract_camera_relation(camera, Some(new_target), SETTINGS),

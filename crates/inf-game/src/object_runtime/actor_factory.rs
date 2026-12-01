@@ -38,7 +38,7 @@ pub struct ActorFactoryInputs<'a> {
     pub network_world_active: bool,
     /// Current H12 surface for commands 20/21 in the 00428650 family.
     pub terrain: Option<&'a crate::terrain_runtime::TerrainRuntime>,
-    /// Real mutable world owner consumed by selector 30 postinitialization.
+    /// Real mutable world owner consumed by class 30 postinitialization.
     pub world_start: Option<crate::world_start::WorldStartContext<'a>>,
     /// Live settings +68/+6C read by the selector-16 camera constructor.
     pub camera_settings: Option<crate::object_runtime::CameraSettings>,
@@ -84,7 +84,7 @@ pub(in crate::object_runtime) enum ActorCompletionClass {
     /// 004025B0 adds dirty WORD bit 0200 after returning from 0047E2E0.
     Turret,
     /// 00413120, the Boulders', adds dirty bit 0010 after it.
-    Selector59,
+    Boulders,
     /// 00403CF0, the ball's: 00413120, then its own (`start_network_ball`).
     Ball,
     /// 004863C0, the Lasers', cannon shots' and banner's, adds dirty bits 0280.
@@ -99,7 +99,7 @@ pub(in crate::object_runtime) enum ActorCompletionClass {
 pub(in crate::object_runtime) fn actor_completion_class(selector: u16) -> ActorCompletionClass {
     match selector {
         11 => ActorCompletionClass::Turret,
-        25 | 28 | 59 | 61 | 68 | 82 => ActorCompletionClass::Selector59,
+        25 | 28 | 59 | 61 | 68 | 82 => ActorCompletionClass::Boulders,
         91 => ActorCompletionClass::Ball,
         31 | 32 | 40 => ActorCompletionClass::Shot,
         _ => ActorCompletionClass::Shared,
@@ -160,7 +160,7 @@ pub(in crate::object_runtime) fn complete_actor_initialization(
             ActorCompletionClass::Turret => {
                 arena.owned_mut(object)?.state.base.dirty_word |= 0x0200;
             }
-            ActorCompletionClass::Selector59 => {
+            ActorCompletionClass::Boulders => {
                 arena.owned_mut(object)?.state.base.dirty_word |= 0x0010;
             }
             ActorCompletionClass::Ball => arena.start_network_ball(object).map_err(Box::new)?,
@@ -286,11 +286,11 @@ pub(super) fn initialize_actor(
         // 0042D760: +08 = 0047A610 and 0047AC10, as 0047AD70, then 0042D780's
         // extents.
         arena.initialize_actor(object, initialization, runtime, inputs.math)?;
-        arena.initialize_selector74_payload(object, plan.payload.selector74.as_deref())?;
+        arena.initialize_helniazine_zone_payload(object, plan.payload.selector74.as_deref())?;
     } else if matches!(selector, 59 | 82 | 91) {
         // 00405DE0: 0047AD70's two calls, then the rest timer and the
         // sleeping flags (selector 82's table keeps the Boulders' +0C).
-        arena.initialize_selector59_actor(object, initialization, runtime, inputs.math)?;
+        arena.initialize_boulders_actor(object, initialization, runtime, inputs.math)?;
         if selector == 91 {
             // The ball's 004038E0 runs 00405DE0 first.
             arena.finish_ball_payload(object)?;
@@ -314,13 +314,13 @@ pub(super) fn initialize_actor(
         let terrain = inputs
             .terrain
             .ok_or(ObjectConstructionError::MissingTerrain { selector })?;
-        arena.drop_bomb29(object, terrain)?;
+        arena.drop_bomb(object, terrain)?;
     } else if selector == 30 {
-        arena.initialize_selector30_actor(object, initialization, runtime, inputs.math)?;
+        arena.initialize_warpgate_actor(object, initialization, runtime, inputs.math)?;
     } else if selector == 15 {
-        arena.initialize_selector15_actor(object, initialization, runtime, inputs.math)?;
+        arena.initialize_factory_actor(object, initialization, runtime, inputs.math)?;
     } else if matches!(selector, 37 | 39 | 47 | 49) {
-        arena.initialize_family40d800_actor(object, initialization, runtime, inputs.math)?;
+        arena.initialize_structure_actor(object, initialization, runtime, inputs.math)?;
     } else if selector == 12 {
         arena.initialize_scientist_actor(
             object,
@@ -371,53 +371,53 @@ pub(super) fn initialize_actor(
         arena.initialize_derived_actor(object, initialization, runtime, inputs.math)?;
     }
     let policy = if selector == 88 {
-        CommandPolicy::Selector88 {
+        CommandPolicy::IntroStage {
             first_player_grants: inputs.first_player_grants,
             allocation: request.command_allocation,
         }
     } else if selector == 78 {
-        CommandPolicy::Selector78 {
+        CommandPolicy::EndingDirector {
             first_player_grants: inputs.first_player_grants,
             allocation: request.command_allocation,
         }
     } else if selector == 53 {
-        CommandPolicy::Selector53 {
+        CommandPolicy::PickupSpawner {
             first_player_grants: inputs.first_player_grants,
             allocation: request.command_allocation,
         }
     } else if selector == 52 {
-        CommandPolicy::Selector52 {
+        CommandPolicy::MiningRig {
             first_player_grants: inputs.first_player_grants,
             allocation: request.command_allocation,
         }
     } else if selector == crate::object_runtime::BOMB_SELECTOR {
-        CommandPolicy::Selector29 {
+        CommandPolicy::Bomb {
             first_player_grants: inputs.first_player_grants,
             allocation: request.command_allocation,
         }
     } else if selector == 74 {
-        CommandPolicy::Selector74 {
+        CommandPolicy::HelniazineZone {
             first_player_grants: inputs.first_player_grants,
             allocation: request.command_allocation,
         }
     } else if selector == 84 {
-        CommandPolicy::Selector84 {
+        CommandPolicy::CaptureNode {
             first_player_grants: inputs.first_player_grants,
             allocation: request.command_allocation,
         }
     } else if matches!(selector, 59 | 82 | 91) {
         // Selectors 82's and 91's +04 is the Boulders' 00405D10.
-        CommandPolicy::Selector59 {
+        CommandPolicy::Boulders {
             first_player_grants: inputs.first_player_grants,
             allocation: request.command_allocation,
         }
     } else if selector == 18 {
-        CommandPolicy::Selector18 {
+        CommandPolicy::ForceField {
             first_player_grants: inputs.first_player_grants,
             allocation: request.command_allocation,
         }
     } else if selector == 69 {
-        CommandPolicy::Selector69 {
+        CommandPolicy::Barrier {
             first_player_grants: inputs.first_player_grants,
             allocation: request.command_allocation,
         }
@@ -434,13 +434,13 @@ pub(super) fn initialize_actor(
             allocation: request.command_allocation,
         }
     } else if selector == 30 {
-        CommandPolicy::Selector30 {
+        CommandPolicy::Warpgate {
             first_player_grants: inputs.first_player_grants,
             allocation: request.command_allocation,
             terrain: inputs.terrain,
         }
     } else if matches!(selector, 15 | 37 | 39 | 47 | 49) {
-        CommandPolicy::Family40d800 {
+        CommandPolicy::Structure {
             selector,
             first_player_grants: inputs.first_player_grants,
             grant_table: inputs.grant_table,
@@ -485,7 +485,7 @@ pub(super) fn initialize_actor(
                 first_player_grants: inputs.first_player_grants,
             },
         )?,
-        30 => arena.finish_selector30_initialization(
+        30 => arena.finish_warpgate_initialization(
             object,
             ActorCommandContext {
                 runtime,
@@ -497,7 +497,7 @@ pub(super) fn initialize_actor(
                 .as_mut()
                 .ok_or(ObjectConstructionError::MissingWorldStart { selector })?,
         )?,
-        15 => arena.finish_selector15_initialization(
+        15 => arena.finish_factory_initialization(
             object,
             runtime,
             inputs
@@ -505,31 +505,31 @@ pub(super) fn initialize_actor(
                 .ok_or(ObjectConstructionError::MissingGrantTable { selector })?,
         )?,
         // Both final tables keep the family +1C = 0040E000.
-        37 | 39 | 47 => arena.finish_family40d800_initialization(object)?,
+        37 | 39 | 47 => arena.finish_structure_initialization(object)?,
         34 => arena.finish_pership_initialization(object, inputs.terrain)?,
         35 => arena.finish_alien_ship_initialization(object)?,
         36 => arena.finish_tracked_tank_initialization(object)?,
         // 00405DC0 in place of the shared 0047AAD0.
         // Selectors 82's and 91's tables keep the Boulders' +1C.
-        59 | 82 | 91 => arena.finish_selector59_initialization(object)?,
+        59 | 82 | 91 => arena.finish_boulders_initialization(object)?,
         // 0042D950 in place of the shared 0047AAD0.
-        74 => arena.finish_selector74_initialization(object)?,
+        74 => arena.finish_helniazine_zone_initialization(object)?,
         // 0043C110, then the shared 0047AAD0.
-        84 => arena.finish_selector84_initialization(object)?,
+        84 => arena.finish_capture_node_initialization(object)?,
         // 00408090 for all three tables.
         77 | 79 | 80 => arena.finish_eye_initialization(object)?,
         // 00411150 replaces the shared +1C; a zero length or bolt count
         // disposes the barrier, and the factory's tail still runs.
         69 => {
             arena
-                .finish_selector69_initialization(object, inputs.terrain)
-                .map_err(ObjectConstructionError::Selector69)?;
+                .finish_barrier_initialization(object, inputs.terrain)
+                .map_err(ObjectConstructionError::Barrier)?;
         }
         // 00476470, then the family's 0040E000.
         49 => {
             arena
-                .finish_selector49_initialization(object, inputs.terrain)
-                .map_err(ObjectConstructionError::Selector49)?;
+                .finish_seismic_stabiliser_initialization(object, inputs.terrain)
+                .map_err(ObjectConstructionError::SeismicStabiliser)?;
         }
         _ => arena.finish_actor_initialization(object)?,
     }
@@ -549,7 +549,7 @@ pub(super) fn initialize_actor(
     Ok(ObjectConstructionOutcome::Constructed(object))
 }
 
-/// Selector 16 through 00460120: 00479DB0 context and flags, no commands
+/// Class 16 through 00460120: 00479DB0 context and flags, no commands
 /// (preflighted), shared +1C 0047AAD0, dirty clear, listeners, initialized.
 pub(super) fn initialize_camera(
     arena: &mut ObjectArena,
@@ -622,7 +622,7 @@ pub(in crate::object_runtime) fn initialize_network_actor(
 }
 
 #[cfg(test)]
-#[path = "selector88_native_tests.rs"]
+#[path = "intro_stage_native_tests.rs"]
 mod tests;
 
 #[cfg(test)]

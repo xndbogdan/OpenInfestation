@@ -717,14 +717,14 @@ fn supported_policy_comes_from_actual_nested_class_and_excludes_other_final_call
 }
 
 /// 0047A240 on the shared table and on a class that keeps it (Terra Nova's
-/// generator, selector 39): exact full DWORD 10 is 004260C0's capture and
+/// generator, class 39): exact full DWORD 10 is 004260C0's capture and
 /// WORD 74; every other selector is the ground and needs its services.
 #[test]
 fn shared_actor_full10_captures_and_other_selectors_reach_the_ground() {
     let mut arena = arena();
     let sources = [
         arena.allocate_actor(allocation().actor).unwrap(),
-        arena.allocate_selector39(allocation().actor).unwrap(),
+        arena.allocate_course_target(allocation().actor).unwrap(),
     ];
     for source in sources {
         arena.copy_actor_position(source, [7, 0xffff, 9]).unwrap();
@@ -1684,7 +1684,7 @@ fn objectives_failed_recapture_retains_old_cache_and_next_call_reads_it_without_
     }
 }
 
-fn selector30_custody_except_capture(
+fn warpgate_custody_except_capture(
     objects: &ObjectArena,
     source: ObjectId,
     prior: Option<[u16; 3]>,
@@ -1705,15 +1705,13 @@ fn selector30_custody_except_capture(
 }
 
 #[test]
-fn selector30_exact8_freshly_captures_only16c_and_publishes_signed_words() {
+fn warpgate_exact8_freshly_captures_only16c_and_publishes_signed_words() {
     let mut objects = arena();
-    let source = objects
-        .allocate_selector30_actor(allocation().actor)
-        .unwrap();
+    let source = objects.allocate_warpgate_actor(allocation().actor).unwrap();
     let other = subject(&mut objects, true);
     let handle = objects.actor(other).unwrap().handle;
     assert_eq!(objects.resolve_actor_handle(handle).unwrap(), Some(other));
-    assert_eq!(objects.selector30_actor(source).unwrap().position_16c, None);
+    assert_eq!(objects.warpgate_actor(source).unwrap().position_16c, None);
     assert_eq!(objects.object(source).unwrap().base.position_words, None);
     objects.actor_mut(source).unwrap().size_eighth = 0xbeef;
     objects.actor_mut(source).unwrap().team = 0x77;
@@ -1730,11 +1728,11 @@ fn selector30_exact8_freshly_captures_only16c_and_publishes_signed_words() {
             Some(world.map(|axis| i32::from(axis as u16 as i16)))
         );
         assert_eq!(
-            objects.selector30_actor(source).unwrap().position_16c,
+            objects.warpgate_actor(source).unwrap().position_16c,
             Some(world.map(|axis| axis as u16))
         );
         assert_eq!(
-            selector30_custody_except_capture(&objects, source, None),
+            warpgate_custody_except_capture(&objects, source, None),
             before
         );
         assert_eq!(format!("{rows:?}"), rows_before);
@@ -1743,11 +1741,9 @@ fn selector30_exact8_freshly_captures_only16c_and_publishes_signed_words() {
 }
 
 #[test]
-fn selector30_exact8_errors_preserve_prior_capture_output_and_all_arena_custody() {
+fn warpgate_exact8_errors_preserve_prior_capture_output_and_all_arena_custody() {
     let mut objects = arena();
-    let source = objects
-        .allocate_selector30_actor(allocation().actor)
-        .unwrap();
+    let source = objects.allocate_warpgate_actor(allocation().actor).unwrap();
     let rows = vertices([11, 22, 33]);
     let mut output = None;
     compute(&mut objects, source, 8, &[0], &rows, &mut output).unwrap();
@@ -1795,11 +1791,9 @@ fn selector30_exact8_errors_preserve_prior_capture_output_and_all_arena_custody(
 /// 0048B29D: every selector but the exact DWORD 8 (aliases included) is the
 /// ground under the actor, which needs the process services.
 #[test]
-fn selector30_other_selectors_need_the_ground_and_other_classes_stay_unowned() {
+fn warpgate_other_selectors_need_the_ground_and_other_classes_stay_unowned() {
     let mut objects = arena();
-    let source = objects
-        .allocate_selector30_actor(allocation().actor)
-        .unwrap();
+    let source = objects.allocate_warpgate_actor(allocation().actor).unwrap();
     objects.copy_actor_position(source, [7, 0, 9]).unwrap();
     let family = subject(&mut objects, false);
     let rows = ModelVertices::new_invocation(0);
@@ -1842,7 +1836,7 @@ mod eye;
 fn factory(arena: &mut ObjectArena) -> ObjectId {
     static SINE: [u16; 4096] = [0; 4096];
     arena
-        .allocate_selector15(ActorConstructionRequest {
+        .allocate_factory(ActorConstructionRequest {
             constructor_null:
                 crate::object_runtime::ActorConstructorNull::RegistrySnapshotApproximation,
             allocation_position: Some([0, 0, 0]),
@@ -1864,7 +1858,7 @@ fn factory(arena: &mut ObjectArena) -> ObjectId {
 fn factory_selector6_captures_the_dock_row() {
     let mut arena = arena();
     let source = factory(&mut arena);
-    assert_eq!(arena.selector15(source).unwrap().dock_190, None);
+    assert_eq!(arena.factory(source).unwrap().dock_190, None);
     let mut output = None;
     compute(
         &mut arena,
@@ -1877,7 +1871,7 @@ fn factory_selector6_captures_the_dock_row() {
     .unwrap();
     assert_eq!(output, Some([-28451, 80, -31701]));
     assert_eq!(
-        arena.selector15(source).unwrap().dock_190,
+        arena.factory(source).unwrap().dock_190,
         Some([0x90dd, 0x50, 0x842b])
     );
 }
@@ -1928,8 +1922,8 @@ fn factory_selector7_trails_while_the_store_is_full() {
 fn factory_other_selectors_need_the_ground() {
     let mut arena = arena();
     let source = factory(&mut arena);
-    let state = arena.selector15_mut(source).unwrap();
-    state.intermediate.word_13c = 2;
+    let state = arena.factory_mut(source).unwrap();
+    state.intermediate.capacity = 2;
     for selector in [4, 7] {
         let mut output = None;
         assert_eq!(

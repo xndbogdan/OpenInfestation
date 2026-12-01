@@ -28,9 +28,9 @@ pub struct CreationListenerId {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CreationListenerInterface {
     /// 00476750 registers vtable 005279DC; first method is 00477350.
-    Selector18,
+    ForceField,
     /// 00406640 registers vtable 0051FA98; first method is 00407350.
-    Selector78,
+    EndingDirector,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -190,7 +190,7 @@ impl CreationListeners {
     }
 
     /// 00406750/004768D0's binding cleanup. This neither destroys the owner
-    /// nor runs its other destructor policies (including selector 18 masks).
+    /// nor runs its other destructor policies (including class 18 masks).
     pub fn unregister_owner(&mut self, owner: ObjectId) -> usize {
         let ids: Vec<_> = self
             .registrations()

@@ -1,5 +1,5 @@
 //! Pickups: placed selector 14 (0046D840/0046D7D0/0046D950, final 00527208)
-//! and timed selector 89 (0046E060/0046E0C0/0046E0D0, final 00527254). Both
+//! and timed class 89 (0046E060/0046E0C0/0046E0D0, final 00527254). Both
 //! share 0046D780 commands, 0046D500/0046D870/0046DAF0 policies and the
 //! 0046E080 destructor. The shared visual remains a nonactor.
 
@@ -37,7 +37,7 @@ pub enum PickupClass {
     /// Selector 14, placed by a world: +1C 0046D7D0 assigns the world
     /// pickup serial; +24 0046D950 is the network respawn update.
     Placed,
-    /// Selector 89, born from a dying actor: +1C 0046E0C0 enters the update
+    /// Class 89, born from a dying actor: +1C 0046E0C0 enters the update
     /// list; +24 0046E0D0 counts its 10 s life down.
     Timed,
 }
@@ -55,7 +55,7 @@ pub struct TimedPickupState {
     pub save_index_48: u32,
     pub clock_50: u32,
     pub pending_54: u8,
-    /// Selector 89's 0046E060 writes +58 = 10 s; 0046D840 leaves it unwritten.
+    /// Class 89's 0046E060 writes +58 = 10 s; 0046D840 leaves it unwritten.
     pub remaining_58: Option<u32>,
 }
 

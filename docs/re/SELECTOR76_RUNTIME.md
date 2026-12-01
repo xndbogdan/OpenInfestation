@@ -9,9 +9,9 @@ construction prefix and the behavior damage cache's use of the class belong
 to [ACTOR_RUNTIME.md](ACTOR_RUNTIME.md#behavior-registry-resource-classes).
 
 The code lives in
-[selector76.rs](../../crates/inf-game/src/object_runtime/selector76.rs),
+[flamethrower.rs](../../crates/inf-game/src/object_runtime/flamethrower.rs),
 with the world's services in
-[world_actor_update/selector76.rs](../../crates/inf-game/src/session_platform/world_actor_update/selector76.rs)
+[world_actor_update/flamethrower.rs](../../crates/inf-game/src/session_platform/world_actor_update/flamethrower.rs)
 and the emitter's arm in
 [emission.rs](../../crates/inf-game/src/object_runtime/actor/behavior/emission.rs).
 

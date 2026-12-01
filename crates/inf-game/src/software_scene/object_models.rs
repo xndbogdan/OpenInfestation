@@ -669,7 +669,7 @@ impl Flag0ObjectDrawHost for SoftwareObjectDrawHost<'_, '_, '_> {
     ) -> Result<(), ObjectDrawServiceError<Self::Error>> {
         let unowned = |reason: &str| {
             ObjectDrawServiceError::UnownedCallback(
-                ObjectDrawCallbackBoundary::Selector18ForceFieldDraw {
+                ObjectDrawCallbackBoundary::ForceFieldForceFieldDraw {
                     reason: reason.to_owned(),
                 },
             )
@@ -700,11 +700,9 @@ impl Flag0ObjectDrawHost for SoftwareObjectDrawHost<'_, '_, '_> {
         context: &ObjectDrawContext,
     ) -> Result<(), ObjectDrawServiceError<Self::Error>> {
         let mut rng = self.scene.process_rng().ok_or_else(|| {
-            ObjectDrawServiceError::UnownedCallback(
-                ObjectDrawCallbackBoundary::Selector31LaserDraw {
-                    reason: "the jitter needs the process RNG".into(),
-                },
-            )
+            ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::LaserLaserDraw {
+                reason: "the jitter needs the process RNG".into(),
+            })
         })?;
         let drawn = self.scene.draw_laser(arena, laser, context, &mut rng);
         self.scene.set_process_rng(Some(rng));
@@ -726,11 +724,11 @@ impl Flag0ObjectDrawHost for SoftwareObjectDrawHost<'_, '_, '_> {
         arena: &mut ObjectArena,
         barrier: crate::object_runtime::ObjectId,
         context: &ObjectDrawContext,
-        bolts: &[crate::object_runtime::Selector69Bolt],
+        bolts: &[crate::object_runtime::BarrierBolt],
     ) -> Result<(), ObjectDrawServiceError<Self::Error>> {
         let unowned = |reason: &str| {
             ObjectDrawServiceError::UnownedCallback(
-                ObjectDrawCallbackBoundary::Selector69BarrierDraw {
+                ObjectDrawCallbackBoundary::BarrierBarrierDraw {
                     reason: reason.to_owned(),
                 },
             )
@@ -775,7 +773,7 @@ impl Flag0ObjectDrawHost for SoftwareObjectDrawHost<'_, '_, '_> {
     ) -> Result<(), ObjectDrawServiceError<Self::Error>> {
         let unowned = |reason: &str| {
             ObjectDrawServiceError::UnownedCallback(
-                ObjectDrawCallbackBoundary::Selector74ZoneDraw {
+                ObjectDrawCallbackBoundary::HelniazineZoneZoneDraw {
                     reason: reason.to_owned(),
                 },
             )
@@ -801,7 +799,7 @@ impl Flag0ObjectDrawHost for SoftwareObjectDrawHost<'_, '_, '_> {
                 .particles
                 .birth_pickup_flash(
                     crate::process_particles::births::ParticleBirthRequest {
-                        particle_type: crate::object_runtime::SELECTOR74_PARTICLE,
+                        particle_type: crate::object_runtime::HELNIAZINE_ZONE_PARTICLE,
                         position,
                         velocity: None,
                         flags: 0,

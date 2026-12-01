@@ -109,7 +109,7 @@ impl DisposalDispatch for NativeDisposalDispatch<'_, '_> {
     }
 
     fn destroy(&mut self, arena: &mut ObjectArena, object: ObjectId) -> Result<(), Self::Error> {
-        if arena.selector18(object).is_ok() || arena.selector78(object).is_ok() {
+        if arena.force_field(object).is_ok() || arena.ending_director(object).is_ok() {
             self.listeners
                 .as_deref_mut()
                 .ok_or(ObjectError::ListenerOwnerBoundary(object))?

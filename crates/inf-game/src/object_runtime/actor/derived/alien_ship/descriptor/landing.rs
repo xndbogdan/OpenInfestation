@@ -163,7 +163,7 @@ impl ObjectArena {
         for candidate in self.actor_list().to_vec() {
             if self.object(candidate)?.base.flags & 0xa8 != 0x28
                 || !self.actor_completion_kept(candidate)?
-                || self.family40d800(candidate)?.byte_138 == 0
+                || self.structure(candidate)?.byte_138 == 0
             {
                 continue;
             }

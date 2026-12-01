@@ -59,7 +59,7 @@ fn child_factory_retains_late_error_but_cleans_native_rejection() {
             )
             .unwrap();
         let mut listeners = CreationListeners::new();
-        listeners.register(parent, CreationListenerInterface::Selector18);
+        listeners.register(parent, CreationListenerInterface::ForceField);
         let mut effects = RejectCallbacks {
             calls: 0,
             register_before_failure: false,
@@ -155,7 +155,7 @@ impl CreationListenerEffects for RejectCallbacks {
         assert_eq!(state.base.dirty_word, 0);
         assert_eq!(arena.actor(actor)?.size_eighth, state.base.size >> 3);
         if self.register_before_failure {
-            listeners.register(actor, CreationListenerInterface::Selector78);
+            listeners.register(actor, CreationListenerInterface::EndingDirector);
         }
         Err(CreationListenerError::UnsupportedInterface(
             listener.interface,
@@ -191,7 +191,7 @@ pub(super) fn inputs<'a>(
 }
 
 #[test]
-fn retail_selector88_placement_retains_its_whole_allocation_and_gates_later_passes() {
+fn retail_intro_stage_placement_retains_its_whole_allocation_and_gates_later_passes() {
     let runtime = retail_runtime();
     let placements = WorldPlacements::new(&runtime, TerrainSpacing::Units256).unwrap();
     let placement = placements.input(117).unwrap();
@@ -240,7 +240,7 @@ fn retail_selector88_placement_retains_its_whole_allocation_and_gates_later_pass
     assert_eq!(state.base.flags, 0x4810_0002);
     assert_eq!(state.base.dirty_word, 0);
     let pointer = arena
-        .selector88(actor)
+        .intro_stage(actor)
         .unwrap()
         .retained_13c
         .as_ref()
@@ -317,7 +317,7 @@ fn failed_listener_dispatch_cleans_new_actor_bindings_but_keeps_prior_owner() {
     let mut arena = arena();
     let owner = arena.allocate(ObjectClassKind::Base);
     let mut listeners = CreationListeners::new();
-    let listener = listeners.register(owner, CreationListenerInterface::Selector18);
+    let listener = listeners.register(owner, CreationListenerInterface::ForceField);
     let mut effects = RejectCallbacks {
         calls: 0,
         register_before_failure: true,
@@ -333,7 +333,7 @@ fn failed_listener_dispatch_cleans_new_actor_bindings_but_keeps_prior_owner() {
     assert!(matches!(
         result,
         Err(ObjectConstructionError::CreationListener(
-            CreationListenerError::UnsupportedInterface(CreationListenerInterface::Selector18)
+            CreationListenerError::UnsupportedInterface(CreationListenerInterface::ForceField)
         ))
     ));
     assert_eq!(effects.calls, 1);
@@ -952,18 +952,18 @@ fn offline_first_world_serials_actors_in_placement_order_then_runs_the_after_loa
         None,
         None,
     );
-    let selector88 = objects
+    let intro_stage = objects
         .iter()
         .find(|(selector, _)| *selector == 88)
         .unwrap()
         .1;
     // Routes all finalize without deletion, and nothing awaited disposal.
     assert_eq!(arena.len(), 118);
-    // The flag-0 pass completes. Selector 88 is parked, and its 00443930
+    // The flag-0 pass completes. Class 88 is parked, and its 00443930
     // stops the parked pass before a later parked selector-35 node.
     assert!(matches!(
         result,
-        Err(WorldLoadError::Object(ObjectError::ActorAfterLoadBoundary(object))) if object == selector88
+        Err(WorldLoadError::Object(ObjectError::ActorAfterLoadBoundary(object))) if object == intro_stage
     ));
     for node in arena.list(ObjectList::Flag0Primary) {
         assert_ne!(
@@ -1146,7 +1146,7 @@ fn resolved_camera_and_null_view_bypass_unavailable_process() {
         let mut arena = arena();
         let object = if is_camera {
             arena
-                .allocate_selector16(
+                .allocate_world_camera(
                     camera_allocation(),
                     CameraSettings {
                         first_person: 0,
@@ -1159,7 +1159,7 @@ fn resolved_camera_and_null_view_bypass_unavailable_process() {
         };
         arena.players.camera_74 = Some(arena.actor(object).unwrap().handle);
         let actor_before = arena.object(object).unwrap().clone();
-        let camera_before = is_camera.then(|| arena.selector16(object).unwrap().clone());
+        let camera_before = is_camera.then(|| arena.world_camera_state(object).unwrap().clone());
         let mut listeners = CreationListeners::new();
         let mut effects = RejectCallbacks {
             calls: 0,
@@ -1186,7 +1186,7 @@ fn resolved_camera_and_null_view_bypass_unavailable_process() {
             );
             assert_eq!(*arena.object(object).unwrap(), actor_before);
             if let Some(before) = &camera_before {
-                assert_eq!(arena.selector16(object).unwrap(), before);
+                assert_eq!(arena.world_camera_state(object).unwrap(), before);
             }
         }
         assert_eq!(arena.len(), 1);
@@ -1228,12 +1228,12 @@ fn camera_factory_keeps_registry_null_independent_from_current_process_null() {
         rng: Some(&mut rng),
     };
     let camera = arena.world_camera(&mut factory).unwrap().unwrap();
-    assert_eq!(arena.selector16(camera).unwrap().byte_187, 1);
+    assert_eq!(arena.world_camera_state(camera).unwrap().byte_187, 1);
     // No first player: 0040FB10 searches, but the camera's own flags lack
     // bit 0, so nothing scores, nothing draws and no target follows.
-    let state = arena.selector16(camera).unwrap();
+    let state = arena.world_camera_state(camera).unwrap();
     assert_eq!(
-        (state.byte_186, state.mode_188, state.target_18c),
+        (state.byte_186, state.mode_188, state.camera_target),
         (1, 3, None)
     );
     assert_eq!(rng, 0x1234);
@@ -1261,7 +1261,7 @@ fn camera_constructs_from_h13_argument_one_with_recorded_prefix_state() {
         },
     ));
     // Recorded at native pass-2 dispatch: flags 48100002, extent 0x39, +74 7,
-    // and the next registry handle after selector 88's 08E20001.
+    // and the next registry handle after class 88's 08E20001.
     let base = &arena.object(camera).unwrap().base;
     assert_eq!(base.flags, 0x4810_0002);
     assert_eq!(base.placement_word, 0xffff);
@@ -1271,17 +1271,17 @@ fn camera_constructs_from_h13_argument_one_with_recorded_prefix_state() {
     assert_eq!(base.position_words, None);
     let actor = arena.actor(camera).unwrap();
     assert_eq!(actor.size_eighth, 7);
-    let selector88 = objects
+    let intro_stage = objects
         .iter()
         .find(|(selector, _)| *selector == 88)
         .unwrap()
         .1;
     assert_eq!(
-        arena.actor(selector88).unwrap().handle,
+        arena.actor(intro_stage).unwrap().handle,
         ActorHandle::from_raw(0x08e2_0001)
     );
     assert_eq!(actor.handle, ActorHandle::from_raw(0x08e1_0001));
-    let state = arena.selector16(camera).unwrap();
+    let state = arena.world_camera_state(camera).unwrap();
     assert_eq!(
         (state.block_138, state.block_15c),
         (
@@ -1307,7 +1307,7 @@ fn camera_constructs_from_h13_argument_one_with_recorded_prefix_state() {
         [0, 1, 0, 0]
     );
     assert_eq!(state.mode_188, 3);
-    assert_eq!(state.target_18c, None);
+    assert_eq!(state.camera_target, None);
 }
 
 #[test]
@@ -1320,7 +1320,7 @@ fn camera_style_one_selects_alternate_tables_and_first_person_sets_mode_two() {
             camera_style: 1,
         },
     ));
-    let state = arena.selector16(camera).unwrap();
+    let state = arena.world_camera_state(camera).unwrap();
     assert_eq!(
         [state.block_138.table_1c, state.block_138.table_20],
         [0x0054_6990, 0x0054_6980]
@@ -1339,7 +1339,7 @@ fn camera_style_one_selects_alternate_tables_and_first_person_sets_mode_two() {
             camera_style: 2,
         },
     ));
-    let state = second.selector16(camera).unwrap();
+    let state = second.world_camera_state(camera).unwrap();
     assert_eq!(state.mode_188, 2);
     assert_eq!(state.block_138.table_1c, 0x0054_6960);
 }
@@ -1366,7 +1366,7 @@ fn the_world_refresh_gives_the_camera_first_person_and_its_style() {
         arena.refresh_world_camera(settings(1, 1)).unwrap(),
         WorldCameraRefresh::Refreshed(camera)
     );
-    let state = arena.selector16(camera).unwrap();
+    let state = arena.world_camera_state(camera).unwrap();
     assert_eq!(state.mode_188, 2);
     assert_eq!(
         [
@@ -1378,7 +1378,7 @@ fn the_world_refresh_gives_the_camera_first_person_and_its_style() {
         [0x0054_6990, 0x0054_6980, 0x0054_69d8, 0x0054_69c8]
     );
     arena.refresh_world_camera(settings(0x100, 0)).unwrap();
-    let state = arena.selector16(camera).unwrap();
+    let state = arena.world_camera_state(camera).unwrap();
     assert_eq!(state.mode_188, 3);
     assert_eq!(state.block_138.table_1c, 0x0054_6960);
 }
@@ -1418,16 +1418,16 @@ fn camera_requires_settings_before_publication() {
 }
 
 #[test]
-fn attaching_the_offline_player_to_selector88_builds_the_recorded_camera_target() {
+fn attaching_the_offline_player_to_intro_stage_builds_the_recorded_camera_target() {
     let (mut arena, objects, _) = construct_first_world_offline(&[0; 4]);
     let player = arena.add_world_player([0x2472, 0, 0x4100, 0x1440_0000, 8, 0]);
     assert_eq!(arena.first_player(), Some(player));
-    let selector88 = objects
+    let intro_stage = objects
         .iter()
         .find(|(selector, _)| *selector == 88)
         .unwrap()
         .1;
-    let handle = arena.actor(selector88).unwrap().handle;
+    let handle = arena.actor(intro_stage).unwrap().handle;
     let runtime = retail_runtime();
     let math = math();
     let mut listeners = CreationListeners::new();
@@ -1460,12 +1460,12 @@ fn attaching_the_offline_player_to_selector88_builds_the_recorded_camera_target(
     let camera_handle = arena.camera_handle().unwrap();
     assert_eq!(camera_handle, ActorHandle::from_raw(0x08e1_0001));
     let camera = arena.resolve_actor_handle(camera_handle).unwrap().unwrap();
-    let state = arena.selector16(camera).unwrap();
+    let state = arena.world_camera_state(camera).unwrap();
     assert_eq!(state.byte_187, 1);
     assert_eq!(state.mode_188, 3);
     assert_eq!(
         state
-            .target_18c
+            .camera_target
             .map(|reference| arena.actor_follow_target(reference).unwrap()),
         Some(ActorFollowTarget {
             handle_04: ActorHandle::from_raw(0x08e2_0001),
@@ -1476,9 +1476,9 @@ fn attaching_the_offline_player_to_selector88_builds_the_recorded_camera_target(
         })
     );
     // A repeat with the same handle stores it without touching the camera.
-    let before = arena.selector16(camera).unwrap().clone();
+    let before = arena.world_camera_state(camera).unwrap().clone();
     assert!(arena.attach_player(player, handle, &mut factory).unwrap());
-    assert_eq!(*arena.selector16(camera).unwrap(), before);
+    assert_eq!(*arena.world_camera_state(camera).unwrap(), before);
     assert_eq!(effects.calls, 0);
 }
 
@@ -1520,7 +1520,7 @@ fn attach_branches_store_null_refuse_unknown_and_default_actors_and_take_creatur
     // starts 0040FB10's search, which follows the best-scored actor until
     // the spawn tail wires the vehicle.
     let camera = arena.world_camera(&mut factory).unwrap().unwrap();
-    let state = arena.selector16(camera).unwrap().clone();
+    let state = arena.world_camera_state(camera).unwrap().clone();
     assert_eq!(
         (
             state.byte_187,
@@ -1532,7 +1532,7 @@ fn attach_branches_store_null_refuse_unknown_and_default_actors_and_take_creatur
     );
     assert_eq!(
         state
-            .target_18c
+            .camera_target
             .map(|target| arena.actor_follow_target(target).unwrap().handle_04),
         predicted
     );
@@ -1576,12 +1576,16 @@ fn attach_branches_store_null_refuse_unknown_and_default_actors_and_take_creatur
         arena.world_player(player).unwrap().remote_unit_handle,
         handle
     );
-    let target = arena.selector16(camera).unwrap().target_18c.unwrap();
+    let target = arena
+        .world_camera_state(camera)
+        .unwrap()
+        .camera_target
+        .unwrap();
     assert_eq!(arena.actor_follow_target(target).unwrap().handle_04, handle);
 }
 
 #[test]
-fn offline_first_world_after_load_binds_the_player_and_rewrites_selector88_like_the_recording() {
+fn offline_first_world_after_load_binds_the_player_and_rewrites_intro_stage_like_the_recording() {
     // Recorded 0048DC30 entry holds A0 = 1; the prelude then selects world 22.
     let mut mission = crate::world_mission::WorldMission::new(
         inf_formats::MissionSaveState::new_game(),
@@ -1628,8 +1632,8 @@ fn offline_first_world_after_load_binds_the_player_and_rewrites_selector88_like_
             None,
         )
         .unwrap();
-    // Native pass 2 ends with selector 88, the parked selector 35, then the
-    // camera created inside selector 88's callback: 119 flagged objects.
+    // Native pass 2 ends with class 88, the parked selector 35, then the
+    // camera created inside class 88's callback: 119 flagged objects.
     assert_eq!(arena.len(), 119);
     let camera_handle = arena.camera_handle().unwrap();
     assert_eq!(camera_handle, ActorHandle::from_raw(0x08e1_0001));
@@ -1650,7 +1654,7 @@ fn offline_first_world_after_load_binds_the_player_and_rewrites_selector88_like_
         &parking_flag0[parking_flag0.len() - 3..],
         [0x75, 0x50, 0xffff]
     );
-    let selector88 = objects
+    let intro_stage = objects
         .iter()
         .find(|(selector, _)| *selector == 88)
         .unwrap()
@@ -1662,7 +1666,7 @@ fn offline_first_world_after_load_binds_the_player_and_rewrites_selector88_like_
     assert!(!arena.world_load_state().flag_54ece4);
     // Recorded rewrite of the retained header at H14 main offset 6524.
     let retained = arena
-        .selector88(selector88)
+        .intro_stage(intro_stage)
         .unwrap()
         .retained_13c
         .clone()
@@ -1716,11 +1720,11 @@ fn offline_first_world_after_load_binds_the_player_and_rewrites_selector88_like_
 }
 
 #[test]
-fn selector88_without_retained_commands_disposes_itself_without_binding() {
+fn intro_stage_without_retained_commands_disposes_itself_without_binding() {
     let mut arena = arena();
     arena.begin_world_placements();
     let player = arena.add_world_player([0; 6]);
-    let object = arena.allocate_selector88(camera_allocation()).unwrap();
+    let object = arena.allocate_intro_stage(camera_allocation()).unwrap();
     let runtime = retail_runtime();
     let math = math();
     let mut listeners = CreationListeners::new();
@@ -1745,7 +1749,7 @@ fn selector88_without_retained_commands_disposes_itself_without_binding() {
         rng: None,
     };
     arena
-        .initialize_selector88_after_load(object, &mut factory)
+        .initialize_intro_stage_after_load(object, &mut factory)
         .unwrap();
     assert!(arena
         .list(ObjectList::Disposal)
@@ -1818,19 +1822,19 @@ fn loader_player_branch_requests_offline_respawn_or_attaches_network_players_to_
             listener_effects: &mut effects,
             rng: None,
         };
-        // As selector 88's after-load leaves it.
-        let selector88 = objects
+        // As class 88's after-load leaves it.
+        let intro_stage = objects
             .iter()
             .find(|(selector, _)| *selector == 88)
             .unwrap()
             .1;
-        let handle88 = arena.actor(selector88).unwrap().handle;
+        let handle88 = arena.actor(intro_stage).unwrap().handle;
         assert!(arena.attach_player(player, handle88, &mut factory).unwrap());
         let camera = arena
             .resolve_actor_handle(arena.camera_handle().unwrap())
             .unwrap()
             .unwrap();
-        let camera_before = arena.selector16(camera).unwrap().clone();
+        let camera_before = arena.world_camera_state(camera).unwrap().clone();
         let setup = arena
             .run_loader_player_setup(network, setting, &mut factory)
             .unwrap();
@@ -1842,14 +1846,14 @@ fn loader_player_branch_requests_offline_respawn_or_attaches_network_players_to_
                 state.remote_unit_handle,
                 arena.actor(camera).unwrap().handle
             );
-            let after = arena.selector16(camera).unwrap();
+            let after = arena.world_camera_state(camera).unwrap();
             assert_eq!(after.dword_180, Some(0));
             // 0046AE90 returns before retargeting when the camera is the actor.
-            assert_eq!(after.target_18c, camera_before.target_18c);
+            assert_eq!(after.camera_target, camera_before.camera_target);
         } else {
             assert_eq!(setup, LoaderPlayerSetup::Respawn(player));
             assert_eq!(state.remote_unit_handle, handle88);
-            assert_eq!(*arena.selector16(camera).unwrap(), camera_before);
+            assert_eq!(*arena.world_camera_state(camera).unwrap(), camera_before);
         }
     }
     let mut arena = arena();
@@ -1913,12 +1917,12 @@ fn offline_player_spawn_setup_matches_the_recorded_factory_inputs() {
         listener_effects: &mut effects,
         rng: None,
     };
-    let selector88 = objects
+    let intro_stage = objects
         .iter()
         .find(|(selector, _)| *selector == 88)
         .unwrap()
         .1;
-    let handle88 = arena.actor(selector88).unwrap().handle;
+    let handle88 = arena.actor(intro_stage).unwrap().handle;
     assert!(arena.attach_player(player, handle88, &mut factory).unwrap());
     assert_eq!(
         arena
@@ -1926,7 +1930,7 @@ fn offline_player_spawn_setup_matches_the_recorded_factory_inputs() {
             .unwrap(),
         LoaderPlayerSetup::Respawn(player)
     );
-    // Selector 30 published its start override during the placement loop.
+    // Class 30 published its start override during the placement loop.
     // The spawn keeps its X/Z but resamples Y (FFBE -> FFFC); the heading
     // still comes from H1 pair 0.
     assert_eq!(state.override_position, Some([0x724e, 0xffbe, 0xb559]));
@@ -1954,14 +1958,20 @@ fn offline_player_spawn_setup_matches_the_recorded_factory_inputs() {
         (2, 0x0a, 1, Some(0))
     );
     assert_eq!((state.dword_12c, state.byte_ee), (0, 1));
-    // The camera keeps following selector 88; a null detach never retargets.
+    // The camera keeps following class 88; a null detach never retargets.
     let camera = arena
         .resolve_actor_handle(arena.camera_handle().unwrap())
         .unwrap()
         .unwrap();
     assert_eq!(
         arena
-            .actor_follow_target(arena.selector16(camera).unwrap().target_18c.unwrap())
+            .actor_follow_target(
+                arena
+                    .world_camera_state(camera)
+                    .unwrap()
+                    .camera_target
+                    .unwrap()
+            )
             .unwrap()
             .handle_04,
         handle88
@@ -2014,12 +2024,12 @@ fn offline_vehicle_spawn_constructs_acam_vehicle_like_the_recording() {
             listener_effects: &mut effects,
             rng: None,
         };
-        let selector88 = objects
+        let intro_stage = objects
             .iter()
             .find(|(selector, _)| *selector == 88)
             .unwrap()
             .1;
-        let handle88 = arena.actor(selector88).unwrap().handle;
+        let handle88 = arena.actor(intro_stage).unwrap().handle;
         assert!(arena.attach_player(player, handle88, &mut factory).unwrap());
         arena
             .run_loader_player_setup(false, 0, &mut factory)
@@ -2188,11 +2198,11 @@ fn offline_vehicle_spawn_constructs_acam_vehicle_like_the_recording() {
             .as_deref(),
         Some(&table)
     );
-    let camera_state = arena.selector16(camera).unwrap();
+    let camera_state = arena.world_camera_state(camera).unwrap();
     assert_eq!(camera_state.byte_187, 1);
     assert_eq!(
         camera_state
-            .target_18c
+            .camera_target
             .map(|reference| arena.actor_follow_target(reference).unwrap()),
         Some(ActorFollowTarget {
             handle_04: handle,
@@ -2271,12 +2281,12 @@ fn spawned_first_world_vehicle() -> (ObjectArena, PlayerId, ObjectId) {
             listener_effects: &mut effects,
             rng: None,
         };
-        let selector88 = objects
+        let intro_stage = objects
             .iter()
             .find(|(selector, _)| *selector == 88)
             .unwrap()
             .1;
-        let handle88 = arena.actor(selector88).unwrap().handle;
+        let handle88 = arena.actor(intro_stage).unwrap().handle;
         assert!(arena.attach_player(player, handle88, &mut factory).unwrap());
         arena
             .run_loader_player_setup(false, 0, &mut factory)
@@ -3019,12 +3029,12 @@ fn the_completion_bonus_bit_gives_each_respawn_the_cranial_implanter() {
         listener_effects: &mut effects,
         rng: None,
     };
-    let selector88 = objects
+    let intro_stage = objects
         .iter()
         .find(|(selector, _)| *selector == 88)
         .unwrap()
         .1;
-    let handle88 = arena.actor(selector88).unwrap().handle;
+    let handle88 = arena.actor(intro_stage).unwrap().handle;
     assert!(arena.attach_player(player, handle88, &mut factory).unwrap());
     arena
         .run_loader_player_setup(false, 0, &mut factory)
@@ -3217,12 +3227,12 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
         listener_effects: &mut effects,
         rng: None,
     };
-    let selector88 = objects
+    let intro_stage = objects
         .iter()
         .find(|(selector, _)| *selector == 88)
         .unwrap()
         .1;
-    let handle88 = arena.actor(selector88).unwrap().handle;
+    let handle88 = arena.actor(intro_stage).unwrap().handle;
     assert!(arena.attach_player(player, handle88, &mut factory).unwrap());
     assert_eq!(
         arena
@@ -3305,7 +3315,13 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
         .unwrap();
     assert_eq!(
         arena
-            .actor_follow_target(arena.selector16(camera).unwrap().target_18c.unwrap())
+            .actor_follow_target(
+                arena
+                    .world_camera_state(camera)
+                    .unwrap()
+                    .camera_target
+                    .unwrap()
+            )
             .unwrap()
             .handle_04,
         handle
@@ -3380,7 +3396,13 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
         assert_eq!(arena.actor(fresh).unwrap().life_state, 3);
         assert_eq!(
             arena
-                .actor_follow_target(arena.selector16(camera).unwrap().target_18c.unwrap())
+                .actor_follow_target(
+                    arena
+                        .world_camera_state(camera)
+                        .unwrap()
+                        .camera_target
+                        .unwrap()
+                )
                 .unwrap()
                 .handle_04,
             fresh_handle
@@ -3460,7 +3482,7 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
 /// 0055F3A0) is queued for disposal; on the host, or unplaced, it only
 /// clears its dirty word.
 #[test]
-fn selector43_network_slot_disposes_a_placed_spawner_off_the_host() {
+fn timed_spawner_network_slot_disposes_a_placed_spawner_off_the_host() {
     let runtime = retail_runtime();
     let slot = resource_with_selector(&runtime, 43);
     let math = math();

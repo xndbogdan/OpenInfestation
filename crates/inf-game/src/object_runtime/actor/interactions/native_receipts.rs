@@ -1,4 +1,5 @@
-//! Original canonical actor interaction callbacks and their short caller probes.
+//! Original canonical actor interaction callbacks and their short caller
+//! probes.
 //!
 //! Each admitted receiver uses an actual portable constructor, followed only by
 //! the declared scalar fixture inputs. Native constructors are not executed by
@@ -181,16 +182,16 @@ fn construct_actor(
             )
         }
         0x0052_7c00 => arena.allocate_actor(actor),
-        0x0052_04d0 => arena.allocate_selector16(
+        0x0052_04d0 => arena.allocate_world_camera(
             actor,
             CameraSettings {
                 first_person: 0,
                 camera_style: 0,
             },
         ),
-        0x0052_89c0 => arena.allocate_selector30_actor(actor),
-        0x0052_4ac0 => arena.allocate_selector88(actor),
-        0x0052_6b50 => arena.allocate_selector90(actor),
+        0x0052_89c0 => arena.allocate_warpgate_actor(actor),
+        0x0052_4ac0 => arena.allocate_intro_stage(actor),
+        0x0052_6b50 => arena.allocate_cinematic_helper(actor),
         other => panic!("unadmitted canonical actor table {other:08X}"),
     }
     .unwrap()

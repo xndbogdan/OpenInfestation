@@ -1,4 +1,4 @@
-//!Exact405140 list forwarding and the shared47AD30 timer of selector 6 and selector16.
+//!Exact405140 list forwarding and the shared47AD30 timer of selector 6 and world_camera.
 //!Admission follows authenticated final classes, never a shape fallback.
 use crate::object_runtime::{ActorExtension, ObjectArena, ObjectClass, ObjectError, ObjectId};
 
@@ -48,17 +48,17 @@ pub(crate) fn tick_simple_object_callback(
         return Ok(true);
     }
     // 004011F0, the selector-42 wake trigger's own +24.
-    if !alternate_3c && arena.selector42(object).is_ok() {
-        arena.tick_selector42(object)?;
+    if !alternate_3c && arena.wake_trigger(object).is_ok() {
+        arena.tick_wake_trigger(object)?;
         return Ok(true);
     }
-    if !alternate_3c && arena.selector22(object).is_ok() {
-        arena.tick_selector22(object, microseconds)?;
+    if !alternate_3c && arena.fading_visual(object).is_ok() {
+        arena.tick_fading_visual(object, microseconds)?;
         return Ok(true);
     }
     // 0047AD30 is the +24 of the shared table 00527C00, which selector 6's
     // plain actors and the Remote Beamer's receiver (00526530) keep, and of
-    // selector16, which inherits it. After construction only selector 6
+    // world_camera, which inherits it. After construction only selector 6
     // keeps the shared extension.
     let shared = arena.actor(object).is_ok_and(|actor| {
         matches!(
@@ -66,7 +66,7 @@ pub(crate) fn tick_simple_object_callback(
             ActorExtension::Shared | ActorExtension::Receiver
         )
     });
-    if !alternate_3c && (shared || arena.selector16(object).is_ok()) {
+    if !alternate_3c && (shared || arena.world_camera_state(object).is_ok()) {
         arena.tick_actor_common_timer(object, microseconds)?;
         return Ok(true);
     }

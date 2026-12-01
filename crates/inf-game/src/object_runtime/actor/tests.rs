@@ -97,7 +97,7 @@ fn canonical_58_and_7c_queries_are_pure_with_distinct_behavior_presence() {
     let null_queries = [
         arena.allocate_actor(request(None)).unwrap(),
         arena
-            .allocate_selector16(
+            .allocate_world_camera(
                 request(None),
                 CameraSettings {
                     first_person: 0,
@@ -105,9 +105,9 @@ fn canonical_58_and_7c_queries_are_pure_with_distinct_behavior_presence() {
                 },
             )
             .unwrap(),
-        arena.allocate_selector30_actor(request(None)).unwrap(),
-        arena.allocate_selector88(request(None)).unwrap(),
-        arena.allocate_selector90(request(None)).unwrap(),
+        arena.allocate_warpgate_actor(request(None)).unwrap(),
+        arena.allocate_intro_stage(request(None)).unwrap(),
+        arena.allocate_cinematic_helper(request(None)).unwrap(),
     ];
     for actor in null_queries {
         let before = arena.object(actor).unwrap().clone();

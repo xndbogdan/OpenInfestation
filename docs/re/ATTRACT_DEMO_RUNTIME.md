@@ -162,7 +162,7 @@ not evidence that the accepted recording executed an attract demo.
 
 ## Constructor 93 and shared XYZ copy
 
-The [constructor-93 owner](../../crates/inf-game/src/object_runtime/actor/selector93.rs)
+The [constructor-93 owner](../../crates/inf-game/src/object_runtime/actor/attract_demo_actor.rs)
 represents `00440010` above the existing shared `0047A7A0` actor. It preserves
 the five zero DWORD writes at `+138/+13C/+140/+144/+148`. The first three
 remain unnamed raw words; the later `00440170` consumer treats `+144` as a
@@ -187,12 +187,12 @@ The typed complete-word request does not reproduce partial memory faults.
 
 The [direct factory](#direct-demo-factory) preserves its separate publication
 and resource order. Constructor admission does not establish demo entry or
-retail playback. [Focused class tests](../../crates/inf-game/src/object_runtime/actor/selector93/tests.rs)
+retail playback. [Focused class tests](../../crates/inf-game/src/object_runtime/actor/attract_demo_actor/tests.rs)
 cover the owned state, initialization, position and lifetime domains.
 
 ## Direct demo factory
 
-[`construct_selector93_direct`](../../crates/inf-game/src/object_runtime/selector93_factory.rs)
+[`construct_selector93_direct`](../../crates/inf-game/src/object_runtime/attract_demo_factory.rs)
 owns `004400D0` in the completed-constructor and decoded shared-payload domain.
 The complete body `[004400D0,00440163)` is 147 bytes, SHA-256
 `674c68d3435a1a661b4cd82c85a3345816ad84082a9cb6b1b18156e155612aa4`.
@@ -248,7 +248,7 @@ Native mallocNULL, arbitrary overrides/aliases and the outer AL-false
 destruction branch are not exercised by the admitted new93/NULL-suffix domain.
 The genuine shared guard is true here, so no fabricated rejection is exposed.
 
-[Direct factory tests](../../crates/inf-game/src/object_runtime/selector93_factory_tests.rs)
+[Direct factory tests](../../crates/inf-game/src/object_runtime/attract_demo_factory_tests.rs)
 cover constructor/source ordering, retained error prefixes, real listener and
 registry custody, fixed-class payload interpretation, and network completion.
 The [complete setup phase](#attract-actor-placement) consumes this factory in its
@@ -512,7 +512,7 @@ the [production demo](#production-demo) attaches the cycle.
 
 ## Constructor 93 movement
 
-[`ObjectArena::tick_selector93`](../../crates/inf-game/src/object_runtime/actor/selector93/update.rs)
+[`ObjectArena::tick_selector93`](../../crates/inf-game/src/object_runtime/actor/attract_demo_actor/update.rs)
 owns complete virtual `+24 = 00440170` through its `RET4` at `004404C9`.
 The body `[00440170,004404CC)` is 860 bytes, SHA-256
 `0cac1a7237f19651dbef82b214dfa38e4b6d6a84989b1e43f5b80cc9a694daf7`.
@@ -580,8 +580,8 @@ player, collision and later object ordering remain separate owners. Reached93
 errors retain their prefixes and stop that actor for this world attachment;
 other callbacks, camera and particles continue.
 
-[Movement tests](../../crates/inf-game/src/object_runtime/actor/selector93/update/tests.rs)
-and [production tests](../../crates/inf-game/src/session_platform/intro/runtime/tests/selector93_tests.rs)
+[Movement tests](../../crates/inf-game/src/object_runtime/actor/attract_demo_actor/update/tests.rs)
+and [production tests](../../crates/inf-game/src/session_platform/intro/runtime/tests/attract_demo_actor_tests.rs)
 exercise genuine targets/registry, selection, near/far boundaries, mutating
 two-acquisition read order, Y/steering/error prefixes, full-speed/WORD velocity
 and original-delta integration. Direct allocation retains constructor dirty

@@ -6,8 +6,8 @@ destructor `00486570` (body `00486590` frees the node list, then base
 `00479D00`), update `+24 = 004866A0` and draw `+2C = 00486B30`. Every other
 slot, including `+18 = 00401300`, `+28 = 00401350`, `+30 = 00401310` and
 `+3C = 00405140`, is the base table's.
-[selector67.rs](../../crates/inf-game/src/object_runtime/selector67.rs)
-owns the class and [draw.rs](../../crates/inf-game/src/object_runtime/selector67/draw.rs)
+[engine_trail.rs](../../crates/inf-game/src/object_runtime/engine_trail.rs)
+owns the class and [draw.rs](../../crates/inf-game/src/object_runtime/engine_trail/draw.rs)
 its draw.
 
 ## Creation
@@ -148,7 +148,7 @@ unchanged over 44 cases and 120 steps: first frames, both threshold edges,
 pushes, splits with and without a new ribbon, the `+44` guard, wrapped and
 negative distances, three flights, and every `+24` arm. Allocation, the
 split's creation, handle resolution and disposal are recorded boundaries.
-The [Rust comparison](../../crates/inf-game/src/object_runtime/selector67/tests.rs)
+The [Rust comparison](../../crates/inf-game/src/object_runtime/engine_trail/tests.rs)
 matches every field, node, list position and service call after each step. A
 loaded-world test admits the ribbon through resource 4.
 
@@ -157,7 +157,7 @@ unchanged over 27 cases with the particle draw harness's view: lateral,
 head-on, receding, behind-the-eye, depth-64 edges, width-capped,
 degenerate, sorted and yawed deep trails and all three textures. Packet
 allocation is a recorded boundary. The
-[Rust comparison](../../crates/inf-game/src/object_runtime/selector67/draw/tests.rs)
+[Rust comparison](../../crates/inf-game/src/object_runtime/engine_trail/draw/tests.rs)
 matches all 41 packets' kind, sort word, texture slot and every written
 byte, and all 17 draw mutants fail it.
 

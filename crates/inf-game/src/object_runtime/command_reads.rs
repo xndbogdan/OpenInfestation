@@ -139,11 +139,11 @@ pub(super) fn validate(
                     first_player_grants,
                     ..
                 }
-                | CommandPolicy::Selector88 {
+                | CommandPolicy::IntroStage {
                     first_player_grants,
                     ..
                 }
-                | CommandPolicy::Selector78 {
+                | CommandPolicy::EndingDirector {
                     first_player_grants,
                     ..
                 }
@@ -151,39 +151,39 @@ pub(super) fn validate(
                     first_player_grants,
                     ..
                 }
-                | CommandPolicy::Selector30 {
+                | CommandPolicy::Warpgate {
                     first_player_grants,
                     ..
                 }
-                | CommandPolicy::Selector53 {
+                | CommandPolicy::PickupSpawner {
                     first_player_grants,
                     ..
                 }
-                | CommandPolicy::Selector52 {
+                | CommandPolicy::MiningRig {
                     first_player_grants,
                     ..
                 }
-                | CommandPolicy::Selector29 {
+                | CommandPolicy::Bomb {
                     first_player_grants,
                     ..
                 }
-                | CommandPolicy::Selector74 {
+                | CommandPolicy::HelniazineZone {
                     first_player_grants,
                     ..
                 }
-                | CommandPolicy::Selector84 {
+                | CommandPolicy::CaptureNode {
                     first_player_grants,
                     ..
                 }
-                | CommandPolicy::Selector59 {
+                | CommandPolicy::Boulders {
                     first_player_grants,
                     ..
                 }
-                | CommandPolicy::Selector18 {
+                | CommandPolicy::ForceField {
                     first_player_grants,
                     ..
                 }
-                | CommandPolicy::Selector69 {
+                | CommandPolicy::Barrier {
                     first_player_grants,
                     ..
                 } => first_player_grants,

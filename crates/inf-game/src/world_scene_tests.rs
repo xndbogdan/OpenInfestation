@@ -199,7 +199,7 @@ mod force_field;
 #[path = "world_scene_tests/vehicle.rs"]
 mod vehicle;
 
-// Supplied pixel-regression state lives in the real selector16 allocation.
+// Supplied pixel-regression state lives in the real world_camera allocation.
 // This fixture does not execute camera Tick or establish retail acceptance.
 fn supply_native_camera(world: &mut WorldSession, position: [u16; 3], basis: MenuBasis) {
     let camera = world
@@ -1257,7 +1257,7 @@ fn drive_policy_follows_the_retained_intro_controller() {
         crate::object_runtime::ActorExtension::IntroStage(_)
     ));
     let vehicle = intro.respawn.as_ref().unwrap().vehicle.unwrap();
-    // The loader respawns after selector 88's after-load attachment; its
+    // The loader respawns after class 88's after-load attachment; its
     // detach clears +D8, so the explicit cinematic policy is necessary.
     assert_eq!(intro.arena.player_actor(player).unwrap(), Some(vehicle));
 
@@ -1328,7 +1328,14 @@ fn camera_focus_resolves_to_the_owned_follow_target() {
     let camera = world.arena.resolve_actor_handle(handle).unwrap().unwrap();
     let target = world
         .arena
-        .actor_follow_target(world.arena.selector16(camera).unwrap().target_18c.unwrap())
+        .actor_follow_target(
+            world
+                .arena
+                .world_camera_state(camera)
+                .unwrap()
+                .camera_target
+                .unwrap(),
+        )
         .unwrap();
     let focus = target.focus_08.unwrap();
     // Focus is the followed actor position raised by word_74: X/Z match
@@ -1424,7 +1431,14 @@ fn entity_submission_sign_extends_each_position_word() {
         .unwrap();
     let focus = world
         .arena
-        .actor_follow_target(world.arena.selector16(camera).unwrap().target_18c.unwrap())
+        .actor_follow_target(
+            world
+                .arena
+                .world_camera_state(camera)
+                .unwrap()
+                .camera_target
+                .unwrap(),
+        )
         .unwrap()
         .focus_08
         .unwrap()

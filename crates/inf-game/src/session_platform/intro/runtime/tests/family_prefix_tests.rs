@@ -13,8 +13,8 @@ mod brain;
 mod creature_pacing;
 mod director;
 mod ending;
+mod particle_emitter;
 mod scientist_dying;
-mod selector86;
 mod simple_updates;
 mod spawner_member;
 mod tank_treads;
@@ -381,7 +381,7 @@ fn set_delay(world: &mut WorldSession, runtime: &ResidentRuntime, actor: ObjectI
 
 fn exit_actors(world: &mut WorldSession) -> Vec<ObjectId> {
     let controller = world.intro_runtime.as_ref().unwrap().controller;
-    let script = world.arena.selector88_intro_script(controller).unwrap();
+    let script = world.arena.intro_stage_intro_script(controller).unwrap();
     (0..script
         .reference_count(crate::intro_sequence::IntroActorList::Exit2c)
         .unwrap() as u32)
@@ -887,8 +887,8 @@ fn production_intro_stage9_admits_exit_prefixes_to_the_same_native_list_pass() {
     }
     // Supplied stage/time schedules the original transition8->9. Completing
     // the sequential index isolates activation, avoiding invented retirement.
-    let script = world.arena.selector88_intro_script(controller).unwrap();
-    let mut sequence = world.arena.selector88_intro_sequence(controller).unwrap();
+    let script = world.arena.intro_stage_intro_script(controller).unwrap();
+    let mut sequence = world.arena.intro_stage_intro_sequence(controller).unwrap();
     sequence.stage_148 = 8;
     sequence.timer_144 = 0;
     sequence.deadline_140 = 10_000;
@@ -897,7 +897,7 @@ fn production_intro_stage9_admits_exit_prefixes_to_the_same_native_list_pass() {
         .unwrap();
     world
         .arena
-        .publish_selector88_intro_sequence(controller, &sequence)
+        .publish_intro_stage_intro_sequence(controller, &sequence)
         .unwrap();
     only_callbacks(&mut world, &[controller]);
     owners.tick(&mut world, &runtime, &assets, 40_000);
@@ -910,7 +910,7 @@ fn production_intro_stage9_admits_exit_prefixes_to_the_same_native_list_pass() {
     assert_eq!(
         world
             .arena
-            .selector88_intro_sequence(controller)
+            .intro_stage_intro_sequence(controller)
             .unwrap()
             .stage_148,
         9
@@ -1018,7 +1018,7 @@ fn loaded_ordinary_family_world() -> (
         .arena
         .actor_list()
         .iter()
-        .any(|&actor| world.arena.selector93(actor).is_ok()));
+        .any(|&actor| world.arena.attract_demo_actor(actor).is_ok()));
     (runtime, assets, world, maps)
 }
 

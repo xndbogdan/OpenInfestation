@@ -1,17 +1,17 @@
-//! The Pursuit Ship's update services from the world tick (selector 61's
+//! The Pursuit Ship's update services from the world tick (class 61's
 //! 00412A10): the ground (00450A30), its retirement (0047CE90) and its
 //! shots' owners (0048D340).
 
 use super::{MissileStates, WorldFamilyUpdateHost};
 use crate::object_runtime::{
-    ActorWeaponFireContext, ObjectArena, ObjectId, Selector61Host, PROCESS_VELOCITY_0055F0F8,
+    ActorWeaponFireContext, ObjectArena, ObjectId, PursuitShipHost, PROCESS_VELOCITY_0055F0F8,
 };
 
 pub(crate) struct WorldPursuitShipHost<'a, 'exe> {
     pub family: WorldFamilyUpdateHost<'a, 'exe>,
 }
 
-impl Selector61Host for WorldPursuitShipHost<'_, '_> {
+impl PursuitShipHost for WorldPursuitShipHost<'_, '_> {
     type Error = String;
 
     fn ground_height(&mut self, _: &mut ObjectArena, xz: [u16; 2]) -> Result<i16, String> {

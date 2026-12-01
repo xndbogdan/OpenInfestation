@@ -29,7 +29,7 @@ fn dword(payload: &[u8], at: usize) -> Result<u32, SyncError> {
 
 /// `0040DEF0`, the `+C0` of family `40D800` (classes 15, 37 and 39):
 /// `+140` and `+13C` as the high and low nibbles of a byte.
-pub fn family40d800_out(out: &mut [u8], room: i32, [word_13c, word_140]: [i32; 2]) -> i32 {
+pub fn structure_out(out: &mut [u8], room: i32, [word_13c, word_140]: [i32; 2]) -> i32 {
     if room <= 0 {
         return -1;
     }
@@ -40,7 +40,7 @@ pub fn family40d800_out(out: &mut [u8], room: i32, [word_13c, word_140]: [i32; 2
 /// `0040DF20`, its `+C4`. The low nibble is ORed with `0x0F` (not masked),
 /// as in retail, before it replaces `+13C`; `+140` takes the high nibble,
 /// each clamped to `0..=+13C`.
-pub fn family40d800_in(payload: &[u8], fields: &mut [i32; 2]) -> Result<i32, SyncError> {
+pub fn structure_in(payload: &[u8], fields: &mut [i32; 2]) -> Result<i32, SyncError> {
     let byte = i32::from(*payload.first().ok_or(SyncError::Short(1))?);
     let (low, high) = (byte | 0xf, byte >> 4);
     let [word_13c, word_140] = fields;
@@ -309,7 +309,7 @@ pub fn factory_out(out: &mut [u8], room: i32, fields: FactorySync, null: u32) ->
     if room == 0 {
         return -1;
     }
-    let first = family40d800_out(out, room, fields.family);
+    let first = structure_out(out, room, fields.family);
     if first <= 0 {
         return -1;
     }
@@ -361,7 +361,7 @@ pub fn factory_out(out: &mut [u8], room: i32, fields: FactorySync, null: u32) ->
 /// 0x20, else 0; `+182` the WORD for bit 0x40, else it stays; `+188` the
 /// DWORD for bit 0x80, else the process null. Returns the bytes it used.
 pub fn factory_in(payload: &[u8], fields: &mut FactorySync, null: u32) -> Result<i32, SyncError> {
-    let mut at = family40d800_in(payload, &mut fields.family)? as usize;
+    let mut at = structure_in(payload, &mut fields.family)? as usize;
     let flags = *payload.get(at).ok_or(SyncError::Short(at + 1))?;
     at += 1;
     let mut next = |size: usize| {

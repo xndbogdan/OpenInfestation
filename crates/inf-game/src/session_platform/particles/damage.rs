@@ -479,7 +479,7 @@ impl ProcessActorDamageServices for DamageServices<'_, '_> {
             // 00525AB4+B4 are 0047CBC0 itself: the grenade, the mine, the
             // missiles and the Bomb (selectors 26, 38, 25, 28 and 29).
             ActorExtension::BehaviorResource(_)
-                if arena.is_thrown(actor) || arena.is_missile(actor) || arena.is_bomb29(actor) =>
+                if arena.is_thrown(actor) || arena.is_missile(actor) || arena.is_bomb(actor) =>
             {
                 arena
                     .react_actor_damage(actor, callback, self.rng, &mut host)
@@ -521,13 +521,13 @@ impl ProcessActorDamageServices for DamageServices<'_, '_> {
             | ActorExtension::Warpgate(_)
             | ActorExtension::TerrainBridge(_)
             | ActorExtension::Siren(_) => arena
-                .react_family40d800_damage(actor, callback, self.rng, &mut host)
+                .react_structure_damage(actor, callback, self.rng, &mut host)
                 .map_err(|error| owner("0040E030 family reaction", error)),
             // 00527908+B4=00476720 admits the shared 0047CBC0 only at the
             // stabiliser's full height.
             ActorExtension::SeismicStabiliser(_) => {
                 if arena
-                    .selector49_admits_damage(actor)
+                    .seismic_stabiliser_admits_damage(actor)
                     .map_err(|error| owner("00476720 stabiliser gate", error))?
                 {
                     arena
@@ -539,7 +539,7 @@ impl ProcessActorDamageServices for DamageServices<'_, '_> {
             }
             // 00522398+B4=0043BD90 guards the family's 0040E030.
             ActorExtension::CourseTarget(_) => arena
-                .react_selector39_damage(actor, callback, self.rng, &mut host)
+                .react_course_target_damage(actor, callback, self.rng, &mut host)
                 .map_err(|error| owner("0043BD90 course target reaction", error)),
         }
     }
@@ -623,7 +623,7 @@ impl ActorDamageReactionHost for ReactionHost<'_, '_, '_> {
         // the grenade's, the mine's, the missiles' and the Bomb's 00404610,
         // which answers itself.
         arena.actor(actor)?;
-        Ok(arena.is_thrown(actor) || arena.is_missile(actor) || arena.is_bomb29(actor))
+        Ok(arena.is_thrown(actor) || arena.is_missile(actor) || arena.is_bomb(actor))
     }
     fn recent_damage_source(
         &mut self,
@@ -677,7 +677,7 @@ impl ActorDamageReactionHost for ReactionHost<'_, '_, '_> {
                 )
                 .map_err(|error| owner("0047C840 retaliation", error)),
             ActorDamageReactionEffect::Lethal { callback }
-                if arena.is_missile(actor) || arena.is_bomb29(actor) =>
+                if arena.is_missile(actor) || arena.is_bomb(actor) =>
             {
                 // The missiles' state 1 (00456B10) and the Bomb's (00458F60)
                 // go on to state 0.

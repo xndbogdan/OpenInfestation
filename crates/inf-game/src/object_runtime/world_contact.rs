@@ -14,8 +14,8 @@ pub use pair::{ActorPairError, ActorPairHost, WorldPairHost};
 use super::{
     classify_actor_contact, mark_flag_change, native_trunc_low32 as ftol, ActorDamagePacket,
     ActorDamageRequest, ActorHandle, ActorStateChangeRequest, ActorTerrainError,
-    ActorTerrainInputs, BoulderParticle, CollisionContact, FamilyUpdateClass, ObjectArena,
-    ObjectError, ObjectId, Selector59ContactError, Selector59ContactHost,
+    ActorTerrainInputs, BoulderParticle, BouldersContactError, BouldersContactHost,
+    CollisionContact, FamilyUpdateClass, ObjectArena, ObjectError, ObjectId,
 };
 use crate::process_particles::births::ParticleBurst;
 
@@ -72,7 +72,7 @@ struct BoulderContact<'h, H> {
     host: &'h mut H,
 }
 
-impl<H: WorldContactHost> Selector59ContactHost for BoulderContact<'_, H> {
+impl<H: WorldContactHost> BouldersContactHost for BoulderContact<'_, H> {
     type Error = H::Error;
     #[track_caller]
     fn random(&mut self) -> Result<u32, H::Error> {
@@ -169,7 +169,7 @@ pub enum WorldContactError<E> {
     #[error("0047D2F0 impact damage for {actor:?} failed: {error}")]
     ImpactDamage { actor: ObjectId, error: E },
     #[error("the Boulders' +94 00405A00: {0}")]
-    Boulder(Selector59ContactError<E>),
+    Boulder(BouldersContactError<E>),
     #[error(transparent)]
     Water(#[from] ActorTerrainError),
     #[error("furniture contact service failed: {0}")]
@@ -273,12 +273,12 @@ impl ObjectArena {
             Ok(_) => {}
             Err(_)
                 if self.acam_vehicle_actor(actor).is_ok()
-                    || self.selector57(actor).is_ok()
-                    || self.selector73(actor).is_ok()
-                    || self.selector55(actor).is_ok()
-                    || self.is_selector56(actor)
-                    || self.selector17(actor).is_ok() => {}
-            Err(_) if self.selector44(actor).is_ok() => {
+                    || self.powerball_actor(actor).is_ok()
+                    || self.ecm_unit(actor).is_ok()
+                    || self.remote_beamer(actor).is_ok()
+                    || self.is_receiver(actor)
+                    || self.prison_unit(actor).is_ok() => {}
+            Err(_) if self.falling_rock(actor).is_ok() => {
                 return host
                     .destruction_effect(self, actor, TerrainDestructionEffect::Retire)
                     .map_err(|error| WorldContactError::Destruction {
@@ -287,10 +287,10 @@ impl ObjectArena {
                         error,
                     });
             }
-            Err(_) if self.selector59(actor).is_ok() => {
+            Err(_) if self.boulders(actor).is_ok() => {
                 self.respond_terrain_push(actor, contact, host)?;
                 return self
-                    .selector59_contact(actor, contact, &mut BoulderContact { host })
+                    .boulders_contact(actor, contact, &mut BoulderContact { host })
                     .map_err(WorldContactError::Boulder);
             }
             Err(_) => return Err(WorldContactError::ResponseClass { actor }),

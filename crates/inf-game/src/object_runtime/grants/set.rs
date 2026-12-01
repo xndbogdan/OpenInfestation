@@ -92,8 +92,8 @@ impl GrantSetTarget<'_> {
                         Err(LiveGrantError::NotificationBinding { actor, raw })
                     }
                 }
-                GrantOwner::Selector15Factory198(actor) => {
-                    let raw = arena.selector15(actor)?.grants_198.notification_owner_1c;
+                GrantOwner::FactoryFactory198(actor) => {
+                    let raw = arena.factory(actor)?.grants_198.notification_owner_1c;
                     if raw == 0 {
                         Ok(None)
                     } else {

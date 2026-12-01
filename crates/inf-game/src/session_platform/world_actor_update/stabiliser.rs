@@ -5,8 +5,8 @@
 use crate::{
     object_runtime::{
         BridgeTerrain, CameraSettings, GrantOwner, LiveGrantContext, LiveGrantOperation,
-        LiveGrantRequest, ObjectArena, ObjectId, PlayerId, Selector49DeathHost,
-        Selector49UpdateHost,
+        LiveGrantRequest, ObjectArena, ObjectId, PlayerId, SeismicStabiliserDeathHost,
+        SeismicStabiliserUpdateHost,
     },
     process_particles::births::{ParticleBirthInputs, ParticleBirthRequest},
     session_platform::{
@@ -34,7 +34,7 @@ pub(crate) struct WorldStabiliserHost<'a, 'exe> {
     pub animation_clock: u32,
 }
 
-impl Selector49UpdateHost for WorldStabiliserHost<'_, '_> {
+impl SeismicStabiliserUpdateHost for WorldStabiliserHost<'_, '_> {
     type Error = String;
 
     fn terrain(&mut self) -> BridgeTerrain<'_> {
@@ -119,7 +119,7 @@ pub(crate) struct StabiliserDeathHost<'h, 'a> {
     pub host: &'h mut ProductionRetirementHost<'a>,
 }
 
-impl Selector49DeathHost for StabiliserDeathHost<'_, '_> {
+impl SeismicStabiliserDeathHost for StabiliserDeathHost<'_, '_> {
     type Error = String;
 
     fn grant(&mut self, arena: &mut ObjectArena, player: PlayerId, id: u16) -> Result<(), String> {

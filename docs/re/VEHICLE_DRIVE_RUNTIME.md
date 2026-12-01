@@ -1390,7 +1390,7 @@ block leaves it in drive.
 ### The death camera `0040F890` and the respawn
 
 While the player holds the camera, the player block calls the camera's
-`+44`, [`0040F890`](../../crates/inf-game/src/object_runtime/actor/selector16/held.rs),
+`+44`, [`0040F890`](../../crates/inf-game/src/object_runtime/actor/world_camera/held.rs),
 with the delta and the player's control block. `0046A0E0` re-attaches the
 player and points the camera at the wreck before each call, so the camera
 keeps watching it (its pose still flies off on the escape velocity of a lost
@@ -1483,7 +1483,7 @@ the burning wreck, and respawns it at the world's start about 5 s later.
 
 ### The save pad `00475420`
 
-Selector 58's update, [the pad](../../crates/inf-game/src/object_runtime/selector58.rs),
+Selector 58's update, [the pad](../../crates/inf-game/src/object_runtime/save_pad.rs),
 first runs its chime timer `+6E`: while set, it rises by a quarter of the
 delta, and once it would reach FFFFh, three one-shots of sound 2 at volume
 10000h play at the pad (pitches 8000h, C000h, 10000h) and it clears. A first
@@ -1526,7 +1526,7 @@ Level-1 pad and Infest02's two, with the angles 3F9FEEECh and 3FB049DDh.
 They also give the respawn's `004911F0`. [The basis
 tests](../../crates/inf-formats/src/native_basis_tests.rs) match all three
 angle readings and the rebuilt basis. [The pad
-tests](../../crates/inf-game/src/object_runtime/selector58_tests.rs) follow
+tests](../../crates/inf-game/src/object_runtime/save_pad_tests.rs) follow
 the visit and timer, and the death tests check Infest02's save. The actor
 factory's respawn test respawns at the saved pad, with retail's position,
 mode and basis (counter 6). Level 1's three pads now update every tick

@@ -16,12 +16,12 @@ mod simple;
 pub(crate) use simple::tick_simple_object_callback;
 mod turret;
 pub(crate) use turret::WorldTurretHost;
-mod selector30;
-pub(crate) use selector30::{gate_actor_player, gate_grant, GateCamera, WorldSelector30Host};
-mod selector86;
-pub(crate) use selector86::WorldSelector86Host;
-mod selector66;
-pub(crate) use selector66::WorldSelector66Host;
+mod warpgate;
+pub(crate) use warpgate::{gate_actor_player, gate_grant, GateCamera, WorldWarpgateHost};
+mod particle_emitter;
+pub(crate) use particle_emitter::WorldParticleEmitterHost;
+mod dying_effect;
+pub(crate) use dying_effect::WorldDyingEffectHost;
 mod objectives;
 pub(crate) use objectives::WorldObjectivesHost;
 mod pership;
@@ -53,40 +53,41 @@ mod siren;
 pub(crate) use siren::WorldSirenHost;
 mod stabiliser;
 pub(crate) use stabiliser::{StabiliserDeathHost, WorldStabiliserHost};
-mod selector64;
-pub(crate) use selector64::WorldGateHost;
-mod grenade26;
-pub(crate) use grenade26::WorldGrenadeHost;
+mod course_gate;
+pub(crate) use course_gate::WorldGateHost;
+mod grenade;
+pub(crate) use grenade::WorldGrenadeHost;
 mod missile;
 pub(crate) use missile::{
     inverse_sine_table, MissileStates, WorldImplantTake, WorldMissileLifecycle,
 };
-mod selector76;
-pub(crate) use selector76::WorldFlameHost;
-mod shot32;
+mod flamethrower;
+pub(crate) use flamethrower::WorldFlameHost;
+mod cannon_shot;
 #[cfg(test)]
 mod weapon_test_support;
-pub(crate) use shot32::WorldShotHost;
+pub(crate) use cannon_shot::WorldShotHost;
 mod brain_attack;
 mod ceiling;
 mod director;
+mod factory;
 mod lifecycle_effects;
 mod pursuit_ship;
 mod rock;
-mod selector15;
 mod splash;
 mod zone;
 pub(crate) use brain_attack::WorldBrainAttackHost;
 pub(crate) use ceiling::WorldCeilingHost;
 pub(crate) use director::WorldDirectorHost;
+pub(crate) use factory::{
+    drain_shop_menus, run_key_broadcasts, ShopServices, ShopWorld, WorldFactoryHost,
+};
 pub(crate) use lifecycle_effects::{
-    world_visual, EyeDeathWorldHost, PowerballDeathHost, PursuitShipDeathHost, RockDeathHost,
+    world_visual, EyeDeathWorldHost, RockDeathHost, SessionPowerballDeathHost,
+    SessionPursuitShipDeathHost,
 };
 pub(crate) use pursuit_ship::WorldPursuitShipHost;
 pub(crate) use rock::{WorldRockHost, WorldSpawnerHost};
-pub(crate) use selector15::{
-    drain_shop_menus, run_key_broadcasts, ShopServices, ShopWorld, WorldFactoryHost,
-};
 pub(crate) use splash::WorldSplashHost;
 pub(crate) use zone::WorldZoneHost;
 mod alien_ship;

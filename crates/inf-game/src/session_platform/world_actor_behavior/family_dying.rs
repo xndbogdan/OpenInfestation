@@ -698,7 +698,7 @@ impl crate::object_runtime::ActorAttachmentHost for DyingServices<'_, '_> {
         microseconds: u32,
         rng: &mut u32,
     ) -> Result<(), String> {
-        let mut host = crate::session_platform::world_actor_update::WorldSelector66Host {
+        let mut host = crate::session_platform::world_actor_update::WorldDyingEffectHost {
             residency: self.owners.residency,
             terrain: self.owners.terrain,
             terrain_source: self.terrain_source,
@@ -708,7 +708,7 @@ impl crate::object_runtime::ActorAttachmentHost for DyingServices<'_, '_> {
             phase: u32::from(self.owners.session.current_phase().id()),
         };
         arena
-            .tick_selector66(actor, microseconds, &mut host, rng)
+            .tick_dying_effect(actor, microseconds, &mut host, rng)
             .map_err(|e| e.to_string())
     }
 }

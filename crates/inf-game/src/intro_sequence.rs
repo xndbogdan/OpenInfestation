@@ -1,4 +1,4 @@
-//! Selector 88's in-engine intro controller (00524AC0, +24 = 00444930).
+//! Class 88's in-engine intro controller (00524AC0, +24 = 00444930).
 //!
 //! 00444930 owns the timer/callback order; 00443B10 owns state entry/exit;
 //! 00444630 owns elapsed-state work. These functions are transcribed from
@@ -10,7 +10,7 @@
 
 use thiserror::Error;
 
-/// The four aliased count/pointer pairs retained at selector88 +13C.
+/// The four aliased count/pointer pairs retained at intro_stage +13C.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IntroActorList {
     Primary14,
@@ -154,9 +154,9 @@ pub trait IntroHost {
     fn first_player_actor(&mut self) -> Result<Option<Self::Actor>, Self::Error>;
     fn route(&mut self, route: IntroRoute) -> Result<Option<Self::Actor>, Self::Error>;
     fn route_successor(&mut self, route: Self::Actor) -> Result<Option<Self::Actor>, Self::Error>;
-    /// 00462750 (selector90/00462660), including 004600F0 admission.
+    /// 00462750 (cinematic_helper/00462660), including 004600F0 admission.
     fn create_helper(&mut self) -> Result<Option<Self::Actor>, Self::Error>;
-    /// 00478E00, including on-demand selector16 construction.
+    /// 00478E00, including on-demand world_camera construction.
     fn camera(&mut self) -> Result<Option<Self::Actor>, Self::Error>;
     fn actor_handle(&mut self, actor: Self::Actor) -> Result<u32, Self::Error>;
     fn reference_count(&mut self, list: IntroActorList) -> Result<i32, Self::Error>;

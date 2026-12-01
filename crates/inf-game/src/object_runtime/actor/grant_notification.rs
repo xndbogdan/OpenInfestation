@@ -68,10 +68,10 @@ enum CanonicalBinding {
     /// 004557F0 (selectors 26, 27 and 38): event 0xA from a sender whose
     /// +84 is this actor's +88 sets +14E and returns 1.
     OwnerEvent10,
-    /// 00458010 (the Bomb, selector 29): event 0xA from its live owner arms
+    /// 00458010 (the Bomb, class 29): event 0xA from its live owner arms
     /// it; from a dead sender it is disposed of in a network game. It
     /// returns 0.
-    Bomb29,
+    Bomb,
 }
 
 /// Authenticate the represented final table through actual class custody.
@@ -133,7 +133,7 @@ fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
             if matches!(state.selector, 26 | 27 | 38) {
                 CanonicalBinding::OwnerEvent10
             } else if state.selector == 29 {
-                CanonicalBinding::Bomb29
+                CanonicalBinding::Bomb
             } else {
                 CanonicalBinding::NoOp
             }
@@ -186,7 +186,7 @@ impl NotificationMode for GrantDifferenceMode {
             CanonicalBinding::NoOp
             | CanonicalBinding::AcamVehicleLookup
             | CanonicalBinding::OwnerEvent10
-            | CanonicalBinding::Bomb29 => Ok(0),
+            | CanonicalBinding::Bomb => Ok(0),
         }
     }
 
@@ -216,14 +216,14 @@ impl NotificationMode for VehicleCleanupMode {
             arena.mark_behavior_resource_14e(actor)?;
             return Ok(1);
         }
-        if let CanonicalBinding::Bomb29 = binding {
+        if let CanonicalBinding::Bomb = binding {
             let network = context
                 .process
                 .ok_or(ActorVehicleCleanupNotificationError::MissingProcess)?
                 .network_flag
                 != 0;
-            if arena.bomb29_message(actor, Some(self.source), 10, network)?
-                == super::Bomb29Message::Dispose
+            if arena.bomb_message(actor, Some(self.source), 10, network)?
+                == super::BombMessage::Dispose
             {
                 arena.dispose(actor)?;
             }

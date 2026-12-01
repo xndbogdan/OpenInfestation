@@ -4,7 +4,7 @@ use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
         ActorTerrainSurface, AlienShipState, CameraSettings, DerivedActorConstructionRequest,
-        ObjectClassKind, ScientistGrantContext, Selector30State,
+        ObjectClassKind, ScientistGrantContext, WarpgateState,
     },
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
 };
@@ -70,7 +70,7 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>) {
             .unwrap(),
         arena.allocate_eye_actor(request(), &mut rng).unwrap(),
         arena
-            .allocate_selector16(
+            .allocate_world_camera(
                 request().actor,
                 CameraSettings {
                     first_person: 0,
@@ -78,9 +78,9 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>) {
                 },
             )
             .unwrap(),
-        arena.allocate_selector30_actor(request().actor).unwrap(),
-        arena.allocate_selector88(request().actor).unwrap(),
-        arena.allocate_selector90(request().actor).unwrap(),
+        arena.allocate_warpgate_actor(request().actor).unwrap(),
+        arena.allocate_intro_stage(request().actor).unwrap(),
+        arena.allocate_cinematic_helper(request().actor).unwrap(),
     ];
     let grants = GrantTable {
         virtual_address: GRANT_TABLE_ADDRESS,
@@ -148,7 +148,7 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>) {
     (arena, actors)
 }
 
-fn selector30_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut Selector30State {
+fn warpgate_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut WarpgateState {
     let ActorExtension::Warpgate(state) = &mut arena.actor_mut(actor).unwrap().extension else {
         panic!("actual selector30 constructor");
     };
@@ -191,7 +191,7 @@ fn component_query_modes_preserve_canonical_identity_and_payload() {
         arena.actor_mut(actor).unwrap().team = u32::MAX;
         arena.actor_mut(actor).unwrap().life_state = i32::MIN as u32;
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
-        let is_selector30 = matches!(
+        let is_warpgate = matches!(
             &arena.actor(actor).unwrap().extension,
             ActorExtension::Warpgate(_)
         );
@@ -200,7 +200,7 @@ fn component_query_modes_preserve_canonical_identity_and_payload() {
             (ActorComponentQueryMode::Self50, None),
             (
                 ActorComponentQueryMode::Interaction54,
-                is_selector30.then_some(actor),
+                is_warpgate.then_some(actor),
             ),
         ] {
             assert_eq!(
@@ -292,14 +292,14 @@ fn actor_bearing_queries_reject_nonactors_and_retired_receivers() {
             component: shared,
             source: None,
         }),
-        Err(ActorInteractionError::NotSelector30(shared))
+        Err(ActorInteractionError::NotWarpgate(shared))
     );
 }
 
 #[test]
 fn numeric_relation_skips_source_on_nonzero_18e_and_null_source() {
     let mut arena = arena();
-    let component = arena.allocate_selector30_actor(request().actor).unwrap();
+    let component = arena.allocate_warpgate_actor(request().actor).unwrap();
     let nonactor = arena.allocate(ObjectClassKind::Base);
     let retired = arena.allocate_actor(request().actor).unwrap();
     arena
@@ -309,7 +309,7 @@ fn numeric_relation_skips_source_on_nonzero_18e_and_null_source() {
         })
         .unwrap();
     for byte in [1, 0x80, 0xff] {
-        selector30_mut(&mut arena, component).byte_18e = byte;
+        warpgate_mut(&mut arena, component).byte_18e = byte;
         let before = arena.object(component).unwrap().clone();
         for source in [None, Some(nonactor), Some(retired)] {
             assert_eq!(
@@ -324,7 +324,7 @@ fn numeric_relation_skips_source_on_nonzero_18e_and_null_source() {
             assert_eq!(arena.object(component).unwrap(), &before);
         }
     }
-    selector30_mut(&mut arena, component).byte_18e = 0;
+    warpgate_mut(&mut arena, component).byte_18e = 0;
     assert_eq!(
         arena
             .query_actor_interaction_relation(ActorInteractionRelationRequest {
@@ -351,7 +351,7 @@ fn numeric_relation_skips_source_on_nonzero_18e_and_null_source() {
 #[test]
 fn numeric_relation_compares_fresh_full_dword_classes_without_mutation() {
     let mut arena = arena();
-    let component = arena.allocate_selector30_actor(request().actor).unwrap();
+    let component = arena.allocate_warpgate_actor(request().actor).unwrap();
     let source = arena.allocate_actor(request().actor).unwrap();
     let list = arena.actor_list().to_vec();
     let cache = arena.actor_handles().unwrap().cache();
@@ -390,9 +390,9 @@ fn numeric_relation_compares_fresh_full_dword_classes_without_mutation() {
 #[test]
 fn pelagias_locked_gate_answers_the_players_scientists() {
     let mut arena = arena();
-    let gate = arena.allocate_selector30_actor(request().actor).unwrap();
+    let gate = arena.allocate_warpgate_actor(request().actor).unwrap();
     let scientist = arena.allocate_actor(request().actor).unwrap();
-    selector30_mut(&mut arena, gate).word_164 = 1;
+    warpgate_mut(&mut arena, gate).word_164 = 1;
     arena.mark_pelagia_gate(gate);
     assert!(arena.pelagia_gate_locked(gate));
     let relation = |arena: &ObjectArena| {
@@ -408,14 +408,14 @@ fn pelagias_locked_gate_answers_the_players_scientists() {
         arena.actor_mut(scientist).unwrap().team = scientist_team;
         assert_eq!(relation(&arena), expected, "{gate_team} {scientist_team}");
     }
-    selector30_mut(&mut arena, gate).word_164 = 0;
+    warpgate_mut(&mut arena, gate).word_164 = 0;
     arena.actor_mut(gate).unwrap().team = 2;
     arena.actor_mut(scientist).unwrap().team = 2;
     assert!(!arena.pelagia_gate_locked(gate));
     assert_eq!(relation(&arena), 0, "woken, retail's answer");
     for (world, link) in [(2, 0), (0, 0x4b)] {
-        let other = arena.allocate_selector30_actor(request().actor).unwrap();
-        let state = selector30_mut(&mut arena, other);
+        let other = arena.allocate_warpgate_actor(request().actor).unwrap();
+        let state = warpgate_mut(&mut arena, other);
         (state.word_164, state.word_15c, state.word_180) = (1, world, link);
         arena.mark_pelagia_gate(other);
         assert!(!arena.pelagia_gate_locked(other));

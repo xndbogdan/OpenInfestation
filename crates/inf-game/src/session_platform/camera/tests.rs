@@ -176,7 +176,14 @@ fn ordinary_world_ticks_the_real_spawn_camera_without_an_intro_controller() {
     assert_eq!(
         world
             .arena
-            .actor_follow_target(world.arena.selector16(camera).unwrap().target_18c.unwrap(),)
+            .actor_follow_target(
+                world
+                    .arena
+                    .world_camera_state(camera)
+                    .unwrap()
+                    .camera_target
+                    .unwrap(),
+            )
             .unwrap()
             .handle_04,
         vehicle_handle,
@@ -189,7 +196,7 @@ fn ordinary_world_ticks_the_real_spawn_camera_without_an_intro_controller() {
     assert_eq!(world.camera_failure, None);
     let before_draw = world.arena.camera_draw_request(camera).unwrap();
     assert_eq!(before_draw.coordinate_shift, 16);
-    assert_eq!(world.arena.selector16(camera).unwrap().mode_188, 3);
+    assert_eq!(world.arena.world_camera_state(camera).unwrap().mode_188, 3);
     assert_eq!(
         owners.globals.cached_position,
         Some(before_draw.eye.map(|value| value as u16)),
@@ -233,10 +240,10 @@ fn current_missing_process_value_keeps_acquisition_and_reached_target_refresh() 
     owners.tick(&mut world, &runtime, &assets);
     assert_eq!(world.camera_failure, None);
     let camera = world.native_camera.unwrap();
-    let before = world.arena.selector16(camera).unwrap().clone();
+    let before = world.arena.world_camera_state(camera).unwrap().clone();
     let before_target_data = world
         .arena
-        .actor_follow_target(before.target_18c.unwrap())
+        .actor_follow_target(before.camera_target.unwrap())
         .unwrap();
     let before_draw = world.arena.camera_draw_request(camera).unwrap();
     let before_cached_position = owners.globals.cached_position;
@@ -262,16 +269,16 @@ fn current_missing_process_value_keeps_acquisition_and_reached_target_refresh() 
         world.camera_failure,
         Some(CameraPoseError::MissingVehicleProcessNullHandle.to_string()),
     );
-    let after = world.arena.selector16(camera).unwrap();
+    let after = world.arena.world_camera_state(camera).unwrap();
     assert_eq!(after.eye_138, before.eye_138);
     assert_eq!(after.look_15c, before.look_15c);
     let after_target_data = world
         .arena
-        .actor_follow_target(after.target_18c.unwrap())
+        .actor_follow_target(after.camera_target.unwrap())
         .unwrap();
     assert_eq!(after_target_data.focus_08.unwrap()[0], position[0]);
     assert_eq!(
-        after.target_18c, before.target_18c,
+        after.camera_target, before.camera_target,
         "refresh keeps allocation identity"
     );
     assert_ne!(
@@ -292,7 +299,7 @@ fn current_missing_process_value_keeps_acquisition_and_reached_target_refresh() 
     owners.tick(&mut world, &runtime, &assets);
     assert_eq!(world.camera_failure, None);
     assert_ne!(
-        world.arena.selector16(camera).unwrap().eye_138,
+        world.arena.world_camera_state(camera).unwrap().eye_138,
         before.eye_138
     );
 }

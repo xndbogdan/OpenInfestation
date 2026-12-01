@@ -5,13 +5,13 @@ use super::*;
 use crate::model_context::{ModelContext, ModelDispatch};
 use crate::model_vertices::ModelVertexProjector;
 use crate::object_runtime::{
-    ribbon_sort_key, selector69_draw, ObjectArena, ObjectDrawCallbackBoundary, ObjectDrawContext,
-    ObjectDrawServiceError, ObjectId, Selector69Bolt, Selector69DrawError, Selector69Projected,
+    barrier_draw, ribbon_sort_key, BarrierBolt, BarrierDrawError, BarrierProjected, ObjectArena,
+    ObjectDrawCallbackBoundary, ObjectDrawContext, ObjectDrawServiceError, ObjectId,
     BARRIER_MODE_0052F628,
 };
 
 fn stopped<E>(reason: impl ToString) -> ObjectDrawServiceError<E> {
-    ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::Selector69BarrierDraw {
+    ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::BarrierBarrierDraw {
         reason: reason.to_string(),
     })
 }
@@ -27,7 +27,7 @@ impl SoftwareScene<'_, '_> {
         arena: &ObjectArena,
         barrier: ObjectId,
         context: &ObjectDrawContext,
-        bolts: &[Selector69Bolt],
+        bolts: &[BarrierBolt],
         executable: inf_formats::FrontendExecutable<'_>,
         mut spark: impl FnMut([u16; 3]) -> Result<(), String>,
     ) -> Result<(), ObjectDrawServiceError<SoftwareSceneError>> {
@@ -39,7 +39,7 @@ impl SoftwareScene<'_, '_> {
                 })
                 .map_err(|error| ObjectDrawServiceError::Backend(error.into()))?,
         );
-        let posts = arena.selector69_posts(barrier).map_err(stopped)?;
+        let posts = arena.barrier_posts(barrier).map_err(stopped)?;
         let mode = executable.word(BARRIER_MODE_0052F628).map_err(stopped)?;
         // 0048FE60 receives the context position's sign-extended low WORDs.
         let origin = context.view.eye.map(|value| value as u16);
@@ -57,7 +57,7 @@ impl SoftwareScene<'_, '_> {
             fog_factor: environment.fog_factor,
         };
         let focal_x = environment.projection.focal[0];
-        let mut project = |point: [u16; 3]| -> Result<Selector69Projected, String> {
+        let mut project = |point: [u16; 3]| -> Result<BarrierProjected, String> {
             let local =
                 std::array::from_fn(
                     |axis| i32::from(point[axis].wrapping_sub(origin[axis]) as i16),
@@ -70,7 +70,7 @@ impl SoftwareScene<'_, '_> {
                 Ok(depth) => depth as i32,
                 Err(error) => match error {},
             };
-            Ok(Selector69Projected {
+            Ok(BarrierProjected {
                 xy: output
                     .read_u32(0)
                     .ok_or("the projection left its XY unwritten")?,
@@ -85,7 +85,7 @@ impl SoftwareScene<'_, '_> {
         let queue = &mut self.queue;
         let identities = &mut self.texture_identities;
         let effect_color = self.primitive_state.effect_color;
-        selector69_draw(
+        barrier_draw(
             posts,
             bolts,
             focal_x,
@@ -109,8 +109,8 @@ impl SoftwareScene<'_, '_> {
             },
         )
         .map_err(|error| match error {
-            Selector69DrawError::Fog(error) => stopped(error),
-            Selector69DrawError::Host(error) => error,
+            BarrierDrawError::Fog(error) => stopped(error),
+            BarrierDrawError::Host(error) => error,
         })?;
         Ok(())
     }

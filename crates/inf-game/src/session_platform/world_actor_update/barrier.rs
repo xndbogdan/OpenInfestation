@@ -6,8 +6,8 @@ use inf_formats::native_basis::NativeBasisMath;
 
 use crate::{
     object_runtime::{
-        ActorChildResource, ActorHandle, ActorStateChangeRequest, CameraSettings,
-        CreationListenerEffects, ObjectArena, ObjectId, Selector69Host, BARRIER_TRACE_RESOURCE,
+        ActorChildResource, ActorHandle, ActorStateChangeRequest, BarrierHost, CameraSettings,
+        CreationListenerEffects, ObjectArena, ObjectId, BARRIER_TRACE_RESOURCE,
     },
     session_platform::{
         particles::damage::world_retirement_host,
@@ -33,7 +33,7 @@ pub(crate) struct WorldBarrierHost<'a, 'exe> {
     pub listener_effects: &'a mut dyn CreationListenerEffects,
 }
 
-impl Selector69Host for WorldBarrierHost<'_, '_> {
+impl BarrierHost for WorldBarrierHost<'_, '_> {
     type Error = String;
 
     fn kill(

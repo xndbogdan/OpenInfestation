@@ -444,7 +444,7 @@ impl MissileHost for FlightHost<'_> {
         _: ActorHandle,
     ) -> Result<Option<ObjectId>, Self::Error> {
         self.calls.push("486600".into());
-        Ok(Some(arena.allocate_selector67(ActorHandle::from_raw(0))))
+        Ok(Some(arena.allocate_engine_trail(ActorHandle::from_raw(0))))
     }
     fn extend_ribbon(
         &mut self,
@@ -548,7 +548,7 @@ fn seed_flight(
         state.life_state = entry.state;
         state.mode_byte = entry.byte_d0;
     }
-    let ribbon = (entry.ribbon != 0).then(|| arena.allocate_selector67(ActorHandle::from_raw(0)));
+    let ribbon = (entry.ribbon != 0).then(|| arena.allocate_engine_trail(ActorHandle::from_raw(0)));
     let sound = (entry.sound != 0).then(|| {
         host.sounds
             .create_persistent(host.resident, 0x15, 0x1000, 0x800, 1, || {

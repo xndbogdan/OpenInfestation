@@ -1,6 +1,6 @@
 //! Native offline completion 00487560 -> 0048E820 -> 0046AF70.
 //!
-//! Gameplay Escape on current world22 and selector88 state14 both pass
+//! Gameplay Escape on current world22 and intro_stage state14 both pass
 //! `(next selection18, start ordinal1, null actor)`. The second argument is
 //! stored as WORD-minus-one at mission +A4, the next world's start-pair index;
 //! it is not decoded as a success boolean. Completion requests phase8 after

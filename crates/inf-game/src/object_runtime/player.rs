@@ -1292,7 +1292,7 @@ impl ObjectArena {
         let mut best = i32::MAX;
         let mut chosen = None;
         for &marker in &self.spawn_markers {
-            let state = self.selector45(marker)?;
+            let state = self.spawn_marker(marker)?;
             if state.team_84 != team && state.team_84 != 1 {
                 continue;
             }
@@ -1405,7 +1405,7 @@ impl ObjectArena {
         // 0046AC18..0046AC6A: the marker's whole basis (+48), then 00491530
         // turns the vehicle's a quarter.
         if let Some(marker) = marker {
-            let mut basis = self.selector45(marker)?.rotating.basis;
+            let mut basis = self.spawn_marker(marker)?.rotating.basis;
             factory.math.rotate_in_plane(
                 &mut basis,
                 0x4000,

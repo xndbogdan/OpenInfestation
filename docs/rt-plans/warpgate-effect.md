@@ -102,7 +102,7 @@ each texel of its sprite covers about 10 pixels. Retail's arcs are soft,
 low-resolution strips.
 
 **The stages** (sheet 6). These come from the runs and the gate's update
-(`0048B3F0`, the port's `selector30/update.rs`):
+(`0048B3F0`, the port's `warpgate/update.rs`):
 - **Dark.** Nothing qualifies within 1200 units of the gate's middle. The
   gate draws no arcs and deposits no light: with the hovercraft 1500 from
   the face, the frame's light deposits numbered 39.

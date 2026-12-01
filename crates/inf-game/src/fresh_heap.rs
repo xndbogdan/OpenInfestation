@@ -68,7 +68,7 @@
 //! before the class tail first stores it, follows the same labeled zero. In
 //! Infest01 both spawned Scientists hold zero at that first read.
 //! Turret DWORD +19C, the aim time 004019E0 accumulates and a targetless
-//! update tests before any store, and Selector30 DWORD +158, the held handle
+//! update tests before any store, and Warpgate DWORD +158, the held handle
 //! 0048B3F0 resolves every update, follow it too. All eight intro turrets
 //! read +19C as zero first; the first world's three gates hold residue
 //! (12, 3ECA0000, 3F4B0000) that never resolves, and zero never resolves.
@@ -80,14 +80,14 @@
 //! whose 004828D0 constructor leaves +08..+0D unwritten, starts zero there
 //! too: the same tick's update can read its Y at 00433F42 before any
 //! refresh, as the port does at 16 ms steps. Infest01's four entry clones
-//! held Y 0 three times and residue BEB6 once. Selector74's zone timer
+//! held Y 0 three times and residue BEB6 once. HelniazineZone's zone timer
 //! +13C, which case 0x4A never writes and 0042D570 first adds to, starts
 //! zero as well: Infest03 held 0 there and Infest04 a float whose low WORD,
 //! all the draw reads, is 0.
 //! The eyes' (selector 79) side WORD +1BC and aim timer +1C0, which 00408740
 //! never writes, start zero too; 00408AB0 resets both when the leader's
 //! target changes, and no recording reaches world 19 to show their residue.
-//! The spawner's (selector 81) member list, the +44 DWORDs 00409360
+//! The spawner's (class 81) member list, the +44 DWORDs 00409360
 //! allocates and never writes, starts zero too: 00409390 resolves each as a
 //! handle, and zero never resolves.
 //! The mode-4 walker helper's stride phase WORD +34 and its legs' unwritten

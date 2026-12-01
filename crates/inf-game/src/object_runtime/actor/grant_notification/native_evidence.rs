@@ -467,7 +467,7 @@ enum AcamVehiclePhase {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Selector30Phase {
+enum WarpgatePhase {
     Delegate,
     InDelegate,
     Complete,
@@ -511,7 +511,7 @@ impl NativeEvidence<'_> {
         let mut lookup_completed = BTreeSet::new();
         let mut list_phase = ListPhase::Owner;
         let mut acam_vehicle_phase = None;
-        let mut selector30_phase = None;
+        let mut warpgate_phase = None;
         let mut semantic = false;
         for (index, event) in events.iter().enumerate() {
             let kind = event["kind"].as_str().unwrap();
@@ -598,13 +598,13 @@ impl NativeEvidence<'_> {
                         handles_read.remove(name);
                         lookup_completed.remove(name);
                         acam_vehicle_phase = (body == 0x420be0).then_some(AcamVehiclePhase::Handle);
-                        selector30_phase = (body == 0x48c470).then_some(Selector30Phase::Delegate);
+                        warpgate_phase = (body == 0x48c470).then_some(WarpgatePhase::Delegate);
                     } else {
                         match body {
                             0x47daf0 => assert!(frames.is_empty()),
                             0x40de70 => {
-                                assert_eq!(selector30_phase, Some(Selector30Phase::Delegate));
-                                selector30_phase = Some(Selector30Phase::InDelegate);
+                                assert_eq!(warpgate_phase, Some(WarpgatePhase::Delegate));
+                                warpgate_phase = Some(WarpgatePhase::InDelegate);
                                 let parent = frames.last().unwrap();
                                 assert_eq!(parent["address"], 0x48c470);
                                 assert_eq!(event["receiver"], parent["receiver"]);
@@ -916,8 +916,8 @@ impl NativeEvidence<'_> {
                             assert_eq!((eax, pop, ip), (0, 12, 0x47dbde));
                         }
                         0x40de70 => {
-                            assert_eq!(selector30_phase, Some(Selector30Phase::InDelegate));
-                            selector30_phase = Some(Selector30Phase::Complete);
+                            assert_eq!(warpgate_phase, Some(WarpgatePhase::InDelegate));
+                            warpgate_phase = Some(WarpgatePhase::Complete);
                             assert_eq!((eax, pop, ip), (0, 16, 0x40deec));
                         }
                         _ => {
@@ -943,7 +943,7 @@ impl NativeEvidence<'_> {
                                 assert!(lookup_completed.contains(name));
                             }
                             if body == 0x48c470 {
-                                assert_eq!(selector30_phase, Some(Selector30Phase::Complete));
+                                assert_eq!(warpgate_phase, Some(WarpgatePhase::Complete));
                             }
                             if body == 0x468be0 {
                                 let first = first_results.get(name).unwrap();

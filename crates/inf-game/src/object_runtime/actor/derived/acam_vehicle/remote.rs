@@ -159,7 +159,7 @@ impl ObjectArena {
                     .map_err(VehicleDriveError::Host)?;
             }
             (false, Some(ribbon)) => {
-                self.set_selector67_owner(ribbon, null)?;
+                self.set_engine_trail_owner(ribbon, null)?;
                 self.acam_vehicle_actor_mut(vehicle)?.ribbon_264 = None;
             }
             (false, None) => {}

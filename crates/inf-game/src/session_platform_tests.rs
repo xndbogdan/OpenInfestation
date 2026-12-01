@@ -756,7 +756,7 @@ fn production_helper_constructor_requires_process_null_before_publication() {
     let world = session.world.as_ref().unwrap();
     let sequence = world
         .arena
-        .selector88_intro_sequence(attachment.controller)
+        .intro_stage_intro_sequence(attachment.controller)
         .unwrap();
     assert_eq!((sequence.stage_148, sequence.elapsed_138), (0, 0));
     assert_eq!(sequence.secondary_helper_158, None);
@@ -855,7 +855,12 @@ fn production_camera_borrows_the_live_process_owner_and_keeps_loss_prefix() {
         .resolve_actor_handle(world.arena.camera_handle().unwrap())
         .unwrap()
         .unwrap();
-    let target = world.arena.selector16(camera).unwrap().target_18c.unwrap();
+    let target = world
+        .arena
+        .world_camera_state(camera)
+        .unwrap()
+        .camera_target
+        .unwrap();
     let handle = world.arena.actor_follow_target(target).unwrap().handle_04;
     let followed = world.arena.resolve_actor_handle(handle).unwrap().unwrap();
     let basis = world.arena.actor(camera).unwrap().rotating.basis;
@@ -878,7 +883,7 @@ fn production_camera_borrows_the_live_process_owner_and_keeps_loss_prefix() {
         .unwrap();
     assert_eq!(world.arena.resolve_actor_handle(handle).unwrap(), None);
     world.arena.set_camera_view_mode(camera, 1).unwrap();
-    assert_eq!(world.arena.selector16(camera).unwrap().mode_188, 2);
+    assert_eq!(world.arena.world_camera_state(camera).unwrap().mode_188, 2);
     world.intro_runtime.as_mut().unwrap().controller_failure =
         Some("supplied schedule stops the unrelated controller".into());
     assert_eq!(
@@ -907,8 +912,8 @@ fn production_camera_borrows_the_live_process_owner_and_keeps_loss_prefix() {
         world.camera_failure,
         Some(PlayerActorLookupError::MissingProcessNullHandle.to_string())
     );
-    assert_eq!(world.arena.selector16(camera).unwrap().mode_188, 2);
-    assert_eq!(world.arena.selector16(camera).unwrap().byte_187, 1);
+    assert_eq!(world.arena.world_camera_state(camera).unwrap().mode_188, 2);
+    assert_eq!(world.arena.world_camera_state(camera).unwrap().byte_187, 1);
     assert_eq!(
         world.arena.actor(camera).unwrap().velocity,
         expected_velocity

@@ -19,7 +19,7 @@
 //!   table but for its commands `00404420`, payload `00403EF0` and update
 //!   `00403F40`): its side `+6C`, the points a goal gives `+70` and the
 //!   ball's marks `+74`/`+75`. It scores the ball
-//!   ([class 91](actor/selector91.rs)).
+//!   ([class 91](actor/powerball_ball.rs)).
 //!
 //! Message 42 (`0046F410`, `0046F5E0`) carries the host's records.
 
@@ -985,10 +985,10 @@ fn post_width(focal_x: i32, depth: i32) -> i32 {
 /// screen step is longer than one; each end widened across the step by its
 /// own size; far when either end carries fog.
 pub fn gate_beam(
-    top: super::Selector69Projected,
-    foot: super::Selector69Projected,
+    top: super::BarrierProjected,
+    foot: super::BarrierProjected,
     focal_x: i32,
-) -> Result<Option<super::Selector69Quad>, super::Selector69UnwrittenFog> {
+) -> Result<Option<super::BarrierQuad>, super::BarrierUnwrittenFog> {
     let top_size = post_width(focal_x, top.depth);
     if foot.depth <= 0x40 {
         return Ok(None);
@@ -1004,11 +1004,11 @@ pub fn gate_beam(
         return Ok(None);
     }
     let (Some(top_fog), Some(foot_fog)) = (top.fog, foot.fog) else {
-        return Err(super::Selector69UnwrittenFog);
+        return Err(super::BarrierUnwrittenFog);
     };
     let length = isqrt_48efc0(squared) as i32;
     let part = |size: i32, value: i32| (size.wrapping_mul(value) / length) as u16;
-    let corner = |end: super::Selector69Projected, size: i32, plus: bool| {
+    let corner = |end: super::BarrierProjected, size: i32, plus: bool| {
         let [x, y] = [part(size, rise), part(size, run)];
         let apply = |value: u16, offset: u16| {
             if plus {
@@ -1023,7 +1023,7 @@ pub fn gate_beam(
             depth: end.depth,
         }
     };
-    Ok(Some(super::Selector69Quad {
+    Ok(Some(super::BarrierQuad {
         far: (top_fog | foot_fog) != 0,
         depth: (top.depth.wrapping_add(foot.depth) / 2) as u32,
         corners: [

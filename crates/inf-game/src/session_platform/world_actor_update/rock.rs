@@ -9,8 +9,8 @@ use inf_formats::native_basis::NativeBasisMath;
 
 use crate::{
     object_runtime::{
-        ActorChildResource, CameraSettings, CreationListenerEffects, ObjectArena, ObjectId,
-        Selector43Host, Selector44Host, Selector81Host, ERUPTION_EVENT, MEMBER_RESOURCE,
+        ActorChildResource, CameraSettings, CreationListenerEffects, FallingRockHost, ObjectArena,
+        ObjectId, SlowPlayerSpawnerHost, TimedSpawnerHost, ERUPTION_EVENT, MEMBER_RESOURCE,
         ROCK_RESOURCE,
     },
     process_particles::births::{ParticleBirthInputs, ParticleBirthRequest},
@@ -41,7 +41,7 @@ pub(crate) struct WorldSpawnerHost<'a, 'exe> {
     pub listener_effects: &'a mut dyn CreationListenerEffects,
 }
 
-impl Selector43Host for WorldSpawnerHost<'_, '_> {
+impl TimedSpawnerHost for WorldSpawnerHost<'_, '_> {
     type Error = String;
 
     fn terrain(&self) -> &TerrainRuntime {
@@ -70,7 +70,7 @@ impl Selector43Host for WorldSpawnerHost<'_, '_> {
     }
 }
 
-impl Selector81Host for WorldSpawnerHost<'_, '_> {
+impl SlowPlayerSpawnerHost for WorldSpawnerHost<'_, '_> {
     type Error = String;
 
     fn terrain(&self) -> &TerrainRuntime {
@@ -136,7 +136,7 @@ pub(crate) struct WorldRockHost<'a, 'exe> {
     pub family: WorldFamilyUpdateHost<'a, 'exe>,
 }
 
-impl Selector44Host for WorldRockHost<'_, '_> {
+impl FallingRockHost for WorldRockHost<'_, '_> {
     type Error = String;
 
     fn status_visual(

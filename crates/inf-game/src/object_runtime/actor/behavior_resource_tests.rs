@@ -48,7 +48,7 @@ fn constructors_store_each_class_default() {
             word_146: None,
             byte_148: 6,
             dword_14c: 1,
-            selector31: None,
+            laser: None,
         })
     );
     let s31 = BehaviorResourceState::new(31, null).unwrap();
@@ -56,7 +56,7 @@ fn constructors_store_each_class_default() {
         s31.class,
         BehaviorResourceClass::Family485f50(Family485f50State {
             byte_148: 8,
-            selector31: Some((0, 0)),
+            laser: Some((0, 0)),
             ..
         })
     ));
@@ -79,7 +79,7 @@ fn constructors_store_each_class_default() {
     assert_eq!((family(&s29).byte_138, family(&s29).word_13a), (0, 0x7d0));
     assert_eq!(
         family(&s29).tail,
-        Family455560Tail::Selector29 { dword_14c: 0x7d0 }
+        Family455560Tail::Bomb { dword_14c: 0x7d0 }
     );
     let s27 = BehaviorResourceState::new(27, null).unwrap();
     assert!(matches!(
@@ -175,7 +175,7 @@ fn flag_byte_54_adjusts_lifetime_and_class_in_native_order() {
             } if b14c == byte_54
         ));
     }
-    // Selector 38: a zero DWORD +58 forces +148 = 0x37 after the bits.
+    // Class 38: a zero DWORD +58 forces +148 = 0x37 after the bits.
     for (dword_58, expected) in [(0_u32, 0x37_u32), (9, 0x39)] {
         let mut s38 = BehaviorResourceState::new(38, null).unwrap();
         s38.initialize(
@@ -192,7 +192,7 @@ fn flag_byte_54_adjusts_lifetime_and_class_in_native_order() {
         assert_eq!(state.dword_148, expected);
         assert!(matches!(
             state.tail,
-            Family455560Tail::Selector38 {
+            Family455560Tail::Mine {
                 byte_154: Some(present),
                 dword_158: Some(0xdead_beef),
                 ..
@@ -202,7 +202,7 @@ fn flag_byte_54_adjusts_lifetime_and_class_in_native_order() {
 }
 
 #[test]
-fn selector25_compares_word_50_signed() {
+fn missile_compares_word_50_signed() {
     let null = ActorHandle::from_raw(0);
     let id = object();
     for (word_50, byte_15e) in [(599_u16, 1_u8), (600, 0), (0x8000, 1), (0xffff, 1)] {
@@ -216,7 +216,7 @@ fn selector25_compares_word_50_signed() {
             })),
         )
         .unwrap();
-        let Family455560Tail::Selector25 {
+        let Family455560Tail::Missile {
             word_15a,
             byte_15c,
             byte_15d,

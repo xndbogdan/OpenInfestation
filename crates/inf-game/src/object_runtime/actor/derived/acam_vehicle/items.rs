@@ -270,16 +270,16 @@ impl ObjectArena {
         carry: Option<VehicleCarryContext<'_>>,
         status: &mut S,
     ) -> Result<bool, VehicleDriveError<S::Error>> {
-        if self.selector73(actor).is_ok() {
-            return Ok(self.hold_selector73(vehicle)?);
+        if self.ecm_unit(actor).is_ok() {
+            return Ok(self.hold_ecm_unit(vehicle)?);
         }
         // 0046E640, the Prison Unit's: its own hold runs (00412380), and a
         // unit that held a prisoner its hold has lost lets go of the team's
         // task source, as itself and as the holder (00482C60 twice), which
         // this path cannot reach. It stays in the hold.
-        if self.selector17(actor).is_ok() {
+        if self.prison_unit(actor).is_ok() {
             self.tick_hold(actor, delta, null, status_load_factor, carry, status)?;
-            let prison = self.selector17(actor)?;
+            let prison = self.prison_unit(actor)?;
             if prison.holding_15e != 0 && prison.hold_144.handles.contains(&null) {
                 return Err(VehicleDriveError::Unported {
                     vehicle: actor,
@@ -288,9 +288,9 @@ impl ObjectArena {
             }
             return Ok(true);
         }
-        if self.selector52(actor).is_ok()
-            || self.selector55(actor).is_ok()
-            || self.is_selector56(actor)
+        if self.mining_rig(actor).is_ok()
+            || self.remote_beamer(actor).is_ok()
+            || self.is_receiver(actor)
             || matches!(
                 self.actor(actor)?.extension,
                 crate::object_runtime::ActorExtension::BehaviorResource(_)
@@ -305,7 +305,7 @@ impl ObjectArena {
         // update runs on the host's owners, in this order: it blasts and
         // draws from the RNG here, after the vehicle's weapons and before
         // its pickup and drop.
-        if self.selector62(actor).is_ok() && self.selector85(actor).is_err() {
+        if self.alien_attack(actor).is_ok() && self.alien_brain(actor).is_err() {
             return if status
                 .carried_attack(self, actor, delta)
                 .map_err(VehicleDriveError::Host)?

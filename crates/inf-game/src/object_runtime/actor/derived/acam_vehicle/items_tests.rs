@@ -516,7 +516,7 @@ fn the_vehicle_carries_helniazines_ecm_unit() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| arena.selector73(actor).is_ok())
+        .find(|&actor| arena.ecm_unit(actor).is_ok())
         .expect("Helniazine places the ECM Unit (placement 161)");
     for actor in arena.actor_list().to_vec() {
         if actor != ecm {
@@ -551,7 +551,7 @@ fn the_vehicle_carries_helniazines_ecm_unit() {
         .attach_vehicle_item(vehicle, ecm, context, &mut carrier, &mut rng)
         .unwrap());
     let source = arena.actor(vehicle).unwrap().handle;
-    assert_eq!(arena.selector73(ecm).unwrap().holder_144, source);
+    assert_eq!(arena.ecm_unit(ecm).unwrap().holder_144, source);
     // The slot's effect and the three attach sounds.
     assert_eq!(carrier.effects, 4);
     arena
@@ -566,7 +566,7 @@ fn the_vehicle_carries_helniazines_ecm_unit() {
     arena
         .drop_vehicle_item(vehicle, 0, context, &mut carrier, &mut rng)
         .unwrap();
-    assert_eq!(arena.selector73(ecm).unwrap().holder_144, null);
+    assert_eq!(arena.ecm_unit(ecm).unwrap().holder_144, null);
     assert_eq!(arena.object(vehicle).unwrap().base.flags, 0x4a10_6937);
     assert_eq!(carrier.attached, [ecm]);
     assert_eq!(
@@ -597,7 +597,7 @@ fn the_vehicle_carries_foldrak_noirs_attack() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| arena.selector62(actor).is_ok() && arena.selector85(actor).is_err())
+        .find(|&actor| arena.alien_attack(actor).is_ok() && arena.alien_brain(actor).is_err())
         .expect("Foldrak Noir places the attacks");
     for actor in arena.actor_list().to_vec() {
         if actor != attack {
@@ -677,7 +677,7 @@ fn the_vehicle_carries_a_mining_rig() {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| arena.selector52(actor).is_ok())
+        .filter(|&actor| arena.mining_rig(actor).is_ok())
         .collect();
     assert_eq!(rigs.len(), 4, "Helniazine places four rigs");
     let rig = rigs[3];
@@ -708,7 +708,7 @@ fn the_vehicle_carries_a_mining_rig() {
         ..Carrier::default()
     };
     let mut rng = 0;
-    arena.selector52_mut(rig).unwrap().level_140 = 0x100;
+    arena.mining_rig_mut(rig).unwrap().level_140 = 0x100;
     assert!(!arena
         .attach_vehicle_item(vehicle, rig, context, &mut carrier, &mut rng)
         .unwrap());
@@ -721,7 +721,7 @@ fn the_vehicle_carries_a_mining_rig() {
             .handles[0],
         null
     );
-    arena.selector52_mut(rig).unwrap().level_140 = 0;
+    arena.mining_rig_mut(rig).unwrap().level_140 = 0;
     assert!(!knows_rig(&arena));
     assert!(arena
         .attach_vehicle_item(vehicle, rig, context, &mut carrier, &mut rng)
@@ -742,7 +742,7 @@ fn the_vehicle_carries_a_mining_rig() {
         .drop_vehicle_item(vehicle, 0, context, &mut carrier, &mut rng)
         .unwrap();
     assert_eq!(carrier.mines, [(rig, 0x400)]);
-    assert_eq!(arena.selector52(rig).unwrap().filling_142, 0);
+    assert_eq!(arena.mining_rig(rig).unwrap().filling_142, 0);
     assert_eq!(carrier.attached, [rig]);
     carrier.mine_answer = 1;
     assert!(arena
@@ -751,7 +751,7 @@ fn the_vehicle_carries_a_mining_rig() {
     arena
         .drop_vehicle_item(vehicle, 0, context, &mut carrier, &mut rng)
         .unwrap();
-    assert_eq!(arena.selector52(rig).unwrap().filling_142, 1);
+    assert_eq!(arena.mining_rig(rig).unwrap().filling_142, 1);
 }
 
 /// A carried Bomb, mining rig or mine keeps the shared +90 (004026C0,
@@ -770,8 +770,8 @@ fn the_hold_keeps_carried_items_with_the_shared_90() {
             .expect("Helniazine places Bombs and mining rigs")
     };
     let mut arena = world.arena;
-    let bomb = first(&arena, &|arena, actor| arena.is_bomb29(actor));
-    let rig = first(&arena, &|arena, actor| arena.selector52(actor).is_ok());
+    let bomb = first(&arena, &|arena, actor| arena.is_bomb(actor));
+    let rig = first(&arena, &|arena, actor| arena.mining_rig(actor).is_ok());
     let sine = [0; 4096];
     let mine = arena
         .allocate_behavior_resource(

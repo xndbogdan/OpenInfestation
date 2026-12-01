@@ -40,7 +40,7 @@ pub struct WorldCleanupRequest<'a, 'g> {
 #[derive(Debug, Error)]
 pub enum WorldCleanupError {
     #[error(transparent)]
-    Selector66(#[from] super::Selector66Error<std::convert::Infallible>),
+    DyingEffect(#[from] super::DyingEffectError<std::convert::Infallible>),
     #[error(transparent)]
     Object(#[from] ObjectError),
     #[error(transparent)]
@@ -52,11 +52,11 @@ pub enum WorldCleanupError {
     #[error(transparent)]
     Mission(#[from] WorldMissionError),
     #[error(transparent)]
-    Selector75(#[from] super::Selector75Error),
+    FurnitureMarker(#[from] super::FurnitureMarkerCleanupError),
     #[error(
         "furniture marker {0:?}'s cleanup 00435360 needs the world's terrain and furniture loans"
     )]
-    Selector75Furniture(ObjectId),
+    FurnitureMarkerFurniture(ObjectId),
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
     #[error(transparent)]
@@ -93,12 +93,12 @@ enum SelectedNode {
 
 #[derive(Clone, Copy)]
 enum Callback {
-    Selector66,
+    DyingEffect,
     NoOp,
     Common,
     Vehicle,
     AlienShip,
-    Selector75,
+    FurnitureMarker,
 }
 
 impl ObjectArena {
@@ -166,7 +166,7 @@ impl ObjectArena {
             self.cleanup_exit_pending = Some(object);
             return Err(WorldCleanupError::DestructionExitPending(object));
         }
-        if self.selector18(object).is_ok() || self.selector78(object).is_ok() {
+        if self.force_field(object).is_ok() || self.ending_director(object).is_ok() {
             request.listeners.unregister_owner(object);
         }
         self.destroy(crate::object_runtime::ObjectDestructionRequest {
@@ -203,12 +203,13 @@ impl ObjectArena {
     ) -> Result<(), WorldCleanupError> {
         self.ensure_disposal_active(object)?;
         match callback(&self.object(object)?.class) {
-            Callback::Selector66 => return self.cleanup_selector66(object).map_err(Into::into),
+            Callback::DyingEffect => return self.cleanup_dying_effect(object).map_err(Into::into),
             Callback::NoOp => return Ok(()),
             // 00435360 never reaches the common 0047EC50.
-            Callback::Selector75 => {
-                let furniture = furniture.ok_or(WorldCleanupError::Selector75Furniture(object))?;
-                self.cleanup_selector75(object, furniture, mission)?;
+            Callback::FurnitureMarker => {
+                let furniture =
+                    furniture.ok_or(WorldCleanupError::FurnitureMarkerFurniture(object))?;
+                self.cleanup_furniture_marker(object, furniture, mission)?;
                 return Ok(());
             }
             Callback::Vehicle => {
@@ -303,8 +304,8 @@ impl ObjectArena {
     }
 }
 
-/// All represented final classes, including selector66's and the furniture
-/// marker's (selector 75) distinct +30 bodies. Mutable B4 or resource/header
+/// All represented final classes, including dying_effect's and the furniture
+/// marker's (class 75) distinct +30 bodies. Mutable B4 or resource/header
 /// words do not bind +30.
 fn callback(class: &ObjectClass) -> Callback {
     match class {
@@ -333,9 +334,9 @@ fn callback(class: &ObjectClass) -> Callback {
         | ObjectClass::TerrainLight { .. }
         | ObjectClass::RotatingTerrainLight { .. }
         | ObjectClass::RouteNode { .. } => Callback::NoOp,
-        ObjectClass::FurnitureMarker(_) => Callback::Selector75,
+        ObjectClass::FurnitureMarker(_) => Callback::FurnitureMarker,
         ObjectClass::Actor(actor) => match &actor.extension {
-            ActorExtension::DyingEffect(_) => Callback::Selector66,
+            ActorExtension::DyingEffect(_) => Callback::DyingEffect,
             ActorExtension::Derived(derived) => match &derived.class {
                 DerivedActorClass::AcamVehicle(_) => Callback::Vehicle,
                 DerivedActorClass::AiUnit(family) => match &family.class {

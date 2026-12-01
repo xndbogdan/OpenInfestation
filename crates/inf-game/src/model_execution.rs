@@ -231,7 +231,7 @@ pub enum ModelStackRegisterPolicy {
     /// +70), and Infest02's briefing terrain pane read 0 in eight of ten
     /// and 0x1A in two. The port starts it at 0x1A.
     /// ExplosionWaveModel112StackHistoryApproximation: the blast wave H8 112
-    /// (`exwave4`, selector 22's resource 0x38, the Alien Brain attack's
+    /// (`exwave4`, class 22's resource 0x38, the Alien Brain attack's
     /// blast) only runs its child 115 (`exwave7`), eight of whose `0A26`
     /// lerps take register 1 as their factor; neither model writes it,
     /// and the child's registers 0..3 are the root's. All 22 draws of the

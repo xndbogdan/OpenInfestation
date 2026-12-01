@@ -40,9 +40,7 @@ fn grant_owner_has(
             arena.scientist_actor(actor)?.grants_24c.mask_04[index]
         }
         GrantOwner::Player9c(player) => arena.world_player(player)?.grants_9c[index],
-        GrantOwner::Selector15Factory198(factory) => {
-            arena.selector15(factory)?.grants_198.mask_04[index]
-        }
+        GrantOwner::FactoryFactory198(factory) => arena.factory(factory)?.grants_198.mask_04[index],
     };
     Ok(word & (1_u32 << (id & 31)) != 0)
 }

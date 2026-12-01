@@ -1,4 +1,4 @@
-//! The selector67 ribbon's +2C 00486B30 on this scene: its quads enter the
+//! The engine_trail ribbon's +2C 00486B30 on this scene: its quads enter the
 //! shared command arena like other deferred packets.
 use super::*;
 use crate::model_context::{ModelContext, ModelDispatch};
@@ -8,7 +8,7 @@ use crate::object_runtime::{
 };
 
 fn omitted<E>(reason: impl ToString) -> ObjectDrawServiceError<E> {
-    ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::Selector67RibbonDraw {
+    ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::EngineTrailRibbonDraw {
         reason: reason.to_string(),
     })
 }
@@ -23,7 +23,7 @@ impl SoftwareScene<'_, '_> {
         context: &ObjectDrawContext,
         executable: inf_formats::FrontendExecutable<'_>,
     ) -> Result<(), ObjectDrawServiceError<SoftwareSceneError>> {
-        let slot = arena.selector67_texture_slot(ribbon).map_err(omitted)?;
+        let slot = arena.engine_trail_texture_slot(ribbon).map_err(omitted)?;
         let texture = if slot as usize > self.resources.pool_capacity(RenderResourceKind::Sprite) {
             None
         } else {
@@ -56,7 +56,7 @@ impl SoftwareScene<'_, '_> {
             focal_x: environment.projection.focal[0],
         };
         let quads = arena
-            .selector67_draw_quads(ribbon, &mut input)
+            .engine_trail_draw_quads(ribbon, &mut input)
             .map_err(omitted)?;
         let mode = executable.word(RIBBON_MODE_0053C568).map_err(omitted)?;
         for quad in quads {

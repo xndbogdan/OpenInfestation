@@ -5,7 +5,7 @@
 //! After every placement it runs route finalizer 00404D40, disposal drain
 //! 00479840 (world-owner +8 is one only around that call), and then two inline
 //! virtual +20 traversals: the current flag-0 list [G+10], then the parked
-//! list G+30. Selector 88's callback binds the existing first player there;
+//! list G+30. Class 88's callback binds the existing first player there;
 //! the loader's own later player spawn/binding is not owned here.
 
 use thiserror::Error;
@@ -61,7 +61,7 @@ impl DisposalDispatch for LoadDisposalDispatch {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WorldLoadState {
     pub actor_serial_3d0: u32,
-    /// Cleared by selector 88's 00443930; read with scientist byte +29D.
+    /// Cleared by class 88's 00443930; read with scientist byte +29D.
     pub flag_54ece4: bool,
     /// 0054ED48, which each placed pickup's 0046D7D0 takes and increments.
     pub pickup_serial_54ed48: u32,
@@ -220,14 +220,14 @@ impl super::actor::ActorStateChangeHost for LoadUnlockHost<'_> {
         effect: super::actor::ActorStateChangeEffect<()>,
     ) -> Result<(), Self::Error> {
         match effect {
-            super::actor::ActorStateChangeEffect::IncrementSelector18Statistic { owner: () } => {
+            super::actor::ActorStateChangeEffect::IncrementForceFieldStatistic { owner: () } => {
                 let record = self
                     .mission
                     .record_0c
                     .as_mut()
                     .ok_or(LoadUnlockError::MissingStatistics)?;
                 crate::world_statistics::WorldStatistics::from_record(record)
-                    .increment_selector18_retirements();
+                    .increment_force_field_retirements();
                 Ok(())
             }
             super::actor::ActorStateChangeEffect::RecordPlacementDeath { index } => {
@@ -388,7 +388,7 @@ impl ObjectArena {
     }
 
     /// Actor virtual +54 over the represented final tables. The 0040D800
-    /// family's 005289C0 (selector 30), 0051FF54 (37) and 00522398 (39) bind
+    /// family's 005289C0 (class 30), 0051FF54 (37) and 00522398 (39) bind
     /// 00404610, which returns the actor, so a completed gate, bridge or
     /// target stays for its own +34. Every other represented actor table
     /// (shared 00527C00, derived base 00520E58 and selectors 2, 10, 11, 12,
@@ -408,7 +408,7 @@ impl ObjectArena {
 
     /// 0048DC30's post-placement object tail. Errors stop at the reached
     /// frontier with earlier callbacks, flags and destruction retained.
-    /// Selector 88's callback requires the camera factory; without one it
+    /// Class 88's callback requires the camera factory; without one it
     /// remains the explicit after-load boundary.
     pub fn finish_world_placements(
         &mut self,
@@ -444,11 +444,11 @@ impl ObjectArena {
         camera: &mut Option<&mut CameraFactoryInputs<'_>>,
         mut mission: Option<&mut WorldMission>,
     ) -> Result<(), WorldLoadError> {
-        if self.selector39(object).is_ok() {
+        if self.course_target(object).is_ok() {
             let completion = inputs
                 .world_completion
                 .ok_or(ObjectError::MissingWorldCompletion(object))?;
-            let reached = self.initialize_selector39_after_load(
+            let reached = self.initialize_course_target_after_load(
                 object,
                 completion,
                 &mut |arena, delivery| match delivery.change {
@@ -488,9 +488,9 @@ impl ObjectArena {
             }
             return Ok(self.set_after_load_flag(object)?);
         }
-        if self.selector84(object).is_ok() {
+        if self.capture_node(object).is_ok() {
             // 0043C260 in place of the shared +34.
-            self.initialize_selector84_after_load(object)?;
+            self.initialize_capture_node_after_load(object)?;
             return Ok(self.set_after_load_flag(object)?);
         }
         if self.linked_eye(object).is_ok() {
@@ -498,9 +498,9 @@ impl ObjectArena {
             self.initialize_linked_eye_after_load(object)?;
             return Ok(self.set_after_load_flag(object)?);
         }
-        match (self.selector88(object).is_ok(), camera.as_deref_mut()) {
+        match (self.intro_stage(object).is_ok(), camera.as_deref_mut()) {
             (true, Some(camera)) => {
-                self.initialize_selector88_after_load(object, camera)?;
+                self.initialize_intro_stage_after_load(object, camera)?;
                 self.set_after_load_flag(object)?;
                 Ok(())
             }

@@ -250,7 +250,7 @@ fn evaluate(
 
 /// A row's first evaluation builds its temporary, copies the packet and
 /// disposes it; a later evaluation reads the ready row and builds nothing.
-/// The shared row 005310A0 names resource 110 (selector 25, +68 and the
+/// The shared row 005310A0 names resource 110 (class 25, +68 and the
 /// DWORD +13E); the vehicle's row 0 names 116 (selector 32, +6C, +148 then
 /// +146), the row the probe drive stopped on.
 #[test]
@@ -410,7 +410,7 @@ fn a_force_field_lets_the_implanters_temporary_build() {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| arena.selector18(actor).is_ok())
+        .filter(|&actor| arena.force_field(actor).is_ok())
         .collect();
     assert!(!fields.is_empty(), "Stendahl Alpha has its Force Fields");
     let vehicle = arena
@@ -431,7 +431,7 @@ fn a_force_field_lets_the_implanters_temporary_build() {
     assert_eq!(arena.object(temporary).unwrap().base.resource_word, 129);
     assert_eq!(arena.behavior_resource(temporary).unwrap().selector, 68);
     let bits = fields.iter().fold(0, |bits, &field| {
-        bits | arena.selector18(field).unwrap().bit_16c
+        bits | arena.force_field(field).unwrap().bit_16c
     });
     assert_eq!(arena.actor(temporary).unwrap().unknown_6c, bits);
     assert_eq!(
@@ -451,9 +451,9 @@ fn a_force_field_lets_the_implanters_temporary_build() {
     }
     let world = session.world.as_ref().unwrap();
     assert!(
-        world.actor_updates.selector18_stops.is_empty(),
+        world.actor_updates.force_field_stops.is_empty(),
         "{:?}",
-        world.actor_updates.selector18_stops
+        world.actor_updates.force_field_stops
     );
     assert!(
         world.arena.object(temporary).is_err(),

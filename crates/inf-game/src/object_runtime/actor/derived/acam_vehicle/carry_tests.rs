@@ -11,7 +11,7 @@ use crate::{
     frontend_assets::FrontendAssets,
     object_runtime::{
         ActorAttachmentHost, ActorConstructionRequest, ActorConstructorNull, ActorTerrainInputs,
-        Selector66Host, Selector66Particle, TargetNullHandleSource,
+        DyingEffectHost, DyingEffectParticle, TargetNullHandleSource,
     },
     terrain_runtime::TerrainSpacing,
     world_backend::WorldSession,
@@ -170,7 +170,7 @@ impl ActorAttachmentHost for DropHost<'_> {
         _: &mut u32,
     ) -> Result<Option<ObjectId>, String> {
         let attachment = arena
-            .allocate_selector66(ActorConstructionRequest {
+            .allocate_dying_effect(ActorConstructionRequest {
                 constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
                 allocation_position: None,
                 owner: 1,
@@ -201,12 +201,12 @@ impl ActorAttachmentHost for DropHost<'_> {
         rng: &mut u32,
     ) -> Result<(), String> {
         arena
-            .tick_selector66(actor, microseconds, self, rng)
+            .tick_dying_effect(actor, microseconds, self, rng)
             .map_err(|error| error.to_string())
     }
 }
 
-impl Selector66Host for DropHost<'_> {
+impl DyingEffectHost for DropHost<'_> {
     type Error = String;
     fn refresh_model(&mut self, _: &mut ObjectArena, actor: ObjectId) -> Result<(), String> {
         self.events.push(Event::Refresh(actor));
@@ -219,7 +219,7 @@ impl Selector66Host for DropHost<'_> {
         &mut self,
         _: &mut ObjectArena,
         _: ObjectId,
-        _: Selector66Particle,
+        _: DyingEffectParticle,
         _: &mut u32,
     ) -> Result<(), String> {
         Err("the first update births no particle".into())
@@ -295,7 +295,10 @@ fn the_drop_lands_infest01s_scientist_beside_the_vehicle() {
     assert_eq!(child.owner_handle, actor.handle);
     assert_eq!(child.team, 2);
     assert_eq!(
-        arena.selector66(*attachment).unwrap().saved_flags_138,
+        arena
+            .dying_effect_state(*attachment)
+            .unwrap()
+            .saved_flags_138,
         Some(SAVED_FLAGS)
     );
 

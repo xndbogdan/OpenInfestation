@@ -30,7 +30,7 @@ pub enum ActorCommandError {
     #[error("actor command requires the current terrain surface")]
     MissingTerrain,
     #[error(transparent)]
-    Selector30(#[from] super::Selector30Error),
+    Warpgate(#[from] super::WarpgateError),
     #[error(transparent)]
     Derived(#[from] super::DerivedActorError),
     #[error(transparent)]
@@ -64,53 +64,53 @@ impl ObjectArena {
     ) -> Result<bool, ActorCommandError> {
         let actor = self.actor(object)?;
         let shared_dispatch = command.target == InstanceCommandTarget::SharedActor;
-        let selector88_delegation = command.target == InstanceCommandTarget::Constructor(88)
+        let intro_stage_delegation = command.target == InstanceCommandTarget::Constructor(88)
             && matches!(actor.extension, ActorExtension::IntroStage(_))
             && command.code.value <= 15;
         // 00454A30, the pickup spawner's +04, passes codes through 15 on.
-        let selector53_delegation = command.target == InstanceCommandTarget::Constructor(53)
+        let pickup_spawner_delegation = command.target == InstanceCommandTarget::Constructor(53)
             && matches!(actor.extension, ActorExtension::PickupSpawner(_))
             && command.code.value <= 15;
         // 00458C40, the Bomb's +04, passes codes through 15 on.
-        let selector29_delegation = command.target == InstanceCommandTarget::Constructor(29)
+        let bomb_delegation = command.target == InstanceCommandTarget::Constructor(29)
             && matches!(&actor.extension, ActorExtension::BehaviorResource(state) if state.selector == 29)
             && command.code.value <= 15;
         // 00454880, the mining rig's +04, passes codes through 15 on.
-        let selector52_delegation = command.target == InstanceCommandTarget::Constructor(52)
+        let mining_rig_delegation = command.target == InstanceCommandTarget::Constructor(52)
             && matches!(actor.extension, ActorExtension::MiningRig(_))
             && command.code.value <= 15;
         // 00405D10, the Boulders' +04, passes codes through 15 on.
-        let selector59_delegation = command.target == InstanceCommandTarget::Constructor(59)
+        let boulders_delegation = command.target == InstanceCommandTarget::Constructor(59)
             && matches!(actor.extension, ActorExtension::Boulders(_))
             && command.code.value <= 15;
         // 0042D6F0, the zone's +04, passes codes through 15 on.
-        let selector74_delegation = command.target == InstanceCommandTarget::Constructor(74)
+        let helniazine_zone_delegation = command.target == InstanceCommandTarget::Constructor(74)
             && matches!(actor.extension, ActorExtension::HelniazineZone(_))
             && command.code.value <= 15;
         // 0043C2A0, the capture node's +04, passes codes through 15 on.
-        let selector84_delegation = command.target == InstanceCommandTarget::Constructor(84)
+        let capture_node_delegation = command.target == InstanceCommandTarget::Constructor(84)
             && matches!(actor.extension, ActorExtension::CaptureNode(_))
             && command.code.value <= 15;
         // 00478860, the Force Field's +04, passes codes through 15 on.
-        let selector18_delegation = command.target == InstanceCommandTarget::Constructor(18)
+        let force_field_delegation = command.target == InstanceCommandTarget::Constructor(18)
             && matches!(actor.extension, ActorExtension::ForceField(_))
             && command.code.value <= 15;
         // 0046E4F0, the Prison Unit's +04, passes codes through 15 on; its
         // code 16, the radius, is not ported.
-        let selector17_delegation = command.target == InstanceCommandTarget::Constructor(17)
+        let prison_unit_delegation = command.target == InstanceCommandTarget::Constructor(17)
             && matches!(actor.extension, ActorExtension::PrisonUnit(_))
             && command.code.value <= 15;
         // 00473F70, the Remote Beamer's +04, passes codes through 15 on;
         // its code 16, the range, is not ported.
-        let selector55_delegation = command.target == InstanceCommandTarget::Constructor(55)
+        let remote_beamer_delegation = command.target == InstanceCommandTarget::Constructor(55)
             && matches!(actor.extension, ActorExtension::RemoteBeamer(_))
             && command.code.value <= 15;
         // 00411100, the barrier's +04, passes codes through 15 on.
-        let selector69_delegation = command.target == InstanceCommandTarget::Constructor(69)
+        let barrier_delegation = command.target == InstanceCommandTarget::Constructor(69)
             && matches!(actor.extension, ActorExtension::Barrier(_))
             && command.code.value <= 15;
         // 0048BBF0, 0040A1D0 and 0043B7D0 reach 0047ADA0 through 0040D9C0.
-        let family40d800_delegation = matches!(
+        let structure_delegation = matches!(
             (command.target, &actor.extension),
             (
                 InstanceCommandTarget::Constructor(15),
@@ -143,18 +143,18 @@ impl ObjectArena {
         ) && matches!(actor.extension, ActorExtension::Derived(_))
             && command.code.value <= 15;
         if !shared_dispatch
-            && !selector88_delegation
-            && !selector53_delegation
-            && !selector29_delegation
-            && !selector52_delegation
-            && !selector59_delegation
-            && !selector74_delegation
-            && !selector84_delegation
-            && !selector18_delegation
-            && !selector69_delegation
-            && !selector55_delegation
-            && !selector17_delegation
-            && !family40d800_delegation
+            && !intro_stage_delegation
+            && !pickup_spawner_delegation
+            && !bomb_delegation
+            && !mining_rig_delegation
+            && !boulders_delegation
+            && !helniazine_zone_delegation
+            && !capture_node_delegation
+            && !force_field_delegation
+            && !barrier_delegation
+            && !remote_beamer_delegation
+            && !prison_unit_delegation
+            && !structure_delegation
             && !derived_delegation
         {
             return Err(ActorCommandError::WrongTarget);

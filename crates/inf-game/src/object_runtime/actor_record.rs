@@ -113,7 +113,7 @@ enum ClassSync {
     /// `00405580`: nothing, length 0.
     Shared,
     /// `0040DEF0`/`0040DF20`.
-    Family40d800,
+    Structure,
     /// `00486310`/`00486370`.
     Shot,
     /// `00420DA0`/`00420E70`.
@@ -126,7 +126,7 @@ enum ClassSync {
     Turret,
     /// `004560D0`/`00456130`, the charge's (selector 27).
     Charge,
-    /// `00431AD0`/`00431C00`, the factory's (selector 15).
+    /// `00431AD0`/`00431C00`, the factory's (class 15).
     Factory,
 }
 
@@ -245,7 +245,7 @@ impl ObjectArena {
             | ActorExtension::TerrainBridge(_)
             | ActorExtension::CourseTarget(_)
             | ActorExtension::Siren(_)
-            | ActorExtension::SeismicStabiliser(_) => ClassSync::Family40d800,
+            | ActorExtension::SeismicStabiliser(_) => ClassSync::Structure,
             ActorExtension::BehaviorResource(state) => match state.selector {
                 31 | 32 => ClassSync::Shot,
                 27 => ClassSync::Charge,
@@ -316,22 +316,25 @@ impl ObjectArena {
                 sync::charge_out(out, room, fields, null.raw())
             }
             ClassSync::Factory => {
-                let factory = self.selector15(actor)?;
+                let factory = self.factory(actor)?;
                 let words = factory.words_178_182.ok_or(ActorRecordError::Unwritten {
                     actor,
                     field: "+17E",
                 })?;
                 let fields = FactorySync {
-                    family: [factory.intermediate.word_13c, factory.intermediate.word_140],
-                    state_160: factory.word_160,
+                    family: [
+                        factory.intermediate.capacity,
+                        factory.intermediate.stored_count,
+                    ],
+                    state_160: factory.shop_state,
                     words_17e: [words[3], words[4], words[5]],
                     handle_188: factory.handle_188.raw(),
                 };
                 sync::factory_out(out, room, fields, null.raw())
             }
-            ClassSync::Family40d800 => {
-                let family = self.family40d800(actor)?;
-                sync::family40d800_out(out, room, [family.word_13c, family.word_140])
+            ClassSync::Structure => {
+                let family = self.structure(actor)?;
+                sync::structure_out(out, room, [family.capacity, family.stored_count])
             }
             ClassSync::Shot => {
                 let shot = self.shot_sync::<H>(actor)?;
@@ -450,7 +453,7 @@ impl ObjectArena {
                 *handle = ActorHandle::from_raw(fields.handle_154);
             }
             ClassSync::Factory => {
-                let factory = self.selector15_mut(actor)?;
+                let factory = self.factory_mut(actor)?;
                 let words = factory
                     .words_178_182
                     .as_mut()
@@ -459,22 +462,28 @@ impl ObjectArena {
                         field: "+17E",
                     })?;
                 let mut fields = FactorySync {
-                    family: [factory.intermediate.word_13c, factory.intermediate.word_140],
-                    state_160: factory.word_160,
+                    family: [
+                        factory.intermediate.capacity,
+                        factory.intermediate.stored_count,
+                    ],
+                    state_160: factory.shop_state,
                     words_17e: [words[3], words[4], words[5]],
                     handle_188: factory.handle_188.raw(),
                 };
                 sync::factory_in(payload, &mut fields, null.raw())?;
-                [factory.intermediate.word_13c, factory.intermediate.word_140] = fields.family;
-                factory.word_160 = fields.state_160;
+                [
+                    factory.intermediate.capacity,
+                    factory.intermediate.stored_count,
+                ] = fields.family;
+                factory.shop_state = fields.state_160;
                 [words[3], words[4], words[5]] = fields.words_17e;
                 factory.handle_188 = ActorHandle::from_raw(fields.handle_188);
             }
-            ClassSync::Family40d800 => {
-                let family = self.family40d800_mut(actor)?;
-                let mut fields = [family.word_13c, family.word_140];
-                sync::family40d800_in(payload, &mut fields)?;
-                [family.word_13c, family.word_140] = fields;
+            ClassSync::Structure => {
+                let family = self.structure_mut(actor)?;
+                let mut fields = [family.capacity, family.stored_count];
+                sync::structure_in(payload, &mut fields)?;
+                [family.capacity, family.stored_count] = fields;
             }
             ClassSync::Shot => {
                 let ActorExtension::BehaviorResource(state) = &mut self.actor_mut(actor)?.extension

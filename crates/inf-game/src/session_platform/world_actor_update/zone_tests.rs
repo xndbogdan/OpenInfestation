@@ -13,7 +13,7 @@ fn zone(world: &crate::world_backend::WorldSession) -> ObjectId {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| world.arena.selector74(actor).is_ok())
+        .filter(|&actor| world.arena.helniazine_zone(actor).is_ok())
         .collect();
     assert_eq!(zones.len(), 1);
     zones[0]
@@ -61,7 +61,7 @@ fn tick(
     };
     world
         .arena
-        .tick_selector74(zone, 125_000, &mut host)
+        .tick_helniazine_zone(zone, 125_000, &mut host)
         .map_err(|error| error.to_string())
 }
 
@@ -78,7 +78,7 @@ fn helniazines_zone_is_built_and_linked_as_infest03s() {
         crate::terrain_runtime::TerrainSpacing::Units256,
     );
     let zone = zone(&world);
-    let state = world.arena.selector74(zone).unwrap();
+    let state = world.arena.helniazine_zone(zone).unwrap();
     assert_eq!(state.extents_150, Some([256, 500, 300]));
     assert_eq!(state.radius2_138, Some(0x63020));
     assert_eq!(state.circle_140, Some(0x247));
@@ -145,7 +145,7 @@ fn the_zone_sets_off_a_grenade_inside_it() {
     )
     .unwrap();
     assert_eq!(world.arena.actor(grenade).unwrap().life_state, 1);
-    assert_eq!(world.arena.grenade26(grenade).unwrap().word_13a, 5000);
+    assert_eq!(world.arena.grenade(grenade).unwrap().word_13a, 5000);
     assert_eq!(world.arena.actor(zone).unwrap().life_state, 3);
 }
 
@@ -197,7 +197,7 @@ fn an_unlinked_zone_retires_itself() {
         )
         .unwrap();
     }
-    let state = world.arena.selector74(zone).unwrap();
+    let state = world.arena.helniazine_zone(zone).unwrap();
     assert_eq!((state.linked_148, state.links_14c), (1, 0));
     tick(
         &mut world,
@@ -248,17 +248,19 @@ fn the_zone_draws_where_infest03_and_infest04_did() {
     for draw in &recorded.draws {
         world
             .arena
-            .selector74_set_timer_for_tests(zone, draw.timer)
+            .helniazine_zone_set_timer_for_tests(zone, draw.timer)
             .unwrap();
         let points: Vec<_> = world
             .arena
-            .selector74_draw_points(zone, &sine)
+            .helniazine_zone_draw_points(zone, &sine)
             .unwrap()
             .into_iter()
             .map(|[x, z]| {
                 [
                     x,
-                    crate::object_runtime::selector74_point_height(world.terrain.height_at([x, z])),
+                    crate::object_runtime::helniazine_zone_point_height(
+                        world.terrain.height_at([x, z]),
+                    ),
                     z,
                 ]
             })

@@ -144,11 +144,11 @@ impl ObjectivesUpdateHost for WorldObjectivesHost<'_, '_> {
     ) -> Result<(), String> {
         // 00480610 calls the new actor's +20 whatever its class; these five
         // read the world's completion words.
-        let completion = if arena.selector30_actor(raw).is_ok()
-            || arena.selector37(raw).is_ok()
-            || arena.selector15(raw).is_ok()
-            || arena.selector47(raw).is_ok()
-            || arena.selector49(raw).is_ok()
+        let completion = if arena.warpgate_actor(raw).is_ok()
+            || arena.terrain_bridge(raw).is_ok()
+            || arena.factory(raw).is_ok()
+            || arena.siren(raw).is_ok()
+            || arena.seismic_stabiliser(raw).is_ok()
         {
             Some(
                 self.mission

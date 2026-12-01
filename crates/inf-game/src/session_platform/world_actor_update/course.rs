@@ -11,12 +11,12 @@ use inf_formats::native_basis::NativeBasisMath;
 use crate::{
     object_runtime::{
         ActorChildRequest, ActorChildResource, ActorMessage, ActorTimedDamageRequest,
-        BridgeTerrain, CameraSettings, CreationListenerEffects, FamilyLinkChange, GrantOwner,
-        LiveGrantContext, LiveGrantOperation, LiveGrantRequest, ObjectArena, ObjectId,
-        PlayerCommandContext, PlayerCommandOperation, PlayerCommandRequest, PlayerId,
-        Selector37Host, Selector39DeathHost, Selector39Host, Selector39LinkDelivery,
-        Selector39MissionWrite, Selector39UpdateHost, TurretRetirementHost, BRIDGE_SOUND,
-        FUSE_SOUND,
+        BridgeTerrain, CameraSettings, CourseTargetDeathHost, CourseTargetHost,
+        CourseTargetLinkDelivery, CourseTargetMissionWrite, CourseTargetUpdateHost,
+        CreationListenerEffects, FamilyLinkChange, GrantOwner, LiveGrantContext,
+        LiveGrantOperation, LiveGrantRequest, ObjectArena, ObjectId, PlayerCommandContext,
+        PlayerCommandOperation, PlayerCommandRequest, PlayerId, TerrainBridgeHost,
+        TurretRetirementHost, BRIDGE_SOUND, FUSE_SOUND,
     },
     process_particles::{
         audio::ParticleSoundRequest,
@@ -66,7 +66,7 @@ fn fuse_sound(
 /// The receiver's `0047D670` inside its `+98`.
 fn link_change(
     arena: &mut ObjectArena,
-    delivery: Selector39LinkDelivery,
+    delivery: CourseTargetLinkDelivery,
     host: &mut ProductionRetirementHost<'_>,
 ) -> Result<(), String> {
     let request = match delivery.change {
@@ -97,12 +97,12 @@ pub(crate) struct TargetDeathHost<'h, 'a> {
     pub host: &'h mut ProductionRetirementHost<'a>,
 }
 
-impl Selector39Host for TargetDeathHost<'_, '_> {
+impl CourseTargetHost for TargetDeathHost<'_, '_> {
     type Error = String;
     fn link_change(
         &mut self,
         arena: &mut ObjectArena,
-        delivery: Selector39LinkDelivery,
+        delivery: CourseTargetLinkDelivery,
     ) -> Result<(), String> {
         link_change(arena, delivery, self.host)
     }
@@ -112,18 +112,18 @@ impl Selector39Host for TargetDeathHost<'_, '_> {
     }
 }
 
-impl Selector39DeathHost for TargetDeathHost<'_, '_> {
-    fn mission_write(&mut self, write: Selector39MissionWrite) -> Result<(), String> {
+impl CourseTargetDeathHost for TargetDeathHost<'_, '_> {
+    fn mission_write(&mut self, write: CourseTargetMissionWrite) -> Result<(), String> {
         let mission = &mut *self.host.owners.mission;
         match write {
-            Selector39MissionWrite::StopCountdown => {
+            CourseTargetMissionWrite::StopCountdown => {
                 mission.dword_24 = Some(0);
                 mission.byte_17 = Some(0);
             }
-            Selector39MissionWrite::AddCountdown { seconds, quadruple } => mission
+            CourseTargetMissionWrite::AddCountdown { seconds, quadruple } => mission
                 .add_target_countdown(seconds, quadruple)
                 .map_err(|error| format!("0043B987 countdown: {error}"))?,
-            Selector39MissionWrite::SetByte13 => mission.byte_13 = Some(1),
+            CourseTargetMissionWrite::SetByte13 => mission.byte_13 = Some(1),
         }
         Ok(())
     }
@@ -198,12 +198,12 @@ pub(crate) struct WorldTargetHost<'a, 'exe> {
     pub listener_effects: &'a mut dyn CreationListenerEffects,
 }
 
-impl Selector39Host for WorldTargetHost<'_, '_> {
+impl CourseTargetHost for WorldTargetHost<'_, '_> {
     type Error = String;
     fn link_change(
         &mut self,
         arena: &mut ObjectArena,
-        delivery: Selector39LinkDelivery,
+        delivery: CourseTargetLinkDelivery,
     ) -> Result<(), String> {
         let mut host = world_retirement_host(&mut self.family.owners, self.family.rng);
         link_change(arena, delivery, &mut host)
@@ -214,7 +214,7 @@ impl Selector39Host for WorldTargetHost<'_, '_> {
     }
 }
 
-impl Selector39UpdateHost for WorldTargetHost<'_, '_> {
+impl CourseTargetUpdateHost for WorldTargetHost<'_, '_> {
     fn status(
         &mut self,
         arena: &mut ObjectArena,
@@ -382,9 +382,9 @@ impl Selector39UpdateHost for WorldTargetHost<'_, '_> {
     fn basis_math(&self) -> &NativeBasisMath {
         self.math
     }
-    fn countdown(&mut self) -> Result<crate::object_runtime::Selector39Countdown, String> {
+    fn countdown(&mut self) -> Result<crate::object_runtime::CourseTargetCountdown, String> {
         let mission = &*self.family.owners.mission;
-        Ok(crate::object_runtime::Selector39Countdown {
+        Ok(crate::object_runtime::CourseTargetCountdown {
             held: mission.byte_18.ok_or("G+1C8 is unwritten")?,
             remaining: mission.dword_24.ok_or("G+1D4 is unwritten")?,
         })
@@ -402,7 +402,7 @@ pub(crate) struct WorldBridgeHost<'a, 'exe> {
     pub world_flags: u32,
 }
 
-impl Selector37Host for WorldBridgeHost<'_, '_> {
+impl TerrainBridgeHost for WorldBridgeHost<'_, '_> {
     type Error = String;
     fn terrain(&mut self) -> BridgeTerrain<'_> {
         BridgeTerrain {
@@ -506,7 +506,7 @@ impl Selector37Host for WorldBridgeHost<'_, '_> {
             arena,
             WorldActorFactoryRequest {
                 resource: crate::object_runtime::ActorChildResource::Full(
-                    super::selector15::SCIENTIST_RESOURCE,
+                    super::factory::SCIENTIST_RESOURCE,
                 ),
                 position: WorldFactoryPosition::Local(position),
                 spawn_mode_1: false,
@@ -531,7 +531,7 @@ impl Selector37Host for WorldBridgeHost<'_, '_> {
         .effect(
             arena,
             VehicleCarryEffect::Particle {
-                selector: super::selector15::FLASH_SELECTOR,
+                selector: super::factory::FLASH_SELECTOR,
                 position,
                 flags: 0,
             },

@@ -13,7 +13,7 @@ use crate::object_runtime::{
 use crate::terrain_runtime::{TerrainRuntime, TerrainWaterSurfaceRequest};
 
 fn stopped<E>(reason: impl ToString) -> ObjectDrawServiceError<E> {
-    ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::Selector18ForceFieldDraw {
+    ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::ForceFieldForceFieldDraw {
         reason: reason.to_string(),
     })
 }
@@ -41,7 +41,7 @@ impl SoftwareScene<'_, '_> {
         context: &ObjectDrawContext,
         world: ForceFieldWorld<'_>,
     ) -> Result<(), ObjectDrawServiceError<SoftwareSceneError>> {
-        let state = arena.selector18(field).map_err(stopped)?;
+        let state = arena.force_field(field).map_err(stopped)?;
         let position = arena
             .object(field)
             .map_err(stopped)?

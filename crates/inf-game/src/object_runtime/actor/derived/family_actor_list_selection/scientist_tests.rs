@@ -46,7 +46,7 @@ fn enemy(f: &mut Fixture, position: [u16; 3], class: u32, present: bool) -> Obje
 fn resource(f: &mut Fixture, position: [u16; 3], class: u32) -> ObjectId {
     let actor = f
         .arena
-        .allocate_selector30_actor(request(Some(position)).actor)
+        .allocate_warpgate_actor(request(Some(position)).actor)
         .unwrap();
     classify(&mut f.arena, actor, class);
     actor

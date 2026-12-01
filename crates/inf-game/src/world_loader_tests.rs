@@ -48,7 +48,7 @@ fn attract_level1_consumes_suffix_and_keeps_real_offline_respawn_and_skip_bounda
     assert_eq!(current.get(), 0xff);
 }
 
-/// Supplied callback effects, not an implementation of selector18's native
+/// Supplied callback effects, not an implementation of force_field's native
 /// method: change the actual current BYTE and execute a genuine command18.
 /// The binding's retained owner is not consumed by this declared callback.
 struct ChangeAttract<'a> {
@@ -140,7 +140,7 @@ fn each_successful_placement_reads_listener_modified_current_byte_after_registra
     let mut binding_owner = ObjectArena::new();
     let owner = binding_owner.allocate(ObjectClassKind::Base);
     let mut listeners = CreationListeners::new();
-    let binding = listeners.register(owner, CreationListenerInterface::Selector18);
+    let binding = listeners.register(owner, CreationListenerInterface::ForceField);
     first_world_load(&current, &mut listeners, &mut effects, |arena, report| {
         let seen = seen.borrow();
         assert!(seen.len() > 1);
@@ -545,7 +545,7 @@ fn walk_leaf_placements_with(
         match outcome {
             Ok(ObjectConstructionOutcome::Constructed(object)) => {
                 constructed.push(object);
-                if arena.selector15(object).is_ok() {
+                if arena.factory(object).is_ok() {
                     factories.push(placement.placement_index);
                 }
             }
@@ -617,7 +617,7 @@ fn terra_nova_places_only_selectors_the_port_builds() {
 }
 
 /// Stendahl Alpha (world 3, leaf 13) placed two selectors the port did not
-/// build; selector 54, the rotating terrain light, and selector 18, the
+/// build; selector 54, the rotating terrain light, and class 18, the
 /// Force Field, are built.
 #[test]
 fn stendahl_alpha_places_only_selectors_the_port_builds() {
@@ -772,7 +772,7 @@ fn rig_capture(hex: &str) -> (u32, u16, u16, u16, [u16; 3], [u32; 4]) {
 
 fn rig_state(arena: &ObjectArena, rig: ObjectId) -> (u32, u16, u16, u16, [u16; 3], [u32; 4]) {
     let base = &arena.object(rig).unwrap().base;
-    let state = arena.selector52(rig).unwrap();
+    let state = arena.mining_rig(rig).unwrap();
     (
         base.flags & 0x00ff_ffff,
         base.size,
@@ -800,7 +800,7 @@ fn helniazine_rigs_build_and_link_as_infest04() {
         .constructed
         .iter()
         .copied()
-        .filter(|&object| walk.arena.selector52(object).is_ok())
+        .filter(|&object| walk.arena.mining_rig(object).is_ok())
         .collect();
     assert_eq!(rigs.len(), receipts.built.len());
     for (&rig, built) in rigs.iter().zip(&receipts.built) {
@@ -818,7 +818,7 @@ fn helniazine_rigs_build_and_link_as_infest04() {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&object| world.arena.selector52(object).is_ok())
+        .filter(|&object| world.arena.mining_rig(object).is_ok())
         .collect();
     rigs.sort_by_key(|&rig| world.arena.object(rig).unwrap().base.placement_word);
     assert_eq!(rigs.len(), receipts.first.len());
@@ -888,7 +888,7 @@ fn siren_state(
 ) -> (u32, u16, u16, u16, [u16; 3], u32, [u32; 4], [u32; 6]) {
     let base = &arena.object(siren).unwrap().base;
     let actor = arena.actor(siren).unwrap();
-    let state = arena.selector47(siren).unwrap();
+    let state = arena.siren(siren).unwrap();
     let family = &state.intermediate;
     (
         base.flags & 0x00ff_ffff,
@@ -898,8 +898,8 @@ fn siren_state(
         base.position_words.unwrap(),
         actor.team,
         [
-            family.word_13c as u32,
-            family.word_140 as u32,
+            family.capacity as u32,
+            family.stored_count as u32,
             u32::from(family.byte_14c),
             u32::from(family.byte_14d),
         ],
@@ -934,7 +934,7 @@ fn sirens_build_and_load_as_infest03_and_infest04() {
             .constructed
             .iter()
             .copied()
-            .filter(|&object| walk.arena.selector47(object).is_ok())
+            .filter(|&object| walk.arena.siren(object).is_ok())
             .collect();
         let mut matched = 0;
         for built in receipts.built.iter().filter(|built| built.world == world) {
@@ -950,7 +950,7 @@ fn sirens_build_and_load_as_infest03_and_infest04() {
                 built.recording,
                 built.at
             );
-            assert_eq!(walk.arena.selector47(siren).unwrap().silenced_16d, None);
+            assert_eq!(walk.arena.siren(siren).unwrap().silenced_16d, None);
             matched += 1;
         }
         // Each recording builds every one of the world's Sirens.
@@ -969,7 +969,7 @@ fn sirens_build_and_load_as_infest03_and_infest04() {
                 .iter()
                 .copied()
                 .find(|&actor| {
-                    loaded.arena.selector47(actor).is_ok()
+                    loaded.arena.siren(actor).is_ok()
                         && loaded.arena.object(actor).unwrap().base.placement_word == expected.2
                 })
                 .unwrap();
@@ -1057,7 +1057,7 @@ fn powerball_state(arena: &ObjectArena, ball: ObjectId) -> PowerballFields {
 /// World 11 (leaf 21) builds its Powerball (placement 102) as Infest03 and
 /// Infest04 do, and after the load it matches its first update's entry,
 /// its load serial `+78` (0047F6C0) counting the five Force Fields
-/// (selector 18, placements 44..47 and 50) loaded before it. Leaf 24's
+/// (class 18, placements 44..47 and 50) loaded before it. Leaf 24's
 /// eight, which neither recording reaches, build too.
 #[test]
 fn powerball_builds_and_loads_as_infest03_and_infest04() {
@@ -1070,7 +1070,7 @@ fn powerball_builds_and_loads_as_infest03_and_infest04() {
     assert_eq!(
         walk.constructed
             .iter()
-            .filter(|&&object| walk.arena.selector57(object).is_ok())
+            .filter(|&&object| walk.arena.powerball_actor(object).is_ok())
             .count(),
         8
     );
@@ -1086,7 +1086,7 @@ fn powerball_builds_and_loads_as_infest03_and_infest04() {
         .constructed
         .iter()
         .copied()
-        .filter(|&object| walk.arena.selector57(object).is_ok())
+        .filter(|&object| walk.arena.powerball_actor(object).is_ok())
         .collect();
     assert_eq!(balls.len(), 1);
     assert_eq!(receipts.built.len(), 2);
@@ -1111,7 +1111,7 @@ fn powerball_builds_and_loads_as_infest03_and_infest04() {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| loaded.arena.selector57(actor).is_ok())
+        .filter(|&actor| loaded.arena.powerball_actor(actor).is_ok())
         .collect();
     assert_eq!(balls.len(), 1);
     assert!(walk.skipped.iter().all(|&(placement, _)| placement > 102));
@@ -1186,7 +1186,7 @@ fn boulder_capture(hex: &str) -> BoulderFields {
 fn boulder_state(arena: &ObjectArena, boulder: ObjectId) -> BoulderFields {
     let base = &arena.object(boulder).unwrap().base;
     let actor = arena.actor(boulder).unwrap();
-    let state = arena.selector59(boulder).unwrap();
+    let state = arena.boulders(boulder).unwrap();
     (
         base.flags & 0x00ff_ffff,
         base.size,
@@ -1219,7 +1219,7 @@ fn boulders_build_and_load_as_infest03_and_infest04() {
     assert_eq!(
         walk.constructed
             .iter()
-            .filter(|&&object| walk.arena.selector59(object).is_ok())
+            .filter(|&&object| walk.arena.boulders(object).is_ok())
             .count(),
         19
     );
@@ -1239,7 +1239,7 @@ fn boulders_build_and_load_as_infest03_and_infest04() {
         .constructed
         .iter()
         .copied()
-        .filter(|&object| walk.arena.selector59(object).is_ok())
+        .filter(|&object| walk.arena.boulders(object).is_ok())
         .collect();
     assert_eq!(boulders.len(), 2);
     for &boulder in &boulders {
@@ -1256,7 +1256,7 @@ fn boulders_build_and_load_as_infest03_and_infest04() {
             .constructed
             .iter()
             .copied()
-            .filter(|&object| walk.arena.selector59(object).is_ok())
+            .filter(|&object| walk.arena.boulders(object).is_ok())
             .collect();
         assert_eq!(boulders.len(), count, "{leaf}");
         let built: Vec<_> = receipts
@@ -1281,7 +1281,7 @@ fn boulders_build_and_load_as_infest03_and_infest04() {
             .actor_list()
             .iter()
             .copied()
-            .filter(|&actor| loaded.arena.selector59(actor).is_ok())
+            .filter(|&actor| loaded.arena.boulders(actor).is_ok())
             .collect();
         boulders.sort_by_key(|&boulder| loaded.arena.object(boulder).unwrap().base.placement_word);
         assert_eq!(boulders.len(), count, "{leaf}");
@@ -1496,16 +1496,16 @@ fn level1_world_load(current_attract: &Cell<u8>) {
             ),
             (0, 3, 0x9d, id)
         );
-        let state = arena.selector15(factory).unwrap();
+        let state = arena.factory(factory).unwrap();
         assert_eq!(
-            (state.intermediate.word_140, state.intermediate.word_13c),
+            (state.intermediate.stored_count, state.intermediate.capacity),
             (store, 2)
         );
         assert_eq!(state.grants_198.mask_04[..2], grants);
-        assert_eq!((state.word_15c, state.word_160), (0, 0));
+        assert_eq!((state.variant, state.shop_state), (0, 0));
     }
     let bridge = report.placements[106].unwrap();
-    let state = arena.selector37(bridge).unwrap();
+    let state = arena.terrain_bridge(bridge).unwrap();
     assert_eq!(
         (
             state.word_158,
@@ -1522,7 +1522,7 @@ fn level1_world_load(current_attract: &Cell<u8>) {
     let linked = |arena: &ObjectArena, index: usize| {
         let target = report.placements[index].unwrap();
         let retained = arena
-            .selector39(target)
+            .course_target(target)
             .unwrap()
             .retained_158
             .clone()
@@ -1542,13 +1542,13 @@ fn level1_world_load(current_attract: &Cell<u8>) {
     // counts the link (message 7). Its basis, flags, length, bolts, half
     // length (+28) and untouched +74 are Infest01's and Infest02's at its
     // first update (AF439D:F9D, FEBA9:B16); its heights follow this
-    // harness's coarse terrain (selector69_tests checks the fine fit).
+    // harness's coarse terrain (barrier_tests checks the fine fit).
     let barrier = report.placements[190].unwrap();
     assert_eq!(
         linked(&arena, 189),
         arena.actor(barrier).unwrap().handle.raw()
     );
-    let state = arena.selector69(barrier).unwrap();
+    let state = arena.barrier(barrier).unwrap();
     assert_eq!(
         (
             state.bolts_144,
@@ -1589,7 +1589,7 @@ fn level1_world_load(current_attract: &Cell<u8>) {
         (52, [0x4b32, 0x8aa9], [2, 0xa, 0x1e, 1], 15),
     ] {
         let spawner = report.placements[index].unwrap();
-        let state = arena.selector53(spawner).unwrap();
+        let state = arena.pickup_spawner(spawner).unwrap();
         assert_eq!(
             [
                 state.kind_138,
@@ -1607,7 +1607,7 @@ fn level1_world_load(current_attract: &Cell<u8>) {
         assert_eq!(arena.actor(spawner).unwrap().death_index, death);
     }
     let gate = report.placements[81].unwrap();
-    assert!(arena.selector30_actor(gate).is_ok());
+    assert!(arena.warpgate_actor(gate).is_ok());
     assert_eq!(arena.actor(gate).unwrap().death_index, 16);
     for (index, death) in [(102, 21), (103, 22)] {
         let ship = report.placements[index].unwrap();
@@ -1620,13 +1620,17 @@ fn level1_world_load(current_attract: &Cell<u8>) {
     }
     // The selector-58 pad at placement 193 is the briefing's late camera
     // target (actor ID 194); command 2 selects model 0x4E.
-    let pad = arena.selector58(report.placements[193].unwrap()).unwrap();
+    let pad = arena.save_pad(report.placements[193].unwrap()).unwrap();
     assert_eq!(pad.rotating.visual.model_word, 0x4e);
     assert_eq!((pad.byte_6c, pad.word_6e), (0, 0));
     let camera = arena.camera_handle().unwrap();
     let camera = arena.resolve_actor_handle(camera).unwrap().unwrap();
     let vehicle = report.respawn.unwrap().vehicle.unwrap();
-    let target = arena.selector16(camera).unwrap().target_18c.unwrap();
+    let target = arena
+        .world_camera_state(camera)
+        .unwrap()
+        .camera_target
+        .unwrap();
     let target = arena.actor_follow_target(target).unwrap();
     let focus = target.focus_08.unwrap();
     let position = arena.object(vehicle).unwrap().base.position_words.unwrap();
@@ -2496,7 +2500,7 @@ fn force_field_capture(hex: &str) -> ForceFieldFields {
 fn force_field_state(arena: &ObjectArena, field: ObjectId) -> ForceFieldFields {
     let base = &arena.object(field).unwrap().base;
     let actor = arena.actor(field).unwrap();
-    let state = arena.selector18(field).unwrap();
+    let state = arena.force_field(field).unwrap();
     (
         (
             base.flags,
@@ -2550,7 +2554,7 @@ fn force_fields_build_and_load_as_infest03_and_infest04() {
         let fields = walk
             .constructed
             .iter()
-            .filter(|&&object| walk.arena.selector18(object).is_ok())
+            .filter(|&&object| walk.arena.force_field(object).is_ok())
             .count();
         if fields != 0 {
             census.push((world, fields));
@@ -2582,7 +2586,7 @@ fn force_fields_build_and_load_as_infest03_and_infest04() {
             .actor_list()
             .iter()
             .copied()
-            .filter(|&actor| loaded.arena.selector18(actor).is_ok())
+            .filter(|&actor| loaded.arena.force_field(actor).is_ok())
             .collect();
         for recording in ["Infest03", "Infest04"] {
             let firsts: Vec<_> = receipts

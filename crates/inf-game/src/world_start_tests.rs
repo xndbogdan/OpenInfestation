@@ -25,7 +25,7 @@ fn oolbryte_gate(world: &WorldSession, completion: u8) -> Option<ObjectId> {
     world.arena.actor_list().iter().copied().find(|&actor| {
         world
             .arena
-            .selector30_actor(actor)
+            .warpgate_actor(actor)
             .is_ok_and(|gate| gate.word_15c == 20 && gate.byte_167 == completion)
     })
 }
@@ -33,7 +33,7 @@ fn oolbryte_gate(world: &WorldSession, completion: u8) -> Option<ObjectId> {
 /// The factory standing at (31218, 50453).
 fn northern_factory(world: &WorldSession) -> Option<ObjectId> {
     world.arena.actor_list().iter().copied().find(|&actor| {
-        world.arena.selector15(actor).is_ok()
+        world.arena.factory(actor).is_ok()
             && world
                 .arena
                 .object(actor)
@@ -94,10 +94,7 @@ fn a_saved_second_start_places_the_vehicle_there() {
         .position_words
         .unwrap();
     assert_eq!([gate_position[0], gate_position[2]], [31994, 31407]);
-    assert_eq!(
-        world.arena.selector30_actor(gate).unwrap().word_188,
-        Some(18)
-    );
+    assert_eq!(world.arena.warpgate_actor(gate).unwrap().word_188, Some(18));
     assert_eq!(world.arena.actor(gate).unwrap().team, 2);
 }
 
@@ -134,7 +131,7 @@ fn terra_novas_hidden_base_stands_only_after_gate_19() {
     let dz = f64::from(position[2]) - f64::from(gate_position[2]);
     assert!((dx.hypot(dz) - 450.0).abs() < 2.0, "{position:?}");
     let factory = northern_factory(&world).unwrap();
-    let shop = world.arena.selector15(factory).unwrap().grants_198.mask_04;
+    let shop = world.arena.factory(factory).unwrap().grants_198.mask_04;
     for id in [0x96, 0x9b, 0xa8] {
         assert!(inf_formats::grant_is_owned(&shop, id).unwrap(), "{id:#x}");
     }

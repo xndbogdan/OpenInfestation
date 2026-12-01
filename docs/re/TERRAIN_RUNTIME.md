@@ -904,7 +904,7 @@ It is absent from intro leaf 32. Leaves 17/23 supply linked-reference command
 initial linked reference therefore also needs an allocation-history owner.
 These static registrations do not prove live activation.
 
-[The port](../../crates/inf-game/src/object_runtime/actor/selector49.rs)
+[The port](../../crates/inf-game/src/object_runtime/actor/seismic_stabiliser.rs)
 builds the stabiliser in all three worlds, with every method above and the
 family's own `0040DE70` links. Its death writes the gate through the mission
 it holds; the session applies the write after the actor callbacks, before the
@@ -918,7 +918,7 @@ when it reaches the link, after the grant, the gate and the countdown.
 check_selector49.py runs the commands, the fit
 with its link search, the update with every terrain write, the damage gate,
 the death and the after-load over 54 cases, and the
-[tests](../../crates/inf-game/src/object_runtime/actor/selector49_tests.rs)
+[tests](../../crates/inf-game/src/object_runtime/actor/seismic_stabiliser_tests.rs)
 match every height, write, link, event and countdown.
 
 Each six-byte row consumes one RNG draw and is admitted only below
@@ -1141,7 +1141,7 @@ segment bursts once, all 30 are cleared and the coarse spacing is back
 after every walk. The mine, at Infest04's spot and from Infest04's RNG at
 its last update, queues the two pylons' `00532D00`, and the Bombs it sets
 off queue the rest of that tick's records in Infest04's order
-([its test](../../crates/inf-game/src/session_platform/world_actor_update/grenade26_tests.rs)).
+([its test](../../crates/inf-game/src/session_platform/world_actor_update/grenade_tests.rs)).
 A build that logs `00436020` shows the mine's seven requests with
 Infest04's strengths: 1594, 319, 1059, 609, 49, 319 and 154.
 

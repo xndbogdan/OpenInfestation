@@ -1,4 +1,7 @@
-//! Concrete selector-1/2/6/7/9/10/11/12/14/15/16/18/19/21/22/30/33/34/35/36/37/39/47/51/52/53/54/57/58/59/60/61/62/66/77/79/80/81/86/87/88/89/90/93 construction in world mode 0.
+//! Concrete selector-
+//! 1/2/6/7/9/10/11/12/14/15/16/18/19/21/22/30/33/34/35/36/37/39/47/51/52/53/54/
+//! 57/58/59/60/61/62/66/77/79/80/81/86/87/88/89/90/93 construction in world
+//! mode 0.
 //!
 //! These profiles preserve their admission guards, actor postinitialization
 //! and creation-listener notification. Construction does not
@@ -118,9 +121,9 @@ pub enum ObjectConstructionOutcome {
 pub enum ObjectConstructionError {
     /// Boxed: the trigger's command errors reach player and construction errors.
     #[error(transparent)]
-    Selector50(Box<super::Selector50Error>),
+    HintTrigger(Box<super::HintTriggerError>),
     #[error(transparent)]
-    Selector48(Box<super::Selector48Error<std::convert::Infallible>>),
+    AltitudeCeiling(Box<super::AltitudeCeilingError<std::convert::Infallible>>),
     #[error(
         "H13 argument {resource_argument} has constructor selector {selector}, not the ribbon's 67"
     )]
@@ -181,9 +184,9 @@ pub enum ObjectConstructionError {
     #[error("the selector-16 camera requires the live First Person/Camera Style settings")]
     MissingCameraSettings,
     #[error("the selector-43 spawner's network +40 004542E0 needs the 0055F3A0 actor inputs")]
-    Selector43NetworkBoundary,
+    TimedSpawnerNetworkBoundary,
     #[error("the selector-16 camera's 0040F7D0 commands are not ported")]
-    Selector16Boundary,
+    WorldCameraBoundary,
     #[error("constructor {selector} requires the executable grant dependency table")]
     MissingGrantTable { selector: u16 },
     #[error("scientist command 23 requires an owned H14 allocation")]
@@ -195,14 +198,14 @@ pub enum ObjectConstructionError {
     #[error("selector {selector} command 24 requires an owned H14 allocation")]
     MissingGroundUnitCommandOwner { selector: u16 },
     #[error(transparent)]
-    Selector30(#[from] super::Selector30Error),
+    Warpgate(#[from] super::WarpgateError),
     #[error(transparent)]
-    Selector69(super::Selector69Error<std::convert::Infallible>),
+    Barrier(super::BarrierError<std::convert::Infallible>),
     /// The ball's network start (00403CF0).
     #[error(transparent)]
     Ball(#[from] Box<super::BallError<std::convert::Infallible>>),
     #[error(transparent)]
-    Selector49(super::Selector49Error<std::convert::Infallible>),
+    SeismicStabiliser(super::SeismicStabiliserError<std::convert::Infallible>),
     #[error(transparent)]
     Constructor(#[from] ConstructorAssetError),
     #[error(transparent)]
@@ -228,7 +231,7 @@ enum ConstructionPlan {
         flags: u32,
     },
     /// 005286D8's 00479DB0: base context, then payload flags.
-    Selector67 {
+    EngineTrail {
         flags: u32,
     },
     MapAnnotation {
@@ -258,8 +261,8 @@ enum ConstructionPlan {
         model_word: u16,
         flags: u32,
     },
-    /// Selector 58: 004753E0; 00479DB0 runs +08 = 0047A610, then flags.
-    Selector58 {
+    /// Class 58: 004753E0; 00479DB0 runs +08 = 0047A610, then flags.
+    SavePad {
         model_word: u16,
         flags: u32,
     },
@@ -268,14 +271,14 @@ enum ConstructionPlan {
     Selector83 {
         model_word: u16,
         flags: u32,
-        table: super::Selector83Table,
+        table: super::SinkingGroundTable,
     },
-    /// Selector 45: 0045BF00, then 0045BFA0's 0047A610 and 0045BFC0.
+    /// Class 45: 0045BF00, then 0045BFA0's 0047A610 and 0045BFC0.
     Selector45 {
         model_word: u16,
         payload: inf_formats::Selector45ConstructorPayload,
     },
-    /// Selector 46: 00475610, then 004756F0's 0047A610 and 00475710.
+    /// Class 46: 00475610, then 004756F0's 0047A610 and 00475710.
     Selector46 {
         model_word: u16,
         payload: inf_formats::Selector46ConstructorPayload,
@@ -298,39 +301,39 @@ enum ConstructionPlan {
         model_word: u16,
         payload: inf_formats::GoalConstructorPayload,
     },
-    /// Selector 76: 00431ED0, then 00479DB0 as selector 58.
-    Selector76 {
+    /// Class 76: 00431ED0, then 00479DB0 as class 58.
+    Flamethrower {
         model_word: u16,
         flags: u32,
     },
     /// 00479DB0 runs +08 = 0047A050, then payload flags.
-    Selector50 {
+    HintTrigger {
         model_word: u16,
         flags: u32,
     },
-    /// The altitude ceiling, built as selector 50 is.
-    Selector48 {
+    /// The altitude ceiling, built as class 50 is.
+    AltitudeCeiling {
         model_word: u16,
         flags: u32,
     },
-    /// The timed spawner, built as selector 50 is.
-    Selector43 {
+    /// The timed spawner, built as class 50 is.
+    TimedSpawner {
         model_word: u16,
         flags: u32,
     },
-    Selector42 {
+    WakeTrigger {
         model_word: u16,
         flags: u32,
     },
-    Selector64 {
+    CourseGate {
         model_word: u16,
         flags: u32,
     },
-    Selector22 {
+    FadingVisual {
         model_word: u16,
         flags: u32,
     },
-    Selector65 {
+    WaterSplash {
         model_word: u16,
         flags: u32,
     },
@@ -339,20 +342,20 @@ enum ConstructionPlan {
         allocation: Arc<RuntimeAllocation>,
         data_offset: u32,
     },
-    /// Selector 75: the base object's 00479D40/00479DB0 and payload flags.
-    Selector75 {
+    /// Class 75: the base object's 00479D40/00479DB0 and payload flags.
+    FurnitureMarker {
         flags: u32,
     },
-    /// Selector 81, the same, then its +1C 00409360.
-    /// Selector 94, the missile launcher: the same base object.
-    Selector94 {
+    /// Class 81, the same, then its +1C 00409360.
+    /// Class 94, the missile launcher: the same base object.
+    BannerLauncher {
         flags: u32,
     },
-    Selector81 {
+    SlowPlayerSpawner {
         flags: u32,
     },
     Actor(actor_factory::ActorInitializationPlan),
-    /// Selector 16: 00479DB0 runs +08 = 0047A610, then only payload flags.
+    /// Class 16: 00479DB0 runs +08 = 0047A610, then only payload flags.
     Camera {
         model_word: u16,
         flags: u32,
@@ -363,32 +366,32 @@ impl ConstructionPlan {
     fn selector(&self) -> u16 {
         match self {
             Self::Base { .. } => 1,
-            Self::Selector67 { .. } => 67,
+            Self::EngineTrail { .. } => 67,
             Self::MapAnnotation { .. } => 87,
             Self::TerrainLight { .. } => 19,
             Self::RotatingTerrainLight { .. } => 54,
             Self::RouteNode { .. } => 51,
             Self::TimedPickup { .. } => 89,
             Self::PlacedPickup { .. } => 14,
-            Self::Selector58 { .. } => 58,
+            Self::SavePad { .. } => 58,
             Self::Selector83 { .. } => 83,
             Self::Selector45 { .. } => 45,
             Self::Selector46 { .. } => 46,
             Self::Selector70 { .. } => 70,
             Self::RaceMarker { selector, .. } => *selector,
             Self::Goal { .. } => 92,
-            Self::Selector76 { .. } => 76,
-            Self::Selector22 { .. } => 22,
-            Self::Selector65 { .. } => 65,
-            Self::Selector50 { .. } => 50,
-            Self::Selector48 { .. } => 48,
-            Self::Selector43 { .. } => 43,
-            Self::Selector42 { .. } => 42,
-            Self::Selector64 { .. } => 64,
+            Self::Flamethrower { .. } => 76,
+            Self::FadingVisual { .. } => 22,
+            Self::WaterSplash { .. } => 65,
+            Self::HintTrigger { .. } => 50,
+            Self::AltitudeCeiling { .. } => 48,
+            Self::TimedSpawner { .. } => 43,
+            Self::WakeTrigger { .. } => 42,
+            Self::CourseGate { .. } => 64,
             Self::Selector86 { .. } => 86,
-            Self::Selector75 { .. } => 75,
-            Self::Selector81 { .. } => 81,
-            Self::Selector94 { .. } => 94,
+            Self::FurnitureMarker { .. } => 75,
+            Self::SlowPlayerSpawner { .. } => 81,
+            Self::BannerLauncher { .. } => 94,
             Self::Actor(plan) => plan.selector,
             Self::Camera { .. } => 16,
         }
@@ -397,14 +400,14 @@ impl ConstructionPlan {
     fn class(&self) -> ObjectClassKind {
         match self {
             Self::Base { .. } => ObjectClassKind::Base,
-            Self::Selector67 { .. } => unreachable!("rejected before allocation"),
+            Self::EngineTrail { .. } => unreachable!("rejected before allocation"),
             Self::MapAnnotation { .. } => ObjectClassKind::MapAnnotation,
             Self::TerrainLight { .. } => ObjectClassKind::TerrainLight,
             Self::RotatingTerrainLight { .. } => ObjectClassKind::RotatingTerrainLight,
             Self::RouteNode { .. } => ObjectClassKind::RouteNode,
             Self::TimedPickup { .. } => ObjectClassKind::TimedPickup,
             Self::PlacedPickup { .. } => ObjectClassKind::PlacedPickup,
-            Self::Selector58 { .. } => ObjectClassKind::SavePad,
+            Self::SavePad { .. } => ObjectClassKind::SavePad,
             Self::Selector83 { .. } => ObjectClassKind::SinkingGround,
             Self::Selector45 { .. } => ObjectClassKind::SpawnMarker,
             Self::Selector46 { .. } => ObjectClassKind::ArenaTerritory,
@@ -412,18 +415,18 @@ impl ConstructionPlan {
             Self::RaceMarker { selector: 71, .. } => ObjectClassKind::WrongWayZone,
             Self::RaceMarker { .. } => ObjectClassKind::RaceGate,
             Self::Goal { .. } => ObjectClassKind::PowerballGoal,
-            Self::Selector76 { .. } => ObjectClassKind::Flamethrower,
-            Self::Selector22 { .. } => ObjectClassKind::FadingVisual,
-            Self::Selector65 { .. } => ObjectClassKind::WaterSplash,
-            Self::Selector50 { .. } => ObjectClassKind::HintTrigger,
-            Self::Selector48 { .. } => ObjectClassKind::AltitudeCeiling,
-            Self::Selector43 { .. } => ObjectClassKind::TimedSpawner,
-            Self::Selector42 { .. } => ObjectClassKind::WakeTrigger,
-            Self::Selector64 { .. } => ObjectClassKind::CourseGate,
+            Self::Flamethrower { .. } => ObjectClassKind::Flamethrower,
+            Self::FadingVisual { .. } => ObjectClassKind::FadingVisual,
+            Self::WaterSplash { .. } => ObjectClassKind::WaterSplash,
+            Self::HintTrigger { .. } => ObjectClassKind::HintTrigger,
+            Self::AltitudeCeiling { .. } => ObjectClassKind::AltitudeCeiling,
+            Self::TimedSpawner { .. } => ObjectClassKind::TimedSpawner,
+            Self::WakeTrigger { .. } => ObjectClassKind::WakeTrigger,
+            Self::CourseGate { .. } => ObjectClassKind::CourseGate,
             Self::Selector86 { .. } => ObjectClassKind::ParticleEmitter,
-            Self::Selector75 { .. } => ObjectClassKind::FurnitureMarker,
-            Self::Selector81 { .. } => ObjectClassKind::SlowPlayerSpawner,
-            Self::Selector94 { .. } => ObjectClassKind::BannerLauncher,
+            Self::FurnitureMarker { .. } => ObjectClassKind::FurnitureMarker,
+            Self::SlowPlayerSpawner { .. } => ObjectClassKind::SlowPlayerSpawner,
+            Self::BannerLauncher { .. } => ObjectClassKind::BannerLauncher,
             Self::Actor(_) | Self::Camera { .. } => {
                 unreachable!("actor construction requires explicit inputs")
             }
@@ -528,79 +531,79 @@ fn construct_planned(
             //class must not enter425E60 or consume its mask/RNG phase.
             arena.allocate_actor(inputs.allocation)?
         } else if selector == 66 {
-            arena.allocate_selector66(inputs.allocation)?
+            arena.allocate_dying_effect(inputs.allocation)?
         } else if selector == 88 {
-            arena.allocate_selector88(inputs.allocation)?
+            arena.allocate_intro_stage(inputs.allocation)?
         } else if selector == 90 {
-            arena.allocate_selector90(inputs.allocation)?
+            arena.allocate_cinematic_helper(inputs.allocation)?
         } else if selector == 93 {
-            arena.allocate_selector93(inputs.allocation)?
+            arena.allocate_attract_demo_actor(inputs.allocation)?
         } else if selector == 53 {
-            arena.allocate_selector53(inputs.allocation)?
+            arena.allocate_pickup_spawner(inputs.allocation)?
         } else if selector == 52 {
-            arena.allocate_selector52(inputs.allocation)?
+            arena.allocate_mining_rig(inputs.allocation)?
         } else if selector == 73 {
-            arena.allocate_selector73(inputs.allocation)?
+            arena.allocate_ecm_unit(inputs.allocation)?
         } else if selector == 17 {
-            arena.allocate_selector17(inputs.allocation, super::actor::PRISON_RADIUS)?
+            arena.allocate_prison_unit(inputs.allocation, super::actor::PRISON_RADIUS)?
         } else if selector == 55 {
-            arena.allocate_selector55(inputs.allocation, super::actor::BEAMER_RANGE)?
+            arena.allocate_remote_beamer(inputs.allocation, super::actor::BEAMER_RANGE)?
         } else if selector == 56 {
-            arena.allocate_selector56(inputs.allocation)?
+            arena.allocate_receiver(inputs.allocation)?
         } else if selector == 74 {
-            arena.allocate_selector74(inputs.allocation)?
+            arena.allocate_helniazine_zone(inputs.allocation)?
         } else if selector == 61 {
             // 004128C0 draws its keep distance +144 from the process RNG.
             let derived = inputs
                 .derived
                 .as_mut()
                 .ok_or(ObjectConstructionError::MissingDerivedActorInputs { selector })?;
-            arena.allocate_selector61(inputs.allocation, derived.rng)?
+            arena.allocate_pursuit_ship(inputs.allocation, derived.rng)?
         } else if selector == 62 {
-            arena.allocate_selector62(inputs.allocation)?
+            arena.allocate_alien_attack(inputs.allocation)?
         } else if selector == 84 {
-            arena.allocate_selector84(inputs.allocation)?
+            arena.allocate_capture_node(inputs.allocation)?
         } else if selector == 85 {
-            arena.allocate_selector85(inputs.allocation)?
+            arena.allocate_alien_brain(inputs.allocation)?
         } else if selector == 57 {
-            arena.allocate_selector57(inputs.allocation)?
+            arena.allocate_powerball(inputs.allocation)?
         } else if selector == 40 {
-            arena.allocate_selector40(inputs.allocation)?
+            arena.allocate_banner(inputs.allocation)?
         } else if selector == 41 {
-            arena.allocate_selector41(inputs.allocation)?
+            arena.allocate_banner_base(inputs.allocation)?
         } else if selector == 44 {
-            arena.allocate_selector44(inputs.allocation)?
+            arena.allocate_falling_rock(inputs.allocation)?
         } else if selector == 59 {
-            arena.allocate_selector59(inputs.allocation)?
+            arena.allocate_boulders(inputs.allocation)?
         } else if selector == 82 {
             arena.allocate_selector82(inputs.allocation)?
         } else if selector == 91 {
-            arena.allocate_selector91(inputs.allocation)?
+            arena.allocate_powerball_ball(inputs.allocation)?
         } else if selector == 18 {
-            arena.allocate_selector18(inputs.allocation, &mut *inputs.listeners)?
+            arena.allocate_force_field(inputs.allocation, &mut *inputs.listeners)?
         } else if selector == 78 {
-            arena.allocate_selector78(inputs.allocation, &mut *inputs.listeners)?
+            arena.allocate_ending_director(inputs.allocation, &mut *inputs.listeners)?
         } else if selector == 69 {
-            arena.allocate_selector69(inputs.allocation)?
+            arena.allocate_barrier(inputs.allocation)?
         } else if selector == 49 {
-            arena.allocate_selector49(inputs.allocation)?
+            arena.allocate_seismic_stabiliser(inputs.allocation)?
         } else if selector == 47 {
-            arena.allocate_selector47(inputs.allocation)?
+            arena.allocate_siren(inputs.allocation)?
         } else if super::BEHAVIOR_RESOURCE_SELECTORS.contains(&selector)
             || selector == super::BOMB_SELECTOR
         {
             arena.allocate_behavior_resource(inputs.allocation, selector)?
         } else if selector == 15 {
-            arena.allocate_selector15(inputs.allocation)?
+            arena.allocate_factory(inputs.allocation)?
         } else if selector == 37 {
-            arena.allocate_selector37(inputs.allocation)?
+            arena.allocate_terrain_bridge(inputs.allocation)?
         } else if selector == 39 {
-            arena.allocate_selector39(inputs.allocation)?
+            arena.allocate_course_target(inputs.allocation)?
         } else if selector == 30 {
             if inputs.world_start.is_none() {
                 return Err(ObjectConstructionError::MissingWorldStart { selector });
             }
-            arena.allocate_selector30_actor(inputs.allocation)?
+            arena.allocate_warpgate_actor(inputs.allocation)?
         } else {
             // Scientist reads grants during allocation and terrain during
             // postinitialization. Missing host owners fail before publication.
@@ -665,7 +668,7 @@ fn construct_planned(
         }
     } else if let ConstructionPlan::Camera { .. } = &plan {
         if request.suffix.is_some() {
-            return Err(ObjectConstructionError::Selector16Boundary);
+            return Err(ObjectConstructionError::WorldCameraBoundary);
         }
         let inputs = request
             .actor
@@ -674,8 +677,8 @@ fn construct_planned(
         let settings = inputs
             .camera_settings
             .ok_or(ObjectConstructionError::MissingCameraSettings)?;
-        arena.allocate_selector16(inputs.allocation, settings)?
-    } else if let ConstructionPlan::Selector67 { .. } = &plan {
+        arena.allocate_world_camera(inputs.allocation, settings)?
+    } else if let ConstructionPlan::EngineTrail { .. } = &plan {
         // 00486600 constructs the ribbon itself; no placement selects it.
         return Err(ObjectConstructionError::FixedClassFactory {
             resource_argument: request.resource_argument,
@@ -711,10 +714,10 @@ fn construct_planned(
 }
 
 /// 004600F0 mode 0 for a ribbon 00486600 already constructed: 00460120 with
-/// a NULL position and placement -1. The H13 entry, selector 67's own,
+/// a NULL position and placement -1. The H13 entry, class 67's own,
 /// reaches 00479DB0 (context, then payload flags) and its commands the base
 /// handler 00479E70. The caller owns a rejected ribbon's deletion.
-pub(super) fn admit_constructed_selector67(
+pub(super) fn admit_constructed_engine_trail(
     arena: &mut ObjectArena,
     runtime: &ResidentRuntime,
     object: ObjectId,
@@ -727,7 +730,7 @@ pub(super) fn admit_constructed_selector67(
         resource_argument,
         ConstructionTarget::AuthoredClass,
     )?;
-    let ConstructionPlan::Selector67 { .. } = plan else {
+    let ConstructionPlan::EngineTrail { .. } = plan else {
         return Err(ObjectConstructionError::FixedClassResource {
             resource_argument,
             selector: plan.selector(),
@@ -795,11 +798,11 @@ fn initialize_object(
             );
         }
         ConstructionPlan::Base { flags }
-        | ConstructionPlan::Selector67 { flags }
+        | ConstructionPlan::EngineTrail { flags }
         | ConstructionPlan::MapAnnotation { flags }
-        | ConstructionPlan::Selector75 { flags }
-        | ConstructionPlan::Selector81 { flags }
-        | ConstructionPlan::Selector94 { flags } => {
+        | ConstructionPlan::FurnitureMarker { flags }
+        | ConstructionPlan::SlowPlayerSpawner { flags }
+        | ConstructionPlan::BannerLauncher { flags } => {
             position_source.apply(arena, object, &mut request.context)?;
             arena.initialize_context(object, request.context)?;
             arena.apply_payload_flags(object, flags)?;
@@ -812,7 +815,7 @@ fn initialize_object(
             position_source.apply(arena, object, &mut request.context)?;
             arena.initialize_context(object, request.context)?;
             arena.apply_payload_flags(object, flags)?;
-            arena.set_selector86_data(object, &allocation, data_offset)?;
+            arena.set_particle_emitter_data(object, &allocation, data_offset)?;
         }
         ConstructionPlan::TerrainLight {
             model_word,
@@ -854,12 +857,12 @@ fn initialize_object(
         }
         ConstructionPlan::TimedPickup { model_word, flags }
         | ConstructionPlan::PlacedPickup { model_word, flags }
-        | ConstructionPlan::Selector22 { model_word, flags }
-        | ConstructionPlan::Selector65 { model_word, flags }
-        | ConstructionPlan::Selector50 { model_word, flags }
-        | ConstructionPlan::Selector48 { model_word, flags }
-        | ConstructionPlan::Selector43 { model_word, flags }
-        | ConstructionPlan::Selector42 { model_word, flags } => {
+        | ConstructionPlan::FadingVisual { model_word, flags }
+        | ConstructionPlan::WaterSplash { model_word, flags }
+        | ConstructionPlan::HintTrigger { model_word, flags }
+        | ConstructionPlan::AltitudeCeiling { model_word, flags }
+        | ConstructionPlan::TimedSpawner { model_word, flags }
+        | ConstructionPlan::WakeTrigger { model_word, flags } => {
             position_source.apply(arena, object, &mut request.context)?;
             arena.initialize_visual_context(
                 object,
@@ -869,9 +872,9 @@ fn initialize_object(
             )?;
             arena.apply_payload_flags(object, flags)?;
         }
-        ConstructionPlan::Selector58 { model_word, flags }
-        | ConstructionPlan::Selector64 { model_word, flags }
-        | ConstructionPlan::Selector76 { model_word, flags } => {
+        ConstructionPlan::SavePad { model_word, flags }
+        | ConstructionPlan::CourseGate { model_word, flags }
+        | ConstructionPlan::Flamethrower { model_word, flags } => {
             position_source.apply(arena, object, &mut request.context)?;
             let inputs = request
                 .actor
@@ -909,7 +912,7 @@ fn initialize_object(
                 inputs.math,
             )?;
             arena.apply_payload_flags(object, payload.flags.value)?;
-            arena.initialize_selector45_payload(object, payload)?;
+            arena.initialize_spawn_marker_payload(object, payload)?;
         }
         ConstructionPlan::Selector46 {
             model_word,
@@ -931,7 +934,7 @@ fn initialize_object(
                 inputs.math,
             )?;
             arena.apply_payload_flags(object, payload.flags.value)?;
-            arena.initialize_selector46_payload(object, payload)?;
+            arena.initialize_arena_territory_payload(object, payload)?;
         }
         ConstructionPlan::Selector70 {
             model_word,
@@ -1019,7 +1022,7 @@ fn initialize_object(
                 runtime,
                 inputs.math,
             )?;
-            arena.set_selector83_table(object, table)?;
+            arena.set_sinking_ground_table(object, table)?;
             arena.apply_payload_flags(object, flags)?;
         }
         ConstructionPlan::RouteNode { model_word, flags } => {
@@ -1060,7 +1063,7 @@ fn initialize_object(
             code: rejected.code,
         });
     }
-    // Selector89 +1C = 0046E0C0 activates updates; selector 14's 0046D7D0
+    // DroppedPickup +1C = 0046E0C0 activates updates; selector 14's 0046D7D0
     // takes the world pickup serial. The other nonactor profiles have RET
     // leaves. 004602D0 then clears both dirty bytes.
     if selector == 89 {
@@ -1073,9 +1076,9 @@ fn initialize_object(
         arena.activate_placed_pickup(object, request.network_active, host)?;
     } else if selector == 75 {
         // 00435310 takes the world serial and tests its completion bit.
-        arena.finish_selector75(object)?;
+        arena.finish_furniture_marker(object)?;
     } else if selector == 81 {
-        arena.finish_selector81(object)?;
+        arena.finish_slow_player_spawner(object)?;
     }
     arena.clear_dirty(object)?;
     if request.network_active {
@@ -1086,7 +1089,7 @@ fn initialize_object(
                 .actor
                 .as_ref()
                 .map(|inputs| inputs.network_world_active)
-                .ok_or(ObjectConstructionError::Selector43NetworkBoundary)?;
+                .ok_or(ObjectConstructionError::TimedSpawnerNetworkBoundary)?;
             arena.clear_dirty(object)?;
             if arena.object(object)?.base.placement_word != u16::MAX && !gate {
                 arena.owned_mut(object)?.state.base.dirty_word = 0x8000;
@@ -1101,15 +1104,15 @@ fn initialize_object(
     Ok(ObjectConstructionOutcome::Constructed(object))
 }
 
-impl From<super::Selector50Error> for ObjectConstructionError {
-    fn from(error: super::Selector50Error) -> Self {
-        Self::Selector50(Box::new(error))
+impl From<super::HintTriggerError> for ObjectConstructionError {
+    fn from(error: super::HintTriggerError) -> Self {
+        Self::HintTrigger(Box::new(error))
     }
 }
 
-impl From<super::Selector48Error<std::convert::Infallible>> for ObjectConstructionError {
-    fn from(error: super::Selector48Error<std::convert::Infallible>) -> Self {
-        Self::Selector48(Box::new(error))
+impl From<super::AltitudeCeilingError<std::convert::Infallible>> for ObjectConstructionError {
+    fn from(error: super::AltitudeCeilingError<std::convert::Infallible>) -> Self {
+        Self::AltitudeCeiling(Box::new(error))
     }
 }
 
@@ -1139,59 +1142,59 @@ pub(super) enum CommandPolicy<'a> {
     },
     /// The pickup spawner's 00454A30 over the shared 0047ADA0; +38 is the
     /// shared 00401370.
-    Selector53 {
+    PickupSpawner {
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         allocation: Option<&'a Arc<InstanceCommandAllocation>>,
     },
     /// The mining rig's 00454880 over the shared 0047ADA0; +38 is the
     /// shared 00401370.
-    Selector52 {
+    MiningRig {
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         allocation: Option<&'a Arc<InstanceCommandAllocation>>,
     },
     /// The Bomb's 00458C40 over the shared 0047ADA0; +38 is the shared
     /// 00401370.
-    Selector29 {
+    Bomb {
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         allocation: Option<&'a Arc<InstanceCommandAllocation>>,
     },
     /// The zone's 0042D6F0 over the shared 0047ADA0; +38 is the shared
     /// 00401370.
-    Selector74 {
+    HelniazineZone {
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         allocation: Option<&'a Arc<InstanceCommandAllocation>>,
     },
     /// The capture node's 0043C2A0 over the shared 0047ADA0; +38 is the
     /// shared 00401370.
-    Selector84 {
+    CaptureNode {
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         allocation: Option<&'a Arc<InstanceCommandAllocation>>,
     },
     /// The Boulders' 00405D10 over the shared 0047ADA0; +38 is the shared
     /// 00401370.
-    Selector59 {
+    Boulders {
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         allocation: Option<&'a Arc<InstanceCommandAllocation>>,
     },
     /// The Force Field's 00478860 over the shared 0047ADA0; +38 is the
     /// shared 00401370.
-    Selector18 {
+    ForceField {
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         allocation: Option<&'a Arc<InstanceCommandAllocation>>,
     },
     /// The barrier's 00411100 over the shared 0047ADA0; +38 is the shared
     /// 00401370.
-    Selector69 {
+    Barrier {
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         allocation: Option<&'a Arc<InstanceCommandAllocation>>,
     },
-    Selector88 {
+    IntroStage {
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         allocation: Option<&'a Arc<InstanceCommandAllocation>>,
     },
     /// The ending director's 00406800 over the shared 0047ADA0: command
-    /// 16 keeps its operand's address, as selector 88's does.
-    Selector78 {
+    /// 16 keeps its operand's address, as class 88's does.
+    EndingDirector {
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         allocation: Option<&'a Arc<InstanceCommandAllocation>>,
     },
@@ -1203,15 +1206,15 @@ pub(super) enum CommandPolicy<'a> {
         /// Selector 2's guard copies these executable descriptors.
         vehicle_table: Option<VehicleFactoryInputs<'a>>,
     },
-    Selector30 {
+    Warpgate {
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         allocation: Option<&'a Arc<InstanceCommandAllocation>>,
         terrain: Option<&'a crate::terrain_runtime::TerrainRuntime>,
     },
     /// Selectors 15 (0042F100), 37 (0040A1D0) and 39 (0043B7D0) over
-    /// 0040D9C0. Like selector 30, +38 is the shared 00401370 with no
-    /// derived guard. Selector 15's grant commands read the grant table.
-    Family40d800 {
+    /// 0040D9C0. Like class 30, +38 is the shared 00401370 with no
+    /// derived guard. Class 15's grant commands read the grant table.
+    Structure {
         selector: u16,
         first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
         grant_table: Option<&'a inf_formats::GrantTable>,
@@ -1260,18 +1263,18 @@ pub(super) fn run_commands(
     let allocation = match policy {
         CommandPolicy::OwnedConstructor { allocation, .. } => Some(allocation),
         CommandPolicy::SharedActor { allocation, .. }
-        | CommandPolicy::Selector53 { allocation, .. }
-        | CommandPolicy::Selector52 { allocation, .. }
-        | CommandPolicy::Selector29 { allocation, .. }
-        | CommandPolicy::Selector74 { allocation, .. }
-        | CommandPolicy::Selector84 { allocation, .. }
-        | CommandPolicy::Selector59 { allocation, .. }
-        | CommandPolicy::Selector18 { allocation, .. }
-        | CommandPolicy::Selector69 { allocation, .. }
-        | CommandPolicy::Selector88 { allocation, .. }
-        | CommandPolicy::Selector78 { allocation, .. }
-        | CommandPolicy::Selector30 { allocation, .. }
-        | CommandPolicy::Family40d800 { allocation, .. }
+        | CommandPolicy::PickupSpawner { allocation, .. }
+        | CommandPolicy::MiningRig { allocation, .. }
+        | CommandPolicy::Bomb { allocation, .. }
+        | CommandPolicy::HelniazineZone { allocation, .. }
+        | CommandPolicy::CaptureNode { allocation, .. }
+        | CommandPolicy::Boulders { allocation, .. }
+        | CommandPolicy::ForceField { allocation, .. }
+        | CommandPolicy::Barrier { allocation, .. }
+        | CommandPolicy::IntroStage { allocation, .. }
+        | CommandPolicy::EndingDirector { allocation, .. }
+        | CommandPolicy::Warpgate { allocation, .. }
+        | CommandPolicy::Structure { allocation, .. }
         | CommandPolicy::TimedPickup { allocation, .. }
         | CommandPolicy::DerivedActor { allocation, .. } => allocation,
         _ => None,
@@ -1346,21 +1349,21 @@ pub(super) fn run_commands(
                     InstanceCommandTarget::Constructor(selector)
                 }
                 CommandPolicy::SharedActor { .. } => InstanceCommandTarget::SharedActor,
-                CommandPolicy::Selector53 { .. } => InstanceCommandTarget::Constructor(53),
-                CommandPolicy::Selector52 { .. } => InstanceCommandTarget::Constructor(52),
-                CommandPolicy::Selector29 { .. } => InstanceCommandTarget::Constructor(29),
-                CommandPolicy::Selector74 { .. } => InstanceCommandTarget::Constructor(74),
-                CommandPolicy::Selector84 { .. } => InstanceCommandTarget::Constructor(84),
-                CommandPolicy::Selector59 { .. } => InstanceCommandTarget::Constructor(59),
-                CommandPolicy::Selector18 { .. } => InstanceCommandTarget::Constructor(18),
-                CommandPolicy::Selector69 { .. } => InstanceCommandTarget::Constructor(69),
+                CommandPolicy::PickupSpawner { .. } => InstanceCommandTarget::Constructor(53),
+                CommandPolicy::MiningRig { .. } => InstanceCommandTarget::Constructor(52),
+                CommandPolicy::Bomb { .. } => InstanceCommandTarget::Constructor(29),
+                CommandPolicy::HelniazineZone { .. } => InstanceCommandTarget::Constructor(74),
+                CommandPolicy::CaptureNode { .. } => InstanceCommandTarget::Constructor(84),
+                CommandPolicy::Boulders { .. } => InstanceCommandTarget::Constructor(59),
+                CommandPolicy::ForceField { .. } => InstanceCommandTarget::Constructor(18),
+                CommandPolicy::Barrier { .. } => InstanceCommandTarget::Constructor(69),
                 CommandPolicy::TimedPickup { selector, .. } => {
                     InstanceCommandTarget::Constructor(selector)
                 }
-                CommandPolicy::Selector88 { .. } => InstanceCommandTarget::Constructor(88),
-                CommandPolicy::Selector78 { .. } => InstanceCommandTarget::Constructor(78),
-                CommandPolicy::Selector30 { .. } => InstanceCommandTarget::Constructor(30),
-                CommandPolicy::Family40d800 { selector, .. } => {
+                CommandPolicy::IntroStage { .. } => InstanceCommandTarget::Constructor(88),
+                CommandPolicy::EndingDirector { .. } => InstanceCommandTarget::Constructor(78),
+                CommandPolicy::Warpgate { .. } => InstanceCommandTarget::Constructor(30),
+                CommandPolicy::Structure { selector, .. } => {
                     InstanceCommandTarget::Constructor(selector)
                 }
                 CommandPolicy::DerivedActor { selector, .. } => {
@@ -1378,7 +1381,7 @@ pub(super) fn run_commands(
                 &view,
             )?;
         }
-        if let CommandPolicy::Selector88 {
+        if let CommandPolicy::IntroStage {
             first_player_grants,
             allocation,
         } = policy
@@ -1388,7 +1391,7 @@ pub(super) fn run_commands(
                     allocation.validate_commands(suffix)?;
                 }
             }
-            if !arena.apply_selector88_command(
+            if !arena.apply_intro_stage_command(
                 object,
                 &view,
                 ActorCommandContext {
@@ -1405,7 +1408,7 @@ pub(super) fn run_commands(
             }
             continue;
         }
-        if let CommandPolicy::Selector78 {
+        if let CommandPolicy::EndingDirector {
             first_player_grants,
             allocation,
         } = policy
@@ -1415,7 +1418,7 @@ pub(super) fn run_commands(
                     allocation.validate_commands(suffix)?;
                 }
             }
-            if !arena.apply_selector78_command(
+            if !arena.apply_ending_director_command(
                 object,
                 &view,
                 ActorCommandContext {
@@ -1539,13 +1542,13 @@ pub(super) fn run_commands(
             }
             continue;
         }
-        if let CommandPolicy::Selector30 {
+        if let CommandPolicy::Warpgate {
             first_player_grants,
             terrain,
             ..
         } = policy
         {
-            if !arena.apply_selector30_command(
+            if !arena.apply_warpgate_command(
                 object,
                 &view,
                 ActorCommandContext {
@@ -1561,7 +1564,7 @@ pub(super) fn run_commands(
             }
             continue;
         }
-        if let CommandPolicy::Family40d800 {
+        if let CommandPolicy::Structure {
             selector,
             first_player_grants,
             grant_table,
@@ -1575,15 +1578,15 @@ pub(super) fn run_commands(
                 terrain,
             };
             let accepted = if selector == 15 {
-                arena.apply_selector15_command(object, &view, context, grant_table)?
+                arena.apply_factory_command(object, &view, context, grant_table)?
             } else if selector == 37 {
-                arena.apply_selector37_command(object, &view, context)?
+                arena.apply_terrain_bridge_command(object, &view, context)?
             } else if selector == 49 {
-                arena.apply_selector49_command(object, &view, context)?
+                arena.apply_seismic_stabiliser_command(object, &view, context)?
             } else if selector == 47 {
-                arena.apply_selector47_command(object, &view, context)?
+                arena.apply_siren_command(object, &view, context)?
             } else {
-                arena.apply_selector39_command(object, &view, context, allocation)?
+                arena.apply_course_target_command(object, &view, context, allocation)?
             };
             if !accepted {
                 return Ok(Some(ObjectCommandRejection {
@@ -1593,12 +1596,12 @@ pub(super) fn run_commands(
             }
             continue;
         }
-        if let CommandPolicy::Selector53 {
+        if let CommandPolicy::PickupSpawner {
             first_player_grants,
             ..
         } = policy
         {
-            if !arena.apply_selector53_command(
+            if !arena.apply_pickup_spawner_command(
                 object,
                 &view,
                 ActorCommandContext {
@@ -1614,12 +1617,12 @@ pub(super) fn run_commands(
             }
             continue;
         }
-        if let CommandPolicy::Selector84 {
+        if let CommandPolicy::CaptureNode {
             first_player_grants,
             ..
         } = policy
         {
-            if !arena.apply_selector84_command(
+            if !arena.apply_capture_node_command(
                 object,
                 &view,
                 ActorCommandContext {
@@ -1635,12 +1638,12 @@ pub(super) fn run_commands(
             }
             continue;
         }
-        if let CommandPolicy::Selector74 {
+        if let CommandPolicy::HelniazineZone {
             first_player_grants,
             ..
         } = policy
         {
-            if !arena.apply_selector74_command(
+            if !arena.apply_helniazine_zone_command(
                 object,
                 &view,
                 ActorCommandContext {
@@ -1656,12 +1659,12 @@ pub(super) fn run_commands(
             }
             continue;
         }
-        if let CommandPolicy::Selector29 {
+        if let CommandPolicy::Bomb {
             first_player_grants,
             ..
         } = policy
         {
-            if !arena.apply_bomb29_command(
+            if !arena.apply_bomb_command(
                 object,
                 &view,
                 ActorCommandContext {
@@ -1677,12 +1680,12 @@ pub(super) fn run_commands(
             }
             continue;
         }
-        if let CommandPolicy::Selector52 {
+        if let CommandPolicy::MiningRig {
             first_player_grants,
             ..
         } = policy
         {
-            if !arena.apply_selector52_command(
+            if !arena.apply_mining_rig_command(
                 object,
                 &view,
                 ActorCommandContext {
@@ -1698,12 +1701,12 @@ pub(super) fn run_commands(
             }
             continue;
         }
-        if let CommandPolicy::Selector59 {
+        if let CommandPolicy::Boulders {
             first_player_grants,
             ..
         } = policy
         {
-            if !arena.apply_selector59_command(
+            if !arena.apply_boulders_command(
                 object,
                 &view,
                 ActorCommandContext {
@@ -1719,12 +1722,12 @@ pub(super) fn run_commands(
             }
             continue;
         }
-        if let CommandPolicy::Selector18 {
+        if let CommandPolicy::ForceField {
             first_player_grants,
             ..
         } = policy
         {
-            if !arena.apply_selector18_command(
+            if !arena.apply_force_field_command(
                 object,
                 &view,
                 ActorCommandContext {
@@ -1740,12 +1743,12 @@ pub(super) fn run_commands(
             }
             continue;
         }
-        if let CommandPolicy::Selector69 {
+        if let CommandPolicy::Barrier {
             first_player_grants,
             ..
         } = policy
         {
-            if !arena.apply_selector69_command(
+            if !arena.apply_barrier_command(
                 object,
                 &view,
                 ActorCommandContext {
@@ -1798,7 +1801,7 @@ pub(super) fn run_commands(
                 unreachable!("selector 94 code 2 decodes as a retained pointer")
             };
             let allocation = allocation.ok_or(InstanceCommandAllocationError::MissingOwner)?;
-            arena.set_selector94_zones(
+            arena.set_banner_launcher_zones(
                 object,
                 crate::object_runtime::RetainedInstanceCommand::new(
                     Arc::clone(allocation),
@@ -1814,12 +1817,12 @@ pub(super) fn run_commands(
                 unreachable!("selector 64 code 3 decodes as a retained pointer")
             };
             let allocation = allocation.ok_or(InstanceCommandAllocationError::MissingOwner)?;
-            arena.set_selector64_link(object, allocation, allocation_offset)?;
+            arena.set_course_gate_link(object, allocation, allocation_offset)?;
             continue;
         }
         if view.target == InstanceCommandTarget::Constructor(42) && matches!(view.code.value, 3..=6)
         {
-            if !arena.apply_selector42_command(object, &view.payload)? {
+            if !arena.apply_wake_trigger_command(object, &view.payload)? {
                 return Ok(Some(ObjectCommandRejection {
                     index,
                     code: view.code.value,
@@ -1828,7 +1831,7 @@ pub(super) fn run_commands(
             continue;
         }
         if view.target == InstanceCommandTarget::Constructor(81) && view.code.value > 1 {
-            if !arena.apply_selector81_command(object, &view.payload)? {
+            if !arena.apply_slow_player_spawner_command(object, &view.payload)? {
                 return Ok(Some(ObjectCommandRejection {
                     index,
                     code: view.code.value,
@@ -1838,7 +1841,7 @@ pub(super) fn run_commands(
         }
         if view.target == InstanceCommandTarget::Constructor(43) && matches!(view.code.value, 3..=7)
         {
-            if !arena.apply_selector43_command(object, &view.payload)? {
+            if !arena.apply_timed_spawner_command(object, &view.payload)? {
                 return Ok(Some(ObjectCommandRejection {
                     index,
                     code: view.code.value,
@@ -1848,7 +1851,7 @@ pub(super) fn run_commands(
         }
         if view.target == InstanceCommandTarget::Constructor(45) && matches!(view.code.value, 3..=5)
         {
-            if !arena.apply_selector45_command(object, &view.payload)? {
+            if !arena.apply_spawn_marker_command(object, &view.payload)? {
                 return Ok(Some(ObjectCommandRejection {
                     index,
                     code: view.code.value,
@@ -1858,7 +1861,7 @@ pub(super) fn run_commands(
         }
         if view.target == InstanceCommandTarget::Constructor(46) && matches!(view.code.value, 3..=4)
         {
-            if !arena.apply_selector46_command(object, &view.payload)? {
+            if !arena.apply_arena_territory_command(object, &view.payload)? {
                 return Ok(Some(ObjectCommandRejection {
                     index,
                     code: view.code.value,
@@ -1882,7 +1885,7 @@ pub(super) fn run_commands(
         }
         if view.target == InstanceCommandTarget::Constructor(48) && matches!(view.code.value, 3..=6)
         {
-            if !arena.apply_selector48_command(object, &view.payload)? {
+            if !arena.apply_altitude_ceiling_command(object, &view.payload)? {
                 return Ok(Some(ObjectCommandRejection {
                     index,
                     code: view.code.value,
@@ -1892,7 +1895,7 @@ pub(super) fn run_commands(
         }
         if view.target == InstanceCommandTarget::Constructor(50) && matches!(view.code.value, 3..=6)
         {
-            if !arena.apply_selector50_command(object, &view.payload)? {
+            if !arena.apply_hint_trigger_command(object, &view.payload)? {
                 return Ok(Some(ObjectCommandRejection {
                     index,
                     code: view.code.value,
@@ -1919,9 +1922,9 @@ pub(super) fn run_commands(
             InstanceCommandPayload::Selector86Data {
                 allocation_offset, ..
             } => {
-                let allocation =
-                    allocation.ok_or(InstanceCommandAllocationError::MissingSelector86Owner)?;
-                arena.set_selector86_data(
+                let allocation = allocation
+                    .ok_or(InstanceCommandAllocationError::MissingParticleEmitterOwner)?;
+                arena.set_particle_emitter_data(
                     object,
                     allocation.runtime_allocation(),
                     allocation_offset,
@@ -1980,11 +1983,11 @@ fn terrain_light_mut(
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ConstructionTarget {
     AuthoredClass,
-    PublishedSelector93,
+    PublishedAttractDemoActor,
     /// 0048D820's 00460310: the only path for the registry's resource classes.
     BehaviorResource,
     /// A child factory: the authored classes, and selector 32, the cannon's
-    /// shot, whose update, draw and +98 are ported (shot32).
+    /// shot, whose update, draw and +98 are ported (cannon_shot).
     ActorChild,
 }
 
@@ -2005,7 +2008,7 @@ pub(crate) fn resident_constructor_selector(
     .selector())
 }
 
-pub(super) fn selector93_initialization_plan(
+pub(super) fn attract_demo_actor_initialization_plan(
     arena: &mut ObjectArena,
     runtime: &ResidentRuntime,
 ) -> Result<actor_factory::ActorInitializationPlan, ObjectConstructionError> {
@@ -2014,7 +2017,7 @@ pub(super) fn selector93_initialization_plan(
         arena,
         runtime,
         RESOURCE_ARGUMENT,
-        ConstructionTarget::PublishedSelector93,
+        ConstructionTarget::PublishedAttractDemoActor,
     )? {
         ConstructionPlan::Actor(plan) => Ok(plan),
         _ => Err(ObjectConstructionError::Registration {
@@ -2079,7 +2082,7 @@ fn construction_plan(
         | ConstructionTarget::BehaviorResource
         | ConstructionTarget::ActorChild => prefix.constructor_selector,
         // 004400D0 calls 00440010 directly; header +0 never selects its class.
-        ConstructionTarget::PublishedSelector93 => 93,
+        ConstructionTarget::PublishedAttractDemoActor => 93,
     };
     let behavior_resource = target == ConstructionTarget::BehaviorResource;
     let actor_child = target == ConstructionTarget::ActorChild;
@@ -2088,19 +2091,19 @@ fn construction_plan(
             Ok(ConstructionPlan::Base { flags: flags.value })
         }
         (67, ConstructorPayloadView::Flags(flags)) => {
-            Ok(ConstructionPlan::Selector67 { flags: flags.value })
+            Ok(ConstructionPlan::EngineTrail { flags: flags.value })
         }
         (87, ConstructorPayloadView::Flags(flags)) => {
             Ok(ConstructionPlan::MapAnnotation { flags: flags.value })
         }
         (75, ConstructorPayloadView::Flags(flags)) => {
-            Ok(ConstructionPlan::Selector75 { flags: flags.value })
+            Ok(ConstructionPlan::FurnitureMarker { flags: flags.value })
         }
         (94, ConstructorPayloadView::Flags(flags)) => {
-            Ok(ConstructionPlan::Selector94 { flags: flags.value })
+            Ok(ConstructionPlan::BannerLauncher { flags: flags.value })
         }
         (81, ConstructorPayloadView::Flags(flags)) => {
-            Ok(ConstructionPlan::Selector81 { flags: flags.value })
+            Ok(ConstructionPlan::SlowPlayerSpawner { flags: flags.value })
         }
         (19, ConstructorPayloadView::TerrainLight(payload)) => Ok(ConstructionPlan::TerrainLight {
             model_word: prefix.argument_word,
@@ -2164,7 +2167,7 @@ fn construction_plan(
         (83, ConstructorPayloadView::Selector83(payload)) => Ok(ConstructionPlan::Selector83 {
             model_word: prefix.argument_word,
             flags: payload.flags.value,
-            table: super::Selector83Table {
+            table: super::SinkingGroundTable {
                 extent: payload.extent.map(|field| field.value),
                 depth: payload.depth.value,
                 travel: payload.travel.value,
@@ -2172,40 +2175,40 @@ fn construction_plan(
                 sunk: payload.sunk.value,
             },
         }),
-        (58, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::Selector58 {
+        (58, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::SavePad {
             model_word: prefix.argument_word,
             flags: flags.value,
         }),
-        (64, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::Selector64 {
+        (64, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::CourseGate {
             model_word: prefix.argument_word,
             flags: flags.value,
         }),
-        (42, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::Selector42 {
+        (42, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::WakeTrigger {
             model_word: prefix.argument_word,
             flags: flags.value,
         }),
-        (50, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::Selector50 {
+        (50, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::HintTrigger {
             model_word: prefix.argument_word,
             flags: flags.value,
         }),
-        (48, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::Selector48 {
+        (48, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::AltitudeCeiling {
             model_word: prefix.argument_word,
             flags: flags.value,
         }),
-        (43, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::Selector43 {
+        (43, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::TimedSpawner {
             model_word: prefix.argument_word,
             flags: flags.value,
         }),
-        (22, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::Selector22 {
+        (22, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::FadingVisual {
             model_word: prefix.argument_word,
             flags: flags.value,
         }),
-        (65, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::Selector65 {
+        (65, ConstructorPayloadView::Flags(flags)) => Ok(ConstructionPlan::WaterSplash {
             model_word: prefix.argument_word,
             flags: flags.value,
         }),
         (76, ConstructorPayloadView::Flags(flags)) if behavior_resource => {
-            Ok(ConstructionPlan::Selector76 {
+            Ok(ConstructionPlan::Flamethrower {
                 model_word: prefix.argument_word,
                 flags: flags.value,
             })
@@ -2298,8 +2301,8 @@ mod selector6_factory_tests;
 mod objectives_factory_tests;
 
 #[cfg(test)]
-#[path = "selector30_35_factory_tests.rs"]
-mod selector30_35_factory_tests;
+#[path = "warpgate_alien_ship_factory_tests.rs"]
+mod warpgate_alien_ship_factory_tests;
 
 #[cfg(test)]
 #[path = "pership_factory_tests.rs"]

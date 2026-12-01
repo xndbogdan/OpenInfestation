@@ -142,7 +142,7 @@ impl ObjectArena {
             if angular.iter().any(|&word| word != 0) {
                 let world =
                     angular.map(|word| ((word as i32).wrapping_mul(step as i32) >> 15) as u16);
-                super::super::selector16::rotate_world_vector(
+                super::super::world_camera::rotate_world_vector(
                     &mut self.actor_mut(actor)?.rotating.basis,
                     world,
                     request.sine_quarter,

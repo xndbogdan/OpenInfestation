@@ -16,13 +16,13 @@ fn tabuchi_force_field_dome_reaches_the_pixels() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| world.arena.selector18(actor).is_ok())
+        .find(|&actor| world.arena.force_field(actor).is_ok())
         .expect("Tabuchi's field");
-    assert!(world.arena.selector18(field).unwrap().on_176);
+    assert!(world.arena.force_field(field).unwrap().on_176);
     // Faded in, as after its first half second of updates.
     world
         .arena
-        .supply_selector18_fade(field, crate::object_runtime::FORCE_FIELD_FADE)
+        .supply_force_field_fade(field, crate::object_runtime::FORCE_FIELD_FADE)
         .unwrap();
     let [x, y, z] = world
         .arena
@@ -132,7 +132,7 @@ fn tabuchi_force_field_dome_reaches_the_pixels() {
         (outcome, stats)
     };
     let (on, on_pixels) = draw(&mut world);
-    world.arena.switch_selector18(field, false, 0).unwrap();
+    world.arena.switch_force_field(field, false, 0).unwrap();
     let (off, off_pixels) = draw(&mut world);
     assert_eq!(on.skips.object_draw, off.skips.object_draw, "{on:?}");
     assert_eq!(on_pixels[1], 0, "{on_pixels:?}");

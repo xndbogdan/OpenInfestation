@@ -495,7 +495,7 @@ fn destroying_the_wreck_disposes_its_hold() {
         .find(|&actor| {
             actor != vehicle
                 && arena.object(actor).unwrap().base.flags & 3 == 3
-                && arena.selector16(actor).is_err()
+                && arena.world_camera_state(actor).is_err()
         })
         .unwrap();
     let handle = arena.actor(carried).unwrap().handle;
@@ -565,7 +565,11 @@ impl HeldCameraHost for Respawn {
 const RESPAWN_REQUESTS: (u32, u32, u32) = (3, 12, 2);
 
 fn follows(arena: &ObjectArena, camera: ObjectId) -> ActorHandle {
-    let target = arena.selector16(camera).unwrap().target_18c.unwrap();
+    let target = arena
+        .world_camera_state(camera)
+        .unwrap()
+        .camera_target
+        .unwrap();
     arena.actor_follow_target(target).unwrap().handle_04
 }
 
@@ -640,7 +644,7 @@ fn the_death_camera_holds_the_player_until_the_respawn() {
         arena.actor_mut(vehicle).unwrap().life_state = 1;
         let handle = arena.actor(camera).unwrap().handle;
         arena.attach_player(player, handle, &mut factory).unwrap();
-        assert_eq!(arena.selector16(camera).unwrap().dword_180, Some(0));
+        assert_eq!(arena.world_camera_state(camera).unwrap().dword_180, Some(0));
         arena.actor_mut(camera).unwrap().velocity = [0x33, 0x84, 0xff52];
         let mut host = Respawn { vehicle, calls: 0 };
         let last: u32 = if input { 15 } else { 40 };
@@ -658,7 +662,7 @@ fn the_death_camera_holds_the_player_until_the_respawn() {
             let mut controls = arena.world_player(player).unwrap().controls;
             controls.thrust_1c = if input { 125_000 } else { 0 };
             assert_eq!(
-                arena.selector16(camera).unwrap().dword_180,
+                arena.world_camera_state(camera).unwrap().dword_180,
                 Some(index * 125_000)
             );
             arena
@@ -674,7 +678,7 @@ fn the_death_camera_holds_the_player_until_the_respawn() {
             arena.set_player_controls(player, controls).unwrap();
             assert_eq!(host.calls, usize::from(index == last), "update {index}");
         }
-        let state = arena.selector16(camera).unwrap();
+        let state = arena.world_camera_state(camera).unwrap();
         assert_eq!(state.dword_180, Some((last + 1) * 125_000));
         assert_eq!(state.byte_187, 1);
         assert_eq!(arena.actor(camera).unwrap().velocity, [0; 3]);
@@ -914,7 +918,7 @@ fn a_mode_request_returns_the_player_to_a_live_vehicle() {
     // The load's respawn left its mode request, which the first vehicle
     // update would consume.
     arena.world_player_mut(player).unwrap().controls.dword_34 = 0;
-    let target = arena.selector16(camera).unwrap().target_18c;
+    let target = arena.world_camera_state(camera).unwrap().camera_target;
     assert_eq!(
         arena.player_pre_update(player, null, &mut factory).unwrap(),
         Some(camera)
@@ -923,7 +927,10 @@ fn a_mode_request_returns_the_player_to_a_live_vehicle() {
         arena.world_player(player).unwrap().remote_unit_handle,
         handle
     );
-    assert_eq!(arena.selector16(camera).unwrap().target_18c, target);
+    assert_eq!(
+        arena.world_camera_state(camera).unwrap().camera_target,
+        target
+    );
     arena.world_player_mut(player).unwrap().controls.dword_34 = 2;
     assert_eq!(
         arena.player_pre_update(player, null, &mut factory).unwrap(),

@@ -64,7 +64,7 @@ enum Constructor {
     AlienShip,
     TrackedTank,
     Eye,
-    Selector30,
+    Warpgate,
 }
 
 fn construct(
@@ -94,7 +94,7 @@ fn construct(
         Constructor::AlienShip => arena.allocate_alien_ship_actor(request, rng),
         Constructor::TrackedTank => arena.allocate_tracked_tank_actor(request, rng),
         Constructor::Eye => arena.allocate_eye_actor(request, rng),
-        Constructor::Selector30 => arena.allocate_selector30_actor(request.actor),
+        Constructor::Warpgate => arena.allocate_warpgate_actor(request.actor),
     }
     .unwrap()
 }
@@ -170,7 +170,7 @@ fn normalize_expected_carries(arena: &mut ObjectArena, object: ObjectId, class: 
         Constructor::Shared
         | Constructor::Derived
         | Constructor::Turret
-        | Constructor::Selector30 => {}
+        | Constructor::Warpgate => {}
     }
 }
 
@@ -191,7 +191,7 @@ fn explicit_policy_changes_only_the_four_inherited_constructor_carries() {
         Constructor::AlienShip,
         Constructor::TrackedTank,
         Constructor::Eye,
-        Constructor::Selector30,
+        Constructor::Warpgate,
     ] {
         let mut strict = arena();
         let mut approximated = arena();

@@ -43,7 +43,7 @@ impl ObjectArena {
     ) -> Result<(), VehicleDriveError<E>> {
         if !enter {
             if let Some(ribbon) = self.acam_vehicle_actor_mut(vehicle)?.ribbon_264.take() {
-                self.set_selector67_owner(ribbon, null)?;
+                self.set_engine_trail_owner(ribbon, null)?;
             }
             return Ok(());
         }
@@ -300,7 +300,7 @@ impl ObjectArena {
             ftol(amount * f64::from(unit_z)) as u16,
         ];
         let mut basis = self.actor(vehicle)?.rotating.basis;
-        crate::object_runtime::actor::selector16::rotate_world_vector(
+        crate::object_runtime::actor::world_camera::rotate_world_vector(
             &mut basis,
             axis,
             request.ground.sine_quarter,
@@ -356,7 +356,7 @@ impl ObjectArena {
         let pitch = pitch_rate.wrapping_mul(steps) >> 15;
         let local = [pitch as u16, 0, roll as u16];
         let world = basis.transform_words(local.map(|word| word as i16));
-        crate::object_runtime::actor::selector16::rotate_world_vector(
+        crate::object_runtime::actor::world_camera::rotate_world_vector(
             &mut basis,
             world,
             request.ground.sine_quarter,

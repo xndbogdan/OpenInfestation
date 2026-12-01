@@ -185,11 +185,11 @@ actor or to the player's vehicle. Counted from each world's placements:
 | 12 | 4 | 1 | | 3 | 24 | 2 | 1 | | |
 
 - Warpgates (class 30) hum while active, full within 1,500 units of the
-  camera (`selector30/update.rs:26-27`, `:400-414`).
+  camera (`warpgate/update.rs:26-27`, `:400-414`).
 - Factories (class 15) loop an idle or a busy sound within 3,000 units
-  (`selector15/factory.rs:52-57`, `:1150-1170`).
+  (`factory/factory.rs:52-57`, `:1150-1170`).
 - Sirens (class 47, model `powergen`) sound only when an alarm is set off
-  (`selector47.rs:1-13`).
+  (`siren.rs:1-13`).
 - Engines are the ships, hover bots and tanks (classes 34, 35, 36), each
   with a loop near the camera (class 36 within 7,680 units,
   AUDIO_RUNTIME.md:336-341). Missiles loop while they fly.
@@ -199,7 +199,7 @@ actor or to the player's vehicle. Counted from each world's placements:
   water (`0x44`) (`:595-601`).
 - The generators (`newgen`, class 39, a target class) have no hum while
   they stand: they sound only when they die, a fuse and its end
-  (`selector39/course.rs:32-35`). Artoria has 4, Tabuchi 5, Helniazine 4,
+  (`course_target/course.rs:32-35`). Artoria has 4, Tabuchi 5, Helniazine 4,
   several others 1. The transformer (`gentrans`) is terrain furniture,
   loaded in worlds 11, 12 and 14 and the arenas; it has no sound owner at
   all.
@@ -579,7 +579,7 @@ Notes on the worlds that need more than a row:
   gates, factories, silos, pipes) within about 1,500 units get a
   rain-on-metal loop while it rains, louder for bigger ones.
 - Under the water: retail's camera keeps its eye above the surface (the
-  blasts plan, `selector16/pose/terrain.rs:68-103`; a passing wave crest
+  blasts plan, `world_camera/pose/terrain.rs:68-103`; a passing wave crest
   could dip it for a moment, never seen), so no under-water bed is needed.
 
 ### Retail's own sounds under Remastered (optional, recommended)

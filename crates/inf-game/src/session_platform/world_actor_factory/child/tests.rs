@@ -94,7 +94,7 @@ fn tracked_tank_child_listener_and_retained_prefix_use_current_process_null() {
         let start = payload.allocation_offset as usize + 0x78;
         let resource = u16::from_le_bytes(bytes.get(start..start + 2).unwrap().try_into().unwrap());
         host.listeners
-            .register(parent, CreationListenerInterface::Selector18);
+            .register(parent, CreationListenerInterface::ForceField);
         let error = host
             .create_child_object(
                 arena,

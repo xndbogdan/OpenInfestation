@@ -2,7 +2,7 @@ use serde_json::Value;
 
 use super::*;
 use crate::network::notices::NetworkGameHold;
-use crate::object_runtime::Selector69Projected;
+use crate::object_runtime::BarrierProjected;
 use crate::process_particles::factories::ParticleFactoryProcessState;
 
 fn fixture() -> Value {
@@ -502,13 +502,13 @@ fn a_gates_posts_scroll_with_the_race_clock() {
 /// becomes a quad widened by each end's size.
 #[test]
 fn a_post_becomes_a_quad_between_its_top_and_foot() {
-    let top = Selector69Projected {
+    let top = BarrierProjected {
         xy: 400 | 50 << 16,
         depth: 0x100,
         clip: 1,
         fog: Some(0),
     };
-    let foot = Selector69Projected {
+    let foot = BarrierProjected {
         xy: 400 | 150 << 16,
         depth: 0x200,
         clip: 0,
@@ -530,7 +530,7 @@ fn a_post_becomes_a_quad_between_its_top_and_foot() {
     );
     assert_eq!(quad.fog, [0, 3, 3, 0]);
     // A foot at 0x40 or nearer draws nothing.
-    let near = Selector69Projected {
+    let near = BarrierProjected {
         depth: 0x40,
         ..foot
     };

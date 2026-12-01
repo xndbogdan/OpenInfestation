@@ -30,7 +30,7 @@ pub enum ActorStateChangeQuery {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorStateChangeEffect<O> {
     /// Increment the +154 statistic on the owner captured before attribution.
-    IncrementSelector18Statistic { owner: O },
+    IncrementForceFieldStatistic { owner: O },
     /// 0048EAD0 sign-extends actor byte +78 and receives argument zero.
     RecordPlacementDeath { index: i8 },
     /// Virtual +AC; actor health has already been cleared.
@@ -155,7 +155,7 @@ impl ObjectArena {
                             if self.actor(actor)?.team == 18 {
                                 host.effect(
                                     self,
-                                    ActorStateChangeEffect::IncrementSelector18Statistic { owner },
+                                    ActorStateChangeEffect::IncrementForceFieldStatistic { owner },
                                 )
                                 .map_err(ActorStateChangeError::Host)?;
                             }

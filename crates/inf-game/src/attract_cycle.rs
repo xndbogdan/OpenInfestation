@@ -14,8 +14,8 @@ use thiserror::Error;
 use crate::{
     object_runtime::{
         setup_attract_actor, ActorConstructionError, ActorTerrainHost, AttractActorSetupError,
-        AttractActorSetupRequest, AttractActorSetupState, CameraSettings, ObjectArena, ObjectId,
-        Selector93FactoryRequest,
+        AttractActorSetupRequest, AttractActorSetupState, AttractDemoFactoryRequest,
+        CameraSettings, ObjectArena, ObjectId,
     },
     scheduler::SchedulerTick,
     session::{SessionPhase, SessionState},
@@ -61,7 +61,7 @@ pub struct AttractCycleRequest<'a> {
     pub captured_camera: Option<ObjectId>,
     pub tick: SchedulerTick,
     pub selections: &'a FrontendAttractSelectionTable,
-    pub factory: Selector93FactoryRequest<'a>,
+    pub factory: AttractDemoFactoryRequest<'a>,
     pub settings: CameraSettings,
     pub mission: &'a mut WorldMission,
     pub session: &'a mut SessionState,
@@ -126,7 +126,7 @@ pub fn tick_attract_cycle<T: ActorTerrainHost, C: WorldCompletionHost>(
                 publication: &mut request.state.publication,
                 // Reborrow the same factory owners for this completed phase,
                 // so the publication loan ends before the later timer/index.
-                factory: Selector93FactoryRequest {
+                factory: AttractDemoFactoryRequest {
                     listeners: &mut *request.factory.listeners,
                     listener_effects: &mut *request.factory.listener_effects,
                     ..request.factory

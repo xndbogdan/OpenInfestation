@@ -19,10 +19,10 @@ fn completion_classes_match_every_final_tables_plus_40() {
         let expected = match completion {
             0x0047_e2e0 => ActorCompletionClass::Shared,
             0x0040_25b0 => ActorCompletionClass::Turret,
-            0x0041_3120 => ActorCompletionClass::Selector59,
+            0x0041_3120 => ActorCompletionClass::Boulders,
             0x0048_63c0 => ActorCompletionClass::Shot,
             // Not the actor path's completion: 0047E320 (the visual base's
-            // dirty clear), 00410F50 (the camera), 004542E0 (selector 43)
+            // dirty clear), 00410F50 (the camera), 004542E0 (class 43)
             // and the multiplayer arenas' 00403CF0.
             _ => continue,
         };

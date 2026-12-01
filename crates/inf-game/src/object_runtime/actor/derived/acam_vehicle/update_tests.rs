@@ -200,7 +200,7 @@ impl VehicleUpdateHost for Host<'_> {
         delta: u32,
     ) -> Result<bool, String> {
         arena
-            .tick_selector62(attack, delta, &mut AttackCalls(self))
+            .tick_alien_attack(attack, delta, &mut AttackCalls(self))
             .map_err(|error| error.to_string())?;
         Ok(true)
     }
@@ -218,7 +218,7 @@ impl AttackCalls<'_, '_> {
     }
 }
 
-impl crate::object_runtime::Selector62Host for AttackCalls<'_, '_> {
+impl crate::object_runtime::AlienAttackHost for AttackCalls<'_, '_> {
     type Error = String;
     fn process_null(&self) -> Option<crate::object_runtime::ActorHandle> {
         Some(crate::object_runtime::ActorHandle::from_raw(0))
@@ -1291,7 +1291,7 @@ fn a_carried_attack_runs_in_the_holds_place_in_the_update() {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| arena.selector62(actor).is_ok() && arena.selector85(actor).is_err())
+        .filter(|&actor| arena.alien_attack(actor).is_ok() && arena.alien_brain(actor).is_err())
         .collect();
     assert_eq!(attacks.len(), 3, "Foldrak Noir places three attacks");
     let attack = attacks[0];
@@ -1312,7 +1312,7 @@ fn a_carried_attack_runs_in_the_holds_place_in_the_update() {
     let state = arena.acam_vehicle_actor_mut(vehicle).unwrap();
     state.word_20e = model;
     state.dwords_210_218[0] = 0xffff;
-    let fields = arena.selector62_mut(attack).unwrap();
+    let fields = arena.alien_attack_mut(attack).unwrap();
     fields.state_138 = 2;
     fields.clock_13c = 1_033_333;
     fields.blast_154 = Some(1_200_001);
@@ -1390,5 +1390,5 @@ fn a_carried_attack_runs_in_the_holds_place_in_the_update() {
         .filter(|e| e.starts_with("attack"))
         .count();
     assert_eq!(ran, 3, "{events}");
-    assert_eq!(world.arena.selector62(attack).unwrap().blasts_158, 2);
+    assert_eq!(world.arena.alien_attack(attack).unwrap().blasts_158, 2);
 }

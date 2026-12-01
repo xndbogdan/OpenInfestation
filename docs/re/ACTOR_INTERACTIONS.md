@@ -85,7 +85,7 @@ the vehicle's own), where before it answered "Access denied" and, for side
 mutants - you must get them out using smoke grenades" (H0 721). Worlds 5,
 9, 13, 17 and 20 (OVLs 15, 19, 23, 27 and 30) place such factories.
 
-The [port](../../crates/inf-game/src/object_runtime/actor/selector15/staff.rs)
+The [port](../../crates/inf-game/src/object_runtime/actor/factory/staff.rs)
 runs the arm and the world delivers the text. No recording throws smoke:
 `factory-smoke.js` finds no
 `0047DBF0` walk and no 0xD to a factory or a scientist in Infest01..03
@@ -95,7 +95,7 @@ runs the arm and the world delivers the text. No recording throws smoke:
 supplied factories, staffed or empty, local or remote, with and without a
 first player and with the string table short or long: the port's staff,
 team, dirty bytes `+38`/`+39` and text match every one.
-[A test](../../crates/inf-game/src/session_platform/world_actor_update/grenade26_tests.rs)
+[A test](../../crates/inf-game/src/session_platform/world_actor_update/grenade_tests.rs)
 throws one beside world 5's mutant factory: on its fourteenth 125 ms tick it
 alerts, the factory loses its staff and turns team 0, a mutant scientist 300
 from the grenade dies and a team-2 one beside it lives. Live port runs agree.

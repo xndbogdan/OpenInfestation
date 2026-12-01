@@ -90,10 +90,10 @@ pub enum ObjectLightCallbackBoundary {
     /// The vehicle's rear glow (mode 1 or 2) finds no M+74 camera, where
     /// 00478E00 would build one before its +188 read.
     VehicleCamera,
-    /// Selector 39's 0043B8A0 draws two RNG-scaled terrain lights from
+    /// Class 39's 0043B8A0 draws two RNG-scaled terrain lights from
     /// globals 0054761C/00547618; this pass was lent no RNG.
     TargetFlicker,
-    /// Selector 15's 00431DC0 lights production states 4..6 at the dock
+    /// Class 15's 00431DC0 lights production states 4..6 at the dock
     /// point +190/+194, state 5 from the RNG: this pass was lent no RNG, no
     /// draw has written the dock point, or the chimney's postinit WORD +180
     /// is unwritten.
@@ -375,7 +375,7 @@ impl ObjectArena {
         let ActorExtension::Factory(factory) = &actor.extension else {
             return Ok(None);
         };
-        if super::actor::selector15_light_is_idle(factory) {
+        if super::actor::factory_light_is_idle(factory) {
             return Ok(Some(Vec::new()));
         }
         let Some([x, _, z]) = factory.dock_190 else {
@@ -386,7 +386,7 @@ impl ObjectArena {
             (FACTORY_CHIMNEY_MODEL, Some(words)) => words[4] != 0,
             _ => false,
         };
-        let grant = factory.word_160 == 5;
+        let grant = factory.shop_state == 5;
         let world_xz = [i32::from(x as i16), i32::from(z as i16)];
         let mut lights = Vec::new();
         if grant {
@@ -425,9 +425,9 @@ impl ObjectArena {
         ) {
             return Ok(None);
         }
-        match self.selector69_lights(object) {
+        match self.barrier_post_lights(object) {
             Ok(lights) => Ok(Some(lights)),
-            Err(super::actor::Selector69Error::Object(error)) => Err(error.into()),
+            Err(super::actor::BarrierError::Object(error)) => Err(error.into()),
             Err(_) => Err(Flag0LightPassError::UnownedCallback {
                 object,
                 reason: ObjectLightCallbackBoundary::BarrierPulses,
@@ -458,9 +458,9 @@ impl ObjectArena {
                 reason: ObjectLightCallbackBoundary::GrenadeTerrain,
             })?;
             let light = self
-                .grenade26_light(object, terrain)
+                .grenade_light(object, terrain)
                 .map_err(|error| match error {
-                    super::actor::Grenade26Error::Object(error) => Flag0LightPassError::from(error),
+                    super::actor::GrenadeError::Object(error) => Flag0LightPassError::from(error),
                     _ => Flag0LightPassError::UnownedCallback {
                         object,
                         reason: ObjectLightCallbackBoundary::Position,
@@ -472,7 +472,7 @@ impl ObjectArena {
                 rgb: light.rgb.map(|channel| channel as i8),
             }));
         }
-        if self.is_shot32(object) {
+        if self.is_cannon_shot(object) {
             // The cannon shot's 0048C850 and the laser's 00401310 are RETs.
             return Ok(None);
         }
@@ -492,7 +492,7 @@ impl ObjectArena {
                 rgb: [rgb[0] as i8, rgb[1] as i8, rgb[2] as i8],
             }));
         }
-        if self.is_bomb29(object) {
+        if self.is_bomb(object) {
             // The Bomb's 00525AB4 keeps the shared +28, 00401350.
             let base = &mut self.owned_mut(object)?.state.base;
             let flags = base.flags & !0x0800_0000;
@@ -525,7 +525,7 @@ impl ObjectArena {
         let (radius, rgb) = match &mut state.class {
             // 00432490: the flamethrower glows red with its growth.
             ObjectClass::Flamethrower(_) => {
-                let light = self.selector76_light(object)?;
+                let light = self.flamethrower_light(object)?;
                 return Ok(Some(TerrainLightRequest {
                     world_xz: light.position_xz,
                     radius: light.radius,
@@ -544,25 +544,25 @@ impl ObjectArena {
             ObjectClass::Actor(actor) => match &mut actor.extension {
                 // 0042DAE0, the ECM Unit's glow.
                 ActorExtension::EcmUnit(_) => {
-                    return Ok(self.selector73_glow(object, world_delta, sine_quarter)?);
+                    return Ok(self.ecm_unit_glow(object, world_delta, sine_quarter)?);
                 }
                 // 004647E0, the attack's light at its target point.
                 ActorExtension::AlienAttack(_) => {
-                    return Ok(self.selector62_light(object)?);
+                    return Ok(self.alien_attack_light(object)?);
                 }
                 // 00454040 keeps flag 08000000: the rock's glow beneath it.
                 ActorExtension::FallingRock(_) => {
                     let terrain =
                         terrain.ok_or_else(|| unowned(ObjectLightCallbackBoundary::RockTerrain))?;
                     return self
-                        .selector44_glow::<std::convert::Infallible>(
+                        .falling_rock_glow::<std::convert::Infallible>(
                             object,
                             terrain,
                             super::actor::ROCK_GLOW,
                         )
                         .map_err(|error| match error {
-                            super::actor::Selector44Error::Object(error) => error.into(),
-                            super::actor::Selector44Error::GlowDivide(_) => {
+                            super::actor::FallingRockError::Object(error) => error.into(),
+                            super::actor::FallingRockError::GlowDivide(_) => {
                                 unowned(ObjectLightCallbackBoundary::RockGlowFault)
                             }
                             _ => unowned(ObjectLightCallbackBoundary::Position),
@@ -613,7 +613,7 @@ impl ObjectArena {
                 // 00431DC0 returns at once outside production states 4..6;
                 // the pass lights those itself when it was lent the RNG.
                 ActorExtension::Factory(factory) => {
-                    if super::actor::selector15_light_is_idle(factory) {
+                    if super::actor::factory_light_is_idle(factory) {
                         return Ok(None);
                     }
                     return Err(unowned(ObjectLightCallbackBoundary::FactoryProduction));

@@ -89,7 +89,7 @@ fn artorias_powerball_dies_through_the_world() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| world.arena.selector57(actor).is_ok())
+        .find(|&actor| world.arena.powerball_actor(actor).is_ok())
         .expect("Artoria places a Powerball");
     let position = world
         .arena
@@ -109,11 +109,11 @@ fn artorias_powerball_dies_through_the_world() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| world.arena.selector39(actor).is_ok())
+        .find(|&actor| world.arena.course_target(actor).is_ok())
         .unwrap();
     let near = [position[0].wrapping_add(100), position[1], position[2]];
     world.arena.copy_actor_position(generator, near).unwrap();
-    assert_eq!(world.arena.selector39(generator).unwrap().byte_164, 0);
+    assert_eq!(world.arena.course_target(generator).unwrap().byte_164, 0);
     let visuals = built(&world.arena, 0x36).len();
     // Outside gameplay the burst's births take the scratch record (00464ED0).
     retire(
@@ -127,7 +127,7 @@ fn artorias_powerball_dies_through_the_world() {
     )
     .unwrap();
     assert_eq!(built(&world.arena, 0x36).len(), visuals + 1);
-    assert_eq!(world.arena.selector39(generator).unwrap().byte_164, 1);
+    assert_eq!(world.arena.course_target(generator).unwrap().byte_164, 1);
     assert!(world
         .arena
         .list(ObjectList::Disposal)
@@ -158,7 +158,7 @@ fn a_vehicle_near_the_dying_powerball_needs_the_map() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| world.arena.selector57(actor).is_ok())
+        .find(|&actor| world.arena.powerball_actor(actor).is_ok())
         .unwrap();
     let position = world
         .arena
@@ -209,7 +209,7 @@ fn the_dying_powerball_jams_a_near_vehicles_radar() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| world.arena.selector57(actor).is_ok())
+        .find(|&actor| world.arena.powerball_actor(actor).is_ok())
         .unwrap();
     let position = world
         .arena

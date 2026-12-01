@@ -278,11 +278,15 @@ fn synced(arena: &ObjectArena, [turret, charge, factory]: [ObjectId; 3]) -> Sync
     else {
         panic!("selector 27's tail");
     };
-    let shop = arena.selector15(factory).unwrap();
+    let shop = arena.factory(factory).unwrap();
     (
         [aim.word_188, aim.word_18c],
         (*handle, *offset_158),
-        (shop.word_160, shop.words_178_182.unwrap(), shop.handle_188),
+        (
+            shop.shop_state,
+            shop.words_178_182.unwrap(),
+            shop.handle_188,
+        ),
     )
 }
 
@@ -302,8 +306,12 @@ fn set_synced(
         panic!("selector 27's tail");
     };
     (*handle_154, *offset_158) = (Some(handle), offset);
-    let factory = arena.selector15_mut(factory).unwrap();
-    (factory.word_160, factory.words_178_182, factory.handle_188) = (state, Some(words), docked);
+    let factory = arena.factory_mut(factory).unwrap();
+    (
+        factory.shop_state,
+        factory.words_178_182,
+        factory.handle_188,
+    ) = (state, Some(words), docked);
 }
 
 /// The turret's (`004025C0`/`00402600`), the charge's (`004560D0`/
@@ -343,7 +351,7 @@ fn records_carry_the_turret_charge_and_factory_syncs() {
     let charge = arena
         .allocate_behavior_resource(request([4, 5, 6]), 27)
         .unwrap();
-    let factory = arena.allocate_selector15(request([7, 8, 9])).unwrap();
+    let factory = arena.allocate_factory(request([7, 8, 9])).unwrap();
     let actors = [turret, charge, factory];
     let stuck = arena.actor(turret).unwrap().handle;
     let sent: Synced = (

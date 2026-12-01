@@ -96,7 +96,7 @@ pub enum ObjectCustomVertexError {
 
 impl ObjectArena {
     /// Actual table policy selects familyLOWBYTE2/10, walker legs
-    /// LOWBYTE0/1/5, selector30 full8, tracked tank full11, objectives full7
+    /// LOWBYTE0/1/5, warpgate full8, tracked tank full11, objectives full7
     /// trail or cached9, eyeLOWBYTE2/10, or the shared actor's full10
     /// capture and ground.
     /// Unsigned439E10 uses current caller slot bytes for each reached capture.
@@ -140,36 +140,34 @@ impl ObjectArena {
                 )
             };
             let world = request.vertices.row_words_439e10(extra(0)?)?;
-            if self.selector61(source)?.behavior_138.is_some() {
+            if self.pursuit_ship(source)?.behavior_138.is_some() {
                 self.capture_model_behavior_group(source, extra(1)?, world)?;
             }
             *request.output = Some(world.map(|axis| i32::from(axis as i16)));
             return Ok(());
         }
         let origin = match &actor.extension {
-            ActorExtension::Warpgate(_) => {
-                Some(ObjectCustomCallbackOrigin::Selector30Capture48b290)
-            }
-            ActorExtension::Factory(_) => Some(ObjectCustomCallbackOrigin::Selector15Factory42e3d0),
+            ActorExtension::Warpgate(_) => Some(ObjectCustomCallbackOrigin::WarpgateCapture48b290),
+            ActorExtension::Factory(_) => Some(ObjectCustomCallbackOrigin::FactoryFactory42e3d0),
             ActorExtension::Derived(derived) => object_custom_callback_origin(&derived.class),
             // The shared table and every other actor class keep its +10.
             _ => Some(ObjectCustomCallbackOrigin::Shared47a240),
         };
         match origin {
             //48B295 compares the full DWORD; only exact8 captures16C.
-            Some(ObjectCustomCallbackOrigin::Selector30Capture48b290)
+            Some(ObjectCustomCallbackOrigin::WarpgateCapture48b290)
                 if request.compute.selector == 8 =>
             {
-                return self.capture_selector30_model_vertex(request);
+                return self.capture_warpgate_model_vertex(request);
             }
             //48B29D..2E7: every other selector, the ground under the actor.
-            Some(ObjectCustomCallbackOrigin::Selector30Capture48b290) => {
+            Some(ObjectCustomCallbackOrigin::WarpgateCapture48b290) => {
                 return self.ground_model_vertex(request);
             }
             Some(ObjectCustomCallbackOrigin::EyeCapture4074e0) => {
                 return self.capture_eye_model_vertex(request);
             }
-            Some(ObjectCustomCallbackOrigin::Selector15Factory42e3d0) => {
+            Some(ObjectCustomCallbackOrigin::FactoryFactory42e3d0) => {
                 return self.factory_model_vertex(request);
             }
             Some(ObjectCustomCallbackOrigin::Direct4260c0) => {}
@@ -291,12 +289,12 @@ impl ObjectArena {
         };
         if selector == 6 {
             let row = request.vertices.row_words_439e10(extra(0)?)?;
-            self.selector15_mut(source)?.dock_190 = Some(row);
+            self.factory_mut(source)?.dock_190 = Some(row);
             *request.output = Some(row.map(|axis| i32::from(axis as i16)));
             return Ok(());
         }
-        let family = &self.selector15(source)?.intermediate;
-        let capacity = family.word_13c.wrapping_sub(family.word_140);
+        let family = &self.factory(source)?.intermediate;
+        let capacity = family.capacity.wrapping_sub(family.stored_count);
         if selector == 7 && capacity == 0 {
             return factory_trail_model_vertex(request);
         }
@@ -336,7 +334,7 @@ impl ObjectArena {
 
     /// Exact fullDWORD8 of 0048B290. Every reach captures unsigned extra0
     /// through439E10 into the actual16C/16E/170 row, then publishes signed XYZ.
-    fn capture_selector30_model_vertex(
+    fn capture_warpgate_model_vertex(
         &mut self,
         request: ObjectCustomVertexRequest<'_>,
     ) -> Result<(), ObjectCustomVertexError> {
@@ -651,10 +649,10 @@ fn factory_trail_model_vertex(
 enum ObjectCustomCallbackOrigin {
     Direct4260c0,
     Shared47a240,
-    Selector15Factory42e3d0,
+    FactoryFactory42e3d0,
     AcamVehicleWheels415d30,
     WalkerLegs425870,
-    Selector30Capture48b290,
+    WarpgateCapture48b290,
     TrackedTankWrapper4823f0,
     ObjectivesCached480cf0,
     EyeCapture4074e0,

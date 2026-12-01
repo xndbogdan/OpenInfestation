@@ -36,16 +36,16 @@ fn the_vehicle_kills_a_mutant_scientist_it_knocks_hard() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| arena.selector39(actor).is_ok())
+        .find(|&actor| arena.course_target(actor).is_ok())
         .unwrap();
-    assert_eq!(pair_class(arena, course), Some(PairClass::Selector39));
+    assert_eq!(pair_class(arena, course), Some(PairClass::CourseTarget));
     let bridge = arena
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| arena.selector37(actor).is_ok())
+        .find(|&actor| arena.terrain_bridge(actor).is_ok())
         .unwrap();
-    assert_eq!(pair_class(arena, bridge), Some(PairClass::Selector37));
+    assert_eq!(pair_class(arena, bridge), Some(PairClass::TerrainBridge));
 
     let mut state = SessionState::default();
     let mut host = WorldContactPassHost {
@@ -147,7 +147,7 @@ fn a_scientist_takes_an_enemy_gate_for_its_side() {
         .iter()
         .copied()
         .find(|&actor| {
-            arena.selector30_actor(actor).is_ok() && arena.actor(actor).unwrap().team == 0x12
+            arena.warpgate_actor(actor).is_ok() && arena.actor(actor).unwrap().team == 0x12
         })
         .expect("Terra Nova's enemy gate");
     assert_eq!(
@@ -159,7 +159,7 @@ fn a_scientist_takes_an_enemy_gate_for_its_side() {
             .map(|p| [p[0], p[2]]),
         Some([31994, 31407])
     );
-    assert_eq!(arena.selector30_actor(gate).unwrap().word_188, Some(0x12));
+    assert_eq!(arena.warpgate_actor(gate).unwrap().word_188, Some(0x12));
     let index = arena.actor(gate).unwrap().death_index as i8;
     let scientists: Vec<_> = arena
         .actor_list()
@@ -293,7 +293,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
         .copied()
         .find(|&actor| {
             arena
-                .selector30_actor(actor)
+                .warpgate_actor(actor)
                 .is_ok_and(|gate| gate.byte_18e != 0)
         })
         .expect("Altair Prime's scientist gate");
@@ -301,7 +301,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
     let bridge = actors
         .iter()
         .copied()
-        .find(|&actor| arena.selector37(actor).is_ok())
+        .find(|&actor| arena.terrain_bridge(actor).is_ok())
         .expect("Altair Prime's bridge");
     assert_eq!(position(arena, bridge), [51736, 31220]);
     assert_eq!(arena.free_staff(bridge, None).unwrap(), 1);
@@ -463,14 +463,16 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
     // Its updates start after the take, so the hold +16C is still the
     // constructor's 0 and only the rise's 4 s run.
     let mut ticks = 0;
-    while arena.family40d800(bridge).unwrap().word_13c != 0 {
+    while arena.structure(bridge).unwrap().capacity != 0 {
         assert!(ticks < 200, "the rise never ends");
-        arena.tick_selector37(bridge, 40_000, &mut host).unwrap();
+        arena
+            .tick_terrain_bridge(bridge, 40_000, &mut host)
+            .unwrap();
         ticks += 1;
     }
     assert_eq!(ticks, 100);
-    let staff = arena.family40d800(bridge).unwrap();
-    assert_eq!((staff.word_13c, staff.word_140), (0, 0));
+    let staff = arena.structure(bridge).unwrap();
+    assert_eq!((staff.capacity, staff.stored_count), (0, 0));
     assert_eq!(staff.words_146_14a, Some([500, 0, 0]));
     assert_eq!(arena.actor(bridge).unwrap().team, 0);
     let released: Vec<_> = arena

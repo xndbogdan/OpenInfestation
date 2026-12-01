@@ -6,7 +6,7 @@ selector66, initial model zero and final table `0051F6C0`. It is a separate
 actor which temporarily owns the original dying actor's model presentation.
 
 The shared owner is
-[`actor/selector66.rs`](../../crates/inf-game/src/object_runtime/actor/selector66.rs),
+[`actor/dying_effect.rs`](../../crates/inf-game/src/object_runtime/actor/dying_effect.rs),
 with [`attachment.rs`](../../crates/inf-game/src/object_runtime/actor/attachment.rs)
 and the real world factory, update, draw and disposal adapters. There is no
 intro-only actor implementation or field-only successful update substitute.

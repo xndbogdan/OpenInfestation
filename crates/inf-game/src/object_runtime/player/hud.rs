@@ -296,7 +296,7 @@ impl ObjectArena {
                     }
                 }
                 Err(_)
-                    if self.selector16(unit).is_ok()
+                    if self.world_camera_state(unit).is_ok()
                         || self.ground_unit_actor(unit).is_ok()
                         || self.scientist_actor(unit).is_ok() =>
                 {
@@ -503,7 +503,7 @@ impl ObjectArena {
         let mut actors = Vec::new();
         for &id in self.actor_list() {
             let map_actor = crate::briefing_markers::BriefingMapActor::from_arena(self, id)?;
-            let kind = if let Ok(spawner) = self.selector53(id) {
+            let kind = if let Ok(spawner) = self.pickup_spawner(id) {
                 RadarActorKind::Spawner {
                     kind: spawner.kind_138 as i8,
                     count: spawner.count_139 as i8,
@@ -539,7 +539,7 @@ impl ObjectArena {
                 .ok_or(PlayerHudError::TerritoryPosition(id))?;
             territories.push(crate::radar_blips::RadarTerritory {
                 position_words: [position[0], position[2]],
-                holder: self.selector46(id)?.owner_90,
+                holder: self.arena_territory(id)?.owner_90,
             });
         }
         Ok(territories)
@@ -602,7 +602,7 @@ impl ObjectArena {
         else {
             return Ok(false);
         };
-        Ok(self.selector16(camera)?.mode_188 == 2)
+        Ok(self.world_camera_state(camera)?.mode_188 == 2)
     }
 
     /// [`Self::camera_first_person`] without the handles' lookup cache, for
@@ -612,7 +612,7 @@ impl ObjectArena {
             .camera_handle()
             .and_then(|handle| self.actor_handles()?.peek(handle));
         camera.is_some_and(|camera| {
-            self.selector16(camera)
+            self.world_camera_state(camera)
                 .is_ok_and(|camera| camera.mode_188 == 2)
         })
     }

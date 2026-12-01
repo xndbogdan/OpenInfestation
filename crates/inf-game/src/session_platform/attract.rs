@@ -1,5 +1,5 @@
 //! `004875A0`'s attract phase (`00487982..00487B2E`) in the live world update:
-//! the demo subject (selector 93), its camera relation, and the 30 s world
+//! the demo subject (class 93), its camera relation, and the 30 s world
 //! timer that ends the world into the next of the eleven (ATTRACT_DEMO_RUNTIME.md).
 
 use super::{
@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{
     attract_cycle::{tick_attract_cycle, AttractCycleRequest, AttractCycleServices},
-    object_runtime::{ActorHandle, Selector93FactoryRequest},
+    object_runtime::{ActorHandle, AttractDemoFactoryRequest},
     scheduler::SchedulerTick,
     session::SessionState,
     world_actor_terrain::WorldActorTerrainHost,
@@ -57,7 +57,7 @@ impl<P: PortPlatform> PortSession<P> {
                 captured_camera: world.native_camera,
                 tick,
                 selections: self.catalog.assets().attract_selections(),
-                factory: Selector93FactoryRequest {
+                factory: AttractDemoFactoryRequest {
                     allocation: factory.allocation,
                     process: &self.factory_process,
                     local_owner: factory.local_owner,

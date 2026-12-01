@@ -13,7 +13,7 @@ use thiserror::Error;
 
 use super::{DerivedActorClass, DerivedActorConstructionRequest};
 use crate::object_runtime::{
-    actor::{family40d800::FamilyLinkChange, ActorStateChangeRequest},
+    actor::{structure::FamilyLinkChange, ActorStateChangeRequest},
     allocation::{ObjectivesRowId, RuntimePointer},
     ActorConstructionError, ActorHandle, InstanceCommandAllocation, ObjectArena, ObjectError,
     ObjectId, RuntimeAllocationError,

@@ -348,7 +348,7 @@ fn the_powerball_responds_to_terrain_through_0047d2f0() {
         })
         .unwrap();
         let ball = arena
-            .allocate_selector57(ActorConstructionRequest {
+            .allocate_powerball(ActorConstructionRequest {
                 constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
                 allocation_position: None,
                 owner: 1,
@@ -1183,7 +1183,7 @@ fn the_boulders_throw_up_dust_as_infest04s_do() {
         })
         .unwrap();
         let boulder = arena
-            .allocate_selector59(ActorConstructionRequest {
+            .allocate_boulders(ActorConstructionRequest {
                 constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
                 allocation_position: None,
                 owner: 1,

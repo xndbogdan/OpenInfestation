@@ -321,7 +321,7 @@ fn authored_level1_start_reaches_shared_gameplay_renderer() {
     let world = report
         .world_draw
         .expect("Level 1 uses the shared world renderer");
-    // Shared selector16/vehicle camera executes independently of intro.
+    // Shared world_camera/vehicle camera executes independently of intro.
     // Native vehicle physics and the labelled arcade adapter remain separate.
     assert!(world.native_camera);
     assert_eq!(world.coordinate_shift, 16);

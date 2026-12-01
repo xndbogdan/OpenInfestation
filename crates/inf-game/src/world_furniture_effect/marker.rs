@@ -1,4 +1,4 @@
-//! 00437110 and 00437150: a furniture marker's (selector 75) removal of a
+//! 00437110 and 00437150: a furniture marker's (class 75) removal of a
 //! chain of furniture of one kind.
 //!
 //! 00437110 runs 00437150 under the temporary fine spacing (00450350, then

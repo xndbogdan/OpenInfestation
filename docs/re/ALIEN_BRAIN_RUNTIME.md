@@ -98,7 +98,7 @@ Alien Brain, nodes 0 to 4 name placements 13 to 17, all gates (selector
 30), so a node's capture hands its gate to the capturer's team; node 5
 names none.
 
-The port builds the nodes ([selector84.rs](../../crates/inf-game/src/object_runtime/actor/selector84.rs)):
+The port builds the nodes ([capture_node.rs](../../crates/inf-game/src/object_runtime/actor/capture_node.rs)):
 check_selector84.py runs the six bodies over
 160 cases and the port matches all of them, and a world test builds the
 Alien Brain's six nodes, counts them, follows the five links and captures
@@ -166,7 +166,7 @@ detail:
   register: 1 to 5 are `+190..+198`, 6 the saved level `+19A`; register 0
   is `+18C`'s high WORD, and past 6 the object ends.
 
-The port [builds the brain](../../crates/inf-game/src/object_runtime/actor/selector85.rs)
+The port [builds the brain](../../crates/inf-game/src/object_runtime/actor/alien_brain.rs)
 as selector 62's state with the brain's fields beside it, and runs its
 update in place of the attack's.
 check_selector85.py runs the constructor, the
@@ -272,7 +272,7 @@ clears `+164`'s look-at target (`00462D40(0)`). A gate's pass announces
 the actor that crossed it again (`0048C2E9`), so the bug flying into a
 gate ends state 5 early.
 
-The port [builds the director](../../crates/inf-game/src/object_runtime/actor/selector78.rs)
+The port [builds the director](../../crates/inf-game/src/object_runtime/actor/ending_director.rs)
 and runs it from the update list and the player's update.
 check_selector78.py runs `004072A0` over 88
 cases with the real RNG and selector 90's own `00462BA0`: sparks round a

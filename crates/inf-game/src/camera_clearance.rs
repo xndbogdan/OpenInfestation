@@ -456,7 +456,7 @@ pub(crate) fn view(
     // views (4) start afresh.
     let mode = world
         .arena
-        .selector16(world.camera)
+        .world_camera_state(world.camera)
         .map_or(0, |camera| camera.mode_188);
     let following = matches!(mode, 2 | 3);
     let chased = chase_anchor(world.arena, world.camera);
@@ -635,7 +635,7 @@ pub(crate) fn orbit_view(
 ) -> CameraDrawRequest {
     let mode = world
         .arena
-        .selector16(world.camera)
+        .world_camera_state(world.camera)
         .map_or(0, |camera| camera.mode_188);
     if mode != 3 {
         return view;
@@ -730,7 +730,7 @@ fn leashed(
         state.frame_turn_speed = 0.0;
         return view;
     }
-    let camera = world.arena.selector16(world.camera).ok();
+    let camera = world.arena.world_camera_state(world.camera).ok();
     let speed = world
         .arena
         .actor(vehicle)
@@ -972,7 +972,7 @@ fn submerged(
         }
         let desired = world
             .arena
-            .selector16(world.camera)
+            .world_camera_state(world.camera)
             .ok()?
             .eye_138
             .desired_position?;
@@ -1347,7 +1347,7 @@ fn clear_raise<E>(
 /// The followed craft and the point above it the rays start from, when the
 /// camera chases a vehicle (`004218E0`'s craft); `None` otherwise.
 fn chase_anchor(arena: &ObjectArena, camera: ObjectId) -> Option<([u16; 3], ObjectId)> {
-    let reference = arena.selector16(camera).ok()?.target_18c?;
+    let reference = arena.world_camera_state(camera).ok()?.camera_target?;
     let handle = arena.actor_follow_target(reference).ok()?.handle_04;
     let vehicle = arena.actor_list().iter().copied().find(|&actor| {
         arena.actor(actor).is_ok_and(|state| state.handle == handle)

@@ -18,23 +18,23 @@ pub enum ActorAllocationPolicy {
     /// DWORD +1A0 only; it is not acceptance of original allocator history.
     FreshHeapZeroCarryApproximation,
     /// The old four-carry domain plus derived DWORDs +14C and +150 and fresh
-    /// +218 helper DWORD +00, plus selector66's previous-position WORDs
+    /// +218 helper DWORD +00, plus dying_effect's previous-position WORDs
     /// +144/+146/+148, plus family DWORDs +18C (the descriptor period that
     /// Herding 00427AA0 reads first) and +19C (004294A0's descriptor
     /// reselection countdown). Infest01 shows both zero for two intro
     /// AlienShip allocations and heap string residue for a third, so zero
     /// here is not native parity. Its two spawned Scientists read +150 zero
     /// at their first Attack update read 004298CE, before any tail store.
-    /// Turret's own +19C aim timer, Selector30's held handle +158 and
+    /// Turret's own +19C aim timer, Warpgate's held handle +158 and
     /// AlienShip's route distance +260 follow the same zero, as does the
-    /// +08 point of Pership's Attack entry clone, Selector74's zone
+    /// +08 point of Pership's Attack entry clone, HelniazineZone's zone
     /// timer +13C, the Pursuit Ship's bank direction +13C and the eyes'
     /// (selector 79) side WORD +1BC and aim timer +1C0, the spawner's
-    /// (selector 81) member list +58, the mode-4 walker helper's stride
+    /// (class 81) member list +58, the mode-4 walker helper's stride
     /// phase +34 (Exxodus's TL717, the Nemian), the vehicle's free-look
     /// eye position +1CA..+1CE and the Siren's silence BYTE +16D (world 8's
     /// retail Siren read 0 there, with the lab's heap and a fresh one).
-    /// Helper +04, selector66's saved flags +138 and all history rows remain unknown.
+    /// Helper +04, dying_effect's saved flags +138 and all history rows remain unknown.
     /// This replaceable backing approximation does not model native heap reuse.
     FreshHeapZeroExtendedCarryApproximation,
 }
@@ -58,10 +58,10 @@ pub(in crate::object_runtime) enum ActorAllocationDwordCarry {
     /// zero there; three later in the trace read residue (0B8Ch, 21h,
     /// 003B003Ch).
     TurretAim19c,
-    /// 0040D800 never writes Selector30 +158; 0048B3F0 resolves it as a
+    /// 0040D800 never writes Warpgate +158; 0048B3F0 resolves it as a
     /// handle every update. Infest01's three gates hold residue (3F4B0000h,
     /// 3ECA0000h, 12h) that never resolves; zero never resolves either.
-    Selector30Handle158,
+    WarpgateHandle158,
     /// AlienShip construction never writes +260. Tail 0043EC7E writes it
     /// only while clearance byte +250 is clear, so route update 0043F617 can
     /// read it first: the port's ref60 does at 33 ms steps, and a spawned
@@ -71,17 +71,17 @@ pub(in crate::object_runtime) enum ActorAllocationDwordCarry {
     AlienShipRoute260,
     /// 004128C0 never writes the Pursuit Ship's BYTE +13C; 00412A10 first
     /// reads it to choose the bank's direction (its low byte is the carry).
-    Selector61Bank13c,
-    /// Case 0x4A never writes Selector74 +13C; 0042D570 first adds the
+    PursuitShipBank13c,
+    /// Case 0x4A never writes HelniazineZone +13C; 0042D570 first adds the
     /// delta to it and 0042D7D0 turns the draw's points by its low WORD.
     /// Infest03 held 0 there and Infest04 0x3B800000, whose low WORD is 0.
-    Selector74Timer13c,
+    HelniazineZoneTimer13c,
     /// 00408740 never writes the eye's +1C0; 00408AB0 resets it with +1BC
     /// when its target changes, and adds the delta to it while aimed.
     LinkedEyeAimed1c0,
     /// 00409360 allocates the spawner's member list (+44 DWORDs) and never
     /// writes it; 00409390 resolves each entry as a handle.
-    Selector81Members58,
+    SlowPlayerSpawnerMembers58,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
@@ -103,9 +103,9 @@ pub(in crate::object_runtime) enum ActorAllocationService {
 }
 
 impl ActorAllocationService {
-    /// Additional named backing scope for selector66's untouched +144/146/148.
+    /// Additional named backing scope for dying_effect's untouched +144/146/148.
     /// It can change the first smoke branch and does not establish heap parity.
-    pub(super) fn initial_selector66_position(self) -> [Option<u16>; 3] {
+    pub(super) fn initial_dying_effect_position(self) -> [Option<u16>; 3] {
         match self.policy() {
             ActorAllocationPolicy::FreshHeapZeroExtendedCarryApproximation => [Some(0); 3],
             _ => [None; 3],

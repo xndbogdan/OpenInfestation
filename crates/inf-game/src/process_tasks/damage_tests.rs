@@ -130,11 +130,11 @@ impl ActorStateChangeHost for StopAtStateOne<'_> {
                 })
                 .map(|_| ())
                 .map_err(|error| error.to_string()),
-            ActorStateChangeEffect::IncrementSelector18Statistic { .. } => {
+            ActorStateChangeEffect::IncrementForceFieldStatistic { .. } => {
                 WorldStatistics::from_record(
                     self.0.record_0c.as_mut().ok_or("missing statistics")?,
                 )
-                .increment_selector18_retirements();
+                .increment_force_field_retirements();
                 Ok(())
             }
             _ => Err(format!("required retirement callback {effect:?}")),

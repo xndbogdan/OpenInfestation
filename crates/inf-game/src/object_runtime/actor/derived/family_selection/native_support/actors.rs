@@ -53,7 +53,7 @@ pub(in crate::object_runtime::actor::derived) fn construct_supplied_actor(
                 .unwrap()
         }
         0x527c00 => arena.allocate_actor(request.actor).unwrap(),
-        0x5289c0 => arena.allocate_selector30_actor(request.actor).unwrap(),
+        0x5289c0 => arena.allocate_warpgate_actor(request.actor).unwrap(),
         other => panic!("unadmitted canonical query table {other:x}"),
     }
 }

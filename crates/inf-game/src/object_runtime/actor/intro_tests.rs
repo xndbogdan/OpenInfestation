@@ -216,17 +216,17 @@ fn loaded_world_backdrop_height_matches_infest01() {
 /// 00486600 in the loaded first world: H13 resource 4 admits the ribbon as
 /// a base payload with its base commands; +50 then holds the source.
 #[test]
-fn loaded_world_admits_the_selector67_ribbon_through_resource_4() {
+fn loaded_world_admits_the_engine_trail_ribbon_through_resource_4() {
     use crate::object_runtime::{
-        construct_selector67_ribbon, ObjectList, ObjectNodeKind, Selector67FactoryRequest,
+        construct_engine_trail_ribbon, EngineTrailFactoryRequest, ObjectList, ObjectNodeKind,
     };
     let (runtime, mut world, _maps) = loaded();
     let process =
         crate::process_particles::factories::ParticleFactoryProcessState::native_startup();
     let source = ActorHandle::from_raw(0x0003_0005);
-    let ribbon = construct_selector67_ribbon(
+    let ribbon = construct_engine_trail_ribbon(
         &mut world.arena,
-        &Selector67FactoryRequest {
+        &EngineTrailFactoryRequest {
             runtime: &runtime,
             process: &process,
             network_active: false,
@@ -242,12 +242,12 @@ fn loaded_world_admits_the_selector67_ribbon_through_resource_4() {
         (base.flags, base.resource_word, base.placement_word),
         (0x0810_0003, 4, 0xffff)
     );
-    // 00486530 never writes +32: Selector67PositionApproximation's zero.
+    // 00486530 never writes +32: EngineTrailPositionApproximation's zero.
     assert_eq!(
         base.position_words,
-        Some(crate::object_runtime::SELECTOR67_POSITION_APPROXIMATION)
+        Some(crate::object_runtime::ENGINE_TRAIL_POSITION_APPROXIMATION)
     );
-    let state = world.arena.selector67(ribbon).unwrap();
+    let state = world.arena.engine_trail(ribbon).unwrap();
     assert_eq!(
         (
             state.word_40,
@@ -279,7 +279,7 @@ fn inputs() -> ArenaIntroInputs {
             camera_style: 0,
         },
         settings_7c: 0,
-        motion_mode: Selector90MotionMode::FractionalThousandths,
+        motion_mode: CinematicHelperMotionMode::FractionalThousandths,
         up: [0.0, 1.0, 0.0],
     }
 }
@@ -328,7 +328,7 @@ fn mission22_retained_references_pin_selector_and_virtual_cc_policy() {
     let assets = FrontendAssets::open(&root).unwrap();
     let executable = FrontendExecutable::parse(assets.executable_bytes()).unwrap();
     let controller = world.arena.find_actor_by_placement(118).unwrap();
-    let script = world.arena.selector88_intro_script(controller).unwrap();
+    let script = world.arena.intro_stage_intro_script(controller).unwrap();
     let main = world
         .arena
         .resolve_actor_handle(ActorHandle::from_raw(
@@ -420,7 +420,7 @@ fn arena_position_from_copies_only_xyz_and_reads_source_before_target_validation
             sine_quarter: &sine,
         },
     };
-    let helper = world.arena.allocate_selector90(request).unwrap();
+    let helper = world.arena.allocate_cinematic_helper(request).unwrap();
     let source = world.arena.allocate_actor(request).unwrap();
     let unknown_source = world.arena.allocate_actor(request).unwrap();
     let nonactor = world
@@ -432,7 +432,7 @@ fn arena_position_from_copies_only_xyz_and_reads_source_before_target_validation
         .unwrap();
     world
         .arena
-        .write_selector90_word(helper, Selector90Word::Speed13c, 0x1234)
+        .write_cinematic_helper_word(helper, CinematicHelperWord::Speed13c, 0x1234)
         .unwrap();
     let mut expected = world.arena.object(helper).unwrap().clone();
     expected.base.position_words = Some([0x8001, 0xffff, 0x7fff]);
@@ -474,12 +474,12 @@ fn arena_position_from_copies_only_xyz_and_reads_source_before_target_validation
 fn arena_host_effects_update_live_helpers_camera_targets_and_full_pose() {
     let (runtime, mut world, _maps) = loaded();
     let controller = world.arena.find_actor_by_placement(118).unwrap();
-    // This test uses a real selector90 allocation but exercises intrinsic host
+    // This test uses a real cinematic_helper allocation but exercises intrinsic host
     // effects independently of the still-required production helper factory.
     let sine = [0_u16; 4096];
     let helper = world
         .arena
-        .allocate_selector90(crate::object_runtime::ActorConstructionRequest {
+        .allocate_cinematic_helper(crate::object_runtime::ActorConstructionRequest {
             constructor_null:
                 crate::object_runtime::ActorConstructorNull::RegistrySnapshotApproximation,
             allocation_position: Some([10, 20, 30]),
@@ -581,7 +581,7 @@ fn arena_host_effects_update_live_helpers_camera_targets_and_full_pose() {
         host.arena.actor(player).unwrap().rotating.basis,
         NativeBasis::INITIAL
     );
-    let helper_state = host.arena.selector90(helper).unwrap();
+    let helper_state = host.arena.cinematic_helper(helper).unwrap();
     assert_eq!(
         host.arena
             .object_position_target_data(helper_state.route_150.unwrap())
@@ -590,10 +590,10 @@ fn arena_host_effects_update_live_helpers_camera_targets_and_full_pose() {
         route
     );
     assert_eq!(helper_state.byte_140, 0);
-    let camera_state = host.arena.selector16(camera).unwrap();
+    let camera_state = host.arena.world_camera_state(camera).unwrap();
     assert_eq!(
         host.arena
-            .actor_follow_target(camera_state.target_18c.unwrap())
+            .actor_follow_target(camera_state.camera_target.unwrap())
             .unwrap()
             .handle_04
             .raw(),
@@ -624,7 +624,7 @@ fn arena_controller_publishes_reached_state_when_required_factory_fails() {
     let controller = world.arena.find_actor_by_placement(118).unwrap();
     world
         .arena
-        .supply_selector88_intro_allocation(
+        .supply_intro_stage_intro_allocation(
             controller,
             IntroAllocationWords {
                 elapsed_138: 0,
@@ -640,7 +640,7 @@ fn arena_controller_publishes_reached_state_when_required_factory_fails() {
         .unwrap();
     let expected_position = world.arena.object(controller).unwrap().base.position_words;
     let mut services = UnownedServices;
-    let result = world.arena.tick_selector88_intro_live(
+    let result = world.arena.tick_intro_stage_intro_live(
         controller,
         1024,
         ArenaIntroRequest {
@@ -655,7 +655,7 @@ fn arena_controller_publishes_reached_state_when_required_factory_fails() {
             ArenaIntroError::Host("helper factory")
         )))
     ));
-    let state = world.arena.selector88_intro_sequence(controller).unwrap();
+    let state = world.arena.intro_stage_intro_sequence(controller).unwrap();
     assert_eq!(state.stage_148, 0);
     assert_eq!(state.elapsed_138, 0); // State0 exit resets before the factory.
     assert_eq!(
@@ -757,7 +757,7 @@ fn native_services_admit_real_helper_reuse_camera_and_require_callbacks() {
         };
         assert!(services.admission.listeners.is_empty());
         let helper = services.create_helper(&mut world.arena).unwrap().unwrap();
-        assert_eq!(world.arena.selector90(helper).unwrap().word_138, 256);
+        assert_eq!(world.arena.cinematic_helper(helper).unwrap().word_138, 256);
         assert_eq!(world.arena.object(helper).unwrap().base.resource_word, 142);
         assert_eq!(
             world.arena.object(helper).unwrap().base.position_words,
@@ -782,7 +782,7 @@ fn native_services_admit_real_helper_reuse_camera_and_require_callbacks() {
         ));
         services.admission.listeners.register(
             controller,
-            crate::object_runtime::CreationListenerInterface::Selector18,
+            crate::object_runtime::CreationListenerInterface::ForceField,
         );
         assert!(matches!(
             services.create_helper(&mut world.arena),
@@ -790,7 +790,7 @@ fn native_services_admit_real_helper_reuse_camera_and_require_callbacks() {
                 IntroAdmissionError::Construction(
                     crate::object_runtime::ObjectConstructionError::CreationListener(
                         crate::object_runtime::CreationListenerError::UnsupportedInterface(
-                            crate::object_runtime::CreationListenerInterface::Selector18
+                            crate::object_runtime::CreationListenerInterface::ForceField
                         )
                     )
                 )

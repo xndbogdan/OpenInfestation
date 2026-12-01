@@ -217,23 +217,23 @@ fn zero_shared_damage_marks_health_dirty_but_derived_zero_only_activates() {
 /// otherwise colours the actor and reaches `0047CBC0`, without
 /// `004283E0`'s +144 rescale and flag clear.
 #[test]
-fn family_40d800_hit_colours_then_reacts() {
+fn structure_hit_colours_then_reacts() {
     let (mut arena, actor, mut host, mut rng) = setup();
     arena.derived_actor_mut(actor).unwrap().delay = -3;
     arena.owned_mut(actor).unwrap().state.base.flags = 0x0460_0000;
     let hit = callback(40, 0, null(&arena));
     arena
-        .react_family40d800_damage(actor, callback(0, 0, null(&arena)), &mut rng, &mut host)
+        .react_structure_damage(actor, callback(0, 0, null(&arena)), &mut rng, &mut host)
         .unwrap();
     arena.actor_mut(actor).unwrap().life_state = 1;
     arena
-        .react_family40d800_damage(actor, hit, &mut rng, &mut host)
+        .react_structure_damage(actor, hit, &mut rng, &mut host)
         .unwrap();
     assert!(host.events.is_empty());
     assert_eq!(arena.actor(actor).unwrap().word_ca, None);
     arena.actor_mut(actor).unwrap().life_state = 3;
     arena
-        .react_family40d800_damage(actor, hit, &mut rng, &mut host)
+        .react_structure_damage(actor, hit, &mut rng, &mut host)
         .unwrap();
     let state = arena.actor(actor).unwrap();
     // (40 * 512 * 31250) >> 15.

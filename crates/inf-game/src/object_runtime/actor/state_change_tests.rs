@@ -137,7 +137,7 @@ fn descending_state_publishes_each_write_before_ordered_callbacks() {
             Event::Query(ActorStateChangeQuery::ExcludesAttribution68, 2, 500),
             Event::Attribute(actor, SOURCE),
             Event::Effect(
-                ActorStateChangeEffect::IncrementSelector18Statistic { owner: 42 },
+                ActorStateChangeEffect::IncrementForceFieldStatistic { owner: 42 },
                 2,
                 500,
                 0
@@ -185,7 +185,7 @@ fn statistic_uses_captured_owner_and_selector_after_attribution() {
     assert!(host.events.iter().any(|event| matches!(
         event,
         Event::Effect(
-            ActorStateChangeEffect::IncrementSelector18Statistic { owner: 42 },
+            ActorStateChangeEffect::IncrementForceFieldStatistic { owner: 42 },
             ..
         )
     )));
@@ -198,7 +198,7 @@ fn statistic_uses_captured_owner_and_selector_after_attribution() {
     assert!(!host.events.iter().any(|event| matches!(
         event,
         Event::Effect(
-            ActorStateChangeEffect::IncrementSelector18Statistic { .. },
+            ActorStateChangeEffect::IncrementForceFieldStatistic { .. },
             ..
         )
     )));

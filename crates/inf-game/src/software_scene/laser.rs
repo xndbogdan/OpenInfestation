@@ -5,13 +5,13 @@ use super::*;
 use crate::model_context::{ModelContext, ModelDispatch};
 use crate::model_vertices::ModelVertexProjector;
 use crate::object_runtime::{
-    laser31_draw, ribbon_sort_key, Laser31DrawError, ObjectArena, ObjectDrawCallbackBoundary,
-    ObjectDrawContext, ObjectDrawServiceError, ObjectId, Selector69Projected, LASER_MODE,
+    laser_draw, ribbon_sort_key, BarrierProjected, LaserDrawError, ObjectArena,
+    ObjectDrawCallbackBoundary, ObjectDrawContext, ObjectDrawServiceError, ObjectId, LASER_MODE,
     LASER_NEGATIVE_TEXTURE_SLOT, LASER_TEXTURE_SLOT,
 };
 
 fn stopped<E>(reason: impl ToString) -> ObjectDrawServiceError<E> {
-    ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::Selector31LaserDraw {
+    ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::LaserLaserDraw {
         reason: reason.to_string(),
     })
 }
@@ -27,7 +27,7 @@ impl SoftwareScene<'_, '_> {
         context: &ObjectDrawContext,
         rng: &mut u32,
     ) -> Result<(), ObjectDrawServiceError<SoftwareSceneError>> {
-        let beam = arena.laser31_beam::<String>(laser).map_err(stopped)?;
+        let beam = arena.laser_beam::<String>(laser).map_err(stopped)?;
         let slot = if beam.negative {
             LASER_NEGATIVE_TEXTURE_SLOT
         } else {
@@ -64,7 +64,7 @@ impl SoftwareScene<'_, '_> {
             fog_factor: environment.fog_factor,
         };
         let mut points = Vec::with_capacity(34);
-        let project = |point: [i32; 3]| -> Result<Selector69Projected, ObjectDrawServiceError<_>> {
+        let project = |point: [i32; 3]| -> Result<BarrierProjected, ObjectDrawServiceError<_>> {
             points.push(point);
             let mut output = crate::model_vertices::ModelVertexProjection::default();
             let depth = match projector.project(
@@ -74,7 +74,7 @@ impl SoftwareScene<'_, '_> {
                 Ok(depth) => depth as i32,
                 Err(error) => match error {},
             };
-            Ok(Selector69Projected {
+            Ok(BarrierProjected {
                 xy: output
                     .read_u32(0)
                     .ok_or_else(|| stopped("the projection left its XY unwritten"))?,
@@ -88,7 +88,7 @@ impl SoftwareScene<'_, '_> {
         let queue = &mut self.queue;
         let identities = &mut self.texture_identities;
         let effect_color = self.primitive_state.effect_color;
-        laser31_draw(
+        laser_draw(
             beam,
             &self.tables.sine_table,
             &self.tables.clip_acceptance,
@@ -114,7 +114,7 @@ impl SoftwareScene<'_, '_> {
             },
         )
         .map_err(|error| match error {
-            Laser31DrawError::Host(error) => error,
+            LaserDrawError::Host(error) => error,
             other => stopped(other),
         })?;
         // Under the tracer the beam lights and glints as a continuous line

@@ -60,9 +60,9 @@ fn skimmer_entry_sets_its_table_and_camera_and_the_exit_releases_no_ribbon() {
         .unwrap();
     // 004223EF: leaving lets a wake ribbon go, its owner the null.
     let null = crate::object_runtime::ActorHandle::from_raw(0x55);
-    let ribbon = world.arena.allocate_selector67(null);
+    let ribbon = world.arena.allocate_engine_trail(null);
     let handle = world.arena.actor(vehicle).unwrap().handle;
-    world.arena.set_selector67_owner(ribbon, handle).unwrap();
+    world.arena.set_engine_trail_owner(ribbon, handle).unwrap();
     world
         .arena
         .acam_vehicle_actor_mut(vehicle)
@@ -76,5 +76,5 @@ fn skimmer_entry_sets_its_table_and_camera_and_the_exit_releases_no_ribbon() {
         world.arena.acam_vehicle_actor(vehicle).unwrap().ribbon_264,
         None
     );
-    assert_eq!(world.arena.selector67(ribbon).unwrap().owner_50, null);
+    assert_eq!(world.arena.engine_trail(ribbon).unwrap().owner_50, null);
 }

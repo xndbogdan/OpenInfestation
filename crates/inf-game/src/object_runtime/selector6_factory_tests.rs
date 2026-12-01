@@ -133,7 +133,7 @@ fn selector6_never_consumes_extra_derived_rng_on_success_rejection_or_listener_f
         let prior = arena.allocate(ObjectClassKind::Base);
         let mut listeners = CreationListeners::new();
         if mode == 2 {
-            listeners.register(prior, CreationListenerInterface::Selector18);
+            listeners.register(prior, CreationListenerInterface::ForceField);
         }
         let mut effects = Effects {
             calls: 0,
@@ -177,7 +177,7 @@ fn selector6_never_consumes_extra_derived_rng_on_success_rejection_or_listener_f
                 result,
                 Err(ObjectConstructionError::CreationListener(
                     CreationListenerError::UnsupportedInterface(
-                        CreationListenerInterface::Selector18
+                        CreationListenerInterface::ForceField
                     )
                 ))
             )),

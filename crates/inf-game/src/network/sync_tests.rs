@@ -62,7 +62,7 @@ fn the_sync_slots_match_their_originals() {
             "family_out" => {
                 let f = ints(&case["fields"]);
                 let mut out = [0xccu8; 4];
-                let result = family40d800_out(
+                let result = structure_out(
                     &mut out,
                     int(&case["room"]) as i32,
                     [f[0] as i32, f[1] as i32],
@@ -73,7 +73,7 @@ fn the_sync_slots_match_their_originals() {
             "family_in" => {
                 let f = ints(&case["fields"]);
                 let mut fields = [f[0] as i32, f[1] as i32];
-                let result = family40d800_in(&[int(&case["byte"]) as u8], &mut fields).unwrap();
+                let result = structure_in(&[int(&case["byte"]) as u8], &mut fields).unwrap();
                 assert_eq!(i64::from(result), int(&case["result"]), "{case}");
                 assert_eq!(
                     fields.map(i64::from).to_vec(),

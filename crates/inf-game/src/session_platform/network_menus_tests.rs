@@ -107,7 +107,7 @@ fn a_team_row_respawns_the_player_with_that_team() {
     assert_eq!(arena.actor(vehicle).unwrap().team, 3);
     let position = arena.object(vehicle).unwrap().base.position_words.unwrap();
     assert!(arena.spawn_markers().iter().any(|&marker| {
-        let state = arena.selector45(marker).unwrap();
+        let state = arena.spawn_marker(marker).unwrap();
         let at = arena.object(marker).unwrap().base.position_words.unwrap();
         state.team_84 == 3
             && [0, 2].map(|axis| at[axis].wrapping_add(state.offset_78[axis]))

@@ -50,7 +50,7 @@ fn payload(value: &Value) -> Arc<ActorConstructorPayload> {
                 .copy_from_slice(&(word(&pair[channel]) as u16).to_le_bytes());
         }
     }
-    // Selector 56's known 0047AD70 schema supplies a canonical shared prefix.
+    // Class 56's known 0047AD70 schema supplies a canonical shared prefix.
     // This fixture does not construct/admit that derived class through H13.
     let mut source = vec![0xa5; 9];
     source.extend_from_slice(&55_u16.to_le_bytes());

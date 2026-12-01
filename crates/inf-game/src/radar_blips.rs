@@ -5,8 +5,8 @@
 //! map's jam has reached 0x4000. It walks the actor list (`G+48`) in order:
 //!
 //! - An actor enters when its flags have 0x21 without 0x10000, or its `+70`
-//!   answers (the pickup spawners, selector 53, whatever their flags). The
-//!   banner (selector 40, `+B8`) enters on flag 1 alone, blinks on even
+//!   answers (the pickup spawners, class 53, whatever their flags). The
+//!   banner (class 40, `+B8`) enters on flag 1 alone, blinks on even
 //!   fifteenths of the clock and draws four dots.
 //! - The vehicle (`+64`) shows on even sevenths of the clock only.
 //! - Its offset from the eye's X/Z WORDs is jammed while the map's jitter
@@ -34,13 +34,13 @@ use crate::object_runtime::native_trunc_low32 as ftol;
 pub enum RadarActorKind {
     /// `+64` answers: the vehicle, selector 2.
     Vehicle,
-    /// `+70` answers: a pickup spawner (selector 53) with its kind `+138`
+    /// `+70` answers: a pickup spawner (class 53) with its kind `+138`
     /// and count `+139`, both signed.
     Spawner {
         kind: i8,
         count: i8,
     },
-    /// `+B8` answers: a banner (selector 40). It enters on flag 1 alone,
+    /// `+B8` answers: a banner (class 40). It enters on flag 1 alone,
     /// blinks on even fifteenths of the clock and draws four dots.
     Banner,
     Other,
@@ -59,7 +59,7 @@ pub struct RadarActor {
     pub kind: RadarActorKind,
 }
 
-/// A territory (selector 46) as the radar reads it.
+/// A territory (class 46) as the radar reads it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RadarTerritory {
     /// X and Z, `+32` and `+36`.
