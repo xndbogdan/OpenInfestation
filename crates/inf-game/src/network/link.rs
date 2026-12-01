@@ -1,3 +1,5 @@
+//! The link between the game and the network transport it sends and receives over.
+//!
 //! The port's DirectPlay objects (`0055F444`, the connection's, and
 //! `0055F3B0`, the session's) with the transport they feed: the menus
 //! enumerate, connect, search, host and join through it, and the frame runs
@@ -20,6 +22,7 @@ use super::udp::{
 const SESSION_FALLBACK: &str = "Session";
 const PLAYER_FALLBACK: &str = "unknown";
 
+/// The link to other players on the network.
 pub struct NetworkLink {
     /// `00494160`'s `InitializeConnection`, with the address the provider's
     /// dialog took.
@@ -95,6 +98,7 @@ impl NetworkLink {
         self.connection = Some(target);
     }
 
+    /// Whether a session is connected.
     pub fn connected(&self) -> bool {
         self.connection.is_some()
     }
@@ -141,6 +145,7 @@ impl NetworkLink {
         Ok(())
     }
 
+    /// The current network session, if any.
     pub fn session(&self) -> Option<&NetSession> {
         self.session.as_ref()
     }
@@ -242,10 +247,13 @@ impl NetworkLink {
     }
 }
 
+/// Why the network link failed.
 #[derive(Debug, thiserror::Error)]
 pub enum NetLinkError {
+    /// Passes up a failure from `NetSessionError`.
     #[error(transparent)]
     Session(#[from] NetSessionError),
+    /// Passes up a failure from `TransportError`.
     #[error(transparent)]
     Transport(#[from] TransportError),
 }

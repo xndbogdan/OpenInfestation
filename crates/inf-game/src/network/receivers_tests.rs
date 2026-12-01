@@ -1,3 +1,5 @@
+//! Unit tests for the receivers code.
+
 use super::*;
 use crate::network::game::{TeamScore, SLOTS, TEAMS};
 use serde_json::{json, Value};

@@ -1,3 +1,5 @@
+//! The notices the world gives the network protocol, for example when a player's vehicle is destroyed.
+//!
 //! The notices world code gives the game protocol when a player's vehicle is
 //! hit (`0045DA50`) or dies (`0045D8F0`): the last attacker, the kill word,
 //! the scores on the host and the death's line.
@@ -20,6 +22,7 @@ pub struct NetworkGameHold {
 }
 
 impl NetworkGameHold {
+    /// Lends the game state to a notice handler.
     pub fn loan(&mut self) -> NetworkGameLoan<'_> {
         NetworkGameLoan {
             game: &mut self.game,
@@ -34,11 +37,13 @@ pub struct NetworkGameLoan<'a> {
     pub frame: &'a mut GameFrameState,
 }
 
+/// Why showing a notice failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum NoticeError {
     /// `0045D8F0` divides its draw by the group's count.
     #[error("the death's line group {0} is empty: retail divides by zero here")]
     EmptyLineGroup(&'static str),
+    /// Passes up a failure from `GameNetError`.
     #[error(transparent)]
     Game(#[from] GameNetError),
 }

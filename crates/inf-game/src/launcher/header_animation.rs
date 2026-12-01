@@ -40,6 +40,7 @@ pub(super) struct HeaderAnimation {
 }
 
 impl HeaderAnimation {
+    /// Loads the launcher header animation frames.
     pub fn load() -> Result<Self, String> {
         Self::decode(
             include_bytes!("../../data/branding/header-animation.json"),
@@ -116,6 +117,7 @@ impl HeaderAnimation {
         Ok(animation)
     }
 
+    /// The animation frame to show now.
     pub fn frame(&self) -> &HeaderFrame {
         &self.cached
     }

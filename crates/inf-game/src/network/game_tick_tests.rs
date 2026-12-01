@@ -1,3 +1,5 @@
+//! Unit tests for the game tick code.
+
 use std::collections::BTreeMap;
 
 use super::*;

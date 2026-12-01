@@ -1,3 +1,5 @@
+//! Unit tests for the encoders code.
+
 use super::*;
 use crate::network::game::{TeamScore, SLOTS};
 use serde_json::Value;

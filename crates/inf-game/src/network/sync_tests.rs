@@ -1,3 +1,5 @@
+//! Unit tests for the sync code.
+
 use super::*;
 use serde_json::Value;
 

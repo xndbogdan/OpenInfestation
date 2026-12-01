@@ -1,3 +1,5 @@
+//! Unit tests for the udp code.
+
 use super::*;
 
 fn loopback(port: u16) -> SearchTarget {

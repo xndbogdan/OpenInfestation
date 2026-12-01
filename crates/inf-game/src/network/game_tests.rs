@@ -1,3 +1,5 @@
+//! Unit tests for the game code.
+
 use super::*;
 use serde_json::Value;
 use std::collections::BTreeMap;

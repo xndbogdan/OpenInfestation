@@ -1,3 +1,5 @@
+//! Unit tests for the notices code.
+
 use super::*;
 
 fn loan_state() -> (GameNetState, GameFrameState) {

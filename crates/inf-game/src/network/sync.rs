@@ -5,10 +5,13 @@
 
 use thiserror::Error;
 
+/// Why a sync message was rejected.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum SyncError {
+    /// The failure "short".
     #[error("a sync payload ends before offset {0}")]
     Short(usize),
+    /// The failure "hold overrun".
     #[error("a received hold of {count} handles overruns its {slots} slots")]
     HoldOverrun { count: usize, slots: usize },
 }

@@ -27,20 +27,26 @@ const RECEIVE_SLOT_SIZE: i32 = 0x400;
 /// `0049341B`: each send ring holds four slots.
 const SEND_SLOTS: i32 = 4;
 
+/// Why the transport failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TransportError {
+    /// Passes up a failure from `RingError`.
     #[error(transparent)]
     Ring(#[from] RingError),
+    /// The failure "encoder length".
     #[error("message {id}'s encoder returned length {length}, outside its 0x200-byte buffer")]
     EncoderLength { id: u32, length: i32 },
+    /// The failure "entry overflow".
     #[error("channel {channel}'s entry of {entry} bytes overruns a fresh {slot_size}-byte frame")]
     EntryOverflow {
         channel: usize,
         entry: usize,
         slot_size: usize,
     },
+    /// The failure "player table overflow".
     #[error("a received player table of {count} entries overruns 0055F400's 17")]
     PlayerTableOverflow { count: i32 },
+    /// The failure "frame overrun".
     #[error("a received frame reads past its {length} bytes at offset {offset}")]
     FrameOverrun { offset: usize, length: usize },
     /// A protocol's own failure, which it keeps whole for its caller.
@@ -153,6 +159,7 @@ pub struct OpenFrame {
     pub entries: u32,
 }
 
+/// One network channel.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Channel {
     /// `0055F480 + channel * 0x14`.
@@ -160,6 +167,7 @@ pub struct Channel {
     pub open: Option<OpenFrame>,
 }
 
+/// The game's network transport: channels, sequence numbers and the player table.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct NetTransport {
     pub state: TransportState,

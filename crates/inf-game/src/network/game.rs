@@ -1,3 +1,5 @@
+//! The state the game's network protocol keeps: player slots, teams and the message header.
+//!
 //! The game protocol's own state (`00538320`): the frame header both ways
 //! (`0045C3A0`, `0045C3D0`), the packed vectors of its messages (`0045DC10`,
 //! `0045DD00`) and the scores (`0045D350`, `0045D4C0`, `0045C150`,
@@ -10,12 +12,16 @@ pub const SLOTS: usize = 17;
 /// `0055F100`'s team objects, indexed by a slot's state below `0x13`.
 pub const TEAMS: usize = 0x13;
 
+/// Why a network game state update failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum GameNetError {
+    /// The failure "slot".
     #[error("sender slot {0} is past the {SLOTS} session words")]
     Slot(usize),
+    /// Required team was missing.
     #[error("slot {slot}'s state {state} names no team object, which retail dereferences")]
     MissingTeam { slot: usize, state: u32 },
+    /// The failure "short header".
     #[error("a received frame header needs 16 bytes, not {0}")]
     ShortHeader(usize),
 }
@@ -52,6 +58,7 @@ pub trait GameHeaderHost {
     fn rebuild_terrain(&mut self, detail: u32) -> Result<bool, Self::Error>;
 }
 
+/// The state a networked game keeps: slots, teams and scores.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameNetState {
     /// `0054E838..0054E844`, the header this machine sends.
@@ -425,10 +432,13 @@ impl GameNetState {
     }
 }
 
+/// Either a network state error or a host error.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum GameNetErrorOr<H> {
+    /// Passes up a failure from `GameNetError`.
     #[error(transparent)]
     Game(#[from] GameNetError),
+    /// The host (platform) callback reported a failure.
     #[error("game header host: {0:?}")]
     Host(H),
 }

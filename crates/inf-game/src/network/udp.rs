@@ -56,14 +56,19 @@ const VERSION: u8 = 1;
 const MAX_DATAGRAM: usize = 2048;
 const NAME_LIMIT: usize = 63;
 
+/// Why the network session failed.
 #[derive(Debug, Error)]
 pub enum NetSessionError {
+    /// Passes up a failure from `Error`.
     #[error("network socket: {0}")]
     Io(#[from] io::Error),
+    /// The failure "join timed out".
     #[error("no session answered the join")]
     JoinTimedOut,
+    /// The failure "refused".
     #[error("the session refused the join: {0}")]
     Refused(&'static str),
+    /// The failure "address".
     #[error("the address {0:?} names no host")]
     Address(String),
 }
@@ -94,7 +99,9 @@ pub enum SystemMessage {
 /// What `Receive` returns: a player's message, or a system message (from 0).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Received {
+    /// A game message from another player.
     Game { from: u32, data: Vec<u8> },
+    /// A system message from the network layer.
     System(SystemMessage),
 }
 
@@ -150,6 +157,7 @@ pub struct SessionSearch {
 }
 
 impl SessionSearch {
+    /// Starts a session that searches for the given target.
     pub fn new(target: SearchTarget) -> Result<Self, NetSessionError> {
         let socket = UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 0))?;
         socket.set_nonblocking(true)?;
@@ -162,6 +170,7 @@ impl SessionSearch {
         })
     }
 
+    /// The search target.
     pub fn target(&self) -> &SearchTarget {
         &self.target
     }
@@ -472,6 +481,7 @@ impl NetSession {
         self.host == self.local
     }
 
+    /// The name of the session.
     pub fn session_name(&self) -> &str {
         &self.name
     }

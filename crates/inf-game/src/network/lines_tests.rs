@@ -1,3 +1,5 @@
+//! Unit tests for the lines code.
+
 use super::*;
 use serde_json::Value;
 

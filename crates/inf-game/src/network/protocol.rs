@@ -1,3 +1,5 @@
+//! The game's network protocol: the set of messages players send each other once a session is running.
+//!
 //! `00538320`, the game protocol a session installs on channel 1 before it
 //! hosts or joins (`0045F327`, `0045F8A5`): `+0` reads a frame's header
 //! (`0045C3D0`), `+4` writes one (`0045C3A0`), `+8` is 0, so the receive
@@ -84,18 +86,25 @@ pub enum GameSend {
     },
 }
 
+/// Why handling a game message failed.
 #[derive(Debug, Error)]
 pub enum GameProtocolError<H> {
+    /// The failure "argument".
     #[error("message {id} cannot carry {send:?}")]
     Argument { id: u32, send: GameSend },
+    /// The failure "unported".
     #[error("message {0}'s receiver is not ported")]
     Unported(u32),
+    /// Passes up a failure from `GameNetError`.
     #[error(transparent)]
     Game(#[from] GameNetError),
+    /// The failure "receive".
     #[error("message {id}: {error}")]
     Receive { id: u32, error: String },
+    /// The host (platform) callback reported a failure.
     #[error("game protocol host: {0:?}")]
     Host(H),
+    /// Passes up a failure from `TransportError`.
     #[error(transparent)]
     Transport(#[from] TransportError),
 }

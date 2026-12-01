@@ -9,7 +9,9 @@
 
 use super::game::GameNetState;
 
+/// How many message lines are shown.
 pub const LINES: usize = 4;
+/// How many characters a message line holds.
 pub const LINE_TEXT: usize = 0x50;
 /// `0045C934`: 7.5 seconds.
 const LINE_MICROS: i32 = 7_500_000;
@@ -25,12 +27,14 @@ pub const LINE_STYLE: i32 = 0x2a;
 /// `00538398`, an absent slot's name.
 const STRANGER: &[u8] = b"a stranger";
 
+/// One line of network chat or notice text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MessageLine {
     pub timer: i32,
     pub text: [u8; LINE_TEXT],
 }
 
+/// The set of recent message lines.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MessageLines {
     pub lines: [MessageLine; LINES],

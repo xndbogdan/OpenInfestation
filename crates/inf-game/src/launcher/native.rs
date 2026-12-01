@@ -392,12 +392,14 @@ unsafe fn show_interactive_window(window: Handle) {
     UpdateWindow(window);
 }
 
+/// Shows an error message to the player.
 pub fn show_error(message: &str) {
     unsafe {
         notice(0, TITLE, message, MB_ICONERROR);
     }
 }
 
+/// Runs the launcher; returns the chosen data folder, or none if cancelled.
 pub fn run(request: LauncherRequest) -> Result<Option<PathBuf>, String> {
     unsafe { run_native(request) }
 }

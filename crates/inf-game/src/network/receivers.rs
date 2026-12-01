@@ -1,3 +1,5 @@
+//! Applies the messages received from other players to the local game.
+//!
 //! The game protocol's receivers (rows `+0` of `00538050`), but for the
 //! actor state (1), the furniture (22) and the arena classes (38 to 44).
 //! Each decodes its payload, reads the fields retail reads, keeps what
@@ -12,13 +14,16 @@ use super::game::{GameNetError, GameNetState};
 /// the actor's `+D4` (`0045EBA0`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HoldOut {
+    /// The held value is taken from the stack.
     Stack,
+    /// The held value is taken from field D4.
     FieldD4,
 }
 
 /// The argument of a message a receiver sends back (`00492500` on channel 1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SendArgument {
+    /// A plain number.
     Value(u32),
     /// `0054E5B0 + slot * 16`, the slot's name.
     Name(u8),
@@ -50,9 +55,11 @@ pub enum GameCall {
     SlotUnknown {
         handle: u32,
     },
+    /// Look up the object a slot holds.
     SlotObject {
         handle: u32,
     },
+    /// Free a slot.
     SlotFree {
         handle: u32,
     },
@@ -73,6 +80,7 @@ pub enum GameCall {
         handle: u32,
         held: u32,
     },
+    /// Drop a component.
     ComponentDrop {
         component: u32,
         holder: u32,
@@ -91,10 +99,12 @@ pub enum GameCall {
         banner: u32,
         by: u32,
     },
+    /// A banner was dropped.
     BannerDropped {
         banner: u32,
         by: u32,
     },
+    /// A banner was captured.
     BannerCaptured {
         banner: u32,
         values: [u32; 2],
@@ -123,6 +133,7 @@ pub enum GameCall {
     SonicPulse {
         object: u32,
     },
+    /// Run the effect at retail address 00431EF0.
     Effect431ef0 {
         object: u32,
     },
@@ -144,6 +155,7 @@ pub enum GameCall {
         position: [u16; 3],
         values: [u32; 2],
     },
+    /// Dispose of an object after an error.
     ErrorDispose {
         error: u32,
     },
@@ -151,11 +163,13 @@ pub enum GameCall {
     WorldWords {
         words: [u32; 4],
     },
+    /// Set or clear a world bit.
     WorldBit {
         bit: u32,
     },
 }
 
+/// What the game must provide to apply received network messages.
 pub trait GameMessageHost {
     type Error;
     /// The world routine `call` names. The protocol's state is lent: a
@@ -167,14 +181,19 @@ pub trait GameMessageHost {
     fn handle_84(&mut self, object: u32) -> Result<u32, Self::Error>;
 }
 
+/// Why applying a received message failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ReceiveError<H> {
+    /// The failure "short".
     #[error("message {id}'s payload ends before offset {offset}")]
     Short { id: u32, offset: usize },
+    /// The failure "unported".
     #[error("message {0} is not one of these receivers")]
     Unported(u32),
+    /// Passes up a failure from `GameNetError`.
     #[error(transparent)]
     Game(#[from] GameNetError),
+    /// The host (platform) callback reported a failure.
     #[error("game message host: {0:?}")]
     Host(H),
 }

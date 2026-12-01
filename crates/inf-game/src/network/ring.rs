@@ -1,3 +1,5 @@
+//! The ring of fixed-size slots that holds network messages waiting to be sent or read.
+//!
 //! The transport's message ring (`004927B0..00492800`): a read index `+0`, a
 //! write index `+4`, a slot count `+8`, a slot size `+C` and the slots `+10`.
 //! One slot always stays free: a commit that would meet the read index is
@@ -5,12 +7,15 @@
 
 use thiserror::Error;
 
+/// Why the message ring refused a message.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum RingError {
+    /// The failure "refused".
     #[error("004927B0 refuses a ring of {count} slots of {slot_size} bytes (error 00528D08)")]
     Refused { count: i32, slot_size: i32 },
 }
 
+/// The ring of fixed-size slots that hold queued network messages.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MessageRing {
     read: usize,
@@ -41,14 +46,17 @@ impl MessageRing {
         *self = Self::default();
     }
 
+    /// The ring's two cursor indices.
     pub fn indices(&self) -> [usize; 2] {
         [self.read, self.write]
     }
 
+    /// The size of each slot in bytes.
     pub fn slot_size(&self) -> usize {
         self.slot_size
     }
 
+    /// How many messages are queued.
     pub fn count(&self) -> usize {
         self.count
     }
@@ -94,6 +102,7 @@ impl MessageRing {
         }
     }
 
+    /// The ring's raw storage.
     pub fn storage(&self) -> &[u8] {
         &self.storage
     }

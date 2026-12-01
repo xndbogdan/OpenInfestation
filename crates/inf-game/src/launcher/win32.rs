@@ -6,9 +6,12 @@
 
 use std::ffi::c_void;
 
+/// A Win32 handle (window, brush, font or device context).
 pub type Handle = isize;
+/// The signature of a Win32 window procedure.
 pub type WindowProc = unsafe extern "system" fn(Handle, u32, usize, isize) -> isize;
 
+/// Win32 `POINT`: a position in pixels.
 #[repr(C)]
 #[derive(Default, Clone, Copy)]
 pub struct Point {
@@ -16,6 +19,7 @@ pub struct Point {
     pub y: i32,
 }
 
+/// Win32 `RECT`: a rectangle in pixels.
 #[repr(C)]
 #[derive(Default, Clone, Copy)]
 pub struct Rect {
@@ -72,6 +76,7 @@ pub struct DevMode {
 const _: () = assert!(std::mem::size_of::<DevMode>() == 220);
 const _: () = assert!(std::mem::size_of::<MonitorInfo>() == 104);
 
+/// Win32 `WNDCLASSEXW`: describes a window class to register.
 #[repr(C)]
 pub struct WindowClass {
     pub size: u32,
@@ -88,6 +93,7 @@ pub struct WindowClass {
     pub small_icon: Handle,
 }
 
+/// Win32 `MSG`: one message from the window message queue.
 #[repr(C)]
 #[derive(Default)]
 pub struct Message {
@@ -100,6 +106,7 @@ pub struct Message {
     pub private: u32,
 }
 
+/// Win32 `CREATESTRUCTW`: the parameters a window is created with.
 #[repr(C)]
 pub struct CreateStruct {
     pub parameter: *mut c_void,
@@ -116,6 +123,7 @@ pub struct CreateStruct {
     pub extended_style: u32,
 }
 
+/// Win32 `PAINTSTRUCT`: the drawing information for one paint.
 #[repr(C)]
 pub struct PaintStruct {
     pub dc: Handle,
@@ -178,8 +186,10 @@ pub struct OpenFileName {
     pub extended_flags: u32,
 }
 
+/// The signature of the folder browser's callback.
 pub type BrowseCallback = unsafe extern "system" fn(Handle, u32, isize, isize) -> i32;
 
+/// Win32 `BROWSEINFOW`: options for the folder browser dialog.
 #[repr(C)]
 pub struct BrowseInfo {
     pub owner: Handle,
@@ -194,7 +204,9 @@ pub struct BrowseInfo {
 
 #[link(name = "user32")]
 unsafe extern "system" {
+    /// Win32 `RegisterClassExW`.
     pub fn RegisterClassExW(class: *const WindowClass) -> u16;
+    /// Win32 `CreateWindowExW`.
     pub fn CreateWindowExW(
         extended: u32,
         class: *const u16,
@@ -209,8 +221,11 @@ unsafe extern "system" {
         instance: Handle,
         parameter: *mut c_void,
     ) -> Handle;
+    /// Win32 `DefWindowProcW`.
     pub fn DefWindowProcW(window: Handle, message: u32, wparam: usize, lparam: isize) -> isize;
+    /// Win32 `DestroyWindow`.
     pub fn DestroyWindow(window: Handle) -> i32;
+    /// Win32 `ShowWindow`.
     pub fn ShowWindow(window: Handle, command: i32) -> i32;
     /// Linked as `SetWindowPos`: this toolchain's user32 import library
     /// carries only the undecorated alias, and the call takes no strings,
@@ -225,55 +240,96 @@ unsafe extern "system" {
         height: i32,
         flags: u32,
     ) -> i32;
+    /// Win32 `UpdateWindow`.
     pub fn UpdateWindow(window: Handle) -> i32;
+    /// Win32 `GetMessageW`.
     pub fn GetMessageW(message: *mut Message, window: Handle, minimum: u32, maximum: u32) -> i32;
+    /// Win32 `TranslateMessage`.
     pub fn TranslateMessage(message: *const Message) -> i32;
+    /// Win32 `DispatchMessageW`.
     pub fn DispatchMessageW(message: *const Message) -> isize;
+    /// Win32 `IsDialogMessageW`.
     pub fn IsDialogMessageW(window: Handle, message: *mut Message) -> i32;
+    /// Win32 `PostQuitMessage`.
     pub fn PostQuitMessage(code: i32);
+    /// Win32 `SetWindowLongPtrW`.
     pub fn SetWindowLongPtrW(window: Handle, index: i32, value: isize) -> isize;
+    /// Win32 `GetWindowLongPtrW`.
     pub fn GetWindowLongPtrW(window: Handle, index: i32) -> isize;
+    /// Win32 `SetWindowTextW`.
     pub fn SetWindowTextW(window: Handle, text: *const u16) -> i32;
+    /// Win32 `EnableWindow`.
     pub fn EnableWindow(window: Handle, enabled: i32) -> i32;
+    /// Win32 `IsWindow`.
     pub fn IsWindow(window: Handle) -> i32;
+    /// Win32 `GetWindow`.
     pub fn GetWindow(window: Handle, command: u32) -> Handle;
+    /// Win32 `InvalidateRect`.
     pub fn InvalidateRect(window: Handle, rect: *const Rect, erase: i32) -> i32;
+    /// Win32 `SetFocus`.
     pub fn SetFocus(window: Handle) -> Handle;
+    /// Win32 `GetSysColor`.
     pub fn GetSysColor(index: i32) -> u32;
+    /// Win32 `SendMessageW`.
     pub fn SendMessageW(window: Handle, message: u32, wparam: usize, lparam: isize) -> isize;
+    /// Win32 `SetTimer`.
     pub fn SetTimer(window: Handle, id: usize, milliseconds: u32, callback: *const c_void)
         -> usize;
+    /// Win32 `KillTimer`.
     pub fn KillTimer(window: Handle, id: usize) -> i32;
+    /// Win32 `MessageBoxW`.
     pub fn MessageBoxW(owner: Handle, text: *const u16, title: *const u16, flags: u32) -> i32;
+    /// Win32 `LoadCursorW`.
     pub fn LoadCursorW(instance: Handle, name: *const u16) -> Handle;
+    /// Win32 `LoadIconW`.
     pub fn LoadIconW(instance: Handle, name: *const u16) -> Handle;
+    /// Win32 `AdjustWindowRectEx`.
     pub fn AdjustWindowRectEx(rect: *mut Rect, style: u32, menu: i32, extended: u32) -> i32;
+    /// Win32 `GetSystemMetrics`.
     pub fn GetSystemMetrics(index: i32) -> i32;
+    /// Win32 `GetDpiForSystem`.
     pub fn GetDpiForSystem() -> u32;
+    /// Win32 `SetThreadDpiAwarenessContext`.
     pub fn SetThreadDpiAwarenessContext(context: isize) -> isize;
+    /// Win32 `SetProcessDPIAware`.
     pub fn SetProcessDPIAware() -> i32;
+    /// Win32 `MonitorFromPoint`.
     pub fn MonitorFromPoint(point: Point, flags: u32) -> Handle;
+    /// Win32 `GetMonitorInfoW`.
     pub fn GetMonitorInfoW(monitor: Handle, info: *mut MonitorInfo) -> i32;
+    /// Win32 `EnumDisplaySettingsW`.
     pub fn EnumDisplaySettingsW(device: *const u16, mode: u32, settings: *mut DevMode) -> i32;
+    /// Win32 `BeginPaint`.
     pub fn BeginPaint(window: Handle, paint: *mut PaintStruct) -> Handle;
+    /// Win32 `EndPaint`.
     pub fn EndPaint(window: Handle, paint: *const PaintStruct) -> i32;
+    /// Win32 `FillRect`.
     pub fn FillRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
+    /// Win32 `DrawEdge`.
     pub fn DrawEdge(dc: Handle, rect: *mut Rect, edge: u32, flags: u32) -> i32;
 }
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
+    /// Win32 `GetModuleHandleW`.
     pub fn GetModuleHandleW(name: *const u16) -> Handle;
+    /// Win32 `GetProcAddress`.
     pub fn GetProcAddress(module: Handle, name: *const u8) -> *mut c_void;
+    /// Win32 `GetLastError`.
     pub fn GetLastError() -> u32;
+    /// Win32 `AttachConsole`.
     pub fn AttachConsole(process: u32) -> i32;
+    /// Win32 `GetStdHandle`.
     pub fn GetStdHandle(identifier: u32) -> *mut c_void;
+    /// Win32 `SetStdHandle`.
     pub fn SetStdHandle(identifier: u32, handle: *mut c_void) -> i32;
+    /// Win32 `GetFileType`.
     pub fn GetFileType(handle: *mut c_void) -> u32;
 }
 
 #[link(name = "gdi32")]
 unsafe extern "system" {
+    /// Win32 `CreateFontW`.
     pub fn CreateFontW(
         height: i32,
         width: i32,
@@ -290,12 +346,19 @@ unsafe extern "system" {
         family: u32,
         face: *const u16,
     ) -> Handle;
+    /// Win32 `CreateSolidBrush`.
     pub fn CreateSolidBrush(color: u32) -> Handle;
+    /// Win32 `DeleteObject`.
     pub fn DeleteObject(object: Handle) -> i32;
+    /// Win32 `CreateCompatibleDC`.
     pub fn CreateCompatibleDC(dc: Handle) -> Handle;
+    /// Win32 `CreateCompatibleBitmap`.
     pub fn CreateCompatibleBitmap(dc: Handle, width: i32, height: i32) -> Handle;
+    /// Win32 `SelectObject`.
     pub fn SelectObject(dc: Handle, object: Handle) -> Handle;
+    /// Win32 `DeleteDC`.
     pub fn DeleteDC(dc: Handle) -> i32;
+    /// Win32 `BitBlt`.
     pub fn BitBlt(
         dc: Handle,
         x: i32,
@@ -307,6 +370,7 @@ unsafe extern "system" {
         source_y: i32,
         operation: u32,
     ) -> i32;
+    /// Win32 `StretchDIBits`.
     pub fn StretchDIBits(
         dc: Handle,
         x: i32,
@@ -322,32 +386,42 @@ unsafe extern "system" {
         usage: u32,
         operation: u32,
     ) -> i32;
+    /// Win32 `SetStretchBltMode`.
     pub fn SetStretchBltMode(dc: Handle, mode: i32) -> i32;
+    /// Win32 `SetBrushOrgEx`.
     pub fn SetBrushOrgEx(dc: Handle, x: i32, y: i32, previous: *mut Point) -> i32;
 }
 
 #[link(name = "shell32")]
 unsafe extern "system" {
+    /// Win32 `SHBrowseForFolderW`.
     pub fn SHBrowseForFolderW(info: *mut BrowseInfo) -> *mut c_void;
+    /// Win32 `SHGetPathFromIDListEx`.
     pub fn SHGetPathFromIDListEx(id: *const c_void, path: *mut u16, length: u32, flags: u32)
         -> i32;
 }
 
 #[link(name = "comdlg32")]
 unsafe extern "system" {
+    /// Win32 `GetOpenFileNameW`.
     pub fn GetOpenFileNameW(file: *mut OpenFileName) -> i32;
+    /// Win32 `CommDlgExtendedError`.
     pub fn CommDlgExtendedError() -> u32;
 }
 
 #[link(name = "ole32")]
 unsafe extern "system" {
+    /// Win32 `CoInitializeEx`.
     pub fn CoInitializeEx(reserved: *mut c_void, mode: u32) -> i32;
+    /// Win32 `CoUninitialize`.
     pub fn CoUninitialize();
+    /// Win32 `CoTaskMemFree`.
     pub fn CoTaskMemFree(memory: *mut c_void);
 }
 
 #[link(name = "uxtheme")]
 unsafe extern "system" {
+    /// Win32 `SetWindowTheme`.
     pub fn SetWindowTheme(window: Handle, app: *const u16, classes: *const u16) -> i32;
 }
 
@@ -374,5 +448,6 @@ pub struct InitCommonControls {
 
 #[link(name = "comctl32")]
 unsafe extern "system" {
+    /// Win32 `InitCommonControlsEx`.
     pub fn InitCommonControlsEx(init: *const InitCommonControls) -> i32;
 }

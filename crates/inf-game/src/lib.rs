@@ -265,6 +265,7 @@ pub struct Runtime {
 }
 
 impl Runtime {
+    /// Creates a loader around an installation.
     pub fn new(installation: Installation) -> Self {
         Self {
             installation,
@@ -272,10 +273,12 @@ impl Runtime {
         }
     }
 
+    /// The installation being loaded.
     pub fn installation(&self) -> &Installation {
         &self.installation
     }
 
+    /// The scene loaded so far, if any.
     pub fn scene(&self) -> Option<&LoadedScene> {
         self.scene.as_ref()
     }

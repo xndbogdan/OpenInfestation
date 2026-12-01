@@ -1,3 +1,5 @@
+//! The `inf-game` program: parses the command line, opens the launcher when asked and runs the game or one of its test and probe modes.
+
 // A desktop start opens the launcher with no console window; a shell's
 // console still receives the output (launcher::prepare_console).
 #![cfg_attr(windows, windows_subsystem = "windows")]

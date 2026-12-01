@@ -25,10 +25,12 @@ use thiserror::Error;
 
 use super::game::GameNetState;
 
+/// How many hash buckets the networked furniture table has.
 pub const BUCKETS: usize = 0x200;
 /// The largest run a form counts.
 const RUN_LIMIT: usize = 0x40;
 
+/// One networked furniture record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FurnitureRecord {
     pub value: u16,
@@ -44,10 +46,13 @@ pub trait FurnitureBuckets {
     fn set_lookup(&mut self, bucket: usize, index: usize, lookup: u8) -> bool;
 }
 
+/// Why a furniture message could not be applied.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FurnitureError {
+    /// The failure "record".
     #[error("bucket {bucket} has no record {index}, which retail reads past its count")]
     Record { bucket: usize, index: usize },
+    /// The failure "short".
     #[error("message 22's payload ends before offset {0}")]
     Short(usize),
 }

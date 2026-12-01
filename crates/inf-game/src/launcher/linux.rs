@@ -29,6 +29,7 @@ const TITLE: &str = "Infestation";
 #[path = "linux_tests.rs"]
 mod tests;
 
+/// Shows an error message to the player.
 pub fn show_error(message: &str) {
     let _ = sdl2::messagebox::show_simple_message_box(
         sdl2::messagebox::MessageBoxFlag::ERROR,
@@ -38,6 +39,7 @@ pub fn show_error(message: &str) {
     );
 }
 
+/// Runs the launcher; returns the chosen data folder, or none if cancelled.
 pub fn run(request: LauncherRequest) -> Result<Option<PathBuf>, String> {
     let header = HeaderAnimation::load()?;
     // SDL reads the modes before the window opens, so the two never share

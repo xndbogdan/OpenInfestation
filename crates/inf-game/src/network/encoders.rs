@@ -1,3 +1,5 @@
+//! Builds the outgoing messages of the game's network protocol.
+//!
 //! The game protocol's encoders (rows `+4` of `00538050`) whose payload
 //! comes from their argument or the game state. Each writes into the
 //! caller's buffer and returns the payload's length, or -1 when the room it
