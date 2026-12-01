@@ -89,7 +89,7 @@ fn vehicle(arena: &mut ObjectArena) -> ObjectId {
         plane_height_fixed: terrain.plane_base(),
     });
     arena
-        .allocate_selector2_actor(
+        .allocate_acam_vehicle_actor(
             DerivedActorConstructionRequest {
                 actor: request,
                 world_mask_limits: [3, 3],
@@ -132,7 +132,7 @@ fn family423_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Family4236d0
     family
 }
 
-fn vehicle_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector2State {
+fn vehicle_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut AcamVehicleState {
     let DerivedActorClass::AcamVehicle(state) = &mut derived_mut(arena, object).class else {
         panic!("actual selector2 constructor")
     };

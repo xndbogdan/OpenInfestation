@@ -233,7 +233,7 @@ fn a_launcher_lends_its_own_basis_to_the_shot_it_builds() {
             .iter()
             .copied()
             .find(|&actor| {
-                arena.selector2_actor(actor).is_err()
+                arena.acam_vehicle_actor(actor).is_err()
                     && arena.selector10_actor(actor).is_err()
                     && arena.selector11_actor(actor).is_err()
                     && arena.selector12_actor(actor).is_err()

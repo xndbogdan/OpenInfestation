@@ -147,7 +147,7 @@ fn construct_actor(
                     height_scale: TerrainHeightScale::Units16,
                 },
             );
-            arena.allocate_selector2_actor(
+            arena.allocate_acam_vehicle_actor(
                 DerivedActorConstructionRequest {
                     actor: ActorConstructionRequest {
                         constructor_null: crate::object_runtime::ActorConstructorNull::RegistrySnapshotApproximation,

@@ -656,7 +656,7 @@ impl ActorDamageReactionHost for ReactionHost<'_, '_, '_> {
         vehicle: ObjectId,
     ) -> Result<u16, Self::Error> {
         let state = arena
-            .selector2_actor(vehicle)
+            .acam_vehicle_actor(vehicle)
             .map_err(|error| owner("vehicle+5A4", error))?;
         Ok((state.attacker_5a4 >> 16) as u16)
     }

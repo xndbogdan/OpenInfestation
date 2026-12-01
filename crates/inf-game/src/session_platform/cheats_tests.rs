@@ -117,7 +117,7 @@ fn free_slots(session: &mut PortSession<Recording>, player: PlayerId) -> usize {
     let arena = arena(session);
     let vehicle = arena.player_actor(player).unwrap().unwrap();
     arena
-        .selector2_actor(vehicle)
+        .acam_vehicle_actor(vehicle)
         .unwrap()
         .handles_1a4
         .handles

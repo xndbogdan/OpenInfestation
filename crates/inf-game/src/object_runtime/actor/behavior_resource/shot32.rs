@@ -117,7 +117,7 @@ impl ObjectArena {
         shot: ObjectId,
         owner: ObjectId,
     ) -> Result<ObjectId, Shot32Error<E>> {
-        if self.selector2_actor(owner).is_ok() {
+        if self.acam_vehicle_actor(owner).is_ok() {
             Ok(owner)
         } else {
             Err(Shot32Error::Owner { shot, owner })

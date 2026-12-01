@@ -677,7 +677,7 @@ impl ObjectArena {
             .iter()
             .filter_map(|player| {
                 let vehicle = handles.peek(player.handle_d4)?;
-                let actor = self.selector2_actor(vehicle).ok()?;
+                let actor = self.acam_vehicle_actor(vehicle).ok()?;
                 let boosting = actor.dwords_220_224[1] != 0;
                 let thrust = match actor.dwords_1e8_1f4[0] {
                     3 | 4 => player.controls.thrust_1c > 0,
@@ -704,7 +704,7 @@ impl ObjectArena {
             .iter()
             .filter_map(|player| {
                 let vehicle = handles.peek(player.handle_d4)?;
-                let load = self.selector2_actor(vehicle).ok()?.drive.dword_55c? as i32;
+                let load = self.acam_vehicle_actor(vehicle).ok()?.drive.dword_55c? as i32;
                 Some((self.object(vehicle).ok()?.base.position_words?, load))
             })
             .collect()
@@ -1396,7 +1396,7 @@ impl ObjectArena {
             world: PlayerEquipmentWorld { world_start, rng },
         });
         // Vehicle +64 is 00404610 (itself) for selector 2.
-        self.selector2_actor(vehicle)
+        self.acam_vehicle_actor(vehicle)
             .map_err(|_| PlayerAttachError::NotVehicle(vehicle))?;
         let handle = self.actor(vehicle)?.handle;
         self.bind_player_vehicle(player, handle)?;
@@ -1706,8 +1706,8 @@ impl ObjectArena {
             // 0046B9C8: a network game's vehicle with a clear +5AC takes the
             // boost (004231C0); otherwise, as offline, nothing is needed.
             0x77 => {
-                if tables.network_active && self.selector2_actor(vehicle)?.dwords_5ac_5b0[0] == 0 {
-                    let state = self.selector2_actor_mut(vehicle)?;
+                if tables.network_active && self.acam_vehicle_actor(vehicle)?.dwords_5ac_5b0[0] == 0 {
+                    let state = self.acam_vehicle_actor_mut(vehicle)?;
                     state.dwords_5ac_5b0[0] = BOOST_MICROS;
                     state.dwords_220_224[1] = BOOST_MICROS;
                     let position = self
@@ -1744,7 +1744,7 @@ impl ObjectArena {
                 let actor_state = self.actor(vehicle)?;
                 let maximum = actor_state
                     .maximum_health
-                    .ok_or(super::DerivedActorError::MissingSelector2Health(vehicle))?;
+                    .ok_or(super::DerivedActorError::MissingAcamVehicleHealth(vehicle))?;
                 if actor_state.health < maximum {
                     let healed = actor_state.health.wrapping_add(100);
                     self.actor_mut(vehicle)?.health = healed.min(maximum);
@@ -1767,7 +1767,7 @@ impl ObjectArena {
             let actor_state = self.actor(vehicle)?;
             let maximum = actor_state
                 .maximum_health
-                .ok_or(super::DerivedActorError::MissingSelector2Health(vehicle))?;
+                .ok_or(super::DerivedActorError::MissingAcamVehicleHealth(vehicle))?;
             let health = actor_state.health;
             let deficit = u32::from(maximum).wrapping_sub(u32::from(health));
             if deficit == 0 {

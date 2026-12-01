@@ -238,7 +238,7 @@ fn the_vehicle_responds_to_terrain_through_0047d2f0() {
     })
     .unwrap();
     let vehicle = arena
-        .allocate_selector2_actor(
+        .allocate_acam_vehicle_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,

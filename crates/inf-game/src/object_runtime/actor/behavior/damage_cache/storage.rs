@@ -220,7 +220,7 @@ fn read_vehicle_row_byte(
 ) -> Result<u8, BehaviorCacheStorageError> {
     let offset = byte_offset.wrapping_add(offset as i32);
     let index = vehicle_offset(owner, offset, 1)?;
-    let vehicle = arena.selector2_actor(owner)?;
+    let vehicle = arena.acam_vehicle_actor(owner)?;
     let values = vehicle
         .table_26c
         .as_deref()
@@ -287,7 +287,7 @@ pub(super) fn write_row(
         BehaviorRowSelection::VehicleCopy { owner, byte_offset } => {
             let offset = byte_offset.wrapping_add(offset as i32);
             let index = vehicle_offset(owner, offset, bytes.len())?;
-            let vehicle = arena.selector2_actor_mut(owner)?;
+            let vehicle = arena.acam_vehicle_actor_mut(owner)?;
             let values = vehicle
                 .table_26c
                 .as_deref_mut()

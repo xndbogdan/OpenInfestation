@@ -1564,7 +1564,7 @@ fn a_shown_message_brakes_the_vehicle() {
     arena.actor_mut(vehicle).unwrap().rotating.basis.words = words;
     arena.actor_mut(vehicle).unwrap().velocity = [100, 7, 0xffd8];
     let mut update = |arena: &mut ObjectArena, mode: u32| {
-        arena.selector2_actor_mut(vehicle).unwrap().dwords_1e8_1f4[0] = mode;
+        arena.acam_vehicle_actor_mut(vehicle).unwrap().dwords_1e8_1f4[0] = mode;
         arena
             .update_player_controls(
                 player,
@@ -1744,7 +1744,7 @@ fn evacuate_sends_infest01s_scientists_into_the_hold() {
         arena.object(factory).unwrap().base.dirty_word & 0x202,
         0x202
     );
-    let slots = &arena.selector2_actor(level.vehicle).unwrap().handles_1a4;
+    let slots = &arena.acam_vehicle_actor(level.vehicle).unwrap().handles_1a4;
     let handles: Vec<ActorHandle> = evacuees
         .iter()
         .map(|&actor| arena.actor(actor).unwrap().handle)
@@ -1832,7 +1832,7 @@ fn evacuate_from_the_shop_fills_the_hold() {
     host.evacuees = vec![evacuee];
     command(&mut level, &mut host, 4);
     let arena = &level.world.arena;
-    let slots = &arena.selector2_actor(level.vehicle).unwrap().handles_1a4;
+    let slots = &arena.acam_vehicle_actor(level.vehicle).unwrap().handles_1a4;
     assert_eq!(slots.handles[0], arena.actor(evacuee).unwrap().handle);
     assert_eq!(arena.actor(evacuee).unwrap().team, 2);
     let state = &arena.selector15(factory).unwrap().intermediate;
@@ -2080,7 +2080,7 @@ fn beam_down_staffs_the_factory_from_the_hold() {
         .filter(|event| event.starts_with("flash"))
         .count();
     assert_eq!(flashes, 2);
-    let slots = &arena.selector2_actor(level.vehicle).unwrap().handles_1a4;
+    let slots = &arena.acam_vehicle_actor(level.vehicle).unwrap().handles_1a4;
     let null = level.null();
     assert_eq!(
         slots
@@ -2152,7 +2152,7 @@ fn a_bought_bomb_goes_into_the_hold() {
             format!("carry at {TRUCK_DOCK:?} team 0 +38 6"),
         ]
     );
-    let slots = &arena.selector2_actor(level.vehicle).unwrap().handles_1a4;
+    let slots = &arena.acam_vehicle_actor(level.vehicle).unwrap().handles_1a4;
     let bomb = arena
         .resolve_actor_handle(slots.handles[0])
         .unwrap()
@@ -2247,7 +2247,7 @@ fn a_bought_beamer_beams_a_scientist_to_its_receiver() {
     level
         .world
         .arena
-        .selector2_actor_mut(level.vehicle)
+        .acam_vehicle_actor_mut(level.vehicle)
         .unwrap()
         .handles_1a4
         .handles
@@ -2429,7 +2429,7 @@ fn a_bought_prison_unit_goes_into_a_hold_with_room() {
         .expect("the bought Prison Unit");
     let handle = arena.actor(prison).unwrap().handle;
     let hold = &arena
-        .selector2_actor(level.vehicle)
+        .acam_vehicle_actor(level.vehicle)
         .unwrap()
         .handles_1a4
         .handles;
@@ -2457,7 +2457,7 @@ fn a_bought_prison_unit_takes_a_person_of_team_0x12() {
     level
         .world
         .arena
-        .selector2_actor_mut(level.vehicle)
+        .acam_vehicle_actor_mut(level.vehicle)
         .unwrap()
         .handles_1a4
         .handles

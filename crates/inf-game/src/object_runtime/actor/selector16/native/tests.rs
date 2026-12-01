@@ -170,7 +170,7 @@ fn derived_query_uses_the_concrete_vehicle_view_and_its_live_special_byte() {
     request.terrain.world_flags = Some(0);
     let mut rng = 1;
     let vehicle = arena
-        .allocate_selector2_actor(
+        .allocate_acam_vehicle_actor(
             DerivedActorConstructionRequest {
                 actor: request,
                 world_mask_limits: [3, 3],

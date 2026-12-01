@@ -212,8 +212,8 @@ impl ObjectArena {
         // after every drop.
         if self.actor_vehicle_component(actor)?.is_some() {
             let mut index = 0;
-            while index < self.selector2_actor(actor)?.handles_1a4.handles.len() {
-                let handle = self.selector2_actor(actor)?.handles_1a4.handles[index];
+            while index < self.acam_vehicle_actor(actor)?.handles_1a4.handles.len() {
+                let handle = self.acam_vehicle_actor(actor)?.handles_1a4.handles[index];
                 if let Some(item) = self.resolve_actor_handle(handle)? {
                     if self.object(item)?.base.resource_word == DROPPED_RESOURCE {
                         host.drop_item(self, actor, index)

@@ -695,7 +695,7 @@ impl ObjectArena {
         let Some(unit) = self.player_actor(player)? else {
             return Ok(None);
         };
-        self.selector2_actor(unit)
+        self.acam_vehicle_actor(unit)
             .map_err(|_| FactoryError::WeaponView(unit))?;
         let behavior = self
             .derived_actor(unit)?
@@ -993,7 +993,7 @@ impl ObjectArena {
         vehicle: ObjectId,
         null: ActorHandle,
     ) -> Result<usize, FactoryError<E>> {
-        let state = self.selector2_actor(vehicle)?;
+        let state = self.acam_vehicle_actor(vehicle)?;
         Ok(state
             .handles_1a4
             .handles

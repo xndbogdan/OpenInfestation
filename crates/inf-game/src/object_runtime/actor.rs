@@ -243,7 +243,7 @@ pub use derived::{
     Selector12InitializationRequest, Selector12MotionError, Selector12MotionRequest,
     Selector12PointUpdateError, Selector12PointUpdateRequest, Selector12PreferredUpdateError,
     Selector12PreferredUpdateRequest, Selector12State, Selector12TailError,
-    Selector12TailProbeError, Selector12TailRequest, Selector12TerrainHost, Selector2State,
+    Selector12TailProbeError, Selector12TailRequest, Selector12TerrainHost, AcamVehicleState,
     Selector34AttackContext, Selector34AttackError, Selector34ControlsError,
     Selector34ControlsRequest, Selector34DyingEffect, Selector34DyingError, Selector34DyingHost,
     Selector34DyingRequest, Selector34InitializationRequest, Selector34MotionControls,
@@ -720,7 +720,7 @@ impl ObjectArena {
     pub(super) fn actor_vehicle_component(
         &self,
         actor: ObjectId,
-    ) -> Result<Option<&Selector2State>, ObjectError> {
+    ) -> Result<Option<&AcamVehicleState>, ObjectError> {
         Ok(match &self.actor(actor)?.extension {
             ActorExtension::Derived(state) => match &state.class {
                 DerivedActorClass::AcamVehicle(vehicle) => Some(vehicle),

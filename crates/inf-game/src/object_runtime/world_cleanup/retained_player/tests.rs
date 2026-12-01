@@ -147,7 +147,7 @@ fn admitted_vehicle(arena: &mut ObjectArena) -> ObjectId {
         .initialize_actor_payload(vehicle, &vehicle_source().payload, 1)
         .unwrap();
     assert!(arena
-        .admit_selector2_actor(vehicle, &vehicle_source().behavior, None)
+        .admit_acam_vehicle_actor(vehicle, &vehicle_source().behavior, None)
         .unwrap());
     vehicle
 }

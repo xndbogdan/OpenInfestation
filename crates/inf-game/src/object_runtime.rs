@@ -199,7 +199,7 @@ pub use actor::{
     Selector12GrantDifferenceError, Selector12GrantDifferenceRequest,
     Selector12InitializationRequest, Selector12MotionError, Selector12MotionRequest,
     Selector12State, Selector12TerrainHost, Selector16State, Selector17Error, Selector17State,
-    Selector18Error, Selector18Host, Selector18State, Selector2State, Selector30Error,
+    Selector18Error, Selector18Host, Selector18State, AcamVehicleState, Selector30Error,
     Selector30PassError, Selector30PassHost, Selector30State, Selector30TickRequest,
     Selector30UpdateError, Selector30UpdateHost, Selector34AttackContext, Selector34AttackError,
     Selector34ControlsError, Selector34ControlsRequest, Selector34DyingEffect,
@@ -1359,8 +1359,8 @@ impl ObjectArena {
         if self.selector60_actor(object).is_ok() {
             self.destroy_selector60_rows(object)?;
         }
-        if self.selector2_actor(object).is_ok() {
-            self.destroy_selector2_owners(object, &mut request.sound)?;
+        if self.acam_vehicle_actor(object).is_ok() {
+            self.destroy_acam_vehicle_owners(object, &mut request.sound)?;
         }
         if self.selector17(object).is_ok() {
             // 0046E710: the hold's 00411E30 disposes the slot's live actor

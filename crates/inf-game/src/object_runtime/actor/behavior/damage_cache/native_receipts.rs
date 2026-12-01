@@ -65,7 +65,7 @@ fn table(name: &str) -> ActorBehaviorTable {
         "mode11" => ActorBehaviorTable::Mode11,
         "mode12" => ActorBehaviorTable::Mode12,
         "mode13" => ActorBehaviorTable::Mode13,
-        "vehicle0" | "vehicle1" => ActorBehaviorTable::Selector2Copy,
+        "vehicle0" | "vehicle1" => ActorBehaviorTable::AcamVehicleCopy,
         _ => panic!("unknown table {name}"),
     }
 }
@@ -253,7 +253,7 @@ impl Host {
                     .find(|t| *t as u32 == native)
                     .unwrap_or_else(|| {
                         assert!([0x72b26c, 0x72c26c].contains(&native));
-                        ActorBehaviorTable::Selector2Copy
+                        ActorBehaviorTable::AcamVehicleCopy
                     });
                 }
             }
@@ -320,7 +320,7 @@ impl Host {
             }
         }
         for (index, name) in ["vehicle0", "vehicle1"].into_iter().enumerate() {
-            let state = arena.selector2_actor(self.vehicles[index]).unwrap();
+            let state = arena.acam_vehicle_actor(self.vehicles[index]).unwrap();
             if let (Some(data), Some(mask)) =
                 (state.table_26c.as_deref(), state.table_26c_known.as_deref())
             {
@@ -348,7 +348,7 @@ impl Host {
             .as_ref()
             .unwrap();
         assert_eq!(regions["behavior"][0x10], Some(behavior.byte_10));
-        if behavior.table_14 != ActorBehaviorTable::Selector2Copy {
+        if behavior.table_14 != ActorBehaviorTable::AcamVehicleCopy {
             assert_eq!(dword(&regions, "behavior", 0x14), behavior.table_14 as u32);
         }
         regions
@@ -708,7 +708,7 @@ fn shared_cache_and_packet_phases_match_every_admitted_native_history() {
                 "default" => context.tables.default_packet_bytes = None,
                 "vehicle0" | "vehicle1" => {
                     let index = usize::from(unavailable == "vehicle1");
-                    let state = arena.selector2_actor_mut(vehicles[index]).unwrap();
+                    let state = arena.acam_vehicle_actor_mut(vehicles[index]).unwrap();
                     state.table_26c = None;
                     state.table_26c_known = None;
                 }

@@ -240,7 +240,7 @@ impl ObjectModelServiceLoan<'_> {
     ) -> Result<u16, crate::object_runtime::ObjectModelCallbackError> {
         // The vehicle's value 7 is its weapon's deployment +210.
         if self.guided_mounts && selector == 7 {
-            if let Ok(state) = self.arena.selector2_actor(self.source) {
+            if let Ok(state) = self.arena.acam_vehicle_actor(self.source) {
                 return Ok(crate::object_runtime::guided_mount_deploy(state));
             }
         }

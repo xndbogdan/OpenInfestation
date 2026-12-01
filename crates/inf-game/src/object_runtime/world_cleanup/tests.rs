@@ -521,7 +521,7 @@ fn vehicle(arena: &mut ObjectArena) -> ObjectId {
         },
         ..family_allocation()
     };
-    arena.allocate_selector2_actor(request, &mut 0).unwrap()
+    arena.allocate_acam_vehicle_actor(request, &mut 0).unwrap()
 }
 
 #[test]

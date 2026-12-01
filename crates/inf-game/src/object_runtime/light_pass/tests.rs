@@ -4,7 +4,7 @@ use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
         ActorTerrainSurface, BaseContext, DerivedActorConstructionRequest, ObjectClassKind,
-        ObjectState, Selector2State, Selector30State, TerrainLight,
+        ObjectState, AcamVehicleState, Selector30State, TerrainLight,
     },
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
     world_lighting::{TerrainLightColor, WORLD_LIGHT_BYTES},
@@ -217,7 +217,7 @@ fn vehicle(arena: &mut ObjectArena) -> ObjectId {
         plane_height_fixed: terrain.plane_base(),
     });
     arena
-        .allocate_selector2_actor(
+        .allocate_acam_vehicle_actor(
             DerivedActorConstructionRequest {
                 actor: request,
                 world_mask_limits: [3, 3],
@@ -228,7 +228,7 @@ fn vehicle(arena: &mut ObjectArena) -> ObjectId {
 }
 
 // Supplied current scalar domains below do not claim authentic native writers.
-fn vehicle_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector2State {
+fn vehicle_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut AcamVehicleState {
     let ObjectClass::Actor(actor) = &mut arena.owned_mut(object).unwrap().state.class else {
         panic!("actual actor allocation")
     };

@@ -16,7 +16,7 @@ use thiserror::Error;
 use super::{
     ActorExtension, ActorState, DerivedActorClass, DerivedActorState, Family4236d0Class,
     Family428650Class, Family429e20Class, ObjectArena, ObjectClass, ObjectError, ObjectId,
-    Selector2State, Selector30State, Selector39State,
+    AcamVehicleState, Selector30State, Selector39State,
 };
 use crate::frontend_camera::AnimationClockSource;
 
@@ -75,7 +75,7 @@ const GUIDED_MISSILE_MODEL: u16 = 3;
 /// away as the old form morphs out (`FFFF` down to 0), and the new ones come
 /// out as the new form morphs in (0 up to `FFFF`). `+210` itself, which
 /// gates the firing, is untouched.
-pub fn guided_mount_deploy(state: &Selector2State) -> u16 {
+pub fn guided_mount_deploy(state: &AcamVehicleState) -> u16 {
     let deploy = state.dwords_210_218[0] as u16;
     if state.word_20e != GUIDED_MISSILE_MODEL {
         return deploy;
@@ -336,7 +336,7 @@ impl ObjectModelCallbacks<'_> {
     fn vehicle_value(
         &self,
         derived: &DerivedActorState,
-        state: &Selector2State,
+        state: &AcamVehicleState,
         selector: u32,
     ) -> Result<u16, ObjectModelCallbackError> {
         Ok(match selector {

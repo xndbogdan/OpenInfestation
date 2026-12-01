@@ -70,7 +70,7 @@ fn fixture() -> (ObjectArena, ObjectId, PlayerId, PlayerId) {
         .initialize_actor_payload(vehicle, &inputs().payload, 1)
         .unwrap();
     assert!(arena
-        .admit_selector2_actor(vehicle, &inputs().behavior, None)
+        .admit_acam_vehicle_actor(vehicle, &inputs().behavior, None)
         .unwrap());
     let first = arena.add_world_player([0x1020_3040; 6]);
     let selected = arena.add_world_player([0x8000_0001; 6]);

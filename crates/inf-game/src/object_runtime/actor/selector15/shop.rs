@@ -227,7 +227,7 @@ impl ObjectArena {
         let vehicle = match self.factory_player(factory, host.process())? {
             Some(docked) => self
                 .player_actor(docked)?
-                .filter(|&unit| self.selector2_actor(unit).is_ok()),
+                .filter(|&unit| self.acam_vehicle_actor(unit).is_ok()),
             None => None,
         };
         let count = self.selector15(factory)?.intermediate.word_140;
@@ -251,7 +251,7 @@ impl ObjectArena {
         let Some(docked) = self.resolve_actor_handle(handle)? else {
             return Ok(());
         };
-        if self.selector2_actor(docked).is_err() {
+        if self.acam_vehicle_actor(docked).is_err() {
             return Ok(());
         }
         let null = host
@@ -259,7 +259,7 @@ impl ObjectArena {
             .process_null_handle
             .ok_or(FactoryError::MissingProcessNull(factory))?;
         let mut index = {
-            let handles = &self.selector2_actor(docked)?.handles_1a4.handles;
+            let handles = &self.acam_vehicle_actor(docked)?.handles_1a4.handles;
             let free = handles.iter().filter(|&&handle| handle == null).count();
             handles.len() as i32 - free as i32 - 1
         };
@@ -268,7 +268,7 @@ impl ObjectArena {
             if staff.word_140 >= staff.word_13c || index < 0 {
                 return Ok(());
             }
-            let handle = self.selector2_actor(docked)?.handles_1a4.handles[index as usize];
+            let handle = self.acam_vehicle_actor(docked)?.handles_1a4.handles[index as usize];
             if let Some(carried) = self.resolve_actor_handle(handle)? {
                 if self.selector12_actor(carried).is_ok()
                     && !self.factory_take_scientist(factory, carried, host)?

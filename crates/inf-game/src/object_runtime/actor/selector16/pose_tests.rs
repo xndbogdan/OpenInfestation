@@ -96,7 +96,7 @@ impl CameraPoseHost for Host {
         request: CameraDerivedTargetRequest<'_>,
     ) -> Result<(), CameraPoseError> {
         if self.actual_vehicle_targets {
-            return arena.update_selector2_camera_targets(request, None);
+            return arena.update_acam_vehicle_camera_targets(request, None);
         }
         if let Some(basis) = self.derived_basis_before_error {
             *request.basis = basis;
@@ -171,7 +171,7 @@ fn fresh_actual_special_selection_retains_mode_snap_and_global_before_unknown_xy
     });
     request.terrain.world_flags = Some(0);
     let vehicle = arena
-        .allocate_selector2_actor(
+        .allocate_acam_vehicle_actor(
             DerivedActorConstructionRequest {
                 actor: request,
                 world_mask_limits: [3, 3],
@@ -190,7 +190,7 @@ fn fresh_actual_special_selection_retains_mode_snap_and_global_before_unknown_xy
         .unwrap();
     // Supplied active byte only: the unowned input writer has not made the
     // constructor's position/forward/up holes known.
-    arena.selector2_actor_mut(vehicle).unwrap().byte_1c0 = 1;
+    arena.acam_vehicle_actor_mut(vehicle).unwrap().byte_1c0 = 1;
     let target = arena
         .follow_target_resource(FollowTargetRequest::resolve_actor(
             arena.actor(vehicle).unwrap().handle,

@@ -141,7 +141,7 @@ fn recorded(bytes: &[u8]) -> Motion {
 
 fn motion(arena: &ObjectArena, vehicle: ObjectId) -> Motion {
     let actor = arena.actor(vehicle).unwrap();
-    let state = arena.selector2_actor(vehicle).unwrap();
+    let state = arena.acam_vehicle_actor(vehicle).unwrap();
     Motion {
         position: arena.object(vehicle).unwrap().base.position_words.unwrap(),
         velocity: actor.velocity,

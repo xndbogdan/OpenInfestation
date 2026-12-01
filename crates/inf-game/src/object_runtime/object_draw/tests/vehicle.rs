@@ -73,7 +73,7 @@ fn admit_empty_behavior(
     // executable descriptors and48CC70 allocation own the empty140 invariant.
     arena.actor_mut(object).unwrap().maximum_health = Some(700);
     let table = parse_vehicle_behavior_table(executable).unwrap();
-    assert!(arena.admit_selector2_actor(object, &table, None).unwrap());
+    assert!(arena.admit_acam_vehicle_actor(object, &table, None).unwrap());
     assert!(arena.derived_actor(object).unwrap().behavior.is_some());
 }
 
@@ -120,7 +120,7 @@ fn early_attract_raw_network_and_special_view_keep_lazy_ordinary_reads() {
         let object = draw_vehicle(&mut arena, &value, [0, 0, 10]);
         set_special_view(&mut arena, object, special);
         assert!(arena.apply_actor_view_mode(object, 1).unwrap());
-        assert_eq!(arena.selector2_actor(object).unwrap().dword_228(), None);
+        assert_eq!(arena.acam_vehicle_actor(object).unwrap().dword_228(), None);
         let headers = arena.list_owners;
         let (mut terrain, mut host, trace) = services(&value);
         host.attract = attract;
@@ -148,7 +148,7 @@ fn early_attract_raw_network_and_special_view_keep_lazy_ordinary_reads() {
             ]
         );
         assert_eq!(fixture.tint, SAVED_TINT);
-        assert_eq!(arena.selector2_actor(object).unwrap().dword_228(), None);
+        assert_eq!(arena.acam_vehicle_actor(object).unwrap().dword_228(), None);
         assert_eq!(arena.object(object).unwrap().base.flags & 1 == 0, parks);
     }
 }
@@ -176,7 +176,7 @@ fn signed_d0_selects_common_shading_or_positive_empty_pending_tail() {
         assert_eq!(outcome.near_callbacks, 1);
         assert!(outcome.omissions.is_empty());
         assert_eq!(fixture.tint, SAVED_TINT);
-        assert_eq!(arena.selector2_actor(object).unwrap().dword_228(), Some(0));
+        assert_eq!(arena.acam_vehicle_actor(object).unwrap().dword_228(), Some(0));
         assert_eq!(outcome.empty_behaviors, 0); // Constructor-known NULL140, not a fabricated chain.
         if (mode as i8) <= 0 {
             assert_eq!(outcome.common_models, 1);
@@ -249,7 +249,7 @@ fn unsigned_shade_lookup_captures_xz_before_mutating_h12_and_common_reads_curren
             ]
         );
         assert_eq!(fixture.tint, SAVED_TINT);
-        assert_eq!(arena.selector2_actor(object).unwrap().dword_228(), Some(0));
+        assert_eq!(arena.acam_vehicle_actor(object).unwrap().dword_228(), Some(0));
     }
 }
 
@@ -317,7 +317,7 @@ fn shade_clamp_and_high_byte_survive_a_typed_model_failure_without_normal_restor
         assert_eq!(marker.1, prior_marker.1); // Failed Common never reaches end.
         assert_eq!(fixture.tint, modulated);
         assert_eq!(fixture.tint >> 24, SAVED_TINT >> 24);
-        assert_eq!(arena.selector2_actor(object).unwrap().dword_228(), None);
+        assert_eq!(arena.acam_vehicle_actor(object).unwrap().dword_228(), None);
         assert_eq!(fixture.context.far, context.far + 20); // actual ground excess5*4
         assert_eq!(fixture.context.near, context.near);
         assert_eq!(fixture.context.far_color, context.far_color);
@@ -374,7 +374,7 @@ fn unowned_vehicle_model_returns_the_tint_before_a_following_common_actor() {
     assert_eq!(outcome.omissions.len(), 1);
     assert_eq!(outcome.omissions[0].object, object);
     assert_eq!(fixture.tint, SAVED_TINT);
-    assert_eq!(arena.selector2_actor(object).unwrap().dword_228(), None);
+    assert_eq!(arena.acam_vehicle_actor(object).unwrap().dword_228(), None);
     // The raised far returns too, as native's normal return restores it.
     assert_eq!(fixture.context.far, 100);
     assert_eq!(fixture.process.completion_53b890, 1);
@@ -444,7 +444,7 @@ fn positive_d0_pending_uses_late_packet_before_actual_empty140_and_outer_pending
         assert_eq!(arena.object(object).unwrap().base.flags & 0x0100_0000, 0);
         assert_eq!(fixture.tint, SAVED_TINT);
         assert_eq!(fixture.context, context);
-        assert_eq!(arena.selector2_actor(object).unwrap().dword_228(), Some(0));
+        assert_eq!(arena.acam_vehicle_actor(object).unwrap().dword_228(), Some(0));
         let mut expected = vec![Event::Terrain(object, Some([0, 0, 10])), Event::Attract(0)];
         if pending {
             expected.push(Event::Model(
@@ -510,7 +510,7 @@ fn positive_pending_model_failure_precedes_empty_behavior_and_normal228_publicat
     );
     assert_eq!(fixture.tint, SAVED_TINT);
     assert_eq!(fixture.context, context);
-    assert_eq!(arena.selector2_actor(object).unwrap().dword_228(), None);
+    assert_eq!(arena.acam_vehicle_actor(object).unwrap().dword_228(), None);
     assert_eq!(arena.derived_actor(object).unwrap().behavior, behavior);
     assert_eq!(
         arena.object(object).unwrap().base.flags & 0x0100_0000,

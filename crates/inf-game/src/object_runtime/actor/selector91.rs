@@ -510,7 +510,7 @@ impl ObjectArena {
     /// Virtual `+64` of an actor: a vehicle is its own view; the camera
     /// and every other class have none.
     fn actor_view_64(&self, actor: ObjectId) -> Result<Option<ObjectId>, ObjectError> {
-        Ok(self.selector2_actor(actor).is_ok().then_some(actor))
+        Ok(self.acam_vehicle_actor(actor).is_ok().then_some(actor))
     }
 
     /// `00403660`, the ball's +A4 with `other`: a vehicle (its +64 view)

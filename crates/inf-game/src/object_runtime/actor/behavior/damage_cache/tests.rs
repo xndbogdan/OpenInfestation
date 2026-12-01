@@ -96,7 +96,7 @@ pub(super) fn vehicle_fixture() -> (ObjectArena, ObjectId, [ObjectId; 2]) {
     let (mut arena, candidate) = fixture();
     let vehicles = std::array::from_fn(|_| {
         let object = arena
-            .allocate_selector2_actor(
+            .allocate_acam_vehicle_actor(
                 DerivedActorConstructionRequest {
                     actor: ActorConstructionRequest {
                         constructor_null: crate::object_runtime::ActorConstructorNull::RegistrySnapshotApproximation,
@@ -118,17 +118,17 @@ pub(super) fn vehicle_fixture() -> (ObjectArena, ObjectId, [ObjectId; 2]) {
                 &mut 0,
             )
             .unwrap();
-        assert!(arena.selector2_actor(object).unwrap().table_26c.is_none());
+        assert!(arena.acam_vehicle_actor(object).unwrap().table_26c.is_none());
         assert!(arena
-            .selector2_actor(object)
+            .acam_vehicle_actor(object)
             .unwrap()
             .table_26c_known
             .is_none());
         arena.actor_mut(object).unwrap().maximum_health = Some(100);
-        arena.admit_selector2_actor(object, &table, None).unwrap();
+        arena.admit_acam_vehicle_actor(object, &table, None).unwrap();
         assert_eq!(
             arena
-                .selector2_actor(object)
+                .acam_vehicle_actor(object)
                 .unwrap()
                 .table_26c_known
                 .as_deref(),
@@ -820,7 +820,7 @@ fn vehicle_known_mask_tracks_copies_and_upgrade_writes_without_duplicate_values(
     .unwrap();
     assert_eq!(
         &arena
-            .selector2_actor(vehicles[0])
+            .acam_vehicle_actor(vehicles[0])
             .unwrap()
             .table_26c_known
             .as_deref()
@@ -828,7 +828,7 @@ fn vehicle_known_mask_tracks_copies_and_upgrade_writes_without_duplicate_values(
         &[false, true, false, true]
     );
     assert!(arena
-        .selector2_actor(vehicles[1])
+        .acam_vehicle_actor(vehicles[1])
         .unwrap()
         .table_26c_known
         .as_deref()
@@ -836,7 +836,7 @@ fn vehicle_known_mask_tracks_copies_and_upgrade_writes_without_duplicate_values(
         .iter()
         .all(|v| *v));
     arena
-        .selector2_actor_mut(vehicles[0])
+        .acam_vehicle_actor_mut(vehicles[0])
         .unwrap()
         .table_26c_known
         .as_deref_mut()
@@ -849,7 +849,7 @@ fn vehicle_known_mask_tracks_copies_and_upgrade_writes_without_duplicate_values(
     arena
         .apply_vehicle_upgrades(vehicles[0], None, &bits, &mut [0; 16], &[0; 16], false)
         .unwrap();
-    let state = arena.selector2_actor(vehicles[0]).unwrap();
+    let state = arena.acam_vehicle_actor(vehicles[0]).unwrap();
     let known = state.table_26c_known.as_deref().unwrap();
     for range in [0x06..0x08, 0x08..0x0c, 0xb0..0xb2, 0x134..0x136] {
         assert!(known[range].iter().all(|v| *v));

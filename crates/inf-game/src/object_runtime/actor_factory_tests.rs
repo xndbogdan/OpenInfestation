@@ -1970,7 +1970,7 @@ fn slot0_probe() {
 }
 
 #[test]
-fn offline_vehicle_spawn_constructs_selector2_like_the_recording() {
+fn offline_vehicle_spawn_constructs_acam_vehicle_like_the_recording() {
     let (mut arena, objects, _, mut start_state) =
         construct_first_world_offline_with_start(&[0; 4]);
     let player = arena.add_world_player([0x2472, 0, 0x4100, 0x1440_0000, 8, 0]);
@@ -2081,7 +2081,7 @@ fn offline_vehicle_spawn_constructs_selector2_like_the_recording() {
     assert_eq!(actor.handle, ActorHandle::from_raw(0x0ce0_0001));
     assert_eq!((actor.health, actor.maximum_health), (0x1388, Some(0x1388)));
     assert_eq!(actor.team, 2);
-    let state = arena.selector2_actor(vehicle).unwrap();
+    let state = arena.acam_vehicle_actor(vehicle).unwrap();
     assert_eq!(state.word_184, Some(0xc8));
     assert_eq!(state.byte_209, 0);
     assert_eq!(state.handles_1a4.handles, [ActorHandle::from_raw(0); 3]);
@@ -2109,7 +2109,7 @@ fn offline_vehicle_spawn_constructs_selector2_like_the_recording() {
     assert_eq!(behavior.groups_1c.len(), 2);
     assert_eq!(
         behavior.table_14,
-        crate::object_runtime::ActorBehaviorTable::Selector2Copy
+        crate::object_runtime::ActorBehaviorTable::AcamVehicleCopy
     );
     assert_eq!(state.table_26c.as_deref(), Some(&table));
 
@@ -2169,7 +2169,7 @@ fn offline_vehicle_spawn_constructs_selector2_like_the_recording() {
     }
     // WORD +134 already held 1C in the executable copy.
     assert_eq!(
-        arena.selector2_actor(vehicle).unwrap().table_26c.as_deref(),
+        arena.acam_vehicle_actor(vehicle).unwrap().table_26c.as_deref(),
         Some(&table)
     );
     let camera_state = arena.selector16(camera).unwrap();
@@ -2197,7 +2197,7 @@ fn offline_vehicle_spawn_constructs_selector2_like_the_recording() {
         .apply_vehicle_upgrades(vehicle, None, &bits, &mut values, &limits, false)
         .unwrap();
     let patched = arena
-        .selector2_actor(vehicle)
+        .acam_vehicle_actor(vehicle)
         .unwrap()
         .table_26c
         .as_deref()

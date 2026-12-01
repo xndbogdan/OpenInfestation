@@ -226,7 +226,7 @@ impl<P: PortPlatform> PortSession<P> {
             .and_then(|player| arena.player_actor(player).ok().flatten())
             .and_then(|unit| {
                 let actor = arena.actor(unit).ok()?;
-                let vehicle = arena.selector2_actor(unit).ok().map(|vehicle| {
+                let vehicle = arena.acam_vehicle_actor(unit).ok().map(|vehicle| {
                     let rows = arena
                         .derived_actor(unit)
                         .ok()

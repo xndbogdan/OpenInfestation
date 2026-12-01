@@ -777,7 +777,7 @@ impl ObjectArena {
     /// The launcher's +58: the vehicle's and selector 11's 00404610 answer
     /// themselves.
     fn missile_holder<E>(&self, missile: ObjectId, owner: ObjectId) -> MissileResult<ObjectId, E> {
-        let answers_itself = self.selector2_actor(owner).is_ok()
+        let answers_itself = self.acam_vehicle_actor(owner).is_ok()
             || self.derived_actor(owner).is_ok_and(|derived| {
                 matches!(
                     derived.class,
@@ -854,7 +854,7 @@ impl ObjectArena {
             // the vehicle's table answers (00404610); every other actor
             // table holds the null 00401300.
             let mode = self
-                .selector2_actor(candidate)
+                .acam_vehicle_actor(candidate)
                 .ok()
                 .map(|vehicle| vehicle.dwords_1e8_1f4[0]);
             if !matches!(mode, Some(4 | 5)) {

@@ -537,7 +537,7 @@ impl ObjectArena {
                 };
                 sync::vehicle_in(payload, length, &mut fields, null.raw())?;
                 let state = self
-                    .selector2_actor_mut(actor)
+                    .acam_vehicle_actor_mut(actor)
                     .map_err(|error| match error {
                         super::DerivedActorError::Object(error) => error,
                         _ => ObjectError::NotDerivedActor(actor),

@@ -63,7 +63,7 @@ pub enum ActorVehicleCleanupNotificationError {
 #[derive(Clone, Copy)]
 enum CanonicalBinding {
     NoOp,
-    Selector2Lookup,
+    AcamVehicleLookup,
     Selector12,
     /// 004557F0 (selectors 26, 27 and 38): event 0xA from a sender whose
     /// +84 is this actor's +88 sets +14E and returns 1.
@@ -79,7 +79,7 @@ enum CanonicalBinding {
 fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
     match &actor.extension {
         ActorExtension::Derived(derived) => match &derived.class {
-            DerivedActorClass::AcamVehicle(_) => CanonicalBinding::Selector2Lookup,
+            DerivedActorClass::AcamVehicle(_) => CanonicalBinding::AcamVehicleLookup,
             DerivedActorClass::Family428650(family) => match &family.class {
                 Family428650Class::Family429e20(probe) => match &probe.class {
                     Family429e20Class::Selector12(_) => CanonicalBinding::Selector12,
@@ -184,7 +184,7 @@ impl NotificationMode for GrantDifferenceMode {
             CanonicalBinding::Selector12 => Ok(arena
                 .notify_selector12_grant_difference(Selector12GrantDifferenceRequest { actor })?),
             CanonicalBinding::NoOp
-            | CanonicalBinding::Selector2Lookup
+            | CanonicalBinding::AcamVehicleLookup
             | CanonicalBinding::OwnerEvent10
             | CanonicalBinding::Bomb29 => Ok(0),
         }
@@ -387,7 +387,7 @@ impl ObjectArena {
         E: From<ObjectError> + From<PlayerActorLookupError>,
     {
         let binding = canonical_binding(self.actor(actor)?);
-        if let CanonicalBinding::Selector2Lookup = binding {
+        if let CanonicalBinding::AcamVehicleLookup = binding {
             // 00420BE4/BEB precede even the event argument read. Raw +84
             // is authoritative here; no registry resolution is performed.
             let handle = self.actor(actor)?.handle;

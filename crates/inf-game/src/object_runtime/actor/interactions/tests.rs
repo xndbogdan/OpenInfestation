@@ -131,7 +131,7 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>) {
     );
     actors.push(
         arena
-            .allocate_selector2_actor(
+            .allocate_acam_vehicle_actor(
                 DerivedActorConstructionRequest {
                     actor: ActorConstructionRequest {
                         constructor_null: crate::object_runtime::ActorConstructorNull::RegistrySnapshotApproximation,

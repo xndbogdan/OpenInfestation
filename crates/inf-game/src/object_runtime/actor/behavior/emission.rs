@@ -96,7 +96,7 @@ fn queued_row(
         .table_14;
     // This consumer masks a WORD, unlike signed BYTE current selection.
     let offset = (selection & 0xffff).wrapping_mul(44);
-    Ok(if table == ActorBehaviorTable::Selector2Copy {
+    Ok(if table == ActorBehaviorTable::AcamVehicleCopy {
         BehaviorRowSelection::VehicleCopy {
             owner: actor,
             byte_offset: offset as i32,

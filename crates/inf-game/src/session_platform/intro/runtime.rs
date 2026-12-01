@@ -2635,7 +2635,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             || arena.actor(actor).is_ok_and(|state| {
                 matches!(state.extension, crate::object_runtime::ActorExtension::Shared)
             });
-        if alternate_3c && (arena.selector2_actor(actor).is_ok() || shared_3c) {
+        if alternate_3c && (arena.acam_vehicle_actor(actor).is_ok() || shared_3c) {
             let result = (|| -> Result<(), String> {
                 let executable =
                     inf_formats::FrontendExecutable::parse(context.assets.executable_bytes())
@@ -2681,7 +2681,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 };
                 let load = Some(status_load_factor);
                 let delta = context.microseconds;
-                if arena.selector2_actor(actor).is_ok() {
+                if arena.acam_vehicle_actor(actor).is_ok() {
                     arena.tick_remote_vehicle(actor, delta, null, sine, load, &mut host)
                 } else {
                     arena.tick_remote_shared(actor, delta, sine, load, &mut host)
@@ -2700,7 +2700,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
         // player's actor, so this is a vehicle the player no longer drives:
         // the wreck, once the death camera holds the player, or a live
         // vehicle the player left for a unit it holds.
-        if !alternate_3c && arena.selector2_actor(actor).is_ok() {
+        if !alternate_3c && arena.acam_vehicle_actor(actor).is_ok() {
             if callbacks.vehicle_dying_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }

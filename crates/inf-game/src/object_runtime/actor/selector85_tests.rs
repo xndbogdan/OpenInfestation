@@ -104,7 +104,7 @@ fn vehicle(arena: &mut ObjectArena) -> ObjectId {
     });
     actor.terrain.world_flags = Some(0);
     arena
-        .allocate_selector2_actor(
+        .allocate_acam_vehicle_actor(
             DerivedActorConstructionRequest {
                 actor,
                 world_mask_limits: [3, 3],

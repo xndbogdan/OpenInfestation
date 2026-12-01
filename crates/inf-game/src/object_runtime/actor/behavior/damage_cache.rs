@@ -45,7 +45,7 @@ pub enum BehaviorRowSelection {
 impl BehaviorRowSelection {
     pub fn from_table(table: ActorBehaviorTable, index: u8, owner: ObjectId) -> Self {
         let offset = i32::from(index as i8).wrapping_mul(44);
-        if table == ActorBehaviorTable::Selector2Copy {
+        if table == ActorBehaviorTable::AcamVehicleCopy {
             Self::VehicleCopy {
                 owner,
                 byte_offset: offset,

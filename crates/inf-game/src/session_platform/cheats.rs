@@ -774,7 +774,7 @@ impl<P: PortPlatform> PortSession<P> {
                 .ok_or("Skip to's hold needs the process NULL")?;
             let free = |arena: &ObjectArena| -> Result<usize, String> {
                 Ok(arena
-                    .selector2_actor(unit)
+                    .acam_vehicle_actor(unit)
                     .map_err(|error| error.to_string())?
                     .handles_1a4
                     .handles

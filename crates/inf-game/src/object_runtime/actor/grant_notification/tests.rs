@@ -116,7 +116,7 @@ fn vehicle(arena: &mut ObjectArena) -> ObjectId {
     );
     let mut rng = 0;
     arena
-        .allocate_selector2_actor(
+        .allocate_acam_vehicle_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -374,7 +374,7 @@ fn all_18_actual_classes_dispatch_independently_of_b4_and_ignore_xyz_flags_lifec
 }
 
 #[test]
-fn selector2_executes_lazy_live_null_lookup_even_with_empty_players_and_null_source() {
+fn acam_vehicle_executes_lazy_live_null_lookup_even_with_empty_players_and_null_source() {
     let mut arena = arena();
     let actor = vehicle(&mut arena);
     let unknown = ParticleFactoryProcessState {
@@ -423,7 +423,7 @@ fn selector2_executes_lazy_live_null_lookup_even_with_empty_players_and_null_sou
 }
 
 #[test]
-fn selector2_found_no_match_and_stale_authoritative_d8_never_resolve_registry() {
+fn acam_vehicle_found_no_match_and_stale_authoritative_d8_never_resolve_registry() {
     let mut arena = arena();
     let actor = vehicle(&mut arena);
     let first = arena.add_world_player(mask(&[]));
@@ -764,7 +764,7 @@ fn vehicle_cleanup_selector12_bypasses_first_player_masks_and_29d_but_event22_do
 }
 
 #[test]
-fn vehicle_cleanup_requires_live_null_only_at_reached_selector2_even_with_no_players() {
+fn vehicle_cleanup_requires_live_null_only_at_reached_acam_vehicle_even_with_no_players() {
     let mut arena = arena();
     let source = arena.allocate_actor(request().actor).unwrap();
     let receiver = vehicle(&mut arena);

@@ -130,7 +130,7 @@ fn a_vehicle_takes_a_banner_and_drops_it() {
     let mut host = Announcements::default();
     let (arena, request) = split(&mut world, &math);
     arena
-        .selector2_actor_mut(vehicle)
+        .acam_vehicle_actor_mut(vehicle)
         .unwrap()
         .update
         .handle_598 = Some(request.null);
@@ -141,7 +141,7 @@ fn a_vehicle_takes_a_banner_and_drops_it() {
     assert_eq!((state.carried_139, state.carrier_144), (1, handle));
     assert_eq!((state.away_138, state.away_150), (1, Some(60_000_000)));
     assert_eq!(
-        arena.selector2_actor(vehicle).unwrap().update.handle_598,
+        arena.acam_vehicle_actor(vehicle).unwrap().update.handle_598,
         Some(banner_handle)
     );
     assert_eq!(host.0, [(banner, BANNER_TAKEN, handle)]);
@@ -160,7 +160,7 @@ fn a_vehicle_takes_a_banner_and_drops_it() {
     // Dropped (00417750: the vehicle waits a second before taking another):
     // grounded where it is, its position sent, no carrier.
     {
-        let state = arena.selector2_actor_mut(vehicle).unwrap();
+        let state = arena.acam_vehicle_actor_mut(vehicle).unwrap();
         state.update.handle_598 = Some(request.null);
         state.dwords_59c_5a0[0] = 1_000_000;
     }
@@ -205,7 +205,7 @@ fn a_base_captures_a_carried_banner() {
     world.arena.set_position_for_tests(vehicle, home);
     let (arena, request) = split(&mut world, &math);
     arena
-        .selector2_actor_mut(vehicle)
+        .acam_vehicle_actor_mut(vehicle)
         .unwrap()
         .update
         .handle_598 = Some(request.null);

@@ -107,7 +107,7 @@ pub use selector12_descriptor_changes::{
     Selector12DescriptorChangeError, Selector12DescriptorChangeKind,
     Selector12DescriptorChangeRequest,
 };
-mod selector2;
+mod acam_vehicle;
 mod selector34;
 mod selector35;
 mod selector36;
@@ -196,8 +196,8 @@ pub use selector12_motion::{
     Selector12MotionError, Selector12MotionRequest, Selector12TerrainHost,
 };
 pub use selector12_tail::{Selector12TailError, Selector12TailProbeError, Selector12TailRequest};
-pub use selector2::{
-    ActorMessage, Selector2State, VehicleCarryContext, VehicleCarryEffect, VehicleCarryError,
+pub use acam_vehicle::{
+    ActorMessage, AcamVehicleState, VehicleCarryContext, VehicleCarryEffect, VehicleCarryError,
     VehicleCarryHost, VehicleDamageError, VehicleDamageHost, VehicleDeathError, VehicleDriveError,
     VehicleDriveHost, VehicleDriveRequest, VehicleDriveState, VehicleDropHost, VehicleDyingHost,
     VehicleDyingRequest, VehicleGround, VehicleHandleArray, VehicleMessageEffect,
@@ -324,7 +324,7 @@ pub enum DerivedActorClass {
     /// Class 11 (constructor 004014F0, table 0051F080): the gun turret.
     Turret(Box<Selector11State>),
     /// Class 2 (constructor 004156E0, table 00520860): the player's ACAM vehicle.
-    AcamVehicle(Box<Selector2State>),
+    AcamVehicle(Box<AcamVehicleState>),
     /// Class 60 (constructor 00480800, table 00527DE8): the world's objective owner.
     Objectives(Box<Selector60State>),
     /// Class 77 (constructor 00407410, table 0051FBB0): an eye on a stalk, the base of class 79.
@@ -334,11 +334,11 @@ pub enum DerivedActorClass {
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum DerivedActorError {
     #[error("derived actor {0:?} is not the selector-2 vehicle")]
-    NotSelector2(ObjectId),
+    NotAcamVehicle(ObjectId),
     #[error("selector-2 admission requires the payload's maximum health for {0:?}")]
-    MissingSelector2Health(ObjectId),
+    MissingAcamVehicleHealth(ObjectId),
     #[error("vehicle {0:?} has no admitted +26C descriptor copy")]
-    MissingSelector2Table(ObjectId),
+    MissingAcamVehicleTable(ObjectId),
     #[error("vehicle behavior owner {0:?} has fewer than the 16 records 0046B110 writes")]
     ShortVehicleBehavior(ObjectId),
     #[error("derived actor {0:?} is not selector 12")]

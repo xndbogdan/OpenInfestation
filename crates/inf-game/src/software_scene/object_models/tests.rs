@@ -122,7 +122,7 @@ fn vehicle(arena: &mut ObjectArena) -> ObjectId {
         plane_height_fixed: terrain.plane_base(),
     });
     arena
-        .allocate_selector2_actor(
+        .allocate_acam_vehicle_actor(
             DerivedActorConstructionRequest {
                 actor: request,
                 world_mask_limits: [3, 3],

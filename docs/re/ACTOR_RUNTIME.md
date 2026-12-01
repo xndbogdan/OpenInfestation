@@ -1979,9 +1979,9 @@ from unwritten special-view position `+1CA..1CE`, forward `+1D0..1D8` and up
 `+1DC..1E4`. The vehicle keeps these stored scalars privately unknown; the
 [camera reader](CAMERA_RUNTIME.md#selector-2-special-view-storage-and-reader)
 owns their reached reads and partial basis writes, and the free look `00421DC0`
-([`free_look.rs`](../../crates/inf-game/src/object_runtime/actor/derived/selector2/free_look.rs)) writes them.
+([`free_look.rs`](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/free_look.rs)) writes them.
 
-The [vehicle owner](../../crates/inf-game/src/object_runtime/actor/derived/selector2.rs)
+The [vehicle owner](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle.rs)
 reproduces the recorded
 first offline spawn from leftover allocation WORDs `(0, 2, 0)`: flags
 `48106927`, extent `0x6D`, handle `0CE00001`, health `1388/1388`, `+B4 = 2`,
@@ -2022,7 +2022,7 @@ the loop notes item 2 and attaches the actor through `00421810`. If no item 2
 was carried, world `0x13` then creates and attaches item 2 as well. Every
 imported retail save carries items `(2,2,2)` or `(2,3,2)`. H13 slots 2 and 3
 are both selector 12 in `1.ovl`. The
-[carry owner](../../crates/inf-game/src/object_runtime/actor/derived/selector2/carry.rs)
+[carry owner](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/carry.rs)
 implements `00421810`:
 
 - The slot array's `+8` (`004122C0`) refuses an actor it already carries,
@@ -2080,7 +2080,7 @@ does). It then takes itself into the hold, and the take's result ends the
 pair before its physics. In Infest02 (the `boarding` query) a team-1
 scientist touched a vehicle already carrying three: the merge and the
 broadcast ran, the take refused, and the scientist stayed team 1. The
-[carry tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/carry_tests.rs)
+[carry tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/carry_tests.rs)
 replay that refusal and a boarding with room. The
 [loader test](../../crates/inf-game/src/world_loader_tests.rs) loads level 1
 with items `(2,3,2)`. The

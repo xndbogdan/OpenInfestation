@@ -70,13 +70,13 @@ in `+55C/+560`, and selects the motion tables: mode 1 uses lateral
 
 ## Ground drive `004195F0`
 
-The [drive](../../crates/inf-game/src/object_runtime/actor/derived/selector2/drive.rs)
+The [drive](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/drive.rs)
 runs, in native order:
 
 1. The forward speed: the velocity on the basis forward row
    (`(vy·m8 + vz·m9) + vx·m7`, x87, `__ftol`).
 2. Free-look `00421DC0` when `+1C0` or control `+3B` is set
-   ([`free_look.rs`](../../crates/inf-game/src/object_runtime/actor/derived/selector2/free_look.rs)); a shown message forces gear 1; the `+5AC` boost countdown.
+   ([`free_look.rs`](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/free_look.rs)); a shown message forces gear 1; the `+5AC` boost countdown.
 3. A jump request: with no message, command 3 owned, no boost running and a
    `+12C` charge, one charge is spent. Dive held (or a forward analog push)
    flips the vehicle: a local roll (75000 toward the turn, else a 10000
@@ -221,7 +221,7 @@ the player, the RNG word `0055F18C` and the clock `005471C0`:
   On coarse terrain `0045035A/004503C8` briefly restore 7Fh around a
   per-frame pass, so each call's spacing is read at its own entry.
 
-[The receipt tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/drive_tests.rs)
+[The receipt tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/drive_tests.rs)
 load Level 1 at the matching terrain detail, write each call's captured
 entry state into every field the drive reads, run the port's drive and
 compare every field it writes, the control block and the player's charges
@@ -274,7 +274,7 @@ put until something disturbs the hull: a turn that tilts the normal, a jump,
 or a slower frame. The buggy's narrow band hangs it most often; the truck's
 band is wider, but it hangs too.
 
-[The frame-rate tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/drive_frame_rate_tests.rs)
+[The frame-rate tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/drive_frame_rate_tests.rs)
 drive Level 1's buggy from the world start with Climb held, on the drive
 receipts' fine terrain, at fixed deltas:
 
@@ -329,7 +329,7 @@ one-off runs; no test keeps them.
 
 ## Hovercraft `004191C0`
 
-[The hovercraft](../../crates/inf-game/src/object_runtime/actor/derived/selector2/hover.rs)
+[The hovercraft](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/hover.rs)
 floats on the suspension `0041F3F0` like the wheeled modes. Its entry
 `004185D0` selects the tables `00530510` (lateral), `00530518` (forward),
 `00530508` (angular) and `00530560` (suspension), sets byte `+160` and
@@ -355,7 +355,7 @@ network branch swaps two tables for role 4). Each tick the drive:
 
 ## VTOL `00418650`
 
-[The VTOL](../../crates/inf-game/src/object_runtime/actor/derived/selector2/vtol.rs)
+[The VTOL](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/vtol.rs)
 steers itself rather than riding the suspension. Its entry `00418430(1)`
 clears `+24C` and `+250..+25C`, sets the rest timer `+24E` to `7FFF`,
 clears the traction and plays sound `0x11`; the exit `00418430(0)` plays
@@ -386,7 +386,7 @@ clears the traction and plays sound `0x11`; the exit `00418430(0)` plays
 
 ## Skimmer `00422400`
 
-[The skimmer](../../crates/inf-game/src/object_runtime/actor/derived/selector2/skimmer.rs)
+[The skimmer](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/skimmer.rs)
 rides the suspension on its own table `005305D8`. Its entry `00422380(1)`
 sets that table and byte `+160`, clears `+24C`, `+250..+260` and the
 traction and puts the camera in mode 1; its exit lets the wake ribbon
@@ -430,7 +430,7 @@ terrain at the TTD's 125 ms ticks. A capture seeks each call's entry and
 return and dumps the vehicle, the control block, the RNG word, the clock,
 the current world, the terrain spacing and the load factor
 (ledger). The
-[receipt tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/mode_receipts.rs)
+[receipt tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/mode_receipts.rs)
 load each world as production does, write each call's entry state, run the
 port's drive with the spray and the wake births in a fresh particle pool on
 the recorded RNG word, and compare every field, the control block and the
@@ -566,7 +566,7 @@ covers both directions and the changes that do not cross.
 
 ## The vehicle update `00416170`
 
-The [update](../../crates/inf-game/src/object_runtime/actor/derived/selector2/update.rs)
+The [update](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/update.rs)
 runs, in native order: the player lookup `0046B090` (attract playback
 returns here), `+594 = 0`, the `+200/+204` countdowns, the shared status
 timers `0047C990`, dirty WORD `|= 62F0h`, `+D8 = 0`, `00422300` (the `+59C`
@@ -732,7 +732,7 @@ the RNG match. The scorer matches 521 calls from Infest02 and Infest03
 predicate answers), each candidate a stand-in of the recorded virtual `+54`
 with the recorded position, side and lifecycle.
 
-[The update's receipt test](../../crates/inf-game/src/object_runtime/actor/derived/selector2/update_tests.rs)
+[The update's receipt test](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/update_tests.rs)
 replays all 707 of Infest01's Level-1 updates from their captured entry
 state ([vehicle_update_infest01.json](../../crates/inf-game/tests/fixtures/vehicle_update_infest01.json)).
 705 match every written field, the control block, the player's commands
@@ -921,7 +921,7 @@ lacks; the pickups that grant the IDs and stock the rows are in
 
 The `cycle` queries find 20 updates with a cycle key held: 12 in Infest02
 and 8 in Infest03, all on the primary weapon. [The update
-tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/update_tests.rs)
+tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/update_tests.rs)
 replay each from its entry state to retail's state after the cycling
 region, matching the timers, panels, slides, requests, consumed turns and
 sounds.
@@ -929,7 +929,7 @@ sounds.
 ### The hold (`00412380`)
 
 Every update runs the hold from `004176FF`, before the tow and the item
-controls. [The hold](../../crates/inf-game/src/object_runtime/actor/derived/selector2/items.rs) walks the `+1A4` slots:
+controls. [The hold](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/items.rs) walks the `+1A4` slots:
 
 - A NULL handle is skipped, and a handle that no longer resolves is
   cleared.
@@ -966,7 +966,7 @@ In Infest02 and Infest03 (the `holdtick` queries) each carried scientist
 repaired 7 per 125 ms tick. One took the vehicle from 4820 to 4827, three
 from 4995 to 5000 and three from 0 to 21. In Infest01 the vehicle stayed at
 5000 through its 194 carrying ticks, and its scientists stood at the vehicle
-after each. [The hold tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/items_tests.rs) replay those ticks and
+after each. [The hold tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/items_tests.rs) replay those ticks and
 the release rules.
 
 ### The Tractor Beam's tow (`00417E40`)
@@ -996,7 +996,7 @@ length (or half of it), and each takes the velocity of that move (`(move <<
 while it pulls, 0 while slack) marks the line from the ball, one particle
 every thirtieth plus both ends.
 
-[`tow.rs`](../../crates/inf-game/src/object_runtime/actor/derived/selector2/tow.rs)
+[`tow.rs`](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/tow.rs)
 ports it (2026-10-19). check_vehicle_tow.py
 runs `00417E40` over 53 states with scanner B native; the port matches
 each. A probe on Artoria (world 11, grant `0x30` keeps its Powerball)
@@ -1007,14 +1007,14 @@ vehicle; the length settles at 400.
 
 Control `+3C` (D, "Beam Down") drops while the player exists and the `+204`
 cooldown is spent, unless a pickup is pressed too; either way it arms
-250 ms and clears the byte. [The drop](../../crates/inf-game/src/object_runtime/actor/derived/selector2/items.rs)
+250 ms and clears the byte. [The drop](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/items.rs)
 counts the hold's free slots (`004120E0`, those holding the process NULL).
 With an actor carried, the slot array's `+0` (`00412880`, through
 `00412110`) drops the last occupied slot, and three one-shots of sound 2 at
 the vehicle follow, at pitches 0x6AAA, 0x5555 and 0x4000. An empty hold
 plays nothing.
 
-[`00412110`](../../crates/inf-game/src/object_runtime/actor/derived/selector2/carry.rs) takes the first slot from that index whose
+[`00412110`](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/carry.rs) takes the first slot from that index whose
 state is not 3:
 
 - The array's `+4` (`004121D0`) places the actor beside the vehicle:
@@ -1044,7 +1044,7 @@ queries), the vehicle at (47681, 63, 27848), radius 109, dropped slot 1's
 scientist, radius 132. 459 along (-0.99606, 0.00668, 0.08437) put it at
 (47224, 0, 27886). Its flags went from 0x481008E0 to 0x48100840, the
 attachment took it as owner, and the search left an interaction target at
-`+274`. [The drop tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/carry_tests.rs)
+`+274`. [The drop tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/carry_tests.rs)
 replay the placement, the release and the attachment's first update, and
 the remote-slot rule.
 
@@ -1066,7 +1066,7 @@ the takes from `0040DDAE`).
 
 Control `+3B` (C) picks up while the player exists and the `+204` cooldown
 is spent; either way it arms 250 ms and clears the byte.
-[The pickup](../../crates/inf-game/src/object_runtime/actor/derived/selector2/items.rs)
+[The pickup](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/items.rs)
 runs scanner B `00475F50` over the actor list with the vehicle's filter
 (functor `00520A0C`, whose `+0` is `004155C0`):
 
@@ -1088,12 +1088,12 @@ In Infest01 (the `itemcontrols` query) the vehicle carried two scientists,
 dropped the second, and picked it up again at (47231, 0, 27809), 126130
 away squared, scoring 0x7FFE134D. The take refilled slot 1 with saved flags
 0x42100867.
-[The pickup tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/items_tests.rs)
+[The pickup tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/items_tests.rs)
 replay that find and each refusal.
 
 ### The vehicle's damage `004212F0`
 
-The vehicle's `+B4`, [its damage](../../crates/inf-game/src/object_runtime/actor/derived/selector2/damage.rs),
+The vehicle's `+B4`, [its damage](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/damage.rs),
 takes the resisted damage, the packet and the source:
 
 - A collision (packet channel 1) first plays sound 0x1D at the vehicle
@@ -1126,7 +1126,7 @@ The other 24 are collisions from `0047C6E0` with damage 0, each sounding
 0x1D. For example, speed changes 8, 49 and 114 give gains 0x20C, 0xC8B and
 0x1D2F, and each then reaches `004283E0` with 0. `+D0`, `0054ED70` and the
 network flag read 0 at every call.
-[The damage tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/damage_tests.rs)
+[The damage tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/damage_tests.rs)
 replay those inputs and cover the modes, immunity and the flash. Before this,
 the port's first vehicle collision with an actor stopped the world's pair
 pass at the unported `+B4`. The vehicle's terrain response `+94` is the
@@ -1252,7 +1252,7 @@ six codes, through a byte table at `00420D88`:
   course targets (`0043BB80`) within 1000.
 
 Every code returns 0. [The port's
-handler](../../crates/inf-game/src/object_runtime/actor/derived/selector2/message.rs)
+handler](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/message.rs)
 applies `+200` and `+20B` and returns the text, the hit and the jam for the
 world's services to apply. The online grants stop at a boundary. The jam
 writes the world's map when the sender's update lends it, as the
@@ -1268,7 +1268,7 @@ as the formula gives: its chain grenade's broadcast. Its two online-only
 0x13s are its [mines'](SELECTOR38_RUNTIME.md#detonation) word to their
 thrower. No recording brings the
 vehicle near enough a turret or target for 0x17.
-[The message tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/message_tests.rs)
+[The message tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/message_tests.rs)
 cover each arm on Level 1's vehicle, and the recorded jam.
 
 ## The vehicle's death `00420B90` and the wreck `00416090`
@@ -1278,7 +1278,7 @@ lowers it to lifecycle 1 with `0047D670(packet, source, 1)`. State 2
 records the death in the mission's statistics (W+0C) and, because the
 vehicle's `+58` is itself, the placement death `0048EAD0` of byte `+78`, then
 sets flag 8000h. State 1 clears the health and calls the vehicle's `+AC`,
-[its death](../../crates/inf-game/src/object_runtime/actor/derived/selector2/death.rs)
+[its death](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/death.rs)
 `00420B90`:
 
 - the vehicle's player (`0046B090` of `+84`), if it has one, gets command
@@ -1351,7 +1351,7 @@ all 81 dying updates come from the update loop (`00478FE5`): `0046AE90` sets
 `+D8` to the camera in the death's frame, and every later tick re-attaches it
 from `0046A17C`. The `dying3` query records each dying update's entry and
 exit state and the RNG at every boundary.
-[The death tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/death_tests.rs)
+[The death tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/death_tests.rs)
 replay all 81 updates from their entry state and match retail's physics,
 status words, flags, dirty word, timers and RNG, including 11 bursts and the
 disposal at the 81st. They also check the `+AC` effects and the destructor's
@@ -1377,13 +1377,13 @@ implant (`5B2587:D84` to `5D7EEE:E55`, 114 updates) it sank 44 units an
 update from its launch height, 499, and settled near -1469 after 90
 updates; while the player held the creature the implant took (to
 `5E67C7:C79`, 43) it hovered within four units. The port's
-[`tick_vehicle_unheld`](../../crates/inf-game/src/object_runtime/actor/derived/selector2/death.rs)
+[`tick_vehicle_unheld`](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/death.rs)
 runs the same update and tail. From each recorded start, all 157 return the
 VTOL where retail's did, after the update and after the tail
 ([test](../../crates/inf-game/src/session_platform/intro/runtime/tests/unheld_tests.rs),
 [`vehicle_unheld_infest04.json`](../../crates/inf-game/tests/fixtures/vehicle_unheld_infest04.json)).
 The flying VTOL never reads the brake gate; a
-[unit test](../../crates/inf-game/src/object_runtime/actor/derived/selector2/update_tests.rs)
+[unit test](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/update_tests.rs)
 shows it on Infest01's buggy, which the gate puts in neutral where a plain
 block leaves it in drive.
 
@@ -1459,7 +1459,7 @@ The port follows the code: the held
 camera's [respawn host](../../crates/inf-game/src/session_platform/world_actor_update/respawn.rs)
 starts the countdown, and [the mission](../../crates/inf-game/src/world_mission.rs)
 runs both stages and ends the world into itself; a
-[death test](../../crates/inf-game/src/object_runtime/actor/derived/selector2/death_tests.rs)
+[death test](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/death_tests.rs)
 runs that last life on Level 1's loaded world. The vehicle-HUD's left number
 shows `+11C` and its right number `+24`, the count the briefing draws. Over
 the wreck the respawn binds a fresh vehicle: `0046CB50` moves flag 10h from
@@ -1473,7 +1473,7 @@ updates with idle controls, `+180` rising by 125 000 from 0. The 41st, past
 5 s, respawns the vehicle, with `+180` at 4E3388h, the camera stopped and
 `+187` set; `+D8` returns to the process NULL. The `handoff` query shows
 `0046A0E0` re-attaching from `0046A17C` every tick in between. [The death
-tests](../../crates/inf-game/src/object_runtime/actor/derived/selector2/death_tests.rs)
+tests](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/death_tests.rs)
 replay that timeline. With input held, they show the respawn on the first
 update past the 2 s wait. They also check that a mode request returns the
 player to a live vehicle. The actor factory's respawn test runs a second
@@ -1538,7 +1538,7 @@ The vehicle's model places its wheels through selector 2's virtual `+10`,
 `00415D30`, its custom vertex callback. It takes the full-DWORD selector 3;
 every other selector jumps to the family callback `004260C0` with its
 arguments unchanged. For a wheel the
-[port](../../crates/inf-game/src/object_runtime/model_custom_vertex/selector2.rs)
+[port](../../crates/inf-game/src/object_runtime/model_custom_vertex/acam_vehicle.rs)
 runs, in native order:
 
 1. `00439E10` copies the hub row named by extra WORD 0. Extra WORD 1 is the
@@ -1567,7 +1567,7 @@ The drive writes `+228`; the vehicle draw zeroes it after the model, at
 the first update precedes the first wheel, so the draw never reads the
 constructor's unwritten `+228`. The port fails the wheel if it would.
 
-[The wheel receipt test](../../crates/inf-game/src/object_runtime/actor/derived/selector2/wheel_tests.rs)
+[The wheel receipt test](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/wheel_tests.rs)
 replays all 5736 of Infest01's wheel calls from their captured entry state
 ([vehicle_wheels_infest01.json](../../crates/inf-game/tests/fixtures/vehicle_wheels_infest01.json)),
 on Level 1's fine terrain. They cover both wheeled modes (504 truck calls)
@@ -1857,7 +1857,7 @@ cover the refresh, the actor and the direction's side effects.
 
 Two more views draw targeting brackets and bars; with the HUD they are
 the only callers of `0047F350` and `0047F080`. The port runs free look's
-control and aim ([`free_look.rs`](../../crates/inf-game/src/object_runtime/actor/derived/selector2/free_look.rs), on 2026-10-17, when V stopped the
+control and aim ([`free_look.rs`](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/free_look.rs), on 2026-10-17, when V stopped the
 player's vehicle at `0041967C`) and, since 2026-10-19, its view
 ([`free_look_view.rs`](../../crates/inf-game/src/free_look_view.rs)),
 after retail was seen to show more of the HUD under V. The view matches

@@ -125,7 +125,7 @@ fn fall(delta: u32, step: VehiclePositionStep, height: u16) -> Fall {
     let vehicle = world.respawn.as_ref().unwrap().vehicle.unwrap();
     world
         .arena
-        .selector2_actor_mut_for_tests(vehicle)
+        .acam_vehicle_actor_mut_for_tests(vehicle)
         .unwrap()
         .dwords_1e8_1f4 = [1, 0xffff, 1, 0];
     world
@@ -150,7 +150,7 @@ fn fall(delta: u32, step: VehiclePositionStep, height: u16) -> Fall {
             // 00416A62's speed magnitudes, as the update refreshes them.
             let arena = &mut world.arena;
             let velocity = arena.actor(vehicle).unwrap().velocity;
-            let actor_state = arena.selector2_actor_mut_for_tests(vehicle).unwrap();
+            let actor_state = arena.acam_vehicle_actor_mut_for_tests(vehicle).unwrap();
             let change = std::array::from_fn(|axis| {
                 i32::from(velocity[axis].wrapping_sub(actor_state.words_56c_570[axis]) as i16)
             });

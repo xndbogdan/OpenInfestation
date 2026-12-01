@@ -238,7 +238,7 @@ impl ObjectArena {
                 let null = host
                     .release_null()
                     .ok_or(FactoryError::MissingProcessNull(factory))?;
-                self.selector2_actor(vehicle)?
+                self.acam_vehicle_actor(vehicle)?
                     .handles_1a4
                     .handles
                     .contains(&null)

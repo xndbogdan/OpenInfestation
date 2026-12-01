@@ -457,7 +457,7 @@ enum ListPhase {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Selector2Phase {
+enum AcamVehiclePhase {
     Handle,
     Lookup,
     InLookup,
@@ -510,7 +510,7 @@ impl NativeEvidence<'_> {
         let mut handles_read = BTreeSet::new();
         let mut lookup_completed = BTreeSet::new();
         let mut list_phase = ListPhase::Owner;
-        let mut selector2_phase = None;
+        let mut acam_vehicle_phase = None;
         let mut selector30_phase = None;
         let mut semantic = false;
         for (index, event) in events.iter().enumerate() {
@@ -597,7 +597,7 @@ impl NativeEvidence<'_> {
                         first_results.remove(name);
                         handles_read.remove(name);
                         lookup_completed.remove(name);
-                        selector2_phase = (body == 0x420be0).then_some(Selector2Phase::Handle);
+                        acam_vehicle_phase = (body == 0x420be0).then_some(AcamVehiclePhase::Handle);
                         selector30_phase = (body == 0x48c470).then_some(Selector30Phase::Delegate);
                     } else {
                         match body {
@@ -612,8 +612,8 @@ impl NativeEvidence<'_> {
                                 assert_eq!(event["return_ip"], 0x48c498);
                             }
                             0x46b090 => {
-                                assert_eq!(selector2_phase, Some(Selector2Phase::Lookup));
-                                selector2_phase = Some(Selector2Phase::InLookup);
+                                assert_eq!(acam_vehicle_phase, Some(AcamVehiclePhase::Lookup));
+                                acam_vehicle_phase = Some(AcamVehiclePhase::InLookup);
                                 let parent = frames.last().unwrap();
                                 assert_eq!(parent["address"], 0x420be0);
                                 let actor = parent["receiver"].as_str().unwrap();
@@ -733,8 +733,8 @@ impl NativeEvidence<'_> {
                             list_reads.push(span);
                         }
                         0x420be0 => {
-                            assert_eq!(selector2_phase, Some(Selector2Phase::Handle));
-                            selector2_phase = Some(Selector2Phase::Lookup);
+                            assert_eq!(acam_vehicle_phase, Some(AcamVehiclePhase::Handle));
+                            acam_vehicle_phase = Some(AcamVehiclePhase::Lookup);
                             assert_eq!((offset, ip, data.len()), (0x84, 0x420be4, 4));
                             assert_eq!(event["region"], frames.last().unwrap()["receiver"]);
                             assert!(handles_read.insert(region.to_owned()));
@@ -812,8 +812,8 @@ impl NativeEvidence<'_> {
                             let frame = frames.last().unwrap();
                             assert_eq!(frame["address"], 0x420be0);
                             assert!(lookup_completed.contains(frame["receiver"].as_str().unwrap()));
-                            assert_eq!(selector2_phase, Some(Selector2Phase::Byte));
-                            selector2_phase = Some(Selector2Phase::Dword);
+                            assert_eq!(acam_vehicle_phase, Some(AcamVehiclePhase::Byte));
+                            acam_vehicle_phase = Some(AcamVehiclePhase::Dword);
                             assert_eq!(address, 0x420d9a);
                             assert_eq!(data, vec![8]);
                         }
@@ -821,8 +821,8 @@ impl NativeEvidence<'_> {
                             let frame = frames.last().unwrap();
                             assert_eq!(frame["address"], 0x420be0);
                             assert!(lookup_completed.contains(frame["receiver"].as_str().unwrap()));
-                            assert_eq!(selector2_phase, Some(Selector2Phase::Dword));
-                            selector2_phase = Some(Selector2Phase::Complete);
+                            assert_eq!(acam_vehicle_phase, Some(AcamVehiclePhase::Dword));
+                            acam_vehicle_phase = Some(AcamVehiclePhase::Complete);
                             assert_eq!(address, 0x420d84);
                             assert_eq!(data, 0x420d5c_u32.to_le_bytes());
                         }
@@ -902,8 +902,8 @@ impl NativeEvidence<'_> {
                             assert_eq!(ip, if first.is_some() { 0x488ab7 } else { 0x488ab3 });
                         }
                         0x46b090 => {
-                            assert_eq!(selector2_phase, Some(Selector2Phase::InLookup));
-                            selector2_phase = Some(Selector2Phase::Byte);
+                            assert_eq!(acam_vehicle_phase, Some(AcamVehiclePhase::InLookup));
+                            acam_vehicle_phase = Some(AcamVehiclePhase::Byte);
                             let (reads, count, result) = lookup.take().unwrap();
                             assert_eq!(count, reads.len());
                             assert_eq!(eax, result.unwrap());
@@ -939,7 +939,7 @@ impl NativeEvidence<'_> {
                             };
                             assert_eq!(ip, wanted);
                             if body == 0x420be0 {
-                                assert_eq!(selector2_phase, Some(Selector2Phase::Complete));
+                                assert_eq!(acam_vehicle_phase, Some(AcamVehiclePhase::Complete));
                                 assert!(lookup_completed.contains(name));
                             }
                             if body == 0x48c470 {
@@ -979,7 +979,7 @@ impl NativeEvidence<'_> {
                 "semantic_boundary" => {
                     assert!(!semantic);
                     assert_eq!(frames.last().unwrap()["address"], 0x46b090);
-                    assert_eq!(selector2_phase, Some(Selector2Phase::InLookup));
+                    assert_eq!(acam_vehicle_phase, Some(AcamVehiclePhase::InLookup));
                     let (reads, read_count, result) = lookup.as_ref().unwrap();
                     assert_eq!(reads.len(), 1);
                     assert_eq!(*read_count, 1);

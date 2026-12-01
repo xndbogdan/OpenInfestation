@@ -513,7 +513,7 @@ fn a_network_boost_pickup_drives_two_seconds_flat_out() {
         })
     );
     assert!(boost.accepted && boost.message.is_none());
-    let state = arena.selector2_actor(vehicle).unwrap();
+    let state = arena.acam_vehicle_actor(vehicle).unwrap();
     assert_eq!(
         (state.dwords_5ac_5b0[0], state.dwords_220_224[1]),
         (2_000_000, 2_000_000)

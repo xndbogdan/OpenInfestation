@@ -35,7 +35,7 @@ impl ObjectArena {
                 .host
                 .resident_models()
                 .ok_or_else(|| unowned(source, ObjectDrawCallbackBoundary::VehiclePowerball))?;
-            if matches!(self.selector2_actor(source)?.dwords_1e8_1f4[0], 1 | 3) && team_flag != 0 {
+            if matches!(self.acam_vehicle_actor(source)?.dwords_1e8_1f4[0], 1 | 3) && team_flag != 0 {
                 lowered = 50u16.wrapping_neg();
                 self.store_visual_model_word(source, 0x10d, runtime)?;
                 self.lower_vehicle(source, lowered)?;
@@ -43,7 +43,7 @@ impl ObjectArena {
                 self.owned_mut(source)?.state.base.dirty_word |= 0x100;
                 self.store_visual_model_word(source, 0x75, runtime)?;
             }
-        } else if self.selector2_actor(source)?.byte_1c0 != 0 {
+        } else if self.acam_vehicle_actor(source)?.byte_1c0 != 0 {
             //4205A4: authentic ordinary early return, before D0, H12 and+228.
             return Ok(());
         }
@@ -95,7 +95,7 @@ impl ObjectArena {
         // 004205B2: the name tag over a vehicle that moved in the last two
         // seconds, with Show Player Names (settings +2C).
         if network.is_some_and(|settings| settings[0x2c / 4] != 0)
-            && self.selector2_actor(source)?.dwords_59c_5a0[1] != 0
+            && self.acam_vehicle_actor(source)?.dwords_59c_5a0[1] != 0
         {
             let actor = self.actor(source)?;
             let tag = VehicleNameTag {
@@ -194,7 +194,7 @@ impl ObjectArena {
             //far/flash/model/queue prefixes; manager omission cannot add a suffix.
             *request.lighting.tint_word = saved_tint;
         }
-        self.selector2_actor_mut(source)?.dword_228 = Some(0); //420A13
+        self.acam_vehicle_actor_mut(source)?.dword_228 = Some(0); //420A13
         Ok(())
     }
 }

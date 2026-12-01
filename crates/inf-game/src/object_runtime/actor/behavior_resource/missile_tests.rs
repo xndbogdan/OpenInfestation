@@ -793,7 +793,7 @@ fn missile25_score_matches_the_native_evaluator() {
             actor.life_state = case.candidate_lifecycle;
         }
         if case.vehicle {
-            arena.selector2_actor_mut(candidate).unwrap().dwords_1e8_1f4[0] = case.vehicle_mode;
+            arena.acam_vehicle_actor_mut(candidate).unwrap().dwords_1e8_1f4[0] = case.vehicle_mode;
         }
         let process_null = if case.process_null == case.candidate_handle {
             handle

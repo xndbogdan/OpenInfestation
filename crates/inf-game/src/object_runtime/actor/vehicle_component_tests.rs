@@ -68,7 +68,7 @@ pub(in crate::object_runtime) fn vehicle(arena: &mut ObjectArena, rng: &mut u32)
         },
     );
     arena
-        .allocate_selector2_actor(
+        .allocate_acam_vehicle_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -182,7 +182,7 @@ fn canonical_class_query_returns_actual_vehicle_borrow_and_preserves_all_owners(
         if let Some(component) = component {
             assert!(std::ptr::eq(
                 component,
-                arena.selector2_actor(vehicle).unwrap()
+                arena.acam_vehicle_actor(vehicle).unwrap()
             ));
         }
     }

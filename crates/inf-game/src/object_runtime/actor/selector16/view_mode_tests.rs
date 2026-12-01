@@ -116,7 +116,7 @@ fn actor_view_modes_match_all_native_byte_modes_dirty_and_list_order() {
                     .allocate_derived_actor(request(None), &mut rng)
                     .unwrap(),
                 0x4231b0 => arena
-                    .allocate_selector2_actor(request(Some(&terrain)), &mut rng)
+                    .allocate_acam_vehicle_actor(request(Some(&terrain)), &mut rng)
                     .unwrap(),
                 0x4074d0 => arena
                     .allocate_selector77_actor(request(None), &mut rng)

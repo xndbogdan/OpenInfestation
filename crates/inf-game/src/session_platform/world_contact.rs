@@ -1042,7 +1042,7 @@ impl<'a> FurnitureCollisionPrefixHost for PassFurnitureHost<'_, 'a, '_> {
         // (00520860), the Powerball's (00526464), the Boulders' (0051F900),
         // the ECM Unit's (005262CC) and the Remote Beamer's and its
         // receiver's (005274C4, 00526530) hold 0047BFD0 itself.
-        if arena.selector2_actor(state.actor).is_ok()
+        if arena.acam_vehicle_actor(state.actor).is_ok()
             || arena.selector57(state.actor).is_ok()
             || arena.selector59(state.actor).is_ok()
             || arena.selector73(state.actor).is_ok()

@@ -246,7 +246,7 @@ impl<S: NativeCameraServices> CameraPoseHost for NativeCameraHost<'_, S> {
         arena: &mut ObjectArena,
         request: CameraDerivedTargetRequest<'_>,
     ) -> Result<(), CameraPoseError> {
-        arena.update_selector2_camera_targets(request, self.inputs.process)
+        arena.update_acam_vehicle_camera_targets(request, self.inputs.process)
     }
 
     fn reselect_target(

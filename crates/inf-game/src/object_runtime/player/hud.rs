@@ -216,7 +216,7 @@ impl ObjectArena {
         let actor = self.actor(vehicle)?;
         Ok(FreeLookSource {
             side: actor.team,
-            dword_5c0: self.selector2_actor(vehicle)?.dword_5c0,
+            dword_5c0: self.acam_vehicle_actor(vehicle)?.dword_5c0,
             target,
         })
     }
@@ -269,7 +269,7 @@ impl ObjectArena {
             let Some(unit) = self.player_actor(player)? else {
                 continue;
             };
-            let entry = match self.selector2_actor(unit) {
+            let entry = match self.acam_vehicle_actor(unit) {
                 Ok(vehicle) => {
                     let alternate_hud = vehicle.byte_1c0 != 0;
                     let handle = self.actor(unit)?.handle;
@@ -370,7 +370,7 @@ impl ObjectArena {
         let (primary, secondary) = (behavior.byte_10 as i8, behavior.byte_11 as i8);
         let primary_entry = *entry(primary)?;
         let secondary_ammo = entry(secondary)?[0] as i32;
-        let state = self.selector2_actor(vehicle)?;
+        let state = self.acam_vehicle_actor(vehicle)?;
         // 0048D7D0: the selected record's +1C in the +26C copy, then the
         // entry's +1C timer as a percent of six seconds.
         let record = usize::try_from(primary)
@@ -508,7 +508,7 @@ impl ObjectArena {
                     kind: spawner.kind_138 as i8,
                     count: spawner.count_139 as i8,
                 }
-            } else if self.selector2_actor(id).is_ok() {
+            } else if self.acam_vehicle_actor(id).is_ok() {
                 RadarActorKind::Vehicle
             } else if map_actor.banner {
                 RadarActorKind::Banner
@@ -551,7 +551,7 @@ impl ObjectArena {
         vehicle: ObjectId,
         value: u32,
     ) -> Result<(), PlayerHudError> {
-        self.selector2_actor_mut(vehicle)?.dword_5c0 = value;
+        self.acam_vehicle_actor_mut(vehicle)?.dword_5c0 = value;
         Ok(())
     }
 
@@ -563,7 +563,7 @@ impl ObjectArena {
         vehicle: ObjectId,
         dark: bool,
     ) -> Result<bool, PlayerHudError> {
-        let state = self.selector2_actor_mut(vehicle)?;
+        let state = self.acam_vehicle_actor_mut(vehicle)?;
         let (frames, draws) =
             crate::vehicle_hud::cockpit_dark_step(state.dwords_580_584[1] as i32, dark);
         state.dwords_580_584[1] = frames as u32;
@@ -576,7 +576,7 @@ impl ObjectArena {
         vehicle: ObjectId,
         corners: [[u16; 2]; 3],
     ) -> Result<(), PlayerHudError> {
-        self.selector2_actor_mut(vehicle)?.corners_5b4 = corners;
+        self.acam_vehicle_actor_mut(vehicle)?.corners_5b4 = corners;
         Ok(())
     }
 
@@ -586,7 +586,7 @@ impl ObjectArena {
         vehicle: ObjectId,
         index: usize,
     ) -> Result<(), PlayerHudError> {
-        self.selector2_actor_mut(vehicle)?.bytes_20a_20c[index] = 0;
+        self.acam_vehicle_actor_mut(vehicle)?.bytes_20a_20c[index] = 0;
         Ok(())
     }
 

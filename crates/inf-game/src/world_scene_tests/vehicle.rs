@@ -41,7 +41,7 @@ fn exercise_loaded_vehicle(scratch_fixture: ScratchFixture) {
             // Actual loader result selects identity, then actual typed state
             // authenticates class. H8/model/arena index never select the class.
             let source = world.respawn.as_ref().unwrap().vehicle.unwrap();
-            let state = world.arena.selector2_actor(source).unwrap();
+            let state = world.arena.acam_vehicle_actor(source).unwrap();
             assert_eq!(state.dword_228(), None);
             let pose = world
                 .arena
@@ -211,7 +211,7 @@ fn exercise_loaded_vehicle(scratch_fixture: ScratchFixture) {
                 },
                 ObjectPass::Manager(crate::object_runtime::ObjectDrawCone::Retail),
             );
-            let after228 = world.arena.selector2_actor(source).unwrap().dword_228();
+            let after228 = world.arena.acam_vehicle_actor(source).unwrap().dword_228();
             assert_eq!(
                 scene.process_rng(),
                 Some(world.rng),

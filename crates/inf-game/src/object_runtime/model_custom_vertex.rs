@@ -18,7 +18,7 @@ use crate::model_vertices::{
     FurnitureCustomTrail, ModelCustomVertexRequest, ModelVertexFault, ModelVertices,
 };
 
-mod selector2;
+mod acam_vehicle;
 mod selector77;
 
 /// Source+10 phase, before 00478950's enclosing caller-origin rebasing.
@@ -196,12 +196,12 @@ impl ObjectArena {
             Some(ObjectCustomCallbackOrigin::Selector10Legs425870) => {}
             //00415D37 compares the full DWORD; every other selector jumps
             //to 004260C0 with this, context and extras unchanged.
-            Some(ObjectCustomCallbackOrigin::Selector2Wheels415d30)
+            Some(ObjectCustomCallbackOrigin::AcamVehicleWheels415d30)
                 if request.compute.selector == 3 =>
             {
-                return self.selector2_wheel_vertex(request);
+                return self.acam_vehicle_wheel_vertex(request);
             }
-            Some(ObjectCustomCallbackOrigin::Selector2Wheels415d30) => {}
+            Some(ObjectCustomCallbackOrigin::AcamVehicleWheels415d30) => {}
             //480CFF takes exact fullDWORD7 before the cached9 test at480D08.
             Some(ObjectCustomCallbackOrigin::Selector60Cached480cf0)
                 if request.compute.selector == 7 =>
@@ -652,7 +652,7 @@ enum ObjectCustomCallbackOrigin {
     Direct4260c0,
     Shared47a240,
     Selector15Factory42e3d0,
-    Selector2Wheels415d30,
+    AcamVehicleWheels415d30,
     Selector10Legs425870,
     Selector30Capture48b290,
     Selector36Wrapper4823f0,
@@ -684,7 +684,7 @@ fn object_custom_callback_origin(class: &DerivedActorClass) -> Option<ObjectCust
         DerivedActorClass::Objectives(_) => Some(Selector60Cached480cf0),
         DerivedActorClass::Eye(_) => Some(ObjectCustomCallbackOrigin::Selector77Capture4074e0),
         DerivedActorClass::AcamVehicle(_) => {
-            Some(ObjectCustomCallbackOrigin::Selector2Wheels415d30)
+            Some(ObjectCustomCallbackOrigin::AcamVehicleWheels415d30)
         }
     }
 }

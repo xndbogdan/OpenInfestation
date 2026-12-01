@@ -3369,7 +3369,7 @@ fn load_game_resumes_a_retail_save_with_its_carried_units() {
     let vehicle = world.respawn.as_ref().unwrap().vehicle.unwrap();
     let slots = world
         .arena
-        .selector2_actor(vehicle)
+        .acam_vehicle_actor(vehicle)
         .unwrap()
         .handles_1a4
         .clone();

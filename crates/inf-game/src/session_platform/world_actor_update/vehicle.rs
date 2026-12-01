@@ -1107,7 +1107,7 @@ impl ActorStateChangeHost for VehicleLifecycleHost<'_> {
                     .map_err(|error| error.to_string())
             }
             ActorStateChangeEffect::StateOne { actor, .. }
-                if arena.selector2_actor(actor).is_ok() =>
+                if arena.acam_vehicle_actor(actor).is_ok() =>
             {
                 arena
                     .retire_vehicle(actor, &self.command)

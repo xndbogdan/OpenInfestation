@@ -496,7 +496,7 @@ impl ActorChildHost for WorldActorChildHost<'_, '_> {
         //(51FBB0) and 79 (51FC8C), whose death leaves a child (00407E70),
         //and the factory 15 (521940), whose bought items are its children.
         //Other parent tables must establish their own virtual policy first.
-        let admitted = arena.selector2_actor(parent).is_ok()
+        let admitted = arena.acam_vehicle_actor(parent).is_ok()
             || arena.selector15(parent).is_ok()
             || arena.selector10_actor(parent).is_ok()
             || arena.selector11_actor(parent).is_ok()

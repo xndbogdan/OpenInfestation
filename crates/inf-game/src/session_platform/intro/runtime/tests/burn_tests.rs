@@ -167,7 +167,7 @@ fn a_burn_that_outlasts_the_health_kills_the_vehicle() {
         )
         .unwrap();
     assert_eq!(
-        world.arena.selector2_actor(vehicle).unwrap().dword_268,
+        world.arena.acam_vehicle_actor(vehicle).unwrap().dword_268,
         Some(10_000_000 - delta)
     );
 }

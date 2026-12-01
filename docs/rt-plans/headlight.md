@@ -64,7 +64,7 @@ fixed 16 ms steps, snapshots at 3840x2160. Each run folder is under
 end).
 
 One trap first: **L does nothing without the Headlights upgrade** (grant
-`0x14`, `object_runtime/actor/derived/selector2/update.rs:496-510`). Our first runs pressed L with no effect;
+`0x14`, `object_runtime/actor/derived/acam_vehicle/update.rs:496-510`). Our first runs pressed L with no effect;
 every run below adds `"upgrades": [20]` (forms 2 to 5 also 1, 2, 165,
 166, 167). The probe log's `object_light_deposits` count goes up by one
 when the lamp lands a pool, which is how each run was checked.

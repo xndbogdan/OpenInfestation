@@ -555,7 +555,7 @@ impl ObjectArena {
     /// unit's velocity along its basis row +60..+68; otherwise zero, as for
     /// the camera a spectator holds, whose +64 is the null 00401300.
     fn shown_message_brake(&self, unit: ObjectId) -> Result<i32, PlayerUpdateError> {
-        let vehicle = match self.selector2_actor(unit) {
+        let vehicle = match self.acam_vehicle_actor(unit) {
             Ok(vehicle) => vehicle,
             Err(_) if self.selector16(unit).is_ok() => return Ok(0),
             Err(_) => return Err(PlayerUpdateError::MessageBrakeView(unit)),

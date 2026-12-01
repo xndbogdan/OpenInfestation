@@ -219,7 +219,7 @@ impl ObjectArena {
     /// Virtual `+64` of a player's unit: a vehicle is its own view, the
     /// camera has none (`00401300`).
     fn unit_view<E>(&self, unit: ObjectId) -> Result<Option<ObjectId>, BannerError<E>> {
-        if self.selector2_actor(unit).is_ok() {
+        if self.acam_vehicle_actor(unit).is_ok() {
             Ok(Some(unit))
         } else if self.selector16(unit).is_ok() {
             Ok(None)
@@ -238,7 +238,7 @@ impl ObjectArena {
     ) -> Result<bool, BannerError<E>> {
         let handle = self.actor(banner)?.handle;
         let state = self
-            .selector2_actor_mut(vehicle)
+            .acam_vehicle_actor_mut(vehicle)
             .map_err(|_| ObjectError::NotDerivedActor(vehicle))?;
         if state.dwords_59c_5a0[0] != 0 {
             return Ok(false);
@@ -285,7 +285,7 @@ impl ObjectArena {
             return Ok(());
         };
         let held = self
-            .selector2_actor(view)
+            .acam_vehicle_actor(view)
             .map_err(|_| ObjectError::NotDerivedActor(view))?
             .update
             .handle_598
@@ -393,7 +393,7 @@ impl ObjectArena {
                 Some(held) => {
                     let actor = self.actor(held)?;
                     let holds = self
-                        .selector2_actor(held)
+                        .acam_vehicle_actor(held)
                         .map_err(|_| ObjectError::NotDerivedActor(held))?
                         .update
                         .handle_598

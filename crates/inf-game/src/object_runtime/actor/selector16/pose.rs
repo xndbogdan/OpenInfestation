@@ -224,7 +224,7 @@ pub enum CameraPoseError {
     #[error(transparent)]
     Object(#[from] ObjectError),
     #[error("camera derived target {0:?} is not the selector-2 vehicle")]
-    NotSelector2CameraTarget(ObjectId),
+    NotAcamVehicleCameraTarget(ObjectId),
     #[error(transparent)]
     PlayerLookup(#[from] PlayerActorLookupError),
     #[error(transparent)]

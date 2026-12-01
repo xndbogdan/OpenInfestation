@@ -1189,7 +1189,7 @@ struct Drive {
 fn drive(arena: &ObjectArena) -> Option<Drive> {
     let (vehicle, controls) = arena.first_player_drive()?;
     let actor = arena.actor(vehicle).ok()?;
-    let craft = arena.selector2_actor(vehicle).ok()?;
+    let craft = arena.acam_vehicle_actor(vehicle).ok()?;
     let velocity = actor.velocity.map(|word| f32::from(word as i16));
     Some(Drive {
         forward: dot(velocity, row(actor.rotating.basis, 2)),
@@ -1351,7 +1351,7 @@ fn chase_anchor(arena: &ObjectArena, camera: ObjectId) -> Option<([u16; 3], Obje
     let handle = arena.actor_follow_target(reference).ok()?.handle_04;
     let vehicle = arena.actor_list().iter().copied().find(|&actor| {
         arena.actor(actor).is_ok_and(|state| state.handle == handle)
-            && arena.selector2_actor(actor).is_ok()
+            && arena.acam_vehicle_actor(actor).is_ok()
     })?;
     let position = arena.object(vehicle).ok()?.base.position_words?;
     Some((

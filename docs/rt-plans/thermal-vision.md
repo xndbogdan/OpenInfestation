@@ -221,7 +221,7 @@ turns infrared on.
 
 - **Getting it.** Every factory stocks Infrared vision. Once it is owned, L
   toggles infrared and no longer reaches the headlights (`00417922`,
-  `object_runtime/actor/derived/selector2/update.rs:496-510`): a player
+  `object_runtime/actor/derived/acam_vehicle/update.rs:496-510`): a player
   who buys it gives up the lamp of [headlight.md](headlight.md).
 - **What it is: night vision.** The frame clears to black with no sky, the
   world tint turns (0, 127, 0), and a green light of radius `0xC18` (3,096

@@ -225,7 +225,7 @@ fn selector11_retarget_matches_native_segment_b() {
                         terrain: &terrain,
                         plane_height_fixed: 0,
                     });
-                    arena.allocate_selector2_actor(request, &mut 0)
+                    arena.allocate_acam_vehicle_actor(request, &mut 0)
                 }
                 other => panic!("{other}"),
             }

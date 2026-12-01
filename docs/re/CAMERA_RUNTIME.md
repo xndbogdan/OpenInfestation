@@ -157,7 +157,7 @@ offset clamped to zero, and look 400 along horizontal forward.
 
 ### Selector-2 chase targets
 
-[selector2/camera.rs](../../crates/inf-game/src/object_runtime/actor/derived/selector2/camera.rs)
+[acam_vehicle/camera.rs](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/camera.rs)
 owns `004218E0` through a mutable `CameraDerivedTargetRequest`. Genuine modes
 are named `Chase` and `SpecialView`; native stored mode DWORDs keep their own
 meaning. A returned pair of complete vectors cannot preserve the eye-before-look
@@ -236,7 +236,7 @@ their existing requirements and order. The camera owner commits reached basis
 writes on both success and feature error. This reader does not bypass earlier
 acquisition, reselection or target refresh.
 
-The free look `00421DC0` ([`free_look.rs`](../../crates/inf-game/src/object_runtime/actor/derived/selector2/free_look.rs)) activates it and writes
+The free look `00421DC0` ([`free_look.rs`](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/free_look.rs)) activates it and writes
 the storage. Its active path reads the old stored position before a
 conditional position write; the unsigned wrapped squared-distance >24 gate
 is not a fresh initializer, and the vehicle's position words start as a
@@ -258,7 +258,7 @@ control-word checks are online, without a serialized stack timeline. Nested
 consumed arguments are genuine math scratch, while the root's return and two
 pointer slots remain intact.
 
-The [Rust comparer](../../crates/inf-game/src/object_runtime/actor/derived/selector2/camera/special_view_native_receipts.rs)
+The [Rust comparer](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/camera/special_view_native_receipts.rs)
 audits all twenty-one native calls before constructing genuine owners for
 eighteen histories and nineteen admitted calls. It compares reached errors,
 temporary XYZ, all ten raw basis DWORDs and unchanged source/arena custody.
@@ -774,7 +774,7 @@ or replace their unowned cleanup with success.
 The reproducible original-instruction checker
 produces [masked native receipts](../../crates/inf-game/tests/fixtures/vehicle_camera_targets_native.json)
 for supplied selector-2 and target storage. The
-[Rust comparer](../../crates/inf-game/src/object_runtime/actor/derived/selector2/camera/native_receipts.rs)
+[Rust comparer](../../crates/inf-game/src/object_runtime/actor/derived/acam_vehicle/camera/native_receipts.rs)
 admits 38 Chase calls, including five reached error prefixes, and six separate
 signed-DWORD projection calls. It audits all 48 native calls first; four raw
 diagnostic histories have storage masks outside the typed domain and are

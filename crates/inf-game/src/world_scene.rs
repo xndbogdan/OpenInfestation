@@ -2707,7 +2707,7 @@ fn raster_wakes(
     // The hovercraft (form 3) rides on no wheels: its hull's wake alone.
     let hover = world
         .arena
-        .selector2_actor(wake.unit)
+        .acam_vehicle_actor(wake.unit)
         .is_ok_and(|actor| actor.dwords_1e8_1f4[0] == 3);
     let Some(points) = world
         .arena

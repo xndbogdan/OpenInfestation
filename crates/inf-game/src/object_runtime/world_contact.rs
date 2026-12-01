@@ -272,7 +272,7 @@ impl ObjectArena {
             }
             Ok(_) => {}
             Err(_)
-                if self.selector2_actor(actor).is_ok()
+                if self.acam_vehicle_actor(actor).is_ok()
                     || self.selector57(actor).is_ok()
                     || self.selector73(actor).is_ok()
                     || self.selector55(actor).is_ok()

@@ -45,7 +45,7 @@ fn buggy_madness_spawns_the_host_at_a_marker_with_the_modes_kit() {
     let vehicle = respawn.vehicle.unwrap();
     let arena = &world.arena;
     let actor = arena.actor(vehicle).unwrap();
-    assert_eq!(arena.selector2_actor(vehicle).unwrap().dwords_1e8_1f4[2], 1);
+    assert_eq!(arena.acam_vehicle_actor(vehicle).unwrap().dwords_1e8_1f4[2], 1);
     assert_eq!(actor.team, 2);
     assert_eq!((actor.maximum_health, actor.health), (Some(14464), 14464));
     let position = arena.object(vehicle).unwrap().base.position_words.unwrap();

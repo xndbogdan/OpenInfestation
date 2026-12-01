@@ -470,7 +470,7 @@ pub(super) fn initialize_actor(
         });
     }
     match selector {
-        2 => arena.finish_selector2_initialization(object)?,
+        2 => arena.finish_acam_vehicle_initialization(object)?,
         // The family's own +1C.
         9 => arena.finish_family4236d0_initialization(object)?,
         10 | 21 => arena.finish_selector10_initialization(object)?,

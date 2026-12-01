@@ -631,9 +631,9 @@ fn construct_planned(
                     } else {
                         None
                     };
-                    let object = arena.allocate_selector2_actor(allocation, derived.rng)?;
+                    let object = arena.allocate_acam_vehicle_actor(allocation, derived.rng)?;
                     if let Some(settings) = network {
-                        arena.set_selector2_network_form(object, settings)?;
+                        arena.set_acam_vehicle_network_form(object, settings)?;
                     }
                     object
                 }
@@ -1250,7 +1250,7 @@ pub(super) fn run_commands(
         // Selector 2's +38 is 0041A620, not the shared 00426C80.
         let vehicle = vehicle_table.ok_or(ObjectConstructionError::MissingVehicleTable)?;
         let mode = vehicle.network_settings.map(|settings| settings[0x10 / 4]);
-        arena.admit_selector2_actor(object, vehicle.table, mode)?;
+        arena.admit_acam_vehicle_actor(object, vehicle.table, mode)?;
     } else if let CommandPolicy::DerivedActor { .. } = policy {
         arena.admit_derived_actor(object)?;
     }

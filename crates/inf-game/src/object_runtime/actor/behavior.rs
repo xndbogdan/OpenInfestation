@@ -52,7 +52,7 @@ pub enum ActorBehaviorTable {
     Mode12 = 0x0053_1190,
     Mode13 = 0x0053_0eb8,
     /// Selector 2 points +14 at its own +26C copy of these 00530158 bytes.
-    Selector2Copy = 0x0053_0158,
+    AcamVehicleCopy = 0x0053_0158,
     /// The Pursuit Ship's (selector 61) 0048CC70(2, 1, 0, 0052F748).
     Selector61 = 0x0052_f748,
 }

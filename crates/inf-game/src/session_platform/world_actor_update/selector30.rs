@@ -256,7 +256,7 @@ impl Selector30UpdateHost for WorldSelector30Host<'_, '_> {
             let word = i32::from(own[axis].wrapping_sub(theirs[axis]) as i16);
             sum.wrapping_add(word.wrapping_mul(word) as u32)
         });
-        if arena.selector2_actor(actor).is_err() {
+        if arena.acam_vehicle_actor(actor).is_err() {
             return Err(format!(
                 "{actor:?}'s +98 for the gate's notice is not ported"
             ));

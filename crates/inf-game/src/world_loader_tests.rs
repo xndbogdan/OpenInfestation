@@ -2153,7 +2153,7 @@ mod retained_manager {
             let earlier_handle = owners.arena.actor(earlier).unwrap().handle;
             let vehicle = owners
                 .arena
-                .allocate_selector2_actor(
+                .allocate_acam_vehicle_actor(
                     DerivedActorConstructionRequest {
                         actor: inputs.vehicle_allocation,
                         world_mask_limits: inputs.placements.world().actor_mask_limits(),
@@ -2359,7 +2359,7 @@ fn level1_respawn_carries_the_saved_items_back_into_the_vehicle() {
     .unwrap();
     let vehicle = report.respawn.unwrap().vehicle.unwrap();
     let vehicle_handle = arena.actor(vehicle).unwrap().handle;
-    let slots = arena.selector2_actor(vehicle).unwrap().handles_1a4.clone();
+    let slots = arena.acam_vehicle_actor(vehicle).unwrap().handles_1a4.clone();
     assert_eq!(slots.states, [Some(2); 3]);
     for (index, (handle, saved)) in slots.handles.iter().zip(&slots.saved_flags).enumerate() {
         let item = arena.resolve_actor_handle(*handle).unwrap().unwrap();

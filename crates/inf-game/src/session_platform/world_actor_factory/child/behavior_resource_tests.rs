@@ -263,7 +263,7 @@ fn cache_initialization_builds_copies_and_disposes_its_temporary() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| world.arena.selector2_actor(actor).is_ok());
+        .find(|&actor| world.arena.acam_vehicle_actor(actor).is_ok());
     let mut rows = vec![(
         BehaviorRowSelection::SharedAddress {
             address: 0x0053_10a0,
@@ -316,7 +316,7 @@ fn cache_initialization_builds_copies_and_disposes_its_temporary() {
                 (bytes[0], [bytes[2], bytes[3], bytes[4], bytes[5]])
             }
             BehaviorRowSelection::VehicleCopy { owner, .. } => {
-                let vehicle = arena.selector2_actor(owner).unwrap();
+                let vehicle = arena.acam_vehicle_actor(owner).unwrap();
                 let table = vehicle.table_26c.as_deref().unwrap();
                 let byte = |offset: usize| Some((table[offset / 4] >> ((offset % 4) * 8)) as u8);
                 (byte(0x22), [byte(0x24), byte(0x25), byte(0x26), byte(0x27)])
@@ -417,7 +417,7 @@ fn a_force_field_lets_the_implanters_temporary_build() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| arena.selector2_actor(actor).is_ok())
+        .find(|&actor| arena.acam_vehicle_actor(actor).is_ok())
         .expect("the loaded world has its vehicle");
     let candidate = arena.actor_list()[0];
     // Row 7 of the vehicle's copied table, 44 bytes a row: kind 28.

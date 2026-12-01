@@ -209,7 +209,7 @@ impl ObjectArena {
         if self.construction_is_stopped(object)? {
             return Ok(None);
         }
-        let Ok(vehicle) = self.selector2_actor(object) else {
+        let Ok(vehicle) = self.acam_vehicle_actor(object) else {
             return Ok(None);
         };
         let (headlights, mode, gear, pulse) = (
@@ -297,7 +297,7 @@ impl ObjectArena {
                     VEHICLE_PULSE_PHASE_APPROXIMATION
                 })
                 .wrapping_add(world_delta);
-            if let Ok(vehicle) = self.selector2_actor_mut(object) {
+            if let Ok(vehicle) = self.acam_vehicle_actor_mut(object) {
                 vehicle.pulse_588 = Some(phase);
             }
             let Some([x, _, z]) = position else {
