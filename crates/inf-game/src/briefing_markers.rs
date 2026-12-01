@@ -96,7 +96,7 @@ impl BriefingMapActor {
                 DerivedActorClass::Selector2(_) => {
                     let words = actor.rotating.basis.words;
                     vehicle = Some(MapVehicle {
-                        word_c4: actor.word_c4 as i32,
+                        word_c4: actor.life_state as i32,
                         basis_x: [words[1], words[3]],
                     });
                 }

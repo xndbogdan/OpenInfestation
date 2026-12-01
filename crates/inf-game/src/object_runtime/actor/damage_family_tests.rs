@@ -432,7 +432,7 @@ fn broadcast_uses_strict_wrapped_distance_and_component_existence_without_active
     arena.derived_actor_mut(actor).unwrap().word_164 = 80;
     arena.owned_mut(actor).unwrap().state.base.resource_word = 3;
     let accepted = add_neighbor(&mut arena, [19, 0, 0], 1, 3, 0x20);
-    arena.actor_mut(accepted).unwrap().word_c4 = 0; //broadcast has no lifecycle gate
+    arena.actor_mut(accepted).unwrap().life_state = 0; //broadcast has no lifecycle gate
     let wrapped = add_neighbor(&mut arena, [u16::MAX, 0, 0], 1, 3, 0x20);
     let boundary = add_neighbor(&mut arena, [20, 0, 0], 1, 3, 0x20);
     let blocked_flags = add_neighbor(&mut arena, [1, 0, 0], 1, 3, 0xa0);

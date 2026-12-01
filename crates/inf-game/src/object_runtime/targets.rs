@@ -160,7 +160,7 @@ impl ObjectArena {
         if settings_7c != 0 {
             target.focus_14 = Some(focus);
         }
-        Ok(actor.word_c4)
+        Ok(actor.life_state)
     }
 
     /// Virtual +0C, 00482740: live actor basis or the native identity.

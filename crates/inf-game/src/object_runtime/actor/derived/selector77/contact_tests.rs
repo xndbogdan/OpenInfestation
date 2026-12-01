@@ -83,7 +83,7 @@ fn a_thrown_weapon_at_the_tip_marks_the_eye_as_00407bb0() {
             .unwrap();
         let basis = words(&input["basis"]);
         arena.actor_mut(eye).unwrap().rotating.basis.words = std::array::from_fn(|w| basis[w]);
-        arena.actor_mut(eye).unwrap().word_c4 = input["state"].as_u64().unwrap() as u32;
+        arena.actor_mut(eye).unwrap().life_state = input["state"].as_u64().unwrap() as u32;
         let angles = words(&input["angles"]);
         let root = triple(&input["root"]);
         let DerivedActorClass::Selector77(state) = &mut arena.derived_actor_mut(eye).unwrap().class
@@ -101,7 +101,7 @@ fn a_thrown_weapon_at_the_tip_marks_the_eye_as_00407bb0() {
         partner_state.owner_handle =
             ActorHandle::from_raw(input["partner_owner"].as_u64().unwrap() as u32);
         let null = arena.selector77_actor(eye).unwrap().handle_1b0;
-        if input["answers"].as_bool().unwrap() && arena.actor(eye).unwrap().word_c4 >= 2 {
+        if input["answers"].as_bool().unwrap() && arena.actor(eye).unwrap().life_state >= 2 {
             let length = input["stalk"]
                 .as_bool()
                 .unwrap()

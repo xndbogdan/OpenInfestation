@@ -118,7 +118,7 @@ impl ObjectArena {
         let Some(vehicle) = self.first_player_primary_actor()? else {
             return Ok(());
         };
-        if (self.actor(vehicle)?.word_c4 as i32) < 3 {
+        if (self.actor(vehicle)?.life_state as i32) < 3 {
             return Ok(());
         }
         let at = self

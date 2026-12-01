@@ -385,7 +385,7 @@ fn dispatcher_matches_original_duration_order_live_aliases_and_later_failure() {
     for case in receipt["dispatches"].as_array().unwrap() {
         let class = Class::from_case(case);
         let (mut arena, actor) = fixture(class);
-        arena.actor_mut(actor).unwrap().word_c4 = word(&case["lifecycle"]);
+        arena.actor_mut(actor).unwrap().life_state = word(&case["lifecycle"]);
         let state = arena.family428650_actor_mut(actor).unwrap();
         state.word_184 = case["current"].as_i64().unwrap() as i32;
         state.word_22e = case["flags"].as_u64().unwrap_or(0) as u16;

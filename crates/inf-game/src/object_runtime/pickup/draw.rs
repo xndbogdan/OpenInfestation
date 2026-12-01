@@ -265,7 +265,7 @@ impl ObjectArena {
                 .wrapping_add(d[1].wrapping_mul(d[1]))
                 .wrapping_add(d[2].wrapping_mul(d[2]));
             if square <= radius.wrapping_mul(radius)
-                && (self.actor(player_actor)?.word_c4 as i32) > 1
+                && (self.actor(player_actor)?.life_state as i32) > 1
             {
                 let source = self.actor(player_actor)?.handle;
                 let player =

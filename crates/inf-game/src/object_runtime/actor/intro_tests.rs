@@ -775,7 +775,7 @@ fn native_services_admit_real_helper_reuse_camera_and_require_callbacks() {
             services.retire_actor(&mut world.arena, controller),
             Err(NativeIntroServicesError::Callback("retirement callbacks"))
         ));
-        assert_eq!(world.arena.actor(controller).unwrap().word_c4, 3);
+        assert_eq!(world.arena.actor(controller).unwrap().life_state, 3);
         assert!(matches!(
             services.complete_mission(&mut world.arena, 18, 1, 0),
             Err(NativeIntroServicesError::Callback("mission completion"))

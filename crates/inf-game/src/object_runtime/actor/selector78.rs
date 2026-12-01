@@ -479,7 +479,7 @@ impl ObjectArena {
         let clock = clock.wrapping_add(ms);
         self.selector78_mut(director)?.victim_clock_15c = Some(clock);
         if let Some(victim) = victim {
-            if clock > VICTIM_CLOCK && self.actor(victim)?.word_c4 == 3 {
+            if clock > VICTIM_CLOCK && self.actor(victim)?.life_state == 3 {
                 host.retire_actor(self, victim)
                     .map_err(host_error(director, 0x0040_6d1c))?;
             }
@@ -495,7 +495,7 @@ impl ObjectArena {
             let state = self.actor(actor)?;
             if flags & VICTIM_FLAGS != VICTIM_FLAGS
                 || state.team != ALIEN_TEAM
-                || state.word_c4 != 3
+                || state.life_state != 3
                 || placement < 0
                 || state.handle == own
             {

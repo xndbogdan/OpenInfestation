@@ -507,7 +507,7 @@ impl ObjectArena {
     /// 0x12) in state 3 scores 0x7FFFFFFF less its squared distance.
     pub fn selector18_score(&self, candidate: ObjectId, squared: u32) -> Result<u32, ObjectError> {
         let actor = self.actor(candidate)?;
-        Ok(if actor.word_c4 == 3 && actor.team == ALIEN_TEAM {
+        Ok(if actor.life_state == 3 && actor.team == ALIEN_TEAM {
             0x7fff_ffff_u32.wrapping_sub(squared)
         } else {
             0

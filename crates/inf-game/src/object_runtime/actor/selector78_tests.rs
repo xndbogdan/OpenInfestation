@@ -140,7 +140,7 @@ fn the_ending_matches_the_native_receipt() {
             let victim = arena
                 .allocate_actor(request(words(&input["victim_position"])))
                 .unwrap();
-            arena.actor_mut(victim).unwrap().word_c4 = number(&input["victim_state"]) as u32;
+            arena.actor_mut(victim).unwrap().life_state = number(&input["victim_state"]) as u32;
             let victim_handle = arena.actor(victim).unwrap().handle;
             let helpers = input["helpers"].as_bool().unwrap();
             let helper = |arena: &mut ObjectArena, spec: &serde_json::Value| {

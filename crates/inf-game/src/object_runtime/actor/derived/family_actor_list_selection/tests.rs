@@ -38,7 +38,7 @@ fn request(position: Option<[u16; 3]>) -> DerivedActorConstructionRequest<'stati
 fn classify(arena: &mut ObjectArena, actor: ObjectId, classification: u32) {
     let state = arena.actor_mut(actor).unwrap();
     state.team = classification;
-    state.word_c4 = 2;
+    state.life_state = 2;
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
     base.flags = (base.flags & !0xa0) | 0x20;
 }
@@ -328,8 +328,8 @@ fn self_and_inactive_cc_null_friend_contribute_signed_truncated_group_velocity()
     let mut f = Fixture::new();
     let owner = f.family(Some([1000, 20, 30]), 3);
     let friend = f.derived([1000, 20, 30], 3);
-    f.arena.actor_mut(owner).unwrap().word_c4 = i32::MIN as u32;
-    f.arena.actor_mut(friend).unwrap().word_c4 = 0;
+    f.arena.actor_mut(owner).unwrap().life_state = i32::MIN as u32;
+    f.arena.actor_mut(friend).unwrap().life_state = 0;
     f.arena.actor_mut(owner).unwrap().velocity = [(-601i16) as u16, 0, 0];
     f.arena.actor_mut(friend).unwrap().velocity = [(-600i16) as u16, 0, 0];
     assert!(!f.arena.intro_active_component(owner).unwrap());
@@ -418,7 +418,7 @@ fn primary_and_reverse_keep_distinct_presence_shifts_and_lifecycle_policy() {
         if present {
             behavior(&mut f.arena, enemy);
         }
-        f.arena.actor_mut(enemy).unwrap().word_c4 = lifecycle;
+        f.arena.actor_mut(enemy).unwrap().life_state = lifecycle;
         if source_excluded {
             let task = f.host.tasks.owner(3).unwrap().unwrap();
             f.host

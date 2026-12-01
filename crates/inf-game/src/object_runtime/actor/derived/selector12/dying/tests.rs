@@ -129,7 +129,7 @@ impl Selector12DyingHost for Host {
     ) -> Result<(), Self::Error> {
         self.events.push("state");
         self.states.push(request);
-        arena.actor_mut(actor).unwrap().word_c4 = 1;
+        arena.actor_mut(actor).unwrap().life_state = 1;
         if self.stop == Some("state") {
             Err("state")
         } else {
@@ -304,5 +304,5 @@ fn update_reads_null_only_after_signed_timer_and_flag_gates() {
             source: host.null.unwrap()
         }]
     );
-    assert_eq!(arena.actor(actor).unwrap().word_c4, 1);
+    assert_eq!(arena.actor(actor).unwrap().life_state, 1);
 }

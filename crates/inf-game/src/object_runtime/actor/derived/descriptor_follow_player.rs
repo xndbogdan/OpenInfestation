@@ -50,7 +50,7 @@ impl ObjectArena {
         let Some(player) = self.first_player_primary_actor()? else {
             return Ok(0);
         };
-        if (self.actor(player)?.word_c4 as i32) <= 1 {
+        if (self.actor(player)?.life_state as i32) <= 1 {
             return Ok(0);
         }
         let own = self

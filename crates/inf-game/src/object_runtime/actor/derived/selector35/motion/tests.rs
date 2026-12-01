@@ -73,7 +73,7 @@ fn selector35_motion_forces_match_original_body_and_shared_owners() {
         let (mut arena, actor) = fixture();
         arena.owned_mut(actor).unwrap().state.base.flags = u(&input["flags"]);
         let state = arena.actor_mut(actor).unwrap();
-        state.word_c4 = u(&input["state"]);
+        state.life_state = u(&input["state"]);
         state.velocity = std::array::from_fn(|a| u(&input["velocity"][a]) as u16);
         state.spin = std::array::from_fn(|a| u(&input["angular"][a]));
         state.rotating.basis = NativeBasis {
@@ -111,7 +111,7 @@ fn selector35_motion_forces_match_original_body_and_shared_owners() {
 #[test]
 fn selector35_motion_runs_real_physics_before_clearing_override_byte() {
     let (mut arena, actor) = fixture();
-    arena.actor_mut(actor).unwrap().word_c4 = 2;
+    arena.actor_mut(actor).unwrap().life_state = 2;
     arena.selector35_actor_mut(actor).unwrap().byte_251 = Some(0);
     arena.selector35_actor_mut(actor).unwrap().byte_250 = 1;
     let assets = crate::frontend_assets::FrontendAssets::open(

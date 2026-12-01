@@ -344,7 +344,7 @@ fn all_18_actual_classes_dispatch_independently_of_b4_and_ignore_xyz_flags_lifec
     let before_process = process;
     for (index, &(name, actor)) in actors.iter().enumerate() {
         arena.actor_mut(actor).unwrap().team = [2, 12, u32::MAX][index % 3];
-        arena.actor_mut(actor).unwrap().word_c4 = 0;
+        arena.actor_mut(actor).unwrap().life_state = 0;
         let base = &mut arena.owned_mut(actor).unwrap().state.base;
         base.position_words = None;
         base.flags |= 0x8000_0000;
@@ -698,7 +698,7 @@ fn vehicle_cleanup_all_19_actual_classes_preserve_full_state_without_grant_suffi
     let before_process = process;
     for (index, &(name, actor)) in actors.iter().enumerate() {
         arena.actor_mut(actor).unwrap().team = [2, 12, u32::MAX][index % 3];
-        arena.actor_mut(actor).unwrap().word_c4 = 0;
+        arena.actor_mut(actor).unwrap().life_state = 0;
         let base = &mut arena.owned_mut(actor).unwrap().state.base;
         base.position_words = None;
         base.flags |= 0x8000_0000;

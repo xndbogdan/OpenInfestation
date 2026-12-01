@@ -299,7 +299,7 @@ fn the_vehicle_fires_as_retail_does() {
                     let actor = arena.actor_mut(stand_in).unwrap();
                     actor.word_74 = 0;
                     actor.velocity = triple(&after[9..12]);
-                    actor.word_c4 = if case["shot"]["kind"] == "predictive" {
+                    actor.life_state = if case["shot"]["kind"] == "predictive" {
                         3
                     } else {
                         1

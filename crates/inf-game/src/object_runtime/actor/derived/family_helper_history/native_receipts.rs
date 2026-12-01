@@ -75,7 +75,7 @@ fn unchanged_native_constructor_record_fade_clear_match_every_portable_history()
             let id = arena.allocate_actor(tests::construction().actor).unwrap();
             let old_handle = arena.actor(id).unwrap().handle;
             arena.actor_handles.as_mut().unwrap().release(old_handle);
-            arena.actor_mut(id).unwrap().word_c4 = word(&spec["lifecycle"]).unwrap();
+            arena.actor_mut(id).unwrap().life_state = word(&spec["lifecycle"]).unwrap();
             referents.insert(spec["identity"].as_str().unwrap(), id);
         }
         for spec in input["referents"].as_array().unwrap() {

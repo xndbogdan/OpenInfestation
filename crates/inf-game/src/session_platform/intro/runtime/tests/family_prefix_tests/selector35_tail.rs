@@ -84,7 +84,7 @@ fn schedule(world: &mut WorldSession, actor: ObjectId, focus: Option<[u16; 3]>) 
     world
         .arena
         .with_supplied_family_dispatch_actor(actor, |state| {
-            state.word_c4 = 4;
+            state.life_state = 4;
             state.word_cc = 0;
             state.word_ce = 0;
             state.velocity = [1024, 0, 0];

@@ -224,7 +224,7 @@ fn selection_skips_actor_zero_and_uses_the_rest_without_lifecycle_filter() {
     let second = arena
         .allocate_actor(allocation(Some([0, 1500, 5000])))
         .unwrap();
-    arena.actor_mut(selected).unwrap().word_c4 = 7;
+    arena.actor_mut(selected).unwrap().life_state = 7;
     let others = [first, second, selected].map(|id| arena.object(id).unwrap().clone());
     let flat = patch_terrain([0, 0], 0);
     let mut terrain = Terrain::new(&flat);

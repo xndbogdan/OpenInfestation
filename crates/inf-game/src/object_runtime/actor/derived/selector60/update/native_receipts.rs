@@ -228,7 +228,7 @@ fn selector60_update_and_row_native_receipts_preserve_arithmetic_and_service_ord
                     let object = arena
                         .allocate_derived_actor(allocation_request(), &mut 17)
                         .unwrap();
-                    arena.actor_mut(object).unwrap().word_c4 = d(state);
+                    arena.actor_mut(object).unwrap().life_state = d(state);
                     arena.actor(object).unwrap().handle
                 };
                 tags.insert(handle.raw(), json!(1 + i * 16 + j));

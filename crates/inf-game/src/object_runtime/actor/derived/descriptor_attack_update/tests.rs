@@ -344,7 +344,7 @@ fn live_follow_refresh_commits_cache_even_when_lifecycle_bypasses_retarget() {
     let live = arena.actor_mut(referent).unwrap();
     live.word_74 = 31;
     live.velocity = [1, 32768, 65535];
-    live.word_c4 = 1;
+    live.life_state = 1;
     arena.owned_mut(referent).unwrap().state.base.flags |= 0x40000;
     let target = arena.import_fixture_target(target);
     arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(target);

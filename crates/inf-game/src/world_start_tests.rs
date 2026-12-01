@@ -224,7 +224,7 @@ fn exxodus_keeps_its_disabled_turrets_for_the_return_from_altair() {
                     .base
                     .position_words
                     .unwrap();
-                ([p[0], p[2]], world.arena.actor(actor).unwrap().word_c4)
+                ([p[0], p[2]], world.arena.actor(actor).unwrap().life_state)
             })
             .collect()
     };

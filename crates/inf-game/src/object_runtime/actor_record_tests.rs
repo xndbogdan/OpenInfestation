@@ -84,7 +84,7 @@ fn world(case: &Value, null: u32) -> (ObjectArena, ObjectId) {
         state.health = int(&fields["health"]) as u16;
         state.maximum_health = Some(int(&fields["maximum"]) as u16);
         state.team = int(&fields["klass"]);
-        state.word_c4 = int(&fields["state"]);
+        state.life_state = int(&fields["state"]);
         state.word_e0 = int(&fields["count"]);
         state.word_e4 = int(&fields["length"]);
     }
@@ -121,7 +121,7 @@ fn after(arena: &ObjectArena, actor: ObjectId) -> Value {
         "health": state.health,
         "maximum": state.maximum_health.unwrap(),
         "klass": state.team,
-        "state": state.word_c4,
+        "state": state.life_state,
         "count": state.word_e0,
         "length": state.word_e4,
         "basis": state.rotating.basis.words,

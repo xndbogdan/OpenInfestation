@@ -300,7 +300,7 @@ impl ObjectArena {
             .resolve_actor_handle(owner)
             .map_err(|_| ObjectError::MissingActorRegistry)?;
         let live = match launcher {
-            Some(launcher) => (self.actor(launcher)?.word_c4 as i32) >= 3,
+            Some(launcher) => (self.actor(launcher)?.life_state as i32) >= 3,
             None => false,
         };
         if !live {

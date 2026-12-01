@@ -253,7 +253,7 @@ impl<S: ArenaIntroServices> IntroHost for ArenaIntroHost<'_, S> {
     }
 
     fn actor_state_c4(&mut self, actor: ObjectId) -> Result<i32, Self::Error> {
-        Ok(self.arena.actor(actor)?.word_c4 as i32)
+        Ok(self.arena.actor(actor)?.life_state as i32)
     }
 
     fn position_words(&mut self, actor: ObjectId) -> Result<[u16; 3], Self::Error> {

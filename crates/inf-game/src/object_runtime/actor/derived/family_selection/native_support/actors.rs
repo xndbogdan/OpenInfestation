@@ -82,7 +82,7 @@ pub(super) fn supply_actor_fields(
     actor.velocity = supplied.get("velocity_words").map(xyz).unwrap_or([0; 3]);
     actor.word_74 = number(&supplied["size_word"]) as u16;
     actor.team = number(&supplied["class"]);
-    actor.word_c4 = number(&supplied["lifecycle"]);
+    actor.life_state = number(&supplied["lifecycle"]);
     actor.damage_table = ActorDamageTable::Payload(Arc::clone(&responses));
     if layout == FixtureLayout::Selector12ActorList104 {
         actor.word_7a = number(&supplied["grant_word7a"]) as u16;

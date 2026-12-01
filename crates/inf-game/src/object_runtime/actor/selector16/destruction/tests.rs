@@ -501,7 +501,7 @@ fn pose_checks_primary_first_and_secondary_only_after_actual_refresh_and_actor_r
             .unwrap();
         // Supplied current lifecycle and alternate-camera byte; class remains
         // genuine shared actor, so its actual +64 query returns no component.
-        arena.actor_mut(primary).unwrap().word_c4 = 3;
+        arena.actor_mut(primary).unwrap().life_state = 3;
         arena.selector16_mut(camera).unwrap().byte_184 = 1;
         let interrupted = if primary_released {
             target

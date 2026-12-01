@@ -112,7 +112,7 @@ impl ObjectArena {
                     .as_mut()
                     .ok_or(ObjectError::MissingActorRegistry)?
                     .resolve(handle);
-                if resolved.is_none() || (self.actor(resolved.unwrap())?.word_c4 as i32) < 3 {
+                if resolved.is_none() || (self.actor(resolved.unwrap())?.life_state as i32) < 3 {
                     self.family_helper_history_mut(actor)?.records[index].weight = Some(0);
                     dead += 1;
                 }

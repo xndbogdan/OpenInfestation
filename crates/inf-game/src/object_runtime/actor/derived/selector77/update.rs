@@ -180,7 +180,7 @@ impl ObjectArena {
             host,
         )
         .map_err(Selector77UpdateError::Status)?;
-        if self.actor(actor)?.word_c4 as i32 <= 2 {
+        if self.actor(actor)?.life_state as i32 <= 2 {
             return Ok(());
         }
         let timer = self.selector77_actor(actor)?.word_198;

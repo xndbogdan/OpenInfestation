@@ -278,7 +278,7 @@ fn real_follow_refresh_status_admits_each_firing_owner_without_repeating_weapon_
             )
             .unwrap();
         arena.actor_mut(referent).unwrap().word_74 = 0;
-        arena.actor_mut(referent).unwrap().word_c4 = 3;
+        arena.actor_mut(referent).unwrap().life_state = 3;
         let handle = arena.actor(referent).unwrap().handle;
         let reference = arena
             .follow_target_resource(crate::object_runtime::FollowTargetRequest::resolve_actor(

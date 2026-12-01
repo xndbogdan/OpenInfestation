@@ -26,7 +26,7 @@ impl ObjectArena {
     ) -> Result<(), Selector10PersistentAudioError> {
         self.require_family_update_424830(actor)?;
         let resource = self.object(actor)?.base.resource_word;
-        if !matches!(resource, 33 | 34 | 106) || (self.actor(actor)?.word_c4 as i32) <= 1 {
+        if !matches!(resource, 33 | 34 | 106) || (self.actor(actor)?.life_state as i32) <= 1 {
             return Ok(());
         }
         let captured = self.derived_actor(actor)?.sound_168;

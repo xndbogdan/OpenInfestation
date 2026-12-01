@@ -371,7 +371,7 @@ fn the_messages_arm_it() {
                     BOMB_SELECTOR,
                 )
                 .unwrap();
-            arena.actor_mut(sender).unwrap().word_c4 =
+            arena.actor_mut(sender).unwrap().life_state =
                 input["sender"]["state"].as_u64().unwrap() as u32;
             // The sender's handle is its owner's when the case names the
             // Bomb's owner +88.

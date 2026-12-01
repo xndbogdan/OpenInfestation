@@ -133,7 +133,7 @@ fn the_zone_sets_off_a_grenade_inside_it() {
         .collect();
     assert_eq!(thrown.len(), 1);
     let grenade = thrown[0];
-    assert_eq!(world.arena.actor(grenade).unwrap().word_c4, 3);
+    assert_eq!(world.arena.actor(grenade).unwrap().life_state, 3);
     tick(
         &mut world,
         &resident,
@@ -144,9 +144,9 @@ fn the_zone_sets_off_a_grenade_inside_it() {
         &mut rng,
     )
     .unwrap();
-    assert_eq!(world.arena.actor(grenade).unwrap().word_c4, 1);
+    assert_eq!(world.arena.actor(grenade).unwrap().life_state, 1);
     assert_eq!(world.arena.grenade26(grenade).unwrap().word_13a, 5000);
-    assert_eq!(world.arena.actor(zone).unwrap().word_c4, 3);
+    assert_eq!(world.arena.actor(zone).unwrap().life_state, 3);
 }
 
 /// The link's message 8 leaves the zone linked with none: its next update
@@ -209,7 +209,7 @@ fn an_unlinked_zone_retires_itself() {
         &mut rng,
     )
     .unwrap();
-    assert_eq!(world.arena.actor(zone).unwrap().word_c4, 1);
+    assert_eq!(world.arena.actor(zone).unwrap().life_state, 1);
     assert!(super::super::weapon_test_support::disposed(
         &world.arena,
         zone

@@ -65,7 +65,7 @@ fn case_15_builds_selector_10_with_two_swings_at_0x2001() {
 #[test]
 fn the_swings_turn_back_at_0x1000_with_drawn_speeds() {
     let (mut arena, actor) = nemian();
-    arena.actor_mut(actor).unwrap().word_c4 = 3;
+    arena.actor_mut(actor).unwrap().life_state = 3;
     let mut rng = 0x1234_5678_u32;
     // (update, +270, +274, +278, +27C, RNG after)
     let checkpoints = [
@@ -105,7 +105,7 @@ fn the_swings_turn_back_at_0x1000_with_drawn_speeds() {
 fn only_a_live_nemian_swings() {
     let (mut arena, actor) = nemian();
     for state in [0, 1, 2, 4] {
-        arena.actor_mut(actor).unwrap().word_c4 = state;
+        arena.actor_mut(actor).unwrap().life_state = state;
         let mut rng = 7;
         arena
             .tick_selector21_swing(actor, 125_000, &mut rng)

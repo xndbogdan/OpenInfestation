@@ -555,7 +555,9 @@ impl ObjectArena {
         let offsets: [i32; 3] = std::array::from_fn(|axis| delta(dock[axis], position[axis]));
         let squares = offsets.iter().fold(0_i32, |sum, d| sum.wrapping_add(d * d)) as u32;
         let radius = u32::from(self.object(factory)?.base.word_28);
-        if squares > radius.wrapping_mul(radius) >> 2 || (self.actor(vehicle)?.word_c4 as i32) < 3 {
+        if squares > radius.wrapping_mul(radius) >> 2
+            || (self.actor(vehicle)?.life_state as i32) < 3
+        {
             let handle = self.selector15(factory)?.handle_188;
             if let Some(player) = self.lookup_player(handle, host.process())? {
                 self.hide_player_message(player)?;

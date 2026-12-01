@@ -229,7 +229,7 @@ impl Selector39UpdateHost for Course {
 /// 0047D670's state-1 prefix before the +AC: state 1, health 0, flag 8000.
 fn kill(arena: &mut ObjectArena, target: ObjectId) {
     let actor = arena.actor_mut(target).unwrap();
-    actor.word_c4 = 1;
+    actor.life_state = 1;
     actor.health = 0;
     arena.owned_mut(target).unwrap().state.base.flags |= 0x8000;
 }
@@ -243,7 +243,7 @@ fn level1_course_targets_open_and_close_the_bridge_as_infest02s() {
     let arena = &mut world.arena;
     let bridge_state = |arena: &ObjectArena| {
         (
-            arena.actor(bridge).unwrap().word_c4,
+            arena.actor(bridge).unwrap().life_state,
             arena.selector37(bridge).unwrap().intermediate.byte_14c,
         )
     };
@@ -292,7 +292,7 @@ fn level1_course_targets_open_and_close_the_bridge_as_infest02s() {
         let fuse = arena.selector39(target).unwrap().intermediate.word_150;
         assert_eq!(fuse, 0x1c9_c380 - update * STEP, "update {update}");
         assert_eq!(course.sounds.len(), if update < 239 { 3 } else { 4 });
-        let state = arena.actor(target).unwrap().word_c4;
+        let state = arena.actor(target).unwrap().life_state;
         assert_eq!(state, if update < 240 { 1 } else { 3 }, "update {update}");
     }
     assert_eq!(course.status, 240);
@@ -305,7 +305,7 @@ fn level1_course_targets_open_and_close_the_bridge_as_infest02s() {
     assert_eq!(course.changes, [(bridge, 8), (bridge, 7)]);
     // A fuse at zero only runs the status update.
     arena.tick_selector39(target, STEP, &mut course).unwrap();
-    assert_eq!(arena.actor(target).unwrap().word_c4, 3);
+    assert_eq!(arena.actor(target).unwrap().life_state, 3);
     assert_eq!(course.status, 241);
 }
 
@@ -609,15 +609,15 @@ fn a_timed_generator_waits_out_the_countdown() {
         arena.actor(target).unwrap().health,
         (7500 * i32::from(maximum) / 30_000) as u16
     );
-    assert_eq!(arena.actor(target).unwrap().word_c4, 1);
+    assert_eq!(arena.actor(target).unwrap().life_state, 1);
     assert_eq!(course.status, 0);
     course.countdown.remaining = 0;
     arena.tick_selector39(target, STEP, &mut course).unwrap();
     let actor = arena.actor(target).unwrap();
-    assert_eq!((actor.word_c4, actor.health), (3, maximum));
+    assert_eq!((actor.life_state, actor.health), (3, maximum));
     // Back in state 3 it waits.
     arena.tick_selector39(target, STEP, &mut course).unwrap();
-    assert_eq!(arena.actor(target).unwrap().word_c4, 3);
+    assert_eq!(arena.actor(target).unwrap().life_state, 3);
 }
 
 /// One course target from a `world_interactions_native.json` case.
@@ -660,7 +660,7 @@ fn receipt_target(arena: &mut ObjectArena, case: &serde_json::Value) -> ObjectId
     actor.byte_78 = number("index") as u8;
     actor.health = number("health") as u16;
     actor.maximum_health = Some(number("maximum") as u16);
-    actor.word_c4 = number("state") as u32;
+    actor.life_state = number("state") as u32;
     actor.word_c8 = number("word_c8") as u16;
     let state = arena.selector39_mut(target).unwrap();
     state.intermediate.word_13c = 0;
@@ -722,7 +722,7 @@ fn target_updates_match_the_native_receipt() {
             })
             .unwrap();
         let target = receipt_target(&mut arena, case);
-        let state_before = arena.actor(target).unwrap().word_c4;
+        let state_before = arena.actor(target).unwrap().life_state;
         let mut course = receipt_course(case);
         arena
             .tick_selector39(target, number("delta") as u32, &mut course)
@@ -813,7 +813,7 @@ fn target_updates_match_the_native_receipt() {
         assert_eq!(&actor.rotating.basis.words[..], &basis_after[..], "{name}");
         assert_eq!(u64::from(course.rng), number("rng_after"), "{name}");
         assert_eq!(
-            actor.word_c4,
+            actor.life_state,
             if came_back { 3 } else { state_before },
             "{name}"
         );
@@ -856,7 +856,7 @@ fn target_deaths_match_the_native_receipt() {
         let other = receipt_target(&mut arena, case);
         arena.owned_mut(other).unwrap().state.base.resource_word = number("other_resource") as u16;
         let actor = arena.actor_mut(other).unwrap();
-        actor.word_c4 = number("other_state") as u32;
+        actor.life_state = number("other_state") as u32;
         actor.word_7a = number("other_grant") as u16;
         let mut course = receipt_course(case);
         arena

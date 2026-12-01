@@ -142,7 +142,7 @@ impl ObjectArena {
             .ok_or(ObjectError::Selector64PositionUnknown(object))?;
         let actor = self
             .first_player_primary_actor()?
-            .filter(|&actor| self.actor(actor).is_ok_and(|state| state.word_c4 == 3));
+            .filter(|&actor| self.actor(actor).is_ok_and(|state| state.life_state == 3));
         let mut offset = [0i16; 3];
         let distance = match actor {
             Some(actor) => {

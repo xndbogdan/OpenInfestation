@@ -240,7 +240,7 @@ fn furniture_radius_queue_runs_real_family_damage_with_current_process_source() 
         .iter()
         .find_map(|&actor| {
             let value = world.arena.actor(actor).unwrap();
-            if value.word_c4 != 3 || value.handle.marked() || !matches!(&value.extension,
+            if value.life_state != 3 || value.handle.marked() || !matches!(&value.extension,
                 ActorExtension::Derived(derived) if matches!(derived.class, DerivedActorClass::Family428650(_))) {
                 return None;
             }

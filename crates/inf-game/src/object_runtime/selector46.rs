@@ -318,7 +318,7 @@ impl ObjectArena {
         let Some(unit) = unit else {
             return Ok(None);
         };
-        Ok((self.actor(unit)?.word_c4 == 3).then_some(unit))
+        Ok((self.actor(unit)?.life_state == 3).then_some(unit))
     }
 
     /// `00475750` on the host: a territory changing holders takes a quarter

@@ -679,7 +679,7 @@ fn terrain_failure_keeps_reached_refresh_timer_mode_and_parameter_writes() {
 #[test]
 fn lost_target_callback_alias_mutation_is_preserved_on_failure() {
     let (mut arena, actor, camera) = fixture();
-    arena.actor_mut(actor).unwrap().word_c4 = 2;
+    arena.actor_mut(actor).unwrap().life_state = 2;
     arena.owned_mut(camera).unwrap().state.base.position_words = Some([10000, 2150, 2600]);
     let mut host = Host {
         mutate_lost_camera: true,

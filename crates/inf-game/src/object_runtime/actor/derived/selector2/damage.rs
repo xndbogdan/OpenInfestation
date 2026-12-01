@@ -165,7 +165,7 @@ impl ObjectArena {
         if host.network_active().map_err(VehicleDamageError::Host)? {
             let clock = host.animation_tick().map_err(VehicleDamageError::Host)?;
             let local = self.object(vehicle)?.base.flags & 0x8000_0000 == 0;
-            if local && self.actor(vehicle)?.word_c4 == 3 {
+            if local && self.actor(vehicle)?.life_state == 3 {
                 let state = self.selector2_actor_mut(vehicle)?;
                 if callback.source.marked() {
                     state.attacked_5a8 = Some(clock);

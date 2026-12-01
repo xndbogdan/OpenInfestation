@@ -228,7 +228,7 @@ impl ObjectArena {
             .ok_or(WorldCleanupError::MissingProcess(object))?
             .network_flag;
         if network != 0 && self.object(object)?.base.flags & 0x8000_0000 == 0 {
-            let state = self.actor(object)?.word_c4;
+            let state = self.actor(object)?.life_state;
             let event = match state {
                 0 => Some(6_u32),
                 1 => Some(5),

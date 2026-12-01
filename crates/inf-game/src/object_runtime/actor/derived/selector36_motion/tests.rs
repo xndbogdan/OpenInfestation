@@ -103,7 +103,7 @@ fn visit(
     controls: [i32; 2],
     terrain: &mut Terrain,
 ) -> Result<Selector36MotionNextPhase, Selector36MotionError<&'static str, &'static str>> {
-    arena.actor_mut(actor).unwrap().word_c4 = status as u32;
+    arena.actor_mut(actor).unwrap().life_state = status as u32;
     let clock = AnimationClock::default();
     let plane = Terrain::new().current;
     let math = NativeBasisMath::new(assets().sine_table().values);

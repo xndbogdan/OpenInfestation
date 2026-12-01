@@ -39,7 +39,7 @@ fn a_burn_that_outlasts_the_health_kills_the_vehicle() {
     world
         .arena
         .with_supplied_family_dispatch_actor(vehicle, |actor| {
-            assert_eq!(actor.word_c4, 3);
+            assert_eq!(actor.life_state, 3);
             (actor.health, actor.word_cc, actor.word_ce) = (1, 2000, 1000);
         })
         .unwrap();
@@ -114,7 +114,7 @@ fn a_burn_that_outlasts_the_health_kills_the_vehicle() {
         .unwrap();
     let pending = report.wreck.take().expect("the wreck's branch");
     let actor = world.arena.actor(vehicle).unwrap();
-    assert_eq!((actor.word_c4, actor.health), (1, 0));
+    assert_eq!((actor.life_state, actor.health), (1, 0));
     assert_eq!(world.arena.world_player(player).unwrap().word_11c, lost + 1);
     let world_flags = world.world_flags;
     let water_plane = (world.terrain.plane_base() >> world.terrain.plane_shift()) as i16;

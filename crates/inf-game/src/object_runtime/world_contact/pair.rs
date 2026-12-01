@@ -107,7 +107,7 @@ impl ObjectArena {
         } else if mass_a * 16 < mass_b
             || mass_b * 16 >= mass_a
             // 0047B8A6: a signed JL.
-            || (self.actor(a)?.word_c4 as i32) < 3
+            || (self.actor(a)?.life_state as i32) < 3
         {
             Arm::Exchange
         } else {

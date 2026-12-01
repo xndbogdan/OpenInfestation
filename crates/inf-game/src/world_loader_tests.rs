@@ -1045,7 +1045,7 @@ fn powerball_state(arena: &ObjectArena, ball: ObjectId) -> PowerballFields {
         base.position_words.unwrap(),
         actor.team,
         [actor.health, actor.maximum_health.unwrap()],
-        actor.word_c4,
+        actor.life_state,
         [actor.word_74, actor.word_76.unwrap(), actor.word_7a],
         actor.byte_78,
     )
@@ -1487,7 +1487,7 @@ fn level1_world_load(current_attract: &Cell<u8>) {
         assert_eq!(
             (
                 actor.team,
-                actor.word_c4,
+                actor.life_state,
                 actor.rotating.visual.model_word,
                 actor.word_7a
             ),
@@ -2498,7 +2498,7 @@ fn force_field_state(arena: &ObjectArena, field: ObjectId) -> ForceFieldFields {
             base.resource_word,
             base.position_words.unwrap(),
         ),
-        (actor.word_6c, actor.word_7a, actor.team, actor.word_c4),
+        (actor.word_6c, actor.word_7a, actor.team, actor.life_state),
         (
             state.radius_154,
             state.height_158,

@@ -240,7 +240,7 @@ fn message_five_retires_it_with_its_sender() {
             ..
         })
     ));
-    assert_eq!(arena.actor(ball).unwrap().word_c4, 3);
+    assert_eq!(arena.actor(ball).unwrap().life_state, 3);
 }
 
 #[derive(Debug, PartialEq)]

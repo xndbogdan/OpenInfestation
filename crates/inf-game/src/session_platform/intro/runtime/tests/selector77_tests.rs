@@ -193,7 +193,7 @@ fn actual_loaded_eye_ordinary_flag1_updates_middle_span_and_real_expiry_player_p
     assert_eq!(initial.word_19e, None);
     assert_eq!(initial.words_184_190, [0; 7]);
     assert_eq!((initial.word_1a4, initial.word_1a8), (0, 0));
-    assert_eq!(world.arena.actor(actor).unwrap().word_c4, 3);
+    assert_eq!(world.arena.actor(actor).unwrap().life_state, 3);
     assert!(world
         .arena
         .derived_actor(actor)

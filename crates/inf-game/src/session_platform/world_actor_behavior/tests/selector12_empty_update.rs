@@ -79,7 +79,7 @@ fn retained_current(arena: &mut ObjectArena, actor: ObjectId, index: i32, elapse
     //existing index. No score/periodic/duration phase is invented or retried.
     arena
         .with_supplied_family_dispatch_actor(actor, |actor| {
-            actor.word_c4 = 3;
+            actor.life_state = 3;
             let ActorExtension::Derived(derived) = &mut actor.extension else {
                 panic!("derived")
             };

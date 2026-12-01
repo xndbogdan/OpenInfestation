@@ -27,7 +27,7 @@ fn the_vehicle_kills_a_mutant_scientist_it_knocks_hard() {
         .copied()
         .filter(|&actor| {
             pair_class(arena, actor) == Some(PairClass::Family(FamilyUpdateClass::Selector12))
-                && arena.actor(actor).unwrap().word_c4 == 3
+                && arena.actor(actor).unwrap().life_state == 3
         })
         .collect();
     assert!(scientists.len() >= 3, "{}", scientists.len());
@@ -117,7 +117,7 @@ fn the_vehicle_kills_a_mutant_scientist_it_knocks_hard() {
             .unwrap();
         let actor = arena.actor(scientist).unwrap();
         assert_eq!(
-            (actor.word_c4, actor.health == 0),
+            (actor.life_state, actor.health == 0),
             if dies { (1, true) } else { (3, false) },
             "team {team:#x}, z {z}"
         );

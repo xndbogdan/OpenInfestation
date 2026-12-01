@@ -411,7 +411,7 @@ pub fn scientist(arena: &ObjectArena, actor: ObjectId) {
             .position_words
             .map_or_else(|| "?".repeat(12), words),
         hex((state.team as u16).to_le_bytes()),
-        hex((state.word_c4 as u16).to_le_bytes()),
+        hex((state.life_state as u16).to_le_bytes()),
         hex(state.rotating.visual.model_word.to_le_bytes()),
         words(state.velocity),
     ];
@@ -440,7 +440,7 @@ pub fn small_ship(arena: &ObjectArena, actor: ObjectId) {
             .position_words
             .map_or_else(|| "?".repeat(12), words),
         hex(family.word_184.to_le_bytes()),
-        hex((state.word_c4 as u16).to_le_bytes()),
+        hex((state.life_state as u16).to_le_bytes()),
         words(state.velocity),
         hex(family.word_20c.to_le_bytes()),
     ];

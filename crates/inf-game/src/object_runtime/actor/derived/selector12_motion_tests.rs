@@ -218,7 +218,7 @@ fn later_table_failure_retains_alignment_and_completed_forward_velocity() {
 #[test]
 fn dead_branch_uses_signed_lifecycle_ten_unit_clearance_and_bounce() {
     let (mut arena, actor) = fixture(Some([10, 111, 30]));
-    arena.actor_mut(actor).unwrap().word_c4 = (-1_i32) as u32;
+    arena.actor_mut(actor).unwrap().life_state = (-1_i32) as u32;
     let mut host = terrain(100);
     tick(&mut arena, actor, &mut host, 1024, 1, [10_000; 2]).unwrap();
     assert_eq!(

@@ -39,7 +39,7 @@ fn escort_source_matches_original_wrappers_and_miss_writes() {
         let (mut arena, actor) = fixture(profile);
         assert_eq!(arena.actor_handles().unwrap().null_handle().raw(), null);
         let referent = arena.allocate_selector35_actor(request(), &mut 0).unwrap();
-        arena.actor_mut(referent).unwrap().word_c4 = word(&case["lifecycle"]);
+        arena.actor_mut(referent).unwrap().life_state = word(&case["lifecycle"]);
         arena.owned_mut(referent).unwrap().state.base.position_words =
             Some(words(&case["referent_position"]));
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(words(&case["position"]));

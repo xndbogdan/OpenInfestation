@@ -43,7 +43,7 @@ fn actor(
         .unwrap();
     arena
         .with_supplied_family_dispatch_actor(actor, |state| {
-            state.word_c4 = 1;
+            state.life_state = 1;
             let ActorExtension::Derived(derived) = &mut state.extension else {
                 panic!("derived")
             };
@@ -105,7 +105,7 @@ fn selector35_lifecycle_production_wrappers_emit_and_retire_by_actual_b0() {
                 })
                 .unwrap();
             FamilyBehaviorHost::update(host, arena, actor, profile, 1, 125000).unwrap();
-            assert_eq!(arena.actor(actor).unwrap().word_c4, 0);
+            assert_eq!(arena.actor(actor).unwrap().life_state, 0);
             assert_eq!(
                 arena
                     .list(ObjectList::Disposal)

@@ -43,7 +43,7 @@ fn eye(arena: &mut ObjectArena, position: [u16; 3], placement: u16, partner: u32
     let state = arena.selector77_update_state_mut(eye).unwrap();
     state.position_192 = Some(position);
     state.word_198 = 100_000_000;
-    arena.actor_mut(eye).unwrap().word_c4 = 3;
+    arena.actor_mut(eye).unwrap().life_state = 3;
     eye
 }
 
@@ -207,7 +207,7 @@ fn a_target_crossing_between_the_pair_is_struck_a_second_later() {
         .allocate_derived_actor(construction(Some(NEAR_SIDE)), &mut 0)
         .unwrap();
     arena.place_for_tests(target, NEAR_SIDE);
-    arena.actor_mut(target).unwrap().word_c4 = 3;
+    arena.actor_mut(target).unwrap().life_state = 3;
     let handle = arena.actor(target).unwrap().handle;
     let follow = arena
         .follow_target_resource(FollowTargetRequest::resolve_actor(handle))

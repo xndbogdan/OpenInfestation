@@ -251,7 +251,7 @@ fn full_network_report_queues_the_event_and_handle() {
     for (state, event) in [(0, 6), (1, 5), (3, 4), (4, 3)] {
         let mut arena = arena();
         let actor = arena.allocate_actor(allocation()).unwrap();
-        arena.actor_mut(actor).unwrap().word_c4 = state;
+        arena.actor_mut(actor).unwrap().life_state = state;
         let handle = arena.actor(actor).unwrap().handle;
         let mut process = ParticleFactoryProcessState::native_startup();
         process.network_flag = 0x100; // LOWBYTE0 does not make this offline.
@@ -273,7 +273,7 @@ fn remote_or_unsigned_lifecycle_gate_skips_unowned_network_report() {
     for (remote, state) in [(false, 2), (false, 5), (false, u32::MAX), (true, 3)] {
         let mut arena = arena();
         let actor = arena.allocate_actor(allocation()).unwrap();
-        arena.actor_mut(actor).unwrap().word_c4 = state;
+        arena.actor_mut(actor).unwrap().life_state = state;
         if remote {
             arena.owned_mut(actor).unwrap().state.base.flags |= 0x8000_0000;
         }

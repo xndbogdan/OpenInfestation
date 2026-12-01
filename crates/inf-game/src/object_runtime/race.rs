@@ -732,7 +732,7 @@ impl ObjectArena {
         else {
             return Ok(());
         };
-        if self.actor(vehicle)?.word_c4 != 3 {
+        if self.actor(vehicle)?.life_state != 3 {
             return Ok(());
         }
         let delta = request.delta;
@@ -843,7 +843,7 @@ impl ObjectArena {
             return Ok(());
         };
         let actor = self.actor(vehicle)?;
-        let (handle, lifecycle) = (actor.handle.raw(), actor.word_c4);
+        let (handle, lifecycle) = (actor.handle.raw(), actor.life_state);
         self.race_state_mut(race)?
             .claim(handle, lifecycle, null.raw())
     }
@@ -884,7 +884,7 @@ impl ObjectArena {
         else {
             return Ok(());
         };
-        if self.actor(vehicle)?.word_c4 != 3 {
+        if self.actor(vehicle)?.life_state != 3 {
             return Ok(());
         }
         let own = self.position(object)?;

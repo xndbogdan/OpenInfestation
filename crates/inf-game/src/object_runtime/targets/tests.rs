@@ -68,7 +68,7 @@ fn resolve_ctor_refresh_settings_and_stale_clone_preserve_native_custody() {
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([1, 2, 3]);
     arena.owned_mut(actor).unwrap().state.base.flags |= 0x40000;
     arena.actor_mut(actor).unwrap().velocity = [1, 0x8000, 0xffff];
-    arena.actor_mut(actor).unwrap().word_c4 = 0x8000_0001;
+    arena.actor_mut(actor).unwrap().life_state = 0x8000_0001;
     let before = arena.object(actor).unwrap().clone();
     assert_eq!(
         arena.refresh_follow_target(&mut target, 0).unwrap(),

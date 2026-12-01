@@ -385,7 +385,7 @@ impl ObjectArena {
             .dword_16c
             .ok_or(Selector49Error::UnwrittenLink(object))?;
         if let Some(actor) = self.resolve_actor_handle(ActorHandle::from_raw(link))? {
-            if self.actor(actor)?.word_c4 == 3 {
+            if self.actor(actor)?.life_state == 3 {
                 host.retire(self, actor).map_err(fail(0x0047_6594))?;
             }
         }

@@ -71,7 +71,7 @@ impl ObjectArena {
         }
         self.tick_actor_status(actor, delta, request.status_load_factor, host)
             .map_err(Selector77UpdateError::Status)?;
-        if self.actor(actor)?.word_c4 as i32 <= 2 {
+        if self.actor(actor)?.life_state as i32 <= 2 {
             return Ok(());
         }
         if self.selector79(actor)?.leader_1d4 != 0 {

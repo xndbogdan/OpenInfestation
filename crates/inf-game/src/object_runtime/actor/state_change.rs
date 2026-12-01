@@ -116,11 +116,11 @@ impl ObjectArena {
         request: ActorStateChangeRequest,
         host: &mut H,
     ) -> Result<(), ActorStateChangeError<H::Error>> {
-        let initial = self.actor(actor)?.word_c4 as i32;
+        let initial = self.actor(actor)?.life_state as i32;
         if request.target_state < initial {
-            while (self.actor(actor)?.word_c4 as i32) > request.target_state {
-                let state = (self.actor(actor)?.word_c4 as i32).wrapping_sub(1);
-                self.actor_mut(actor)?.word_c4 = state as u32;
+            while (self.actor(actor)?.life_state as i32) > request.target_state {
+                let state = (self.actor(actor)?.life_state as i32).wrapping_sub(1);
+                self.actor_mut(actor)?.life_state = state as u32;
                 match state {
                     0 => host
                         .effect(
@@ -178,9 +178,9 @@ impl ObjectArena {
                 }
             }
         } else {
-            while (self.actor(actor)?.word_c4 as i32) < request.target_state {
-                let state = (self.actor(actor)?.word_c4 as i32).wrapping_add(1);
-                self.actor_mut(actor)?.word_c4 = state as u32;
+            while (self.actor(actor)?.life_state as i32) < request.target_state {
+                let state = (self.actor(actor)?.life_state as i32).wrapping_add(1);
+                self.actor_mut(actor)?.life_state = state as u32;
                 if state == 2 {
                     let actor_state = self.actor_mut(actor)?;
                     if actor_state.health == 0 {
@@ -203,7 +203,7 @@ impl ObjectArena {
         process_null_handle: Option<ActorHandle>,
         host: &mut H,
     ) -> Result<bool, ActorStateChangeError<H::Error>> {
-        if !matches!(self.actor(actor)?.word_c4, 2 | 3) {
+        if !matches!(self.actor(actor)?.life_state, 2 | 3) {
             return Ok(false);
         }
         let source =

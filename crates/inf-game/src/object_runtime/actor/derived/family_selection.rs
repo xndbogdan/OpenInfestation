@@ -220,7 +220,7 @@ impl ObjectArena {
         let handle = self.family_entry(table, index)?.handle;
         let resolved = self.resolve_actor_handle(handle)?;
         if let Some(actor) = resolved {
-            if self.actor(actor)?.word_c4 as i32 >= 1 {
+            if self.actor(actor)?.life_state as i32 >= 1 {
                 return Ok(Some(actor));
             }
         }
@@ -348,7 +348,7 @@ impl ObjectArena {
             let candidate =
                 self.resolve_family_table_entry(request.table, index, context.process)?;
             let invalid = match candidate {
-                Some(candidate) => self.actor(candidate)?.word_c4 as i32 <= 1,
+                Some(candidate) => self.actor(candidate)?.life_state as i32 <= 1,
                 None => true,
             };
             if invalid {

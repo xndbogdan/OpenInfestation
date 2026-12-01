@@ -151,7 +151,7 @@ impl ObjectArena {
                 .resolve_actor_handle(handle)
                 .map_err(|_| ObjectError::MissingActorRegistry)?;
             let alive = match live {
-                Some(actor) => (self.actor(actor)?.word_c4 as i32) > 1,
+                Some(actor) => (self.actor(actor)?.life_state as i32) > 1,
                 None => false,
             };
             if !alive {
@@ -243,7 +243,7 @@ impl ObjectArena {
         }
         let (side, lifecycle, handle) = {
             let actor = self.actor(candidate)?;
-            (actor.team, actor.word_c4 as i32, actor.handle)
+            (actor.team, actor.life_state as i32, actor.handle)
         };
         if lifecycle <= 0 || side == self.actor(vehicle)?.team || side == 1 {
             return Ok(0);
@@ -318,7 +318,7 @@ impl ObjectArena {
         }
         // 0041558B rereads both after the predicate.
         let actor = self.actor(candidate)?;
-        if (actor.word_c4 as i32) < 3 || actor.team == 2 {
+        if (actor.life_state as i32) < 3 || actor.team == 2 {
             score >>= 4;
         }
         Ok(score)

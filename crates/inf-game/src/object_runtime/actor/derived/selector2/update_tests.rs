@@ -314,7 +314,7 @@ fn inject(
             receipt.dword(0x9c),
         ];
         actor.health = receipt.low(0xa0);
-        actor.word_c4 = receipt.dword(0xc4);
+        actor.life_state = receipt.dword(0xc4);
         actor.word_c8 = receipt.low(0xc8);
         actor.word_cc = receipt.low(0xcc);
         actor.word_ce = receipt.high(0xcc);

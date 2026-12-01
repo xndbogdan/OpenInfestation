@@ -412,7 +412,7 @@ impl ObjectArena {
             if !candidate_present {
                 score >>= 1;
             }
-            if self.actor(candidate)?.word_c4 as i32 > 1 {
+            if self.actor(candidate)?.life_state as i32 > 1 {
                 score |= 0xc000;
                 if score > selection.primary.score as i32
                     && self.actor(candidate)?.handle != selection.task_source

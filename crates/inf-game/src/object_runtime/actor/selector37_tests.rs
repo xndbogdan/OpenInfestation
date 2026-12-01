@@ -86,7 +86,7 @@ fn messages_restart_the_raw_timer_and_count_links() {
 fn link_messages_lock_from_state_two_and_unlock_after_the_last_release() {
     let (mut arena, object) = arena_with_bridge();
     let handle = arena.actor(object).unwrap().handle;
-    arena.actor_mut(object).unwrap().word_c4 = 2;
+    arena.actor_mut(object).unwrap().life_state = 2;
     let lock = arena.selector37_message(object, 7).unwrap();
     assert_eq!(
         lock,
@@ -96,7 +96,7 @@ fn link_messages_lock_from_state_two_and_unlock_after_the_last_release() {
             source: handle,
         })
     );
-    arena.actor_mut(object).unwrap().word_c4 = 3;
+    arena.actor_mut(object).unwrap().life_state = 3;
     arena.selector37_message(object, 7).unwrap();
     assert_eq!(
         arena.selector37_message(object, 8).unwrap(),

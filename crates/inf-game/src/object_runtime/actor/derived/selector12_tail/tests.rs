@@ -289,7 +289,7 @@ fn actual_follow_refresh_writes_same_heap_focus_and_velocity_before_spacing_erro
     let followed = subject(&mut arena, Some([310, 44, 430]));
     arena.actor_mut(followed).unwrap().word_74 = 20;
     arena.actor_mut(followed).unwrap().velocity = [1, 2, 3];
-    arena.actor_mut(followed).unwrap().word_c4 = 3;
+    arena.actor_mut(followed).unwrap().life_state = 3;
     let handle = arena.actor(followed).unwrap().handle;
     let mut target = arena
         .follow_target(FollowTargetRequest::resolve_actor(handle))
@@ -510,7 +510,7 @@ fn firing_uses_signed_entry18_index_and_reached_exact_gate_without_motion() {
         let (mut arena, actor) = fixture(Some([10, 64, 30]));
         let followed = subject(&mut arena, Some([10, 64, 130]));
         arena.actor_mut(followed).unwrap().word_74 = 0;
-        arena.actor_mut(followed).unwrap().word_c4 = 3;
+        arena.actor_mut(followed).unwrap().life_state = 3;
         let handle = arena.actor(followed).unwrap().handle;
         let target = arena
             .follow_target(FollowTargetRequest::resolve_actor(handle))

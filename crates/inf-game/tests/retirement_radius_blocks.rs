@@ -189,7 +189,7 @@ fn retired_prefix(
         format!("{error:?}").contains("fixture reached actual virtual+AC"),
         "reference {reference}: {error:?}"
     );
-    assert_eq!(world.arena.actor(actor).unwrap().word_c4, 1);
+    assert_eq!(world.arena.actor(actor).unwrap().life_state, 1);
     assert_eq!(world.arena.actor(actor).unwrap().health, 0);
     actor
 }

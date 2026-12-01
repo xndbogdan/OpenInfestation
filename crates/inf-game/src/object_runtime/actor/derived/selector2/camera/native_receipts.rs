@@ -1099,7 +1099,7 @@ fn supply_fields(arena: &mut ObjectArena, vehicle: ObjectId, referent: ObjectId,
             arena.actor_mut(referent).unwrap().word_74 = u16::try_from(number(value)).unwrap();
         }
         if let Some(value) = v.get("lifecycle") {
-            arena.actor_mut(referent).unwrap().word_c4 = number(value);
+            arena.actor_mut(referent).unwrap().life_state = number(value);
         }
         if let Some(value) = v.get("flags") {
             arena.owned_mut(referent).unwrap().state.base.flags = number(value);
@@ -1244,7 +1244,7 @@ fn compare_declared_fields(
         r.complete(0x74, 2)
     );
     assert_eq!(
-        arena.actor(referent).unwrap().word_c4.to_le_bytes(),
+        arena.actor(referent).unwrap().life_state.to_le_bytes(),
         r.complete(0xc4, 4)
     );
     assert_eq!(

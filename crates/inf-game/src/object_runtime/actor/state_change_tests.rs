@@ -35,7 +35,7 @@ impl ActorStateChangeHost for Host {
     ) -> Result<bool, Self::Error> {
         let state = arena.actor(actor).unwrap();
         self.events
-            .push(Event::Query(query, state.word_c4, state.health));
+            .push(Event::Query(query, state.life_state, state.health));
         match query {
             ActorStateChangeQuery::ExcludesAttribution68 => Ok(self.exclude),
             ActorStateChangeQuery::HasDerived58 if self.fail_derived => Err("derived query"),
@@ -65,7 +65,7 @@ impl ActorStateChangeHost for Host {
         let state = arena.actor(actor).unwrap();
         self.events.push(Event::Effect(
             effect,
-            state.word_c4,
+            state.life_state,
             state.health,
             arena.object(actor).unwrap().base.flags,
         ));
@@ -74,7 +74,7 @@ impl ActorStateChangeHost for Host {
                 return Err("state one");
             }
             if let Some(state) = self.one_state {
-                arena.actor_mut(actor).unwrap().word_c4 = state;
+                arena.actor_mut(actor).unwrap().life_state = state;
             }
         }
         Ok(())
@@ -170,7 +170,7 @@ fn descending_state_publishes_each_write_before_ordered_callbacks() {
             ),
         ]
     );
-    assert_eq!(arena.actor(actor).unwrap().word_c4, 0);
+    assert_eq!(arena.actor(actor).unwrap().life_state, 0);
     // 0x8000 is outside the low-nine-bit dirty mask.
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0);
 }
@@ -190,7 +190,7 @@ fn statistic_uses_captured_owner_and_selector_after_attribution() {
         )
     )));
     host.events.clear();
-    arena.actor_mut(actor).unwrap().word_c4 = 3;
+    arena.actor_mut(actor).unwrap().life_state = 3;
     host.attribution_b4 = Some(0);
     arena
         .change_actor_state(actor, request(2), &mut host)
@@ -229,7 +229,7 @@ fn failing_derived_query_retains_state_and_attribution_before_flag_write() {
         arena.change_actor_state(actor, request(0), &mut host),
         Err(ActorStateChangeError::Host("derived query"))
     );
-    assert_eq!(arena.actor(actor).unwrap().word_c4, 2);
+    assert_eq!(arena.actor(actor).unwrap().life_state, 2);
     assert_eq!(arena.actor(actor).unwrap().health, 500);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0);
     assert!(host.events.contains(&Event::Attribute(actor, SOURCE)));
@@ -238,13 +238,13 @@ fn failing_derived_query_retains_state_and_attribution_before_flag_write() {
 #[test]
 fn failing_state_one_keeps_published_zero_health() {
     let (mut arena, actor, mut host) = fixture();
-    arena.actor_mut(actor).unwrap().word_c4 = 2;
+    arena.actor_mut(actor).unwrap().life_state = 2;
     host.fail_one = true;
     assert_eq!(
         arena.retire_actor(actor, Some(NULL), &mut host),
         Err(ActorStateChangeError::Host("state one"))
     );
-    assert_eq!(arena.actor(actor).unwrap().word_c4, 1);
+    assert_eq!(arena.actor(actor).unwrap().life_state, 1);
     assert_eq!(arena.actor(actor).unwrap().health, 0);
     assert_eq!(
         host.events,
@@ -263,29 +263,29 @@ fn failing_state_one_keeps_published_zero_health() {
 #[test]
 fn downward_loop_rereads_state_written_by_callback() {
     let (mut arena, actor, mut host) = fixture();
-    arena.actor_mut(actor).unwrap().word_c4 = 2;
+    arena.actor_mut(actor).unwrap().life_state = 2;
     host.one_state = Some(0);
     arena
         .change_actor_state(actor, request(0), &mut host)
         .unwrap();
-    assert_eq!(arena.actor(actor).unwrap().word_c4, 0);
+    assert_eq!(arena.actor(actor).unwrap().life_state, 0);
     assert_eq!(host.events.len(), 1); // State-zero callback was bypassed.
 }
 
 #[test]
 fn ascending_states_use_signed_comparison_and_only_revive_zero_health() {
     let (mut arena, actor, mut host) = fixture();
-    arena.actor_mut(actor).unwrap().word_c4 = (-2_i32) as u32;
+    arena.actor_mut(actor).unwrap().life_state = (-2_i32) as u32;
     arena.actor_mut(actor).unwrap().health = 0x8000;
     arena.owned_mut(actor).unwrap().state.base.flags = 0x8000;
     arena
         .change_actor_state(actor, request(3), &mut host)
         .unwrap();
-    assert_eq!(arena.actor(actor).unwrap().word_c4, 3);
+    assert_eq!(arena.actor(actor).unwrap().life_state, 3);
     assert_eq!(arena.actor(actor).unwrap().health, 0x8000);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0);
     assert!(host.events.is_empty());
-    arena.actor_mut(actor).unwrap().word_c4 = 1;
+    arena.actor_mut(actor).unwrap().life_state = 1;
     arena.actor_mut(actor).unwrap().health = 0;
     arena
         .change_actor_state(actor, request(2), &mut host)
@@ -297,13 +297,13 @@ fn ascending_states_use_signed_comparison_and_only_revive_zero_health() {
 fn retirement_guard_accepts_only_states_two_and_three() {
     for state in [0, 1, 2, 3, 4, u32::MAX] {
         let (mut arena, actor, mut host) = fixture();
-        arena.actor_mut(actor).unwrap().word_c4 = state;
+        arena.actor_mut(actor).unwrap().life_state = state;
         assert_eq!(
             arena.retire_actor(actor, Some(NULL), &mut host).unwrap(),
             matches!(state, 2 | 3)
         );
         assert_eq!(
-            arena.actor(actor).unwrap().word_c4,
+            arena.actor(actor).unwrap().life_state,
             if matches!(state, 2 | 3) { 1 } else { state }
         );
         assert!(!host.events.iter().any(|event| matches!(
@@ -318,7 +318,7 @@ fn retirement_reads_explicit_process_null_after_state_guard() {
     let (mut arena, actor, mut host) = fixture();
     let source = ActorHandle::from_raw(0x1234_5678);
     assert_ne!(source, arena.actor_handles().unwrap().null_handle());
-    arena.actor_mut(actor).unwrap().word_c4 = 2;
+    arena.actor_mut(actor).unwrap().life_state = 2;
     arena.retire_actor(actor, Some(source), &mut host).unwrap();
     assert!(host.events.iter().any(|event| matches!(event,
         Event::Effect(ActorStateChangeEffect::StateOne { source: reached, .. }, ..)
@@ -326,19 +326,19 @@ fn retirement_reads_explicit_process_null_after_state_guard() {
     )));
 
     for state in [0, 1, 4, u32::MAX] {
-        arena.actor_mut(actor).unwrap().word_c4 = state;
+        arena.actor_mut(actor).unwrap().life_state = state;
         host.events.clear();
         assert!(!arena.retire_actor(actor, None, &mut host).unwrap());
         assert!(host.events.is_empty());
-        assert_eq!(arena.actor(actor).unwrap().word_c4, state);
+        assert_eq!(arena.actor(actor).unwrap().life_state, state);
     }
-    arena.actor_mut(actor).unwrap().word_c4 = 3;
+    arena.actor_mut(actor).unwrap().life_state = 3;
     let health = arena.actor(actor).unwrap().health;
     assert_eq!(
         arena.retire_actor(actor, None, &mut host),
         Err(ActorStateChangeError::MissingProcessNullHandle(actor))
     );
     assert!(host.events.is_empty());
-    assert_eq!(arena.actor(actor).unwrap().word_c4, 3);
+    assert_eq!(arena.actor(actor).unwrap().life_state, 3);
     assert_eq!(arena.actor(actor).unwrap().health, health);
 }

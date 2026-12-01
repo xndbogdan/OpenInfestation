@@ -1240,7 +1240,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
     ) -> Result<bool, Self::Error> {
         let class = pair_class(arena, actor).ok_or_else(|| unadmitted(arena, actor))?;
         let other_class = pair_class(arena, other).ok_or_else(|| unadmitted(arena, other))?;
-        let state = arena.actor(actor)?.word_c4 as i32;
+        let state = arena.actor(actor)?.life_state as i32;
         let required = |address| Err(WorldContactPassError::RequiredPairVirtual { actor, address });
         match class {
             // 00425B90: a ship that meets a soldier with both at +C4 3 loses
@@ -1494,7 +1494,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             // thrower +1B0, which the eye's next update turns into 10,000
             // damage.
             PairClass::Selector77 => {
-                if answers_68(other_class) && arena.actor(actor)?.word_c4 as i32 >= 2 {
+                if answers_68(other_class) && arena.actor(actor)?.life_state as i32 >= 2 {
                     let residency = self.damage.residency;
                     let math = self.math;
                     (|| -> Result<(), String> {

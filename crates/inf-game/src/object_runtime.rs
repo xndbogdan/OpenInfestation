@@ -1597,7 +1597,7 @@ impl ObjectArena {
     /// that stage a message's receiver and sender.
     #[cfg(test)]
     pub(crate) fn stage_actor_for_tests(&mut self, actor: ObjectId, state: u32, resource: u16) {
-        self.actor_mut(actor).unwrap().word_c4 = state;
+        self.actor_mut(actor).unwrap().life_state = state;
         self.owned_mut(actor).unwrap().state.base.resource_word = resource;
     }
 

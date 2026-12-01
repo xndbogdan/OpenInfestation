@@ -264,7 +264,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
         let live = arena.actor_mut(referent).unwrap();
         live.word_74 = word(&spec["referent"]["raise_word"]).unwrap() as u16;
         live.velocity = point(&spec["referent"]["velocity_words"]).unwrap();
-        live.word_c4 = word(&spec["referent"]["lifecycle"]).unwrap();
+        live.life_state = word(&spec["referent"]["lifecycle"]).unwrap();
         let base = &mut arena.owned_mut(referent).unwrap().state.base;
         base.position_words = point(&spec["referent"]["position_words"]);
         base.flags = word(&spec["referent"]["flags"]).unwrap();

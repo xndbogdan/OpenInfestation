@@ -46,7 +46,7 @@ fn supplied_actor(case: &Value) -> (ObjectArena, ObjectId) {
         .unwrap();
     arena.owned_mut(actor).unwrap().state.base.flags = number(&case["flags"]);
     arena.actor_mut(actor).unwrap().byte_78 = number(&case["index"]) as u8;
-    arena.actor_mut(actor).unwrap().word_c4 = 1;
+    arena.actor_mut(actor).unwrap().life_state = 1;
     arena.actor_mut(actor).unwrap().health = 0;
     let DerivedActorClass::Selector11(state) = &mut arena.derived_actor_mut(actor).unwrap().class
     else {
@@ -206,7 +206,7 @@ fn selector11_retirement_matches_native_order_mutations_and_failure_prefixes() {
             case["name"]
         );
         assert_eq!(rng, number(&case["rng"]));
-        assert_eq!(arena.actor(actor).unwrap().word_c4, 1);
+        assert_eq!(arena.actor(actor).unwrap().life_state, 1);
         assert_eq!(arena.actor(actor).unwrap().health, 0);
     }
 }

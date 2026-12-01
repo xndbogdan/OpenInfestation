@@ -791,7 +791,7 @@ fn selector39_target_callback_follows_its_destruction_timer() {
         selector39_value(actor, state, selector)
     };
     assert_eq!(value(&arena, 1), 0); // fresh lifecycle 3
-    arena.actor_mut(object).unwrap().word_c4 = 2;
+    arena.actor_mut(object).unwrap().life_state = 2;
     assert_eq!(value(&arena, 1), 1);
     assert_eq!(value(&arena, 0), 0);
     assert_eq!(value(&arena, 3), 0);

@@ -219,7 +219,7 @@ impl ObjectArena {
                     null,
                 },
             )?;
-            if (self.actor(vehicle)?.word_c4 as i32) >= 3 {
+            if (self.actor(vehicle)?.life_state as i32) >= 3 {
                 // 004163A2: a live vehicle's controlled update, which
                 // callers run through tick_vehicle_unheld instead.
                 return Err(VehicleDriveError::Unported {

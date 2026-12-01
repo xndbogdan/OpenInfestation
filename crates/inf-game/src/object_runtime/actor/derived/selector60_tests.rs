@@ -531,7 +531,7 @@ fn link_messages_count_in_1a4_and_unlock_only_once_linked() {
         argument: 0,
         source,
     };
-    arena.actor_mut(object).unwrap().word_c4 = 3;
+    arena.actor_mut(object).unwrap().life_state = 3;
     // Never linked: +1A8 is clear, so even a nonpositive count keeps state 3.
     assert_eq!(
         arena.selector60_link_message(object, 8).unwrap(),
@@ -552,7 +552,7 @@ fn link_messages_count_in_1a4_and_unlock_only_once_linked() {
         arena.selector60_link_message(object, 8).unwrap(),
         crate::object_runtime::FamilyLinkChange::Unlock(change(2))
     );
-    arena.actor_mut(object).unwrap().word_c4 = 2;
+    arena.actor_mut(object).unwrap().life_state = 2;
     assert_eq!(
         arena.selector60_link_message(object, 7).unwrap(),
         crate::object_runtime::FamilyLinkChange::Lock(change(3))

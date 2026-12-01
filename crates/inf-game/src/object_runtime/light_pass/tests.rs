@@ -1233,7 +1233,7 @@ fn target_lights_match_the_native_receipt() {
             })
             .unwrap();
         arena.selector39_mut(target).unwrap().byte_165 = number(&case["radiation_off"]) as u8;
-        arena.actor_mut(target).unwrap().word_c4 = number(&case["state"]) as u32;
+        arena.actor_mut(target).unwrap().life_state = number(&case["state"]) as u32;
         let mut rng = number(&case["rng"]) as u32;
         let lights = arena.target_lights(target, &mut rng).unwrap().unwrap();
         let deposits = case["deposits"].as_array().unwrap();

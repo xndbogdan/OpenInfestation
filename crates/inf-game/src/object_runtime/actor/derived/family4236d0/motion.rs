@@ -75,7 +75,7 @@ impl ObjectArena {
         }
         let step = request.microseconds >> 5;
         // 00424CFF: the one +C4 read.
-        let alive = (self.actor(actor)?.word_c4 as i32) > 1;
+        let alive = (self.actor(actor)?.life_state as i32) > 1;
         let table = self.family4236d0_actor(actor)?.table_25c;
         let mut contact = ActorContactOutput::default();
         self.apply_actor_contact(

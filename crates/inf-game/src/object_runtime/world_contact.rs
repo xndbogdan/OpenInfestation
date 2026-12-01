@@ -260,7 +260,7 @@ impl ObjectArena {
         contact: CollisionContact,
         host: &mut H,
     ) -> Result<(), WorldContactError<H::Error>> {
-        let state = self.actor(actor)?.word_c4;
+        let state = self.actor(actor)?.life_state;
         match self.family_update_class(actor) {
             // 0043F3EB: only +C4 == 1 crashes before the shared response.
             Ok(FamilyUpdateClass::Selector35) if state == 1 => {
@@ -482,7 +482,7 @@ impl ObjectArena {
         let state = self.actor(scientist)?;
         Ok(partner_answers_64
             && state.team == 0x12
-            && state.word_c4 == 3
+            && state.life_state == 3
             && self.velocity_change_length(scientist, saved)? > SCIENTIST_RAM_SPEED)
     }
 

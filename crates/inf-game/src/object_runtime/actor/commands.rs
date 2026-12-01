@@ -191,7 +191,7 @@ impl ObjectArena {
                 self.actor_mut(object)?.byte_7d = (value.value >> 8) as u8
             }
             (12, ActorStateC4(value)) => {
-                self.actor_mut(object)?.word_c4 = value.value as u32;
+                self.actor_mut(object)?.life_state = value.value as u32;
                 if value.value < 3 {
                     // Sticky 8000 is outside the low-nine-bit dirty mask.
                     self.owned_mut(object)?.state.base.flags |= 0x8000;

@@ -169,7 +169,7 @@ impl ObjectArena {
                 .map_err(VehicleDriveError::Host)?;
         }
         // 00421289: a live vehicle claims its race record (0046F760).
-        if self.race().is_some() && self.actor(vehicle)?.word_c4 == 3 {
+        if self.race().is_some() && self.actor(vehicle)?.life_state == 3 {
             self.claim_race_record(vehicle, null)
                 .map_err(|error| VehicleDriveError::Status(format!("race record: {error}")))?;
         }

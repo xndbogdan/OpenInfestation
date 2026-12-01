@@ -139,7 +139,7 @@ mod tests {
             .unwrap();
         arena.actor_mut(actor).unwrap().team = 18;
         arena.actor_mut(candidate).unwrap().team = 1;
-        arena.actor_mut(candidate).unwrap().word_c4 = 3;
+        arena.actor_mut(candidate).unwrap().life_state = 3;
         arena.owned_mut(candidate).unwrap().state.base.flags = 0x20;
         arena.derived_actor_mut(candidate).unwrap().behavior_140 =
             crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
@@ -344,7 +344,7 @@ impl ObjectArena {
 
         let classification = self.actor(candidate)?.team;
         if classification != selection.classification {
-            if classification == 0 || (self.actor(candidate)?.word_c4 as i32) < 3 {
+            if classification == 0 || (self.actor(candidate)?.life_state as i32) < 3 {
                 if distance_squared < selection.quarter_radius_squared {
                     let id = u32::from(self.actor(candidate)?.word_7a);
                     // Native signed wrapped Y <512; negative Y has no abs gate.

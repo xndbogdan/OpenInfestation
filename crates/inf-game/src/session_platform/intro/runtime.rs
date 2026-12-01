@@ -2706,7 +2706,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             }
             let live = arena
                 .actor(actor)
-                .is_ok_and(|state| state.word_c4 as i32 >= 3);
+                .is_ok_and(|state| state.life_state as i32 >= 3);
             let result = if live {
                 (|| -> Result<crate::object_runtime::VehicleUpdateReport, String> {
                     let executable =
@@ -3974,7 +3974,7 @@ fn tick_world_player(
         let lifecycle = arena
             .actor(actor)
             .map_err(|error| error.to_string())?
-            .word_c4 as i32;
+            .life_state as i32;
         arena
             .update_player_controls(
                 player,

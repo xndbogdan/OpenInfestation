@@ -233,7 +233,7 @@ fn stopped_construction_camera_candidate_consumes_no_score_rng_and_healthy_targe
     for object in [stopped, healthy] {
         arena.set_flag0(object, true).unwrap();
     }
-    arena.actor_mut(stopped).unwrap().word_c4 = 3;
+    arena.actor_mut(stopped).unwrap().life_state = 3;
     arena.actor_mut(stopped).unwrap().team = 2;
     arena.stop_object_construction(stopped).unwrap();
     let before = arena.object(stopped).unwrap().clone();
@@ -310,7 +310,7 @@ fn lost_target_transfers_matching_owner_but_tests_first_players_d8_only() {
     host.camera_target_lost(&mut arena, camera, previous)
         .unwrap();
     assert_eq!(host.services.transfers.len(), 1);
-    arena.actor_mut(current).unwrap().word_c4 = 2;
+    arena.actor_mut(current).unwrap().life_state = 2;
     assert!(host
         .camera_target_lost(&mut arena, camera, previous)
         .is_err());
@@ -403,7 +403,7 @@ fn tick_missing_process_null_preserves_escape_xyz_velocity_and_published_camera_
     arena
         .replace_camera_target(camera, Some(target), SETTINGS)
         .unwrap();
-    arena.actor_mut(original).unwrap().word_c4 = 2;
+    arena.actor_mut(original).unwrap().life_state = 2;
     arena.owned_mut(camera).unwrap().state.base.position_words =
         Some([10000, (-1000_i16) as u16, 3000]);
     arena.selector16_mut(camera).unwrap().mode_188 = 2;

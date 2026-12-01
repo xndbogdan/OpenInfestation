@@ -54,8 +54,8 @@ impl ObjectArena {
         partner: ObjectId,
     ) -> Result<FamilyRescueAccept, ObjectError> {
         self.family4236d0_actor(actor)?;
-        if self.actor(actor)?.word_c4 != 3
-            || self.actor(partner)?.word_c4 != 3
+        if self.actor(actor)?.life_state != 3
+            || self.actor(partner)?.life_state != 3
             || self.selector12_actor(partner).is_err()
         {
             return Ok(FamilyRescueAccept::Declined);
@@ -155,7 +155,7 @@ impl ObjectArena {
         }
         let partner_mass = u32::from(self.actor(other)?.word_8c) << 3;
         if partner_mass <= u32::from(self.actor(actor)?.word_8c)
-            || self.actor(other)?.word_c4 != 3
+            || self.actor(other)?.life_state != 3
             || self.derived_actor(actor)?.target_154.is_some()
         {
             return Ok(());

@@ -295,7 +295,7 @@ fn authenticated_concrete_d8_profiles_and_signed_timer_prefixes_match() {
     for case in receipt["entry_prefixes"].as_array().unwrap() {
         let profile = profile(case["profile"].as_str().unwrap());
         let (mut arena, actor) = fixture(Some(profile));
-        arena.actor_mut(actor).unwrap().word_c4 = 3;
+        arena.actor_mut(actor).unwrap().life_state = 3;
         let state = arena.family428650_actor_mut(actor).unwrap();
         state.word_184 = 2;
         state.word_22e = 2; // Owned lock avoids unowned later selection effects.
@@ -365,7 +365,7 @@ fn positive_helper_entries_read_unwritten_weight_only_on_wrappers_that_fade() {
         },
     ] {
         let (mut arena, actor) = fixture(Some(profile));
-        arena.actor_mut(actor).unwrap().word_c4 = 3;
+        arena.actor_mut(actor).unwrap().life_state = 3;
         let state = arena.family428650_actor_mut(actor).unwrap();
         state.word_184 = 2;
         state.word_22e = 2;
@@ -427,7 +427,7 @@ fn actual_wrapper_fades_positive_history_before_descriptor_update() {
         FamilyBehaviorProfile::Selector35,
     ] {
         let (mut arena, actor) = fixture(Some(profile));
-        arena.actor_mut(actor).unwrap().word_c4 = 3;
+        arena.actor_mut(actor).unwrap().life_state = 3;
         let state = arena.family428650_actor_mut(actor).unwrap();
         state.word_184 = 2;
         state.word_22e = 2;

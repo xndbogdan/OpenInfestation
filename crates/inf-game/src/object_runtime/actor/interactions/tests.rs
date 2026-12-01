@@ -201,7 +201,7 @@ fn component_query_modes_preserve_canonical_identity_and_payload() {
     let cache = arena.actor_handles().unwrap().cache();
     for actor in actors {
         arena.actor_mut(actor).unwrap().team = u32::MAX;
-        arena.actor_mut(actor).unwrap().word_c4 = i32::MIN as u32;
+        arena.actor_mut(actor).unwrap().life_state = i32::MIN as u32;
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
         let is_selector30 = matches!(
             &arena.actor(actor).unwrap().extension,

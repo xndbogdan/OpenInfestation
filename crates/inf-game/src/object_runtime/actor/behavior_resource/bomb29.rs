@@ -219,7 +219,7 @@ impl ObjectArena {
             9 => true,
             10 => {
                 let live = match sender {
-                    Some(sender) if self.actor(sender)?.word_c4 as i32 >= 3 => Some(sender),
+                    Some(sender) if self.actor(sender)?.life_state as i32 >= 3 => Some(sender),
                     _ => None,
                 };
                 match live {

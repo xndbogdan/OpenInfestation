@@ -114,7 +114,7 @@ pub(in crate::object_runtime) fn snapshot(
                 "word_8c":actor.word_8c,"words_8e_92":actor.velocity,"words_94_9c":actor.spin,
                 "health":actor.health,"maximum_health":actor.maximum_health,
                 "damage_responses":actor.damage_responses(),"word_b4":actor.team,
-                "word_c4":actor.word_c4,"word_c8":actor.word_c8,"word_cc":actor.word_cc,
+                "word_c4":actor.life_state,"word_c8":actor.word_c8,"word_cc":actor.word_cc,
                 "word_ce":actor.word_ce,"byte_d0":actor.byte_d0,"word_d8":actor.word_d8,
                 "word_dc":actor.word_dc,"word_e0":actor.word_e0,"word_e4":actor.word_e4,
             }))

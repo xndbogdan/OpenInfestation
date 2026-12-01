@@ -470,7 +470,7 @@ fn stabiliser_deaths_match_00476520() {
         arena.add_world_player([0; 6]);
         if let Some(linked) = &case.linked {
             let actor = arena.allocate_actor(request()).unwrap();
-            arena.actor_mut(actor).unwrap().word_c4 = linked.state;
+            arena.actor_mut(actor).unwrap().life_state = linked.state;
             assert_eq!(case.link, Some(i64::from(linked.handle)));
             let handle = arena.actor(actor).unwrap().handle.raw();
             arena.selector49_mut(object).unwrap().dword_16c = Some(handle);

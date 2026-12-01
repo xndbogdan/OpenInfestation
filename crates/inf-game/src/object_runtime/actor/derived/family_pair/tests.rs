@@ -57,7 +57,7 @@ fn set(arena: &mut ObjectArena, actor: ObjectId, spec: &Value) {
     let state = arena.actor_mut(actor).unwrap();
     state.word_8c = word(&spec["mass"]) as u16;
     state.team = word(&spec["team"]);
-    state.word_c4 = word(&spec["state"]);
+    state.life_state = word(&spec["state"]);
     let rows = words::<9>(&spec["basis"]);
     state.rotating.basis.words = [
         0, rows[0], rows[1], rows[2], rows[3], rows[4], rows[5], rows[6], rows[7], rows[8],
@@ -232,10 +232,10 @@ fn family_rescue_accept_matches_native_00425b90() {
         base.dirty_word = 0;
         let state = arena.actor_mut(ship).unwrap();
         state.team = word(&case["team"]);
-        state.word_c4 = word(&case["ship_state"]);
+        state.life_state = word(&case["ship_state"]);
         let state = arena.actor_mut(partner).unwrap();
         state.team = word(&case["partner_team"]);
-        state.word_c4 = word(&case["partner_state"]);
+        state.life_state = word(&case["partner_state"]);
         let verdict = arena.accept_family_rescue(ship, partner).unwrap();
         let after = &case["after"];
         let boarded = word(&after["accepted"]) != 0;

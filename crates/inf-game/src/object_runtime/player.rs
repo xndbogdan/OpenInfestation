@@ -1212,7 +1212,7 @@ impl ObjectArena {
         self.attach_player(player, null, factory)?;
         // 0046A91A..0046A930: a dying vehicle (the wreck) stays as it is.
         if let Some(vehicle) = self.first_player_primary_actor()? {
-            if self.actor(vehicle)?.word_c4 == 3 {
+            if self.actor(vehicle)?.life_state == 3 {
                 return Err(PlayerAttachError::LiveVehicleBoundary(vehicle));
             }
         }

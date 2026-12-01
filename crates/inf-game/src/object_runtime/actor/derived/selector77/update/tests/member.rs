@@ -92,7 +92,7 @@ fn member(input: &Value) -> (ObjectArena, ObjectId) {
     base.flags = unsigned(input, "flags");
     base.word_28 = unsigned(input, "radius") as u16;
     let a = arena.actor_mut(actor).unwrap();
-    a.word_c4 = unsigned(input, "lifecycle");
+    a.life_state = unsigned(input, "lifecycle");
     a.word_c8 = 0;
     a.word_cc = 0;
     a.rotating.basis = NativeBasis { words: [0; 10] };

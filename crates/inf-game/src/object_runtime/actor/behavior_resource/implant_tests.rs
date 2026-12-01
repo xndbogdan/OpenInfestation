@@ -545,7 +545,7 @@ fn seed_flight(
         state.rotating.basis.words = entry.basis;
         state.velocity = entry.velocity;
         state.spin = entry.angular;
-        state.word_c4 = entry.state;
+        state.life_state = entry.state;
         state.byte_d0 = entry.byte_d0;
     }
     let ribbon = (entry.ribbon != 0).then(|| arena.allocate_selector67(ActorHandle::from_raw(0)));
@@ -617,7 +617,7 @@ fn flight_fields(
         owner: exit.owner,
         velocity: state.velocity,
         angular: state.spin,
-        state: state.word_c4,
+        state: state.life_state,
         byte_d0: state.byte_d0,
         byte_138: missile.byte_138,
         fuse: missile.word_13a,

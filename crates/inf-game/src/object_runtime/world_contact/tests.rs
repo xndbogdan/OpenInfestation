@@ -748,7 +748,7 @@ fn set_pair_actor(arena: &mut ObjectArena, actor: ObjectId, spec: &Value) {
     );
     let state = arena.actor_mut(actor).unwrap();
     state.word_8c = spec["mass"].as_u64().unwrap() as u16;
-    state.word_c4 = spec["state"].as_u64().unwrap() as u32;
+    state.life_state = spec["state"].as_u64().unwrap() as u32;
     state.velocity = words::<3>(&spec["velocity"]).map(|w| w as u16);
     state.rotating.visual.radius_word = spec["radius"].as_u64().unwrap() as u16;
 }
@@ -910,7 +910,7 @@ fn assert_crash_receipt(fixture: &str, class: CrashClass) {
         let (mut arena, actor) = crash_ship(class, position);
         let flags = case["flags"].as_u64().unwrap() as u32;
         set_actor(&mut arena, actor, 0x100 | flags, position);
-        arena.actor_mut(actor).unwrap().word_c4 = case["state"].as_u64().unwrap() as u32;
+        arena.actor_mut(actor).unwrap().life_state = case["state"].as_u64().unwrap() as u32;
         let own = arena.actor(actor).unwrap().handle;
         let mut host = Host::new(Some(&terrain));
         host.contact = Some(CollisionContact::from_native_words([Some(0); 5]));
@@ -1003,7 +1003,7 @@ fn the_knock_matches_the_native_receipt() {
         let (mut arena, scientist) = ship();
         let actor = arena.actor_mut(scientist).unwrap();
         actor.team = case["team"].as_u64().unwrap() as u32;
-        actor.word_c4 = case["state"].as_u64().unwrap() as u32;
+        actor.life_state = case["state"].as_u64().unwrap() as u32;
         actor.velocity = words(&case["velocity"]);
         let kills = arena
             .knock_kills_scientist(scientist, case["partner"] == "self", words(&case["saved"]))

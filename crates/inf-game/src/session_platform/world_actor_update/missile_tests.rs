@@ -168,7 +168,7 @@ fn fly(row: u32, selector: u8) -> (Vec<i32>, usize, bool) {
         assert!(ticks < 200, "row {row}'s missile outlives its fuse");
     }
     let ribbons = ribbons(&world.arena);
-    let dead = world.arena.actor(missile).unwrap().word_c4 == 0;
+    let dead = world.arena.actor(missile).unwrap().life_state == 0;
     (heights, ribbons, dead)
 }
 
@@ -530,7 +530,7 @@ fn a_pilot_guided_rocket_flies_under_the_players_hand_and_explodes() {
         flights += 1;
         assert!(flights < 400, "the rocket outlives its fuse");
     }
-    assert_eq!(world.arena.actor(rocket).unwrap().word_c4, 0);
+    assert_eq!(world.arena.actor(rocket).unwrap().life_state, 0);
 }
 
 /// 00458A50 for Capture the Banner's launcher (selector 94): H13 0x6E

@@ -335,7 +335,7 @@ impl ObjectArena {
             let state = self.actor(other)?;
             if state.handle != handle
                 && self.object(other)?.base.resource_word == resource
-                && state.word_c4 == 3
+                && state.life_state == 3
                 && state.word_7a == grant
             {
                 return Ok(());
@@ -435,7 +435,7 @@ impl ObjectArena {
         if state.intermediate.byte_14d != 0 && state.intermediate.byte_14c == 0 {
             return host.retire(self, target).map_err(at(0x0043_bce3));
         }
-        if self.actor(target)?.word_c4 == 3 {
+        if self.actor(target)?.life_state == 3 {
             return Ok(());
         }
         let countdown = host.countdown().map_err(at(0x0043_bd03))?;

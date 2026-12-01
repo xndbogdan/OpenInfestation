@@ -169,7 +169,7 @@ impl ObjectArena {
                 continue;
             }
             // 004014C7: +C4 3, then the candidate's virtual +74.
-            if self.actor(candidate)?.word_c4 != 3 || !actor_virtual_74(self, candidate)? {
+            if self.actor(candidate)?.life_state != 3 || !actor_virtual_74(self, candidate)? {
                 continue;
             }
             let root = isqrt_48efc0(squared as i32);
@@ -252,7 +252,7 @@ impl ObjectArena {
         distance_squared: u32,
         host: &mut H,
     ) -> Result<u32, Selector11UpdateError<H::Error>> {
-        if self.actor(candidate)?.word_c4 != 3 {
+        if self.actor(candidate)?.life_state != 3 {
             return Ok(0);
         }
         if self.actor(actor)?.rotating.visual.model_word == 0x41 {

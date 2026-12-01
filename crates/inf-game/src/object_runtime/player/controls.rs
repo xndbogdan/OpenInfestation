@@ -210,7 +210,7 @@ impl ObjectArena {
                 .ok_or(PlayerUpdateError::UnknownField(player, 0x58))?;
             if shown != 0 {
                 let lifecycle = match vehicle {
-                    Some(vehicle) => Some(self.actor(vehicle)?.word_c4 as i32),
+                    Some(vehicle) => Some(self.actor(vehicle)?.life_state as i32),
                     None => None,
                 };
                 let request = self.world_player(player)?.controls.dword_34;

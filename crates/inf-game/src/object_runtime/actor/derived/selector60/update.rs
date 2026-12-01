@@ -178,7 +178,7 @@ impl ObjectArena {
             if handle != null {
                 let resolved = self.resolve_actor_handle(handle)?;
                 if resolved
-                    .map(|target| self.actor(target).map(|a| a.word_c4 as i32 > 1))
+                    .map(|target| self.actor(target).map(|a| a.life_state as i32 > 1))
                     .transpose()?
                     .unwrap_or(false)
                 {

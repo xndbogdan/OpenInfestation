@@ -7,7 +7,7 @@ fn constructor_audio_carries_remain_unknown_and_resource_or_signed_status_bypass
         let mut sounds = sound();
         arena.owned_mut(actor).unwrap().state.base.resource_word = resource;
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
-        arena.actor_mut(actor).unwrap().word_c4 = status as u32;
+        arena.actor_mut(actor).unwrap().life_state = status as u32;
         assert_eq!(arena.derived_actor(actor).unwrap().word_16c, None);
         assert_eq!(arena.derived_actor(actor).unwrap().word_170, None);
         arena
@@ -24,7 +24,7 @@ fn admitted_audio_creates_then_updates_the_same_real_process_record_without_clas
     let resident = resident();
     let mut sounds = sound();
     arena.owned_mut(actor).unwrap().state.base.resource_word = 33;
-    arena.actor_mut(actor).unwrap().word_c4 = 2;
+    arena.actor_mut(actor).unwrap().life_state = 2;
     arena
         .tick_selector10_persistent_audio(actor, &resident, &mut sounds)
         .unwrap();
@@ -55,7 +55,7 @@ fn failed_constructor_retains_actor_audio_stores_and_linked_pending_record_witho
     let mut sounds = sound();
     arena.owned_mut(actor).unwrap().state.base.resource_word = 106;
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
-    arena.actor_mut(actor).unwrap().word_c4 = 2;
+    arena.actor_mut(actor).unwrap().life_state = 2;
     assert!(
         matches!(arena.tick_selector10_persistent_audio(actor,&resident(),&mut sounds),
         Err(Selector10PersistentAudioError::Object(ObjectError::ActorPositionUnknown(actual))) if actual==actor)
@@ -73,7 +73,7 @@ fn record_update_error_preserves_actor_audio_stores_but_bypasses_record_gain_pit
     let resident = resident();
     let mut sounds = sound();
     arena.owned_mut(actor).unwrap().state.base.resource_word = 34;
-    arena.actor_mut(actor).unwrap().word_c4 = 2;
+    arena.actor_mut(actor).unwrap().life_state = 2;
     arena
         .tick_selector10_persistent_audio(actor, &resident, &mut sounds)
         .unwrap();

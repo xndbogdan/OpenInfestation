@@ -410,7 +410,7 @@ impl ObjectArena {
         let mut aim = None;
         if self.selector62(actor)?.may_target_160 != 0 {
             if let Some(unit) = self.first_player_primary_actor()? {
-                if self.actor(unit)?.word_c4 == 3 {
+                if self.actor(unit)?.life_state == 3 {
                     let own = self.selector62_position(actor)?;
                     let theirs = self.selector62_position(unit)?;
                     let dx = own[0].wrapping_sub(theirs[0]) as i16;

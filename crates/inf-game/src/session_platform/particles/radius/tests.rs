@@ -28,7 +28,7 @@ fn isolated_family(session: &mut PortSession<Recording>, alternate: bool) -> (Ob
     let world = session.world.as_mut().unwrap();
     let (actor, packet, damage) = world.arena.actor_list().iter().find_map(|&id| {
         let actor = world.arena.actor(id).unwrap();
-        if actor.word_c4 != 3 || !matches!(&actor.extension,
+        if actor.life_state != 3 || !matches!(&actor.extension,
             ActorExtension::Derived(derived) if matches!(derived.class, DerivedActorClass::Family428650(_))) {
             return None;
         }

@@ -563,7 +563,7 @@ fn its_own_side_and_the_key_holder_pass() {
     let alien = actor(&mut arena, [0, 0, 2 * (1000 + 0x500) - 1], 0x24);
     let state = arena.actor_mut(alien).unwrap();
     state.team = 0x12;
-    state.word_c4 = 3;
+    state.life_state = 3;
     arena.selector18_passage(field, friend, &mut host).unwrap();
     assert!(arena.selector18(field).unwrap().on_176);
     arena.owned_mut(alien).unwrap().state.base.position_words = Some([0, 0, 2 * (1000 + 0x500)]);
@@ -678,7 +678,7 @@ fn the_vehicle_hears_whether_the_area_is_secured() {
     let alien = actor(&mut arena, [0, 0, 0x100], 0x20);
     let state = arena.actor_mut(alien).unwrap();
     state.team = 0x12;
-    state.word_c4 = 3;
+    state.life_state = 3;
     arena.selector18_mut(field).unwrap().clock_164 = 0;
     arena.tick_selector18(field, 10_000_001, &mut host).unwrap();
     assert_eq!(
@@ -719,7 +719,7 @@ fn capture_release_and_the_scan_score() {
     assert_eq!(arena.selector18_score(alien, 5).unwrap(), 0);
     let state = arena.actor_mut(alien).unwrap();
     state.team = 0x12;
-    state.word_c4 = 3;
+    state.life_state = 3;
     assert_eq!(arena.selector18_score(alien, 5).unwrap(), 0x7fff_fffa);
 }
 

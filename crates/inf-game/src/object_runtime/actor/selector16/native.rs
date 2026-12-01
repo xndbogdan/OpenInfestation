@@ -128,7 +128,7 @@ impl ObjectArena {
                 if (2..=0x11).contains(&(actor.team as i32)) {
                     score |= 0x80000;
                 }
-                if actor.word_c4 == 3 {
+                if actor.life_state == 3 {
                     score |= 0x200000;
                 }
                 if self.actor_vehicle_component(object)?.is_some() {
@@ -289,7 +289,7 @@ impl<S: NativeCameraServices> CameraPoseHost for NativeCameraHost<'_, S> {
             .resolve_actor_handle(handle)
             .map_err(|error| CameraPoseError::Host(error.to_string()))?;
         if let Some(attached) = attached {
-            if (arena.actor(attached)?.word_c4 as i32) >= 3 {
+            if (arena.actor(attached)?.life_state as i32) >= 3 {
                 return Ok(());
             }
         }

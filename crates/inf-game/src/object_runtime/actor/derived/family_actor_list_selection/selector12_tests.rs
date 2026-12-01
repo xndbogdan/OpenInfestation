@@ -36,7 +36,7 @@ fn vehicle(f: &mut Fixture, position: Option<[u16; 3]>, class: u32, radius: i32)
 
 fn enemy(f: &mut Fixture, position: [u16; 3], class: u32, present: bool) -> ObjectId {
     let actor = f.derived(position, class);
-    f.arena.actor_mut(actor).unwrap().word_c4 = 3;
+    f.arena.actor_mut(actor).unwrap().life_state = 3;
     if present {
         behavior(&mut f.arena, actor);
     }
@@ -435,7 +435,7 @@ fn fresh_candidate_task_and_live_appends_do_not_reuse_a_retired_task_capture() {
             .allocate_derived_actor(request(Some([0; 3])), &mut 0)
             .unwrap();
         classify(arena, appended, 3);
-        arena.actor_mut(appended).unwrap().word_c4 = 3;
+        arena.actor_mut(appended).unwrap().life_state = 3;
         behavior(arena, appended);
         // A ready cache suppresses another create, but the later row still
         // selects the newly registered task owner and improves both scores.

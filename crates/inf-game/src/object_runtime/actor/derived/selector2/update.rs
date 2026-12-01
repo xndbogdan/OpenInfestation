@@ -379,7 +379,7 @@ impl ObjectArena {
                 null,
             },
         )?;
-        if (self.actor(vehicle)?.word_c4 as i32) < 3 {
+        if (self.actor(vehicle)?.life_state as i32) < 3 {
             // 0041625C: the player block calls +44 only from lifecycle 3,
             // so the prefix's status retired the vehicle.
             report.wreck = Some(VehicleWreckPending {
@@ -585,7 +585,7 @@ impl ObjectArena {
                 actor.health = most;
             }
         }
-        if self.race().is_some() && self.actor(vehicle)?.word_c4 == 3 {
+        if self.race().is_some() && self.actor(vehicle)?.life_state == 3 {
             self.claim_race_record(vehicle, null)
                 .map_err(|error| VehicleDriveError::Status(format!("race record: {error}")))?;
         }

@@ -2237,7 +2237,11 @@ fn the_doom_countdown_sets_off_explosions_and_retires_the_vehicle() {
     let world = session.world.as_ref().unwrap();
     assert_eq!(world.mission.dword_24, Some(3_000_000));
     assert_ne!(
-        world.arena.actor(vehicle).map(|actor| actor.word_c4).ok(),
+        world
+            .arena
+            .actor(vehicle)
+            .map(|actor| actor.life_state)
+            .ok(),
         Some(3),
         "the vehicle was retired"
     );

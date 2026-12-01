@@ -300,7 +300,7 @@ fn link_messages_count_in_198_and_lock_or_unlock_by_state() {
         source,
     };
     // A fresh actor's state 3 counts the link without locking.
-    arena.actor_mut(object).unwrap().word_c4 = 3;
+    arena.actor_mut(object).unwrap().life_state = 3;
     assert_eq!(
         arena.selector11_link_message(object, 7).unwrap(),
         FamilyLinkChange::None
@@ -317,7 +317,7 @@ fn link_messages_count_in_198_and_lock_or_unlock_by_state() {
     );
     let state = arena.selector11_actor(object).unwrap();
     assert_eq!((state.word_190, state.word_198), (0, 0));
-    arena.actor_mut(object).unwrap().word_c4 = 2;
+    arena.actor_mut(object).unwrap().life_state = 2;
     assert_eq!(
         arena.selector11_link_message(object, 7).unwrap(),
         FamilyLinkChange::Lock(change(3))

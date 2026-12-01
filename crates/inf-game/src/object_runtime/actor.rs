@@ -441,9 +441,10 @@ pub struct ActorState {
     pub flash_far_color_b8: Option<u32>,
     pub flash_near_bc: Option<i32>,
     pub flash_far_c0: Option<i32>,
+    /// +C4 (retail): lifecycle state (3 = alive, the constructor default).
     /// Signed lifecycle state consumed by 0047D670, independent of +B4 and
     /// the constructor selector. Construction starts at state 3 (alive).
-    pub word_c4: u32,
+    pub life_state: u32,
     pub word_c8: u16,
     /// +CA is unwritten by 0047A7A0;004283E0 publishes the hit color55.
     pub word_ca: Option<u16>,
@@ -486,7 +487,7 @@ impl ActorState {
             flash_far_color_b8: None,
             flash_near_bc: None,
             flash_far_c0: None,
-            word_c4: 3,
+            life_state: 3,
             word_c8: 0,
             word_ca: None,
             word_cc: 0,

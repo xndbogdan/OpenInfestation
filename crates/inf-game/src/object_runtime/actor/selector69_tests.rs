@@ -356,7 +356,7 @@ fn barrier_updates_match_00411380() {
             let state = arena.actor_mut(actor).unwrap();
             state.rotating.visual.radius_word = native.radius;
             state.velocity = words(native.velocity);
-            state.word_c4 = native.state;
+            state.life_state = native.state;
             actors.push(actor);
         }
         let mut host = Kills::default();

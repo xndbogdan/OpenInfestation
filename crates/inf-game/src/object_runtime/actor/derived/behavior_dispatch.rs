@@ -296,7 +296,7 @@ impl ObjectArena {
     ) -> Result<(), FamilyBehaviorError<H::Error>> {
         self.family428650_actor(actor)?;
         let time = request.microseconds;
-        let lifecycle = self.actor(actor)?.word_c4;
+        let lifecycle = self.actor(actor)?.life_state;
         let mut selected_bias = None;
         let selected = if lifecycle == 0 {
             0

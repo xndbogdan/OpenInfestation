@@ -110,7 +110,7 @@ fn crossing_both_sides_returns_the_actor() {
     let state = arena.selector64(gate).unwrap();
     assert_eq!((state.side_70, state.side_71), (0, 0));
     // A dead actor (+C4 other than 3) is never seen.
-    arena.actor_mut(vehicle).unwrap().word_c4 = 2;
+    arena.actor_mut(vehicle).unwrap().life_state = 2;
     assert_eq!(arena.tick_selector64(gate, 0).unwrap(), None);
     assert_eq!(arena.selector64(gate).unwrap().side_71, 0);
 }

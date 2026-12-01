@@ -20,7 +20,7 @@ fn family(session: &PortSession<Recording>) -> ObjectId {
     let arena = &session.world().unwrap().arena;
     arena.actor_list().iter().copied().find(|actor| {
         let state = arena.actor(*actor).unwrap();
-        state.health > 100 && state.word_c4 == 3 && matches!(&state.extension,
+        state.health > 100 && state.life_state == 3 && matches!(&state.extension,
             ActorExtension::Derived(derived) if matches!(derived.class, DerivedActorClass::Family428650(_)))
     }).expect("the authored intro has live family actors")
 }
@@ -239,7 +239,7 @@ fn combat_live_family_status_services_birth_real_trail_and_retire_actor() {
         host.owners.factory_process.network_flag = 0;
         host.effect(arena, actor, FamilyUpdateEffect::Retire)
             .unwrap();
-        assert_eq!(arena.actor(actor).unwrap().word_c4, 1);
+        assert_eq!(arena.actor(actor).unwrap().life_state, 1);
         assert!(host.owners.particles.record(id).is_ok());
     });
 }
@@ -266,7 +266,7 @@ fn projectile_live_family_damage_runs_reaction_and_clears_matching_task_source()
     let world = session.world().unwrap();
     let after = world.arena.actor(actor).unwrap();
     assert_eq!(after.health, before.health - damage);
-    assert_eq!(after.word_c4, 3);
+    assert_eq!(after.life_state, 3);
     assert_eq!(after.word_ca, Some(55));
     assert_ne!(
         world.arena.object(actor).unwrap().base.dirty_word & 0x2000,
@@ -298,7 +298,7 @@ fn projectile_live_family_lethal_damage_runs_state_one_placement_and_attribution
         .clone();
     hit(&mut session, &state, actor, packet, before.handle);
     let world = session.world().unwrap();
-    assert_eq!(world.arena.actor(actor).unwrap().word_c4, 1);
+    assert_eq!(world.arena.actor(actor).unwrap().life_state, 1);
     assert_eq!(world.arena.actor(actor).unwrap().health, 0);
     assert_eq!(
         world.arena.object(actor).unwrap().base.flags & 0x1000_0000,
@@ -414,7 +414,7 @@ fn shared_table_deaths_only_dispose() {
             .unwrap();
     });
     let arena = &session.world().unwrap().arena;
-    assert_eq!(arena.actor(actor).unwrap().word_c4, 1);
+    assert_eq!(arena.actor(actor).unwrap().life_state, 1);
     assert!(arena
         .list(ObjectList::Disposal)
         .iter()
@@ -465,8 +465,8 @@ fn powerball_message_five_retires_a_partner_sender() {
     let states = |session: &PortSession<Recording>| {
         let arena = &session.world().unwrap().arena;
         (
-            arena.actor(ball).unwrap().word_c4,
-            arena.actor(sender).unwrap().word_c4,
+            arena.actor(ball).unwrap().life_state,
+            arena.actor(sender).unwrap().life_state,
         )
     };
     // A live ball's death holds; the sender is not reached.
@@ -515,7 +515,8 @@ fn a_turrets_death_blast_reaches_a_family_actor_beside_it() {
             .iter()
             .copied()
             .find(|actor| {
-                arena.selector11_actor(*actor).is_ok() && arena.actor(*actor).unwrap().word_c4 == 3
+                arena.selector11_actor(*actor).is_ok()
+                    && arena.actor(*actor).unwrap().life_state == 3
             })
             .expect("Level 1 has a live selector-11 turret")
     };
@@ -542,7 +543,7 @@ fn a_turrets_death_blast_reaches_a_family_actor_beside_it() {
         .handle;
     hit(&mut session, &state, turret, packet, source);
     let world = session.world().unwrap();
-    assert_eq!(world.arena.actor(turret).unwrap().word_c4, 1);
+    assert_eq!(world.arena.actor(turret).unwrap().life_state, 1);
     assert_eq!(world.arena.actor(turret).unwrap().health, 0);
     assert!(
         world.arena.actor(neighbour).unwrap().health < health,

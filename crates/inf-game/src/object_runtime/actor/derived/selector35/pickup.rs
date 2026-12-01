@@ -42,7 +42,7 @@ impl ObjectArena {
             offset,
             address,
         };
-        if (self.actor(ship)?.word_c4 as i32) < 3 {
+        if (self.actor(ship)?.life_state as i32) < 3 {
             return Ok(false);
         }
         let count =

@@ -106,7 +106,7 @@ fn live_aliens(arena: &ObjectArena) -> usize {
             actor.team == 0x12
                 && factory.is_none()
                 && arena.object(object).unwrap().base.resource_word != 0x0f
-                && matches!(actor.word_c4, 2 | 3)
+                && matches!(actor.life_state, 2 | 3)
         })
         .count()
 }

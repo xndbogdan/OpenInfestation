@@ -432,7 +432,7 @@ fn selector30_value(state: &Selector30State, selector: u32) -> u16 {
 /// 200. A timer of 200 ms or more inside the window wraps to 0xC000.
 fn selector39_value(actor: &ActorState, state: &Selector39State, selector: u32) -> u16 {
     match selector {
-        1 => u16::from(actor.word_c4 != 3),
+        1 => u16::from(actor.life_state != 3),
         2 => {
             let timer = state.intermediate.word_150;
             let window = u32::from(state.byte_160) * 1000;

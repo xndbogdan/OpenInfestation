@@ -395,11 +395,11 @@ fn production_retirement_composes_both_authored_actors_particles_statistics_and_
         let placement = world.arena.actor(actor).unwrap().byte_78 as i8;
         let height_delta = i32::from(position[1] as i16)
             - i32::from(world.terrain.height_at([position[0], position[2]]));
-        assert_eq!(world.arena.actor(actor).unwrap().word_c4, 3);
+        assert_eq!(world.arena.actor(actor).unwrap().life_state, 3);
         assert!(owners
             .retire(&mut world, actor, &runtime, executable)
             .unwrap());
-        assert_eq!(world.arena.actor(actor).unwrap().word_c4, 1);
+        assert_eq!(world.arena.actor(actor).unwrap().life_state, 1);
         assert_eq!(world.arena.actor(actor).unwrap().health, 0);
         assert_ne!(world.arena.object(actor).unwrap().base.flags & 0x8000, 0);
         assert_eq!(world.arena.selector11_actor(actor).unwrap().word_1b2, 2000);
@@ -713,7 +713,7 @@ fn production_retirement_missing_task_keeps_state_and_statistics_before_burst() 
         .retire(&mut world, actor, &runtime, executable)
         .unwrap_err();
     assert!(format!("{error:?}").contains("NullTaskOwner"));
-    assert_eq!(world.arena.actor(actor).unwrap().word_c4, 1);
+    assert_eq!(world.arena.actor(actor).unwrap().life_state, 1);
     assert_eq!(world.arena.actor(actor).unwrap().health, 0);
     assert_eq!(world.arena.actor(actor).unwrap().word_ca, color); // State1 skips live-health reaction.
     assert_eq!(world.arena.selector11_actor(actor).unwrap().word_1b2, 0);

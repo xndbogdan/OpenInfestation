@@ -449,7 +449,7 @@ fn the_aim_scorer_matches_its_receipts() {
                 .position_words = Some(triple(&words(&other["position"])));
             let actor = arena.actor_mut(candidate).unwrap();
             actor.team = other["side"].as_u64().unwrap() as u32;
-            actor.word_c4 = other["lifecycle"].as_u64().unwrap() as u32;
+            actor.life_state = other["lifecycle"].as_u64().unwrap() as u32;
         }
         let recorded = words(&case["evaluator"]);
         let candidate_handle = arena.actor(candidate).unwrap().handle;

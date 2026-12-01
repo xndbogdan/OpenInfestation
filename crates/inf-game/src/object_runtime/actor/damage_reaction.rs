@@ -130,7 +130,7 @@ impl ObjectArena {
         let base = &mut self.owned_mut(actor)?.state.base;
         let flags = base.flags & 0xfb9f_ffff;
         mark_flag_change(base, flags);
-        if callback.adjusted_damage != 0 && matches!(self.actor(actor)?.word_c4, 2 | 3) {
+        if callback.adjusted_damage != 0 && matches!(self.actor(actor)?.life_state, 2 | 3) {
             let scaled = callback.adjusted_damage.wrapping_mul(512).min(0x7fff);
             let state = self.actor_mut(actor)?;
             state.word_ca = Some(55);
@@ -152,7 +152,7 @@ impl ObjectArena {
         rng: &mut u32,
         host: &mut H,
     ) -> Result<(), ActorDamageReactionError<H::Error>> {
-        if callback.adjusted_damage == 0 || self.actor(actor)?.word_c4 as i32 <= 1 {
+        if callback.adjusted_damage == 0 || self.actor(actor)?.life_state as i32 <= 1 {
             return Ok(());
         }
         let scaled = callback.adjusted_damage.wrapping_mul(512).min(0x7fff);
@@ -223,7 +223,7 @@ impl ObjectArena {
             self.apply_channel_two_status(actor, damage, rng, host)?;
             damage = 0;
         }
-        if !matches!(self.actor(actor)?.word_c4, 2 | 3) {
+        if !matches!(self.actor(actor)?.life_state, 2 | 3) {
             return Ok(());
         }
         let null = host

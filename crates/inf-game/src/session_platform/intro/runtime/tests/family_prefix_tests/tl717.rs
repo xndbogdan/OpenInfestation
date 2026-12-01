@@ -100,7 +100,7 @@ fn exxodus_tl717_walks_and_dies() {
     let actor = world.arena.actor(actor).unwrap();
     assert_eq!(
         (
-            actor.word_c4,
+            actor.life_state,
             actor.health,
             actor.rotating.visual.model_word
         ),

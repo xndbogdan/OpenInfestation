@@ -145,7 +145,7 @@ fn classification_flags_and_signed_lifecycle_skip_before_position_reads() {
         let (mut arena, victim, candidate, source) = setup();
         arena.actor_mut(victim).unwrap().byte_7c = 1;
         arena.actor_mut(candidate).unwrap().team = classification;
-        arena.actor_mut(candidate).unwrap().word_c4 = lifecycle;
+        arena.actor_mut(candidate).unwrap().life_state = lifecycle;
         let base = &mut arena.owned_mut(candidate).unwrap().state.base;
         base.flags = flags;
         base.position_words = None;

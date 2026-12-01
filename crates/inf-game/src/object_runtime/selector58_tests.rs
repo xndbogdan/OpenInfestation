@@ -59,7 +59,7 @@ fn pad() -> Pad {
             },
         })
         .unwrap();
-    arena.actor_mut(vehicle).unwrap().word_c4 = 3;
+    arena.actor_mut(vehicle).unwrap().life_state = 3;
     arena.owned_mut(vehicle).unwrap().state.base.position_words = Some(VISIT);
     let handle = arena.actor(vehicle).unwrap().handle;
     arena.world_player_mut(player).unwrap().handle_d4 = handle;
@@ -129,11 +129,11 @@ fn the_pad_counts_one_visit_until_the_vehicle_leaves() {
     pad.tick(&mut host);
     assert_eq!(host.saves.len(), 1);
     assert_eq!(pad.state().0, 1);
-    pad.arena.actor_mut(pad.vehicle).unwrap().word_c4 = 1;
+    pad.arena.actor_mut(pad.vehicle).unwrap().life_state = 1;
     pad.place([0x5f7c, 0xd7, 0x816e]);
     pad.tick(&mut host);
     assert_eq!(pad.state().0, 1);
-    pad.arena.actor_mut(pad.vehicle).unwrap().word_c4 = 3;
+    pad.arena.actor_mut(pad.vehicle).unwrap().life_state = 3;
     pad.tick(&mut host);
     assert_eq!(pad.state().0, 0);
     pad.place(VISIT);

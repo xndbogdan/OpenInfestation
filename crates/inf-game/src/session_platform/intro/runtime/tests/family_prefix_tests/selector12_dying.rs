@@ -68,7 +68,7 @@ fn supply_dying_schedule(world: &mut WorldSession, actor: ObjectId, entered: boo
     world
         .arena
         .with_supplied_family_dispatch_actor(actor, |state| {
-            state.word_c4 = 1;
+            state.life_state = 1;
             state.word_cc = 0;
             state.word_ce = 0;
             let ActorExtension::Derived(derived) = &mut state.extension else {
@@ -204,7 +204,7 @@ fn production_selector12_dying_disposes_on_the_following_manager_pass() {
     assert!(!previously_queued.contains(&actor));
 
     owners.tick(&mut world, &runtime, &assets, 0);
-    assert_eq!(world.arena.actor(actor).unwrap().word_c4, 0);
+    assert_eq!(world.arena.actor(actor).unwrap().life_state, 0);
     assert_eq!(
         world.arena.resolve_actor_handle(handle).unwrap(),
         Some(actor)

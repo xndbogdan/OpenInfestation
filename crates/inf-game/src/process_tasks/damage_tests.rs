@@ -153,7 +153,7 @@ fn retired(world: &mut WorldSession, reference: i32) -> ObjectId {
         )
         .unwrap_err();
     assert!(format!("{error:?}").contains("StateOne"));
-    assert_eq!(world.arena.actor(actor).unwrap().word_c4, 1);
+    assert_eq!(world.arena.actor(actor).unwrap().life_state, 1);
     assert_eq!(world.arena.actor(actor).unwrap().health, 0);
     actor
 }

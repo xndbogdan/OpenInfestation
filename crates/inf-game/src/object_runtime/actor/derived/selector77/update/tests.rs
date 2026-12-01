@@ -161,7 +161,7 @@ fn actual_process_null_is_required_before_damage_and_status() {
 fn signed_c4_gate_runs_real_status_before_skipping_unwritten_eye_state() {
     for lifecycle in [0, 2, u32::MAX] {
         let (mut arena, actor) = subject();
-        arena.actor_mut(actor).unwrap().word_c4 = lifecycle;
+        arena.actor_mut(actor).unwrap().life_state = lifecycle;
         arena.actor_mut(actor).unwrap().word_c8 = 50;
         let before = arena.selector77_actor(actor).unwrap().clone();
         let mut host = Host::default();
@@ -181,7 +181,7 @@ fn status_error_retains_c8_prefix_before_lifecycle_or_timer_reads() {
     let (mut arena, actor) = subject();
     arena.actor_mut(actor).unwrap().word_c8 = 50;
     arena.actor_mut(actor).unwrap().word_cc = 1;
-    arena.actor_mut(actor).unwrap().word_c4 = 0;
+    arena.actor_mut(actor).unwrap().life_state = 0;
     let before = arena.selector77_actor(actor).unwrap().clone();
     assert_eq!(
         arena.tick_selector77(actor, request(1024), &mut Host::default()),

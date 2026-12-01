@@ -38,7 +38,7 @@ fn snapshot(arena: &ObjectArena, id: ObjectId, rng: u32, process_null: u32) -> V
     let family = arena.family4236d0_actor(id).unwrap();
     let helper = arena.selector10_actor(id).unwrap().helper_26c.as_ref();
     json!({"flags":base.flags,"source":actor.handle.raw(),"kind":actor.team,
-        "state":actor.word_c4,"sound":derived.sound_168.is_some(),
+        "state":actor.life_state,"sound":derived.sound_168.is_some(),
         "scale0":derived.word_16c.unwrap(),"scale1":derived.word_170.unwrap(),
         "mode":derived.word_174.unwrap(),
         "elapsed":arena.family428650_actor(id).unwrap().words_188_19c[0].unwrap(),
@@ -63,7 +63,7 @@ fn supply(
             "flags" => arena.owned_mut(actor).unwrap().state.base.flags = n(v),
             "source" => arena.actor_mut(actor).unwrap().handle = ActorHandle::from_raw(n(v)),
             "kind" => arena.actor_mut(actor).unwrap().team = n(v),
-            "state" => arena.actor_mut(actor).unwrap().word_c4 = n(v),
+            "state" => arena.actor_mut(actor).unwrap().life_state = n(v),
             "sound" => {
                 arena.derived_actor_mut(actor).unwrap().sound_168 = (n(v) != 0).then_some(sound)
             }

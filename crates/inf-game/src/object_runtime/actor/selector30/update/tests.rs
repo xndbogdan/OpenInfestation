@@ -180,7 +180,7 @@ fn selector30_update_matches_native_gate_scan_light_and_sound() {
             arena.owned_mut(candidate).unwrap().state.base.flags = u(&spec["flags"]);
             let actor = arena.actor_mut(candidate).unwrap();
             actor.team = spec["team"].as_u64().map_or(1, |team| team as u32);
-            actor.word_c4 = spec["state"].as_u64().map_or(3, |state| state as u32);
+            actor.life_state = spec["state"].as_u64().map_or(3, |state| state as u32);
         }
         let mut host = Host {
             sounds: &mut sounds,

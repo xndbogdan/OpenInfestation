@@ -406,7 +406,7 @@ impl ObjectArena {
         host: &mut H,
     ) -> GrenadeResult<(), H::Error> {
         self.thrown(grenade)?;
-        if self.actor(grenade)?.word_c4 == 0 {
+        if self.actor(grenade)?.life_state == 0 {
             // 00455E21..00455E74: spent, a spark per 100 units of the timer.
             let state = self.thrown_mut(grenade)?;
             state.word_13a = state.word_13a.wrapping_add((delta >> 10) as u16);

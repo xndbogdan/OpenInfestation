@@ -196,7 +196,7 @@ fn set_state(arena: &mut ObjectArena, vehicle: ObjectId, state: &Value, null: Ac
         actor.rotating.basis.words = array(&state["basis"]);
         actor.velocity = words(&state["velocity"]);
         actor.spin = array(&state["angular"]);
-        actor.word_c4 = number(&state["c4"]);
+        actor.life_state = number(&state["c4"]);
         actor.health = number(&state["health"]) as u16;
         actor.maximum_health = Some(number(&state["maximum"]) as u16);
         let status = words::<4>(&state["status"]);
@@ -243,7 +243,7 @@ fn assert_state(arena: &ObjectArena, vehicle: ObjectId, state: &Value, rng: u32,
         "tick {tick} velocity"
     );
     assert_eq!(actor.spin, array(&state["angular"]), "tick {tick} angular");
-    assert_eq!(actor.word_c4, number(&state["c4"]), "tick {tick}");
+    assert_eq!(actor.life_state, number(&state["c4"]), "tick {tick}");
     assert_eq!(
         u32::from(actor.health),
         number(&state["health"]),
@@ -436,7 +436,7 @@ fn the_vehicle_retires_into_a_wreck() {
     process.process_null_handle = Some(null);
     let lost = arena.world_player(player).unwrap().word_11c;
     assert!(!command_owned(arena, player));
-    assert_eq!(arena.actor(vehicle).unwrap().word_c4, 3);
+    assert_eq!(arena.actor(vehicle).unwrap().life_state, 3);
     arena.selector2_actor_mut(vehicle).unwrap().dwords_1e8_1f4[0] = 1;
     let mut host = Lifecycle {
         context: PlayerCommandContext {
@@ -468,7 +468,7 @@ fn the_vehicle_retires_into_a_wreck() {
             format!("StateOne {{ actor: {vehicle:?}, source: {null:?} }}"),
         ]
     );
-    assert_eq!(arena.actor(vehicle).unwrap().word_c4, 1);
+    assert_eq!(arena.actor(vehicle).unwrap().life_state, 1);
     assert_eq!(arena.object(vehicle).unwrap().base.flags & 0x8000, 0x8000);
     assert_eq!(
         arena.selector2_actor(vehicle).unwrap().dword_268,
@@ -552,7 +552,7 @@ impl HeldCameraHost for Respawn {
         // 0046AE90 detached the camera first.
         assert_eq!(arena.first_player_remote_actor().unwrap(), None);
         self.calls += 1;
-        arena.actor_mut(self.vehicle).unwrap().word_c4 = 3;
+        arena.actor_mut(self.vehicle).unwrap().life_state = 3;
         let handle = arena.actor(self.vehicle).unwrap().handle;
         arena.bind_player_vehicle(player, handle).unwrap();
         let controls = &mut arena.world_player_mut(player).unwrap().controls;
@@ -637,7 +637,7 @@ fn the_death_camera_holds_the_player_until_the_respawn() {
         let camera = arena.world_camera(&mut factory).unwrap().unwrap();
         let wreck = arena.actor(vehicle).unwrap().handle;
         // The death, then 0040FF66: the camera takes the player.
-        arena.actor_mut(vehicle).unwrap().word_c4 = 1;
+        arena.actor_mut(vehicle).unwrap().life_state = 1;
         let handle = arena.actor(camera).unwrap().handle;
         arena.attach_player(player, handle, &mut factory).unwrap();
         assert_eq!(arena.selector16(camera).unwrap().dword_180, Some(0));
@@ -713,7 +713,7 @@ fn a_held_camera_that_loses_its_target_follows_the_nearest_actor() {
         &mut effects,
     );
     let camera = arena.world_camera(&mut factory).unwrap().unwrap();
-    assert_eq!(arena.actor(vehicle).unwrap().word_c4, 3);
+    assert_eq!(arena.actor(vehicle).unwrap().life_state, 3);
     // The first two the scan admits: the camera stands on the first and
     // follows the second, whose handle then goes.
     let admitted: Vec<_> = arena
@@ -819,7 +819,7 @@ fn the_last_life_ends_the_world_three_seconds_after_the_refused_respawn() {
     let camera = world.arena.world_camera(&mut factory).unwrap().unwrap();
     // The third loss of three: the vehicle dies and the camera takes the
     // player.
-    world.arena.actor_mut(vehicle).unwrap().word_c4 = 1;
+    world.arena.actor_mut(vehicle).unwrap().life_state = 1;
     world.arena.world_player_mut(player).unwrap().word_11c = 3;
     let handle = world.arena.actor(camera).unwrap().handle;
     world

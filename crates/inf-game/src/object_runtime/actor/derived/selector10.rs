@@ -109,7 +109,7 @@ impl ObjectArena {
         delta: u32,
         rng: &mut u32,
     ) -> Result<(), DerivedActorError> {
-        if self.actor(actor)?.word_c4 != 3 {
+        if self.actor(actor)?.life_state != 3 {
             return Ok(());
         }
         let state = self.selector10_actor_mut(actor)?;

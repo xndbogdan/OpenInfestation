@@ -653,7 +653,7 @@ impl ObjectArena {
         }
         if record & flags::STATE != 0 {
             put(&mut at, &(base.flags as u16).to_le_bytes());
-            put(&mut at, &[state.word_c4 as u8, state.team as u8]);
+            put(&mut at, &[state.life_state as u8, state.team as u8]);
             left = left.wrapping_sub(4);
         }
         if record & flags::OWNER != 0 {
@@ -821,7 +821,7 @@ impl ObjectArena {
                 self.owned_mut(actor)?.state.base.dirty_word |= 2;
                 self.actor_mut(actor)?.team = u32::from(class);
             }
-            if u32::from(state) != self.actor(actor)?.word_c4 {
+            if u32::from(state) != self.actor(actor)?.life_state {
                 host.change_state(self, actor, u32::from(state))
                     .map_err(ActorRecordError::Host)?;
             }

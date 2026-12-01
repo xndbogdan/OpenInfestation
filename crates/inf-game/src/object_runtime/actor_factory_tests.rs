@@ -3093,7 +3093,7 @@ fn the_completion_bonus_bit_gives_each_respawn_the_cranial_implanter() {
 
     // The next respawn finds the implanter owned: no notice, and a repeat
     // pickup of it is silent.
-    arena.actor_mut(first.vehicle.unwrap()).unwrap().word_c4 = 1;
+    arena.actor_mut(first.vehicle.unwrap()).unwrap().life_state = 1;
     let again = respawn(&mut arena, &mut factory);
     assert_eq!(again.messages, []);
     let state = arena.world_player(player).unwrap();
@@ -3299,7 +3299,7 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
     // camera's respawn passes argument 0, so a nonzero H14 +24 limit that the
     // losses reach refuses it, before any player write (the caller starts
     // the doom countdown); Level 1's limit is 0.
-    arena.actor_mut(vehicle).unwrap().word_c4 = 1;
+    arena.actor_mut(vehicle).unwrap().life_state = 1;
     arena.world_player_mut(player).unwrap().word_11c = 1;
     assert!(arena.respawn_loss_limit_reached(player, 1).unwrap());
     assert!(!arena.respawn_loss_limit_reached(player, 2).unwrap());
@@ -3355,7 +3355,7 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
         assert_eq!(arena.world_player(player).unwrap().handle_d4, fresh_handle);
         assert_eq!(arena.object(vehicle).unwrap().base.flags & 0x10, 0);
         assert_eq!(arena.object(fresh).unwrap().base.flags & 0x10, 0x10);
-        assert_eq!(arena.actor(fresh).unwrap().word_c4, 3);
+        assert_eq!(arena.actor(fresh).unwrap().life_state, 3);
         assert_eq!(
             arena
                 .actor_follow_target(arena.selector16(camera).unwrap().target_18c.unwrap())
@@ -3369,7 +3369,7 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
     // the saved position, in the saved mode, and 004911F0 turns it to the
     // saved angles (`savespawn` query: counter 6 and the recorded rows).
     let fresh = arena.first_player_primary_actor().unwrap().unwrap();
-    arena.actor_mut(fresh).unwrap().word_c4 = 1;
+    arena.actor_mut(fresh).unwrap().life_state = 1;
     let state = arena.world_player_mut(player).unwrap();
     state.byte_ed = 1;
     state.saved_e0 = Some([0x4eca, 0xd7, 0x81a6]);

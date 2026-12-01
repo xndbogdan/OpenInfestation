@@ -80,7 +80,7 @@ impl ObjectArena {
     ) -> Result<Selector10MotionNextPhase, Selector10MotionError<T::Error, H::Error>> {
         self.selector10_actor(actor)?;
         let step = request.microseconds >> 5;
-        let contact_step = if (self.actor(actor)?.word_c4 as i32) > 1 {
+        let contact_step = if (self.actor(actor)?.life_state as i32) > 1 {
             step
         } else {
             0
@@ -115,7 +115,7 @@ impl ObjectArena {
             )? as i32;
             let basis = self.actor(actor)?.rotating.basis;
             let desired_axis =
-                alignment_axis(mode, self.actor(actor)?.word_c4 as i32, normal, basis);
+                alignment_axis(mode, self.actor(actor)?.life_state as i32, normal, basis);
             self.apply_actor_angular_response(
                 actor,
                 ActorAngularResponseRequest {
@@ -130,7 +130,7 @@ impl ObjectArena {
         let mut kick_normal = normal;
         //FreshC4 after contact/alignment; the contact H12/H14 hosts may have
         //changed the live actor, so the earlier contact gate is not reused.
-        if (self.actor(actor)?.word_c4 as i32) > 1 {
+        if (self.actor(actor)?.life_state as i32) > 1 {
             if alignment != 0 {
                 let local = inverse_floats(self.actor(actor)?.rotating.basis, normal);
                 kick_normal = local;
@@ -241,7 +241,7 @@ impl ObjectArena {
             if (3..=4).contains(&mode)
                 && completed != 0
                 && alignment != 0
-                && (self.actor(actor)?.word_c4 as i32) > 1
+                && (self.actor(actor)?.life_state as i32) > 1
             {
                 let state = self.actor(actor)?;
                 let [x, y, z] = state.velocity.map(|v| f64::from(v as i16));

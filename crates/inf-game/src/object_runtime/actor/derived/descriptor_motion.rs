@@ -485,7 +485,7 @@ impl ObjectArena {
             return Ok(0);
         }
         if let Some(referent) = self.resolve_actor_handle(ActorHandle::from_raw(handle))? {
-            if (self.actor(referent)?.word_c4 as i32) >= 1 {
+            if (self.actor(referent)?.life_state as i32) >= 1 {
                 let own = self
                     .object(actor)?
                     .base

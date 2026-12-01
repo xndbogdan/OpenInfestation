@@ -104,7 +104,7 @@ fn following(
     request.actor.allocation_position = Some(std::array::from_fn(|i| p[i].wrapping_add(delta[i])));
     let referent = arena.allocate_selector36_actor(request, &mut rng).unwrap();
     arena.actor_mut(referent).unwrap().word_74 = 0;
-    arena.actor_mut(referent).unwrap().word_c4 = status;
+    arena.actor_mut(referent).unwrap().life_state = status;
     let handle = arena.actor(referent).unwrap().handle;
     let reference = arena
         .follow_target_resource(FollowTargetRequest::resolve_actor(handle))

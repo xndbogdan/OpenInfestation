@@ -35,7 +35,7 @@ impl ObjectArena {
             actor.velocity = [high(0x8c), low(0x90), high(0x90)];
             actor.spin = [dword(0x94), dword(0x98), dword(0x9c)];
             actor.health = low(0xa0);
-            actor.word_c4 = dword(0xc4);
+            actor.life_state = dword(0xc4);
             actor.word_c8 = low(0xc8);
             actor.word_cc = low(0xcc);
             actor.word_ce = high(0xcc);
@@ -267,7 +267,7 @@ impl ObjectArena {
             image.dword(0x94 + index * 4, *word);
         }
         image.word(0xa0, actor.health);
-        image.dword(0xc4, actor.word_c4);
+        image.dword(0xc4, actor.life_state);
         image.word(0xc8, actor.word_c8);
         image.word(0xcc, actor.word_cc);
         image.word(0xce, actor.word_ce);

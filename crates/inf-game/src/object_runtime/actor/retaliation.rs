@@ -47,7 +47,7 @@ impl ObjectArena {
             if !self.construction_is_stopped(candidate)?
                 && self.actor(candidate)?.team == classification
                 && self.object(candidate)?.base.flags & 0xa0 == 0x20
-                && (self.actor(candidate)?.word_c4 as i32) > 1
+                && (self.actor(candidate)?.life_state as i32) > 1
             {
                 let position = self
                     .object(candidate)?

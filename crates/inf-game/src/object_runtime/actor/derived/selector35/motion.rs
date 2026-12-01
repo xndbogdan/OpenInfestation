@@ -73,7 +73,7 @@ impl ObjectArena {
         exe: FrontendExecutable<'_>,
     ) -> Result<(), Selector35MotionError> {
         let step = delta >> 5;
-        if (self.actor(actor)?.word_c4 as i32) >= 3 {
+        if (self.actor(actor)?.life_state as i32) >= 3 {
             if controls.vertical < -976 {
                 controls.vertical = -976;
             }

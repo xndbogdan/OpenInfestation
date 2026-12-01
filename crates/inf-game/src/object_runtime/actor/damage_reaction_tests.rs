@@ -225,13 +225,13 @@ fn family_40d800_hit_colours_then_reacts() {
     arena
         .react_family40d800_damage(actor, callback(0, 0, null(&arena)), &mut rng, &mut host)
         .unwrap();
-    arena.actor_mut(actor).unwrap().word_c4 = 1;
+    arena.actor_mut(actor).unwrap().life_state = 1;
     arena
         .react_family40d800_damage(actor, hit, &mut rng, &mut host)
         .unwrap();
     assert!(host.events.is_empty());
     assert_eq!(arena.actor(actor).unwrap().word_ca, None);
-    arena.actor_mut(actor).unwrap().word_c4 = 3;
+    arena.actor_mut(actor).unwrap().life_state = 3;
     arena
         .react_family40d800_damage(actor, hit, &mut rng, &mut host)
         .unwrap();
@@ -398,7 +398,7 @@ fn retaliation_commits_rng_and_reread_clock_before_required_effect() {
 fn retaliation_reads_current_process_null_after_status_and_state_guards() {
     let (mut arena, actor, mut host, mut rng) = setup();
     arena.owned_mut(actor).unwrap().state.base.flags = 0x4000;
-    arena.actor_mut(actor).unwrap().word_c4 = 1;
+    arena.actor_mut(actor).unwrap().life_state = 1;
     host.process_null = None;
     arena
         .react_actor_damage(
@@ -409,7 +409,7 @@ fn retaliation_reads_current_process_null_after_status_and_state_guards() {
         )
         .unwrap();
     assert_eq!(host.process_null_reads.get(), 0);
-    arena.actor_mut(actor).unwrap().word_c4 = 3;
+    arena.actor_mut(actor).unwrap().life_state = 3;
     assert_eq!(
         arena.react_actor_damage(
             actor,

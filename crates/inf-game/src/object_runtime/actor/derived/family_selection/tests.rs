@@ -293,14 +293,14 @@ fn resolver_runs_on_current_null_identity_and_clear_guard_is_unsigned_lazy() {
             .clear_family_table_entry(FamilyTargetTable { owner: wrong }, index, &process)
             .unwrap();
     }
-    arena.actor_mut(candidate).unwrap().word_c4 = 1;
+    arena.actor_mut(candidate).unwrap().life_state = 1;
     assert_eq!(
         arena
             .resolve_family_table_entry(FamilyTargetTable { owner }, 0, &process)
             .unwrap(),
         Some(candidate)
     );
-    arena.actor_mut(candidate).unwrap().word_c4 = 0x8000_0000;
+    arena.actor_mut(candidate).unwrap().life_state = 0x8000_0000;
     assert!(matches!(
         arena.resolve_family_table_entry(FamilyTargetTable { owner }, 0, &process),
         Err(FamilyTargetTableError::MissingProcessNull { address: 0x482f73 })

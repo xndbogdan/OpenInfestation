@@ -78,7 +78,7 @@ impl ObjectArena {
         let separation = i32::from(position[1] as i16).wrapping_sub(i32::from(terrain));
         let step = request.microseconds >> 5;
         let mask;
-        if (self.actor(actor)?.word_c4 as i32) >= 3 {
+        if (self.actor(actor)?.life_state as i32) >= 3 {
             if request.surface_snap_53a128 != 0 {
                 // 00467E43's position write precedes the actual IDIV. A
                 // delta below 32 therefore leaves snapped Y before failing.

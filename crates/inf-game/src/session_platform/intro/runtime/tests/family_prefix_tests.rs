@@ -1218,7 +1218,7 @@ fn production_selector12_composes_real_behavior_and_null_target_motion() {
         .copied()
         .find(|&actor| world.arena.family_update_class(actor) == Ok(FamilyUpdateClass::Selector12))
         .unwrap();
-    assert_eq!(world.arena.actor(actor).unwrap().word_c4, 3);
+    assert_eq!(world.arena.actor(actor).unwrap().life_state, 3);
     set_delay(&mut world, &runtime, actor, 0);
     //Explicit supplied retained score coefficients exercise the real D8 host
     //without choosing a descriptor. They are not original intro behavior.

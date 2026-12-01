@@ -208,7 +208,7 @@ impl ObjectArena {
         if y < plane_y {
             effect(self, actor, FamilyUpdateEffect::Retire, host)?;
         }
-        if self.actor(actor)?.word_c4 == 2 {
+        if self.actor(actor)?.life_state == 2 {
             return Ok(());
         }
         let delay = self.derived_actor(actor)?.word_144;

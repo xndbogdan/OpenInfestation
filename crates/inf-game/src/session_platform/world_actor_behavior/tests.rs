@@ -449,7 +449,7 @@ fn family_dying_state_zero_preserves_native_corpses_instead_of_selector12_dispos
         assert!(!actors.is_empty());
         for actor in actors {
             arena
-                .with_supplied_family_dispatch_actor(actor, |state| state.word_c4 = 1)
+                .with_supplied_family_dispatch_actor(actor, |state| state.life_state = 1)
                 .unwrap();
             let before = arena
                 .list(crate::object_runtime::ObjectList::Disposal)
@@ -465,7 +465,7 @@ fn family_dying_state_zero_preserves_native_corpses_instead_of_selector12_dispos
                     &mut super::dying::DyingStateZero,
                 )
                 .unwrap();
-            assert_eq!(arena.actor(actor).unwrap().word_c4, 0);
+            assert_eq!(arena.actor(actor).unwrap().life_state, 0);
             assert_eq!(
                 arena.list(crate::object_runtime::ObjectList::Disposal),
                 before

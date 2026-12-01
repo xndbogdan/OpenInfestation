@@ -161,7 +161,7 @@ impl ObjectArena {
         object: ObjectId,
         code: i32,
     ) -> Result<FamilyLinkChange, ObjectError> {
-        let lifecycle = self.actor(object)?.word_c4 as i32;
+        let lifecycle = self.actor(object)?.life_state as i32;
         let source = self.actor(object)?.handle;
         let DerivedActorClass::Selector60(state) = &mut self.derived_actor_mut(object)?.class
         else {

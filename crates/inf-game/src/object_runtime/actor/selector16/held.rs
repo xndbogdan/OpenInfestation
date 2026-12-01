@@ -103,7 +103,7 @@ impl ObjectArena {
     ) -> Result<(), HeldCameraError<H::Error>> {
         let process = factory.process.ok_or(HeldCameraError::MissingProcessNull)?;
         let wait = match self.first_player_primary_actor()? {
-            Some(vehicle) if self.actor(vehicle)?.word_c4 == 3 => LIVE_WAIT,
+            Some(vehicle) if self.actor(vehicle)?.life_state == 3 => LIVE_WAIT,
             _ if process.network_flag != 0 => NETWORK_WAIT,
             _ => DEAD_WAIT,
         };
@@ -168,7 +168,7 @@ impl ObjectArena {
         self.attach_player(player, null, factory)?;
         let alive = |arena: &mut Self| -> Result<Option<ObjectId>, ObjectError> {
             match arena.first_player_primary_actor()? {
-                Some(vehicle) if arena.actor(vehicle)?.word_c4 as i32 >= 3 => Ok(Some(vehicle)),
+                Some(vehicle) if arena.actor(vehicle)?.life_state as i32 >= 3 => Ok(Some(vehicle)),
                 _ => Ok(None),
             }
         };
@@ -182,7 +182,7 @@ impl ObjectArena {
             *controls = self.world_player(player)?.controls;
         }
         match self.first_player_primary_actor()? {
-            Some(vehicle) if self.actor(vehicle)?.word_c4 == 3 => {
+            Some(vehicle) if self.actor(vehicle)?.life_state == 3 => {
                 let handle = self.actor(vehicle)?.handle;
                 let target =
                     self.follow_target_resource(FollowTargetRequest::resolve_actor(handle))?;

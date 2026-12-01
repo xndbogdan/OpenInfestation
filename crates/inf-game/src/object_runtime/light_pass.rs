@@ -326,7 +326,7 @@ impl ObjectArena {
         let ActorExtension::Selector39(target) = &actor.extension else {
             return Ok(None);
         };
-        if target.byte_165 != 0 || (actor.word_c4 as i32) < 3 {
+        if target.byte_165 != 0 || (actor.life_state as i32) < 3 {
             return Ok(Some(Vec::new()));
         }
         let [x, _, z] = self.object(object)?.base.position_words.ok_or(
@@ -605,7 +605,7 @@ impl ObjectArena {
                 // 0043B8A0 keeps flag 08000000: a target with its radiation
                 // off (+165), or below state 3, lights nothing.
                 ActorExtension::Selector39(target) => {
-                    if target.byte_165 != 0 || (actor.word_c4 as i32) < 3 {
+                    if target.byte_165 != 0 || (actor.life_state as i32) < 3 {
                         return Ok(None);
                     }
                     return Err(unowned(ObjectLightCallbackBoundary::TargetFlicker));

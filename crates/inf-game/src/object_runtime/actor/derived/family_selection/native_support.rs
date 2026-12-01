@@ -444,7 +444,7 @@ impl Services {
                     0x2c => arena.owned_mut(id).unwrap().state.base.flags = value,
                     0xb4 => arena.actor_mut(id).unwrap().team = value,
                     0xc4 if self.layout == FixtureLayout::Selector12ActorList104 => {
-                        arena.actor_mut(id).unwrap().word_c4 = value;
+                        arena.actor_mut(id).unwrap().life_state = value;
                     }
                     0x244 if self.layout == FixtureLayout::Selector12ActorList104 => {
                         let super::super::Family428650Class::Selector35(state) =
@@ -1067,7 +1067,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
         for (offset, actual) in [
             (0x84, actor.handle.raw()),
             (0xb4, actor.team),
-            (0xc4, actor.word_c4),
+            (0xc4, actor.life_state),
         ] {
             assert_eq!(
                 Some(actual),

@@ -76,7 +76,7 @@ impl ObjectArena {
     ) -> Result<Selector36MotionNextPhase, Selector36MotionError<T::Error, H::Error>> {
         self.selector36_actor(actor)?;
         let step = request.microseconds >> 5;
-        let positive = (self.actor(actor)?.word_c4 as i32) > 0;
+        let positive = (self.actor(actor)?.life_state as i32) > 0;
         let contact_table = self.family4236d0_actor(actor)?.table_25c;
         let mut contact = ActorContactOutput::default();
         self.apply_actor_contact(
@@ -170,7 +170,8 @@ impl ObjectArena {
                 }
             }
         }
-        if (self.actor(actor)?.word_c4 as i32) < 3 && self.object(actor)?.base.flags & 0x80000 != 0
+        if (self.actor(actor)?.life_state as i32) < 3
+            && self.object(actor)?.base.flags & 0x80000 != 0
         {
             let velocity = self.actor(actor)?.velocity;
             if velocity.iter().any(|v| *v != 0) {

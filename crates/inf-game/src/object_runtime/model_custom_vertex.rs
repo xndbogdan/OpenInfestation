@@ -408,7 +408,7 @@ impl ObjectArena {
             .map_err(|reason| ObjectCustomVertexError::Effects { object, reason })?;
         let actor = self.actor(object)?;
         let basis = std::array::from_fn(|i| f32::from_bits(actor.rotating.basis.words[i + 1]));
-        let lifecycle = actor.word_c4 as i32;
+        let lifecycle = actor.life_state as i32;
         let word_188 = self.family428650_actor(object)?.words_188_19c[0];
         let family = self.family4236d0_actor(object)?;
         let (word_240, table_244) = (family.word_240, family.table_244);

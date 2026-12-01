@@ -86,7 +86,7 @@ fn family_visit(
     controls: [i32; 2],
     terrain: &mut Terrain,
 ) -> Result<(), Family4236d0MotionError<&'static str, &'static str>> {
-    arena.actor_mut(actor).unwrap().word_c4 = status as u32;
+    arena.actor_mut(actor).unwrap().life_state = status as u32;
     let clock = AnimationClock::default();
     let plane = Terrain::new(0).current;
     arena.tick_family4236d0_motion(
@@ -117,7 +117,7 @@ fn selector10_visit(
     controls: [i32; 2],
     terrain: &mut Terrain,
 ) {
-    arena.actor_mut(actor).unwrap().word_c4 = status as u32;
+    arena.actor_mut(actor).unwrap().life_state = status as u32;
     let clock = AnimationClock::default();
     let plane = Terrain::new(0).current;
     let mut sounds = super::super::super::selector10_tail::tests::sound();
@@ -327,7 +327,7 @@ fn seed(arena: &mut ObjectArena, actor: ObjectId, fields: &Fields) {
     state.rotating.basis.words = fields.basis;
     state.velocity = fields.velocity;
     state.spin = fields.angular;
-    state.word_c4 = fields.state;
+    state.life_state = fields.state;
     let derived = arena.derived_actor_mut(actor).unwrap();
     derived.word_138 = Some(fields.word_138);
     derived.byte_160 = fields.byte_160;
@@ -356,7 +356,7 @@ fn read(arena: &ObjectArena, actor: ObjectId) -> Fields {
         basis: state.rotating.basis.words,
         velocity: state.velocity,
         angular: state.spin,
-        state: state.word_c4,
+        state: state.life_state,
         word_138: derived.word_138.unwrap(),
         byte_160: derived.byte_160,
         scales: [derived.word_16c.unwrap(), derived.word_170.unwrap()],

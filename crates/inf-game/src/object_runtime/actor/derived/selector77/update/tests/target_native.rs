@@ -130,7 +130,7 @@ fn prepare(input: &Value) -> (ObjectArena, ObjectId) {
     arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
     arena.derived_actor_mut(actor).unwrap().word_14c = Some(0xcccccccc);
     let a = arena.actor_mut(actor).unwrap();
-    a.word_c4 = unsigned(input, "lifecycle");
+    a.life_state = unsigned(input, "lifecycle");
     a.word_c8 = 0;
     a.word_cc = 0;
     a.rotating.basis = NativeBasis {
@@ -284,7 +284,7 @@ fn selector77_live_follow_refresh_reaches_real_weapon_queue_with_same_rng() {
         arena.release_actor_service(old).unwrap();
         arena.owned_mut(followed).unwrap().state.base.position_words = Some([100, 100, 2300]);
         arena.actor_mut(followed).unwrap().word_74 = 100;
-        arena.actor_mut(followed).unwrap().word_c4 = 3;
+        arena.actor_mut(followed).unwrap().life_state = 3;
         arena.actor_mut(followed).unwrap().velocity = [12, 34, 56];
         let flags = arena.object(followed).unwrap().base.flags | 0x0004_0000;
         arena.apply_payload_flags(followed, flags).unwrap();

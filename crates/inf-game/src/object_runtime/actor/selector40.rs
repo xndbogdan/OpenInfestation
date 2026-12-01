@@ -276,7 +276,7 @@ impl ObjectArena {
         let team = unit_state.team;
         if delta(1).abs() >= (reach * 3) as i32
             || delta(0) * delta(0) + delta(2) * delta(2) > (reach * reach) as i32
-            || unit_state.word_c4 <= 2
+            || unit_state.life_state <= 2
             || !(team == 0 || team == 1 || team == self.actor(base)?.team)
         {
             return Ok(());
@@ -398,7 +398,8 @@ impl ObjectArena {
                         .update
                         .handle_598
                         == Some(handle);
-                    actor.word_c4 > 2 && (self.object(held)?.base.flags & 0x8000_0000 != 0 || holds)
+                    actor.life_state > 2
+                        && (self.object(held)?.base.flags & 0x8000_0000 != 0 || holds)
                 }
                 None => false,
             };
@@ -471,7 +472,7 @@ impl ObjectArena {
         let unit_state = self.actor(unit)?;
         if delta(1).abs() >= (reach * 2) as i32
             || delta(0) * delta(0) + delta(2) * delta(2) > (reach * reach) as i32
-            || unit_state.word_c4 < 3
+            || unit_state.life_state < 3
             || self.actor(banner)?.team == unit_state.team
         {
             return Ok(None);
@@ -554,7 +555,7 @@ impl ObjectArena {
             .resolve_actor_handle(by)
             .map_err(|_| ObjectError::MissingActorRegistry)?
             .ok_or(BannerError::Carrier(banner))?;
-        if self.actor(unit)?.word_c4 <= 2 {
+        if self.actor(unit)?.life_state <= 2 {
             return Ok(());
         }
         let Some(view) = self.unit_view(unit)? else {

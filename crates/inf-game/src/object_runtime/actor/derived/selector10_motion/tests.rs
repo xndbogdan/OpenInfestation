@@ -62,7 +62,7 @@ fn visit(
     rng: &mut u32,
     sounds: &mut ProcessSoundRuntime,
 ) -> Result<Selector10MotionNextPhase, Selector10MotionError<&'static str, &'static str>> {
-    arena.actor_mut(actor).unwrap().word_c4 = status as u32;
+    arena.actor_mut(actor).unwrap().life_state = status as u32;
     let clock = AnimationClock::default();
     let plane = Terrain::new(0).current;
     arena.tick_selector10_motion(

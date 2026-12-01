@@ -198,14 +198,14 @@ fn a_thrown_grenade_detonates_next_to_an_alien() {
         &mut rng,
     )
     .unwrap();
-    assert_eq!(world.arena.actor(grenade).unwrap().word_c4, 0);
+    assert_eq!(world.arena.actor(grenade).unwrap().life_state, 0);
     assert!(disposed(&world.arena, grenade));
     assert_eq!(visuals(&world.arena), before + 1);
     // 1500 on channel 9 at the alien's own position kills it (300 health);
     // the grenade's own hit (0047CBC0, state 0) changes nothing more.
     assert_eq!(health, 300);
     let alien_state = world.arena.actor(alien).unwrap();
-    assert_eq!((alien_state.health, alien_state.word_c4), (0, 1));
+    assert_eq!((alien_state.health, alien_state.life_state), (0, 1));
 }
 
 /// A grenade thrown in weapon group 0 leaves its handle in behavior +24,
@@ -728,7 +728,7 @@ fn grenade_throws_match_the_recorded_emissions() {
                     actor.velocity,
                     actor.spin,
                     actor.health,
-                    actor.word_c4,
+                    actor.life_state,
                 ),
                 (
                     throw.word_28,
@@ -1125,7 +1125,7 @@ fn a_charge_stuck_to_a_generator_hits_it_with_its_whole_block() {
     let damage = (6000 * scale) >> 8;
     assert_eq!(damage, 1898);
     let state = world.arena.actor(generator).unwrap();
-    assert_eq!((state.health, state.word_c4), (2000 - damage as u16, 3));
+    assert_eq!((state.health, state.life_state), (2000 - damage as u16, 3));
 }
 
 /// Infest04's laser mine on Helniazine (world 6) rested outside the pad's
@@ -1249,7 +1249,7 @@ fn a_mine_tracks_an_enemy_and_goes_off_as_it_leaves() {
         .find(|&actor| {
             let state = world.arena.actor(actor).unwrap();
             state.team == 0x12
-                && state.word_c4 > 1
+                && state.life_state > 1
                 && world.arena.object(actor).unwrap().base.flags & 0x24 == 0x24
         })
         .expect("a side-0x12 actor in Level 1");
@@ -1523,7 +1523,7 @@ fn a_smoke_grenade_neutralises_a_mutant_factory() {
         .copied()
         .filter(|&actor| {
             world.arena.selector12_actor(actor).is_ok()
-                && world.arena.actor(actor).unwrap().word_c4 == 3
+                && world.arena.actor(actor).unwrap().life_state == 3
         })
         .take(2)
         .collect();
@@ -1572,7 +1572,13 @@ fn a_smoke_grenade_neutralises_a_mutant_factory() {
     );
     let states: Vec<_> = scientists
         .iter()
-        .map(|&scientist| world.arena.actor(scientist).map(|state| state.word_c4).ok())
+        .map(|&scientist| {
+            world
+                .arena
+                .actor(scientist)
+                .map(|state| state.life_state)
+                .ok()
+        })
         .collect();
     assert_ne!(states[0], Some(3), "the mutant lives");
     assert_eq!(states[1], Some(3));

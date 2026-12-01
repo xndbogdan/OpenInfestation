@@ -50,7 +50,7 @@ impl Fixture {
 
     fn candidate(&mut self, position: [u16; 3]) -> ObjectId {
         let actor = family(&mut self.arena, position);
-        self.arena.actor_mut(actor).unwrap().word_c4 = 1;
+        self.arena.actor_mut(actor).unwrap().life_state = 1;
         actor
     }
 

@@ -829,7 +829,7 @@ impl ObjectArena {
                 self.ball_mut(ball)?.loose_158 = 0;
                 let holder = self.ball(ball)?.holder_14c;
                 match self.handle_actor(holder)? {
-                    Some(holder) if self.actor(holder)?.word_c4 as i32 >= 3 => {
+                    Some(holder) if self.actor(holder)?.life_state as i32 >= 3 => {
                         self.drag_holder(ball, holder, delta)?;
                         self.attach_ball(ball, sine_quarter)?;
                     }

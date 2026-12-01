@@ -134,7 +134,7 @@ fn retirement_statistics_survive_the_later_required_state_one_failure() {
     );
     assert_eq!(host.statistics.attribution_count(attribution), 1);
     assert_eq!(host.statistics.selector18_retirements(), 1);
-    assert_eq!(arena.actor(target).unwrap().word_c4, 1);
+    assert_eq!(arena.actor(target).unwrap().life_state, 1);
     assert_eq!(arena.actor(target).unwrap().health, 0);
     assert_eq!(arena.object(target).unwrap().base.flags & 0x8000, 0x8000);
 }

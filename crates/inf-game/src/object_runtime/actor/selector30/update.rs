@@ -205,7 +205,7 @@ impl ObjectArena {
         let mut depth = TRACK_DEPTH;
         for candidate in self.actor_list().to_vec() {
             if self.object(candidate)?.base.flags & 0x888 != 0x800
-                || (self.actor(candidate)?.word_c4 as i32) < 3
+                || (self.actor(candidate)?.life_state as i32) < 3
             {
                 continue;
             }
@@ -353,7 +353,7 @@ impl ObjectArena {
             let base = &self.object(candidate)?.base;
             let actor = self.actor(candidate)?;
             if actor.team == ALIEN_TEAM
-                && actor.word_c4 as i32 >= 3
+                && actor.life_state as i32 >= 3
                 && base.resource_word != GATE_RESOURCE
                 && base.flags & 0x8000 == 0
             {

@@ -92,7 +92,7 @@ fn owned_target_methods_and_live_callers_match_original_bytecode() {
             let state = arena.actor_mut(actor).unwrap();
             state.word_74 = case["raise_word"].as_u64().unwrap() as u16;
             state.velocity = words(case, "velocity");
-            state.word_c4 = case["state"].as_u64().unwrap() as u32;
+            state.life_state = case["state"].as_u64().unwrap() as u32;
             state.rotating.basis = NativeBasis {
                 words: serde_json::from_value(case["basis_words"].clone()).unwrap(),
             };

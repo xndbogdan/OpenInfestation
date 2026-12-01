@@ -172,7 +172,7 @@ fn selector34_dying_matches_native_entry_and_update() {
             .is_array()
             .then(|| words(&case["velocity"]))
             .unwrap_or([0; 3]);
-        state.word_c4 = 1;
+        state.life_state = 1;
         state.word_c8 = get(case, "word_c8", 0) as u16;
         state.word_ca = Some(get(case, "word_ca", 0) as u16);
         let family = arena.family428650_actor_mut(actor).unwrap();

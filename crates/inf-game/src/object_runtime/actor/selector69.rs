@@ -542,7 +542,7 @@ impl ObjectArena {
                 continue;
             }
             let victim = self.actor(actor)?;
-            if victim.word_c4 != 3 {
+            if victim.life_state != 3 {
                 continue;
             }
             let velocity = victim.velocity;
