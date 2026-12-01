@@ -134,7 +134,7 @@ impl ObjectArena {
                 if self.actor_vehicle_component(object)?.is_some() {
                     score |= 0x100000;
                 }
-                let squares = actor.words_8e_92.map(|word| {
+                let squares = actor.velocity.map(|word| {
                     let word = i32::from(word as i16);
                     word.wrapping_mul(word) as u32
                 });

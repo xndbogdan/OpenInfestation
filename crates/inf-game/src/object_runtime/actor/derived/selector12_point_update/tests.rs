@@ -420,7 +420,7 @@ fn captured_follow_refresh_writes_real_focus_velocity_and_settings_point() {
     arena.owned_mut(referent).unwrap().state.base.position_words = Some([0, 0, 0]);
     let state = arena.actor_mut(referent).unwrap();
     state.word_74 = 3;
-    state.words_8e_92 = [1, 2, 3];
+    state.velocity = [1, 2, 3];
     let selected = arena.import_fixture_target(NativeTarget::ActorFollow(ActorFollowTarget {
         handle_04: arena.actor(referent).unwrap().handle,
         focus_08: None,

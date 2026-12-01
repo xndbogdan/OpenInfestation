@@ -188,10 +188,10 @@ impl ObjectArena {
             }
         } else if self.object(actor)?.base.flags & 0x80000 != 0 {
             // 00424E5B..00424F2A.
-            let velocity = self.actor(actor)?.words_8e_92;
+            let velocity = self.actor(actor)?.velocity;
             if velocity.iter().any(|v| *v != 0) {
                 for axis in 0..3 {
-                    self.actor_mut(actor)?.words_8e_92[axis] =
+                    self.actor_mut(actor)?.velocity[axis] =
                         damp(velocity[axis], step, [64, 24, 64][axis]);
                 }
             }

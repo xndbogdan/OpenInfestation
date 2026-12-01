@@ -168,7 +168,7 @@ fn shot32_emission_builds_then_repeats_the_groups_shot() {
     world
         .arena
         .with_supplied_family_dispatch_actor(vehicle, |state| {
-            state.words_8e_92 = [-53_i16 as u16, -1_i16 as u16, 4];
+            state.velocity = [-53_i16 as u16, -1_i16 as u16, 4];
         })
         .unwrap();
     assert_eq!(
@@ -284,7 +284,7 @@ fn shot32_emission_builds_then_repeats_the_groups_shot() {
             // the direction plus the vehicle's +8E. The record lacks the
             // +8E; that speed leaves (-53, -1, 4) for it.
             assert_eq!(
-                world.arena.actor(shot).unwrap().words_8e_92,
+                world.arena.actor(shot).unwrap().velocity,
                 [0xf4d8, 0x33, 0xffb5]
             );
         } else {

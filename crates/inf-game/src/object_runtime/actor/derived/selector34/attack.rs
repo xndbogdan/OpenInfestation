@@ -192,7 +192,7 @@ impl ObjectArena {
         let state = self.selector34_actor_mut(actor)?;
         state.word_234 = 750;
         state.word_230 = 500;
-        let velocity = self.actor(actor)?.words_8e_92;
+        let velocity = self.actor(actor)?.velocity;
         // This call lacks the bit31 repair and sign-extends only AX.
         let squared = [0, 2].into_iter().fold(0u32, |sum, axis| {
             let value = i32::from(velocity[axis] as i16);
@@ -203,10 +203,10 @@ impl ObjectArena {
         let px = self.selector34_attack_position(actor)?[0];
         let rx = (name_entry_rng_next(context.rng) as u16) >> 4;
         let pz = self.selector34_attack_position(actor)?[2];
-        let vx = i32::from(self.actor(actor)?.words_8e_92[0] as i16).wrapping_shl(13);
+        let vx = i32::from(self.actor(actor)?.velocity[0] as i16).wrapping_shl(13);
         let x = rx.wrapping_add(px.wrapping_add((vx / divisor) as u16));
         let rz = (name_entry_rng_next(context.rng) as u16) >> 4;
-        let vz = i32::from(self.actor(actor)?.words_8e_92[2] as i16).wrapping_shl(13);
+        let vz = i32::from(self.actor(actor)?.velocity[2] as i16).wrapping_shl(13);
         let z = rz.wrapping_add(pz.wrapping_add((vz / divisor) as u16));
         let current =
             self.derived_actor(actor)?

@@ -102,7 +102,7 @@ fn the_vehicle_kills_a_mutant_scientist_it_knocks_hard() {
         arena
             .with_supplied_family_dispatch_actor(scientist, |actor| {
                 actor.word_b4 = team;
-                actor.words_8e_92 = [300, 0, z];
+                actor.velocity = [300, 0, z];
             })
             .unwrap();
         [0, 0, 0]
@@ -388,9 +388,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
     // Where retail's crossed, at the speed it had (pass 279).
     arena.set_position_for_tests(first, [47215, 159, 30208]);
     arena
-        .with_supplied_family_dispatch_actor(first, |actor| {
-            actor.words_8e_92 = [60, 0xffff, 0xfffe]
-        })
+        .with_supplied_family_dispatch_actor(first, |actor| actor.velocity = [60, 0xffff, 0xfffe])
         .unwrap();
     let reference = target(arena, gate);
     arena.set_target_148_for_tests(first, reference);
@@ -400,10 +398,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
         arena.object(first).unwrap().base.position_words,
         Some([51664, 95, 31420])
     );
-    assert_eq!(
-        arena.actor(first).unwrap().words_8e_92,
-        [37, 0xffff, 0xffd1]
-    );
+    assert_eq!(arena.actor(first).unwrap().velocity, [37, 0xffff, 0xffd1]);
     assert_eq!(
         arena.family428650_actor(first).unwrap().word_22e & 0x0d,
         0x0d

@@ -158,7 +158,7 @@ fn terrain_push_matches_native_0047d2f0_position_rebound_and_impact_packet() {
         );
         let state = arena.actor_mut(actor).unwrap();
         state.word_8c = case["mass"].as_u64().unwrap() as u16;
-        state.words_8e_92 = words::<3>(&case["velocity"]).map(|w| w as u16);
+        state.velocity = words::<3>(&case["velocity"]).map(|w| w as u16);
         let [x, y, z] = words::<3>(&case["normal"]);
         let displacement = case["displacement"].as_u64().unwrap() as u32;
         let contact = CollisionContact::from_native_words([
@@ -183,7 +183,7 @@ fn terrain_push_matches_native_0047d2f0_position_rebound_and_impact_packet() {
         );
         assert_eq!(base.flags, flags, "native case {index} flags");
         assert_eq!(
-            arena.actor(actor).unwrap().words_8e_92.map(u32::from),
+            arena.actor(actor).unwrap().velocity.map(u32::from),
             words::<3>(&case["final_velocity"]),
             "native case {index} velocity"
         );
@@ -263,7 +263,7 @@ fn the_vehicle_responds_to_terrain_through_0047d2f0() {
     set_actor(&mut arena, vehicle, 0, [100, 200, 300]);
     let state = arena.actor_mut(vehicle).unwrap();
     state.word_8c = 100;
-    state.words_8e_92 = [0, (-400i16) as u16, 0];
+    state.velocity = [0, (-400i16) as u16, 0];
     let contact = CollisionContact::from_native_words([
         Some(1),
         Some(0.0f32.to_bits()),
@@ -277,7 +277,7 @@ fn the_vehicle_responds_to_terrain_through_0047d2f0() {
         .unwrap();
     let base = &arena.object(vehicle).unwrap().base;
     assert_eq!(base.position_words, Some([100, 205, 300]));
-    assert_eq!(arena.actor(vehicle).unwrap().words_8e_92, [0, 200, 0]);
+    assert_eq!(arena.actor(vehicle).unwrap().velocity, [0, 200, 0]);
     let [(target, request)] = host.damage[..] else {
         panic!("one impact");
     };
@@ -366,7 +366,7 @@ fn the_powerball_responds_to_terrain_through_0047d2f0() {
         set_actor(&mut arena, ball, flags, position);
         let state = arena.actor_mut(ball).unwrap();
         state.word_8c = word(&before, 0x8c);
-        state.words_8e_92 = velocity;
+        state.velocity = velocity;
         let mut host = Host::new(None);
         arena
             .respond_world_terrain(ball, CollisionContact::from_native_words(words), &mut host)
@@ -374,7 +374,7 @@ fn the_powerball_responds_to_terrain_through_0047d2f0() {
         assert_eq!(
             (
                 arena.object(ball).unwrap().base.position_words.unwrap(),
-                arena.actor(ball).unwrap().words_8e_92
+                arena.actor(ball).unwrap().velocity
             ),
             motion(&bytes(&contact.after)),
             "{} {}",
@@ -528,7 +528,7 @@ fn furniture_response_matches_native_0047bfd0_rebound_kinds_and_damage() {
         );
         let state = arena.actor_mut(actor).unwrap();
         state.word_8c = case["mass"].as_u64().unwrap() as u16;
-        state.words_8e_92 = words::<3>(&case["velocity"]).map(|w| w as u16);
+        state.velocity = words::<3>(&case["velocity"]).map(|w| w as u16);
         let [x, y, z] = words::<3>(&case["normal"]);
         let displacement = case["displacement"].as_u64().unwrap() as u32;
         let cell = words::<3>(&case["cell"]);
@@ -567,7 +567,7 @@ fn furniture_response_matches_native_0047bfd0_rebound_kinds_and_damage() {
         );
         assert_eq!(base.flags, flags);
         assert_eq!(
-            arena.actor(actor).unwrap().words_8e_92.map(u32::from),
+            arena.actor(actor).unwrap().velocity.map(u32::from),
             words::<3>(&case["final_velocity"]),
             "native case {index} velocity"
         );
@@ -612,7 +612,7 @@ fn furniture_response_reads_the_network_gate_only_below_minus_50() {
     for (velocity_y, reads) in [(-43_i16, false), (-44, true)] {
         let (mut arena, actor) = ship();
         set_actor(&mut arena, actor, 0x104, [0, 0, 0]);
-        arena.actor_mut(actor).unwrap().words_8e_92 = [0, velocity_y as u16, 0];
+        arena.actor_mut(actor).unwrap().velocity = [0, velocity_y as u16, 0];
         let mut host = FurnitureHost {
             gate: NetworkImpactGate::Unowned,
             null: ActorHandle::from_raw(1),
@@ -689,7 +689,7 @@ impl ActorPairHost for PairHost {
             other,
             own_saved,
             other_saved,
-            own_velocity: arena.actor(actor).unwrap().words_8e_92,
+            own_velocity: arena.actor(actor).unwrap().velocity,
             own_position: arena.object(actor).unwrap().base.position_words.unwrap(),
         });
         Ok(())
@@ -749,7 +749,7 @@ fn set_pair_actor(arena: &mut ObjectArena, actor: ObjectId, spec: &Value) {
     let state = arena.actor_mut(actor).unwrap();
     state.word_8c = spec["mass"].as_u64().unwrap() as u16;
     state.word_c4 = spec["state"].as_u64().unwrap() as u32;
-    state.words_8e_92 = words::<3>(&spec["velocity"]).map(|w| w as u16);
+    state.velocity = words::<3>(&spec["velocity"]).map(|w| w as u16);
     state.rotating.visual.radius_word = spec["radius"].as_u64().unwrap() as u16;
 }
 
@@ -852,7 +852,7 @@ fn actor_pair_response_matches_native_0047b610_arms_effect_and_damage() {
                 "case {index} {name} position"
             );
             assert_eq!(
-                arena.actor(actor).unwrap().words_8e_92.map(u32::from),
+                arena.actor(actor).unwrap().velocity.map(u32::from),
                 words::<3>(&case[name]["velocity"]),
                 "case {index} {name} velocity"
             );
@@ -1004,7 +1004,7 @@ fn the_knock_matches_the_native_receipt() {
         let actor = arena.actor_mut(scientist).unwrap();
         actor.word_b4 = case["team"].as_u64().unwrap() as u32;
         actor.word_c4 = case["state"].as_u64().unwrap() as u32;
-        actor.words_8e_92 = words(&case["velocity"]);
+        actor.velocity = words(&case["velocity"]);
         let kills = arena
             .knock_kills_scientist(scientist, case["partner"] == "self", words(&case["saved"]))
             .unwrap();
@@ -1201,7 +1201,7 @@ fn the_boulders_throw_up_dust_as_infest04s_do() {
         arena.owned_mut(boulder).unwrap().state.base.word_28 = word(&before, 0x28);
         let state = arena.actor_mut(boulder).unwrap();
         state.word_8c = word(&before, 0x8c);
-        state.words_8e_92 = velocity;
+        state.velocity = velocity;
         let mut host = BoulderHost {
             terrain: &world.terrain,
             world_flags: world.world_flags,
@@ -1225,7 +1225,7 @@ fn the_boulders_throw_up_dust_as_infest04s_do() {
         assert_eq!(
             (
                 arena.object(boulder).unwrap().base.position_words.unwrap(),
-                arena.actor(boulder).unwrap().words_8e_92
+                arena.actor(boulder).unwrap().velocity
             ),
             motion(&bytes(&contact.after)),
             "{context}"

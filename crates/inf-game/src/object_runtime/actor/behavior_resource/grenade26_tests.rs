@@ -82,8 +82,8 @@ fn seed(arena: &mut ObjectArena, grenade: ObjectId, entry: &Fields) {
     actor.rotating.basis.words = entry.basis;
     actor.handle = ActorHandle::from_raw(entry.handle);
     actor.owner_handle = ActorHandle::from_raw(entry.owner);
-    actor.words_8e_92 = entry.velocity;
-    actor.words_94_9c = entry.angular;
+    actor.velocity = entry.velocity;
+    actor.spin = entry.angular;
     actor.health = entry.health;
     actor.word_c4 = entry.state;
     let state = arena.thrown_mut(grenade).unwrap();
@@ -133,8 +133,8 @@ fn read(arena: &ObjectArena, grenade: ObjectId) -> Fields {
         basis: actor.rotating.basis.words,
         handle: actor.handle.raw(),
         owner: actor.owner_handle.raw(),
-        velocity: actor.words_8e_92,
-        angular: actor.words_94_9c,
+        velocity: actor.velocity,
+        angular: actor.spin,
         health: actor.health,
         state: actor.word_c4,
         byte_138: state.byte_138,

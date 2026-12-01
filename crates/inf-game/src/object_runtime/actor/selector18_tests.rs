@@ -491,7 +491,7 @@ fn the_recorded_pushes_replay() {
         let state = arena.actor_mut(pushed).unwrap();
         state.word_6c = 2;
         state.word_8c = record.word_8c;
-        state.words_8e_92 = record.speed;
+        state.velocity = record.speed;
         let mut host = Recorder::default();
         if record.player {
             host.player_actors.push(pushed);
@@ -500,7 +500,7 @@ fn the_recorded_pushes_replay() {
         let expected: [u16; 3] =
             std::array::from_fn(|axis| record.speed[axis].wrapping_add(record.push[axis]));
         assert_eq!(
-            arena.actor(pushed).unwrap().words_8e_92,
+            arena.actor(pushed).unwrap().velocity,
             expected,
             "push {index}"
         );
@@ -526,7 +526,7 @@ fn a_word_8c_of_one_hears_the_correction() {
     // push is -(0 + 200).
     assert_eq!(host.bounces, vec![(held, Some([(-101_i16) as u16, 0, 0]))]);
     assert_eq!(
-        arena.actor(held).unwrap().words_8e_92,
+        arena.actor(held).unwrap().velocity,
         [(-200_i16) as u16, 0, 0]
     );
     // Outside, approaching: one beyond the edge.
@@ -537,7 +537,7 @@ fn a_word_8c_of_one_hears_the_correction() {
         .selector18_keep(field, field_outside, &mut host)
         .unwrap();
     assert_eq!(host.bounces, vec![(field_outside, Some([11, 0, 0]))]);
-    assert_eq!(arena.actor(field_outside).unwrap().words_8e_92, [200, 0, 0]);
+    assert_eq!(arena.actor(field_outside).unwrap().velocity, [200, 0, 0]);
 }
 
 /// 004769F0: with +178, its own team (or 1 against 2) passes a non-alien

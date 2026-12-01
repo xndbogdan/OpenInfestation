@@ -149,7 +149,7 @@ fn fall(delta: u32, step: VehiclePositionStep, height: u16) -> Fall {
         {
             // 00416A62's speed magnitudes, as the update refreshes them.
             let arena = &mut world.arena;
-            let velocity = arena.actor(vehicle).unwrap().words_8e_92;
+            let velocity = arena.actor(vehicle).unwrap().velocity;
             let actor_state = arena.selector2_actor_mut_for_tests(vehicle).unwrap();
             let change = std::array::from_fn(|axis| {
                 i32::from(velocity[axis].wrapping_sub(actor_state.words_56c_570[axis]) as i16)
@@ -185,7 +185,7 @@ fn fall(delta: u32, step: VehiclePositionStep, height: u16) -> Fall {
                 )
                 .unwrap();
         }
-        let before = world.arena.actor(vehicle).unwrap().words_8e_92;
+        let before = world.arena.actor(vehicle).unwrap().velocity;
         let mut host = WorldContactPassHost {
             paced_skip: false,
             mission_completion: false,
@@ -244,7 +244,7 @@ fn fall(delta: u32, step: VehiclePositionStep, height: u16) -> Fall {
                 &mut host,
             )
             .unwrap();
-        let after = world.arena.actor(vehicle).unwrap().words_8e_92;
+        let after = world.arena.actor(vehicle).unwrap().velocity;
         if after != before {
             let change: [i32; 3] =
                 std::array::from_fn(
@@ -450,7 +450,7 @@ fn every_recorded_landing_lands_in_the_port_as_it_did() {
                     .base
                     .position_words
                     .unwrap(),
-                world.arena.actor(vehicle).unwrap().words_8e_92,
+                world.arena.actor(vehicle).unwrap().velocity,
                 world.arena.actor(vehicle).unwrap().health,
             );
             if after != (fall.position, fall.velocity, fall.health) {

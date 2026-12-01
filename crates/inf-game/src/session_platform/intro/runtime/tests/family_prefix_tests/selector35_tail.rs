@@ -87,7 +87,7 @@ fn schedule(world: &mut WorldSession, actor: ObjectId, focus: Option<[u16; 3]>) 
             state.word_c4 = 4;
             state.word_cc = 0;
             state.word_ce = 0;
-            state.words_8e_92 = [1024, 0, 0];
+            state.velocity = [1024, 0, 0];
             let ActorExtension::Derived(derived) = &mut state.extension else {
                 panic!("derived")
             };
@@ -387,7 +387,7 @@ fn selector35_production_follow_target_queues_predictive_fire_on_the_live_rng() 
     assert_eq!(refreshed.focus_08, Some([10_000, 20_000, 12_000]));
     assert_eq!(
         refreshed.velocity_1a,
-        Some(world.arena.actor(target_actor).unwrap().words_8e_92)
+        Some(world.arena.actor(target_actor).unwrap().velocity)
     );
     let behavior = world
         .arena

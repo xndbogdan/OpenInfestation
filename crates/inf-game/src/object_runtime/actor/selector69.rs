@@ -545,7 +545,7 @@ impl ObjectArena {
             if victim.word_c4 != 3 {
                 continue;
             }
-            let velocity = victim.words_8e_92;
+            let velocity = victim.velocity;
             let radius = victim.rotating.visual.radius_word;
             let dy = own[1].wrapping_sub(theirs[1]) as i16;
             let basis = self.actor(barrier)?.rotating.basis;

@@ -79,7 +79,7 @@ pub(super) fn supply_actor_fields(
     }
     let actor = arena.actor_mut(id).unwrap();
     actor.handle = wanted;
-    actor.words_8e_92 = supplied.get("velocity_words").map(xyz).unwrap_or([0; 3]);
+    actor.velocity = supplied.get("velocity_words").map(xyz).unwrap_or([0; 3]);
     actor.word_74 = number(&supplied["size_word"]) as u16;
     actor.word_b4 = number(&supplied["class"]);
     actor.word_c4 = number(&supplied["lifecycle"]);

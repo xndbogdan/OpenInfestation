@@ -187,8 +187,8 @@ impl ObjectArena {
             if (xyz[1] as i16) < (height as i16) {
                 xyz[1] = height;
                 self.owned_mut(actor)?.state.base.position_words = Some(xyz);
-                if (self.actor(actor)?.words_8e_92[1] as i16) < 0 {
-                    self.actor_mut(actor)?.words_8e_92[1] = 0;
+                if (self.actor(actor)?.velocity[1] as i16) < 0 {
+                    self.actor_mut(actor)?.velocity[1] = 0;
                 }
             }
         }

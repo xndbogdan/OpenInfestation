@@ -148,8 +148,8 @@ fn motion_state(arena: &ObjectArena, actor: ObjectId) -> impl PartialEq + std::f
     let actor_state = arena.actor(actor).unwrap();
     (
         arena.object(actor).unwrap().base.position_words,
-        actor_state.words_8e_92,
-        actor_state.words_94_9c,
+        actor_state.velocity,
+        actor_state.spin,
         actor_state.rotating.basis,
         arena.derived_actor(actor).unwrap().word_138,
     )
@@ -175,7 +175,7 @@ fn the_family_motion_drives_as_selector_10s_without_its_mode_and_helper() {
                 for (arena, actor) in [(&mut family, family_actor), (&mut class10, class10_actor)] {
                     arena.owned_mut(actor).unwrap().state.base.flags |= flags;
                     arena.family428650_actor_mut(actor).unwrap().word_22e |= boost;
-                    arena.actor_mut(actor).unwrap().words_8e_92 = [300, (-100_i16) as u16, 20];
+                    arena.actor_mut(actor).unwrap().velocity = [300, (-100_i16) as u16, 20];
                 }
                 let mut terrain = Terrain::new(0);
                 family_visit(
@@ -325,8 +325,8 @@ fn seed(arena: &mut ObjectArena, actor: ObjectId, fields: &Fields) {
     }
     let state = arena.actor_mut(actor).unwrap();
     state.rotating.basis.words = fields.basis;
-    state.words_8e_92 = fields.velocity;
-    state.words_94_9c = fields.angular;
+    state.velocity = fields.velocity;
+    state.spin = fields.angular;
     state.word_c4 = fields.state;
     let derived = arena.derived_actor_mut(actor).unwrap();
     derived.word_138 = Some(fields.word_138);
@@ -354,8 +354,8 @@ fn read(arena: &ObjectArena, actor: ObjectId) -> Fields {
         position: base.position_words.unwrap(),
         dirty: base.dirty_word,
         basis: state.rotating.basis.words,
-        velocity: state.words_8e_92,
-        angular: state.words_94_9c,
+        velocity: state.velocity,
+        angular: state.spin,
         state: state.word_c4,
         word_138: derived.word_138.unwrap(),
         byte_160: derived.byte_160,

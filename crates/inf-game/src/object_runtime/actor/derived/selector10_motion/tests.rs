@@ -120,7 +120,7 @@ fn mode_one_nonpositive_contact_still_runs_real_physics_and_installed_four_child
     assert_eq!(header.calls, 0);
     assert_eq!(arena.derived_actor(actor).unwrap().word_138, Some(0));
     assert_eq!(
-        arena.actor(actor).unwrap().words_8e_92,
+        arena.actor(actor).unwrap().velocity,
         [0, (-63_i16) as u16, 0]
     );
     assert_eq!(
@@ -232,7 +232,7 @@ fn forward_prefix_survives_angular_table_error_before_physics_and_helper() {
             FrontendExecutableError::DataAddress(0xdead0000)
         ))
     ));
-    assert!(arena.actor(actor).unwrap().words_8e_92[2] > 0);
+    assert!(arena.actor(actor).unwrap().velocity[2] > 0);
     assert_eq!(
         arena
             .selector10_actor(actor)

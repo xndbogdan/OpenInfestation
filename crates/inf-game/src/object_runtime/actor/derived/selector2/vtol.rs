@@ -281,27 +281,27 @@ impl ObjectArena {
         let position = self.vtol_position(vehicle)?;
         let gap = i32::from(position[1] as i16) - i32::from(surface) + 0x80;
         if gap < 0x200 {
-            let velocity_y = self.actor(vehicle)?.words_8e_92[1] as i16;
+            let velocity_y = self.actor(vehicle)?.velocity[1] as i16;
             let push = (0x200 - gap).wrapping_mul(fine);
             let push = if velocity_y < 0 {
                 push.wrapping_shl(2)
             } else {
                 push.wrapping_shl(1)
             };
-            self.actor_mut(vehicle)?.words_8e_92[1] =
+            self.actor_mut(vehicle)?.velocity[1] =
                 (velocity_y as u16).wrapping_add(divide_512(push) as u16);
         }
         // 00418BE6: 0047AD10(delta).
         {
-            let velocity_y = &mut self.actor_mut(vehicle)?.words_8e_92[1];
+            let velocity_y = &mut self.actor_mut(vehicle)?.velocity[1];
             *velocity_y = velocity_y.wrapping_sub((delta >> 10) as u16);
         }
         if lift >= 0 {
             // 00418BF2..00418C18: a fall faster than 384 is braked.
-            let velocity_y = self.actor(vehicle)?.words_8e_92[1] as i16;
+            let velocity_y = self.actor(vehicle)?.velocity[1] as i16;
             if velocity_y < -0x180 {
                 let next = (fine as u16).wrapping_add(velocity_y as u16) as i16;
-                self.actor_mut(vehicle)?.words_8e_92[1] =
+                self.actor_mut(vehicle)?.velocity[1] =
                     if next > -0x180 { -0x180 } else { next } as u16;
             }
         }
@@ -312,7 +312,7 @@ impl ObjectArena {
             let up = |index: usize| f64::from(f32::from_bits(basis.words[index]));
             let along = |lift: i32, index: usize| ftol(f64::from(lift) * up(index)) as u16;
             {
-                let velocity = &mut self.actor_mut(vehicle)?.words_8e_92;
+                let velocity = &mut self.actor_mut(vehicle)?.velocity;
                 velocity[0] = velocity[0].wrapping_add(along(lift, 4));
                 velocity[2] = velocity[2].wrapping_add(along(lift, 6));
             }
@@ -327,7 +327,7 @@ impl ObjectArena {
                     ))
                 };
             }
-            let velocity = &mut self.actor_mut(vehicle)?.words_8e_92;
+            let velocity = &mut self.actor_mut(vehicle)?.velocity;
             velocity[1] = velocity[1].wrapping_add(along(lift, 5));
         }
         // 00418D05..00418D27: the spray, at least 1000 strong.
@@ -339,7 +339,7 @@ impl ObjectArena {
         // 1/32768, with small speeds dropped whole; back to world (0047A6C0)
         // and taken off each axis without reversing it.
         let basis = self.actor(vehicle)?.rotating.basis;
-        let velocity = self.actor(vehicle)?.words_8e_92;
+        let velocity = self.actor(vehicle)?.velocity;
         let local = basis.inverse_words(velocity.map(|word| word as i16));
         let [x, y, z] = local.map(i32::from);
         let drag = [
@@ -353,7 +353,7 @@ impl ObjectArena {
         ];
         let world = basis.transform_words(drag.map(|value| value as i16));
         {
-            let velocity = &mut self.actor_mut(vehicle)?.words_8e_92;
+            let velocity = &mut self.actor_mut(vehicle)?.velocity;
             for axis in 0..3 {
                 let speed = velocity[axis] as i16;
                 let drag = world[axis] as i16;
@@ -366,7 +366,7 @@ impl ObjectArena {
         }
         // 00418E89..00418EF9: each angular DWORD loses (w * delta << 11) >> 31.
         let factor = delta.wrapping_shl(11) as i32;
-        let angular = self.actor(vehicle)?.words_94_9c;
+        let angular = self.actor(vehicle)?.spin;
         let loss = angular.map(|word| multiply_high31((word as i32).wrapping_neg(), factor) as u32);
         self.add_actor_angular_velocity(vehicle, loss)?;
         // 00418EFE..00418F47: the engine load rises while lifting, else falls

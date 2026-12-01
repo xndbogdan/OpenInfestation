@@ -174,7 +174,7 @@ fn route_advance_keeps_changed_target_identity_before_unwritten_xyz_error() {
     let nodes = route(&mut arena, &[[0; 3], [1000, 0, 0]], false);
     let helper = moving(&mut arena, [0; 3], nodes[0], 1000);
     arena.selector90_mut(helper).unwrap().remainders_144_14c = [41, 42, 43];
-    arena.actor_mut(helper).unwrap().words_8e_92 = [51, 52, 53];
+    arena.actor_mut(helper).unwrap().velocity = [51, 52, 53];
     arena.owned_mut(nodes[1]).unwrap().state.base.position_words = None;
     assert_eq!(
         arena.tick_selector90(
@@ -198,7 +198,7 @@ fn route_advance_keeps_changed_target_identity_before_unwritten_xyz_error() {
     assert_eq!(target.focus_08, [0; 3]);
     assert_eq!(state.byte_140, 0);
     assert_eq!(state.remainders_144_14c, [41, 42, 43]);
-    assert_eq!(arena.actor(helper).unwrap().words_8e_92, [51, 52, 53]);
+    assert_eq!(arena.actor(helper).unwrap().velocity, [51, 52, 53]);
     assert_eq!(
         arena.object(helper).unwrap().base.position_words,
         Some([0; 3])
@@ -210,7 +210,7 @@ fn submillisecond_route_rejection_sets_arrival_and_clears_velocity() {
     let mut arena = arena();
     let nodes = route(&mut arena, &[[10000, 0, 0]], false);
     let helper = moving(&mut arena, [0; 3], nodes[0], 1000);
-    arena.actor_mut(helper).unwrap().words_8e_92 = [1, 2, 3];
+    arena.actor_mut(helper).unwrap().velocity = [1, 2, 3];
     tick(
         &mut arena,
         helper,
@@ -222,7 +222,7 @@ fn submillisecond_route_rejection_sets_arrival_and_clears_velocity() {
         Some([0; 3])
     );
     assert_eq!(arena.selector90(helper).unwrap().byte_140, 1);
-    assert_eq!(arena.actor(helper).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(helper).unwrap().velocity, [0; 3]);
     tick(
         &mut arena,
         helper,

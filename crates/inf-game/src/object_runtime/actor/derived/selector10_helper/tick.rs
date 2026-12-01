@@ -334,7 +334,7 @@ impl ObjectArena {
         if squared <= threshold as u32 {
             return Ok(());
         }
-        let velocity = self.actor(actor)?.words_8e_92.map(|v| i32::from(v as i16));
+        let velocity = self.actor(actor)?.velocity.map(|v| i32::from(v as i16));
         let dot = |point: [u16; 3]| {
             point.into_iter().zip(velocity).fold(0_i32, |a, (v, w)| {
                 a.wrapping_add(i32::from(v as i16).wrapping_mul(w))
@@ -352,7 +352,7 @@ impl ObjectArena {
         //Each native velocityWORD/sourceWORD pair precedes its store. No
         //generic vector snapshot obscures the reached write/read prefix.
         for (axis, offset) in [0x24_u16, 0x26, 0x28].into_iter().enumerate() {
-            let velocity = self.actor(actor)?.words_8e_92[axis] as i16 >> 3;
+            let velocity = self.actor(actor)?.velocity[axis] as i16 >> 3;
             let reads = if chosen == 0 {
                 [0x445e0d, 0x445e26, 0x445e3f]
             } else {

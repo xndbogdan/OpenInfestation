@@ -330,8 +330,8 @@ fn self_and_inactive_cc_null_friend_contribute_signed_truncated_group_velocity()
     let friend = f.derived([1000, 20, 30], 3);
     f.arena.actor_mut(owner).unwrap().word_c4 = i32::MIN as u32;
     f.arena.actor_mut(friend).unwrap().word_c4 = 0;
-    f.arena.actor_mut(owner).unwrap().words_8e_92 = [(-601i16) as u16, 0, 0];
-    f.arena.actor_mut(friend).unwrap().words_8e_92 = [(-600i16) as u16, 0, 0];
+    f.arena.actor_mut(owner).unwrap().velocity = [(-601i16) as u16, 0, 0];
+    f.arena.actor_mut(friend).unwrap().velocity = [(-600i16) as u16, 0, 0];
     assert!(!f.arena.intro_active_component(owner).unwrap());
     assert!(!f.arena.intro_active_component(friend).unwrap());
     let live_null = ActorHandle::from_raw(0x7654_0000);
@@ -454,7 +454,7 @@ fn mutable_gate_keeps_captures_but_fresh_network_group_position_null_and_boost()
     let owner = f.family(Some([0; 3]), 3);
     let enemy = f.derived([0; 3], 4);
     let friend = f.derived([0; 3], 3);
-    f.arena.actor_mut(friend).unwrap().words_8e_92 = [1000, 0, 0];
+    f.arena.actor_mut(friend).unwrap().velocity = [1000, 0, 0];
     f.arena.derived_actor_mut(owner).unwrap().word_164 = 1000;
     let changed_null = ActorHandle::from_raw(0x4321_0000);
     f.host.effect = Some(Box::new(move |_, arena, context| {
@@ -531,7 +531,7 @@ fn high_bit_group_norm_consumes_fresh_position_before_zero_root_and_group_gate_i
     let friend = f.derived([0; 3], 3);
     let _enemy = f.derived([0; 3], 4);
     for actor in [owner, friend] {
-        f.arena.actor_mut(actor).unwrap().words_8e_92 = [0x7fff; 3];
+        f.arena.actor_mut(actor).unwrap().velocity = [0x7fff; 3];
     }
     f.host.effect = Some(Box::new(move |_, arena, _| {
         arena.owned_mut(owner).unwrap().state.base.position_words = None;
@@ -546,7 +546,7 @@ fn high_bit_group_norm_consumes_fresh_position_before_zero_root_and_group_gate_i
         let owner = f.family(Some([0; 3]), 3);
         let friend = f.derived([0; 3], 3);
         for actor in [owner, friend] {
-            f.arena.actor_mut(actor).unwrap().words_8e_92 = means;
+            f.arena.actor_mut(actor).unwrap().velocity = means;
         }
         let expected = means != [256, 256, 0];
         assert_eq!(f.run(owner).unwrap(), expected);
@@ -561,7 +561,7 @@ fn three_publishers_continue_after_true_and_keep_crossed_third_failure_prefix() 
     let friend = f.derived([0; 3], 3);
     let enemy = f.derived([0; 3], 4);
     for actor in [owner, friend] {
-        f.arena.actor_mut(actor).unwrap().words_8e_92 = [600, 0, 0];
+        f.arena.actor_mut(actor).unwrap().velocity = [600, 0, 0];
     }
     let old = f
         .arena

@@ -323,7 +323,7 @@ impl ObjectArena {
         };
         let basis = self.actor(vehicle)?.rotating.basis;
         let m = |index: usize| f64::from(f32::from_bits(basis.words[index]));
-        let velocity = self.actor(vehicle)?.words_8e_92.map(i16_of);
+        let velocity = self.actor(vehicle)?.velocity.map(i16_of);
         // 00419618..00419640: velocity on the forward row, (Y + Z) + X.
         let speed = ftol(
             (f64::from(velocity[1]) * m(8) + f64::from(velocity[2]) * m(9))
@@ -422,7 +422,7 @@ impl ObjectArena {
                 && turn_220 != 0
             {
                 // 00419AB2/00419AB9 reread velocity after the jump roll's lift.
-                let velocity = self.actor(vehicle)?.words_8e_92.map(i16_of);
+                let velocity = self.actor(vehicle)?.velocity.map(i16_of);
                 let planar = velocity[0]
                     .wrapping_mul(velocity[0])
                     .wrapping_add(velocity[2].wrapping_mul(velocity[2]));
@@ -473,7 +473,8 @@ impl ObjectArena {
         }
 
         let suspension_table = self.selector2_actor(vehicle)?.words_188_194[3];
-        let contact = self.vehicle_suspension(vehicle, suspension_table, step, request, host.terrain())?;
+        let contact =
+            self.vehicle_suspension(vehicle, suspension_table, step, request, host.terrain())?;
         // 0047AD10, halved while flag 20000000 (submerged) is set.
         let gravity = if self.object(vehicle)?.base.flags & 0x2000_0000 != 0 {
             delta >> 1
@@ -481,7 +482,7 @@ impl ObjectArena {
             delta
         };
         {
-            let velocity_y = &mut self.actor_mut(vehicle)?.words_8e_92[1];
+            let velocity_y = &mut self.actor_mut(vehicle)?.velocity[1];
             *velocity_y = velocity_y.wrapping_sub((gravity >> 10) as u16);
         }
 
@@ -613,7 +614,7 @@ impl ObjectArena {
         let intensity = if timer_224 != 0 {
             2000
         } else {
-            let velocity = self.actor(vehicle)?.words_8e_92.map(i16_of);
+            let velocity = self.actor(vehicle)?.velocity.map(i16_of);
             let sum = velocity[0]
                 .wrapping_mul(velocity[0])
                 .wrapping_add(velocity[1].wrapping_mul(velocity[1]))
@@ -664,7 +665,7 @@ impl ObjectArena {
             },
         )?;
         {
-            let velocity = self.actor(vehicle)?.words_8e_92;
+            let velocity = self.actor(vehicle)?.velocity;
             let mut remainder = self.selector2_actor(vehicle)?.drive.position_remainder;
             let base = &mut self.owned_mut(vehicle)?.state.base;
             base.dirty_word |= 0xc0;
@@ -963,7 +964,7 @@ impl ObjectArena {
             .base
             .position_words
             .ok_or(ObjectError::ActorPositionUnknown(vehicle))?;
-        let velocity = self.actor(vehicle)?.words_8e_92.map(i16_of);
+        let velocity = self.actor(vehicle)?.velocity.map(i16_of);
         // Port setting, not retail: the wheeled forms (the buggy, 1, and the
         // truck, 2) sink into the puddles' carve where the remaster sets one
         // (TerrainRuntime::wheel_height_at); retail's ground otherwise.
@@ -1223,7 +1224,7 @@ impl ObjectArena {
     fn velocity_along(&self, vehicle: ObjectId, normal: [f64; 3]) -> Result<i32, ObjectError> {
         let velocity = self
             .actor(vehicle)?
-            .words_8e_92
+            .velocity
             .map(|word| f64::from(word as i16));
         Ok(ftol(
             (velocity[2] * normal[2] + velocity[1] * normal[1]) + velocity[0] * normal[0],
@@ -1245,7 +1246,7 @@ impl ObjectArena {
         let threshold_word = read_dword(request.executable, table_address)?;
         let rate = read_dword(request.executable, table_address + 4)? as i32;
         let basis = self.actor(vehicle)?.rotating.basis;
-        let velocity = self.actor(vehicle)?.words_8e_92;
+        let velocity = self.actor(vehicle)?.velocity;
         let local = basis.inverse_words(velocity.map(|word| word as i16));
         let mut correction: i32 = 0;
         let engage = local[0] != 0 || (settle && local[2] != 0);
@@ -1279,12 +1280,12 @@ impl ObjectArena {
             ];
             let world =
                 self.transform_visual_vector_words(vehicle, removed.map(|word| word as u16))?;
-            let velocity = &mut self.actor_mut(vehicle)?.words_8e_92;
+            let velocity = &mut self.actor_mut(vehicle)?.velocity;
             for (word, removed) in velocity.iter_mut().zip(world) {
                 *word = word.wrapping_sub(removed);
             }
         }
-        let velocity = &mut self.actor_mut(vehicle)?.words_8e_92;
+        let velocity = &mut self.actor_mut(vehicle)?.velocity;
         for axis in [0, 2] {
             let value = velocity[axis] as i16;
             if settle {
@@ -1417,7 +1418,7 @@ impl ObjectArena {
         let velocity = self
             .actor(vehicle)
             .map_err(|_| DerivedActorError::NotSelector2(vehicle))?
-            .words_8e_92;
+            .velocity;
         for axis in 0..3 {
             words[3 + axis] = (i16_of(velocity[axis]).wrapping_mul(scale) >> 15) as u16;
         }
@@ -1489,7 +1490,7 @@ impl ObjectArena {
             kept = limit;
         }
         for axis in 0..3 {
-            let value = i16_of(self.actor(vehicle)?.words_8e_92[axis]).wrapping_mul(kept);
+            let value = i16_of(self.actor(vehicle)?.velocity[axis]).wrapping_mul(kept);
             let next = divide(
                 value,
                 abs_speed,
@@ -1498,7 +1499,7 @@ impl ObjectArena {
             .map_err(|_| VehicleDriveError::Division {
                 address: 0x0041_a3ea,
             })?;
-            self.actor_mut(vehicle)?.words_8e_92[axis] = next as u16;
+            self.actor_mut(vehicle)?.velocity[axis] = next as u16;
         }
         Ok(())
     }

@@ -236,7 +236,7 @@ impl ObjectArena {
     fn missile_forward_speed(&self, missile: ObjectId) -> Result<i32, ObjectError> {
         let actor = self.actor(missile)?;
         let row = |index: usize| f64::from(f32::from_bits(actor.rotating.basis.words[index]));
-        let [x, y, z] = actor.words_8e_92.map(|word| f64::from(word as i16));
+        let [x, y, z] = actor.velocity.map(|word| f64::from(word as i16));
         Ok(ftol((y * row(8) + z * row(9)) + x * row(7)))
     }
 
@@ -325,7 +325,7 @@ impl ObjectArena {
         if pitch | yaw != 0 {
             let actor = self.actor(missile)?;
             let basis = actor.rotating.basis;
-            let local = transform_world_dwords(basis, actor.words_94_9c.map(|word| word as i32));
+            let local = transform_world_dwords(basis, actor.spin.map(|word| word as i32));
             let (yaw, roll) = if yaw == 0 {
                 (0, 0)
             } else {
@@ -361,12 +361,12 @@ impl ObjectArena {
             },
         )?;
         // 00457BE1..00457CDB: the damping.
-        let angular = &mut self.actor_mut(missile)?.words_94_9c;
+        let angular = &mut self.actor_mut(missile)?.spin;
         *angular = damped_rates(*angular, step);
         // 00457CE1..00457D13: the velocity is the speed along the nose
         // (0047A6C0 in place), and 0047B1E0 moves and turns the missile.
         let velocity = self.transform_visual_vector_words(missile, [0, 0, speed as u16])?;
-        self.actor_mut(missile)?.words_8e_92 = velocity;
+        self.actor_mut(missile)?.velocity = velocity;
         self.tick_actor_physics(
             missile,
             ActorPhysicsRequest {

@@ -184,7 +184,7 @@ fn actor_child_basis_error_keeps_published_out_slot_and_factory_rng() {
         original_position
     );
     assert_eq!(arena.object(child).unwrap().base.dirty_word & 6, 6);
-    assert_eq!(arena.actor(child).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(child).unwrap().velocity, [0; 3]);
 }
 
 #[test]
@@ -205,7 +205,7 @@ fn selector36_child_refresh_error_preserves_child_and_published_transition() {
         arena.object(child).unwrap().base.position_words,
         Some([1, 103, 3])
     );
-    assert_eq!(arena.actor(child).unwrap().words_8e_92, [0, 50, 0]);
+    assert_eq!(arena.actor(child).unwrap().velocity, [0, 50, 0]);
     assert_eq!(arena.actor(parent).unwrap().word_74, 99);
     assert_eq!(arena.selector36_actor(parent).unwrap().word_27e, 23);
     // The native1000 publication prevents another child even if an outer

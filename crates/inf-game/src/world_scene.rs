@@ -2772,7 +2772,7 @@ fn player_wake(world: &crate::world_backend::WorldSession, eye: [i32; 3]) -> Opt
         .peek(state.handle_d8)
         .or_else(|| handles.peek(state.handle_d4))?;
     let actor = world.arena.actor(unit).ok()?;
-    let velocity = actor.words_8e_92.map(|word| f32::from(word as i16));
+    let velocity = actor.velocity.map(|word| f32::from(word as i16));
     let speed = velocity.iter().map(|axis| axis * axis).sum::<f32>().sqrt();
     // Faint at a crawl, full by a brisk drive (small
     // ripples also show when driving over a puddle).

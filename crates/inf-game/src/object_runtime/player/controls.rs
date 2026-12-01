@@ -564,7 +564,7 @@ impl ObjectArena {
             return Ok(0);
         }
         let actor = self.actor(unit)?;
-        let [x, y, z] = actor.words_8e_92.map(|word| f64::from(word as i16));
+        let [x, y, z] = actor.velocity.map(|word| f64::from(word as i16));
         let row = |index: usize| f64::from(f32::from_bits(actor.rotating.basis.words[index]));
         let forward = ftol((z * row(9) + y * row(8)) + x * row(7));
         Ok(forward.wrapping_mul(-100))

@@ -760,7 +760,7 @@ impl ObjectArena {
         self.owned_mut(vehicle)?.state.base.position_words = Some(point);
         let actor = self.actor_mut(vehicle)?;
         actor.rotating.basis = basis;
-        let velocity = actor.words_8e_92.map(|word| word.wrapping_neg());
+        let velocity = actor.velocity.map(|word| word.wrapping_neg());
         self.add_actor_linear_velocity(vehicle, velocity)?;
         let actor = self.actor_mut(vehicle)?;
         let most = actor
@@ -828,7 +828,7 @@ impl ObjectArena {
             actor.rotating.basis = basis;
         }
         let forward = actor.rotating.basis;
-        actor.words_8e_92 = [7, 8, 9].map(|index| scaled(RESPAWN_SPEED, forward.words[index]));
+        actor.velocity = [7, 8, 9].map(|index| scaled(RESPAWN_SPEED, forward.words[index]));
         self.owned_mut(vehicle)?.state.base.position_words = Some(position);
         Ok(())
     }

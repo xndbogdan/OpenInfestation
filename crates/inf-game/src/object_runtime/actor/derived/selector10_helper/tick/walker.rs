@@ -229,7 +229,7 @@ impl ObjectArena {
         }
         // The actor's +48 (004026B0) returns its basis; the result is unused.
         let state = self.actor(actor)?;
-        let velocity = state.words_8e_92.map(|w| f64::from(w as i16));
+        let velocity = state.velocity.map(|w| f64::from(w as i16));
         let basis = state.rotating.basis;
         let row = |i: usize| f64::from(f32::from_bits(basis.words[7 + i]));
         let forward = ftol((velocity[2] * row(2) + velocity[1] * row(1)) + velocity[0] * row(0));
@@ -352,7 +352,7 @@ impl ObjectArena {
         request: &mut Selector10HelperTickRequest<'_>,
     ) -> Result<u32, Selector10HelperTickError> {
         let state = self.actor(actor)?;
-        let words = state.words_8e_92.map(|w| i32::from(w as i16));
+        let words = state.velocity.map(|w| i32::from(w as i16));
         let velocity = words.map(f64::from);
         let basis = state.rotating.basis;
         let up = |i: usize| f64::from(f32::from_bits(basis.words[4 + i]));

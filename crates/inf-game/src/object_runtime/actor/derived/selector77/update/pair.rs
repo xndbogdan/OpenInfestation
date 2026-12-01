@@ -258,7 +258,7 @@ impl ObjectArena {
             .base
             .position_words
             .ok_or(ObjectError::ActorPositionUnknown(struck))?;
-        let velocity = self.actor(struck)?.words_8e_92;
+        let velocity = self.actor(struck)?.velocity;
         let d: [i32; 3] =
             std::array::from_fn(|axis| i32::from(origin[axis].wrapping_sub(position[axis]) as i16));
         let squared = d.iter().fold(0_i32, |sum, &axis| {

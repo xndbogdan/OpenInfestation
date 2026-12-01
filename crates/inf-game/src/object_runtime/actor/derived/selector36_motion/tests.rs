@@ -152,7 +152,7 @@ fn constructor_scalar_is_unknown_and_nonpositive_status_still_runs_contact_and_r
     assert_eq!(arena.derived_actor(actor).unwrap().word_138, Some(0));
     // Genuine physics mask1F: gravity -64, drag -63, signed integration -4.
     assert_eq!(
-        arena.actor(actor).unwrap().words_8e_92,
+        arena.actor(actor).unwrap().velocity,
         [0, (-63i16) as u16, 0]
     );
     assert_eq!(
@@ -180,7 +180,7 @@ fn alignment_reacquires_h12_after_real_contact_and_retains_y_impulse_scalar_on_f
         arena.object(actor).unwrap().base.position_words.unwrap()[1],
         320
     );
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0, 1, 0]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0, 1, 0]);
 }
 
 #[test]
@@ -196,11 +196,11 @@ fn angular_table_failure_preserves_actual_forward_increment_before_lateral_and_p
         ))
     ));
     assert_eq!(arena.derived_actor(actor).unwrap().word_138, Some(0));
-    let velocity = arena.actor(actor).unwrap().words_8e_92;
+    let velocity = arena.actor(actor).unwrap().velocity;
     assert_eq!(velocity[0], 0);
     assert_eq!(velocity[1], 1);
     assert!(velocity[2] > 0);
-    assert_eq!(arena.actor(actor).unwrap().words_94_9c, [0; 3]);
+    assert_eq!(arena.actor(actor).unwrap().spin, [0; 3]);
     assert_eq!(
         arena.object(actor).unwrap().base.position_words.unwrap()[1],
         320

@@ -114,13 +114,13 @@ impl ObjectArena {
                 self.selector35_actor_mut(actor)?.word_230 = 0;
                 for axis in 0..3 {
                     let add = name_entry_rng_next(rng) as u16 & 255;
-                    let value = self.actor(actor)?.words_8e_92[axis].wrapping_add(add);
-                    self.actor_mut(actor)?.words_8e_92[axis] = value;
+                    let value = self.actor(actor)?.velocity[axis].wrapping_add(add);
+                    self.actor_mut(actor)?.velocity[axis] = value;
                 }
                 for axis in 0..3 {
                     let add = name_entry_rng_next(rng) & 255;
-                    let value = self.actor(actor)?.words_94_9c[axis].wrapping_add(add);
-                    self.actor_mut(actor)?.words_94_9c[axis] = value;
+                    let value = self.actor(actor)?.spin[axis].wrapping_add(add);
+                    self.actor_mut(actor)?.spin[axis] = value;
                 }
                 Ok(())
             }
@@ -180,7 +180,7 @@ impl ObjectArena {
                     return Err(Selector35LifecycleError::Division { address: 0x43e07b });
                 }
                 position[2] = position[2].wrapping_add((draw % size).wrapping_sub(size >> 1));
-                let mut velocity = self.actor(actor)?.words_8e_92;
+                let mut velocity = self.actor(actor)?.velocity;
                 velocity[0] = velocity[0]
                     .wrapping_add((name_entry_rng_next(rng) as u16 & 127).wrapping_sub(64));
                 velocity[1] = velocity[1].wrapping_add(name_entry_rng_next(rng) as u16 & 127);

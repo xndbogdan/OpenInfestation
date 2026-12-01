@@ -1064,13 +1064,13 @@ fn supply_fields(arena: &mut ObjectArena, vehicle: ObjectId, referent: ObjectId,
                 .unwrap();
         }
         if let Some(value) = v.get("velocity") {
-            arena.actor_mut(vehicle).unwrap().words_8e_92 = word_array(value).unwrap();
+            arena.actor_mut(vehicle).unwrap().velocity = word_array(value).unwrap();
         }
         if let Some(value) = v.get("basis_words") {
             arena.actor_mut(vehicle).unwrap().rotating.basis = basis_words(value);
         }
         if let Some(value) = v.get("angular_98").and_then(optional) {
-            arena.actor_mut(vehicle).unwrap().words_94_9c[1] = value;
+            arena.actor_mut(vehicle).unwrap().spin[1] = value;
         }
         if let Some(value) = v.get("handle_1b4") {
             arena.selector2_actor_mut(vehicle).unwrap().bytes_1b4_1bf[..4]
@@ -1093,7 +1093,7 @@ fn supply_fields(arena: &mut ObjectArena, vehicle: ObjectId, referent: ObjectId,
                 .unwrap();
         }
         if let Some(value) = v.get("velocity") {
-            arena.actor_mut(referent).unwrap().words_8e_92 = word_array(value).unwrap();
+            arena.actor_mut(referent).unwrap().velocity = word_array(value).unwrap();
         }
         if let Some(value) = v.get("raise_word") {
             arena.actor_mut(referent).unwrap().word_74 = u16::try_from(number(value)).unwrap();
@@ -1205,7 +1205,7 @@ fn compare_declared_fields(
         span_words(v, 0x32)
     );
     assert_eq!(
-        arena.actor(vehicle).unwrap().words_8e_92,
+        arena.actor(vehicle).unwrap().velocity,
         span_words(v, 0x8e).unwrap()
     );
     let basis = arena.actor(vehicle).unwrap().rotating.basis;
@@ -1227,7 +1227,7 @@ fn compare_declared_fields(
     );
     if v.known[0x98..0x9c].iter().all(|x| *x) {
         assert_eq!(
-            arena.actor(vehicle).unwrap().words_94_9c[1].to_le_bytes(),
+            arena.actor(vehicle).unwrap().spin[1].to_le_bytes(),
             v.complete(0x98, 4)
         );
     }
@@ -1236,7 +1236,7 @@ fn compare_declared_fields(
         span_words(r, 0x32)
     );
     assert_eq!(
-        arena.actor(referent).unwrap().words_8e_92,
+        arena.actor(referent).unwrap().velocity,
         span_words(r, 0x8e).unwrap()
     );
     assert_eq!(

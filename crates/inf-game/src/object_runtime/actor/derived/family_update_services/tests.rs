@@ -35,8 +35,8 @@ fn fixture(position: Option<[u16; 3]>) -> (ObjectArena, ObjectId) {
             &mut 0,
         )
         .unwrap();
-    arena.actor_mut(actor).unwrap().words_8e_92 = [1000, 500, 100];
-    arena.actor_mut(actor).unwrap().words_94_9c = [1000, 2000, 3000];
+    arena.actor_mut(actor).unwrap().velocity = [1000, 500, 100];
+    arena.actor_mut(actor).unwrap().spin = [1000, 2000, 3000];
     (arena, actor)
 }
 
@@ -145,7 +145,7 @@ fn delayed_physics_error_keeps_delay_and_prior_physics_writes() {
         arena.object(actor).unwrap(),
         expected.object(other).unwrap()
     );
-    assert_ne!(arena.actor(actor).unwrap().words_8e_92, [1000, 500, 100]);
+    assert_ne!(arena.actor(actor).unwrap().velocity, [1000, 500, 100]);
     assert_eq!(process_rng, 0);
 }
 

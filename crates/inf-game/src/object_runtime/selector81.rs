@@ -276,7 +276,7 @@ impl ObjectArena {
             let z = (sine(angle, sine_quarter).wrapping_mul(range) >> 15) as u16;
             let y = height.unwrap_or(SPAWNER_FIRST_HEIGHT_APPROXIMATION);
             let turned = self.transform_visual_vector_words(unit, [x, y, z])?;
-            let velocity = self.actor(unit)?.words_8e_92;
+            let velocity = self.actor(unit)?.velocity;
             let theirs = position(self, unit)?;
             let point_x = turned[0].wrapping_add(velocity[0].wrapping_add(theirs[0]));
             let point_z = turned[2].wrapping_add(velocity[2].wrapping_add(theirs[2]));

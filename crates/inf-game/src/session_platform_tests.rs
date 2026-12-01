@@ -910,7 +910,7 @@ fn production_camera_borrows_the_live_process_owner_and_keeps_loss_prefix() {
     assert_eq!(world.arena.selector16(camera).unwrap().mode_188, 2);
     assert_eq!(world.arena.selector16(camera).unwrap().byte_187, 1);
     assert_eq!(
-        world.arena.actor(camera).unwrap().words_8e_92,
+        world.arena.actor(camera).unwrap().velocity,
         expected_velocity
     );
     assert_eq!(session.camera_globals, before_globals);

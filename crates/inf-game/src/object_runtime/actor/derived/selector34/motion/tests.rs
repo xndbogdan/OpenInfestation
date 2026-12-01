@@ -76,8 +76,8 @@ fn selector34_motion_native_force_phase_preserves_signed_float_and_override_orde
         let (mut arena, actor) = fixture();
         arena.owned_mut(actor).unwrap().state.base.word_28 = number(&i["size"]) as u16;
         let state = arena.actor_mut(actor).unwrap();
-        state.words_8e_92 = std::array::from_fn(|a| number(&i["velocity"][a]) as u16);
-        state.words_94_9c = std::array::from_fn(|a| number(&i["angular"][a]));
+        state.velocity = std::array::from_fn(|a| number(&i["velocity"][a]) as u16);
+        state.spin = std::array::from_fn(|a| number(&i["angular"][a]));
         state.rotating.basis = NativeBasis {
             words: std::array::from_fn(|a| number(&i["basis"][a])),
         };
@@ -107,7 +107,7 @@ fn selector34_motion_native_force_phase_preserves_signed_float_and_override_orde
         );
         let state = arena.actor(actor).unwrap();
         assert_eq!(
-            json!({"velocity":state.words_8e_92,"angular":state.words_94_9c,
+            json!({"velocity":state.velocity,"angular":state.spin,
             "alternate":arena.selector34_actor(actor).unwrap().byte_239,
             "controls":[controls.pitch as u32,controls.yaw as u32,controls.thrust as u32],
             "physics_args":if result.is_ok(){json!([number(&i["delta"]),25])}else{Value::Null}}),

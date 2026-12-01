@@ -96,8 +96,8 @@ impl ObjectArena {
             .ok_or(ActorPairError::RequiredContact { offset: 0x10 })?;
         let mass_a = i32::from(self.actor(a)?.word_8c);
         let mass_b = i32::from(self.actor(b)?.word_8c);
-        let saved_a = self.actor(a)?.words_8e_92;
-        let saved_b = self.actor(b)?.words_8e_92;
+        let saved_a = self.actor(a)?.velocity;
+        let saved_b = self.actor(b)?.velocity;
         let static_a = self.object(a)?.base.flags & 8 != 0;
         let static_b = self.object(b)?.base.flags & 8 != 0;
         let arm = if static_a {
@@ -121,7 +121,7 @@ impl ObjectArena {
                 if along < 0 {
                     let rebound = f64::from(along.wrapping_add(along >> 3) as i16);
                     let impulse = normal.map(|n| ftol(rebound * n) as u16);
-                    let velocity = &mut self.actor_mut(a)?.words_8e_92;
+                    let velocity = &mut self.actor_mut(a)?.velocity;
                     for axis in 0..3 {
                         velocity[axis] = saved_a[axis].wrapping_sub(impulse[axis]);
                     }
@@ -133,8 +133,8 @@ impl ObjectArena {
                 self.exchange_actor_pair(a, b, normal, displacement, [mass_a, mass_b])?
             }
             Arm::BounceB { relative } => {
-                let own = self.actor(b)?.words_8e_92;
-                let other = self.actor(a)?.words_8e_92;
+                let own = self.actor(b)?.velocity;
+                let other = self.actor(a)?.velocity;
                 let v: [f64; 3] = std::array::from_fn(|axis| {
                     let word = if relative {
                         own[axis].wrapping_sub(other[axis])
@@ -148,7 +148,7 @@ impl ObjectArena {
                 if along > 0 {
                     let rebound = f64::from(along.wrapping_add(along >> 3) as i16);
                     let impulse = normal.map(|n| ftol(rebound * n) as u16);
-                    let velocity = &mut self.actor_mut(b)?.words_8e_92;
+                    let velocity = &mut self.actor_mut(b)?.velocity;
                     for axis in 0..3 {
                         velocity[axis] = own[axis].wrapping_sub(impulse[axis]);
                     }
@@ -231,8 +231,8 @@ impl ObjectArena {
         if sum == 0 {
             return Err(zero());
         }
-        let va = self.actor(a)?.words_8e_92;
-        let vb = self.actor(b)?.words_8e_92;
+        let va = self.actor(a)?.velocity;
+        let vb = self.actor(b)?.velocity;
         let pa = self.position(a)?;
         let pb = self.position(b)?;
         let relative: [f64; 3] =
@@ -253,8 +253,8 @@ impl ObjectArena {
         let closing = ftol((relative[2] * unit[2] + relative[1] * unit[1]) + relative[0] * unit[0]);
         if closing < 0 {
             for axis in 0..3 {
-                let own = i32::from(self.actor(a)?.words_8e_92[axis] as i16);
-                let theirs = i32::from(self.actor(b)?.words_8e_92[axis] as i16);
+                let own = i32::from(self.actor(a)?.velocity[axis] as i16);
+                let theirs = i32::from(self.actor(b)?.velocity[axis] as i16);
                 let center = own
                     .wrapping_mul(mass_a)
                     .wrapping_add(theirs.wrapping_mul(mass_b))
@@ -268,8 +268,8 @@ impl ObjectArena {
                         (half.wrapping_mul(mass_a) / sum).wrapping_add(center),
                     )
                 };
-                self.actor_mut(a)?.words_8e_92[axis] = next_a as u16;
-                self.actor_mut(b)?.words_8e_92[axis] = next_b as u16;
+                self.actor_mut(a)?.velocity[axis] = next_a as u16;
+                self.actor_mut(b)?.velocity[axis] = next_b as u16;
             }
         }
         // 0047BC1D..33: each actor moves by its partner's mass share plus one.
@@ -280,7 +280,7 @@ impl ObjectArena {
             let step = f64::from(share.wrapping_add(1) as i16);
             let offset = normal.map(|n| (ftol(step * n) as u16).wrapping_mul(sign));
             self.offset_position(actor, offset)?;
-            let velocity = &mut self.actor_mut(actor)?.words_8e_92;
+            let velocity = &mut self.actor_mut(actor)?.velocity;
             for axis in 0..3 {
                 velocity[axis] = velocity[axis].wrapping_add(offset[axis]);
             }

@@ -86,7 +86,7 @@ impl ObjectArena {
             length = distance(direction);
         }
         if length <= 2 {
-            self.actor_mut(helper)?.words_8e_92 = [0; 3];
+            self.actor_mut(helper)?.velocity = [0; 3];
             self.owned_mut(helper)?.state.base.position_words = Some(point);
             self.selector90_mut(helper)?.remainders_144_14c = [0; 3];
             return Ok(self.route_next(route)?.is_some());

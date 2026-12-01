@@ -434,7 +434,7 @@ impl Level1 {
             .state
             .base
             .position_words = Some(position);
-        arena.actor_mut(self.vehicle).unwrap().words_8e_92 = velocity;
+        arena.actor_mut(self.vehicle).unwrap().velocity = velocity;
     }
 }
 
@@ -1562,7 +1562,7 @@ fn a_shown_message_brakes_the_vehicle() {
     words[8] = 0.0f32.to_bits();
     words[9] = 0.75f32.to_bits();
     arena.actor_mut(vehicle).unwrap().rotating.basis.words = words;
-    arena.actor_mut(vehicle).unwrap().words_8e_92 = [100, 7, 0xffd8];
+    arena.actor_mut(vehicle).unwrap().velocity = [100, 7, 0xffd8];
     let mut update = |arena: &mut ObjectArena, mode: u32| {
         arena.selector2_actor_mut(vehicle).unwrap().dwords_1e8_1f4[0] = mode;
         arena

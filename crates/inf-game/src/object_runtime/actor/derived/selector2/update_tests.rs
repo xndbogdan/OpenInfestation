@@ -307,8 +307,8 @@ fn inject(
             actor.rotating.basis.words[index] = receipt.dword(0x44 + index as u32 * 4);
         }
         actor.word_8c = receipt.low(0x8c);
-        actor.words_8e_92 = [receipt.high(0x8c), receipt.low(0x90), receipt.high(0x90)];
-        actor.words_94_9c = [
+        actor.velocity = [receipt.high(0x8c), receipt.low(0x90), receipt.high(0x90)];
+        actor.spin = [
             receipt.dword(0x94),
             receipt.dword(0x98),
             receipt.dword(0x9c),
@@ -426,14 +426,14 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     {
         check(
             &format!("velocity[{axis}]"),
-            actor.words_8e_92[axis].into(),
+            actor.velocity[axis].into(),
             native.into(),
         );
     }
     for (axis, offset) in [0x94, 0x98, 0x9c].into_iter().enumerate() {
         check(
             &format!("angular[{axis}]"),
-            actor.words_94_9c[axis].into(),
+            actor.spin[axis].into(),
             receipt.dword(offset).into(),
         );
     }
@@ -1349,7 +1349,11 @@ fn a_carried_attack_runs_in_the_holds_place_in_the_update() {
         .arena
         .tick_vehicle_update(vehicle, &mut controls, &request, &mut host)
         .unwrap();
-    let at = |prefix: &str| host.events.iter().position(|event| event.starts_with(prefix));
+    let at = |prefix: &str| {
+        host.events
+            .iter()
+            .position(|event| event.starts_with(prefix))
+    };
     let events = host.events.join("\n");
     // The aim's sight test and the shot come before the hold.
     let aimed = at("sight").unwrap_or_else(|| panic!("the vehicle aims:\n{events}"));
@@ -1367,7 +1371,11 @@ fn a_carried_attack_runs_in_the_holds_place_in_the_update() {
         assert!(flashed < engine, "{events}");
     }
     // The attack ran once, on the host's own draws.
-    let ran = host.events.iter().filter(|e| e.starts_with("attack")).count();
+    let ran = host
+        .events
+        .iter()
+        .filter(|e| e.starts_with("attack"))
+        .count();
     assert_eq!(ran, 3, "{events}");
     assert_eq!(world.arena.selector62(attack).unwrap().blasts_158, 2);
 }

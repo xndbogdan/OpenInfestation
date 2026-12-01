@@ -259,7 +259,7 @@ fn prepare(case: &Value) -> (ObjectArena, ObjectId) {
     state.word_c8 = 0;
     state.word_cc = 0;
     state.word_ce = 0;
-    state.words_8e_92 = [0; 3];
+    state.velocity = [0; 3];
     let derived = arena.derived_actor_mut(actor).unwrap();
     derived.word_144 = get(case, "delay", 0) as i32;
     derived.word_164 = get(case, "range", 2500) as i32;
@@ -544,7 +544,7 @@ fn another_machines_turret_hurts_a_near_player_then_drifts() {
     });
     let run = |whole: bool| {
         let (mut arena, actor) = prepare(&case);
-        arena.actor_mut(actor).unwrap().words_8e_92 = [0x40, 0, 0];
+        arena.actor_mut(actor).unwrap().velocity = [0x40, 0, 0];
         let mut host = Host {
             tables: ProcessActorBehaviorTables::from_executable(executable).unwrap(),
             tasks: ProcessTaskRuntime::default(),

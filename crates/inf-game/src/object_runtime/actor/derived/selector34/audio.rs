@@ -65,7 +65,7 @@ impl ObjectArena {
         }
         if let Some(reference) = self.derived_actor(actor)?.sound_168 {
             let (volume, pitch) = engine_parameters(
-                self.actor(actor)?.words_8e_92,
+                self.actor(actor)?.velocity,
                 self.actor(actor)?.rotating.basis.words,
             );
             match sounds.records_mut().update(

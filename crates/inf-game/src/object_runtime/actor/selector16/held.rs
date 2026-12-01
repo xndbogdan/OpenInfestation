@@ -155,7 +155,7 @@ impl ObjectArena {
                 process: Some(process),
             },
         )?;
-        self.actor_mut(camera)?.words_8e_92 = [0; 3];
+        self.actor_mut(camera)?.velocity = [0; 3];
         let Some(player) = player else {
             return Ok(());
         };

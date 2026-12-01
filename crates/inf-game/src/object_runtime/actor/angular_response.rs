@@ -42,7 +42,7 @@ impl ObjectArena {
             ];
             let mut increment = [0; 3];
             for axis in 0..3 {
-                let angular = self.actor(actor)?.words_94_9c[axis] as i32;
+                let angular = self.actor(actor)?.spin[axis] as i32;
                 // TEST AH,41h treats zero/unordered as nonpositive. Every
                 // axis reloads the original gain, not the earlier reduced one.
                 let reduce = if cross[axis] > 0.0 {
@@ -64,7 +64,7 @@ impl ObjectArena {
             // 0047A680 projects full signed DWORDs, not narrowed WORDs.
             let state = self.actor(actor)?;
             let basis = state.rotating.basis;
-            let local = transform_world_dwords(basis, state.words_94_9c.map(|word| word as i32));
+            let local = transform_world_dwords(basis, state.spin.map(|word| word as i32));
             if local[2] > -0x4800 && local[2] < 0x4800 {
                 // Recovery ignores gain, including gain0; zero selects -2000h.
                 let response = if local[2] > 0 { 0x2000 } else { -0x2000 };

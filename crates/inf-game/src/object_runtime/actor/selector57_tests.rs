@@ -100,8 +100,8 @@ fn state(arena: &ObjectArena, ball: ObjectId) -> Fields {
         flags: base.flags,
         position: base.position_words.unwrap(),
         dirty: base.dirty_word,
-        velocity: actor.words_8e_92,
-        spin: actor.words_94_9c,
+        velocity: actor.velocity,
+        spin: actor.spin,
         health: [actor.health, actor.maximum_health.unwrap()],
         status: [actor.word_c8, actor.word_cc, actor.word_ce],
     }
@@ -113,8 +113,8 @@ fn set(arena: &mut ObjectArena, ball: ObjectId, fields: &Fields) {
     base.position_words = Some(fields.position);
     base.dirty_word = fields.dirty;
     let actor = arena.actor_mut(ball).unwrap();
-    actor.words_8e_92 = fields.velocity;
-    actor.words_94_9c = fields.spin;
+    actor.velocity = fields.velocity;
+    actor.spin = fields.spin;
     actor.health = fields.health[0];
     actor.maximum_health = Some(fields.health[1]);
     [actor.word_c8, actor.word_cc, actor.word_ce] = fields.status;
@@ -170,14 +170,14 @@ fn the_update_refills_its_health_and_keeps_its_spin() {
     let ball = powerball(&mut arena);
     let actor = arena.actor_mut(ball).unwrap();
     actor.health = 3;
-    actor.words_94_9c = [0x4000, 0, 0x100];
+    actor.spin = [0x4000, 0, 0x100];
     arena
         .tick_selector57(ball, 125_000, None, &SINE, &mut Unreached)
         .unwrap();
     let actor = arena.actor(ball).unwrap();
     assert_eq!(actor.health, 10);
-    assert_eq!(actor.words_94_9c, [0x4000, 0, 0x100]);
-    assert_eq!(actor.words_8e_92, [0, (-121_i16) as u16, 0]);
+    assert_eq!(actor.spin, [0x4000, 0, 0x100]);
+    assert_eq!(actor.velocity, [0, (-121_i16) as u16, 0]);
     assert_eq!(
         arena.object(ball).unwrap().base.position_words,
         Some([0x100, 0x200 - 15, 0x100])

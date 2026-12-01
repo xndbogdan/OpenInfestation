@@ -304,12 +304,12 @@ impl ObjectArena {
                     if correct {
                         let next_y =
                             ((threshold.wrapping_mul(size) >> 12).wrapping_add(surface)) as u16;
-                        let velocity_y = self.actor(actor)?.words_8e_92[1] as i16;
+                        let velocity_y = self.actor(actor)?.velocity[1] as i16;
                         let mut xyz = position::<T::Error, H::Error>(self, actor)?;
                         xyz[1] = next_y;
                         self.owned_mut(actor)?.state.base.position_words = Some(xyz);
                         if velocity_y < 0 {
-                            self.actor_mut(actor)?.words_8e_92[1] =
+                            self.actor_mut(actor)?.velocity[1] =
                                 (-(i32::from(velocity_y) / 4)) as u16;
                         }
                         ratio = table_word(executable, table, 2)?;
@@ -317,7 +317,7 @@ impl ObjectArena {
                 }
             }
             if output.alignment != Some(0) {
-                let velocity = self.actor(actor)?.words_8e_92.map(|v| f64::from(v as i16));
+                let velocity = self.actor(actor)?.velocity.map(|v| f64::from(v as i16));
                 let dot = ftol(
                     (velocity[0] * f64::from(normal[0]) + velocity[2] * f64::from(normal[2]))
                         + velocity[1] * f64::from(normal[1]),

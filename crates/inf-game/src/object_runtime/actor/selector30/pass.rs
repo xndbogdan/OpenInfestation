@@ -355,7 +355,7 @@ impl ObjectArena {
             std::array::from_fn(|axis| world[axis].wrapping_add(linked_position[axis]));
         // 0048C15E..0048C1B3: the velocity the same way; 0047B510 adds the
         // difference to +8E.
-        let velocity = self.actor(actor)?.words_8e_92;
+        let velocity = self.actor(actor)?.velocity;
         let turned = linked_basis.transform_words(mirror.inverse_words(velocity.map(|w| w as i16)));
         // 0048C1B8..0048C1F9: the spin +94 through 00490870 and 0047A6E0.
         // 0048C1ED stores the turned spin through EBP, which holds the gate
@@ -363,17 +363,17 @@ impl ObjectArena {
         // own, as Infest04's warp shows (`gate-pass04.txt`).
         let spin = transform_local_dwords(
             linked_basis,
-            transform_world_dwords(mirror, self.actor(actor)?.words_94_9c.map(|w| w as i32)),
+            transform_world_dwords(mirror, self.actor(actor)?.spin.map(|w| w as i32)),
         );
         // 0048C1FC..0048C228: the basis (00490DC0, then 00490BC0).
         let basis = linked_basis.expand(mirror.compose(self.actor(actor)?.rotating.basis));
         let state = self.actor_mut(actor)?;
         for axis in 0..3 {
-            state.words_8e_92[axis] =
+            state.velocity[axis] =
                 velocity[axis].wrapping_add(turned[axis].wrapping_sub(velocity[axis]));
         }
         state.rotating.basis = basis;
-        self.actor_mut(gate)?.words_94_9c = spin.map(|w| w as u32);
+        self.actor_mut(gate)?.spin = spin.map(|w| w as u32);
         self.owned_mut(actor)?.state.base.position_words = Some(landing);
         // 0048C27B: +5C, which only Selector12's table answers.
         if self.selector12_actor(actor).is_ok() {

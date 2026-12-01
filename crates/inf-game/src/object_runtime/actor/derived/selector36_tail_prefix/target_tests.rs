@@ -170,7 +170,7 @@ fn captured_follow_refresh_writes_actual_heap_before_primary_distance_and_contro
     let (mut arena, actor) = fixture();
     inactive(&mut arena, actor);
     let (referent, reference) = following(&mut arena, actor, [300, 0, 400], 4);
-    arena.actor_mut(referent).unwrap().words_8e_92 = [11, 22, 33];
+    arena.actor_mut(referent).unwrap().velocity = [11, 22, 33];
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(100);
     let mut rng = 99;
     assert_eq!(
@@ -455,7 +455,7 @@ fn actual_weapon_failure_follows_counter_writes_and_precedes_fresh148_avoidance(
     state.byte_0d = 2;
     state.groups_1c.truncate(1);
     state.groups_1c[0].word_0c = 3;
-    arena.actor_mut(actor).unwrap().words_8e_92 = [0, 0, 300];
+    arena.actor_mut(actor).unwrap().velocity = [0, 0, 300];
     let before = arena.family428650_actor(actor).unwrap().word_22e;
     assert!(matches!(
         visit(&mut arena, actor, &process(), 0),
@@ -488,7 +488,7 @@ fn real_primary_counter_then_shared_avoidance_retains_installed_cache_on_first_r
     inactive(&mut arena, actor);
     following(&mut arena, actor, [300, 0, 400], 4);
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(0);
-    arena.actor_mut(actor).unwrap().words_8e_92 = [0, 0, 300];
+    arena.actor_mut(actor).unwrap().velocity = [0, 0, 300];
     assert!(
         matches!(visit(&mut arena,actor,&process(),0),Err(Selector36TailPrefixError::Avoidance(
         FamilyAvoidanceError::Host{error:FamilyObstacleScanError::Host{ordinal:0,error:

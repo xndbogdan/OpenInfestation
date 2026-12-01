@@ -56,7 +56,7 @@ fn rock(input: &Value) -> (ObjectArena, ObjectId) {
     let base = &mut arena.owned_mut(rock).unwrap().state.base;
     base.position_words = Some(words(&input["position"]));
     base.flags = get("flags") as u32;
-    arena.actor_mut(rock).unwrap().words_8e_92 = words(&input["velocity"]);
+    arena.actor_mut(rock).unwrap().velocity = words(&input["velocity"]);
     let state = arena.selector44_mut(rock).unwrap();
     state.started_138 = get("byte138") as u8;
     state.rising_139 = get("byte139") as u8;

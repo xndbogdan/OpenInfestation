@@ -181,8 +181,8 @@ fn null_target_halves_only_native_control_words_and_publishes_actual_model_gette
         state.word_26c = 0x8001_abcd;
         state.word_270 = 0xfff0_fff0;
     }
-    arena.actor_mut(actor).unwrap().words_8e_92 = [0, 0, 300];
-    arena.actor_mut(actor).unwrap().words_94_9c[1] = 64;
+    arena.actor_mut(actor).unwrap().velocity = [0, 0, 300];
+    arena.actor_mut(actor).unwrap().spin[1] = 64;
     assert_eq!(
         visit(&mut arena, actor, &process, 125_000).unwrap(),
         Selector36TailNextPhase::Motion { controls: [0; 2] }
@@ -228,7 +228,7 @@ fn counter_factor_is_independent_of_visit_delta_and_process_owner_is_reused() {
     let mut results = Vec::new();
     for delta in [0, 1, 20_000, 125_000, u32::MAX] {
         let (mut arena, actor) = fixture();
-        arena.actor_mut(actor).unwrap().words_8e_92 = [0, 0, 300];
+        arena.actor_mut(actor).unwrap().velocity = [0, 0, 300];
         visit(&mut arena, actor, &process, delta).unwrap();
         results.push(arena.selector36_actor(actor).unwrap().word_270);
     }
@@ -244,8 +244,8 @@ fn signed_velocity_ftol_and_negative_angular_sar_retain_native_word_results() {
         state.rotating.basis.words[7] = 0.5_f32.to_bits();
         state.rotating.basis.words[8] = (-0.25_f32).to_bits();
         state.rotating.basis.words[9] = 1.0_f32.to_bits();
-        state.words_8e_92 = [(-5_i16) as u16, 3, 7];
-        state.words_94_9c[1] = 32;
+        state.velocity = [(-5_i16) as u16, 3, 7];
+        state.spin[1] = 32;
     }
     visit(&mut arena, actor, &process, 0).unwrap();
     //3.75→FTOL3;49152/300 truncates163; angular32→16.
@@ -254,8 +254,8 @@ fn signed_velocity_ftol_and_negative_angular_sar_retain_native_word_results() {
         .selector36_tail_state_mut::<&'static str>(actor)
         .unwrap()
         .word_270 = 0;
-    arena.actor_mut(actor).unwrap().words_8e_92 = [5, 3, (-7_i16) as u16];
-    arena.actor_mut(actor).unwrap().words_94_9c[1] = (-33_i32) as u32;
+    arena.actor_mut(actor).unwrap().velocity = [5, 3, (-7_i16) as u16];
+    arena.actor_mut(actor).unwrap().spin[1] = (-33_i32) as u32;
     visit(&mut arena, actor, &process, 0).unwrap();
     //-5.25→FTOL-5; signed /300→-273; angular-33 arithmeticSAR→-17.
     assert_eq!(arena.selector36_actor(actor).unwrap().word_270, 0xfede_ff00);
@@ -319,7 +319,7 @@ fn actual_behavior_presence_consumes_real_weapon_tick_after_counter_prefix() {
     arena.derived_actor_mut(actor).unwrap().byte_13d = Some(1);
     arena.admit_derived_actor(actor).unwrap();
     assert!(arena.derived_actor(actor).unwrap().behavior_140.is_some());
-    arena.actor_mut(actor).unwrap().words_8e_92 = [0, 0, 300];
+    arena.actor_mut(actor).unwrap().velocity = [0, 0, 300];
     let before = arena.derived_actor(actor).unwrap().behavior_140.clone();
     assert!(before
         .as_ref()

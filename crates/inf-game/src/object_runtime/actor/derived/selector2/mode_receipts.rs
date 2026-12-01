@@ -102,14 +102,14 @@ pub(super) fn mismatches(
     {
         check(
             &format!("velocity[{axis}]"),
-            actor.words_8e_92[axis].into(),
+            actor.velocity[axis].into(),
             native.into(),
         );
     }
     for (axis, offset) in [0x94, 0x98, 0x9c].into_iter().enumerate() {
         check(
             &format!("angular[{axis}]"),
-            actor.words_94_9c[axis].into(),
+            actor.spin[axis].into(),
             receipt.dword(offset).into(),
         );
     }
@@ -255,7 +255,7 @@ impl VehicleUpdateHost for ModeHost<'_> {
             .emit_oriented_particles(
                 crate::process_particles::oriented::OrientedParticleRequest {
                     position: &position,
-                    velocity: &actor.words_8e_92,
+                    velocity: &actor.velocity,
                     basis: &actor.rotating.basis,
                     strength,
                     load_factor: self.load_factor,

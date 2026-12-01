@@ -376,7 +376,7 @@ impl ObjectArena {
         let classification = self.actor(candidate)?.word_b4;
         if classification == selection.classification {
             if let Some(component) = self.actor_derived_component(candidate)? {
-                let velocity = self.actor(component)?.words_8e_92;
+                let velocity = self.actor(component)?.velocity;
                 for axis in 0..3 {
                     selection.group_sum[axis] = selection.group_sum[axis]
                         .wrapping_add(delta[axis] as u32)

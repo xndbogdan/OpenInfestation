@@ -74,8 +74,8 @@ fn selector35_motion_forces_match_original_body_and_shared_owners() {
         arena.owned_mut(actor).unwrap().state.base.flags = u(&input["flags"]);
         let state = arena.actor_mut(actor).unwrap();
         state.word_c4 = u(&input["state"]);
-        state.words_8e_92 = std::array::from_fn(|a| u(&input["velocity"][a]) as u16);
-        state.words_94_9c = std::array::from_fn(|a| u(&input["angular"][a]));
+        state.velocity = std::array::from_fn(|a| u(&input["velocity"][a]) as u16);
+        state.spin = std::array::from_fn(|a| u(&input["angular"][a]));
         state.rotating.basis = NativeBasis {
             words: std::array::from_fn(|a| u(&input["basis"][a])),
         };
@@ -102,7 +102,7 @@ fn selector35_motion_forces_match_original_body_and_shared_owners() {
             .unwrap_or_else(|e| panic!("case{index}: {e:?}"));
         let state = arena.actor(actor).unwrap();
         assert_eq!(
-            json!({"velocity":state.words_8e_92,"angular":state.words_94_9c,"basis":state.rotating.basis.words,"controls":[controls.yaw as u32,controls.vertical as u32,controls.horizontal as u32,controls.direction_x as u32,controls.direction_z as u32],"physics_args":[u(&input["delta"]),31]}),
+            json!({"velocity":state.velocity,"angular":state.spin,"basis":state.rotating.basis.words,"controls":[controls.yaw as u32,controls.vertical as u32,controls.horizontal as u32,controls.direction_x as u32,controls.direction_z as u32],"physics_args":[u(&input["delta"]),31]}),
             case["output"],
             "case{index}"
         );
@@ -131,6 +131,6 @@ fn selector35_motion_runs_real_physics_before_clearing_override_byte() {
         .unwrap();
     //47B1E0 applies gravity first, then real linear drag clears the unit
     //velocity. The test must observe the complete physics phase, not gravity.
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92[1], 0);
+    assert_eq!(arena.actor(actor).unwrap().velocity[1], 0);
     assert_eq!(arena.selector35_actor(actor).unwrap().byte_250, 0);
 }

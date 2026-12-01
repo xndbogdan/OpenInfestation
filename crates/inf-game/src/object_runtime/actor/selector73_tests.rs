@@ -87,7 +87,7 @@ fn observed(arena: &ObjectArena, unit: ObjectId) -> (u32, [u16; 3], [u16; 3], [u
     (
         base.flags,
         base.position_words.unwrap(),
-        arena.actor(unit).unwrap().words_8e_92,
+        arena.actor(unit).unwrap().velocity,
         state.position_138.unwrap(),
         state.rest_140,
         state.holder_144.raw(),
@@ -110,7 +110,7 @@ fn every_recorded_update_moves_the_unit_as_retail_did() {
             base.flags = update.entry.flags;
             base.position_words = Some(update.entry.position);
         }
-        arena.actor_mut(unit).unwrap().words_8e_92 = update.entry.velocity;
+        arena.actor_mut(unit).unwrap().velocity = update.entry.velocity;
         {
             let state = arena.selector73_mut(unit).unwrap();
             state.position_138 = Some(update.entry.position_138);
@@ -153,10 +153,7 @@ fn a_fresh_unit_copies_its_position_and_falls() {
     assert_eq!(state.position_138, Some([1000, 200, 3000]));
     assert_eq!(state.rest_140, 0);
     // Gravity's 9000 >> 10.
-    assert_eq!(
-        arena.actor(unit).unwrap().words_8e_92,
-        [0, (-8i16) as u16, 0]
-    );
+    assert_eq!(arena.actor(unit).unwrap().velocity, [0, (-8i16) as u16, 0]);
 }
 
 /// Still for 500 ms, the unit sets flag 0x4000000 and stops its physics;
@@ -170,7 +167,7 @@ fn a_still_unit_settles_and_wakes() {
     arena.owned_mut(unit).unwrap().state.base.flags = 0x0800_0167;
     let ground = |arena: &mut ObjectArena| {
         arena.owned_mut(unit).unwrap().state.base.position_words = Some(PLACE);
-        arena.actor_mut(unit).unwrap().words_8e_92 = [0; 3];
+        arena.actor_mut(unit).unwrap().velocity = [0; 3];
     };
     // Three 125 ms updates and one of 100 ms rest 475 ms, short of 500.
     for (delta, rest) in [
@@ -185,19 +182,16 @@ fn a_still_unit_settles_and_wakes() {
         assert_eq!(arena.object(unit).unwrap().base.flags & SETTLED_FLAG, 0);
         // Its physics still ran: gravity's delta >> 10.
         let fall = (delta >> 10) as u16;
-        assert_eq!(
-            arena.actor(unit).unwrap().words_8e_92[1],
-            fall.wrapping_neg()
-        );
+        assert_eq!(arena.actor(unit).unwrap().velocity[1], fall.wrapping_neg());
     }
     // 25 ms more reaches 500: settled, with no physics.
     ground(&mut arena);
     arena.tick_selector73(unit, 25_000, &UNUSED_SINE).unwrap();
     assert_eq!(arena.selector73(unit).unwrap().rest_140, 500_000);
     assert_ne!(arena.object(unit).unwrap().base.flags & SETTLED_FLAG, 0);
-    assert_eq!(arena.actor(unit).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(unit).unwrap().velocity, [0; 3]);
     arena.tick_selector73(unit, 125_000, &UNUSED_SINE).unwrap();
-    assert_eq!(arena.actor(unit).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(unit).unwrap().velocity, [0; 3]);
     assert_eq!(arena.object(unit).unwrap().base.position_words, Some(PLACE));
     arena.owned_mut(unit).unwrap().state.base.flags |= WAKE_FLAG | 0x0020_0000;
     arena.tick_selector73(unit, 125_000, &UNUSED_SINE).unwrap();
@@ -207,7 +201,7 @@ fn a_still_unit_settles_and_wakes() {
         0x0800_0167,
         "flags 0x4000000, 0x400000 and 0x200000 clear"
     );
-    assert_eq!(arena.actor(unit).unwrap().words_8e_92[1], (-122i16) as u16);
+    assert_eq!(arena.actor(unit).unwrap().velocity[1], (-122i16) as u16);
 }
 
 /// A resting unit that moves forgets its rest and clears flags 0x4000000,

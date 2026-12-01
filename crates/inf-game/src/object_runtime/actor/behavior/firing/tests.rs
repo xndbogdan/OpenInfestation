@@ -96,7 +96,7 @@ fn firing_direction_producers_match_native_float_bits_rng_and_lead() {
             0x0053_dbb4,
             &u(&input["registry_flags"]).to_le_bytes(),
         );
-        arena.actor_mut(actor).unwrap().words_8e_92 = words(&input["actor_velocity"]);
+        arena.actor_mut(actor).unwrap().velocity = words(&input["actor_velocity"]);
         let target = arena.import_fixture_target(NativeTarget::ActorFollow(ActorFollowTarget {
             handle_04: ActorHandle::from_raw(0),
             focus_08: None,

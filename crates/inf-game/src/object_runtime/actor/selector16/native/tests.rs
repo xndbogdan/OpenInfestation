@@ -260,7 +260,7 @@ fn reselect_speed_overflow_and_signed_b4_range_preserve_native_score_bits() {
         arena.set_flag0(object, true).unwrap();
     }
     arena.actor_mut(slow).unwrap().word_b4 = u32::MAX;
-    arena.actor_mut(fast).unwrap().words_8e_92 = [0x8000; 3];
+    arena.actor_mut(fast).unwrap().velocity = [0x8000; 3];
     let mut rng = 456;
     assert_eq!(
         arena.reselect_camera_target(&mut rng).unwrap(),
@@ -447,7 +447,7 @@ fn tick_missing_process_null_preserves_escape_xyz_velocity_and_published_camera_
     assert_eq!(arena.selector16(camera).unwrap().mode_188, 2);
     assert_eq!(arena.selector16(camera).unwrap().byte_187, 1);
     assert_eq!(
-        arena.actor(camera).unwrap().words_8e_92,
+        arena.actor(camera).unwrap().velocity,
         [0, 50, (-200_i16) as u16]
     );
     assert_eq!(

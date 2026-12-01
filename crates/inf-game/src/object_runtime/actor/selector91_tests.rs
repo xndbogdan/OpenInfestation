@@ -169,7 +169,7 @@ fn ball(case: &Value, null: ActorHandle) -> (ObjectArena, ObjectId) {
     let base = &mut arena.owned_mut(ball).unwrap().state.base;
     base.flags = case["flags"].as_i64().unwrap_or(0) as u32;
     base.position_words = Some(words("position"));
-    arena.actor_mut(ball).unwrap().words_8e_92 = words("velocity");
+    arena.actor_mut(ball).unwrap().velocity = words("velocity");
     let state = arena.ball_mut(ball).unwrap();
     let handle = |key: &str| ActorHandle::from_raw(n(&case[key]) as u32);
     state.state_148 = n(&case["state"]) as u32;
@@ -232,7 +232,7 @@ fn check(arena: &ObjectArena, ball: ObjectId, after: &Value, label: &str) {
     assert_eq!(base.position_words, Some(position), "{label} position");
     let velocity: [u16; 3] = std::array::from_fn(|i| n(&after["velocity"][i]) as i16 as u16);
     assert_eq!(
-        arena.actor(ball).unwrap().words_8e_92,
+        arena.actor(ball).unwrap().velocity,
         velocity,
         "{label} velocity"
     );
@@ -692,12 +692,12 @@ fn a_hard_blow_knocks_the_ball_loose_as_004213c8() {
             |key: &str| -> [u16; 3] { std::array::from_fn(|i| n(&case[key][i]) as i16 as u16) };
         let vehicle = actor_at(&mut arena, n(&case["vehicle_handle"]) as u32);
         arena.actor_mut(vehicle).unwrap().rotating.basis = basis(&case["own"]);
-        arena.actor_mut(vehicle).unwrap().words_8e_92 = words("own_velocity");
+        arena.actor_mut(vehicle).unwrap().velocity = words("own_velocity");
         let other = n(&case["other_handle"]) as u32;
         if other != 0x0eee_eeee {
             let other = actor_at(&mut arena, other);
             arena.actor_mut(other).unwrap().rotating.basis = basis(&case["theirs"]);
-            arena.actor_mut(other).unwrap().words_8e_92 = words("their_velocity");
+            arena.actor_mut(other).unwrap().velocity = words("their_velocity");
         }
         let packet = crate::object_runtime::ActorDamagePacket {
             strength: n(&case["strength"]) as i16,

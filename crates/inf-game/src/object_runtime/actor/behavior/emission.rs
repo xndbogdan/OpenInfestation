@@ -190,7 +190,7 @@ impl ObjectArena {
             if node.compensation != 0 {
                 // Native SHR32 (not signed SAR) precedes low-DWORD IMUL/SAR15.
                 let compensation = (node.compensation as u32 >> 5) as i32;
-                let velocity = self.actor(actor)?.words_8e_92;
+                let velocity = self.actor(actor)?.velocity;
                 for axis in 0..3 {
                     let delta = i32::from(velocity[axis] as i16).wrapping_mul(compensation) >> 15;
                     position[axis] = position[axis].wrapping_sub(delta as u16);
@@ -557,7 +557,7 @@ impl WeaponFiringEmitter for WeaponFiringRuntime<'_, '_> {
         let kind = i32::from(read_row_word(arena, context.tables, row, 0)? as i16);
         let registry = 0x0053_dba8_u32.wrapping_add(kind.wrapping_mul(16) as u32);
         let mut speed = i32::from(read_row_word(arena, context.tables, row, 2)? as i16);
-        let inherited = arena.actor(actor)?.words_8e_92;
+        let inherited = arena.actor(actor)?.velocity;
         let velocity: [u16; 3] = if registry_byte(context.tables, registry + 12)? & 8 != 0 {
             // 0048C8E9..0048C962: the owner's +48 basis (+44), its row at
             // +10 times -128.0 (00520A2C), each axis truncated; neither the
@@ -707,8 +707,8 @@ impl WeaponFiringEmitter for WeaponFiringRuntime<'_, '_> {
                             .words_24[group] = Some(handle);
                         let shot_actor = arena.actor_mut(shot)?;
                         for axis in 0..3 {
-                            shot_actor.words_8e_92[axis] =
-                                shot_actor.words_8e_92[axis].wrapping_add(velocity[axis]);
+                            shot_actor.velocity[axis] =
+                                shot_actor.velocity[axis].wrapping_add(velocity[axis]);
                         }
                         // +6C answers the shot: it takes the group, and flag 0x40
                         // turns a positive strength into -strength / 10.
@@ -738,7 +738,7 @@ impl WeaponFiringEmitter for WeaponFiringRuntime<'_, '_> {
         {
             // 0048CB71: 00489D90(2) at the emission point, moving with the
             // owner (+8E).
-            let owner_velocity = arena.actor(actor)?.words_8e_92;
+            let owner_velocity = arena.actor(actor)?.velocity;
             self.particles
                 .birth_trail(
                     crate::process_particles::births::ParticleBirthRequest {

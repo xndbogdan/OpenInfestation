@@ -81,7 +81,7 @@ impl ObjectArena {
             let bits = bits.ok_or(missing(4 + 4 * component as u8))?;
             normal[component] = f64::from(f32::from_bits(bits));
         }
-        let saved = self.actor(actor)?.words_8e_92;
+        let saved = self.actor(actor)?.velocity;
         let velocity = saved.map(|word| f64::from(word as i16));
         // 0047C011..3F sums Y and Z before X, then 0047C052 decrements.
         let mut along =
@@ -106,7 +106,7 @@ impl ObjectArena {
             };
             let rebound = f64::from(along as i16);
             let impulse = normal.map(|n| ftol(rebound * n) as u16);
-            let words = &mut self.actor_mut(actor)?.words_8e_92;
+            let words = &mut self.actor_mut(actor)?.velocity;
             for axis in 0..3 {
                 words[axis] = saved[axis].wrapping_sub(impulse[axis]);
             }

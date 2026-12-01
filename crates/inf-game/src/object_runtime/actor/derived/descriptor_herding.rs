@@ -148,7 +148,7 @@ impl ObjectArena {
             if squared >= radius_squared {
                 continue;
             }
-            let velocity = self.actor(candidate)?.words_8e_92;
+            let velocity = self.actor(candidate)?.velocity;
             for axis in 0..3 {
                 sums[axis] = sums[axis]
                     .wrapping_add(delta[axis])

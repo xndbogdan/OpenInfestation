@@ -285,7 +285,7 @@ fn selector77_live_follow_refresh_reaches_real_weapon_queue_with_same_rng() {
         arena.owned_mut(followed).unwrap().state.base.position_words = Some([100, 100, 2300]);
         arena.actor_mut(followed).unwrap().word_74 = 100;
         arena.actor_mut(followed).unwrap().word_c4 = 3;
-        arena.actor_mut(followed).unwrap().words_8e_92 = [12, 34, 56];
+        arena.actor_mut(followed).unwrap().velocity = [12, 34, 56];
         let flags = arena.object(followed).unwrap().base.flags | 0x0004_0000;
         arena.apply_payload_flags(followed, flags).unwrap();
         let behavior = arena

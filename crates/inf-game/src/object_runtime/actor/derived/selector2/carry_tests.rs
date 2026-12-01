@@ -72,7 +72,7 @@ fn level1() -> Level1 {
         base.position_words = Some(VEHICLE_POSITION);
         base.word_28 = 132;
         let actor = arena.actor_mut(scientist).unwrap();
-        actor.words_8e_92 = [0; 3];
+        actor.velocity = [0; 3];
         actor.word_6c = 0;
         actor.word_b4 = 2;
     }
@@ -125,7 +125,9 @@ impl VehicleCarryHost for DropHost<'_> {
 
 impl VehicleDropHost for DropHost<'_> {
     fn ground_height(&self, xz: [u16; 2]) -> i16 {
-        self.terrain.expect("the test lends its terrain").height_at(xz)
+        self.terrain
+            .expect("the test lends its terrain")
+            .height_at(xz)
     }
     fn call_mines(&mut self, _: &mut ObjectArena, rig: ObjectId, _: u32) -> Result<u32, String> {
         Err(format!("only a rig's drop calls the mines, not {rig:?}'s"))
@@ -243,13 +245,7 @@ fn drop_slot(level: &mut Level1, index: usize) -> (DropHost<'static>, Result<(),
     let result = level
         .world
         .arena
-        .drop_vehicle_item(
-            level.vehicle,
-            index,
-            context,
-            &mut host,
-            &mut rng,
-        )
+        .drop_vehicle_item(level.vehicle, index, context, &mut host, &mut rng)
         .map_err(|error| error.to_string());
     // The result outlives the borrow of the level's terrain.
     let host = DropHost {
@@ -271,7 +267,7 @@ fn the_drop_lands_infest01s_scientist_beside_the_vehicle() {
     assert_eq!(base.position_words, Some(landed));
     assert_eq!(base.flags, 0x4810_0840);
     let actor = arena.actor(level.dropped).unwrap();
-    assert_eq!(actor.words_8e_92, [0; 3]);
+    assert_eq!(actor.velocity, [0; 3]);
     assert_eq!(actor.capture_handle_70, Some(host.null));
     assert_eq!(
         arena.family428650_actor(level.dropped).unwrap().word_22e & 0xc,

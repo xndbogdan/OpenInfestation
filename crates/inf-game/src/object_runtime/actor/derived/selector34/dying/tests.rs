@@ -168,7 +168,7 @@ fn selector34_dying_matches_native_entry_and_update() {
         base.word_28 = get(case, "size", 120) as u16;
         base.position_words = Some(position);
         let state = arena.actor_mut(actor).unwrap();
-        state.words_8e_92 = case["velocity"]
+        state.velocity = case["velocity"]
             .is_array()
             .then(|| words(&case["velocity"]))
             .unwrap_or([0; 3]);

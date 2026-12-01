@@ -385,7 +385,7 @@ fn flags_strict_radius_and_zero_strength_choose_the_native_destination_arm() {
     assert_eq!(host.damages[0].effect.impulse_vector, Some([0; 3]));
     assert_eq!(host.damages[0].effect.byte_03, None);
     assert_eq!(host.damages[0].source, ActorHandle::from_raw(0x1234_5678));
-    assert_eq!(arena.actor(fixed).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(fixed).unwrap().velocity, [0; 3]);
     assert_eq!(
         host.events,
         [
@@ -410,8 +410,8 @@ fn alternate_count_skips_local_damage_but_keeps_mobile_impulse() {
     let mut host = Host::default();
     assert_eq!(apply(&mut arena, &mut host).unwrap().alternate_hits, 2);
     assert!(host.damages.is_empty());
-    assert_eq!(arena.actor(mobile).unwrap().words_8e_92, [256, 0, 0]);
-    assert_eq!(arena.actor(fixed).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(mobile).unwrap().velocity, [256, 0, 0]);
+    assert_eq!(arena.actor(fixed).unwrap().velocity, [0; 3]);
 }
 
 #[test]
@@ -428,10 +428,10 @@ fn post_damage_mass_suppresses_impulse_but_flag8_and_moved_position_do_not() {
         ..Host::default()
     };
     apply(&mut arena, &mut host).unwrap();
-    assert_eq!(arena.actor(heavy_after_damage).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(heavy_after_damage).unwrap().velocity, [0; 3]);
     let moved = arena.actor(moved_after_damage).unwrap();
-    assert_eq!(moved.words_8e_92, [256, 0, 0]); // Saved pre-callback delta.
-    assert_eq!(moved.words_94_9c, [0, 53_504, (-26_624_i32) as u32]);
+    assert_eq!(moved.velocity, [256, 0, 0]); // Saved pre-callback delta.
+    assert_eq!(moved.spin, [0, 53_504, (-26_624_i32) as u32]);
     assert_eq!(host.damages.len(), 2);
 }
 
@@ -476,7 +476,7 @@ fn network_settings_are_reread_only_in_the_large_mass_impulse_arm() {
             ..Host::default()
         };
         apply(&mut arena, &mut host).unwrap();
-        assert_eq!(arena.actor(target).unwrap().words_8e_92, [linear, 0, 0]);
+        assert_eq!(arena.actor(target).unwrap().velocity, [linear, 0, 0]);
         assert_eq!(&host.events[4..], events);
         assert!(host.active.is_empty() && host.roles.is_empty());
     }
@@ -505,7 +505,7 @@ fn source_reads_stay_live_while_initial_radius_square_stays_cached() {
         [first, second]
     );
     assert_eq!(host.damages[1].effect.strength, 17);
-    assert_eq!(arena.actor(second).unwrap().words_8e_92, [256, 0, 0]);
+    assert_eq!(arena.actor(second).unwrap().velocity, [256, 0, 0]);
 
     let mut arena = new_arena();
     actor(&mut arena, [25, 0, 0]);
@@ -525,7 +525,7 @@ fn source_reads_stay_live_while_initial_radius_square_stays_cached() {
     };
     apply(&mut arena, &mut host).unwrap();
     assert_eq!(host.damages.len(), 1); // Initial squared radius still rejects 600.
-    assert_eq!(arena.actor(second).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(second).unwrap().velocity, [0; 3]);
 }
 
 #[test]
@@ -552,7 +552,7 @@ fn live_list_appends_and_earlier_removals_keep_next_pointer_order() {
         [first, second, third]
     );
     assert_eq!(host.damages[3].actor, arena.actor_list()[2]);
-    assert_eq!(arena.actor(third).unwrap().words_8e_92, [256, 0, 0]);
+    assert_eq!(arena.actor(third).unwrap().velocity, [256, 0, 0]);
 }
 
 #[test]
@@ -583,9 +583,9 @@ fn required_damage_failure_keeps_reached_mutations_rng_and_prior_impulses() {
         Err(ActorRadiusEffectError::Host(_))
     ));
     assert_eq!(rng, expected);
-    assert_eq!(arena.actor(first).unwrap().words_8e_92, [256, 0, 0]);
+    assert_eq!(arena.actor(first).unwrap().velocity, [256, 0, 0]);
     assert_eq!(arena.actor(second).unwrap().word_8c, 2048);
-    assert_eq!(arena.actor(second).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(second).unwrap().velocity, [0; 3]);
 }
 
 #[test]

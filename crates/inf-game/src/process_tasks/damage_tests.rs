@@ -410,7 +410,7 @@ fn mission22_retiring_actors_each_self_hit_with_real_task_source_and_damage_stat
         assert_eq!(tasks.record(owner).unwrap().counters, [None; 5]);
         assert_eq!(world.rng, initial_rng);
         assert_eq!(world.arena.actor(actor).unwrap().health, 0);
-        assert_eq!(world.arena.actor(actor).unwrap().words_8e_92, [0; 3]);
+        assert_eq!(world.arena.actor(actor).unwrap().velocity, [0; 3]);
         assert_eq!(
             WorldStatistics::from_record(world.mission.record_0c.as_mut().unwrap())
                 .damage_total(categories),

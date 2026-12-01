@@ -91,8 +91,8 @@ fn seed(arena: &mut ObjectArena, mine: ObjectId, entry: &Fields) {
     actor.rotating.basis.words = entry.basis;
     actor.handle = ActorHandle::from_raw(entry.handle);
     actor.owner_handle = ActorHandle::from_raw(entry.owner);
-    actor.words_8e_92 = entry.velocity;
-    actor.words_94_9c = entry.angular;
+    actor.velocity = entry.velocity;
+    actor.spin = entry.angular;
     actor.health = entry.health;
     actor.word_b4 = entry.team;
     actor.word_c4 = entry.state;
@@ -153,8 +153,8 @@ fn read(arena: &ObjectArena, mine: ObjectId) -> Fields {
         basis: actor.rotating.basis.words,
         handle: actor.handle.raw(),
         owner: actor.owner_handle.raw(),
-        velocity: actor.words_8e_92,
-        angular: actor.words_94_9c,
+        velocity: actor.velocity,
+        angular: actor.spin,
         health: actor.health,
         team: actor.word_b4,
         state: actor.word_c4,

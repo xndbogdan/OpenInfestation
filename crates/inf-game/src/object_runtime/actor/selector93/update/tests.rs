@@ -184,7 +184,7 @@ impl ActorTerrainHost for Terrain<'_> {
             }
             Effect::PositionVelocity(position, velocity) => {
                 arena.copy_actor_position(actor, position).unwrap();
-                arena.actor_mut(actor).unwrap().words_8e_92 = velocity;
+                arena.actor_mut(actor).unwrap().velocity = velocity;
             }
             Effect::ForgetPosition => {
                 arena.owned_mut(actor).unwrap().state.base.position_words = None;
@@ -394,7 +394,7 @@ fn unknown_self_position_errors_after_real_refresh_without_consuming_rng() {
     let referent = arena
         .allocate_actor(allocation(Some([0, 1500, 4000])))
         .unwrap();
-    arena.actor_mut(referent).unwrap().words_8e_92 = [1, 2, 3];
+    arena.actor_mut(referent).unwrap().velocity = [1, 2, 3];
     arena.owned_mut(referent).unwrap().state.base.flags |= 0x0004_0000;
     let mut target = arena
         .follow_target(FollowTargetRequest::resolve_actor(
@@ -509,7 +509,7 @@ fn second_sample_uses_pre_service_xyz_but_fresh_post_service_velocity() {
         Some([1024, 2824, 0])
     );
     assert_eq!(terrain.calls, [Some([0, 1000, 0]), Some([128, 1500, 0])]);
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [128, 0, 0]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [128, 0, 0]);
 }
 
 #[test]
@@ -571,7 +571,7 @@ fn unknown_second_xyz_is_reached_after_first_sample_before_second_acquisition() 
         NativeBasis::INITIAL
     );
     assert_eq!(arena.selector93(actor).unwrap().dword_144, 0);
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0; 3]);
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, initial_dirty);
 }
 
@@ -643,7 +643,7 @@ fn steering_clamps_both_signs_and_retains_basis_when_late_up_is_unavailable() {
         );
         assert_eq!(arena.actor(actor).unwrap().rotating.basis, expected);
         assert_eq!(arena.selector93(actor).unwrap().dword_144, 0);
-        assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0; 3]);
+        assert_eq!(arena.actor(actor).unwrap().velocity, [0; 3]);
         assert_eq!(arena.object(actor).unwrap().base.dirty_word, initial_dirty);
     }
 }
@@ -663,7 +663,7 @@ fn full_speed_high_bits_survive_lowword_velocity_and_original_delta_physics() {
         .tick_selector93(actor, request(524288, Some(&UP)), &mut rng, &mut terrain)
         .unwrap();
     assert_eq!(arena.selector93(actor).unwrap().dword_144, 0x1235_05dc);
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0, 0, 1500]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0, 0, 1500]);
     assert_eq!(
         arena.object(actor).unwrap().base.position_words,
         Some([0, 1500, 750])
@@ -696,7 +696,7 @@ fn late_physics_position_error_keeps_yaw_speed_and_all_velocity_stores() {
         ))
     );
     assert_eq!(arena.selector93(actor).unwrap().dword_144, 1500);
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0, 0, 1500]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0, 0, 1500]);
     assert_eq!(arena.actor(actor).unwrap().rotating.basis.words[0], 1);
     assert_eq!(arena.object(actor).unwrap().base.position_words, None);
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, initial_dirty);
@@ -724,7 +724,7 @@ fn complete_zero_delta_changes_only_documented_target_basis_velocity_and_dirty_f
         panic!("actual constructor93");
     };
     expected_actor.rotating.basis.words[0] = 1;
-    expected_actor.words_8e_92 = [0, 0, (-16_i16) as u16];
+    expected_actor.velocity = [0, 0, (-16_i16) as u16];
     let super::super::ActorExtension::Selector93(state) = &mut expected_actor.extension else {
         panic!("constructor93");
     };
@@ -768,7 +768,7 @@ fn full_recovery_reaches_world_angular_physics_and_wrong_class_preserves_custody
         )
         .unwrap();
     assert_eq!(
-        arena.actor(actor).unwrap().words_94_9c,
+        arena.actor(actor).unwrap().spin,
         [0, 0, (-0x2000_i32) as u32]
     );
     assert_eq!(
@@ -818,7 +818,7 @@ fn allocation_null_retains_rng_and_continues_old_speed_without_selected_construc
             // Captured4000 is capped to3000, then the exact signed smoothing
             // step at delta524288 stores3000 before velocity/physics.
             assert_eq!(arena.selector93(actor).unwrap().dword_144, 3000);
-            assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0, 0, 3000]);
+            assert_eq!(arena.actor(actor).unwrap().velocity, [0, 0, 3000]);
         }
     }
 }

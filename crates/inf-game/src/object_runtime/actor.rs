@@ -425,8 +425,10 @@ pub struct ActorState {
     /// Native +88, initialized from the explicit null handle.
     pub owner_handle: ActorHandle,
     pub word_8c: u16,
-    pub words_8e_92: [u16; 3],
-    pub words_94_9c: [u32; 3],
+    /// +8E..+92 (retail): velocity, three signed WORDs; `0047B510` adds impulses into it.
+    pub velocity: [u16; 3],
+    /// +94..+9C (retail): spin (angular velocity), three DWORDs; `0047B470` adds into it.
+    pub spin: [u32; 3],
     pub health: u16,
     pub maximum_health: Option<u16>,
     /// Native +A4 retains shared immutable response storage.
@@ -474,8 +476,8 @@ impl ActorState {
             handle,
             owner_handle: null_handle,
             word_8c: 1,
-            words_8e_92: [0; 3],
-            words_94_9c: [0; 3],
+            velocity: [0; 3],
+            spin: [0; 3],
             health: 1000,
             maximum_health: None,
             damage_table: ActorDamageTable::ConstructorDefault,

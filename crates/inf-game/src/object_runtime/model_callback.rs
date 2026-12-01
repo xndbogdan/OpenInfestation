@@ -281,7 +281,7 @@ impl ObjectModelCallbacks<'_> {
                     Family429e20Class::Selector12(state) => {
                         // 00468920 reads WORD90,92,8E and computes the wrapped
                         // speed even for selectors whose result does not use it.
-                        let [x, y, z] = actor.words_8e_92.map(|word| i32::from(word as i16));
+                        let [x, y, z] = actor.velocity.map(|word| i32::from(word as i16));
                         let sum =
                             y.wrapping_mul(y)
                                 .wrapping_add(z.wrapping_mul(z))

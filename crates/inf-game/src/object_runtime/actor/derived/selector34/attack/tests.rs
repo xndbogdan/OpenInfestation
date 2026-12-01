@@ -96,7 +96,7 @@ fn selector34_attack_matches_38_original_cases() {
         let object = arena.allocate(ObjectClassKind::RouteNode);
         arena.owned_mut(object).unwrap().state.base.position_words = Some([5, 6, 7]);
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(words(&i["position"]));
-        arena.actor_mut(actor).unwrap().words_8e_92 = words(&i["velocity"]);
+        arena.actor_mut(actor).unwrap().velocity = words(&i["velocity"]);
         let state = arena.selector34_actor_mut(actor).unwrap();
         state.byte_239 = u(&i["byte239"]) as u8;
         state.word_240 = u(&i["word240"]);
@@ -206,7 +206,7 @@ fn entry_clone_focus_is_unknown_unless_the_extended_carry_supplies_zero() {
     for policy in [None, Some(extended)] {
         let (mut arena, actor) = ship_with(7, policy);
         arena.owned_mut(actor).unwrap().state.base.position_words = Some([1000, 1000, 1000]);
-        arena.actor_mut(actor).unwrap().words_8e_92 = [30, 40, 50];
+        arena.actor_mut(actor).unwrap().velocity = [30, 40, 50];
         let state = arena.selector34_actor_mut(actor).unwrap();
         state.word_240 = 750;
         state.local_direction_244 = Some([0, 0, 100]);

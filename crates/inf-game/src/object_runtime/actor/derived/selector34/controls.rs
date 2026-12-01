@@ -259,7 +259,7 @@ impl ObjectArena {
         selected: NativeHeapRef,
         host: &mut H,
     ) -> Result<i32, Selector34ControlsError<H::Error>> {
-        let velocity = self.actor(actor)?.words_8e_92;
+        let velocity = self.actor(actor)?.velocity;
         let speed = isqrt_48efc0(
             square(velocity[0] as i16).wrapping_add(square(velocity[2] as i16)) as i32,
         ) as u16 as i16 as i32;
@@ -318,7 +318,7 @@ impl ObjectArena {
         }
         let zy = f32::from_bits(self.actor(actor)?.rotating.basis.words[8]);
         let mut y = i32::from(self.selector34_position(actor)?[1] as i16);
-        let vy = i32::from(self.actor(actor)?.words_8e_92[1] as i16);
+        let vy = i32::from(self.actor(actor)?.velocity[1] as i16);
         if unordered_or_negative(zy) {
             highest = highest.wrapping_add(128);
             y = y.wrapping_add(ftol(f64::from(zy) * 512.0));

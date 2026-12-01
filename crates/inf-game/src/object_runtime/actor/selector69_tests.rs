@@ -355,7 +355,7 @@ fn barrier_updates_match_00411380() {
             base.position_words = Some(words(native.position));
             let state = arena.actor_mut(actor).unwrap();
             state.rotating.visual.radius_word = native.radius;
-            state.words_8e_92 = words(native.velocity);
+            state.velocity = words(native.velocity);
             state.word_c4 = native.state;
             actors.push(actor);
         }

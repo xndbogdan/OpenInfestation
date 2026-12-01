@@ -131,7 +131,7 @@ fn ordinary_selector93_updates_without_an_intro_attachment_and_retains_its_targe
     );
     assert_eq!(target.focus_08, Some([0, 1500, 4000]));
     assert!(state.dword_144 > 0, "the complete speed/physics suffix ran");
-    assert!(world.arena.actor(actor).unwrap().words_8e_92[2] > 0);
+    assert!(world.arena.actor(actor).unwrap().velocity[2] > 0);
     assert_ne!(
         world.arena.object(actor).unwrap().base.position_words,
         position_before
@@ -242,7 +242,7 @@ fn current_terrain_errors_stop_only_selector93_after_selection_and_do_not_retry(
         );
         assert_eq!(target.focus_08, Some([0, 1500, 4000]));
         assert_eq!(world.arena.selector93(actor).unwrap().dword_144, 0);
-        assert_eq!(world.arena.actor(actor).unwrap().words_8e_92, [0; 3]);
+        assert_eq!(world.arena.actor(actor).unwrap().velocity, [0; 3]);
         assert_eq!(world.actor_updates.selector93_stops.len(), 1);
         assert_eq!(world.actor_updates.selector93_stops[0].0, actor);
         let reason = &world.actor_updates.selector93_stops[0].1;

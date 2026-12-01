@@ -392,7 +392,7 @@ fn mission22_both_retirement_blocks_complete_real_damage_and_furniture_scans() {
             );
             assert_eq!(world.rng, initial_rng);
             assert_eq!(world.arena.actor(actor).unwrap().health, 0);
-            assert_eq!(world.arena.actor(actor).unwrap().words_8e_92, [0; 3]);
+            assert_eq!(world.arena.actor(actor).unwrap().velocity, [0; 3]);
         }
     }
     assert!(queue.records().is_empty());

@@ -40,7 +40,7 @@ impl ObjectArena {
         let speed = projection_421d30(
             basis_z(initial_basis),
             self.actor(actor)?
-                .words_8e_92
+                .velocity
                 .map(|word| i32::from(word as i16)),
         );
         let distance = base.wrapping_add(negative_fifth(speed)).max(-1000) as i16;
@@ -52,7 +52,7 @@ impl ObjectArena {
         let mut eye = offset(position, forward, f64::from(distance));
         eye[1] = position[1].wrapping_add(150);
         // 00421B17: desired position then fresh velocity, no current-state write.
-        request.eye.set_target(eye, self.actor(actor)?.words_8e_92);
+        request.eye.set_target(eye, self.actor(actor)?.velocity);
 
         let mut look_direction = forward;
         let DerivedActorClass::Selector2(vehicle) = &self.derived_actor(actor)?.class else {
@@ -60,7 +60,7 @@ impl ObjectArena {
         };
         let mode = vehicle.dwords_1e8_1f4[0];
         if matches!(mode, 1 | 2) {
-            let quarter = (self.actor(actor)?.words_94_9c[1] as i32) / 4;
+            let quarter = (self.actor(actor)?.spin[1] as i32) / 4;
             if quarter != 0 {
                 let mut basis = self.actor(actor)?.rotating.basis;
                 request.math.rotate(&mut basis, quarter);
@@ -95,9 +95,7 @@ impl ObjectArena {
             .position_words
             .ok_or(ObjectError::ActorPositionUnknown(actor))?;
         let look = offset(position, look_direction, 400.0);
-        request
-            .look
-            .set_target(look, self.actor(actor)?.words_8e_92);
+        request.look.set_target(look, self.actor(actor)?.velocity);
         Ok(())
     }
 
@@ -162,7 +160,7 @@ impl ObjectArena {
         self.special_view_421d50(actor, &mut xyz, request.basis, request.math)?;
         request.eye.set_target(
             xyz.map(|word| word.expect("successful special-view XYZ copy")),
-            self.actor(actor)?.words_8e_92,
+            self.actor(actor)?.velocity,
         );
         // 005205B8 is 500.0. All three conversions precede the fresh XYZ reads.
         let delta = basis_z(*request.basis)

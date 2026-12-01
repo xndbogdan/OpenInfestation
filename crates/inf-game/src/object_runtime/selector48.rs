@@ -187,7 +187,7 @@ impl ObjectArena {
         if delta != 0 {
             let (above, half_spread, half_margin) = (margin / 8, spread / 2, margin / 2);
             let step = ((margin * 5 + 20000) * 2) as u32;
-            let velocity = self.actor(unit)?.words_8e_92;
+            let velocity = self.actor(unit)?.velocity;
             let mut elapsed = 0_u32;
             loop {
                 let mut draw = || (name_entry_rng_next(rng) & 0xffff) as i32;

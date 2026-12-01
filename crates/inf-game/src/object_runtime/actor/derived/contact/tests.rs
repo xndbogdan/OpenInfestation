@@ -371,7 +371,7 @@ fn nonwater_zero_step_still_publishes_contact_and_preserves_padding_xyz_and_velo
         (Some(1360), Some(0xffff), Some(0xffff), Some(0x55aa))
     );
     assert_eq!(arena.object(id).unwrap().base.position_words, before);
-    assert_eq!(arena.actor(id).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(id).unwrap().velocity, [0; 3]);
 }
 
 #[test]
@@ -477,7 +477,7 @@ fn nonzero_step_corrects_y_then_truncates_negative_velocity_before_contact_impul
     let flat = terrain(0, [0; 4]);
     let clock = AnimationClock::default();
     let (mut arena, id) = actor(Some([64, (-16_i16) as u16, 64]));
-    arena.actor_mut(id).unwrap().words_8e_92[1] = (-5_i16) as u16;
+    arena.actor_mut(id).unwrap().velocity[1] = (-5_i16) as u16;
     let mut source = Terrain::new(&flat);
     let mut header = Header::new();
     let mut output = prior_output();
@@ -496,7 +496,7 @@ fn nonzero_step_corrects_y_then_truncates_negative_velocity_before_contact_impul
         arena.object(id).unwrap().base.position_words,
         Some([64, 16, 64])
     );
-    assert_eq!(arena.actor(id).unwrap().words_8e_92, [0, 1, 0]);
+    assert_eq!(arena.actor(id).unwrap().velocity, [0, 1, 0]);
     assert_eq!(
         arena.derived_actor(id).unwrap().word_138,
         Some((-25_i32) as u32)
@@ -613,7 +613,7 @@ fn supplied_class36_stack_domain_keeps_the_no_correction_branch_without_a_fake_a
         arena.object(id).unwrap().base.position_words,
         Some([64, 116, 64])
     );
-    assert_eq!(arena.actor(id).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(id).unwrap().velocity, [0; 3]);
     assert_eq!(output.motor, Some(0xffff));
 }
 
@@ -663,7 +663,7 @@ fn negative_water_recompute_keeps_original_scalar_and_suppresses_positive_dot_re
     for use_water in [false, true] {
         let (mut arena, id) = actor(Some([64, (-100_i16) as u16, 64]));
         arena.derived_actor_mut(id).unwrap().byte_160 = u8::from(use_water);
-        arena.actor_mut(id).unwrap().words_8e_92[1] = 100;
+        arena.actor_mut(id).unwrap().velocity[1] = 100;
         let current = if use_water { &water } else { &flat };
         let mut source = Terrain::new(current);
         let mut header = Header::new();
@@ -690,6 +690,6 @@ fn negative_water_recompute_keeps_original_scalar_and_suppresses_positive_dot_re
             arena.object(id).unwrap().base.position_words,
             Some([64, (-100_i16) as u16, 64])
         );
-        assert_eq!(arena.actor(id).unwrap().words_8e_92, [0, 100, 0]);
+        assert_eq!(arena.actor(id).unwrap().velocity, [0, 100, 0]);
     }
 }

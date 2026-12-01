@@ -735,7 +735,7 @@ fn leashed(
         .arena
         .actor(vehicle)
         .ok()
-        .map(|actor| length(actor.words_8e_92.map(|word| f32::from(word as i16))));
+        .map(|actor| length(actor.velocity.map(|word| f32::from(word as i16))));
     let mut held = state.leash_held;
     let target = camera
         .zip(speed)
@@ -1190,7 +1190,7 @@ fn drive(arena: &ObjectArena) -> Option<Drive> {
     let (vehicle, controls) = arena.first_player_drive()?;
     let actor = arena.actor(vehicle).ok()?;
     let craft = arena.selector2_actor(vehicle).ok()?;
-    let velocity = actor.words_8e_92.map(|word| f32::from(word as i16));
+    let velocity = actor.velocity.map(|word| f32::from(word as i16));
     Some(Drive {
         forward: dot(velocity, row(actor.rotating.basis, 2)),
         boost: craft.dwords_220_224[1] != 0 && craft.bytes_20a_20c[2] == 0,

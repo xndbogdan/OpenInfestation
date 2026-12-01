@@ -96,7 +96,7 @@ impl ObjectArena {
                 let state = self.actor(actor)?;
                 let row =
                     |index: usize| f64::from(f32::from_bits(state.rotating.basis.words[index]));
-                let [x, y, z] = state.words_8e_92.map(|word| f64::from(word as i16));
+                let [x, y, z] = state.velocity.map(|word| f64::from(word as i16));
                 ftol((z * row(9) + y * row(8)) + x * row(7))
             }
         };

@@ -79,8 +79,8 @@ fn world(case: &Value, null: u32) -> (ObjectArena, ObjectId) {
         state.capture_handle_70 = Some(ActorHandle::from_raw(int(&fields["holder"])));
         state.handle = ActorHandle::from_raw(int(&fields["handle"]));
         state.owner_handle = ActorHandle::from_raw(int(&fields["owner"]));
-        state.words_8e_92 = words::<3>(&fields["spin"]).map(|w| w as u16);
-        state.words_94_9c = words::<3>(&fields["velocity"]);
+        state.velocity = words::<3>(&fields["spin"]).map(|w| w as u16);
+        state.spin = words::<3>(&fields["velocity"]);
         state.health = int(&fields["health"]) as u16;
         state.maximum_health = Some(int(&fields["maximum"]) as u16);
         state.word_b4 = int(&fields["klass"]);
@@ -116,8 +116,8 @@ fn after(arena: &ObjectArena, actor: ObjectId) -> Value {
         "holder": state.capture_handle_70.unwrap().raw(),
         "handle": state.handle.raw(),
         "owner": state.owner_handle.raw(),
-        "spin": state.words_8e_92,
-        "velocity": state.words_94_9c,
+        "spin": state.velocity,
+        "velocity": state.spin,
         "health": state.health,
         "maximum": state.maximum_health.unwrap(),
         "klass": state.word_b4,

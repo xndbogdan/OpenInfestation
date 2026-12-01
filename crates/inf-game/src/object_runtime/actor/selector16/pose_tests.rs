@@ -385,7 +385,7 @@ fn tick(
 #[test]
 fn shared_follow_pose_initializes_from_live_targets_and_then_slews() {
     let (mut arena, actor, camera) = fixture();
-    arena.actor_mut(actor).unwrap().words_8e_92 = [0, 0, 4000];
+    arena.actor_mut(actor).unwrap().velocity = [0, 0, 4000];
     let mut globals = CameraGlobalState::INITIAL;
     let mut rng = 123;
     let mut host = Host::default();
@@ -439,7 +439,7 @@ fn direct_eye_tracks_primary_and_refreshes_secondary_look_velocity() {
         .unwrap();
     arena.owned_mut(secondary).unwrap().state.base.flags |= 0x40000;
     arena.actor_mut(secondary).unwrap().word_74 = 17;
-    arena.actor_mut(secondary).unwrap().words_8e_92 = [20, 0xffff, 0x8000];
+    arena.actor_mut(secondary).unwrap().velocity = [20, 0xffff, 0x8000];
     let target = arena
         .follow_target_resource(FollowTargetRequest::resolve_actor(
             arena.actor(secondary).unwrap().handle,
@@ -714,7 +714,7 @@ fn lost_target_callback_alias_mutation_is_preserved_on_failure() {
         Some([0; 3])
     );
     assert_eq!(
-        arena.actor(camera).unwrap().words_8e_92,
+        arena.actor(camera).unwrap().velocity,
         [0, 50, (-200_i16) as u16]
     );
 }

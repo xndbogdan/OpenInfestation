@@ -28,12 +28,10 @@ pub mod flags {
     pub const HOLDER: u16 = 0x8;
     /// `+44`, the basis's three angles.
     pub const BASIS: u16 = 0x10;
-    /// `+94..+9C`. Retail's spin (`0047B470` adds into it); the port names it
-    /// the velocity.
-    pub const VELOCITY: u16 = 0x20;
-    /// `+8E..+92`. Retail's velocity (`0047B510` adds into it); the port names
-    /// it the spin.
-    pub const SPIN: u16 = 0x40;
+    /// `+94..+9C` (retail): the spin, which `0047B470` adds into.
+    pub const SPIN: u16 = 0x20;
+    /// `+8E..+92` (retail): the velocity, which `0047B510` adds into.
+    pub const VELOCITY: u16 = 0x40;
     /// `+32..+37`.
     pub const POSITION: u16 = 0x80;
     /// `+42`, the model.
@@ -42,10 +40,10 @@ pub mod flags {
     pub const SYNC: u16 = 0x200;
     /// The receiver sets `+39` bit 2 (`+38` bit 10).
     pub const DRIFT: u16 = 0x400;
-    /// `+94..+9C` are zero and not carried.
-    pub const STILL: u16 = 0x800;
-    /// `+8E..+92` are zero and not carried.
-    pub const STILL_SPIN: u16 = 0x1000;
+    /// The spin is zero and not carried.
+    pub const STILL_SPIN: u16 = 0x800;
+    /// The velocity is zero and not carried.
+    pub const STILL: u16 = 0x1000;
     /// `+A0`, health.
     pub const HEALTH: u16 = 0x2000;
     /// `+A2`, the maximum.
@@ -169,10 +167,10 @@ pub fn skipped_length<H>(record: u16, fields: &[u8]) -> Result<usize, ActorRecor
             length += size;
         }
     }
-    if record & (flags::VELOCITY | flags::STILL) == flags::VELOCITY {
+    if record & (flags::SPIN | flags::STILL_SPIN) == flags::SPIN {
         length += 4;
     }
-    if record & (flags::SPIN | flags::STILL_SPIN) == flags::SPIN {
+    if record & (flags::VELOCITY | flags::STILL) == flags::VELOCITY {
         length += 4;
     }
     for (bit, size) in [
@@ -634,11 +632,11 @@ impl ObjectArena {
             let holder = holder.ok_or_else(|| unwritten("+70"))?;
             record &= if holder == null { 0xfff7 } else { 0xff0f };
         }
-        if record & flags::SPIN != 0 && state.words_8e_92 == [0; 3] {
-            record |= flags::STILL_SPIN;
-        }
-        if record & flags::VELOCITY != 0 && state.words_94_9c == [0; 3] {
+        if record & flags::VELOCITY != 0 && state.velocity == [0; 3] {
             record |= flags::STILL;
+        }
+        if record & flags::SPIN != 0 && state.spin == [0; 3] {
+            record |= flags::STILL_SPIN;
         }
         out[..4].copy_from_slice(&state.handle.raw().to_le_bytes());
         out[4..6].copy_from_slice(&kind.to_le_bytes());
@@ -684,19 +682,19 @@ impl ObjectArena {
             put(&mut at, &packed.to_le_bytes());
             left -= 4;
         }
-        if record & (flags::VELOCITY | flags::STILL) == flags::VELOCITY {
-            if left < 4 {
-                return Ok(-1);
-            }
-            let packed = pack_dword_vector(state.words_94_9c.map(|word| word as i32));
-            put(&mut at, &packed.to_le_bytes());
-            left -= 4;
-        }
         if record & (flags::SPIN | flags::STILL_SPIN) == flags::SPIN {
             if left < 4 {
                 return Ok(-1);
             }
-            let packed = pack_word_vector(state.words_8e_92.map(|word| word as i16));
+            let packed = pack_dword_vector(state.spin.map(|word| word as i32));
+            put(&mut at, &packed.to_le_bytes());
+            left -= 4;
+        }
+        if record & (flags::VELOCITY | flags::STILL) == flags::VELOCITY {
+            if left < 4 {
+                return Ok(-1);
+            }
+            let packed = pack_word_vector(state.velocity.map(|word| word as i16));
             put(&mut at, &packed.to_le_bytes());
             left -= 4;
         }
@@ -868,23 +866,23 @@ impl ObjectArena {
             let basis = &mut self.actor_mut(actor)?.rotating.basis;
             math.orient_from_packed(basis, packed);
         }
-        if record & flags::VELOCITY != 0 {
-            let velocity = if record & flags::STILL != 0 {
-                [0; 3]
-            } else {
-                at += 4;
-                unpack_dword_vector(dword(payload, at - 4)?).map(|value| value as u32)
-            };
-            self.actor_mut(actor)?.words_94_9c = velocity;
-        }
         if record & flags::SPIN != 0 {
             let spin = if record & flags::STILL_SPIN != 0 {
                 [0; 3]
             } else {
                 at += 4;
+                unpack_dword_vector(dword(payload, at - 4)?).map(|value| value as u32)
+            };
+            self.actor_mut(actor)?.spin = spin;
+        }
+        if record & flags::VELOCITY != 0 {
+            let velocity = if record & flags::STILL != 0 {
+                [0; 3]
+            } else {
+                at += 4;
                 unpack_word_vector(dword(payload, at - 4)?).map(|value| value as u16)
             };
-            self.actor_mut(actor)?.words_8e_92 = spin;
+            self.actor_mut(actor)?.velocity = velocity;
         }
         if record & flags::POSITION != 0 {
             let bytes = take(payload, at, 6)?;
@@ -917,7 +915,7 @@ impl ObjectArena {
                 self.owned_mut(actor)?.state.base.position_words = Some(position);
             } else {
                 // 0047B510 adds twice the difference.
-                let spin = &mut self.actor_mut(actor)?.words_8e_92;
+                let spin = &mut self.actor_mut(actor)?.velocity;
                 for (word, d) in spin.iter_mut().zip(delta) {
                     *word = word.wrapping_add((d as u16).wrapping_shl(1));
                 }

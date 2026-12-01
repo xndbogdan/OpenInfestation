@@ -117,8 +117,8 @@ fn selector30_surface_gate_lays_the_actor_out_about_the_linked_gate() {
     state.word_180 = 17;
     state.handle_184 = linked_handle;
     let moving = arena.actor_mut(actor).unwrap();
-    moving.words_8e_92 = [67, 60, 1396];
-    moving.words_94_9c = [0; 3];
+    moving.velocity = [67, 60, 1396];
+    moving.spin = [0; 3];
     moving.rotating.basis.words = [
         0x5a,
         0x3f7f_b5f3,
@@ -140,8 +140,8 @@ fn selector30_surface_gate_lays_the_actor_out_about_the_linked_gate() {
         Some([19248, 65216, 45917])
     );
     let moved = arena.actor(actor).unwrap();
-    assert_eq!(moved.words_8e_92, [65469, 60, 64140]);
-    assert_eq!(moved.words_94_9c, [0; 3]);
+    assert_eq!(moved.velocity, [65469, 60, 64140]);
+    assert_eq!(moved.spin, [0; 3]);
     assert_eq!(
         moved.rotating.basis.words,
         [
@@ -187,8 +187,8 @@ fn selector30_helniazine_gate_lays_the_vehicle_out_as_infest04() {
     state.word_180 = 0x4b;
     state.handle_184 = linked_handle;
     let moving = arena.actor_mut(actor).unwrap();
-    moving.words_8e_92 = [5, 10, 659];
-    moving.words_94_9c = [62, 1919, 442];
+    moving.velocity = [5, 10, 659];
+    moving.spin = [62, 1919, 442];
     moving.rotating.basis.words = [
         0x21,
         0x3f7f_d5ea,
@@ -210,12 +210,12 @@ fn selector30_helniazine_gate_lays_the_vehicle_out_as_infest04() {
         Some([27238, 64396, 23117])
     );
     let moved = arena.actor(actor).unwrap();
-    assert_eq!(moved.words_8e_92, [65531, 10, 64877]);
+    assert_eq!(moved.velocity, [65531, 10, 64877]);
     // The turned spin lands on the gate (0048C1ED stores through EBP); the
     // vehicle keeps its own.
-    assert_eq!(moved.words_94_9c, [62, 1919, 442]);
+    assert_eq!(moved.spin, [62, 1919, 442]);
     assert_eq!(
-        arena.actor(gate).unwrap().words_94_9c,
+        arena.actor(gate).unwrap().spin,
         [(-62_i32) as u32, 1919, (-442_i32) as u32]
     );
     let moved = arena.actor(actor).unwrap();

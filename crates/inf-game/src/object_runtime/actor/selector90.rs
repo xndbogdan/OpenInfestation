@@ -194,7 +194,7 @@ impl ObjectArena {
             || !self.advance_selector90_route(helper, request.microseconds, request.motion_mode)?
         {
             self.selector90_mut(helper)?.byte_140 = 1;
-            self.actor_mut(helper)?.words_8e_92 = [0; 3];
+            self.actor_mut(helper)?.velocity = [0; 3];
         }
         if let Some(reference) = self.selector90(helper)?.target_154 {
             // 00462BEE: the target's +18, a follow target's refresh or the

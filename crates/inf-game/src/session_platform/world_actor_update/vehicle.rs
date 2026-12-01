@@ -38,8 +38,8 @@ use crate::{
     process_tasks::ProcessTaskRuntime,
     session::SessionState,
     session_platform::{
-        particles::damage::{BehaviorFactoryLoan, WorldDamageOwners},
         intro::retirement::{lifecycle_attribute, lifecycle_query, lifecycle_selector18_statistic},
+        particles::damage::{BehaviorFactoryLoan, WorldDamageOwners},
         world_actor_behavior::particles::WorldSelectionServices,
         world_actor_factory::{
             BehaviorResourceOwners, RequiredListenerEffects, WorldActorChildHost,
@@ -305,7 +305,7 @@ impl VehicleUpdateHost for WorldVehicleHost<'_, '_> {
     ) -> Result<(), String> {
         let position = position(arena, vehicle).map_err(|error| error.to_string())?;
         let actor = arena.actor(vehicle).map_err(|error| error.to_string())?;
-        let (velocity, basis) = (actor.words_8e_92, actor.rotating.basis);
+        let (velocity, basis) = (actor.velocity, actor.rotating.basis);
         let plane = (self.terrain.plane_base() >> (self.terrain.plane_shift() & 31)) as i16;
         self.particles
             .emit_oriented_particles(

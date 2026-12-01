@@ -373,7 +373,7 @@ impl ObjectArena {
                         .ball(ball)?
                         .home_160
                         .ok_or(BallError::Unwritten(ball, "home +160"))?;
-                    self.actor_mut(ball)?.words_8e_92 = [0, RESET_RISE, 0];
+                    self.actor_mut(ball)?.velocity = [0, RESET_RISE, 0];
                     self.owned_mut(ball)?.state.base.position_words = Some(home);
                     stored = 0;
                 }
@@ -407,7 +407,7 @@ impl ObjectArena {
             .ball(ball)?
             .home_160
             .ok_or(BallError::Unwritten(ball, "home +160"))?;
-        self.actor_mut(ball)?.words_8e_92 = [0; 3];
+        self.actor_mut(ball)?.velocity = [0; 3];
         let position = [home[0], home[1].wrapping_add(SCORED_HEIGHT), home[2]];
         self.owned_mut(ball)?.state.base.position_words = Some(position);
         let goals = self.powerball_goals;
@@ -613,7 +613,7 @@ impl ObjectArena {
                     }
                 }
                 self.ball_mut(ball)?.throw_176 = throw;
-                let speed = &mut self.actor_mut(ball)?.words_8e_92;
+                let speed = &mut self.actor_mut(ball)?.velocity;
                 for axis in 0..3 {
                     speed[axis] = speed[axis].wrapping_add(throw[axis] as u16);
                 }
@@ -682,12 +682,12 @@ impl ObjectArena {
         holder: ObjectId,
         delta: u32,
     ) -> Result<(), ObjectError> {
-        let speed = self.actor(holder)?.words_8e_92;
+        let speed = self.actor(holder)?.velocity;
         let factor = (delta >> 4).wrapping_neg() as i32;
         let drag = |word: u16| ((i32::from(word as i16).wrapping_mul(factor)) >> 16) as u16;
         self.add_actor_linear_velocity(holder, [drag(speed[0]), 0, drag(speed[2])])?;
-        let speed = self.actor(holder)?.words_8e_92;
-        self.actor_mut(ball)?.words_8e_92 = speed;
+        let speed = self.actor(holder)?.velocity;
+        self.actor_mut(ball)?.velocity = speed;
         Ok(())
     }
 
@@ -938,7 +938,7 @@ impl ObjectArena {
                 if i32::from(y as i16) < ground + size + 0x1e {
                     let speed = self
                         .actor(ball)?
-                        .words_8e_92
+                        .velocity
                         .map(|word| i32::from(word as i16));
                     let square = speed
                         .iter()
@@ -949,7 +949,7 @@ impl ObjectArena {
                             (((square as u32 >> 10).wrapping_mul(delta >> 5)) as i32 >> 15) as i16,
                         )
                         - 1;
-                    let speed_words = &mut self.actor_mut(ball)?.words_8e_92;
+                    let speed_words = &mut self.actor_mut(ball)?.velocity;
                     *speed_words = if length > 0 {
                         speed.map(|v| (v.wrapping_mul(slowed) / length) as u16)
                     } else {
@@ -1161,7 +1161,7 @@ impl ObjectArena {
                 } else {
                     (other, vehicle)
                 };
-                let (a, b) = (self.actor(from)?.words_8e_92, self.actor(to)?.words_8e_92);
+                let (a, b) = (self.actor(from)?.velocity, self.actor(to)?.velocity);
                 let half = |axis: usize| (a[axis].wrapping_sub(b[axis]) as i16) / 2;
                 throw = [
                     half(0),
@@ -1271,7 +1271,7 @@ impl ObjectArena {
         if across(local) < reach {
             marks(self, Some(local[2] > 0))?;
         } else {
-            let velocity = self.actor(ball)?.words_8e_92.map(|word| word as i16);
+            let velocity = self.actor(ball)?.velocity.map(|word| word as i16);
             let along = basis.inverse_words(velocity);
             if along[2] != 0 {
                 let depth = i32::from(local[2]);

@@ -454,7 +454,7 @@ impl ObjectArena {
     ) -> GrenadeResult<(), H::Error> {
         if *self.grenade26_tail::<H::Error>(grenade)?.resting != 0 {
             // 00455DCC: a resting grenade wakes at more than 8 on any axis.
-            let velocity = self.actor(grenade)?.words_8e_92;
+            let velocity = self.actor(grenade)?.velocity;
             if abs16(velocity[0]) > 8 || abs16(velocity[2]) > 8 || abs16(velocity[1]) > 8 {
                 *self.grenade26_tail::<H::Error>(grenade)?.resting = 0;
             }
@@ -484,7 +484,7 @@ impl ObjectArena {
             return self.grenade26_bounce(grenade, ground, delta, host);
         }
         // 00455C95..00455CC9: the spin, about the basis's Y-Z plane.
-        let velocity = self.actor(grenade)?.words_8e_92;
+        let velocity = self.actor(grenade)?.velocity;
         let spin = abs16(velocity[2])
             .wrapping_add(abs16(velocity[1]))
             .wrapping_add(abs16(velocity[0]));
@@ -506,15 +506,15 @@ impl ObjectArena {
         let target =
             i32::from(host.water_level(self).map_err(Grenade26Error::Host)?).wrapping_sub(depth);
         let actor = self.actor_mut(grenade)?;
-        let [vx, vy, vz] = actor.words_8e_92;
-        actor.words_8e_92[0] = fifteen_sixteenths(vx);
+        let [vx, vy, vz] = actor.velocity;
+        actor.velocity[0] = fifteen_sixteenths(vx);
         let lifted = seven_eighths(vy);
-        actor.words_8e_92[1] = lifted;
-        actor.words_8e_92[2] = fifteen_sixteenths(vz);
+        actor.velocity[1] = lifted;
+        actor.velocity[2] = fifteen_sixteenths(vz);
         let y = i32::from(y);
         if y < target {
             let lift = target.wrapping_sub(y).wrapping_mul((delta >> 3) as i32) >> 15;
-            self.actor_mut(grenade)?.words_8e_92[1] = (lift as u16).wrapping_add(lifted);
+            self.actor_mut(grenade)?.velocity[1] = (lift as u16).wrapping_add(lifted);
         }
         Ok(())
     }
@@ -550,13 +550,13 @@ impl ObjectArena {
         }
         self.owned_mut(grenade)?.state.base.position_words = Some(position);
         // The velocity's speed into the ground, then a 7/8 damping.
-        let velocity = self.actor(grenade)?.words_8e_92;
+        let velocity = self.actor(grenade)?.velocity;
         let dot = ftol(
             (f64::from(velocity[0] as i16 as f32) * f64::from(normal[0])
                 + f64::from(velocity[1] as i16 as f32) * f64::from(normal[1]))
                 + f64::from(velocity[2] as i16 as f32) * f64::from(normal[2]),
         );
-        self.actor_mut(grenade)?.words_8e_92 = velocity.map(seven_eighths);
+        self.actor_mut(grenade)?.velocity = velocity.map(seven_eighths);
         let into = dot.wrapping_neg();
         if into > 0 {
             // 00455B73..00455BBB: one and a half times back out, along the normal.
@@ -565,8 +565,8 @@ impl ObjectArena {
             self.add_actor_linear_velocity(grenade, impulse)?;
         }
         let actor = self.actor_mut(grenade)?;
-        actor.words_8e_92[0] = seven_eighths(actor.words_8e_92[0]);
-        actor.words_8e_92[2] = seven_eighths(actor.words_8e_92[2]);
+        actor.velocity[0] = seven_eighths(actor.velocity[0]);
+        actor.velocity[2] = seven_eighths(actor.velocity[2]);
         let current_axis = basis_row(&self.actor(grenade)?.rotating.basis, 1);
         self.apply_actor_angular_response(
             grenade,
@@ -577,11 +577,11 @@ impl ObjectArena {
             },
         )?;
         // 00455C18..00455C85: slow and upright, it settles.
-        let velocity = self.actor(grenade)?.words_8e_92;
+        let velocity = self.actor(grenade)?.velocity;
         if abs16(velocity[0]) < 30 && abs16(velocity[2]) < 30 && abs16(velocity[1]) < 100 {
             let up_y = basis_row(&self.actor(grenade)?.rotating.basis, 1)[1];
             if ftol(f64::from(up_y) * f64::from(SETTLE_SCALE)) > 0xf0 {
-                self.actor_mut(grenade)?.words_8e_92 = [0; 3];
+                self.actor_mut(grenade)?.velocity = [0; 3];
                 *self.grenade26_tail::<H::Error>(grenade)?.resting = 1;
             }
         }

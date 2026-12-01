@@ -418,7 +418,7 @@ impl ObjectArena {
         base.position_words = Some(position);
         let velocity = self
             .actor(actor)?
-            .words_8e_92
+            .velocity
             .map(|word| f64::from(word as i16));
         let along =
             ftol((velocity[2] * normal[2] + velocity[1] * normal[1]) + velocity[0] * normal[0]);
@@ -428,7 +428,7 @@ impl ObjectArena {
         }
         // 0047D389..A0: signed (3 * closing) / 2, then its low WORD.
         let rebound = (closing.wrapping_mul(3) / 2) as i16;
-        let saved = self.actor(actor)?.words_8e_92;
+        let saved = self.actor(actor)?.velocity;
         let impulse = normal.map(|n| ftol(f64::from(rebound) * n) as u16);
         self.add_actor_linear_velocity(actor, impulse)?;
         if self.object(actor)?.base.flags & 0x8000_0000 != 0 || closing <= 0x96 {
@@ -497,7 +497,7 @@ impl ObjectArena {
     ) -> Result<u32, ObjectError> {
         let state = self.actor(actor)?;
         let delta: [i32; 3] =
-            std::array::from_fn(|i| i32::from(saved[i].wrapping_sub(state.words_8e_92[i]) as i16));
+            std::array::from_fn(|i| i32::from(saved[i].wrapping_sub(state.velocity[i]) as i16));
         let square = delta
             .iter()
             .fold(0i32, |sum, &d| sum.wrapping_add(d.wrapping_mul(d)));

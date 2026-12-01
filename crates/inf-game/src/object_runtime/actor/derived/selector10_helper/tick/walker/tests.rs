@@ -132,7 +132,7 @@ fn the_walker_tick_matches_the_native_receipt() {
         let mut rng = number(&case["rng"]) as u32;
         let mut sounds = sound();
         for tick in case["results"].as_array().unwrap() {
-            arena.actor_mut(actor).unwrap().words_8e_92 =
+            arena.actor_mut(actor).unwrap().velocity =
                 std::array::from_fn(|i| signed(&tick["velocity"][i]) as u16);
             let before = sounds.records().constructed().len();
             let result = arena

@@ -855,8 +855,8 @@ fn production_family_physics_error_preserves_partial_writes_without_replaying_th
         .unwrap();
     owners.tick(&mut world, &runtime, &assets, 1024);
     assert_eq!(world.arena.derived_actor(actor).unwrap().word_144, 0);
-    assert_eq!(world.arena.actor(actor).unwrap().words_8e_92, [2, 2, 0]);
-    assert_eq!(world.arena.actor(actor).unwrap().words_94_9c, [1, 2, 0]);
+    assert_eq!(world.arena.actor(actor).unwrap().velocity, [2, 2, 0]);
+    assert_eq!(world.arena.actor(actor).unwrap().spin, [1, 2, 0]);
     assert_eq!(world.arena.object(actor).unwrap().base.position_words, None);
     let stops = &world.actor_updates.family_prefix_stops;
     assert_eq!(stops.len(), 1);
@@ -1285,7 +1285,7 @@ fn production_selector12_composes_real_behavior_and_null_target_motion() {
         sampled_height as u16,
         "actual +118 terrain snap ran after normal D8 and native NULL controls"
     );
-    assert_eq!(world.arena.actor(actor).unwrap().words_8e_92[1], 0);
+    assert_eq!(world.arena.actor(actor).unwrap().velocity[1], 0);
     //Without a periodic hit the next visit reads the carried zero timer,
     //rescoring instead of stopping; zero coefficients keep the selection.
     let before_rng = world.rng;

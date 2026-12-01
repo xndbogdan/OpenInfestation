@@ -211,7 +211,7 @@ impl ObjectArena {
         //00481185..004811BF: signed velocity WORDs with forward basis
         //components+60/+64/+68, retained53-bit arithmetic in Z/Y then X order.
         let state = self.actor(actor)?;
-        let [x, y, z] = state.words_8e_92.map(|word| f64::from(word as i16));
+        let [x, y, z] = state.velocity.map(|word| f64::from(word as i16));
         let coefficient = |index| f64::from(f32::from_bits(state.rotating.basis.words[index]));
         let forward = ftol((z * coefficient(9) + y * coefficient(8)) + x * coefficient(7));
         //004811C4: actual retained process input, after projection/FTOL.
@@ -219,7 +219,7 @@ impl ObjectArena {
         //Magic signed divide1B4E81B5/SAR5/sign repair is truncation /300.
         let linear = forward.wrapping_mul(multiplier) / 300;
         //004811E0: fresh signedDWORD98, then lowDWORD IMUL and arithmeticSAR15.
-        let angular = (self.actor(actor)?.words_94_9c[1] as i32).wrapping_mul(multiplier) >> 15;
+        let angular = (self.actor(actor)?.spin[1] as i32).wrapping_mul(multiplier) >> 15;
         let left = linear.wrapping_sub(angular) as u16;
         let right = linear.wrapping_add(angular) as u16;
         let state = self.selector36_tail_state_mut::<E>(actor)?;

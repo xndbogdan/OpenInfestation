@@ -66,7 +66,7 @@ impl ObjectArena {
                     .base
                     .position_words
                     .ok_or(ObjectError::ActorPositionUnknown(camera))?,
-                eye_velocity: self.actor(camera)?.words_8e_92,
+                eye_velocity: self.actor(camera)?.velocity,
                 look_position: focus,
                 look_velocity: velocity,
             },
@@ -93,7 +93,7 @@ impl ObjectArena {
                     .ok_or(ObjectError::ActorPositionUnknown(actor))?;
                 let actor_state = self.actor(actor)?;
                 let actor_basis = actor_state.rotating.basis;
-                let actor_velocity = actor_state.words_8e_92;
+                let actor_velocity = actor_state.velocity;
                 if state.byte_184 == 0 {
                     let forward = horizontal_forward(actor_basis);
                     // 00410293..2CD: Z*VZ + Y*VY + X*VX retained,
@@ -191,7 +191,7 @@ impl ObjectArena {
         // 005205BC = -200.0, read by the three __ftol calls.
         let mut velocity = forward.map(|value| ftol(f64::from(value) * -200.0) as u16);
         velocity[1] = velocity[1].wrapping_add(50);
-        self.actor_mut(camera)?.words_8e_92 = velocity;
+        self.actor_mut(camera)?.velocity = velocity;
         if state.mode_188 == 2 {
             let mut position = self
                 .object(camera)?

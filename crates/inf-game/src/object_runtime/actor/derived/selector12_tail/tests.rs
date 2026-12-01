@@ -179,7 +179,7 @@ fn constructor_holes_stay_unknown_and_null_primary_bypasses_secondary_fields() {
     derived.target_154 = Some(released);
     derived.word_150 = None;
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = None;
-    arena.actor_mut(actor).unwrap().words_8e_92 = [7, 2, 9];
+    arena.actor_mut(actor).unwrap().velocity = [7, 2, 9];
     let mut host = Terrain::new();
     host.fail = true;
     assert!(matches!(
@@ -187,7 +187,7 @@ fn constructor_holes_stay_unknown_and_null_primary_bypasses_secondary_fields() {
         Err(Selector12TailError::Terrain("current H12 unavailable"))
     ));
     assert_eq!(host.calls, 1); // Required H12 precedes +118 XYZ read.
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0, 2, 0]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0, 2, 0]);
     let derived = arena.derived_actor(actor).unwrap();
     assert_eq!(derived.target_154, Some(released));
     assert_eq!(
@@ -226,7 +226,7 @@ fn null_primary_enters_real_motion_with_post_acquisition_xyz_and_original_tables
         arena.object(actor).unwrap().base.position_words,
         Some([10, 64, 30])
     );
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0; 3]);
     assert_eq!(arena.actor(actor).unwrap().rotating.basis.words[0], 2);
     assert_eq!(arena.family429e20_actor(actor).unwrap().word_230, None);
     assert_eq!(arena.family428650_actor(actor).unwrap().word_220, None);
@@ -236,7 +236,7 @@ fn null_primary_enters_real_motion_with_post_acquisition_xyz_and_original_tables
 fn false_avoidance_velocity_threshold_is_strict_signed_and_keeps_vertical() {
     for (forward, clears) in [(9_i16, true), (-9, true), (10, false), (-10, false)] {
         let (mut arena, actor) = fixture(None);
-        arena.actor_mut(actor).unwrap().words_8e_92 = [37, (-17_i16) as u16, forward as u16];
+        arena.actor_mut(actor).unwrap().velocity = [37, (-17_i16) as u16, forward as u16];
         let mut host = Terrain::new();
         host.fail = true;
         assert!(matches!(
@@ -244,7 +244,7 @@ fn false_avoidance_velocity_threshold_is_strict_signed_and_keeps_vertical() {
             Err(Selector12TailError::Terrain(_))
         ));
         assert_eq!(
-            arena.actor(actor).unwrap().words_8e_92,
+            arena.actor(actor).unwrap().velocity,
             if clears {
                 [0, (-17_i16) as u16, 0]
             } else {
@@ -288,7 +288,7 @@ fn actual_follow_refresh_writes_same_heap_focus_and_velocity_before_spacing_erro
     let (mut arena, actor) = fixture(Some([10, 64, 30]));
     let followed = subject(&mut arena, Some([310, 44, 430]));
     arena.actor_mut(followed).unwrap().word_74 = 20;
-    arena.actor_mut(followed).unwrap().words_8e_92 = [1, 2, 3];
+    arena.actor_mut(followed).unwrap().velocity = [1, 2, 3];
     arena.actor_mut(followed).unwrap().word_c4 = 3;
     let handle = arena.actor(followed).unwrap().handle;
     let mut target = arena

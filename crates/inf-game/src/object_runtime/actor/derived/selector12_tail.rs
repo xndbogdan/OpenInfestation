@@ -223,7 +223,7 @@ impl ObjectArena {
             .map_err(Selector12TailError::Avoidance)?;
         if !adjusted {
             let current = self.actor(actor)?;
-            let velocity = current.words_8e_92.map(|word| i32::from(word as i16));
+            let velocity = current.velocity.map(|word| i32::from(word as i16));
             let basis = current.rotating.basis;
             //00467D45..D60 adds Y+Z before X and retains x87 precision.
             let forward = ftol(
@@ -232,8 +232,8 @@ impl ObjectArena {
                     + f64::from(velocity[0]) * f64::from(f32::from_bits(basis.words[7])),
             );
             if forward.wrapping_abs() < 10 {
-                self.actor_mut(actor)?.words_8e_92[2] = 0;
-                self.actor_mut(actor)?.words_8e_92[0] = 0;
+                self.actor_mut(actor)?.velocity[2] = 0;
+                self.actor_mut(actor)?.velocity[0] = 0;
             }
         }
         //00467DF0 acquires H12 before its XYZ reads. The returned actual

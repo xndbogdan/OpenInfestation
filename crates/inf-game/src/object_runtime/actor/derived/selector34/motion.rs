@@ -109,9 +109,8 @@ impl ObjectArena {
     ) -> Result<(), Selector34MotionError<E>> {
         let step = delta >> 5;
         let basis = self.actor(actor)?.rotating.basis;
-        let mut velocity = basis.inverse_words(self.actor(actor)?.words_8e_92.map(|v| v as i16));
-        let mut angular =
-            transform_world_dwords(basis, self.actor(actor)?.words_94_9c.map(|v| v as i32));
+        let mut velocity = basis.inverse_words(self.actor(actor)?.velocity.map(|v| v as i16));
+        let mut angular = transform_world_dwords(basis, self.actor(actor)?.spin.map(|v| v as i32));
         let damping = delta >> 4;
         velocity[0] = (velocity[0] as u16)
             .wrapping_sub((i32::from(velocity[0]).wrapping_mul(damping as i32) >> 15) as u16)
@@ -219,8 +218,8 @@ impl ObjectArena {
                 0x250,
             )?);
         }
-        self.actor_mut(actor)?.words_8e_92 = basis.transform_words(velocity);
-        self.actor_mut(actor)?.words_94_9c =
+        self.actor_mut(actor)?.velocity = basis.transform_words(velocity);
+        self.actor_mut(actor)?.spin =
             transform_local_dwords(self.actor(actor)?.rotating.basis, angular).map(|v| v as u32);
         Ok(())
     }

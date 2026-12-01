@@ -176,7 +176,7 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<(), Selector44Error<H::Error>> {
         if self.selector44(rock)?.started_138 == 0 {
-            let rising = self.actor(rock)?.words_8e_92[1] as i16 > 0;
+            let rising = self.actor(rock)?.velocity[1] as i16 > 0;
             let state = self.selector44_mut(rock)?;
             if rising {
                 state.rising_139 = 1;

@@ -153,9 +153,9 @@ impl ObjectArena {
         let focus = [x, y.wrapping_add(actor.word_74), z];
         target.focus_08 = Some(focus);
         target.velocity_1a = Some(if base.flags & 0x0004_0000 != 0 {
-            actor.words_8e_92.map(u16::wrapping_neg)
+            actor.velocity.map(u16::wrapping_neg)
         } else {
-            actor.words_8e_92
+            actor.velocity
         });
         if settings_7c != 0 {
             target.focus_14 = Some(focus);

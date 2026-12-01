@@ -215,7 +215,7 @@ fn drive(delta: u32, seconds: u32, turn_every: Option<u32>, step: VehiclePositio
     let (mut hang, mut longest_hang) = (0, 0);
     while elapsed < u64::from(seconds) * 1_000_000 {
         {
-            let velocity = arena.actor(vehicle).unwrap().words_8e_92;
+            let velocity = arena.actor(vehicle).unwrap().velocity;
             let state = arena.selector2_actor_mut(vehicle).unwrap();
             let change = std::array::from_fn(|axis| {
                 i32::from(velocity[axis].wrapping_sub(state.words_56c_570[axis]) as i16)
@@ -254,7 +254,7 @@ fn drive(delta: u32, seconds: u32, turn_every: Option<u32>, step: VehiclePositio
         let position = arena.object(vehicle).unwrap().base.position_words.unwrap();
         let moved = |axis: usize| f64::from(position[axis].wrapping_sub(last[axis]) as i16);
         path += (moved(0) * moved(0) + moved(2) * moved(2)).sqrt();
-        let velocity_y = arena.actor(vehicle).unwrap().words_8e_92[1];
+        let velocity_y = arena.actor(vehicle).unwrap().velocity[1];
         let traction = arena
             .selector2_actor(vehicle)
             .unwrap()
@@ -275,7 +275,7 @@ fn drive(delta: u32, seconds: u32, turn_every: Option<u32>, step: VehiclePositio
         velocity: arena
             .actor(vehicle)
             .unwrap()
-            .words_8e_92
+            .velocity
             .map(|word| word as i16),
         normal: arena
             .selector2_actor(vehicle)

@@ -89,8 +89,8 @@ impl ObjectArena {
         }
 
         let particle_type = 9 + u32::from(self.object(actor)?.base.word_28 > 200);
-        if i32::from(self.actor(actor)?.words_8e_92[0] as i16).abs() < 300
-            && i32::from(self.actor(actor)?.words_8e_92[2] as i16).abs() < 300
+        if i32::from(self.actor(actor)?.velocity[0] as i16).abs() < 300
+            && i32::from(self.actor(actor)?.velocity[2] as i16).abs() < 300
         {
             let center = half_size / 2;
             for (axis, address, division) in
@@ -108,16 +108,16 @@ impl ObjectArena {
         //0047E0CE..ED uses current signed X/Z velocity, with wrapping IMUL,
         // arithmetic SAR15 and low-WORD subtraction. Captured Y is unchanged.
         for axis in [0, 2] {
-            let velocity = i32::from(self.actor(actor)?.words_8e_92[axis] as i16);
+            let velocity = i32::from(self.actor(actor)?.velocity[axis] as i16);
             let movement = velocity.wrapping_mul(step as i32) >> 15;
             position[axis] = position[axis].wrapping_sub(movement as u16);
         }
 
         let x_draw = (visual_random(0x0047_e0f2)? & 0x7f) as i32;
-        let x = i32::from(self.actor(actor)?.words_8e_92[0] as i16).wrapping_mul(3) / 4;
-        let y = i32::from(self.actor(actor)?.words_8e_92[1] as i16).wrapping_mul(3) / 4;
+        let x = i32::from(self.actor(actor)?.velocity[0] as i16).wrapping_mul(3) / 4;
+        let y = i32::from(self.actor(actor)?.velocity[1] as i16).wrapping_mul(3) / 4;
         let z_draw = (visual_random(0x0047_e13f)? & 0x7f) as i32;
-        let z = i32::from(self.actor(actor)?.words_8e_92[2] as i16).wrapping_mul(3) / 4;
+        let z = i32::from(self.actor(actor)?.velocity[2] as i16).wrapping_mul(3) / 4;
         Ok(Some(StatusTrail {
             particle_type,
             position,

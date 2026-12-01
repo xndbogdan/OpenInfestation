@@ -456,7 +456,7 @@ impl ObjectArena {
         if self.selector15(factory)?.byte_1bd == 0 {
             return Ok(false);
         }
-        let [vx, _, vz] = self.actor(vehicle)?.words_8e_92;
+        let [vx, _, vz] = self.actor(vehicle)?.velocity;
         let (vx, vz) = (i32::from(vx as i16), i32::from(vz as i16));
         let speed = (vx * vx).wrapping_add(vz * vz) as u32;
         Ok(distance(speed) <= DOCK_SPEED)

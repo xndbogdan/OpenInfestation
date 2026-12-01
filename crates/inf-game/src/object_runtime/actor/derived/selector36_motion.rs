@@ -172,10 +172,10 @@ impl ObjectArena {
         }
         if (self.actor(actor)?.word_c4 as i32) < 3 && self.object(actor)?.base.flags & 0x80000 != 0
         {
-            let velocity = self.actor(actor)?.words_8e_92;
+            let velocity = self.actor(actor)?.velocity;
             if velocity.iter().any(|v| *v != 0) {
                 for axis in 0..3 {
-                    self.actor_mut(actor)?.words_8e_92[axis] =
+                    self.actor_mut(actor)?.velocity[axis] =
                         ground_velocity(velocity[axis], step, [64, 24, 64][axis]);
                 }
             }
@@ -268,7 +268,7 @@ impl ObjectArena {
     ) -> Result<(), ObjectError> {
         let state = self.actor(actor)?;
         let basis = state.rotating.basis;
-        let local = transform_world_dwords(basis, state.words_94_9c.map(|v| v as i32));
+        let local = transform_world_dwords(basis, state.spin.map(|v| v as i32));
         if (local[axis] ^ correction) < 0 {
             let mut recovery = [0; 3];
             recovery[axis] = (local[axis] / 2).wrapping_neg();

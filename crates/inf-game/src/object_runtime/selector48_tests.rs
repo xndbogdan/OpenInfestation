@@ -44,7 +44,7 @@ fn unit(arena: &mut ObjectArena, position: [u16; 3], velocity: [u16; 3]) -> Obje
         })
         .unwrap();
     arena.owned_mut(unit).unwrap().state.base.position_words = Some(position);
-    arena.actor_mut(unit).unwrap().words_8e_92 = velocity;
+    arena.actor_mut(unit).unwrap().velocity = velocity;
     unit
 }
 

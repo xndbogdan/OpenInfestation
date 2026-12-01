@@ -475,7 +475,7 @@ fn selector12_speed_overflow_thresholds_and_current_loader_flag_are_real_owners(
         ([101, 0, 0], 101, 0xc000),
         ([0x8000; 3], 56754, 0xc000),
     ] {
-        actor_mut(&mut arena, object).words_8e_92 = velocity;
+        actor_mut(&mut arena, object).velocity = velocity;
         values(&arena, object, &raw, &[(1, speed), (2, gate), (3, 0)]);
     }
     selector12_mut(&mut arena, object).byte_29d = 1;
@@ -485,7 +485,7 @@ fn selector12_speed_overflow_thresholds_and_current_loader_flag_are_real_owners(
     values(&arena, object, &raw, &[(9, 1)]);
     selector12_mut(&mut arena, object).byte_29d = 0;
     values(&arena, object, &raw, &[(9, 0)]);
-    actor_mut(&mut arena, object).words_8e_92 = [0; 3];
+    actor_mut(&mut arena, object).velocity = [0; 3];
     selector12_mut(&mut arena, object).byte_29c = 0;
     values(&arena, object, &raw, &[(2, 0)]);
 }

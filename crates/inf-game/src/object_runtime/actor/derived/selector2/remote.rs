@@ -52,7 +52,7 @@ impl ObjectArena {
         H::Error: std::fmt::Display,
     {
         self.vehicle_target_check(vehicle, delta, null)?;
-        let velocity = self.actor(vehicle)?.words_8e_92.map(i16_of);
+        let velocity = self.actor(vehicle)?.velocity.map(i16_of);
         let sum = squares(velocity);
         let state = self.selector2_actor_mut(vehicle)?;
         let timer = &mut state.dwords_59c_5a0[1];
@@ -146,7 +146,7 @@ impl ObjectArena {
                 {
                     self.selector2_actor_mut(vehicle)?.ribbon_264 = Some(ribbon);
                     let position = self.position(vehicle)?;
-                    let velocity = self.actor(vehicle)?.words_8e_92;
+                    let velocity = self.actor(vehicle)?.velocity;
                     for point in wake_ribbon_seed(position, velocity) {
                         host.extend_ribbon(self, ribbon, delta, point)
                             .map_err(VehicleDriveError::Host)?;

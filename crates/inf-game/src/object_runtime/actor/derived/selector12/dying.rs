@@ -92,7 +92,7 @@ impl ObjectArena {
                 self.owned_mut(actor)?.state.base.position_words = Some(position);
                 let base = &mut self.owned_mut(actor)?.state.base;
                 mark_flag_change(base, base.flags & !0x40);
-                let velocity = &mut self.actor_mut(actor)?.words_8e_92;
+                let velocity = &mut self.actor_mut(actor)?.velocity;
                 velocity[1] = velocity[1].wrapping_add(radius);
 
                 // Both IMULs keep low32 before arithmetic SAR16. A large
@@ -102,19 +102,19 @@ impl ObjectArena {
                     ((name_entry_rng_next(rng) & 0xffff).wrapping_mul(u32::from(radius)) as i32)
                         >> 16,
                 );
-                let velocity = &mut self.actor_mut(actor)?.words_8e_92;
+                let velocity = &mut self.actor_mut(actor)?.velocity;
                 velocity[0] = velocity[0].wrapping_add(x as u16);
                 let z = half.wrapping_sub(
                     ((name_entry_rng_next(rng) & 0xffff).wrapping_mul(u32::from(radius)) as i32)
                         >> 16,
                 );
-                let velocity = &mut self.actor_mut(actor)?.words_8e_92;
+                let velocity = &mut self.actor_mut(actor)?.velocity;
                 velocity[2] = velocity[2].wrapping_add(z as u16);
                 let angular = 0x8000u32.wrapping_sub(name_entry_rng_next(rng) & 0xffff);
-                let current = self.actor(actor)?.words_94_9c[1];
+                let current = self.actor(actor)?.spin[1];
                 self.owned_mut(actor)?.state.base.dirty_word |= 0x100;
                 self.actor_mut(actor)?.rotating.visual.model_word = 0x00f8;
-                self.actor_mut(actor)?.words_94_9c[1] = current.wrapping_add(angular);
+                self.actor_mut(actor)?.spin[1] = current.wrapping_add(angular);
                 host.refresh_model(self, actor, rng)
                     .map_err(Selector12DyingError::Refresh)?;
 

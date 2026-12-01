@@ -203,10 +203,10 @@ impl ObjectArena {
                 }
             }
         } else if self.object(actor)?.base.flags & 0x80000 != 0 {
-            let velocity = self.actor(actor)?.words_8e_92;
+            let velocity = self.actor(actor)?.velocity;
             if velocity.iter().any(|v| *v != 0) {
                 for axis in 0..3 {
-                    self.actor_mut(actor)?.words_8e_92[axis] =
+                    self.actor_mut(actor)?.velocity[axis] =
                         damp(velocity[axis], step, [64, 24, 64][axis]);
                 }
             }
@@ -244,7 +244,7 @@ impl ObjectArena {
                 && (self.actor(actor)?.word_c4 as i32) > 1
             {
                 let state = self.actor(actor)?;
-                let [x, y, z] = state.words_8e_92.map(|v| f64::from(v as i16));
+                let [x, y, z] = state.velocity.map(|v| f64::from(v as i16));
                 let c = |i| f64::from(f32::from_bits(state.rotating.basis.words[i]));
                 let forward = ftol((z * c(9) + y * c(8)) + x * c(7));
                 if forward > 50 {

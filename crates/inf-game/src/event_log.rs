@@ -374,7 +374,7 @@ pub fn vehicle_fields(
             .collect::<Vec<_>>())
     };
     let position = arena.object(vehicle).ok()?.base.position_words?;
-    let velocity = arena.actor(vehicle).ok()?.words_8e_92;
+    let velocity = arena.actor(vehicle).ok()?.velocity;
     let mode = arena.selector2_actor(vehicle).ok()?.dwords_1e8_1f4[0];
     let held = [
         controls.turn_14,
@@ -413,7 +413,7 @@ pub fn scientist(arena: &ObjectArena, actor: ObjectId) {
         hex((state.word_b4 as u16).to_le_bytes()),
         hex((state.word_c4 as u16).to_le_bytes()),
         hex(state.rotating.visual.model_word.to_le_bytes()),
-        words(state.words_8e_92),
+        words(state.velocity),
     ];
     event("scientist", serde_json::json!({ "r": r }));
 }
@@ -441,7 +441,7 @@ pub fn small_ship(arena: &ObjectArena, actor: ObjectId) {
             .map_or_else(|| "?".repeat(12), words),
         hex(family.word_184.to_le_bytes()),
         hex((state.word_c4 as u16).to_le_bytes()),
-        words(state.words_8e_92),
+        words(state.velocity),
         hex(family.word_20c.to_le_bytes()),
     ];
     event("small_ship", serde_json::json!({ "r": r }));

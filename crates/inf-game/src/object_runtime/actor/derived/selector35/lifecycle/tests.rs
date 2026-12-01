@@ -138,8 +138,8 @@ fn selector35_lifecycle_matches_original_callbacks_and_stopped_prefixes() {
         arena.owned_mut(actor).unwrap().state.base.flags = u(&i["flags"]);
         let a = arena.actor_mut(actor).unwrap();
         a.handle = ActorHandle::from_raw(u(&i["source"]));
-        a.words_8e_92 = words(&i["velocity"]);
-        a.words_94_9c = std::array::from_fn(|n| u(&i["angular"][n]));
+        a.velocity = words(&i["velocity"]);
+        a.spin = std::array::from_fn(|n| u(&i["angular"][n]));
         a.word_c8 = u(&i["color"]) as u16;
         a.word_ca = Some(u(&i["color_timer"]) as u16);
         let state = arena.family428650_actor_mut(actor).unwrap();
@@ -196,7 +196,7 @@ fn selector35_lifecycle_matches_original_callbacks_and_stopped_prefixes() {
         let s = arena.selector35_actor(actor).unwrap();
         let target=arena.derived_actor(actor).unwrap().target_148.map(|r| { let t=arena.native_target(r).unwrap();json!({"focus":t.raw_focus_08_words().unwrap(),"kind":t.kind_word(),"source":t.handle_04().raw()}) });
         assert_eq!(
-            json!({"position":arena.object(actor).unwrap().base.position_words.unwrap(),"velocity":a.words_8e_92,"angular":a.words_94_9c,"flags":arena.object(actor).unwrap().base.flags,"source":a.handle.raw(),"status":arena.family428650_actor(actor).unwrap().word_228,"offset":s.word_230,"byte238":s.byte_238,"color":a.word_c8,"color_timer":a.word_ca.unwrap(),"rng":rng,"target":target}),
+            json!({"position":arena.object(actor).unwrap().base.position_words.unwrap(),"velocity":a.velocity,"angular":a.spin,"flags":arena.object(actor).unwrap().base.flags,"source":a.handle.raw(),"status":arena.family428650_actor(actor).unwrap().word_228,"offset":s.word_230,"byte238":s.byte_238,"color":a.word_c8,"color_timer":a.word_ca.unwrap(),"rng":rng,"target":target}),
             case["output"],
             "case {index} state"
         );

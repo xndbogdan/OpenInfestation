@@ -199,7 +199,7 @@ impl ObjectArena {
         let handle = self.actor(vehicle)?.handle;
         let hover = self.selector2_actor(vehicle)?.dwords_1e8_1f4[0] == 3;
         let basis = self.actor(vehicle)?.rotating.basis;
-        let velocity = self.actor(vehicle)?.words_8e_92;
+        let velocity = self.actor(vehicle)?.velocity;
         let play = |kind| ball_play(kind, &basis, velocity, hover);
         if controls.fire_20 != 0 {
             if let Some(ball) = ball.filter(|&ball| {

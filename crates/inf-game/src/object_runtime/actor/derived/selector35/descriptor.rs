@@ -258,7 +258,7 @@ impl ObjectArena {
                 process.threshold_54762c =
                     (self.selector35_distance(actor)? as i32 / 2).wrapping_neg();
             }
-            let vy = i32::from(self.actor(actor)?.words_8e_92[1] as i16);
+            let vy = i32::from(self.actor(actor)?.velocity[1] as i16);
             let height = self.selector35_family_word(actor, 3, 0x194, 0x0043_f65b)?;
             if vy > process.threshold_54762c {
                 if (height as i32) <= delta as i32 {

@@ -178,7 +178,7 @@ impl ObjectArena {
             .position_words
             .ok_or(ActorMotionError::MissingPosition(unit))?;
         let moved = self.selector73(unit)?.position_138 != Some(position);
-        let [x, y, z] = self.actor(unit)?.words_8e_92;
+        let [x, y, z] = self.actor(unit)?.velocity;
         if !moved && (x | z) == 0 && i32::from(y as i16).abs() <= STILL_SPEED {
             // 004505D6: still where it was.
             let flags = self.object(unit)?.base.flags;
@@ -208,7 +208,7 @@ impl ObjectArena {
             mark_flag_change(base, base.flags & MOVING_CLEARS);
         }
         let step = delta >> 5;
-        let speeds = &mut self.actor_mut(unit)?.words_8e_92;
+        let speeds = &mut self.actor_mut(unit)?.velocity;
         *speeds = speeds.map(|speed| damp(speed, step));
         self.tick_actor_physics(unit, physics)
     }

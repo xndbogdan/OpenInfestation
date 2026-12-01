@@ -954,7 +954,7 @@ impl ObjectArena {
         state.word_6c = identity;
         state.unknown_6c = unknown;
         self.owned_mut(actor)?.state.base.position_words = Some(position);
-        self.actor_mut(actor)?.words_8e_92 = [0; 3];
+        self.actor_mut(actor)?.velocity = [0; 3];
         position[1] = ground([position[0], position[2]]) as u16;
         self.owned_mut(actor)?.state.base.position_words = Some(position);
         Ok(position)

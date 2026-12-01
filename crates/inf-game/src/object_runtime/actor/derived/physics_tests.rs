@@ -42,12 +42,12 @@ fn request(microseconds: u32, mask: u8) -> ActorPhysicsRequest<'static> {
 #[test]
 fn angular_short_vector_drag_has_native_zero_delta_floor_and_no_position_read() {
     let (mut arena, actor) = fixture(None);
-    arena.actor_mut(actor).unwrap().words_94_9c = [3, 4, 0];
+    arena.actor_mut(actor).unwrap().spin = [3, 4, 0];
     arena.tick_actor_physics(actor, request(0, 2)).unwrap();
-    assert_eq!(arena.actor(actor).unwrap().words_94_9c, [1, 2, 0]);
-    arena.actor_mut(actor).unwrap().words_94_9c = [2, 0, 0];
+    assert_eq!(arena.actor(actor).unwrap().spin, [1, 2, 0]);
+    arena.actor_mut(actor).unwrap().spin = [2, 0, 0];
     arena.tick_actor_physics(actor, request(0, 2)).unwrap();
-    assert_eq!(arena.actor(actor).unwrap().words_94_9c, [0; 3]);
+    assert_eq!(arena.actor(actor).unwrap().spin, [0; 3]);
     assert_eq!(arena.object(actor).unwrap().base.position_words, None);
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0);
 }
@@ -55,10 +55,10 @@ fn angular_short_vector_drag_has_native_zero_delta_floor_and_no_position_read() 
 #[test]
 fn angular_overflow_square_uses_signed_product_carry_without_short_vector_floor() {
     let (mut arena, actor) = fixture(None);
-    arena.actor_mut(actor).unwrap().words_94_9c = [50_000, (-50_000_i32) as u32, 0];
+    arena.actor_mut(actor).unwrap().spin = [50_000, (-50_000_i32) as u32, 0];
     arena.tick_actor_physics(actor, request(32_000, 2)).unwrap();
     assert_eq!(
-        arena.actor(actor).unwrap().words_94_9c.map(|v| v as i32),
+        arena.actor(actor).unwrap().spin.map(|v| v as i32),
         [49_238, -49_237, 0]
     );
     assert_eq!(multiply_high31(-1, 1), -1);
@@ -68,26 +68,26 @@ fn angular_overflow_square_uses_signed_product_carry_without_short_vector_floor(
 #[test]
 fn linear_drag_retains_negative_remaining_and_wrapped_square_input() {
     let (mut arena, actor) = fixture(None);
-    arena.actor_mut(actor).unwrap().words_8e_92 = [1000, 0, 0];
+    arena.actor_mut(actor).unwrap().velocity = [1000, 0, 0];
     arena
         .tick_actor_physics(actor, request(5_000_000, 4))
         .unwrap();
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92[0] as i16, -164);
-    arena.actor_mut(actor).unwrap().words_8e_92 = [(-32768_i16) as u16; 3];
+    assert_eq!(arena.actor(actor).unwrap().velocity[0] as i16, -164);
+    arena.actor_mut(actor).unwrap().velocity = [(-32768_i16) as u16; 3];
     arena.tick_actor_physics(actor, request(0, 4)).unwrap();
     // Square sum C0000000 reaches the actual signed-input 48EFC0 zero path.
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0; 3]);
 }
 
 #[test]
 fn gravity_precedes_linear_drag_and_position_integration() {
     let (mut arena, actor) = fixture(Some([65535, 0, 0]));
-    arena.actor_mut(actor).unwrap().words_8e_92 = [32767, 0, 0];
+    arena.actor_mut(actor).unwrap().velocity = [32767, 0, 0];
     arena
         .tick_actor_physics(actor, request(32768, 1 | 8))
         .unwrap();
     assert_eq!(
-        arena.actor(actor).unwrap().words_8e_92.map(|v| v as i16),
+        arena.actor(actor).unwrap().velocity.map(|v| v as i16),
         [32767, -32, 0]
     );
     assert_eq!(
@@ -96,25 +96,25 @@ fn gravity_precedes_linear_drag_and_position_integration() {
     );
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0xc0);
     let (mut combined, other) = fixture(Some([0; 3]));
-    combined.actor_mut(other).unwrap().words_8e_92 = [3, 4, 0];
+    combined.actor_mut(other).unwrap().velocity = [3, 4, 0];
     combined
         .tick_actor_physics(other, request(1024, 1 | 4 | 8))
         .unwrap();
     // Gravity changes 4→3, then sqrt(18)=4 and remaining3 yields [2,2,0].
-    assert_eq!(combined.actor(other).unwrap().words_8e_92, [2, 2, 0]);
+    assert_eq!(combined.actor(other).unwrap().velocity, [2, 2, 0]);
 }
 
 #[test]
 fn missing_position_keeps_reached_gravity_and_drag_writes() {
     let (mut arena, actor) = fixture(None);
-    arena.actor_mut(actor).unwrap().words_8e_92 = [3, 4, 0];
-    arena.actor_mut(actor).unwrap().words_94_9c = [3, 4, 0];
+    arena.actor_mut(actor).unwrap().velocity = [3, 4, 0];
+    arena.actor_mut(actor).unwrap().spin = [3, 4, 0];
     assert_eq!(
         arena.tick_actor_physics(actor, request(1024, 0x1f)),
         Err(ActorMotionError::MissingPosition(actor))
     );
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [2, 2, 0]);
-    assert_eq!(arena.actor(actor).unwrap().words_94_9c, [1, 2, 0]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [2, 2, 0]);
+    assert_eq!(arena.actor(actor).unwrap().spin, [1, 2, 0]);
     assert_eq!(arena.actor(actor).unwrap().rotating.basis.words[0], 0);
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0);
 }
@@ -131,7 +131,7 @@ fn world_rotation_bypasses_local_basis_transform_and_preserves_zero_angle_call()
     basis.words[6] = 1.0_f32.to_bits();
     basis.words[8] = (-1.0_f32).to_bits();
     basis.words[9] = 0;
-    arena.actor_mut(actor).unwrap().words_94_9c = [0, 0x4000, 0];
+    arena.actor_mut(actor).unwrap().spin = [0, 0x4000, 0];
     arena
         .tick_actor_physics(
             actor,
@@ -159,7 +159,7 @@ fn world_rotation_bypasses_local_basis_transform_and_preserves_zero_angle_call()
         )
         .unwrap();
     assert_eq!(arena.actor(actor).unwrap().rotating.basis.words[0], 6);
-    arena.actor_mut(actor).unwrap().words_94_9c = [0; 3];
+    arena.actor_mut(actor).unwrap().spin = [0; 3];
     arena
         .tick_actor_physics(actor, request(1000, 0x10))
         .unwrap();
@@ -187,7 +187,7 @@ fn exact_world_ticks_keep_gravity_at_every_frame_rate() {
                     .unwrap();
             }
         }
-        let drop = 0u16.wrapping_sub(arena.actor(actor).unwrap().words_8e_92[1]);
+        let drop = 0u16.wrapping_sub(arena.actor(actor).unwrap().velocity[1]);
         (u32::from(drop), elapsed / 1024)
     };
     let rates = [33, 16, 7, 4, 1];

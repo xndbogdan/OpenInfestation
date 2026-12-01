@@ -79,7 +79,7 @@ impl ObjectArena {
             }
             let needed = controls
                 .vertical
-                .wrapping_sub(i32::from(self.actor(actor)?.words_8e_92[1] as i16))
+                .wrapping_sub(i32::from(self.actor(actor)?.velocity[1] as i16))
                 .wrapping_add(976) as u32;
             let (budget, y) = if needed as i32 <= 0 {
                 (
@@ -122,14 +122,14 @@ impl ObjectArena {
                         length,
                         0x0043_f033,
                     )? as u16)
-                        .wrapping_sub(self.actor(actor)?.words_8e_92[0])
+                        .wrapping_sub(self.actor(actor)?.velocity[0])
                         as i16;
                     z = (divide(
                         i32::from(dz).wrapping_mul(controls.horizontal),
                         length,
                         0x0043_f03e,
                     )? as u16)
-                        .wrapping_sub(self.actor(actor)?.words_8e_92[2])
+                        .wrapping_sub(self.actor(actor)?.velocity[2])
                         as i16;
                     let drift = self.selector35_actor(actor)?.word_264 as i32;
                     if drift != 0 {
@@ -200,12 +200,12 @@ impl ObjectArena {
             let force = ((magnitude.wrapping_mul(step) as i32) >> 15) as u16 as i16;
             let increment = current.map(|axis| ftol(f64::from(force) * f64::from(axis)) as u16);
             //All three ftol calls precede the native Z,X,Y writes.
-            self.actor_mut(actor)?.words_8e_92[2] =
-                self.actor(actor)?.words_8e_92[2].wrapping_add(increment[2]);
-            self.actor_mut(actor)?.words_8e_92[0] =
-                self.actor(actor)?.words_8e_92[0].wrapping_add(increment[0]);
-            self.actor_mut(actor)?.words_8e_92[1] =
-                self.actor(actor)?.words_8e_92[1].wrapping_add(increment[1]);
+            self.actor_mut(actor)?.velocity[2] =
+                self.actor(actor)?.velocity[2].wrapping_add(increment[2]);
+            self.actor_mut(actor)?.velocity[0] =
+                self.actor(actor)?.velocity[0].wrapping_add(increment[0]);
+            self.actor_mut(actor)?.velocity[1] =
+                self.actor(actor)?.velocity[1].wrapping_add(increment[1]);
             let table = self.selector35_actor(actor)?.table_270.ok_or(missing(
                 actor,
                 0x270,
@@ -240,9 +240,9 @@ impl ObjectArena {
                 },
             )?;
             if self.object(actor)?.base.flags & 0x80000 != 0 {
-                let velocity = self.actor(actor)?.words_8e_92;
+                let velocity = self.actor(actor)?.velocity;
                 for axis in 0..3 {
-                    self.actor_mut(actor)?.words_8e_92[axis] =
+                    self.actor_mut(actor)?.velocity[axis] =
                         damp(velocity[axis], step, [64, 24, 64][axis]);
                 }
             }

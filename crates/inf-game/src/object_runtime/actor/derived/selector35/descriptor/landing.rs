@@ -70,7 +70,7 @@ impl ObjectArena {
                 let height = self.selector35_height(actor, 0x0043_e5b1)?;
                 let mut next = 1;
                 if height < (size >> 2) as i32 {
-                    let [vx, _, vz] = self.actor(actor)?.words_8e_92.map(|w| i32::from(w as i16));
+                    let [vx, _, vz] = self.actor(actor)?.velocity.map(|w| i32::from(w as i16));
                     let speed = isqrt_48efc0(vx.wrapping_mul(vx).wrapping_add(vz.wrapping_mul(vz)));
                     if (speed as u16 as i16) < LANDING_SPEED {
                         next = 2;

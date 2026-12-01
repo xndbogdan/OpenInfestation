@@ -50,7 +50,7 @@ fn fixture(i: &Value) -> (ObjectArena, ObjectId, ObjectId) {
     } else {
         arena.actor(owner).unwrap().handle
     };
-    arena.actor_mut(actor).unwrap().words_8e_92 = xyz(&i["velocity"]);
+    arena.actor_mut(actor).unwrap().velocity = xyz(&i["velocity"]);
     let state = arena.selector66_mut(actor).unwrap();
     state.saved_flags_138 = Some(u(&i["saved"]));
     state.elapsed_13c = u(&i["elapsed"]);
@@ -79,7 +79,7 @@ fn snap(arena: &ObjectArena, a: ObjectId, p: ObjectId, i: &Value) -> Value {
     out["elapsed"] = json!(s.elapsed_13c);
     out["idle"] = json!(s.idle_140);
     out["previous"] = json!(s.previous_position_144.map(Option::unwrap));
-    out["velocity"] = json!(arena.actor(a).unwrap().words_8e_92);
+    out["velocity"] = json!(arena.actor(a).unwrap().velocity);
     out["disposed"] = json!(arena
         .list(ObjectList::Disposal)
         .iter()

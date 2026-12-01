@@ -50,11 +50,7 @@ fn recovery(gain: i32) -> ActorAngularResponseRequest {
 }
 
 fn angular(arena: &ObjectArena, actor: ObjectId) -> [i32; 3] {
-    arena
-        .actor(actor)
-        .unwrap()
-        .words_94_9c
-        .map(|word| word as i32)
+    arena.actor(actor).unwrap().spin.map(|word| word as i32)
 }
 
 #[test]
@@ -66,7 +62,7 @@ fn exact_dot_thresholds_select_noop_cross_and_recovery() {
         (0xbefa_0000, -2), // Exact lower remains the cross response.
         (0xbefa_0001, -0x2000),
     ] {
-        arena.actor_mut(actor).unwrap().words_94_9c = [0; 3];
+        arena.actor_mut(actor).unwrap().spin = [0; 3];
         arena
             .apply_actor_angular_response(
                 actor,
@@ -91,7 +87,7 @@ fn each_cross_axis_selects_its_own_full_or_signed_divided_gain() {
         ([4, 3, -3], 7, [6, 5, -7]),
         ([-4, 0, 3], -7, [-11, -2, 17]),
     ] {
-        arena.actor_mut(actor).unwrap().words_94_9c = initial.map(|word| word as u32);
+        arena.actor_mut(actor).unwrap().spin = initial.map(|word| word as u32);
         arena
             .apply_actor_angular_response(actor, request(gain))
             .unwrap();
@@ -103,7 +99,7 @@ fn each_cross_axis_selects_its_own_full_or_signed_divided_gain() {
 fn cross_xz_retain_precision_while_y_spills_before_crt_truncation() {
     let (mut arena, actor) = fixture();
     let a = f32::from_bits(0x3f80_0003);
-    arena.actor_mut(actor).unwrap().words_94_9c = [u32::MAX, u32::MAX, 1];
+    arena.actor_mut(actor).unwrap().spin = [u32::MAX, u32::MAX, 1];
     arena
         .apply_actor_angular_response(
             actor,
@@ -118,7 +114,7 @@ fn cross_xz_retain_precision_while_y_spills_before_crt_truncation() {
     //2147485182,-4294970366 before lowDWORD/addition. These are supplied
     // ordinary source discriminators, not an original CPU receipt claim.
     assert_eq!(
-        arena.actor(actor).unwrap().words_94_9c,
+        arena.actor(actor).unwrap().spin,
         [0x8000_05fe, 0x8000_05fd, 0xffff_f403]
     );
 }
@@ -135,7 +131,7 @@ fn recovery_is_strict_at_both_local_z_bounds_and_ignores_zero_gain() {
         (0x47ff, 0x67ff),
         (0x4800, 0x4800),
     ] {
-        arena.actor_mut(actor).unwrap().words_94_9c = [0, 0, initial_z as u32];
+        arena.actor_mut(actor).unwrap().spin = [0, 0, initial_z as u32];
         arena
             .apply_actor_angular_response(actor, recovery(0))
             .unwrap();
@@ -148,7 +144,7 @@ fn recovery_uses_full_angular_dwords_and_actual_basis_nearest_even_transform() {
     let (mut arena, actor) = fixture();
     let state = arena.actor_mut(actor).unwrap();
     state.rotating.basis.words[9] = 0.25_f32.to_bits();
-    state.words_94_9c = [0, 0, 0x0001_0000];
+    state.spin = [0, 0, 0x0001_0000];
     arena
         .apply_actor_angular_response(actor, recovery(i32::MIN))
         .unwrap();
@@ -160,7 +156,7 @@ fn recovery_uses_full_angular_dwords_and_actual_basis_nearest_even_transform() {
     state.rotating.basis.words[7] = (1.0_f32 / 16384.0).to_bits();
     state.rotating.basis.words[8] = (3.0_f32 / 16384.0).to_bits();
     state.rotating.basis.words[9] = 0.5_f32.to_bits();
-    state.words_94_9c = [0, 0, 2];
+    state.spin = [0, 0, 2];
     arena
         .apply_actor_angular_response(actor, recovery(0))
         .unwrap();
@@ -176,7 +172,7 @@ fn unordered_dot_reaches_recovery_and_invalid_cross_conversion_stays_masked() {
     arena.apply_actor_angular_response(actor, input).unwrap();
     assert_eq!(angular(&arena, actor), [0, 0, -0x2000]);
 
-    arena.actor_mut(actor).unwrap().words_94_9c = [0; 3];
+    arena.actor_mut(actor).unwrap().spin = [0; 3];
     // Finite operands with a product beyond QWORD range use the actual
     // CRT lowDWORD policy, not saturating Rust float-to-i32 conversion.
     let large = f32::MAX;
@@ -201,26 +197,26 @@ fn only_world_angular_words_change_with_wrapping_and_whole_arena_custody() {
         .copy_actor_position(other, [0x8000, 0xffff, 9])
         .unwrap();
     let state = arena.actor_mut(actor).unwrap();
-    state.words_94_9c = [0x7fff_fffe, 0xffff_fffe, 1];
-    state.words_8e_92 = [0x8000, 0xffff, 0x7fff];
+    state.spin = [0x7fff_fffe, 0xffff_fffe, 1];
+    state.velocity = [0x8000, 0xffff, 0x7fff];
     state.rotating.basis.words[0] = u32::MAX;
     arena.owned_mut(actor).unwrap().state.base.dirty_word = 0x1234;
     let before = format!("{arena:?}");
     let mut expected = arena.object(actor).unwrap().clone();
-    let initial = arena.actor(actor).unwrap().words_94_9c;
+    let initial = arena.actor(actor).unwrap().spin;
     let input = request(9);
     let input_before = input;
     arena.apply_actor_angular_response(actor, input).unwrap();
-    let changed = arena.actor(actor).unwrap().words_94_9c;
+    let changed = arena.actor(actor).unwrap().spin;
     assert_eq!(changed, [0x8000_0001, 7, (-17_i32) as u32]);
     let ObjectClass::Actor(expected_actor) = &mut expected.class else {
         panic!("genuine actor constructor");
     };
-    expected_actor.words_94_9c = changed;
+    expected_actor.spin = changed;
     assert_eq!(arena.object(actor).unwrap(), &expected);
     assert_eq!(input, input_before);
     // Normalize only the documented angular outputs for whole-arena custody.
-    arena.actor_mut(actor).unwrap().words_94_9c = initial;
+    arena.actor_mut(actor).unwrap().spin = initial;
     assert_eq!(format!("{arena:?}"), before);
 }
 

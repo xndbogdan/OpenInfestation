@@ -225,7 +225,7 @@ fn shared_packed_position_copy_preserves_whole_actor_and_arena_custody() {
         state.dword_144 = 0xdead_8001_u32 as i32;
     }
     for actor in [shared, helper, demo] {
-        arena.actor_mut(actor).unwrap().words_8e_92 = [0x1234, 0x8000, 0xffff];
+        arena.actor_mut(actor).unwrap().velocity = [0x1234, 0x8000, 0xffff];
         let before = format!("{arena:?}");
         let mut expected = arena.object(actor).unwrap().clone();
         let old_position = expected.base.position_words;

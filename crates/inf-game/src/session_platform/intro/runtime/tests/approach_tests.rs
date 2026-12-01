@@ -144,7 +144,7 @@ fn motion(arena: &ObjectArena, vehicle: ObjectId) -> Motion {
     let state = arena.selector2_actor(vehicle).unwrap();
     Motion {
         position: arena.object(vehicle).unwrap().base.position_words.unwrap(),
-        velocity: actor.words_8e_92,
+        velocity: actor.velocity,
         health: actor.health,
         basis: actor.rotating.basis.words,
         modes: state.dwords_1e8_1f4,
@@ -308,7 +308,7 @@ fn run(
                 .unwrap_or_else(|error| panic!("{} {}: {error}", approach.hit, tick.at));
         }
         out.updated.push(motion(&world.arena, vehicle));
-        let before = world.arena.actor(vehicle).unwrap().words_8e_92;
+        let before = world.arena.actor(vehicle).unwrap().velocity;
         {
             let mut host = WorldContactPassHost {
                 paced_skip: false,
@@ -369,7 +369,7 @@ fn run(
                 )
                 .unwrap_or_else(|error| panic!("{} {}: {error}", approach.hit, tick.at));
         }
-        let after = world.arena.actor(vehicle).unwrap().words_8e_92;
+        let after = world.arena.actor(vehicle).unwrap().velocity;
         if after != before {
             let change: [i32; 3] =
                 std::array::from_fn(

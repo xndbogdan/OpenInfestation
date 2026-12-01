@@ -621,7 +621,7 @@ impl ObjectArena {
         self.owned_mut(vehicle)?.state.base.dirty_word |= 0x62f0;
         self.actor_mut(vehicle)?.word_d8 = 0;
         self.vehicle_target_check(vehicle, delta, null)?;
-        let velocity = self.actor(vehicle)?.words_8e_92.map(i16_of);
+        let velocity = self.actor(vehicle)?.velocity.map(i16_of);
         let state = self.selector2_actor_mut(vehicle)?;
         let timer = &mut state.dwords_59c_5a0[1];
         *timer = if squares(velocity) as u32 > 0xf424 {
@@ -925,7 +925,7 @@ impl ObjectArena {
 
     /// 00416A62..00416B1D: +574 speed, +578 change of velocity, +56C..+570.
     fn vehicle_speed_magnitudes(&mut self, vehicle: ObjectId) -> Result<(), ObjectError> {
-        let velocity = self.actor(vehicle)?.words_8e_92;
+        let velocity = self.actor(vehicle)?.velocity;
         let speed = magnitude(squares(velocity.map(i16_of)));
         let last = self
             .selector2_actor(vehicle)
@@ -1207,10 +1207,7 @@ impl ObjectArena {
                     let mut index = (secondary_request - 2) as usize;
                     while !self.player_upgrade_owned(
                         player,
-                        read_word(
-                            executable,
-                            WEAPON_UPGRADES.wrapping_add((index * 2) as u32),
-                        )?,
+                        read_word(executable, WEAPON_UPGRADES.wrapping_add((index * 2) as u32))?,
                     )? {
                         self.step_secondary_weapon(vehicle, 1)?;
                         index = usize::from(self.vehicle_behavior(vehicle)?.byte_11 as i8 as u8);
@@ -1465,7 +1462,7 @@ impl ObjectArena {
             if was {
                 // 00417B44..00417B90: leaving the surface band faster than
                 // 00530154 leaves a splash, then sound 0x13.
-                let fall = i16_of(self.actor(vehicle)?.words_8e_92[1]).wrapping_abs();
+                let fall = i16_of(self.actor(vehicle)?.velocity[1]).wrapping_abs();
                 if fall > read_dword(executable, 0x0053_0154)? as i32 {
                     host.water_splash(self, vehicle)
                         .map_err(VehicleDriveError::Sound)?;

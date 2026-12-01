@@ -24,7 +24,7 @@ impl ObjectArena {
         actor: ObjectId,
         increment: [u16; 3],
     ) -> Result<(), ObjectError> {
-        for (word, increment) in self.actor_mut(actor)?.words_8e_92.iter_mut().zip(increment) {
+        for (word, increment) in self.actor_mut(actor)?.velocity.iter_mut().zip(increment) {
             *word = word.wrapping_add(increment);
         }
         Ok(())
@@ -37,7 +37,7 @@ impl ObjectArena {
         actor: ObjectId,
         increment: [u32; 3],
     ) -> Result<(), ObjectError> {
-        for (word, increment) in self.actor_mut(actor)?.words_94_9c.iter_mut().zip(increment) {
+        for (word, increment) in self.actor_mut(actor)?.spin.iter_mut().zip(increment) {
             *word = word.wrapping_add(increment);
         }
         Ok(())
@@ -63,11 +63,11 @@ impl ObjectArena {
     ) -> Result<(), ActorMotionError> {
         let step = request.microseconds >> 5;
         if request.mask & 1 != 0 {
-            let velocity = &mut self.actor_mut(actor)?.words_8e_92[1];
+            let velocity = &mut self.actor_mut(actor)?.velocity[1];
             *velocity = velocity.wrapping_sub((request.microseconds >> 10) as u16);
         }
         if request.mask & 2 != 0 {
-            let angular = self.actor(actor)?.words_94_9c.map(|word| word as i32);
+            let angular = self.actor(actor)?.spin.map(|word| word as i32);
             let squares = angular.map(|value| value.wrapping_mul(value));
             let square = squares[0].wrapping_add(squares[1]).wrapping_add(squares[2]);
             let factor = request.microseconds.wrapping_shl(10) as i32;
@@ -84,26 +84,23 @@ impl ObjectArena {
                             magnitude,
                             [0x0047_b288, 0x0047_b29a, 0x0047_b2ac][axis],
                         )?;
-                        self.actor_mut(actor)?.words_94_9c[axis] = next as u32;
+                        self.actor_mut(actor)?.spin[axis] = next as u32;
                     }
                 } else {
-                    self.actor_mut(actor)?.words_94_9c = [0; 3];
+                    self.actor_mut(actor)?.spin = [0; 3];
                 }
             } else {
                 // The large/overflowed-square branch uses the high DWORD
                 // of a signed 64-bit product shifted left through carry.
                 // It does not use the short-vector square root or +2.
                 for (axis, value) in angular.into_iter().enumerate() {
-                    self.actor_mut(actor)?.words_94_9c[axis] =
+                    self.actor_mut(actor)?.spin[axis] =
                         value.wrapping_sub(multiply_high31(value, factor)) as u32;
                 }
             }
         }
         if request.mask & 4 != 0 {
-            let velocity = self
-                .actor(actor)?
-                .words_8e_92
-                .map(|word| word as i16 as i32);
+            let velocity = self.actor(actor)?.velocity.map(|word| word as i16 as i32);
             let square = velocity[0]
                 .wrapping_mul(velocity[0])
                 .wrapping_add(velocity[1].wrapping_mul(velocity[1]))
@@ -121,14 +118,14 @@ impl ObjectArena {
                         magnitude,
                         [0x0047_b38f, 0x0047_b3a3, 0x0047_b3b7][axis],
                     )?;
-                    self.actor_mut(actor)?.words_8e_92[axis] = next as u16;
+                    self.actor_mut(actor)?.velocity[axis] = next as u16;
                 }
             } else {
-                self.actor_mut(actor)?.words_8e_92 = [0; 3];
+                self.actor_mut(actor)?.velocity = [0; 3];
             }
         }
         if request.mask & 8 != 0 {
-            let velocity = self.actor(actor)?.words_8e_92;
+            let velocity = self.actor(actor)?.velocity;
             let base = &mut self.owned_mut(actor)?.state.base;
             let mut position = base
                 .position_words
@@ -141,7 +138,7 @@ impl ObjectArena {
             base.dirty_word |= 0xc0;
         }
         if request.mask & 0x10 != 0 {
-            let angular = self.actor(actor)?.words_94_9c;
+            let angular = self.actor(actor)?.spin;
             if angular.iter().any(|&word| word != 0) {
                 let world =
                     angular.map(|word| ((word as i32).wrapping_mul(step as i32) >> 15) as u16);

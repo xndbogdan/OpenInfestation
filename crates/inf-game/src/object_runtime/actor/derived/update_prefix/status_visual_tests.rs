@@ -259,7 +259,7 @@ fn supplied_arena(case: &Case) -> (ObjectArena, ObjectId) {
     state.word_ce = case.ce;
     state.health = case.health;
     state.maximum_health = Some(case.maximum);
-    state.words_8e_92 = case.velocity;
+    state.velocity = case.velocity;
     (arena, actor)
 }
 

@@ -169,7 +169,7 @@ fn primary_target(arena: &mut ObjectArena) -> ActorFollowTarget {
             },
         )
         .unwrap();
-    arena.actor_mut(referent).unwrap().words_8e_92 = [101, 202, 303];
+    arena.actor_mut(referent).unwrap().velocity = [101, 202, 303];
     let mut target = arena
         .follow_target(FollowTargetRequest::resolve_actor(
             arena.actor(referent).unwrap().handle,
@@ -270,7 +270,7 @@ fn special_each_missing_forward_or_up_component_retains_only_reached_copies() {
 fn special_complete_targets_use_stored_eye_fresh_xyz_and_actual_primary_velocity() {
     let (mut arena, actor) = fixture();
     supply_special_view(&mut arena, actor);
-    arena.actor_mut(actor).unwrap().words_8e_92 = [7, 8, 9];
+    arena.actor_mut(actor).unwrap().velocity = [7, 8, 9];
     let mut target = primary_target(&mut arena);
     // SpecialView consumes virtual +08's velocity, never the focus cache.
     target.focus_08 = None;
@@ -366,7 +366,7 @@ fn special_signed_word_yaw_then_pitch_is_independent_of_chase_mode_and_quarter()
     .unwrap();
     let math = NativeBasisMath::new(assets.sine_table().values);
     arena.selector2_actor_mut(actor).unwrap().dwords_1e8_1f4[0] = 0xffff_ffff;
-    arena.actor_mut(actor).unwrap().words_94_9c[1] = 0x7fff_ffff;
+    arena.actor_mut(actor).unwrap().spin[1] = 0x7fff_ffff;
     for (pitch, direction, look_y) in [(0x4000, -1.0, 1500), (0xc000, 1.0, 2500)] {
         arena.selector2_actor_mut(actor).unwrap().words_1c2_1c8[2..4]
             .copy_from_slice(&[0x4000, pitch]);
@@ -395,7 +395,7 @@ fn special_signed_word_yaw_then_pitch_is_independent_of_chase_mode_and_quarter()
 fn special_late_xyz_and_primary_errors_keep_basis_and_eye_before_look() {
     let (mut arena, actor) = fixture();
     supply_special_view(&mut arena, actor);
-    arena.actor_mut(actor).unwrap().words_8e_92 = [7, 8, 9];
+    arena.actor_mut(actor).unwrap().velocity = [7, 8, 9];
     let mut target = primary_target(&mut arena);
     target.velocity_1a = None;
     let assets = FrontendAssets::open(
@@ -518,7 +518,7 @@ fn signed_velocity_clamp_and_word_wrap_are_distinct_from_position_height() {
     let process = process(Some(0));
     arena.actor_mut(actor).unwrap().word_74 = 999;
     for (velocity, z) in [(5000, 2000), (-5000, 3600), (4, 2600), (-4, 2600)] {
-        arena.actor_mut(actor).unwrap().words_8e_92 = [0, 0, velocity as u16];
+        arena.actor_mut(actor).unwrap().velocity = [0, 0, velocity as u16];
         let mut parameters = Parameters::new();
         parameters
             .call(
@@ -549,7 +549,7 @@ fn signed_velocity_clamp_and_word_wrap_are_distinct_from_position_height() {
             },
         )
         .unwrap();
-    arena.actor_mut(actor).unwrap().words_8e_92 = [0; 3];
+    arena.actor_mut(actor).unwrap().velocity = [0; 3];
     let mut parameters = Parameters::new();
     parameters
         .call(
@@ -583,7 +583,7 @@ fn exact_modes_signed_quarter_and_local_rotation_preserve_actor_basis() {
         (2, -16384, true),
     ] {
         arena.selector2_actor_mut(actor).unwrap().dwords_1e8_1f4[0] = mode;
-        arena.actor_mut(actor).unwrap().words_94_9c[1] = angle as u32;
+        arena.actor_mut(actor).unwrap().spin[1] = angle as u32;
         let mut parameters = Parameters::new();
         parameters
             .call(
@@ -620,8 +620,8 @@ fn real_follow_refresh_uses_raw08_not_retained14_and_own_velocity() {
             )
             .unwrap();
         arena.actor_mut(referent).unwrap().word_74 = 25;
-        arena.actor_mut(referent).unwrap().words_8e_92 = [100, 200, 300];
-        arena.actor_mut(actor).unwrap().words_8e_92 = [7, 8, 9];
+        arena.actor_mut(referent).unwrap().velocity = [100, 200, 300];
+        arena.actor_mut(actor).unwrap().velocity = [7, 8, 9];
         let target = arena
             .follow_target(FollowTargetRequest {
                 handle: arena.actor(referent).unwrap().handle,

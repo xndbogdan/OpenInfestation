@@ -217,8 +217,8 @@ fn missile(arena: &mut ObjectArena, entry: &Fields) -> ObjectId {
     }
     let actor = arena.actor_mut(missile).unwrap();
     actor.rotating.basis.words = entry.basis;
-    actor.words_8e_92 = entry.velocity;
-    actor.words_94_9c = entry.angular;
+    actor.velocity = entry.velocity;
+    actor.spin = entry.angular;
     actor.health = entry.health;
     actor.word_b4 = entry.team;
     actor.word_c4 = entry.state;
@@ -294,8 +294,8 @@ fn read(arena: &ObjectArena, missile: ObjectId, recorded: &Fields) -> Fields {
         basis: actor.rotating.basis.words,
         handle: recorded.handle,
         owner: recorded.owner,
-        velocity: actor.words_8e_92,
-        angular: actor.words_94_9c,
+        velocity: actor.velocity,
+        angular: actor.spin,
         health: actor.health,
         team: actor.word_b4,
         state: actor.word_c4,
@@ -449,7 +449,7 @@ fn replay_missile25_updates(fixture: &str, world_index: u32) -> (usize, Vec<Stri
                 [out.focus[0], out.focus[1].wrapping_sub(lift), out.focus[2]],
             );
             let negate = arena.object(vehicle).unwrap().base.flags & 0x0004_0000 != 0;
-            arena.actor_mut(vehicle).unwrap().words_8e_92 = if negate {
+            arena.actor_mut(vehicle).unwrap().velocity = if negate {
                 out.velocity.map(u16::wrapping_neg)
             } else {
                 out.velocity
@@ -858,7 +858,7 @@ fn a_remote_missile_drifts_and_lays_its_ribbon_as_00457660() {
         arena.object(remote).unwrap().base.position_words,
         Some(position)
     );
-    let velocity = arena.actor(remote).unwrap().words_8e_92;
+    let velocity = arena.actor(remote).unwrap().velocity;
     let behind: [u16; 3] = std::array::from_fn(|axis| {
         position[axis].wrapping_sub(((i32::from(velocity[axis] as i16) * 2) >> 3) as u16)
     });

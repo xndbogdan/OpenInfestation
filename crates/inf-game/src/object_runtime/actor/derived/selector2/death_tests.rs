@@ -194,8 +194,8 @@ fn set_state(arena: &mut ObjectArena, vehicle: ObjectId, state: &Value, null: Ac
     {
         let actor = arena.actor_mut(vehicle).unwrap();
         actor.rotating.basis.words = array(&state["basis"]);
-        actor.words_8e_92 = words(&state["velocity"]);
-        actor.words_94_9c = array(&state["angular"]);
+        actor.velocity = words(&state["velocity"]);
+        actor.spin = array(&state["angular"]);
         actor.word_c4 = number(&state["c4"]);
         actor.health = number(&state["health"]) as u16;
         actor.maximum_health = Some(number(&state["maximum"]) as u16);
@@ -238,15 +238,11 @@ fn assert_state(arena: &ObjectArena, vehicle: ObjectId, state: &Value, rng: u32,
         "tick {tick} basis"
     );
     assert_eq!(
-        actor.words_8e_92,
+        actor.velocity,
         words(&state["velocity"]),
         "tick {tick} velocity"
     );
-    assert_eq!(
-        actor.words_94_9c,
-        array(&state["angular"]),
-        "tick {tick} angular"
-    );
+    assert_eq!(actor.spin, array(&state["angular"]), "tick {tick} angular");
     assert_eq!(actor.word_c4, number(&state["c4"]), "tick {tick}");
     assert_eq!(
         u32::from(actor.health),
@@ -645,7 +641,7 @@ fn the_death_camera_holds_the_player_until_the_respawn() {
         let handle = arena.actor(camera).unwrap().handle;
         arena.attach_player(player, handle, &mut factory).unwrap();
         assert_eq!(arena.selector16(camera).unwrap().dword_180, Some(0));
-        arena.actor_mut(camera).unwrap().words_8e_92 = [0x33, 0x84, 0xff52];
+        arena.actor_mut(camera).unwrap().velocity = [0x33, 0x84, 0xff52];
         let mut host = Respawn { vehicle, calls: 0 };
         let last: u32 = if input { 15 } else { 40 };
         for index in 0..=last {
@@ -678,7 +674,7 @@ fn the_death_camera_holds_the_player_until_the_respawn() {
         let state = arena.selector16(camera).unwrap();
         assert_eq!(state.dword_180, Some((last + 1) * 125_000));
         assert_eq!(state.byte_187, 1);
-        assert_eq!(arena.actor(camera).unwrap().words_8e_92, [0; 3]);
+        assert_eq!(arena.actor(camera).unwrap().velocity, [0; 3]);
         assert_eq!(arena.world_player(player).unwrap().handle_d8, null);
         assert_eq!(follows(arena, camera), wreck);
         // The player block takes the vehicle again.

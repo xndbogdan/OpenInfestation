@@ -77,7 +77,7 @@ fn the_vehicle_responds_to_furniture_as_retail_does() {
         {
             let actor = arena.actor_mut(vehicle).unwrap();
             actor.word_8c = case["mass"].as_u64().unwrap() as u16;
-            actor.words_8e_92 = words(&case["velocity"]);
+            actor.velocity = words(&case["velocity"]);
         }
         let contact: Vec<u32> = case["contact"]
             .as_array()
@@ -108,7 +108,7 @@ fn the_vehicle_responds_to_furniture_as_retail_does() {
             "case {index} position"
         );
         assert_eq!(
-            arena.actor(vehicle).unwrap().words_8e_92,
+            arena.actor(vehicle).unwrap().velocity,
             words::<3>(&after["velocity"]),
             "case {index} velocity"
         );

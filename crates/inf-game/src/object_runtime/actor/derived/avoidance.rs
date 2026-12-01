@@ -225,7 +225,7 @@ impl ObjectArena {
         controls[0] = match turn {
             TurnPolicy::Preserve => controls[0],
             TurnPolicy::AngularSign => {
-                if self.actor(actor)?.words_94_9c[1] as i32 > 0 {
+                if self.actor(actor)?.spin[1] as i32 > 0 {
                     12288
                 } else {
                     -12288

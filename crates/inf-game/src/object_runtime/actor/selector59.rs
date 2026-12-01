@@ -428,7 +428,7 @@ impl ObjectArena {
             .position_words
             .ok_or(ObjectError::ActorPositionUnknown(boulder))?;
         if position == home {
-            let velocity = self.actor(boulder)?.words_8e_92;
+            let velocity = self.actor(boulder)?.velocity;
             if (velocity[0] | velocity[2]) == 0 && i32::from(velocity[1] as i16).abs() <= 0x20 {
                 let flags = self.object(boulder)?.base.flags;
                 if flags & WOKEN != 0 {
@@ -541,7 +541,7 @@ impl ObjectArena {
         }
         let velocity = self
             .actor(boulder)?
-            .words_8e_92
+            .velocity
             .map(|word| i32::from(word as i16));
         let square = velocity[0]
             .wrapping_mul(velocity[0])
@@ -638,7 +638,7 @@ impl ObjectArena {
         };
         let actor = self.actor(boulder)?;
         let change: [i32; 3] = std::array::from_fn(|axis| {
-            i32::from(own_saved[axis].wrapping_sub(actor.words_8e_92[axis]) as i16)
+            i32::from(own_saved[axis].wrapping_sub(actor.velocity[axis]) as i16)
         });
         let square = change[0]
             .wrapping_mul(change[0])

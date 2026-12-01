@@ -270,7 +270,7 @@ impl ObjectArena {
         selected: NativeHeapRef,
         host: &mut H,
     ) -> Result<i32, Selector35TailError<H::Error>> {
-        let velocity = self.actor(actor)?.words_8e_92;
+        let velocity = self.actor(actor)?.velocity;
         let speed = isqrt_48efc0(
             square(velocity[0] as i16).wrapping_add(square(velocity[2] as i16)) as i32,
         ) as u16 as i16 as i32;
@@ -327,7 +327,7 @@ impl ObjectArena {
             x = x.wrapping_add(host.spacing().units());
         }
         highest = highest.wrapping_add(64);
-        let vy = i32::from(self.actor(actor)?.words_8e_92[1] as i16);
+        let vy = i32::from(self.actor(actor)?.velocity[1] as i16);
         let y = i32::from(self.selector35_tail_position(actor)?[1] as i16).wrapping_add(vy.min(0));
         if y < highest {
             self.selector35_actor_mut(actor)?.byte_250 = 1;

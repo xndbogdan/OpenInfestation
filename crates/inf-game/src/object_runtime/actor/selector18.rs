@@ -752,7 +752,7 @@ impl ObjectArena {
         };
         let [vx, vy, vz] = self
             .actor(actor)?
-            .words_8e_92
+            .velocity
             .map(|word| f64::from(word as i16));
         let along = ftol(
             (vz * f64::from(normal[2]) + vy * f64::from(normal[1])) + vx * f64::from(normal[0]),
@@ -763,7 +763,7 @@ impl ObjectArena {
             i32::from((push.wrapping_sub(along)) as i16)
         };
         let change = scaled(normal, k);
-        let velocity = &mut self.actor_mut(actor)?.words_8e_92;
+        let velocity = &mut self.actor_mut(actor)?.velocity;
         for (word, add) in velocity.iter_mut().zip(change) {
             *word = word.wrapping_add(add);
         }

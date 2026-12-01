@@ -2115,7 +2115,7 @@ fn vehicle_speed(world: &crate::world_backend::WorldSession) -> f32 {
         let unit = handles
             .peek(state.handle_d8)
             .or_else(|| handles.peek(state.handle_d4))?;
-        let velocity = world.arena.actor(unit).ok()?.words_8e_92;
+        let velocity = world.arena.actor(unit).ok()?.velocity;
         Some(
             velocity
                 .map(|word| f32::from(word as i16))

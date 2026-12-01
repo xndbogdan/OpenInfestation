@@ -90,7 +90,7 @@ impl ObjectArena {
                     step as i32,
                     0x0046_7e4d,
                 )?;
-                self.actor_mut(actor)?.words_8e_92[1] = vertical as u16;
+                self.actor_mut(actor)?.velocity[1] = vertical as u16;
             }
             if request.surface_snap_53a128 != 0 || separation == 0 {
                 // The second sample uses the reached YZ-rotated X.y,
@@ -142,7 +142,7 @@ impl ObjectArena {
                 let base = &mut self.owned_mut(actor)?.state.base;
                 let position = base.position_words.as_mut().expect("position already read");
                 position[1] = position[1].wrapping_sub(clearance as u16);
-                let velocity = &mut self.actor_mut(actor)?.words_8e_92;
+                let velocity = &mut self.actor_mut(actor)?.velocity;
                 let vertical = i32::from(velocity[1] as i16);
                 if vertical < 0 {
                     velocity[1] = (-(vertical / 2)) as u16;

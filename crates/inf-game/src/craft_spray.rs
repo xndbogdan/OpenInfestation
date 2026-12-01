@@ -253,7 +253,7 @@ impl SprayCraft {
         let velocity = arena
             .actor(unit)
             .ok()?
-            .words_8e_92
+            .velocity
             .map(|word| f32::from(word as i16));
         let centre = arena.object(unit).ok()?.base.position_words?;
         let hull = arena.vehicle_hull_points(unit, executable)?;

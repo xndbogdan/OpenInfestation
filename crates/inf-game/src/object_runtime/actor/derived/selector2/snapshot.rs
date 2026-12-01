@@ -32,8 +32,8 @@ impl ObjectArena {
                 actor.rotating.basis.words[index] = dword(0x44 + index * 4);
             }
             actor.word_8c = low(0x8c);
-            actor.words_8e_92 = [high(0x8c), low(0x90), high(0x90)];
-            actor.words_94_9c = [dword(0x94), dword(0x98), dword(0x9c)];
+            actor.velocity = [high(0x8c), low(0x90), high(0x90)];
+            actor.spin = [dword(0x94), dword(0x98), dword(0x9c)];
             actor.health = low(0xa0);
             actor.word_c4 = dword(0xc4);
             actor.word_c8 = low(0xc8);
@@ -260,10 +260,10 @@ impl ObjectArena {
             image.dword(0x44 + index * 4, *word);
         }
         image.word(0x8c, actor.word_8c);
-        for (index, word) in actor.words_8e_92.iter().enumerate() {
+        for (index, word) in actor.velocity.iter().enumerate() {
             image.word(0x8e + index * 2, *word);
         }
-        for (index, word) in actor.words_94_9c.iter().enumerate() {
+        for (index, word) in actor.spin.iter().enumerate() {
             image.dword(0x94 + index * 4, *word);
         }
         image.word(0xa0, actor.health);

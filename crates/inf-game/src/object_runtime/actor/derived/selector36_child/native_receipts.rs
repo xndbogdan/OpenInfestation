@@ -46,7 +46,7 @@ fn supply(arena: &mut ObjectArena, actor: ObjectId, value: &Value) {
     // Explicit supplied native memory, not a registry-construction claim.
     state.handle = ActorHandle::from_raw(number(&value["source"]));
     state.owner_handle = ActorHandle::from_raw(number(&value["parent_source"]));
-    state.words_8e_92 = words(&value["velocity"]);
+    state.velocity = words(&value["velocity"]);
     state.word_b4 = number(&value["owner"]);
     arena.family4236d0_actor_mut(actor).unwrap().word_264 = number(&value["state_flags"]) as u16;
     selector(arena, actor).word_27e = number(&value["counter"]) as u16;
@@ -59,7 +59,7 @@ fn snapshot(arena: &ObjectArena, actor: ObjectId) -> Value {
         "dirty":base.dirty_word,"radius":state.rotating.visual.radius_word,
         "model":state.rotating.visual.model_word,"basis":state.rotating.basis.words,
         "height":state.word_74,"source":state.handle.raw(),
-        "parent_source":state.owner_handle.raw(),"velocity":state.words_8e_92,
+        "parent_source":state.owner_handle.raw(),"velocity":state.velocity,
         "owner":state.word_b4,"state_flags":arena.family4236d0_actor(actor).unwrap().word_264,
         "counter":arena.selector36_actor(actor).unwrap().word_27e
     })
@@ -433,7 +433,7 @@ fn actor_child_velocity_native_transform_and_word_additions_match() {
             .add_actor_local_linear_velocity(f.child, words(&case["input"]["local"]))
             .unwrap();
         let state = f.arena.actor(f.child).unwrap();
-        assert_eq!(json!(state.words_8e_92), case["velocity"], "case {index}");
+        assert_eq!(json!(state.velocity), case["velocity"], "case {index}");
         assert_eq!(
             json!(state.rotating.basis.words),
             case["basis"],

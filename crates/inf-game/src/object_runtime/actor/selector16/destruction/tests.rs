@@ -555,7 +555,7 @@ fn pose_checks_primary_first_and_secondary_only_after_actual_refresh_and_actor_r
             ];
             target_data.focus_08 = Some(focus);
             target_data.focus_14 = Some(focus);
-            target_data.velocity_1a = Some(actor.words_8e_92);
+            target_data.velocity_1a = Some(actor.velocity);
             assert_eq!(arena.actor_follow_target(target).unwrap(), target_data);
             assert!(!globals.special_view_active);
         }

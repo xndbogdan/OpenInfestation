@@ -2385,7 +2385,7 @@ fn completion_serializes_in_memory_then_new_game_reaches_level1_via_intro_result
     // The vehicle's own update (00416170) ran with that block: it did not
     // stop, and the buggy is moving.
     assert_eq!(world.actor_updates.player_vehicle_stop, None);
-    assert_ne!(world.arena.actor(vehicle).unwrap().words_8e_92, [0; 3]);
+    assert_ne!(world.arena.actor(vehicle).unwrap().velocity, [0; 3]);
 
     // The sub-object's rows call the player's key callbacks with the player
     // as context: Up is also the message cursor key, held in +50 with the

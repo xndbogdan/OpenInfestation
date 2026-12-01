@@ -325,13 +325,13 @@ impl ObjectArena {
         let actor = self.actor(missile)?;
         Ok(MissileViewSource {
             disrupted,
-            rates: actor.words_94_9c.map(|word| word as i32),
+            rates: actor.spin.map(|word| word as i32),
             position: self
                 .object(missile)?
                 .base
                 .position_words
                 .ok_or(ObjectError::ActorPositionUnknown(missile))?,
-            velocity: actor.words_8e_92.map(|word| word as i16),
+            velocity: actor.velocity.map(|word| word as i16),
             fuse,
         })
     }

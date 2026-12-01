@@ -63,7 +63,7 @@ fn the_tow_matches_00417e40() {
             base.position_words = Some(words(&fields["position"]));
             let state = arena.actor_mut(actor).unwrap();
             state.word_8c = int(&fields["mass"]) as u16;
-            state.words_8e_92 = words(&fields["velocity"]);
+            state.velocity = words(&fields["velocity"]);
         }
         arena
             .set_vehicle_tow(vehicle, raw(int(&input["tow"])), int(&input["length"]))
@@ -116,7 +116,7 @@ fn the_tow_matches_00417e40() {
                 "case {index} {key}"
             );
             assert_eq!(
-                arena.actor(actor).unwrap().words_8e_92,
+                arena.actor(actor).unwrap().velocity,
                 words(&output[key]["velocity"]),
                 "case {index} {key}"
             );

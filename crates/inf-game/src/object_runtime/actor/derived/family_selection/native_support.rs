@@ -403,7 +403,7 @@ impl Services {
                     );
                     arena.owned_mut(id).unwrap().state.base.position_words = vector
                 } else {
-                    arena.actor_mut(id).unwrap().words_8e_92 =
+                    arena.actor_mut(id).unwrap().velocity =
                         words(&data).expect("complete supplied velocity WORD triple")
                 }
                 return;
@@ -1059,7 +1059,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
         let actor = arena.actor(id).unwrap();
         if host.layout.is_actor_list() {
             assert_eq!(
-                Some(actor.words_8e_92),
+                Some(actor.velocity),
                 words(&raw[0x8e..0x94]),
                 "{name} velocity"
             );

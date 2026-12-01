@@ -186,14 +186,14 @@ fn refresh_failure_retains_three_draws_model_and_earlier_motion() {
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0x102);
     let motion = arena.actor(actor).unwrap();
     assert_eq!(
-        motion.words_8e_92,
+        motion.velocity,
         [
             (200 - ((random[0].wrapping_mul(400) as i32) >> 16)) as u16,
             400,
             (200 - ((random[1].wrapping_mul(400) as i32) >> 16)) as u16,
         ]
     );
-    assert_eq!(motion.words_94_9c[1], 0x8000u32.wrapping_sub(random[2]));
+    assert_eq!(motion.spin[1], 0x8000u32.wrapping_sub(random[2]));
     assert_eq!(arena.derived_actor(actor).unwrap().word_16c, None);
     assert_eq!(arena.derived_actor(actor).unwrap().word_170, None);
 }

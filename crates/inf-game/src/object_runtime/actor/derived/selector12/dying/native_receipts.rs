@@ -23,8 +23,8 @@ fn snapshot(arena: &ObjectArena, actor: ObjectId) -> Value {
     json!({
         "size":base.word_28, "flags":base.flags,
         "position":base.position_words.unwrap(), "dirty":base.dirty_word,
-        "model":shared.rotating.visual.model_word, "velocity":shared.words_8e_92,
-        "angular_y":shared.words_94_9c[1], "state":shared.word_c4,
+        "model":shared.rotating.visual.model_word, "velocity":shared.velocity,
+        "angular_y":shared.spin[1], "state":shared.word_c4,
         "scales":[derived.word_16c.unwrap(),derived.word_170.unwrap()],
         "elapsed":arena.family428650_actor(actor).unwrap().words_188_19c[0].unwrap()
     })
@@ -48,8 +48,8 @@ fn supply(
             "model" => {
                 arena.actor_mut(actor).unwrap().rotating.visual.model_word = number(value) as u16
             }
-            "velocity" => arena.actor_mut(actor).unwrap().words_8e_92 = position(value),
-            "angular_y" => arena.actor_mut(actor).unwrap().words_94_9c[1] = number(value),
+            "velocity" => arena.actor_mut(actor).unwrap().velocity = position(value),
+            "angular_y" => arena.actor_mut(actor).unwrap().spin[1] = number(value),
             "state" => arena.actor_mut(actor).unwrap().word_c4 = number(value),
             "scales" => {
                 let derived = arena.derived_actor_mut(actor).unwrap();

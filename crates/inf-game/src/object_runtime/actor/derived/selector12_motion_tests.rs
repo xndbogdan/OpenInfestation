@@ -122,7 +122,7 @@ fn terrain_failure_and_unknown_position_do_not_publish_motion() {
 #[test]
 fn live_snap_publishes_y_before_sub32_delta_division_trap() {
     let (mut arena, actor) = fixture(Some([10, 120, 30]));
-    arena.actor_mut(actor).unwrap().words_8e_92 = [7, 9, 11];
+    arena.actor_mut(actor).unwrap().velocity = [7, 9, 11];
     let mut host = terrain(100);
     assert!(matches!(
         tick(&mut arena, actor, &mut host, 31, 1, [0; 2]),
@@ -136,7 +136,7 @@ fn live_snap_publishes_y_before_sub32_delta_division_trap() {
         arena.object(actor).unwrap().base.position_words,
         Some([10, 100, 30])
     );
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [7, 9, 11]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [7, 9, 11]);
     assert_eq!(arena.actor(actor).unwrap().rotating.basis.words[0], 0);
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0);
 }
@@ -144,7 +144,7 @@ fn live_snap_publishes_y_before_sub32_delta_division_trap() {
 #[test]
 fn airborne_live_actor_bypasses_alignment_and_table_reads_but_executes_physics() {
     let (mut arena, actor) = fixture(Some([10, 120, 30]));
-    arena.actor_mut(actor).unwrap().words_8e_92 = [0, 1000, 0];
+    arena.actor_mut(actor).unwrap().velocity = [0, 1000, 0];
     let Family429e20Class::Selector12(state) =
         &mut arena.family429e20_actor_mut(actor).unwrap().class
     else {
@@ -153,7 +153,7 @@ fn airborne_live_actor_bypasses_alignment_and_table_reads_but_executes_physics()
     state.table_290 = 0;
     let mut host = terrain(100);
     tick(&mut arena, actor, &mut host, 32000, 0, [10_000, 10_000]).unwrap();
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0, 992, 0]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0, 992, 0]);
     assert_eq!(
         arena.object(actor).unwrap().base.position_words,
         Some([10, 150, 30])
@@ -168,7 +168,7 @@ fn level_live_actor_aligns_then_runs_forward_angular_lateral_and_physics() {
     let (mut arena, actor) = fixture(Some([10, 100, 30]));
     let mut host = terrain(100);
     tick(&mut arena, actor, &mut host, 40000, 0, [0, 3000]).unwrap();
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0, 0, 619]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0, 0, 619]);
     assert_eq!(
         arena.object(actor).unwrap().base.position_words,
         Some([10, 100, 53])
@@ -182,7 +182,7 @@ fn snap_velocity_is_integrated_after_alignment_without_an_extra_ground_clamp() {
     let (mut arena, actor) = fixture(Some([10, 120, 30]));
     let mut host = terrain(100);
     tick(&mut arena, actor, &mut host, 40000, 255, [0; 2]).unwrap();
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92[1] as i16, -130);
+    assert_eq!(arena.actor(actor).unwrap().velocity[1] as i16, -130);
     assert_eq!(
         arena.object(actor).unwrap().base.position_words,
         Some([10, 95, 30])
@@ -207,7 +207,7 @@ fn later_table_failure_retains_alignment_and_completed_forward_velocity() {
         ))
     );
     assert_eq!(arena.actor(actor).unwrap().rotating.basis.words[0], 2);
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0, 0, 623]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0, 0, 623]);
     assert_eq!(
         arena.object(actor).unwrap().base.position_words,
         Some([10, 100, 30])
@@ -225,15 +225,15 @@ fn dead_branch_uses_signed_lifecycle_ten_unit_clearance_and_bounce() {
         arena.object(actor).unwrap().base.position_words,
         Some([10, 111, 30])
     );
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0; 3]);
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([10, 109, 30]);
-    arena.actor_mut(actor).unwrap().words_8e_92 = [0, (-3_i16) as u16, 0];
+    arena.actor_mut(actor).unwrap().velocity = [0, (-3_i16) as u16, 0];
     tick(&mut arena, actor, &mut host, 1024, 1, [10_000; 2]).unwrap();
     assert_eq!(
         arena.object(actor).unwrap().base.position_words,
         Some([10, 110, 30])
     );
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0; 3]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0; 3]);
     assert_eq!(arena.actor(actor).unwrap().rotating.basis.words[0], 0);
 }
 

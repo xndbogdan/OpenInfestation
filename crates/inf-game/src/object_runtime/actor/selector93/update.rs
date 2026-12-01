@@ -186,7 +186,7 @@ impl ObjectArena {
         let basis = self.actor(actor)?.rotating.basis;
         let forward: [f32; 3] = std::array::from_fn(|axis| f32::from_bits(basis.words[7 + axis]));
         for (axis, component) in forward.into_iter().enumerate() {
-            self.actor_mut(actor)?.words_8e_92[axis] =
+            self.actor_mut(actor)?.velocity[axis] =
                 super::super::derived::native_trunc_low32(speed * f64::from(component)) as u16;
         }
         self.tick_actor_physics(
@@ -217,7 +217,7 @@ impl ObjectArena {
         let terrain = host
             .terrain(self, actor)
             .map_err(Selector93UpdateError::Terrain)?;
-        let velocity = self.actor(actor)?.words_8e_92;
+        let velocity = self.actor(actor)?.velocity;
         let second_height = terrain.height_at([
             second[0].wrapping_add(velocity[0]),
             second[2].wrapping_add(velocity[2]),

@@ -65,10 +65,10 @@ fn forward_control_accelerates_and_zero_control_brakes_existing_motion() {
     arena
         .apply_actor_forward_motion(actor, forward(3000))
         .unwrap();
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0, 0, 623]);
-    arena.actor_mut(actor).unwrap().words_8e_92 = [0, 0, 1000];
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0, 0, 623]);
+    arena.actor_mut(actor).unwrap().velocity = [0, 0, 1000];
     arena.apply_actor_forward_motion(actor, forward(0)).unwrap();
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0, 0, 376]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0, 0, 376]);
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0);
 }
 
@@ -76,14 +76,14 @@ fn forward_control_accelerates_and_zero_control_brakes_existing_motion() {
 fn forward_projection_truncates_and_velocity_addition_wraps_words() {
     let (mut arena, actor) = fixture();
     arena.actor_mut(actor).unwrap().rotating.basis.words[9] = 0.5_f32.to_bits();
-    arena.actor_mut(actor).unwrap().words_8e_92[2] = 3;
+    arena.actor_mut(actor).unwrap().velocity[2] = 3;
     let mut request = forward(1);
     request.table.minimum = -100;
     arena.apply_actor_forward_motion(actor, request).unwrap();
     // 3*0.5 truncates to 1, matching requested normalized velocity.
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92[2], 3);
+    assert_eq!(arena.actor(actor).unwrap().velocity[2], 3);
     arena.actor_mut(actor).unwrap().rotating.basis.words[9] = 1.0_f32.to_bits();
-    arena.actor_mut(actor).unwrap().words_8e_92[2] = 32760;
+    arena.actor_mut(actor).unwrap().velocity[2] = 32760;
     let request = ActorForwardMotionRequest {
         desired_velocity: 32767,
         power: 0x20000,
@@ -96,17 +96,14 @@ fn forward_projection_truncates_and_velocity_addition_wraps_words() {
         },
     };
     arena.apply_actor_forward_motion(actor, request).unwrap();
-    assert_eq!(
-        arena.actor(actor).unwrap().words_8e_92[2],
-        (32774_i32 as u16)
-    );
+    assert_eq!(arena.actor(actor).unwrap().velocity[2], (32774_i32 as u16));
 }
 
 #[test]
 fn forward_division_failure_does_not_publish_a_velocity() {
     let (mut arena, actor) = fixture();
     arena.owned_mut(actor).unwrap().state.base.word_28 = 0;
-    arena.actor_mut(actor).unwrap().words_8e_92 = [1, 2, 3];
+    arena.actor_mut(actor).unwrap().velocity = [1, 2, 3];
     assert!(matches!(
         arena.apply_actor_forward_motion(actor, forward(0)),
         Err(ActorMotionError::Division {
@@ -115,7 +112,7 @@ fn forward_division_failure_does_not_publish_a_velocity() {
             ..
         })
     ));
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [1, 2, 3]);
+    assert_eq!(arena.actor(actor).unwrap().velocity, [1, 2, 3]);
 }
 
 #[test]
@@ -129,24 +126,24 @@ fn lateral_correction_retains_full_small_projection_and_signed_limit_asymmetry()
             rate: 1000,
         },
     };
-    arena.actor_mut(actor).unwrap().words_8e_92 = [100, 7, 9];
+    arena.actor_mut(actor).unwrap().velocity = [100, 7, 9];
     assert_eq!(
         arena.apply_actor_lateral_motion(actor, request).unwrap(),
         100
     );
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92, [0, 7, 9]);
-    arena.actor_mut(actor).unwrap().words_8e_92[0] = 1000;
+    assert_eq!(arena.actor(actor).unwrap().velocity, [0, 7, 9]);
+    arena.actor_mut(actor).unwrap().velocity[0] = 1000;
     assert_eq!(
         arena.apply_actor_lateral_motion(actor, request).unwrap(),
         37
     );
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92[0], 963);
-    arena.actor_mut(actor).unwrap().words_8e_92[0] = (-1000_i16) as u16;
+    assert_eq!(arena.actor(actor).unwrap().velocity[0], 963);
+    arena.actor_mut(actor).unwrap().velocity[0] = (-1000_i16) as u16;
     assert_eq!(
         arena.apply_actor_lateral_motion(actor, request).unwrap(),
         -38
     );
-    assert_eq!(arena.actor(actor).unwrap().words_8e_92[0] as i16, -962);
+    assert_eq!(arena.actor(actor).unwrap().velocity[0] as i16, -962);
 }
 
 #[test]
@@ -155,11 +152,11 @@ fn angular_local_axis_rounds_nearest_even_while_world_axis_truncates() {
     // Zero turn targets zero. Projecting existing +2 through 0.5 gives +1;
     // the local correction -0.5 rounds to even zero.
     arena.actor_mut(actor).unwrap().rotating.basis.words[5] = 0.5_f32.to_bits();
-    arena.actor_mut(actor).unwrap().words_94_9c = [0, 2, 0];
+    arena.actor_mut(actor).unwrap().spin = [0, 2, 0];
     arena
         .apply_actor_angular_motion(actor, angular(0, ActorAngularAxis::LocalY))
         .unwrap();
-    assert_eq!(arena.actor(actor).unwrap().words_94_9c[1] as i32, 2);
+    assert_eq!(arena.actor(actor).unwrap().spin[1] as i32, 2);
     arena
         .apply_actor_angular_motion(
             actor,
@@ -169,7 +166,7 @@ fn angular_local_axis_rounds_nearest_even_while_world_axis_truncates() {
     // 00426B03 gives normalized turn 15; 00426B21 gives desired 1920.
     // Difference 1919 is below the native limit 4999. The explicit world
     // vector uses __ftol: 1919*0.5 becomes 959, whereas nearest-even is 960.
-    assert_eq!(arena.actor(actor).unwrap().words_94_9c[1] as i32, 961);
+    assert_eq!(arena.actor(actor).unwrap().spin[1] as i32, 961);
 }
 
 #[test]
@@ -189,14 +186,14 @@ fn angular_zero_power_bypasses_bad_tables_and_local_current_rounds_ties_even() {
         })
     ));
     arena.actor_mut(actor).unwrap().rotating.basis.words[5] = 0.5_f32.to_bits();
-    arena.actor_mut(actor).unwrap().words_94_9c = [0, 1, 0];
+    arena.actor_mut(actor).unwrap().spin = [0, 1, 0];
     arena
         .apply_actor_angular_motion(
             actor,
             angular(0, ActorAngularAxis::WorldVector([0.0, 1.0, 0.0])),
         )
         .unwrap();
-    assert_eq!(arena.actor(actor).unwrap().words_94_9c, [0, 1, 0]); // 0.5 → even 0
+    assert_eq!(arena.actor(actor).unwrap().spin, [0, 1, 0]); // 0.5 → even 0
 }
 
 #[test]

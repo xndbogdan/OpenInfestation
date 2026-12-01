@@ -171,7 +171,7 @@ impl ObjectArena {
         };
         let state = self.actor(actor)?;
         let basis = state.rotating.basis;
-        let projected = project_velocity(state.words_8e_92, basis, 7);
+        let projected = project_velocity(state.velocity, basis, 7);
         let mut current = divide(projected.wrapping_shl(12), size, 0x0042_68db)?;
         let mut difference = desired.wrapping_sub(current);
         if difference == 0 {
@@ -209,7 +209,7 @@ impl ObjectArena {
             }
         }
         let increment = (difference.wrapping_mul(request.power) >> 16).wrapping_mul(size) >> 12;
-        let velocity = &mut self.actor_mut(actor)?.words_8e_92;
+        let velocity = &mut self.actor_mut(actor)?.velocity;
         for (component, word) in velocity.iter_mut().enumerate() {
             *word = word
                 .wrapping_add(ftol(f64::from(increment) * coefficient(basis, 7, component)) as u16);
@@ -226,7 +226,7 @@ impl ObjectArena {
     ) -> Result<i32, ActorMotionError> {
         let state = self.actor(actor)?;
         let basis = state.rotating.basis;
-        let mut correction = project_velocity(state.words_8e_92, basis, 1);
+        let mut correction = project_velocity(state.velocity, basis, 1);
         if correction == 0 {
             return Ok(0);
         }
@@ -240,7 +240,7 @@ impl ObjectArena {
         } else if correction > threshold {
             correction = limit() >> 16;
         }
-        let velocity = &mut self.actor_mut(actor)?.words_8e_92;
+        let velocity = &mut self.actor_mut(actor)?.velocity;
         for (component, word) in velocity.iter_mut().enumerate() {
             *word = word.wrapping_sub(
                 ftol(f64::from(correction) * coefficient(basis, 1, component)) as u16,
@@ -278,7 +278,7 @@ impl ObjectArena {
         let basis = state.rotating.basis;
         // 00490870 projects the world angular vector onto each local axis;
         // this DWORD-input path rounds nearest-even, unlike __ftol above.
-        let current = transform_world_dwords(basis, state.words_94_9c.map(|word| word as i32))[1];
+        let current = transform_world_dwords(basis, state.spin.map(|word| word as i32))[1];
         let mut difference = desired.wrapping_sub(current);
         let mut limit = ((table.response.wrapping_mul(request.step_units as i32) >> 15) as i16
             as i32)
@@ -301,7 +301,7 @@ impl ObjectArena {
                 vector.map(|value| ftol(f64::from(difference) * f64::from(value)))
             }
         };
-        let angular = &mut self.actor_mut(actor)?.words_94_9c;
+        let angular = &mut self.actor_mut(actor)?.spin;
         for (word, increment) in angular.iter_mut().zip(increment) {
             *word = word.wrapping_add(increment as u32);
         }

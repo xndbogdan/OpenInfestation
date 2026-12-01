@@ -224,21 +224,18 @@ fn a_still_boulder_rests_then_sleeps_and_a_woken_one_moves() {
         arena.object(boulder).unwrap().base.position_words,
         Some(home)
     );
-    assert_eq!(arena.actor(boulder).unwrap().words_8e_92, [0, 0, 0]);
+    assert_eq!(arena.actor(boulder).unwrap().velocity, [0, 0, 0]);
     // Resting: 400000 + 99999 stays below and it falls (gravity 97).
     arena.selector59_mut(boulder).unwrap().rest_140 = 400_000;
     arena
         .tick_selector59(boulder, 99_999, None, &SINE, &mut Unreached)
         .unwrap();
     assert_eq!(arena.selector59(boulder).unwrap().rest_140, 499_999);
-    assert_eq!(
-        arena.actor(boulder).unwrap().words_8e_92[1],
-        (-96_i16) as u16
-    );
+    assert_eq!(arena.actor(boulder).unwrap().velocity[1], (-96_i16) as u16);
     // Back where it was and still (Y 32), the next microsecond reaches the
     // half second: asleep, without moving.
     arena.owned_mut(boulder).unwrap().state.base.position_words = Some(home);
-    arena.actor_mut(boulder).unwrap().words_8e_92 = [0, 0x20, 0];
+    arena.actor_mut(boulder).unwrap().velocity = [0, 0x20, 0];
     let flags = arena.object(boulder).unwrap().base.flags;
     arena
         .tick_selector59(boulder, 1, None, &SINE, &mut Unreached)
@@ -252,7 +249,7 @@ fn a_still_boulder_rests_then_sleeps_and_a_woken_one_moves() {
         arena.object(boulder).unwrap().base.position_words,
         Some(home)
     );
-    assert_eq!(arena.actor(boulder).unwrap().words_8e_92, [0, 0x20, 0]);
+    assert_eq!(arena.actor(boulder).unwrap().velocity, [0, 0x20, 0]);
     // Woken: the three flags go and it moves.
     arena.owned_mut(boulder).unwrap().state.base.flags |= 0x0060_0000;
     arena
@@ -280,7 +277,7 @@ fn a_moving_boulder_wakes() {
     ] {
         let home = arena.selector59(boulder).unwrap().home_138.unwrap();
         arena.owned_mut(boulder).unwrap().state.base.position_words = Some(home);
-        arena.actor_mut(boulder).unwrap().words_8e_92 = velocity;
+        arena.actor_mut(boulder).unwrap().velocity = velocity;
         arena.selector59_mut(boulder).unwrap().rest_140 = 500_001;
         arena.owned_mut(boulder).unwrap().state.base.flags |= 0x0460_0000;
         arena
@@ -305,7 +302,7 @@ fn crushing_damages_by_the_change_of_speed() {
     let set = |arena: &mut ObjectArena, mass: u16, velocity: [i16; 3]| {
         let actor = arena.actor_mut(boulder).unwrap();
         actor.word_8c = mass;
-        actor.words_8e_92 = velocity.map(|word| word as u16);
+        actor.velocity = velocity.map(|word| word as u16);
     };
     let packet = |strength: i16| ActorDamagePacket {
         strength,
@@ -445,7 +442,7 @@ fn state(arena: &ObjectArena, boulder: ObjectId) -> Fields {
         position: base.position_words.unwrap(),
         dirty: base.dirty_word,
         basis: actor.rotating.basis.words,
-        velocity: actor.words_8e_92,
+        velocity: actor.velocity,
         home: state.home_138.unwrap(),
         rest: state.rest_140,
         bytes: [state.crushes_144, state.crushes_any_145, state.smokes_146],
@@ -460,7 +457,7 @@ fn set(arena: &mut ObjectArena, boulder: ObjectId, fields: &Fields, radius: u16)
     base.word_28 = radius;
     let actor = arena.actor_mut(boulder).unwrap();
     actor.rotating.basis.words = fields.basis;
-    actor.words_8e_92 = fields.velocity;
+    actor.velocity = fields.velocity;
     let state = arena.selector59_mut(boulder).unwrap();
     state.home_138 = Some(fields.home);
     state.rest_140 = fields.rest;

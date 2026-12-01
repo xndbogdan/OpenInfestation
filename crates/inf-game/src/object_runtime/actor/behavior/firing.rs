@@ -98,7 +98,7 @@ impl ObjectArena {
                         .native_target(reference)?
                         .velocity_words(context.process_velocity)?
                         .ok_or(ActorWeaponFireError::RequiredTargetVelocity(reference))?;
-                    let actor_velocity = self.actor(actor)?.words_8e_92;
+                    let actor_velocity = self.actor(actor)?.velocity;
                     let relative: [i32; 3] = std::array::from_fn(|i| {
                         i32::from(target_velocity[i].wrapping_sub(actor_velocity[i]) as i16)
                     });

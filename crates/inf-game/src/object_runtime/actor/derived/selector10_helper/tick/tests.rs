@@ -314,7 +314,7 @@ fn supplied_two_child_backing_consumes_real_pair_math_and_keeps_word_velocity_un
     for byte in &mut child(&mut arena, actor, 0).unknown_38_4f[0x40 - 0x38..0x44 - 0x38] {
         *byte = Some(0);
     }
-    arena.actor_mut(actor).unwrap().words_8e_92 = [80, 0, 0];
+    arena.actor_mut(actor).unwrap().velocity = [80, 0, 0];
     let mut rng = 0;
     let mut sounds = sound();
     assert_eq!(

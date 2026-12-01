@@ -114,10 +114,11 @@ impl ObjectArena {
         let turn = self.selector2_actor(vehicle)?.dwords_220_224[0] as i32;
         // 004193C1: 0041F3F0 on the +194 table holds the hull up.
         let suspension_table = self.selector2_actor(vehicle)?.words_188_194[3];
-        let contact = self.vehicle_suspension(vehicle, suspension_table, step, request, host.terrain())?;
+        let contact =
+            self.vehicle_suspension(vehicle, suspension_table, step, request, host.terrain())?;
         // 004193CC: 0047AD10(delta), unhalved even under water.
         {
-            let velocity_y = &mut self.actor_mut(vehicle)?.words_8e_92[1];
+            let velocity_y = &mut self.actor_mut(vehicle)?.velocity[1];
             *velocity_y = velocity_y.wrapping_sub((delta >> 10) as u16);
         }
         // 004193D1..00419421: supported, the hull rights toward the ground
@@ -137,7 +138,7 @@ impl ObjectArena {
         // 00419424..004194A0: each angular DWORD loses
         // (w * -(0xFFFF * step >> 4)) >> 31 through 0047B470.
         let damping = (step.wrapping_shl(16).wrapping_sub(step) as i32).wrapping_neg() >> 4;
-        let angular = self.actor(vehicle)?.words_94_9c;
+        let angular = self.actor(vehicle)?.spin;
         let loss = angular.map(|word| multiply_high31(word as i32, damping) as u32);
         self.add_actor_angular_velocity(vehicle, loss)?;
         // 004194B8: 00426730 toward the normal with full support.

@@ -226,8 +226,8 @@ fn a_held_implant_shows_its_player_the_guided_view() {
     assert_eq!(source.position, [0x4000, 0x800, 0x5000]);
     assert_eq!(arena.missile_message(implant, 0xb).unwrap(), 1);
     let actor = arena.actor_mut(implant).unwrap();
-    actor.words_94_9c = [0x10000, (-0x10000_i32) as u32, 5];
-    actor.words_8e_92 = [3000, 0, (-4_i16) as u16];
+    actor.spin = [0x10000, (-0x10000_i32) as u32, 5];
+    actor.velocity = [3000, 0, (-4_i16) as u16];
     let source = arena.missile_view_source(implant).unwrap();
     assert!(source.disrupted);
     assert_eq!(source.rates, [0x10000, -0x10000, 5]);
@@ -543,8 +543,8 @@ fn seed_flight(
         let state = arena.actor_mut(implant).unwrap();
         state.owner_handle = owner;
         state.rotating.basis.words = entry.basis;
-        state.words_8e_92 = entry.velocity;
-        state.words_94_9c = entry.angular;
+        state.velocity = entry.velocity;
+        state.spin = entry.angular;
         state.word_c4 = entry.state;
         state.byte_d0 = entry.byte_d0;
     }
@@ -615,8 +615,8 @@ fn flight_fields(
         basis: state.rotating.basis.words,
         handle: exit.handle,
         owner: exit.owner,
-        velocity: state.words_8e_92,
-        angular: state.words_94_9c,
+        velocity: state.velocity,
+        angular: state.spin,
         state: state.word_c4,
         byte_d0: state.byte_d0,
         byte_138: missile.byte_138,

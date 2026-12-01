@@ -156,7 +156,7 @@ fn selector35_tail_matches_21_native_target_clearance_and_control_cases() {
         base.word_28 = u(&i["size"]) as u16;
         base.flags = u(&i["flags"]);
         let state = arena.actor_mut(actor).unwrap();
-        state.words_8e_92 = point(&i["velocity"]);
+        state.velocity = point(&i["velocity"]);
         state.rotating.basis = NativeBasis {
             words: std::array::from_fn(|n| u(&i["source_basis"][n])),
         };

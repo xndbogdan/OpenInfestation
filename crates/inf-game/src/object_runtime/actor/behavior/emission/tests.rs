@@ -134,7 +134,7 @@ fn firing_drain_matches_native_adjustment_order_signed_time_and_retained_failure
         );
         arena.owned_mut(actor).unwrap().state.base.position_words =
             Some(words(&input["actor_position"]));
-        arena.actor_mut(actor).unwrap().words_8e_92 = words(&input["actor_velocity"]);
+        arena.actor_mut(actor).unwrap().velocity = words(&input["actor_velocity"]);
         let behavior = arena
             .derived_actor_mut(actor)
             .unwrap()
@@ -305,7 +305,7 @@ fn firing_emitter_matches_native_velocity_statistics_and_sound_prefixes() {
         write(&mut tables, 0x530e80, &[u(&input["loop_audio"]) as u8]);
         write(&mut tables, 0x530e83, &[u(&input["loop_byte"]) as u8]);
         arena.actor_mut(actor).unwrap().handle = ActorHandle::from_raw(u(&input["handle"]));
-        arena.actor_mut(actor).unwrap().words_8e_92 = words(&input["actor_velocity"]);
+        arena.actor_mut(actor).unwrap().velocity = words(&input["actor_velocity"]);
         arena.actor_mut(actor).unwrap().word_b4 = u(&input["category_input"]);
         arena.owned_mut(actor).unwrap().state.base.flags = u(&input["actor_flags"]);
         let reference = node(

@@ -314,7 +314,7 @@ fn a_waiting_racer_is_held_on_its_grid_place() {
     let (_resident, mut world) = jet_race(true);
     let race = world.arena.race().unwrap();
     let vehicle = world.arena.first_player_primary_actor().unwrap().unwrap();
-    world.arena.actor_mut(vehicle).unwrap().words_8e_92 = [100, 200, 300];
+    world.arena.actor_mut(vehicle).unwrap().velocity = [100, 200, 300];
     let sine = sine_table();
     let null = null(&world);
     lend(&mut world);
@@ -331,7 +331,7 @@ fn a_waiting_racer_is_held_on_its_grid_place() {
         assert!(off.abs() <= 28, "axis {axis}: {off}");
     }
     let actor = world.arena.actor(vehicle).unwrap();
-    assert_eq!(actor.words_8e_92, [0; 3]);
+    assert_eq!(actor.velocity, [0; 3]);
     assert_eq!(
         actor.rotating.basis,
         world.arena.race_object(race).unwrap().rotating.basis

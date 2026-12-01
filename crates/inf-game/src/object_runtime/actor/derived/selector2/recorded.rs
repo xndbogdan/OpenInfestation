@@ -31,8 +31,8 @@ impl ObjectArena {
             for index in 0..10 {
                 actor.rotating.basis.words[index] = dword(0x44 + index as u32 * 4);
             }
-            actor.words_8e_92 = [high(0x8c), low(0x90), high(0x90)];
-            actor.words_94_9c = [dword(0x94), dword(0x98), dword(0x9c)];
+            actor.velocity = [high(0x8c), low(0x90), high(0x90)];
+            actor.spin = [dword(0x94), dword(0x98), dword(0x9c)];
         }
         self.derived_actor_mut(vehicle)
             .map_err(|error| error.to_string())?

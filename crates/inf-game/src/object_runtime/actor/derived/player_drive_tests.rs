@@ -48,7 +48,7 @@ fn the_players_digital_block_gives_full_intents_or_the_noses_speed() {
         state.rotating.basis.words[7] = 0.5_f32.to_bits();
         state.rotating.basis.words[8] = 0.0_f32.to_bits();
         state.rotating.basis.words[9] = 0.75_f32.to_bits();
-        state.words_8e_92 = [100, 50, (-200_i16) as u16];
+        state.velocity = [100, 50, (-200_i16) as u16];
     }
     let executable_bytes = std::fs::read(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail/Infest.exe"),
@@ -169,7 +169,7 @@ fn the_selector36_drive_matches_the_native_intents_and_weapon() {
         {
             let state = arena.actor_mut(actor).unwrap();
             state.rotating.basis.words = case.basis.map(f32::to_bits);
-            state.words_8e_92 = case.velocity.map(|word| word as u16);
+            state.velocity = case.velocity.map(|word| word as u16);
         }
         if let Some(spec) = &case.behavior {
             let mut behavior =
@@ -285,7 +285,7 @@ fn the_family_drive_matches_the_native_intents_and_weapon() {
         {
             let state = arena.actor_mut(actor).unwrap();
             state.rotating.basis.words = case.basis.map(f32::to_bits);
-            state.words_8e_92 = case.velocity.map(|word| word as u16);
+            state.velocity = case.velocity.map(|word| word as u16);
         }
         if let Some(spec) = &case.behavior {
             let mut behavior =

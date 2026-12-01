@@ -88,8 +88,8 @@ fn inject(arena: &mut ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>, hos
         for index in 0..10 {
             actor.rotating.basis.words[index] = receipt.dword(0x44 + index as u32 * 4);
         }
-        actor.words_8e_92 = [receipt.high(0x8c), receipt.low(0x90), receipt.high(0x90)];
-        actor.words_94_9c = [
+        actor.velocity = [receipt.high(0x8c), receipt.low(0x90), receipt.high(0x90)];
+        actor.spin = [
             receipt.dword(0x94),
             receipt.dword(0x98),
             receipt.dword(0x9c),
@@ -176,14 +176,14 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     {
         check(
             &format!("velocity[{axis}]"),
-            actor.words_8e_92[axis].into(),
+            actor.velocity[axis].into(),
             native.into(),
         );
     }
     for (axis, offset) in [0x94, 0x98, 0x9c].into_iter().enumerate() {
         check(
             &format!("angular[{axis}]"),
-            actor.words_94_9c[axis].into(),
+            actor.spin[axis].into(),
             receipt.dword(offset).into(),
         );
     }

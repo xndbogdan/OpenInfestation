@@ -46,7 +46,7 @@ fn allocate(arena: &mut ObjectArena) -> ObjectId {
 
 fn configure(arena: &mut ObjectArena, actor: ObjectId, spec: &Value) {
     arena.actor_mut(actor).unwrap().word_b4 = u(&spec["classification"]);
-    arena.actor_mut(actor).unwrap().words_8e_92 = words(&spec["velocity"]);
+    arena.actor_mut(actor).unwrap().velocity = words(&spec["velocity"]);
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
     base.resource_word = u(&spec["resource"]) as u16;
     base.flags = u(&spec["flags"]);

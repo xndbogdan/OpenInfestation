@@ -348,7 +348,7 @@ impl ObjectArena {
         let forward = {
             let actor = self.actor(ship)?;
             let f = |word: usize| f64::from(f32::from_bits(actor.rotating.basis.words[word]));
-            let [vx, vy, vz] = actor.words_8e_92.map(|word| f64::from(word as i16));
+            let [vx, vy, vz] = actor.velocity.map(|word| f64::from(word as i16));
             ftol((vz * f(9) + vy * f(8)) + vx * f(7))
         };
         let mut current = forward;
@@ -407,7 +407,7 @@ impl ObjectArena {
             current as u16,
         ];
         let velocity = self.transform_visual_vector_words(ship, local_velocity)?;
-        self.actor_mut(ship)?.words_8e_92 = velocity;
+        self.actor_mut(ship)?.velocity = velocity;
         self.tick_actor_physics(
             ship,
             ActorPhysicsRequest {

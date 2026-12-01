@@ -250,7 +250,7 @@ impl ObjectArena {
             .ok_or(Selector43Error::MissingRock(object))?;
         // 0047B4B0, then 0047DDF0 with only the velocity.
         self.add_actor_local_angular(rock, ROCK_SPIN)?;
-        self.actor_mut(rock)?.words_8e_92 = velocity;
+        self.actor_mut(rock)?.velocity = velocity;
         self.selector43_mut(object)?.elapsed_5c = 0;
         Ok(())
     }

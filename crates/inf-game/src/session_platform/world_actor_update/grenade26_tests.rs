@@ -653,7 +653,7 @@ fn grenade_throws_match_the_recorded_emissions() {
             world
                 .arena
                 .with_supplied_family_dispatch_actor(vehicle, |state| {
-                    state.words_8e_92 = throw.vehicle_velocity;
+                    state.velocity = throw.vehicle_velocity;
                     state.rotating.basis.words = throw.vehicle_basis;
                 })
                 .unwrap();
@@ -725,8 +725,8 @@ fn grenade_throws_match_the_recorded_emissions() {
                     object.base.position_words,
                     actor.rotating.basis.words,
                     actor.owner_handle,
-                    actor.words_8e_92,
-                    actor.words_94_9c,
+                    actor.velocity,
+                    actor.spin,
                     actor.health,
                     actor.word_c4,
                 ),
@@ -795,7 +795,7 @@ fn place(
     assert_eq!(thrown.len(), 1);
     world
         .arena
-        .with_supplied_family_dispatch_actor(thrown[0], |state| state.words_8e_92 = [0; 3])
+        .with_supplied_family_dispatch_actor(thrown[0], |state| state.velocity = [0; 3])
         .unwrap();
     thrown[0]
 }
@@ -1299,7 +1299,7 @@ fn a_mine_tracks_an_enemy_and_goes_off_as_it_leaves() {
         .unwrap();
         world
             .arena
-            .with_supplied_family_dispatch_actor(mine, |state| state.words_8e_92 = [0; 3])
+            .with_supplied_family_dispatch_actor(mine, |state| state.velocity = [0; 3])
             .unwrap();
         assert!(target(&world).0.is_some());
         assert!(!detonating(&world.arena, mine));
@@ -1457,7 +1457,7 @@ fn a_smoke_grenade_alerts_the_alien_near_it() {
         .unwrap();
         world
             .arena
-            .with_supplied_family_dispatch_actor(grenade, |state| state.words_8e_92 = [0; 3])
+            .with_supplied_family_dispatch_actor(grenade, |state| state.velocity = [0; 3])
             .unwrap();
         world
             .arena
@@ -1552,7 +1552,7 @@ fn a_smoke_grenade_neutralises_a_mutant_factory() {
         .unwrap();
         world
             .arena
-            .with_supplied_family_dispatch_actor(grenade, |state| state.words_8e_92 = [0; 3])
+            .with_supplied_family_dispatch_actor(grenade, |state| state.velocity = [0; 3])
             .unwrap();
         world
             .arena

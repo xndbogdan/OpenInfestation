@@ -44,7 +44,7 @@ fn fixture(spec: &Value) -> (ObjectArena, ObjectId) {
     if spec["missing_position"].as_bool().unwrap_or(false) {
         base.position_words = None;
     }
-    arena.actor_mut(actor).unwrap().words_94_9c[1] = spec["angular"].as_i64().unwrap_or(0) as u32;
+    arena.actor_mut(actor).unwrap().spin[1] = spec["angular"].as_i64().unwrap_or(0) as u32;
     arena.family428650_actor_mut(actor).unwrap().word_22e =
         spec["initial_flags"].as_u64().unwrap_or(12) as u16;
     arena.family429e20_actor_mut(actor).unwrap().word_238 =
@@ -69,9 +69,7 @@ fn mutate(arena: &mut ObjectArena, actor: ObjectId, mutation: &Value) {
             "size" => {
                 arena.owned_mut(actor).unwrap().state.base.word_28 = value.as_u64().unwrap() as u16
             }
-            "angular" => {
-                arena.actor_mut(actor).unwrap().words_94_9c[1] = value.as_i64().unwrap() as u32
-            }
+            "angular" => arena.actor_mut(actor).unwrap().spin[1] = value.as_i64().unwrap() as u32,
             "position" => {
                 arena.owned_mut(actor).unwrap().state.base.position_words =
                     Some(std::array::from_fn(|i| value[i].as_u64().unwrap() as u16))

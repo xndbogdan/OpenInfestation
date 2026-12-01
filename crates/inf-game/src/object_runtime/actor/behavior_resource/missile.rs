@@ -389,7 +389,7 @@ impl ObjectArena {
         // 00457396..004574A3: the gap to the ground beneath and a quarter of
         // the velocity ahead, the smaller, steers the vertical speed.
         let [x, y, z] = self.missile_position::<H::Error>(missile)?;
-        let velocity = self.actor(missile)?.words_8e_92;
+        let velocity = self.actor(missile)?.velocity;
         let (here, ahead) = {
             let terrain = host.terrain(self).map_err(MissileError::Host)?;
             let quarter = |word: u16| ((word as i16) >> 2) as u16;
@@ -415,7 +415,7 @@ impl ObjectArena {
             } else {
                 gap.max((step.wrapping_mul(-1000) >> 15) as i16 as i32)
             };
-            let speed = &mut self.actor_mut(missile)?.words_8e_92[1];
+            let speed = &mut self.actor_mut(missile)?.velocity[1];
             *speed = speed.wrapping_sub(adjust as u16);
         }
         // 004574A3: 0047B1E0 with the position alone.
@@ -467,14 +467,14 @@ impl ObjectArena {
         // The first three points, from a quarter of the velocity behind to
         // the missile in eighths.
         let position = self.missile_position::<H::Error>(missile)?;
-        let velocity = self.actor(missile)?.words_8e_92;
+        let velocity = self.actor(missile)?.velocity;
         let mut point: [u16; 3] = std::array::from_fn(|axis| {
             position[axis].wrapping_sub(((i32::from(velocity[axis] as i16) * 2) >> 3) as u16)
         });
         host.extend_ribbon(self, ribbon, delta, point)
             .map_err(MissileError::Host)?;
         for _ in 0..2 {
-            let velocity = self.actor(missile)?.words_8e_92;
+            let velocity = self.actor(missile)?.velocity;
             for axis in 0..3 {
                 point[axis] = point[axis].wrapping_add(((velocity[axis] as i16) >> 3) as u16);
             }
@@ -569,7 +569,7 @@ impl ObjectArena {
         let basis = self.actor(missile)?.rotating.basis;
         let forward = |axis: usize| f64::from(f32::from_bits(basis.words[7 + axis]));
         let velocity: [u16; 3] = std::array::from_fn(|axis| ftol(speed * forward(axis)) as u16);
-        self.actor_mut(missile)?.words_8e_92 = velocity;
+        self.actor_mut(missile)?.velocity = velocity;
         self.tick_missile_base(missile, delta, sine_quarter, rng, host)
     }
 
@@ -611,7 +611,7 @@ impl ObjectArena {
         }
         // 0045861A..00458684: the closing speed, the relative velocity along
         // the normalized line of sight.
-        let velocity = self.actor(missile)?.words_8e_92;
+        let velocity = self.actor(missile)?.velocity;
         let relative: [i16; 3] =
             std::array::from_fn(|axis| velocity[axis].wrapping_sub(target_velocity[axis]) as i16);
         let sight = normalize_words(

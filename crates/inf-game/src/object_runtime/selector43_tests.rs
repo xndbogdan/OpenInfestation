@@ -89,8 +89,8 @@ impl Selector43Host for Host {
     ) -> Result<Option<ObjectId>, String> {
         self.calls.push(Call::Launch(position, *rng));
         let actor = arena.actor_mut(self.rock).unwrap();
-        actor.words_8e_92 = [0; 3];
-        actor.words_94_9c = [0; 3];
+        actor.velocity = [0; 3];
+        actor.spin = [0; 3];
         Ok(Some(self.rock))
     }
 }
@@ -199,10 +199,10 @@ fn spawner_update_matches_the_original() {
                 .unwrap_or_else(|error| panic!("{at}: {error}"));
             assert_eq!(std::mem::take(&mut host.calls), expected, "{at}");
             if let Some(spin) = spin {
-                assert_eq!(arena.actor(rock).unwrap().words_94_9c, spin, "{at}");
+                assert_eq!(arena.actor(rock).unwrap().spin, spin, "{at}");
             }
             if let Some(velocity) = velocity {
-                assert_eq!(arena.actor(rock).unwrap().words_8e_92, velocity, "{at}");
+                assert_eq!(arena.actor(rock).unwrap().velocity, velocity, "{at}");
             }
             let state = arena.selector43(object).unwrap();
             assert_eq!(

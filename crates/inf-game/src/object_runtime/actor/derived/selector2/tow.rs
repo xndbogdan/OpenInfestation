@@ -87,10 +87,7 @@ impl ObjectArena {
         let step = (delta >> 5) as i32;
         let vehicle_mass = i32::from(self.actor(vehicle)?.word_8c);
         let speed: [i16; 3] = {
-            let (own, theirs) = (
-                self.actor(vehicle)?.words_8e_92,
-                self.actor(ball)?.words_8e_92,
-            );
+            let (own, theirs) = (self.actor(vehicle)?.velocity, self.actor(ball)?.velocity);
             std::array::from_fn(|axis| own[axis].wrapping_sub(theirs[axis]) as i16)
         };
         let share = (radius_word_distance(speed) as i32 / 3)
@@ -224,7 +221,7 @@ impl ObjectArena {
         step: i32,
     ) -> Result<(), VehicleDriveError<E>> {
         let from = self.vehicle_tow_position(actor)?;
-        let mut velocity = self.actor(actor)?.words_8e_92;
+        let mut velocity = self.actor(actor)?.velocity;
         for axis in 0..3 {
             let moved = i32::from(point[axis].wrapping_sub(from[axis]) as i16) << 15;
             let added = moved.checked_div(step).ok_or(VehicleDriveError::Unported {
@@ -234,7 +231,7 @@ impl ObjectArena {
             velocity[axis] = velocity[axis].wrapping_add(added as u16);
         }
         self.owned_mut(actor)?.state.base.position_words = Some(point);
-        self.actor_mut(actor)?.words_8e_92 = velocity;
+        self.actor_mut(actor)?.velocity = velocity;
         Ok(())
     }
 

@@ -110,7 +110,7 @@ impl ObjectArena {
         }
         self.selector35_actor_mut(actor)?.word_234 = 750;
         self.selector35_actor_mut(actor)?.word_230 = 500;
-        let velocity = self.actor(actor)?.words_8e_92;
+        let velocity = self.actor(actor)?.velocity;
         //This particular call lacks the high-bit square repair and then
         //sign-extends only AX. Keep it distinct from position distance.
         let squared =
@@ -120,10 +120,10 @@ impl ObjectArena {
         let px = self.selector35_position(actor)?[0];
         let rx = (name_entry_rng_next(context.rng) as u16) >> 4;
         let pz = self.selector35_position(actor)?[2];
-        let vx = i32::from(self.actor(actor)?.words_8e_92[0] as i16).wrapping_shl(13);
+        let vx = i32::from(self.actor(actor)?.velocity[0] as i16).wrapping_shl(13);
         let x = px.wrapping_add(rx).wrapping_add((vx / divisor) as u16);
         let rz = (name_entry_rng_next(context.rng) as u16) >> 4;
-        let vz = i32::from(self.actor(actor)?.words_8e_92[2] as i16).wrapping_shl(13);
+        let vz = i32::from(self.actor(actor)?.velocity[2] as i16).wrapping_shl(13);
         let z = pz.wrapping_add(rz).wrapping_add((vz / divisor) as u16);
         let current = self.selector35_current(actor, 0x0043_d5a5)?;
         let y = self.selector35_focus(current, 0x0043_d5b1)?[1];

@@ -73,7 +73,7 @@ fn snapshot(arena: &ObjectArena, actor: ObjectId) -> Value {
     json!({
         "flags": arena.family428650_actor(actor).unwrap().word_22e,
         "position": arena.object(actor).unwrap().base.position_words,
-        "velocity": arena.actor(actor).unwrap().words_8e_92,
+        "velocity": arena.actor(actor).unwrap().velocity,
         "dirty": arena.object(actor).unwrap().base.dirty_word,
         "byte_160": arena.derived_actor(actor).unwrap().byte_160,
         "descriptor": arena.family428650_actor(actor).unwrap().word_228,
@@ -91,7 +91,7 @@ fn mutate(arena: &mut ObjectArena, actor: ObjectId, mutation: &Value) {
             }));
     }
     if let Some(velocity) = mutation.get("velocity") {
-        arena.actor_mut(actor).unwrap().words_8e_92 =
+        arena.actor_mut(actor).unwrap().velocity =
             std::array::from_fn(|i| velocity[i].as_u64().unwrap() as u16);
     }
     if let Some(dirty) = mutation["dirty"].as_u64() {

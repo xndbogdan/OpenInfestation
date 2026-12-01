@@ -121,7 +121,7 @@ impl ObjectArena {
             let m = |index: usize| f64::from(f32::from_bits(basis.words[index]));
             let velocity = self
                 .actor(vehicle)?
-                .words_8e_92
+                .velocity
                 .map(|word| f64::from(word as i16));
             let forward = ftol((velocity[2] * m(9) + velocity[1] * m(8)) + velocity[0] * m(7));
             let push = speed.wrapping_sub(forward);
@@ -429,7 +429,7 @@ impl ObjectArena {
             let x = jitter(host)?.wrapping_add(position[0]);
             let z = jitter(host)?.wrapping_add(position[2]);
             let ground = host.terrain().height_at([x, z]);
-            let velocity = self.actor(vehicle)?.words_8e_92;
+            let velocity = self.actor(vehicle)?.velocity;
             let vx = jitter(host)?.wrapping_add(velocity[0]);
             let vz = jitter(host)?.wrapping_add(velocity[2]);
             if plane > ground {
@@ -531,14 +531,14 @@ impl ObjectArena {
                 drive = drive.wrapping_sub(pitch.wrapping_mul(drive) >> 12);
             }
             let push = f64::from(drive);
-            let velocity = &mut self.actor_mut(vehicle)?.words_8e_92;
+            let velocity = &mut self.actor_mut(vehicle)?.velocity;
             for axis in 0..3 {
                 velocity[axis] =
                     velocity[axis].wrapping_add(ftol(push * f64::from(surface[axis])) as u16);
             }
         }
         let basis = self.actor(vehicle)?.rotating.basis;
-        let velocity = self.actor(vehicle)?.words_8e_92;
+        let velocity = self.actor(vehicle)?.velocity;
         let [lx, ly, lz] = basis.inverse_words(velocity.map(|word| word as i16));
         let mut side = lx;
         let mut up = ly;
@@ -581,7 +581,7 @@ impl ObjectArena {
             lz.wrapping_sub(ahead),
         ];
         let world = basis.transform_words(drag);
-        let velocity = &mut self.actor_mut(vehicle)?.words_8e_92;
+        let velocity = &mut self.actor_mut(vehicle)?.velocity;
         for axis in 0..3 {
             velocity[axis] = velocity[axis].wrapping_sub(world[axis]);
         }
