@@ -1,3 +1,5 @@
+//! The turret enemy.
+//!
 //! Services for the turret's (class 11) update `004019E0`: the family effects, and
 //! the live damage, weapon, task and child-factory owners it reaches.
 

@@ -1,3 +1,5 @@
+//! Records the announcements the on-screen banner makes during a session.
+//!
 //! Capture the Banner's announcements (`0046CC50`) with the session's
 //! owners: the first player's line and, for a capture by its own unit, the
 //! pickup (4, 5000).

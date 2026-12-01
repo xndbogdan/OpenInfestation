@@ -30,6 +30,7 @@ pub struct StartupSettings {
 }
 
 impl StartupSettings {
+    /// Starts the startup screen's values from the saved settings.
     pub fn from_settings(settings: &FrontendSettings) -> Self {
         Self {
             language: settings.language(),
@@ -61,10 +62,13 @@ impl<P: FrontendFactoryHost> StartupFactoryHost for StartupFactoryAdapter<'_, P>
     }
 }
 
+/// Why a startup screen effect failed.
 #[derive(Debug, Error)]
 pub enum StartupEffectError {
+    /// Passes up a failure from `FrontendSettingsError`.
     #[error(transparent)]
     Settings(#[from] FrontendSettingsError),
+    /// A resident asset could not be loaded.
     #[error("004EE160 language reselect: {0}")]
     Residency(#[from] crate::Error),
 }
@@ -118,6 +122,7 @@ impl StartupEffects for StartupSessionEffects<'_> {
 }
 
 impl<P> PortSession<P> {
+    /// The startup screen, if present.
     pub fn startup_screen(&self) -> Option<&StartupScreen> {
         self.startup.as_ref()
     }

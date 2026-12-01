@@ -34,6 +34,7 @@ const PUDDLES_FULL: f32 = 0.95;
 /// How wet snow leaves the models, of what rain leaves.
 const SNOW_ON_MODELS: f32 = 0.25;
 
+/// The weather of a world: whether it rains or snows and for how long.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WorldWeather {
     /// The world's fall, if it has weather (rain or snow); none keeps the

@@ -1,3 +1,5 @@
+//! A fence segment's chain reaction: when one piece breaks the next is queued.
+//!
 //! 004373B0, a fence segment's chain, and 00436240, the enqueue it calls.
 //!
 //! Under the temporary fine spacing (00450350) 004373B0 walks the seven by
@@ -139,12 +141,16 @@ pub fn queue_furniture_program<R: FurnitureChainResources>(
     ))
 }
 
+/// Why a chain of furniture effects failed.
 #[derive(Debug, thiserror::Error)]
 pub enum FurnitureChainError<E> {
+    /// Looking up a render resource failed.
     #[error("furniture chain resource failed: {0:?}")]
     Resource(E),
+    /// The failure "flagged cell without record".
     #[error("cell {xz:?} carries the sparse flag without a record (004374F5 reads NULL)")]
     FlaggedCellWithoutRecord { xz: [u16; 2] },
+    /// Passes up a failure from `FurnitureQueueError`.
     #[error(transparent)]
     Queue(#[from] super::FurnitureQueueError),
 }

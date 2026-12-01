@@ -1,3 +1,5 @@
+//! Unit tests for the world projectile furniture code.
+
 use super::*;
 use serde_json::{json, Value};
 

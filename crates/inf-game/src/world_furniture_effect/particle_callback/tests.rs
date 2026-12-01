@@ -1,3 +1,5 @@
+//! Unit tests for the particle callback code.
+
 use super::*;
 use serde_json::{json, Value};
 

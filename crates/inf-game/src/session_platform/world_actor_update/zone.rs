@@ -1,3 +1,5 @@
+//! Helniazine's zone and what it does to actors.
+//!
 //! Helniazine's zone over the world's owners: its retirements (`0047CE90`),
 //! of itself or of an actor inside it, run the lifecycle with the
 //! missiles' states, which own the 00455560 family's deaths and give the

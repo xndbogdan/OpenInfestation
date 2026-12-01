@@ -1,3 +1,5 @@
+//! The siren that warns the player.
+//!
 //! The Siren's update over the world's owners: the shared status
 //! (`0047C990`, `0047DFD0`) through the family services, its alarm sound
 //! (`00487F60`/`00487FC0`/`00487FE0`), its alert (`0047C840`) and the world

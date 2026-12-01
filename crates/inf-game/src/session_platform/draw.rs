@@ -69,21 +69,28 @@ pub struct PortBriefingDraw<'a, P> {
 #[path = "draw_tests.rs"]
 mod tests;
 
+/// Why a linked screen's draw failed.
 #[derive(Debug, Error)]
 pub enum PortLinkedDrawError<E> {
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// The failure "linked screen".
     #[error("drawing screen {expected:?} is not the registry's linked target {actual:?}")]
     LinkedScreen {
         expected: Option<ScreenId>,
         actual: Option<ScreenId>,
     },
+    /// Required world was missing.
     #[error("linked briefing draw requires the retained world's process RNG")]
     MissingWorld,
+    /// Passes up a failure from `WorldMapLookupError`.
     #[error(transparent)]
     MapLookup(#[from] crate::world_map::WorldMapLookupError),
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] inf_formats::FrontendExecutableError),
+    /// The failure "callback".
     #[error("linked draw callback failed: {0}")]
     Callback(E),
 }

@@ -29,6 +29,7 @@ impl<P: FrontendFactoryHost> MapFactoryHost for MapFactoryAdapter<'_, P> {
 }
 
 impl<P> PortSession<P> {
+    /// The map screen, if present.
     pub fn map_screen(&self) -> Option<&MapScreen> {
         self.map.as_ref()
     }

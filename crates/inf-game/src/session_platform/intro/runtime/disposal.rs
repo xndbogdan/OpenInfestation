@@ -1,3 +1,5 @@
+//! Removes objects that are finished before the actors update for the frame.
+//!
 //! The object manager's disposal pass (`00478F4B`), run before this frame's actor
 //! callbacks.
 

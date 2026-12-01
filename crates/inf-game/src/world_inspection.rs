@@ -22,6 +22,7 @@ use crate::{
     HandlerResources, ResidentRegistration, ResidentResource, ResidentRuntime, ResourceSelection,
 };
 
+/// Where a resident asset came from.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ResidentAssetSource {
     pub ovl: PathBuf,
@@ -39,6 +40,7 @@ impl ResidentAssetSource {
     }
 }
 
+/// A resident world as the inspector sees it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ResidentWorldInspection {
     pub schema_version: u32,
@@ -53,6 +55,7 @@ pub struct ResidentWorldInspection {
     pub placement_links: Vec<PlacementAssetLinks>,
 }
 
+/// The assets a placement links to.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PlacementAssetLinks {
     pub placement_index: u32,
@@ -62,14 +65,19 @@ pub struct PlacementAssetLinks {
     pub command_views: Option<Vec<InstanceCommandView>>,
 }
 
+/// What a placement's constructor reference points at.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "status", content = "data", rename_all = "snake_case")]
 pub enum ConstructorReference {
+    /// The argument is negative, so no constructor.
     NegativeArgument { signed_slot: i16 },
+    /// The constructor's data is not loaded.
     NotResident { global_slot: u16 },
+    /// The constructor was found.
     Resolved(Box<InspectedConstructor>),
 }
 
+/// A constructor found by the inspector.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct InspectedConstructor {
     pub source: ResidentAssetSource,
@@ -81,21 +89,28 @@ pub struct InspectedConstructor {
     pub sound_bindings: Vec<InspectedConstructorSound>,
 }
 
+/// The sound a constructor uses.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct InspectedConstructorSound {
     pub binding: ConstructorSoundBinding,
     pub resource: ConstructorSoundReference,
 }
 
+/// What a constructor's sound reference points at.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "status", content = "data", rename_all = "snake_case")]
 pub enum ConstructorSoundReference {
+    /// Sound is switched off by a zero.
     DisabledZero,
+    /// The argument is negative, so no sound.
     NegativeArgument { signed_slot: i16 },
+    /// The sound's data is not loaded.
     NotResident { global_slot: u16 },
+    /// The sound was found.
     Resolved(Box<InspectedSound>),
 }
 
+/// A sound found by the inspector.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct InspectedSound {
     pub source: ResidentAssetSource,
@@ -104,6 +119,7 @@ pub struct InspectedSound {
     pub entry: SoundEntry,
 }
 
+/// What a placement's initial model reference points at.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "status", content = "data", rename_all = "snake_case")]
 pub enum InitialModelReference {
@@ -117,12 +133,15 @@ pub enum InitialModelReference {
     NegativeArgument {
         signed_slot: i16,
     },
+    /// The model's data is not loaded.
     NotResident {
         global_slot: u16,
     },
+    /// The model was found.
     Resolved(InspectedModel),
 }
 
+/// A model found by the inspector.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct InspectedModel {
     pub source: ResidentAssetSource,
@@ -131,12 +150,16 @@ pub struct InspectedModel {
     pub name_ascii: Option<String>,
 }
 
+/// Why inspecting the world failed.
 #[derive(Debug, Error)]
 pub enum WorldInspectionError {
+    /// The failure "world not resident".
     #[error("Handler-14 global slot {global_slot} is not resident")]
     WorldNotResident { global_slot: u16 },
+    /// The failure "registration".
     #[error("{source_info:?} does not resolve to its registered local record")]
     Registration { source_info: ResidentAssetSource },
+    /// The failure "decode".
     #[error("{source_info:?}: {error}")]
     Decode {
         source_info: ResidentAssetSource,

@@ -1,3 +1,5 @@
+//! Unit tests for the draw code.
+
 use std::path::Path;
 
 use inf_formats::{FrontendExecutable, MissionSaveState, PlayerSaveState};

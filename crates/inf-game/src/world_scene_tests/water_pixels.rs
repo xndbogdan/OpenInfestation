@@ -1,3 +1,5 @@
+//! Unit tests for the water pixels code.
+
 use super::*;
 
 fn load_ordinary_water_world(

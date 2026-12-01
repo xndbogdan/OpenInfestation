@@ -19,26 +19,39 @@ use crate::world_start::WorldStartState;
 /// references. PreparedPlayers retains the actual successful or stopped carriers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WorldLoadOwnerOrigin {
+    /// The owners come from a saved game.
     SavedImport,
+    /// The owners are players prepared beforehand.
     PreparedPlayers,
 }
 
 /// Port custody of one non-resumable backend attempt, not native mission fields.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WorldLoadPhase {
+    /// Checking the load.
     Validation,
+    /// Setting up the mission.
     MissionPrelude,
+    /// Making the world active.
     Activation,
+    /// Preparing assets.
     AssetPreparation,
+    /// Creating the world's objects.
     WorldObjects,
+    /// Writing the final metadata.
     FinalMetadata,
 }
 
+/// How far a world load has got.
 #[derive(Clone, Debug)]
 pub enum WorldLoadStatus {
+    /// The load has not started.
     NotStarted,
+    /// The load is in the given phase.
     Loading(WorldLoadPhase),
+    /// The load finished.
     Complete,
+    /// The load stopped on an error.
     Stopped {
         phase: WorldLoadPhase,
         reason: String,
@@ -68,6 +81,7 @@ pub struct WorldLoadOwner {
     pub load_status: WorldLoadStatus,
 }
 
+/// The data a world load prepares before it is made active (terrain, tint, particle selectors).
 #[derive(Debug)]
 pub struct WorldLoadPrepared {
     pub terrain: crate::terrain_runtime::TerrainRuntime,

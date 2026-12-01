@@ -1,3 +1,5 @@
+//! Applies a blast to everything it reaches: terrain and furniture, actors and network.
+//!
 //! 004887D0: terrain/furniture, actor-radius damage, then conditional event 0x13.
 
 use thiserror::Error;
@@ -53,6 +55,7 @@ pub trait WorldRadiusEffectHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// What applying a blast across the world did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WorldRadiusEffectOutcome {
     /// Diagnostic receipt only: 004887D0 does not branch on 00436390's count.
@@ -61,12 +64,16 @@ pub struct WorldRadiusEffectOutcome {
     pub replicated: bool,
 }
 
+/// Why applying a blast failed.
 #[derive(Debug, Error)]
 pub enum WorldRadiusEffectError<E> {
+    /// A terrain query failed.
     #[error("required terrain/furniture radius effect failed")]
     Terrain(E),
+    /// The failure "actors".
     #[error("required actor radius effect failed")]
     Actors(E),
+    /// The failure "network".
     #[error("required radius-effect network delivery failed")]
     Network(E),
 }

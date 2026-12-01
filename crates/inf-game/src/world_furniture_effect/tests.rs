@@ -1,3 +1,5 @@
+//! Unit tests for the world furniture effect code.
+
 use super::*;
 use crate::terrain_runtime::{TerrainHeightScale, TerrainSampling, TerrainSpacing};
 use crate::world_map::{MapLoadContext, MapLoadState, ProcessWorldMapRuntime};

@@ -1,3 +1,5 @@
+//! The world update's camera step, run after the objects have moved.
+//!
 //! The world tick's camera step (part of `004875A0`). It runs after the objects
 //! and the collision pass and before the particles. The camera is drawn from the
 //! live pose: when posing the camera fails, the draw keeps what it already holds

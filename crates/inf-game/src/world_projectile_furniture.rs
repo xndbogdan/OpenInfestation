@@ -27,22 +27,31 @@ use crate::{
     ResidentRuntime,
 };
 
+/// Why a projectile furniture hit check failed.
 #[derive(Debug, Error)]
 pub enum ProjectileFurnitureError {
+    /// A terrain query failed.
     #[error(transparent)]
     Terrain(#[from] WorldActorTerrainError),
+    /// Reading a furniture placement failed.
     #[error(transparent)]
     Placement(#[from] ResidentFurnitureResourceError),
+    /// An object arena operation failed.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// An auxiliary model operation failed.
     #[error(transparent)]
     Auxiliary(#[from] AuxiliaryModelError),
+    /// The model scratch area failed.
     #[error(transparent)]
     Scratch(#[from] ModelScratchError),
+    /// Required sparse record was missing.
     #[error("00435DFF reached flagged terrain cell {grid:?} without its sparse record")]
     MissingSparseRecord { grid: [u16; 2] },
+    /// Required model was missing.
     #[error("00435E88 reached NULL furniture model slot {slot}")]
     MissingModel { slot: u16 },
+    /// The failure "portable non progressing furniture scan".
     #[error("portable guard stopped nonprogressing00435CB0 WORD-offset scan for radius {radius}")]
     PortableNonProgressingFurnitureScan { radius: i32 },
 }

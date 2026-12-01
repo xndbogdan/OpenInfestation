@@ -1,3 +1,5 @@
+//! Arithmetic shared by blast-radius effects: how strong a blast is at a distance.
+//!
 //! Shared radius-effect arithmetic, 0042A800, and WORD-vector distance 00462DA0.
 //!
 //! The ten-byte block is used by selector-11 +1A0 and EXE-authored effects.
@@ -16,6 +18,7 @@ pub use dispatch::{
 
 use inf_formats::native_basis::isqrt_48efc0;
 
+/// The authored description of a blast: strength, damage channel and more.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RadiusEffectBlock {
     pub strength: i16,
@@ -30,6 +33,7 @@ pub struct RadiusEffectBlock {
 }
 
 impl RadiusEffectBlock {
+    /// Reads a blast description from its 10 authored bytes.
     pub const fn from_authored_bytes(bytes: [u8; 10]) -> Self {
         Self {
             strength: i16::from_le_bytes([bytes[0], bytes[1]]),

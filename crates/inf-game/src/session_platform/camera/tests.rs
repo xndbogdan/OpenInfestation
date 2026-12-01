@@ -1,3 +1,5 @@
+//! Unit tests for the camera code.
+
 use super::*;
 use crate::{
     object_runtime::{BaseContext, CameraSettings},

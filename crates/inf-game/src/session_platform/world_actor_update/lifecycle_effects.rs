@@ -1,3 +1,5 @@
+//! What happens when an object dies during its lifecycle step.
+//!
 //! Deaths that run inside the lifecycle (`0047D670`'s state 1) over the
 //! world's owners it lent: the child factory's visuals (`0047AAF0`), bursts
 //! (`0048A8B0`), radius effects (`004887D0`) and message calls

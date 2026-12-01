@@ -1,3 +1,5 @@
+//! Unit tests for the world lighting code.
+
 use super::*;
 use crate::menu::MenuBasis;
 use serde::Deserialize;

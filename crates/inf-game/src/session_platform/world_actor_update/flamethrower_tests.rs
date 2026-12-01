@@ -1,3 +1,5 @@
+//! Unit tests for the flamethrower code.
+
 use super::super::weapon_test_support::{disposed, fire, Owners};
 use super::*;
 use crate::object_runtime::{ObjectClass, ObjectId};

@@ -19,6 +19,7 @@ use crate::process_particles::factories::ParticleFactoryProcessState;
 use crate::session::SessionPhase;
 use crate::world_mission::{WorldMission, WorldMissionError};
 
+/// A request to finish the world and move on, naming the next mission.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WorldCompletionRequest {
     pub next_selection: u32,
@@ -29,12 +30,14 @@ pub struct WorldCompletionRequest {
     pub actor: Option<ObjectId>,
 }
 
+/// The completion request used when the intro is skipped or ends.
 pub const INTRO_COMPLETION: WorldCompletionRequest = WorldCompletionRequest {
     next_selection: 18,
     start_ordinal: 1,
     actor: None,
 };
 
+/// The pieces of the world a completion needs.
 #[derive(Clone, Copy, Debug)]
 pub struct WorldCompletionInputs<'a> {
     pub network_active: bool,
@@ -59,25 +62,36 @@ impl WorldCompletionHost for crate::process_sound::ProcessSoundRuntime {
     }
 }
 
+/// What a completion request did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WorldCompletionOutcome {
+    /// A network game ignored the request.
     NetworkIgnored,
+    /// The actor was not a player, so the request was refused.
     ActorRejected,
+    /// The request was accepted and moves the session to the given phase.
     Accepted { request_phase: SessionPhase },
 }
 
+/// Why completing the world failed.
 #[derive(Debug, Error)]
 pub enum WorldCompletionError<E> {
+    /// The failure "cleanup".
     #[error("world completion linked-record cleanup failed")]
     Cleanup(E),
+    /// An object arena operation failed.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passes up a failure from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passes up a failure from `PlayerActorLookupError`.
     #[error(transparent)]
     PlayerLookup(#[from] PlayerActorLookupError),
+    /// A mission operation failed.
     #[error(transparent)]
     Mission(#[from] WorldMissionError),
+    /// Required player was missing.
     #[error("0048E820 reached 0046AF70 with no first player")]
     MissingPlayer,
 }

@@ -1,3 +1,5 @@
+//! Unit tests for the world scene code.
+
 use crate::object_runtime::{ObjectArena, ObjectClass, ObjectId, ObjectModelPacket};
 use crate::software_scene::SoftwareObjectModelDrawRequest;
 

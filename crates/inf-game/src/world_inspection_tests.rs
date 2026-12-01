@@ -1,3 +1,5 @@
+//! Unit tests for the world inspection code.
+
 use super::*;
 use crate::Installation;
 use inf_formats::{constructor_dispatch, ConstructorModelBinding, ConstructorPayloadView};

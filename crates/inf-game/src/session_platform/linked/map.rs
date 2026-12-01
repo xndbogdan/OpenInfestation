@@ -5,6 +5,7 @@ use super::*;
 use crate::map_screen::{MapInputAction, MapScreen};
 
 impl PortLinked<'_> {
+    /// Polls the map screen for input.
     pub fn poll_map(
         &mut self,
         state: &mut SessionState,

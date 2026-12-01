@@ -181,11 +181,15 @@ pub struct WorldSession {
 /// Retrying a stopped manager would replay callbacks and destructor prefixes.
 #[derive(Debug)]
 pub enum WorldOwnerRetirement {
+    /// The old owners have not been retired.
     NotStarted,
+    /// The old owners were retired.
     Completed,
+    /// Retiring the old owners stopped on an error.
     Stopped(crate::object_runtime::WorldCleanupError),
 }
 
+/// How the world looks as it loads: tint, backdrop and sky values read from the world's data.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WorldPresentationState {
     /// 0048DDE7/EC copy H6/37 into0053DED0, then005474E0.
@@ -200,6 +204,7 @@ pub struct WorldPresentationState {
     pub backdrop_height: i32,
 }
 
+/// The intro scene's controller and its failure record.
 #[derive(Debug)]
 pub struct IntroRuntimeState {
     pub controller: ObjectId,
@@ -210,6 +215,7 @@ pub struct IntroRuntimeState {
     pub controller_failure: Option<String>,
 }
 
+/// Bookkeeping for the world's actor updates: disposal diagnostics and recorded stops.
 #[derive(Debug, Default)]
 pub struct WorldActorUpdateState {
     /// World diagnostics for allocation-owned disposal callback/destructor stops.
@@ -344,6 +350,7 @@ impl WorldActorUpdateState {
     }
 }
 
+/// An actor update that stopped early and the reason.
 #[derive(Debug)]
 pub struct FamilyPrefixStop {
     pub actor: ObjectId,
@@ -351,24 +358,30 @@ pub struct FamilyPrefixStop {
     pub reason: FamilyPrefixStopReason,
 }
 
+/// Why an actor update stopped early.
 #[derive(Debug)]
 pub enum FamilyPrefixStopReason {
     /// The actual +D8 completed, but its enclosing class movement/weapon
     /// tail remains required. This is not a completed native +24 callback.
     AfterBehaviorDispatch,
+    /// The alien ship's tail update failed.
     AlienShipTailFailed(crate::session_platform::world_actor_update::WorldAlienShipTailError),
+    /// The pership's tail update failed.
     PershipTailFailed(crate::session_platform::world_actor_update::WorldPershipTailError),
+    /// The walker's tail update failed.
     WalkerTailFailed(
         crate::object_runtime::WalkerTailPrefixError<
             crate::world_actor_collision::WorldActorCollisionError,
         >,
     ),
+    /// The walker's motion update failed.
     WalkerMotionFailed(
         crate::object_runtime::WalkerMotionError<
             crate::world_actor_terrain::WorldActorTerrainError,
             crate::world_actor_contact::WorldActorContactHeaderError,
         >,
     ),
+    /// The walker's persistent audio update failed.
     WalkerPersistentAudioFailed(crate::object_runtime::WalkerPersistentAudioError),
     /// nemian's swings after walker's motion (00405615).
     NemianSwingFailed(crate::object_runtime::DerivedActorError),
@@ -385,12 +398,14 @@ pub enum FamilyPrefixStopReason {
             crate::object_runtime::PlayerAttachError,
         >,
     ),
+    /// The tracked tank's motion update failed.
     TrackedTankMotionFailed(
         crate::object_runtime::TrackedTankMotionError<
             crate::world_actor_terrain::WorldActorTerrainError,
             crate::world_actor_contact::WorldActorContactHeaderError,
         >,
     ),
+    /// The tracked tank's tail update failed.
     TrackedTankTailFailed(
         crate::object_runtime::TrackedTankTailPrefixError<
             crate::world_actor_collision::WorldActorCollisionError,
@@ -403,6 +418,7 @@ pub enum FamilyPrefixStopReason {
             crate::world_actor_collision::WorldActorCollisionError,
         >,
     ),
+    /// The actor's behaviour update failed.
     BehaviorFailed(
         crate::object_runtime::FamilyBehaviorError<
             crate::session_platform::WorldFamilyBehaviorError,
@@ -410,6 +426,7 @@ pub enum FamilyPrefixStopReason {
     ),
     /// Source acquisition failed after the class prefix and before its +D8.
     BehaviorSourceUnavailable(inf_formats::FrontendExecutableError),
+    /// The family update failed.
     Failed(FamilyUpdateError<NativeFamilyUpdateError>),
 }
 
@@ -418,6 +435,7 @@ pub enum FamilyPrefixStopReason {
 /// again; attachment alone is insufficient.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArcadeDrivePolicy {
+    /// Drive the player's vehicle.
     PlayerVehicle,
     /// Replaceable until selector-88/90/camera simulation owns this scene.
     /// Selected from an actual retained controller, never a mission number.
@@ -476,7 +494,9 @@ pub struct OfflineFurnitureLoan<'a> {
 /// CRT data is an optional actual immutable projection, never literal defaults.
 #[derive(Clone, Copy, Debug)]
 pub enum OfflineWorldLoadPolicy<'a> {
+    /// Import the world into a clean arena.
     CleanImport,
+    /// Load into the retained manager.
     RetainedManager {
         text_data: Option<crate::grant_text::GrantTextData<'a>>,
     },
@@ -539,18 +559,25 @@ pub fn world_music_native_argument(header: &inf_formats::WorldResource) -> u32 {
     i32::from(header.header_words_00_to_34[5] as u16 as i16).wrapping_add(1) as u32
 }
 
+/// Why loading or running the world failed.
 #[derive(Debug, Error)]
 pub enum WorldBackendError {
+    /// Passes up a failure from `ActorAllocationPolicyError`.
     #[error(transparent)]
     ActorAllocationPolicy(#[from] crate::object_runtime::ActorAllocationPolicyError),
+    /// Passes up a failure from `RenderResourceError`.
     #[error(transparent)]
     RenderResource(#[from] crate::render_resources::RenderResourceError),
+    /// Passes up a failure from `BriefingError`.
     #[error(transparent)]
     Briefing(#[from] inf_formats::BriefingError),
+    /// A resident asset could not be loaded.
     #[error(transparent)]
     Residency(#[from] crate::Error),
+    /// Reading a furniture placement failed.
     #[error(transparent)]
     Placement(#[from] WorldPlacementError),
+    /// The failure "furniture radius".
     #[error(transparent)]
     FurnitureRadius(
         #[from]
@@ -558,18 +585,25 @@ pub enum WorldBackendError {
             crate::world_furniture_effect::resident::ResidentFurnitureResourceError,
         >,
     ),
+    /// A mission operation failed.
     #[error(transparent)]
     Mission(#[from] WorldMissionError),
+    /// Passes up a failure from `WorldLoaderError`.
     #[error(transparent)]
     Loader(#[from] WorldLoaderError),
+    /// Passes up a failure from `WorldTintError`.
     #[error(transparent)]
     Tint(#[from] crate::world_tint::WorldTintError),
+    /// Required world was missing.
     #[error("world backend requiresHandler-14 slot 0 after activation")]
     MissingWorld,
+    /// Required player was missing.
     #[error("offline world reload requires its retained player")]
     MissingPlayer,
+    /// The failure "load already attempted".
     #[error("world backend load already attempted: {0:?}")]
     LoadAlreadyAttempted(WorldLoadStatus),
+    /// The failure "retirement stopped".
     #[error("world backend retains a stopped retirement: {0}")]
     RetirementStopped(String),
 }

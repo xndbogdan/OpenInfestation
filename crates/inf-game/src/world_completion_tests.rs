@@ -1,3 +1,5 @@
+//! Unit tests for the world completion code.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,

@@ -1,3 +1,5 @@
+//! Unit tests for the world tint code.
+
 use super::*;
 use crate::terrain_runtime::TerrainSpacing;
 

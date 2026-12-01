@@ -23,11 +23,13 @@ pub struct ExecutableFurnitureEffectPrograms<'a> {
 }
 
 impl ExecutableFurnitureEffectPrograms<'_> {
+    /// Reads a word from the executable at a retail address.
     pub fn word(&self, address: u32) -> Result<u32, FrontendExecutableError> {
         self.executable.word(address)
     }
 }
 
+/// The context a furniture effect callback runs in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FurnitureCallbackContext {
     /// Mutable stack WORDs at 004368A5..AF. X/Z are the aligned queue key;
@@ -36,6 +38,7 @@ pub struct FurnitureCallbackContext {
     pub position_words: [u16; 3],
 }
 
+/// Where a furniture effect runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FurnitureExecutionPlacement<P> {
     pub identity: P,
@@ -43,6 +46,7 @@ pub struct FurnitureExecutionPlacement<P> {
     pub model_word: i16,
 }
 
+/// A request to run a furniture effect callback.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FurnitureCallbackRequest<P> {
     pub callback_address: u32,
@@ -53,6 +57,7 @@ pub struct FurnitureCallbackRequest<P> {
     pub placement: Option<P>,
 }
 
+/// What running furniture effects needs from the world.
 pub trait FurnitureEffectExecutorHost {
     type Error;
     /// Stable identity of the actual retained H11 entry allocation. Callback
@@ -94,6 +99,7 @@ pub trait FurnitureEffectExecutorHost {
     ) -> Result<bool, Self::Error>;
 }
 
+/// What running a furniture effect did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct FurnitureExecutorOutcome {
     pub visited_records: usize,
@@ -102,14 +108,19 @@ pub struct FurnitureExecutorOutcome {
     pub removed_records: usize,
 }
 
+/// Why running a furniture effect failed.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum FurnitureEffectExecutorError<E> {
+    /// The host (platform) callback reported a failure.
     #[error("required furniture effect executor service failed")]
     Host(E),
+    /// The failure "null sparse record".
     #[error("00436700 reached native null sparse record at {xz:?}")]
     NullSparseRecord { xz: [u16; 2] },
+    /// The failure "null program".
     #[error("00436700 program cursor wrapped to native null")]
     NullProgram,
+    /// The failure "removed active record".
     #[error("furniture callback removed its active queue record")]
     RemovedActiveRecord,
 }

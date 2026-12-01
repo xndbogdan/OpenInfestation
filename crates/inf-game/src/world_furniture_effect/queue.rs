@@ -13,6 +13,7 @@ use crate::terrain_runtime::TerrainRuntime;
 pub struct FurnitureEffectProgram(NonZeroU32);
 
 impl FurnitureEffectProgram {
+    /// Creates a handle from a retail address, or none for a null address.
     pub const fn new(address: u32) -> Option<Self> {
         match NonZeroU32::new(address) {
             Some(address) => Some(Self(address)),
@@ -20,11 +21,13 @@ impl FurnitureEffectProgram {
         }
     }
 
+    /// The retail address of the handle.
     pub const fn address(self) -> u32 {
         self.0.get()
     }
 }
 
+/// A request to queue a furniture effect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FurnitureQueueRequest {
     /// Original unaligned low WORD coordinates retained at record +8/+C.
@@ -49,12 +52,16 @@ pub struct QueuedFurnitureEffect {
     pub remaining_microseconds: u32,
 }
 
+/// What queueing a furniture effect did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FurnitureQueueOutcome {
+    /// The same effect was already queued.
     Duplicate,
+    /// The effect was queued at this index.
     Enqueued { index: usize },
 }
 
+/// The error for a queue that cannot take more effects.
 #[derive(Debug, Error)]
 #[error("00436A60 pending furniture effect allocation failed")]
 pub struct FurnitureQueueError;
@@ -67,6 +74,7 @@ pub struct FurnitureEffectQueue {
 }
 
 impl FurnitureEffectQueue {
+    /// The queued furniture effects, oldest first.
     pub fn records(&self) -> &[QueuedFurnitureEffect] {
         &self.records
     }
@@ -78,6 +86,7 @@ impl FurnitureEffectQueue {
         self.records.get_mut(index)
     }
 
+    /// Empties the queue.
     pub fn clear(&mut self) {
         self.records.clear();
     }

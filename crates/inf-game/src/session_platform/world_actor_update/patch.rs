@@ -1,3 +1,5 @@
+//! The patch of ground that sinks.
+//!
 //! The sinking patch's update `0043C3D0` (class 83): the world's H12 and
 //! the world camera `00478E00`.
 

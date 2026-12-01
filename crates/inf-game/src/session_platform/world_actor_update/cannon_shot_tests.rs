@@ -1,3 +1,5 @@
+//! Unit tests for the cannon shot code.
+
 use serde::Deserialize;
 
 use super::*;

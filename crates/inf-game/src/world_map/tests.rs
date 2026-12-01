@@ -1,3 +1,5 @@
+//! Unit tests for the world map code.
+
 use super::*;
 use crate::world_map::markers::{Link, MarkerId, MarkerLinkField, MarkerListKind};
 use crate::{

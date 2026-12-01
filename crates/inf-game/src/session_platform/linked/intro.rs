@@ -82,6 +82,7 @@ impl PortLinked<'_> {
         flatten_registry(result)
     }
 
+    /// Polls the intro/results screen for input.
     pub fn poll_intro_results(
         &mut self,
         pass: PortInputPass<'_>,
@@ -122,6 +123,7 @@ impl PortLinked<'_> {
             .unwrap_or_default()
     }
 
+    /// Advances the intro/results screen by one tick.
     pub fn tick_intro_results(
         &mut self,
         state: &mut SessionState,

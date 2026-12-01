@@ -1,3 +1,5 @@
+//! The save pad and its chimes.
+//!
 //! The save pad's update `00475420`: its chimes through the process sounds
 //! and the spawn save `0046AF80` at the animation clock.
 

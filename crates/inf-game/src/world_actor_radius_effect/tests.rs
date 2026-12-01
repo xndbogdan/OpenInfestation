@@ -1,3 +1,5 @@
+//! Unit tests for the world actor radius effect code.
+
 use std::{collections::VecDeque, path::Path, sync::OnceLock};
 
 use inf_formats::{

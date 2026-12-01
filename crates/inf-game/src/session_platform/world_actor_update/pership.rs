@@ -1,3 +1,5 @@
+//! The pership craft and its engine ribbons.
+//!
 //! The pership's (class 34) update after its `+D8` step (`00434210`): the controls
 //! (`0043429C..004349D3`), the motion (`+118`, `00434C10`) and then the engine
 //! audio. The controls share the alien ship's clearance adapter over the
@@ -25,22 +27,30 @@ pub(crate) struct WorldRibbonHost<'a> {
     pub executable: FrontendExecutable<'a>,
 }
 
+/// Why a ribbon service call failed.
 #[derive(Debug, Error)]
 pub enum WorldRibbonServiceError {
+    /// Passes up a failure from `EngineTrailFactoryError`.
     #[error(transparent)]
     Factory(#[from] EngineTrailFactoryError),
+    /// Passes up a failure from `ActorConstructionError`.
     #[error(transparent)]
     Handle(#[from] ActorConstructionError),
 }
 
+/// Why the pership ribbon failed.
 #[derive(Debug, Error)]
 pub enum WorldPershipRibbonError {
+    /// Passes up a failure from `EngineTrailFactoryError`.
     #[error(transparent)]
     Create(#[from] EngineTrailFactoryError),
+    /// Passes up a failure from `EngineTrailError`.
     #[error(transparent)]
     Ribbon(#[from] EngineTrailError<WorldRibbonServiceError>),
+    /// The failure "ship position".
     #[error("pership ship {0:?} has no +32 position for 004869B0")]
     ShipPosition(ObjectId),
+    /// An object arena operation failed.
     #[error(transparent)]
     Object(#[from] ObjectError),
 }
@@ -110,12 +120,16 @@ pub(crate) struct WorldPershipTailContext<'a, 'exe, 'camera> {
     pub ribbon: EngineTrailFactoryRequest<'a>,
 }
 
+/// Why the pership tail update failed.
 #[derive(Debug, Error)]
 pub enum WorldPershipTailError {
+    /// The failure "controls".
     #[error("pership target/clearance/firing controls failed: {0}")]
     Controls(PershipControlsError<WorldAlienShipClearanceError>),
+    /// The failure "motion".
     #[error("pership motion failed: {0}")]
     Motion(PershipMotionError<WorldPershipRibbonError>),
+    /// The failure "audio".
     #[error("pership engine audio suffix failed: {0}")]
     Audio(PershipPersistentAudioError<PlayerAttachError>),
 }

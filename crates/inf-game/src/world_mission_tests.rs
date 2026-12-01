@@ -1,3 +1,5 @@
+//! Unit tests for the world mission code.
+
 use super::*;
 use inf_formats::ByteSpan;
 

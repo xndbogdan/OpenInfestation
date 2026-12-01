@@ -16,6 +16,7 @@ pub struct FurniturePickupCallbackInputs<'a> {
     pub rng: &'a mut u32,
 }
 
+/// What a furniture pickup callback needs from the world.
 pub trait FurniturePickupCallbackHost {
     type Error;
     /// 00488AA0's first player and 004752E0 on its grant owner (+9C): whether
@@ -30,12 +31,14 @@ pub trait FurniturePickupCallbackHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// Why a furniture pickup callback failed.
 #[derive(Debug, thiserror::Error)]
 pub enum FurniturePickupError<E> {
     /// 00437A29: any other byte drops a pickup whose kind is the stack XYZ
     /// pointer itself.
     #[error("furniture pickup byte {0:#04x} names the stack XYZ pointer as its kind (00437A29)")]
     PointerKind(u8),
+    /// The host (platform) callback reported a failure.
     #[error(transparent)]
     Host(E),
 }

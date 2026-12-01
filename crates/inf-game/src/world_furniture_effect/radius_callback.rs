@@ -25,6 +25,7 @@ pub struct FurnitureRadiusCallbackInputs<'a> {
     pub rng: &'a mut u32,
 }
 
+/// What a furniture radius callback needs from the world.
 pub trait FurnitureRadiusCallbackHost: TargetNullHandleSource {
     type Error;
 
@@ -38,14 +39,18 @@ pub trait FurnitureRadiusCallbackHost: TargetNullHandleSource {
     ) -> Result<(), Self::Error>;
 }
 
+/// Why a furniture radius callback failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FurnitureRadiusCallbackError<E> {
+    /// Required process null was missing.
     #[error("furniture radius callback requires process NULL0054E894 at004375A0")]
     MissingProcessNull,
+    /// The failure "radius".
     #[error("furniture world-radius service failed: {0}")]
     Radius(E),
 }
 
+/// Runs a furniture radius callback.
 pub fn run_furniture_radius_callback<H: FurnitureRadiusCallbackHost + ?Sized>(
     host: &mut H,
     inputs: FurnitureRadiusCallbackInputs<'_>,

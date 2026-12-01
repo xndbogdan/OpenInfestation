@@ -1,3 +1,5 @@
+//! Unit tests for the child code.
+
 use super::*;
 use crate::object_runtime::{
     ActorChildFactoryCall, ActorChildHost, ActorChildResource, ObjectArena,

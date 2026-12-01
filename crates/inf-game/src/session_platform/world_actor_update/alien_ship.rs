@@ -21,10 +21,13 @@ use crate::{
 use inf_formats::{FrontendExecutable, TerrainResourceLookup};
 use thiserror::Error;
 
+/// Why checking the alien ship's clearance failed.
 #[derive(Debug, Error)]
 pub enum WorldAlienShipClearanceError {
+    /// A terrain query failed.
     #[error(transparent)]
     Terrain(#[from] WorldActorTerrainError),
+    /// Passes up a failure from `ResidentFurnitureResourceError`.
     #[error(transparent)]
     Furniture(#[from] ResidentFurnitureResourceError),
 }
@@ -91,12 +94,16 @@ pub(crate) struct WorldAlienShipTailContext<'a, 'exe, 'camera> {
     pub voices: &'a mut dyn ProcessSoundVoiceTeardown,
 }
 
+/// Why the alien ship's tail update failed.
 #[derive(Debug, Error)]
 pub enum WorldAlienShipTailError {
+    /// The failure "tail".
     #[error("alien_ship target/clearance/firing prefix failed: {0}")]
     Tail(AlienShipTailError<WorldAlienShipClearanceError>),
+    /// Passes up a failure from `AlienShipMotionError`.
     #[error(transparent)]
     Motion(#[from] AlienShipMotionError),
+    /// The failure "audio".
     #[error("alien_ship persistent audio suffix failed: {0}")]
     Audio(AlienShipPersistentAudioError<PlayerAttachError>),
 }

@@ -16,6 +16,7 @@ pub struct FurnitureCameraCallbackInputs<'a> {
     pub rng: &'a mut u32,
 }
 
+/// What a furniture effect needs to move the camera.
 pub trait FurnitureCameraCallbackHost {
     type Error;
     /// Complete 004375D0 for the current stack XYZ and callback argument.

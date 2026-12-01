@@ -26,16 +26,21 @@ use crate::{
 /// services. String-based host contracts format this only at their existing edge.
 #[derive(Debug, Error)]
 pub enum ResidentFurnitureResourceError {
+    /// The failure "required h11".
     #[error("required resident H11/0 placement table")]
     RequiredH11,
+    /// The failure "h11 registration".
     #[error("H11 registration does not select an owned placement-table entry")]
     H11Registration,
+    /// The failure "lookup".
     #[error("H11 lookup {lookup} outside {entries} entries")]
     Lookup { lookup: u8, entries: usize },
+    /// Passes up a failure from `ObjectError`.
     #[error(transparent)]
     Model(#[from] crate::object_runtime::ObjectError),
 }
 
+/// The table of furniture placements for the resident world.
 pub fn resident_placement_table(
     resident: &ResidentRuntime,
 ) -> Result<&MissionPlacementTable, ResidentFurnitureResourceError> {
@@ -74,6 +79,7 @@ pub fn resident_furniture_model_radius(
         .map_err(ResidentFurnitureResourceError::Model)
 }
 
+/// A furniture placement in the resident world.
 #[derive(Clone, Copy, Debug)]
 pub struct ResidentFurniturePlacement<'a> {
     /// Actual immutable allocation identity, retained for the current burst.
@@ -119,6 +125,7 @@ impl<T> ResidentFurnitureEffects for T where
 {
 }
 
+/// Runs furniture effects against the resident world.
 pub struct ResidentFurnitureExecutor<'a> {
     pub resident: &'a ResidentRuntime,
     pub executable: FrontendExecutable<'a>,

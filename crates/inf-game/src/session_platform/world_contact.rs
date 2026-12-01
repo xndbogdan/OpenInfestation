@@ -1,3 +1,5 @@
+//! The world's contact pass: how actors that touch terrain or each other react.
+//!
 //! The world's contact pass (`004791F0`). Terrain contact runs the actor's own
 //! model (H8) against terrain table `00537090`; furniture contact reuses the
 //! shared prefix at `0047C1D0`, and impact damage the live damage chain at

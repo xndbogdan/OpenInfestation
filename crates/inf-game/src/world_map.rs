@@ -18,6 +18,7 @@ pub use construction::{
 };
 pub use markers::{MarkerLinkField, MarkerListKind, MarkerStorageError};
 
+/// The world map's saved state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WorldMapState {
     /// Native signed DWORD +24; zero bypasses the marker jitter RNG reads.
@@ -35,8 +36,10 @@ pub enum WorldMapJitterWrite {
     RadialImpact420BE0 { range: i32, distance: i32 },
 }
 
+/// Why a world map change failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum WorldMapError {
+    /// The failure "division overflow".
     #[error("native map-jitter signed division would overflow")]
     DivisionOverflow,
 }
@@ -48,6 +51,7 @@ impl WorldMapState {
         Self { jitter_radius: 0 }
     }
 
+    /// The marker jitter radius.
     pub const fn jitter_radius(&self) -> i32 {
         self.jitter_radius
     }
@@ -63,6 +67,7 @@ impl WorldMapState {
         };
     }
 
+    /// Applies a jitter write.
     pub fn apply(&mut self, write: WorldMapJitterWrite) -> Result<(), WorldMapError> {
         match write {
             WorldMapJitterWrite::MissionEvent48D980 => self.jitter_radius = 0x1fff,

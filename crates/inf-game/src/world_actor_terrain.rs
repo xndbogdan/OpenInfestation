@@ -43,10 +43,13 @@ impl WorldTerrainSource {
     }
 }
 
+/// Why an actor's terrain query failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum WorldActorTerrainError {
+    /// The failure "required terrain".
     #[error("actor terrain requires current H12/0; canonical virtual+0 returns NULL")]
     RequiredTerrain,
+    /// The failure "prepared terrain replaced".
     #[error("current H12/0 replaced the prepared world terrain's registration or allocation")]
     PreparedTerrainReplaced,
 }

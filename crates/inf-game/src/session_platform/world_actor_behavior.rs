@@ -38,36 +38,46 @@ mod grant_grid;
 pub(crate) use grant_grid::WorldGrantGridHost;
 pub(crate) mod particles;
 
+/// Why an actor behaviour update failed.
 #[derive(Debug, Error)]
 pub enum WorldFamilyBehaviorError {
+    /// An object arena operation failed.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passes up a failure from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Passes up a failure from `FamilyDescriptorScoreError`.
     #[error(transparent)]
     Descriptor(#[from] FamilyDescriptorScoreError),
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// A terrain query failed.
     #[error(transparent)]
     Terrain(#[from] WorldActorTerrainError),
+    /// The failure "required callback".
     #[error("actor {actor:?} requires callback {address:08X} at {phase}")]
     RequiredCallback {
         actor: ObjectId,
         address: u32,
         phase: &'static str,
     },
+    /// The failure "descriptor index".
     #[error("actor {actor:?} has no descriptor {index} in {profile:?}")]
     DescriptorIndex {
         actor: ObjectId,
         profile: FamilyBehaviorProfile,
         index: i32,
     },
+    /// The failure "required resource".
     #[error("required H{handler}/{slot} backing at {phase}")]
     RequiredResource {
         handler: u8,
         slot: u16,
         phase: &'static str,
     },
+    /// The failure "resource custody".
     #[error("H{handler}/{slot} custody at {phase}: {reason}")]
     ResourceCustody {
         handler: u8,
@@ -75,17 +85,22 @@ pub enum WorldFamilyBehaviorError {
         phase: &'static str,
         reason: &'static str,
     },
+    /// The failure "required actor resource460310".
     #[error("actor factory 00460310 for behavior resource {resource} is not lent here")]
     RequiredActorResource460310 {
         resource: i16,
         scratch_bytes: [Option<u8>; 8],
     },
+    /// The failure "behavior resource factory".
     #[error("actor factory 00460310 for behavior resource {resource}: {reason}")]
     BehaviorResourceFactory { resource: i16, reason: String },
+    /// The failure "required packet source".
     #[error("required component {component:?} packet source +{offset:X}")]
     RequiredPacketSource { component: ObjectId, offset: u16 },
+    /// The failure "required particle effect".
     #[error("required particle effect {phase}")]
     RequiredParticleEffect { phase: &'static str },
+    /// The failure "owner".
     #[error("{phase}: {source}")]
     Owner {
         phase: &'static str,

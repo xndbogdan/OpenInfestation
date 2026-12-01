@@ -1,3 +1,5 @@
+//! Unit tests for the network menus code.
+
 use super::*;
 use crate::menu::MenuData;
 use crate::session::{TickCallback, TransitionEffect};

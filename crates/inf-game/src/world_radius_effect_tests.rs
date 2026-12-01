@@ -1,3 +1,5 @@
+//! Unit tests for the world radius effect code.
+
 use super::*;
 use crate::world_map::{MapLoadContext, MapLoadState, ProcessWorldMapRuntime};
 

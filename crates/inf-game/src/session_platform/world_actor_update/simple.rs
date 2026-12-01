@@ -1,3 +1,5 @@
+//! The plain actors that only forward a list and run a shared timer.
+//!
 //! List forwarding (`00405140`) and the shared timer (`0047AD30`) for the plain
 //! actor (class 6) and the world camera (class 16). Only actors whose final class
 //! is proven are admitted, never one guessed from its shape.

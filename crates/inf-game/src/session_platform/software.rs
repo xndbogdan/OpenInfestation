@@ -53,6 +53,7 @@ pub struct FrontendDrawParts<'a> {
     pub video: &'a mut FrontendVideoState,
 }
 
+/// What the software renderer path needs from the platform.
 pub trait PortDrawPlatform {
     fn frontend_draw_parts(&mut self) -> FrontendDrawParts<'_>;
     /// Title-video player state plus the mixer for the linked draw. Platforms
@@ -66,6 +67,7 @@ pub trait PortDrawPlatform {
     fn world_draw_parts(&mut self) -> WorldDrawParts<'_>;
 }
 
+/// The parts of the world a draw needs.
 pub struct WorldDrawParts<'a> {
     pub settings: &'a FrontendSettings,
     pub audio: Option<&'a mut crate::platform_audio::PlatformAudio>,
@@ -116,47 +118,72 @@ pub struct TitleVideoSink<'a> {
     pub audio: &'a mut dyn crate::platform_audio::TitleAudioSink,
 }
 
+/// What drawing a linked screen produced.
 #[derive(Debug)]
 pub enum LinkedDrawOutcome {
+    /// The startup screen was drawn.
     Startup(crate::startup_draw::StartupDrawOutcome),
+    /// The key setup screen was drawn.
     KeyConfig(crate::menu::MenuDrawOutcome),
+    /// The title screen was drawn.
     Title(TitleDrawOutcome),
+    /// The main menu frame was drawn.
     Frontend(FrontendFrameOutcome),
+    /// The name entry screen was drawn.
     NameEntry,
+    /// The briefing was drawn.
     Briefing,
+    /// The in-game screen was drawn.
     Gameplay,
+    /// The intro/results screen was drawn.
     IntroResults,
+    /// The map screen was drawn.
     Map,
 }
 
+/// Why drawing a linked screen failed.
 #[derive(Debug, Error)]
 pub enum SoftwareLinkedError<E> {
+    /// The failure "intro results".
     #[error("intro results draw: {0}")]
     IntroResults(String),
+    /// The failure "map".
     #[error("map draw: {0}")]
     Map(String),
+    /// The failure "startup".
     #[error("startup draw: {0}")]
     Startup(String),
+    /// The failure "key config".
     #[error("key configuration draw: {0}")]
     KeyConfig(String),
+    /// The linked screen reported a failure.
     #[error(transparent)]
     Screen(#[from] LinkedScreenError),
+    /// Required screen was missing.
     #[error("the session owns no {0:?} screen to draw")]
     MissingScreen(PortScreen),
+    /// The failure "frontend".
     #[error(transparent)]
     Frontend(PortLinkedDrawError<FrontendFrameError<FrontendRendererError>>),
+    /// The failure "name entry".
     #[error(transparent)]
     NameEntry(PortLinkedDrawError<NameEntryFrameError<NameEntryRendererError>>),
+    /// The failure "title draw".
     #[error(transparent)]
     TitleDraw(PortLinkedDrawError<TitlePreambleError>),
+    /// The failure "briefing draw".
     #[error(transparent)]
     BriefingDraw(PortLinkedDrawError<BriefingRendererError>),
+    /// Passes up a failure from `RenderResourceError`.
     #[error(transparent)]
     Clear(#[from] RenderResourceError),
+    /// The software scene renderer failed.
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] inf_formats::FrontendExecutableError),
+    /// The failure "present".
     #[error("surface presentation failed")]
     Present(E),
 }
@@ -212,12 +239,16 @@ struct TitleScenePreamble<'a, 'f, 'r> {
     scene: &'a mut SoftwareScene<'f, 'r>,
 }
 
+/// Why drawing the title screen's preamble failed.
 #[derive(Debug, Error)]
 pub enum TitlePreambleError {
+    /// The software scene renderer failed.
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
+    /// The failure "screen not ready".
     #[error("the linked title screen stopped before its draw")]
     ScreenNotReady,
+    /// The failure "unexpected call".
     #[error("the title draw invokes only the arena preamble on this backend")]
     UnexpectedCall,
 }

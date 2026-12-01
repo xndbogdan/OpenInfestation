@@ -1,3 +1,5 @@
+//! Creates the child actors a parent actor spawns in a live world.
+//!
 //! The child actor factory (`0047AAF0`) in a live world. The parent's position
 //! stays an arena identity through allocation; classification, source and basis
 //! belong to the caller's normal-return suffix. Constructor carry follows the

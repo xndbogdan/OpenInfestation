@@ -1,3 +1,5 @@
+//! The flamethrower weapon in a live world.
+//!
 //! The flamethrower's services from the world tick: the process RNG, H12's
 //! height, its flames (00489D90 type 9, flags 0x800) and its burns
 //! (004887D0 with the block at 00532768, or 00532778 online, whose radii it

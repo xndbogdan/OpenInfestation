@@ -1,3 +1,5 @@
+//! Blast-radius damage caused by projectiles and furniture.
+//!
 //! 004887D0 over genuine projectile or furniture callback sources. Both retain
 //! their original EXE block VA and reread its bytes at the native consumer.
 //! Particle XYZ is reread from the live cell (including scratch overwrite);

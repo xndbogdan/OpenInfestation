@@ -1,3 +1,5 @@
+//! The gates a craft flies through on the course.
+//!
 //! The course gate's pass services (00440810) from the world tick: the
 //! 0046B2B0 kind-4 repair with its notice and pickup text, the gate's
 //! sound 1, the command context for a warpgate's command and the linked

@@ -1,3 +1,5 @@
+//! Lends the current terrain, model and executable data to the actors' grant handling.
+//!
 //! Loans of the current terrain (H12), the model (H11), the executable and the
 //! retained target table (Target284) for the grant grid search at `00468E30`.
 use super::WorldFamilyBehaviorError;

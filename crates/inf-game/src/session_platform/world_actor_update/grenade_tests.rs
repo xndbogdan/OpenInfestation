@@ -1,3 +1,5 @@
+//! Unit tests for the grenade code.
+
 use super::super::weapon_test_support::{disposed, emit, fire, Owners};
 use super::*;
 use crate::object_runtime::NativeWeaponFireNode;

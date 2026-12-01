@@ -22,18 +22,23 @@ use crate::{
 
 static NEXT_PROCESS_ID: AtomicU64 = AtomicU64::new(1);
 
+/// The identity of a world map.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct WorldMapId {
     process: u64,
     allocation: usize,
 }
 
+/// Why finding a world map failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum WorldMapLookupError {
+    /// The failure "wrong process".
     #[error("map identity belongs to another retained process")]
     WrongProcess(WorldMapId),
+    /// The failure "unavailable".
     #[error("map allocation is unavailable or retired")]
     Unavailable(WorldMapId),
+    /// The failure "pending".
     #[error("map construction has not completed")]
     Pending(WorldMapId),
 }
@@ -70,6 +75,7 @@ pub struct ProcessWorldMapRuntime {
 }
 
 impl ProcessWorldMapRuntime {
+    /// Creates the map as the native game does at startup.
     pub fn native_startup() -> Self {
         let identity = NEXT_PROCESS_ID.fetch_add(1, Ordering::Relaxed);
         assert_ne!(identity, 0, "retained map process identities exhausted");
@@ -82,9 +88,11 @@ impl ProcessWorldMapRuntime {
         }
     }
 
+    /// The map's plane byte, if any.
     pub fn plane_byte(&self) -> Option<u8> {
         self.plane_byte
     }
+    /// The map's terrain grid, if any.
     pub fn grid(&self) -> Option<&TerrainMap> {
         self.grid.as_ref()
     }
@@ -112,6 +120,7 @@ impl ProcessWorldMapRuntime {
             .ok_or(WorldMapLookupError::Unavailable(id))
     }
 
+    /// The world map's jitter state.
     pub fn jitter(&self, id: WorldMapId) -> Result<&WorldMapState, WorldMapLookupError> {
         let allocation = self.allocation(id)?;
         if allocation.phase != ConstructionPhase::Completed {
@@ -120,6 +129,7 @@ impl ProcessWorldMapRuntime {
         Ok(&allocation.jitter)
     }
 
+    /// The world map's jitter state, for changing.
     pub fn jitter_mut(
         &mut self,
         id: WorldMapId,
@@ -148,14 +158,17 @@ impl MapLoadState {
             pending: None,
         }
     }
+    /// The map being used now.
     pub const fn current(&self) -> Option<WorldMapId> {
         self.current
     }
+    /// The map waiting to be used.
     pub const fn pending(&self) -> Option<WorldMapId> {
         self.pending
     }
 }
 
+/// What a map load needs.
 pub struct MapLoadContext<'a> {
     pub process: &'a mut ProcessWorldMapRuntime,
     pub state: &'a mut MapLoadState,
@@ -170,6 +183,7 @@ pub struct PreparedWorldMapTerrain<'a> {
 }
 
 impl<'a> PreparedWorldMapTerrain<'a> {
+    /// Creates a map load context from a resident source.
     pub fn new(
         source: &ResidentResource<'_>,
         terrain: &'a TerrainRuntime,
@@ -183,11 +197,13 @@ impl<'a> PreparedWorldMapTerrain<'a> {
     }
 }
 
+/// The terrain pieces a map needs.
 pub struct WorldMapTerrainInputs<'a> {
     pub residency: &'a ResidentRuntime,
     pub prepared: Option<PreparedWorldMapTerrain<'a>>,
 }
 
+/// A request to build a world map.
 pub struct WorldMapConstructionRequest<'a> {
     /// Native second argument LOWBYTE; first argument1 is genuinely unused.
     pub plane_byte: u8,
@@ -195,28 +211,38 @@ pub struct WorldMapConstructionRequest<'a> {
     pub rng: &'a mut u32,
 }
 
+/// Why building a world map failed.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum WorldMapConstructionError {
+    /// The failure "pending construction".
     #[error("stopped map construction must be resolved explicitly, not retried")]
     PendingConstruction(WorldMapId),
+    /// The failure "required terrain".
     #[error("map constructor requires H12/0; canonical virtual+0 returns NULL")]
     RequiredTerrain,
+    /// The failure "required prepared terrain".
     #[error("map constructor requires complete prepared H12 terrain")]
     RequiredPreparedTerrain,
+    /// The failure "prepared terrain replaced".
     #[error("current H12/0 differs from the prepared terrain's registration/allocation")]
     PreparedTerrainReplaced,
+    /// Passes up a failure from `MarkerStorageError`.
     #[error(transparent)]
     Marker(#[from] MarkerStorageError),
 }
 
+/// Why tearing a world map down failed.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum WorldMapCleanupError {
+    /// Passes up a failure from `WorldMapLookupError`.
     #[error(transparent)]
     Map(#[from] WorldMapLookupError),
+    /// Passes up a failure from `MarkerStorageError`.
     #[error(transparent)]
     Marker(#[from] MarkerStorageError),
 }
 
+/// Builds the world map and its markers.
 pub fn construct_world_map(
     context: MapLoadContext<'_>,
     request: WorldMapConstructionRequest<'_>,

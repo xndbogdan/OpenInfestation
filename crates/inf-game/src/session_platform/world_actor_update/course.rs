@@ -1,3 +1,5 @@
+//! The race course and its targets in a live world.
+//!
 //! The course with the world's services. The targets' death `0043B910`
 //! runs inside the lifecycle and their update `0043BB80` on the update
 //! list; both deliver link messages (the bridge's lifecycle change), the

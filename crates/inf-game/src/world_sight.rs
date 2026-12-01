@@ -1,3 +1,5 @@
+//! The line-of-sight test: whether anything blocks the line from one point toward another.
+//!
 //! The sight test `0043AD90`: what the line from an origin toward a target
 //! meets first. The aim (`0041F9C0`) runs it from the vehicle each update.
 //!
@@ -62,20 +64,28 @@ fn stop_sight_once(actor: ObjectId, slot: u16) {
     }
 }
 
+/// Why a line of sight check failed.
 #[derive(Debug, Error)]
 pub enum SightError {
+    /// A terrain query failed.
     #[error(transparent)]
     Terrain(#[from] WorldActorTerrainError),
+    /// Reading a furniture placement failed.
     #[error(transparent)]
     Placement(#[from] ResidentFurnitureResourceError),
+    /// An object arena operation failed.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// An auxiliary model operation failed.
     #[error(transparent)]
     Auxiliary(#[from] AuxiliaryModelError),
+    /// The model scratch area failed.
     #[error(transparent)]
     Scratch(#[from] ModelScratchError),
+    /// Passes up a failure from `ProjectileGeometryError`.
     #[error(transparent)]
     Geometry(#[from] ProjectileGeometryError),
+    /// Required sparse record was missing.
     #[error("0043A990 reached flagged terrain cell {grid:?} without its sparse record")]
     MissingSparseRecord { grid: [u16; 2] },
 }

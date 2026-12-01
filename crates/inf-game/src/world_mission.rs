@@ -37,6 +37,7 @@ pub struct PlacementDeathRequest {
     pub force: u8,
 }
 
+/// The mission being played: its saved state, timers and status flags.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorldMission {
     pub save: MissionSaveState,
@@ -93,6 +94,7 @@ pub struct WorldMissionInputs {
     pub record_0c: Option<Box<[u8; RECORD_0C_BYTES]>>,
 }
 
+/// Why a mission operation failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum WorldMissionError {
     /// Native indexing is unbounded and would read neighboring owner fields.
@@ -109,6 +111,7 @@ pub enum WorldMissionError {
     /// The tail's IDIV by header WORD +16 raises #DE for zero.
     #[error("world header WORD +16 is zero, the loader tail's divisor")]
     ZeroTailDivisor,
+    /// The failure "unwritten countdown".
     #[error("the mission's countdown reads its unwritten {0}")]
     UnwrittenCountdown(&'static str),
 }
@@ -169,6 +172,7 @@ impl WorldMission {
         }
     }
 
+    /// Starts a mission from a saved state.
     pub fn new(save: MissionSaveState, inputs: WorldMissionInputs) -> Self {
         Self {
             save,

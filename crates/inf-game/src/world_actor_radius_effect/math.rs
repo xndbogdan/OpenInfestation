@@ -1,3 +1,5 @@
+//! Distance arithmetic for blast-radius effects: squared distance between two points held as 16-bit words.
+
 use inf_formats::native_basis::{isqrt_48efc0, NativeBasis};
 
 pub(super) fn squared_word_distance(delta: [i16; 3]) -> u32 {

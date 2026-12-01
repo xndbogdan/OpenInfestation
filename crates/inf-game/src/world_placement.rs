@@ -38,7 +38,9 @@ pub struct WorldConstructorInput<'a> {
 /// The terrain's runtime diagonal bits are owned separately from OVL bytes.
 /// Actual retained process policy or an explicitly supplied inspection boundary.
 pub enum WorldPlacementPolicy<'a> {
+    /// Use the retained terrain policy.
     Retained(&'a mut crate::terrain_runtime::ProcessTerrainPolicy),
+    /// Use the supplied terrain spacing.
     Supplied(TerrainSpacing),
 }
 impl From<TerrainSpacing> for WorldPlacementPolicy<'_> {
@@ -52,6 +54,7 @@ impl<'a> From<&'a mut crate::terrain_runtime::ProcessTerrainPolicy> for WorldPla
     }
 }
 
+/// The placements of a world, read from its resident data.
 pub struct WorldPlacements<'r> {
     plane_height_fixed: i32,
     world_source: ResidentResource<'r>,
@@ -61,12 +64,16 @@ pub struct WorldPlacements<'r> {
     terrain: TerrainRuntime,
 }
 
+/// Why reading a placement failed.
 #[derive(Debug, Error)]
 pub enum WorldPlacementError {
+    /// The failure "not resident".
     #[error("world placement inputs require resident Handler-{handler} slot 0; lazy loading is not implemented")]
     NotResident { handler: u8 },
+    /// The failure "registration".
     #[error("Handler-{handler} slot 0 does not resolve to its registered local record")]
     Registration { handler: u8 },
+    /// Passes up a failure from `InstanceAssetError`.
     #[error(transparent)]
     Instance(#[from] InstanceAssetError),
 }
@@ -140,10 +147,12 @@ impl<'r> WorldPlacements<'r> {
         })
     }
 
+    /// The world's resident source.
     pub fn world_source(&self) -> &ResidentResource<'r> {
         &self.world_source
     }
 
+    /// The terrain's resident source.
     pub fn terrain_source(&self) -> &ResidentResource<'r> {
         &self.terrain_source
     }
@@ -153,10 +162,12 @@ impl<'r> WorldPlacements<'r> {
         &self.assets
     }
 
+    /// The world's data.
     pub fn world(&self) -> &WorldResource {
         &self.assets.worlds.entries[self.world_index]
     }
 
+    /// The terrain.
     pub fn terrain(&self) -> &TerrainRuntime {
         &self.terrain
     }

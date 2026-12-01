@@ -18,13 +18,18 @@ use thiserror::Error;
 #[cfg(test)]
 mod tests;
 
+/// Where a screen flash is anchored.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WorldFlashPosition {
+    /// No position.
     Null,
+    /// The position of an object.
     Object(ObjectId),
+    /// A fixed position, three words.
     Words([u16; 3]),
 }
 
+/// A request for a flash effect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WorldFlashRequest {
     pub position: WorldFlashPosition,
@@ -32,6 +37,7 @@ pub struct WorldFlashRequest {
     pub style_argument: u32,
 }
 
+/// The state of the world flash effect.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WorldFlashState {
     ///00487C4C initializes only the sequence, not its retained color.
@@ -41,6 +47,7 @@ pub struct WorldFlashState {
     pub stopped_draw: bool,
 }
 
+/// What starting a flash needs from the world.
 pub trait WorldFlashHost {
     type Error;
     fn acquire_camera(
@@ -57,6 +64,7 @@ pub trait WorldFlashHost {
     fn style_word(&mut self, argument: u32) -> Result<u32, Self::Error>;
 }
 
+/// What drawing a flash needs from the renderer.
 pub trait WorldFlashDrawHost<'r> {
     type Error;
     fn sprite(&mut self, slot: i16) -> Result<Option<RenderResource<'r>>, Self::Error>;
@@ -68,25 +76,34 @@ pub trait WorldFlashDrawHost<'r> {
     fn submit(&mut self, command: PrimitiveCommand<'r>) -> Result<(), Self::Error>;
 }
 
+/// Why a flash failed.
 #[derive(Debug, Error)]
 pub enum WorldFlashError<E> {
+    /// An object arena operation failed.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// Looking up a render resource failed.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// Passes up a failure from `TextureSortError`.
     #[error(transparent)]
     Sort(#[from] TextureSortError),
+    /// Required camera stack words was missing.
     #[error("world flash at00487DEE requires unwritten native stack XYZ after NULL camera")]
     MissingCameraStackWords,
+    /// Required color was missing.
     #[error("world flash draw requires retained world+5BC")]
     MissingColor,
+    /// The failure "service".
     #[error("world flash service at {address:08X} failed: {error}")]
     Service { address: u32, error: E },
 }
 
 impl WorldFlashState {
+    /// Starts a flash.
     pub fn trigger<H: WorldFlashHost + ?Sized>(
         &mut self,
         arena: &mut ObjectArena,
@@ -158,6 +175,7 @@ impl WorldFlashState {
         Ok(true)
     }
 
+    /// Draws the flash.
     pub fn draw<'r, H: WorldFlashDrawHost<'r> + ?Sized>(
         &mut self,
         viewport: [u32; 2],

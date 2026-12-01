@@ -1,3 +1,5 @@
+//! Unit tests for the missile code.
+
 use super::super::weapon_test_support::{fire, Owners};
 use super::super::WorldGrenadeHost;
 use super::*;

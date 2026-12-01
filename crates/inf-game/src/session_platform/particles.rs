@@ -1,3 +1,5 @@
+//! The world's list of lasting particles and when the world update runs them.
+//!
 //! The persistent world particle list (`G+80`) and the point where the world tick
 //! (`004875A0`) updates it, after the camera. Particle impacts queue positional
 //! one-shot sounds, which the later draw pass plays.

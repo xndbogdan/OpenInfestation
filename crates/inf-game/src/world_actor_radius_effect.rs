@@ -16,6 +16,7 @@ use crate::{
     world_radius_effect::{scale_radius_effect, RadiusEffectBlock, ScaledRadiusEffect},
 };
 
+/// A request to apply a blast-radius effect from one origin, with the actor that gets the credit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorRadiusEffectRequest<S> {
     /// Identity of the original block and position allocations. Each source
@@ -25,6 +26,7 @@ pub struct ActorRadiusEffectRequest<S> {
     pub damage_source: ActorHandle,
 }
 
+/// A request to apply blast damage to actors inside a radius.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorRadiusDamageRequest {
     pub actor: ObjectId,
@@ -33,6 +35,7 @@ pub struct ActorRadiusDamageRequest {
     pub source: ActorHandle,
 }
 
+/// What the blast-radius effect needs from the world: finding actors and applying damage.
 pub trait ActorRadiusEffectHost {
     type Error;
     type Source: Copy;
@@ -61,6 +64,7 @@ pub trait ActorRadiusEffectHost {
     fn network_role(&mut self) -> Result<i32, Self::Error>;
 }
 
+/// What a blast-radius effect did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ActorRadiusEffectOutcome {
     /// Native return count: accepted hits whose current alternate flag
@@ -68,14 +72,19 @@ pub struct ActorRadiusEffectOutcome {
     pub alternate_hits: u32,
 }
 
+/// Why a blast-radius effect failed.
 #[derive(Debug, Error)]
 pub enum ActorRadiusEffectError<E> {
+    /// An object arena operation failed.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// The host (platform) callback reported a failure.
     #[error("actor radius effect host operation failed")]
     Host(E),
+    /// Required position was missing.
     #[error("actor radius candidate {0:?} has unwritten position WORDs")]
     MissingPosition(ObjectId),
+    /// The failure "removed current node".
     #[error("actor radius callback destroyed current native list node {0:?}")]
     RemovedCurrentNode(ObjectId),
 }

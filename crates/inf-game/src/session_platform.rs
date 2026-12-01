@@ -117,14 +117,23 @@ pub use world_actor_factory::WorldCameraInputs;
 /// screen lives; the kernel never dereferences them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PortScreen {
+    /// The startup screen.
     Startup,
+    /// The key setup screen.
     KeyConfig,
+    /// The title screen.
     Title,
+    /// The main menu.
     Frontend,
+    /// The name entry screen.
     TextEntry,
+    /// The mission briefing.
     Briefing,
+    /// The in-game screen.
     Gameplay,
+    /// The intro and results screen.
     IntroResults,
+    /// The map screen.
     Map,
 }
 
@@ -137,6 +146,7 @@ pub enum SessionMusicRequest {
     Select {
         native_argument: u32,
     },
+    /// Resume the current music.
     Resume,
     /// Retail's CD service `00487B90`, run every tick by the end of the world
     /// update (`00487B3C`) and by the paused tick (`0043899D`): a track that has
@@ -144,6 +154,7 @@ pub enum SessionMusicRequest {
     Service,
 }
 
+/// What the port provides to a running session: audio, display, input and storage.
 pub trait PortSessionServices {
     type Error;
     type IdentityError: std::error::Error;
@@ -264,7 +275,9 @@ pub trait PortSessionServices {
 /// the next frame, and the mission time carries its own milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WorldTickQuantum {
+    /// Tick the world as the retail game does.
     Retail,
+    /// Tick the world in fixed steps of this many microseconds.
     Exact { micros: u32 },
 }
 
@@ -283,7 +296,9 @@ pub enum WorldTickQuantum {
 /// as retail's did at 30 fps; the rest of the world keeps its own step.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorPacing {
+    /// Actors move as in the retail game.
     Retail,
+    /// Actors are paced to this many microseconds per step.
     Paced { micros: u32 },
 }
 
@@ -295,7 +310,9 @@ pub enum ActorPacing {
 /// and draws it from there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DatabaseModels {
+    /// Only the current world's database models are built.
     CurrentWorld,
+    /// The database models of every world are built.
     EveryWorld,
 }
 
@@ -415,6 +432,7 @@ impl WorldTickCarry {
     }
 }
 
+/// Per-tick inputs of the world tick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WorldTickPlatformInputs {
     pub camera_settings: crate::object_runtime::CameraSettings,
@@ -452,32 +470,46 @@ pub struct WorldTickPlatformInputs {
     pub residency_language: u8,
 }
 
+/// Why a session operation failed.
 #[derive(Debug, Error)]
 pub enum PortSessionError<FH, TH, VH, S> {
+    /// The failure "frontend".
     #[error(transparent)]
     Frontend(FrontendScreenError<FH>),
+    /// The failure "text".
     #[error(transparent)]
     Text(TextEntryScreenError<TH>),
+    /// The failure "title".
     #[error(transparent)]
     Title(TitleScreenError<VH>),
+    /// The failure "briefing".
     #[error(transparent)]
     Briefing(BriefingScreenError<FH>),
+    /// The failure "gameplay".
     #[error(transparent)]
     Gameplay(GameplayScreenError<FH>),
+    /// The failure "intro results".
     #[error("intro results: {0}")]
     IntroResults(String),
+    /// The failure "startup".
     #[error("startup screen: {0}")]
     Startup(String),
+    /// The failure "key config".
     #[error("key configuration screen: {0}")]
     KeyConfig(String),
+    /// The failure "map".
     #[error("map screen: {0}")]
     Map(String),
+    /// The failure "frontend load".
     #[error("frontend load 00487380: {0}")]
     FrontendLoad(String),
+    /// The failure "player lockout".
     #[error("gameplay entry player lockout: {0}")]
     PlayerLockout(String),
+    /// Passes up a failure from `WorldBackendError`.
     #[error(transparent)]
     World(#[from] WorldBackendError),
+    /// The failure "prepare".
     #[error(transparent)]
     Prepare(
         #[from]
@@ -485,34 +517,49 @@ pub enum PortSessionError<FH, TH, VH, S> {
             crate::player_input_source::PlayerInputSourceError,
         >,
     ),
+    /// Passes up a failure from `PlayerDestructionError`.
     #[error(transparent)]
     PlayerRetirement(#[from] crate::object_runtime::PlayerDestructionError),
+    /// Passes up a failure from `WorldCleanupError`.
     #[error(transparent)]
     WorldCleanup(#[from] crate::object_runtime::WorldCleanupError),
+    /// The failure "world owner boundary".
     #[error("world ownership boundary: {0}")]
     WorldOwnerBoundary(&'static str),
+    /// Passes up a failure from `WorldMapCleanupError`.
     #[error(transparent)]
     MapCleanup(#[from] crate::world_map::WorldMapCleanupError),
+    /// Passes up a failure from `WorldMapLookupError`.
     #[error(transparent)]
     MapLookup(#[from] crate::world_map::WorldMapLookupError),
+    /// The process task storage failed.
     #[error(transparent)]
     Tasks(#[from] TaskStorageError),
+    /// Passes up a failure from `ProcessSoundRecordError`.
     #[error(transparent)]
     Sound(#[from] crate::process_sound::ProcessSoundRecordError),
+    /// Passes up a failure from `ParticleError`.
     #[error(transparent)]
     Particles(#[from] crate::process_particles::ParticleError),
+    /// Passes up a failure from `TimingDivisionByZero`.
     #[error(transparent)]
     WorldTiming(#[from] crate::process_particles::timing::TimingDivisionByZero),
+    /// Passes up a failure from `SessionEffectsError`.
     #[error(transparent)]
     Effects(#[from] SessionEffectsError<S>),
+    /// The failure "unsupported factory".
     #[error("port session serves only the startup, title, frontend, text-entry, briefing, gameplay, map and intro-results factories, not {0:?}")]
     UnsupportedFactory(ScreenFactory),
+    /// The failure "unsupported tick".
     #[error("port session has no {0:?} screen; its tick callback is not connected")]
     UnsupportedTick(TickCallback),
+    /// The failure "screen already present".
     #[error("port session already owns a {0:?} screen")]
     ScreenAlreadyPresent(PortScreen),
+    /// Required screen was missing.
     #[error("port session owns no {0:?} screen")]
     MissingScreen(PortScreen),
+    /// The failure "boundary".
     #[error("port session has not implemented the transition: {0:?}")]
     Boundary(SessionBoundary),
 }
@@ -554,6 +601,7 @@ impl<
 {
 }
 
+/// The session error type for a given platform.
 pub type PortSessionErrorOf<P> = PortSessionError<
     <P as FrontendFactoryHost>::Error,
     <P as TextEntryFactoryHost>::Error,
@@ -561,18 +609,25 @@ pub type PortSessionErrorOf<P> = PortSessionError<
     <P as PortSessionServices>::Error,
 >;
 
+/// Why starting the session failed.
 #[derive(Debug, Error)]
 pub enum PortBootError {
+    /// A terrain query failed.
     #[error(transparent)]
     Terrain(#[from] crate::terrain_runtime::TerrainPolicyError),
+    /// Passes up a failure from `ModelProcessOwnerError`.
     #[error(transparent)]
     ModelProcess(#[from] crate::model_process::ModelProcessOwnerError),
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// Passes up a failure from `FrontendError`.
     #[error(transparent)]
     CameraTables(#[from] inf_formats::FrontendError),
+    /// Passes up a failure from `LoadingStartupError`.
     #[error(transparent)]
     Loading(#[from] crate::loading_runtime::LoadingStartupError),
+    /// The process task storage failed.
     #[error(transparent)]
     Tasks(#[from] TaskStorageError),
 }
@@ -782,6 +837,7 @@ enum WorldRngCustody {
     LoadedWorld,
 }
 
+/// A running game session on one platform.
 pub struct PortSession<P> {
     registry: ScreenRegistry<FrontendRenderContext, InputContextId>,
     input: InputRuntime,
@@ -1131,9 +1187,11 @@ impl<P> PortSession<P> {
         })
     }
 
+    /// The input runtime.
     pub fn input(&mut self) -> &mut InputRuntime {
         &mut self.input
     }
+    /// The registry of screens.
     pub fn registry(&mut self) -> &mut ScreenRegistry<FrontendRenderContext, InputContextId> {
         &mut self.registry
     }
@@ -1142,6 +1200,7 @@ impl<P> PortSession<P> {
         self.database_models.as_ref().map(|models| &models.runtime)
     }
 
+    /// How many times the database models were rebuilt (a generation counter).
     pub fn database_models_generation(&self) -> u64 {
         self.database_models_generation
     }
@@ -1152,6 +1211,7 @@ impl<P> PortSession<P> {
         self.pelagia_models.as_ref().map(|models| &models.runtime)
     }
 
+    /// The resident asset runtime.
     pub fn residency(&self) -> &ResidentRuntime {
         &self.residency
     }
@@ -1159,12 +1219,15 @@ impl<P> PortSession<P> {
     pub fn residency_generation(&self) -> u64 {
         self.residency_generation
     }
+    /// The frontend assets.
     pub fn assets(&self) -> &FrontendAssets {
         self.catalog.assets()
     }
+    /// The process tasks.
     pub fn process_tasks(&self) -> &ProcessTaskRuntime {
         &self.tasks
     }
+    /// The process tasks, for changing.
     pub fn process_tasks_mut(&mut self) -> &mut ProcessTaskRuntime {
         &mut self.tasks
     }
@@ -1173,6 +1236,7 @@ impl<P> PortSession<P> {
     pub fn animation_value(&self) -> u32 {
         self.process.animation().value()
     }
+    /// The process particles.
     pub fn process_particles(&self) -> &crate::process_particles::ProcessParticleRuntime {
         &self.particles
     }
@@ -1181,50 +1245,65 @@ impl<P> PortSession<P> {
     pub fn furniture_draw(&self) -> &crate::terrain_furniture::draw::FurnitureDrawState {
         &self.furniture_draw
     }
+    /// The process particles, for changing.
     pub fn process_particles_mut(
         &mut self,
     ) -> &mut crate::process_particles::ProcessParticleRuntime {
         &mut self.particles
     }
+    /// The frontend screen, if present.
     pub fn frontend_screen(&self) -> Option<&FrontendScreen> {
         self.frontend.as_ref()
     }
+    /// The title screen, if present.
     pub fn title_screen(&self) -> Option<&TitleScreen> {
         self.title.as_ref()
     }
+    /// The title process state.
     pub fn title_process(&self) -> &TitleProcessState {
         &self.title_process
     }
+    /// The name entry screen, if present.
     pub fn text_screen(&self) -> Option<&TextEntryScreen> {
         self.text.as_ref()
     }
+    /// The briefing screen, if present.
     pub fn briefing_screen(&self) -> Option<&BriefingScreen> {
         self.briefing.as_ref()
     }
+    /// The in-game screen, if present.
     pub fn gameplay_screen(&self) -> Option<&GameplayScreen> {
         self.gameplay.as_ref()
     }
+    /// The intro/results screen, if present.
     pub fn intro_results_screen(&self) -> Option<&IntroResultsScreen> {
         self.intro_results.as_ref()
     }
+    /// The running world, if any.
     pub fn world(&self) -> Option<&WorldSession> {
         self.world.as_ref()
     }
+    /// The running world, for changing.
     pub fn world_mut(&mut self) -> Option<&mut WorldSession> {
         self.world.as_mut()
     }
+    /// The model process owners.
     pub fn model_process(&self) -> &crate::model_process::ModelProcessOwners {
         &self.model_process
     }
+    /// The frontend process state.
     pub fn frontend_process(&self) -> &FrontendProcessState {
         &self.process
     }
+    /// Which screen is attached.
     pub fn attachment(&self) -> ScreenAttachment {
         self.attachment
     }
+    /// The platform.
     pub fn platform(&self) -> &P {
         &self.platform
     }
+    /// The platform, for changing.
     pub fn platform_mut(&mut self) -> &mut P {
         &mut self.platform
     }
@@ -1810,6 +1889,7 @@ impl<P: PortPlatform> PortSession<P> {
 
 /// Opaque callback identities of the two portable screens, not addresses.
 pub const FRONTEND_CALLBACK_CONTEXT: u32 = 1;
+/// The callback context number the name entry screen's input uses.
 pub const TEXT_ENTRY_CALLBACK_CONTEXT: u32 = 2;
 
 impl<P: PortPlatform> SessionEffectsHost for PortSession<P> {

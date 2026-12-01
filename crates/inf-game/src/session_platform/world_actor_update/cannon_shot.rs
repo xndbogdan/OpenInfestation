@@ -1,3 +1,5 @@
+//! The update of a cannon shot in flight, with its spark and impact.
+//!
 //! The cannon shot's services from the world tick: its spark (0048A0F0
 //! type 5) and the delivery 00488830 of one packet to its owner's target.
 

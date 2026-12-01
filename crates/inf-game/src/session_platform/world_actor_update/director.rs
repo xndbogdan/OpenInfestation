@@ -1,3 +1,5 @@
+//! The Alien Brain's ending director, which runs the final scene.
+//!
 //! The Alien Brain's ending director (class 78) from the world tick: its
 //! helpers (00462750) and the camera (00478E00) through the intro's factory
 //! inputs, the player's take (0046AE90), the sparks (004665D0), retirements

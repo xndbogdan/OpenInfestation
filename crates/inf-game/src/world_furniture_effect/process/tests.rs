@@ -1,3 +1,5 @@
+//! Unit tests for the process code.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

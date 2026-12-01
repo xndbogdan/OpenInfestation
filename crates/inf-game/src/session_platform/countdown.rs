@@ -1,3 +1,5 @@
+//! The doom countdown the mission shows and its effects when it runs out.
+//!
 //! The doom countdown's effects in the mission tick `0048E2E0`: with G+1C7
 //! set, the explosions around the first player's unit in the last 5 s
 //! (`0048E380..0048E4C5`) and the end's retirement of that unit

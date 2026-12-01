@@ -1,3 +1,5 @@
+//! The player's vehicle: its update each tick in a live world.
+//!
 //! Production services for the player vehicle's update 00416170: the
 //! process sound records for its one-shots (00487EC0) and loops
 //! (00487F60/00487FC0/00487FE0), the process RNG, the status trail of

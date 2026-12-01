@@ -1,3 +1,5 @@
+//! Update of the barrier (a gate that blocks the way) in a live world.
+//!
 //! The barrier's update over the world's owners: `0047D670(0, +84, 1)` on
 //! each actor it kills, through the production lifecycle, and `00460310`
 //! with resource 0x36 at that actor's position, through the child factory.

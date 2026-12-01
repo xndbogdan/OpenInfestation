@@ -1,3 +1,5 @@
+//! Removing a furniture marker from the terrain when it breaks.
+//!
 //! 00437110 and 00437150: a furniture marker's (class 75) removal of a
 //! chain of furniture of one kind.
 //!
@@ -26,12 +28,16 @@ use crate::terrain_runtime::{TerrainRuntime, TerrainSparsePayload, TerrainSparse
 const REACH: i16 = -0x200;
 const STEP: i16 = 0x80;
 
+/// Why marking furniture failed.
 #[derive(Debug, thiserror::Error)]
 pub enum FurnitureMarkerError<E> {
+    /// Looking up a render resource failed.
     #[error("furniture marker resource failed: {0:?}")]
     Resource(E),
+    /// The failure "flagged cell without record".
     #[error("cell {xz:?} carries the sparse flag without a record (0043728F reads NULL)")]
     FlaggedCellWithoutRecord { xz: [u16; 2] },
+    /// Passes up a failure from `TerrainSparseWriteError`.
     #[error(transparent)]
     Write(#[from] TerrainSparseWriteError),
 }

@@ -15,9 +15,13 @@ use crate::world_mission::RECORD_0C_BYTES;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum ActorStatisticCategory {
+    /// Actors with flag 10 set.
     Flag10 = 0,
+    /// Actors whose offset B4 value is 18.
     B4Eighteen = 1,
+    /// Actors with any other value at offset B4.
     OtherB4 = 2,
+    /// Actors whose offset B4 value is 1.
     B4One = 3,
     ///0047F710 returns4 for +B4 zero;0047F750 also returns4 when a source
     /// handle does not resolve. A null source never borrows the target category.
@@ -80,10 +84,12 @@ pub struct WorldStatistics<'a> {
 }
 
 impl<'a> WorldStatistics<'a> {
+    /// Wraps a mission statistics record.
     pub fn from_record(record: &'a mut [u8; RECORD_0C_BYTES]) -> Self {
         Self { record }
     }
 
+    /// How many actors were retired for a reason.
     pub fn attribution_count(&self, attribution: ActorRetirementAttribution) -> u32 {
         self.read_word(attribution.byte_offset())
     }
@@ -94,6 +100,7 @@ impl<'a> WorldStatistics<'a> {
         self.increment(attribution.byte_offset());
     }
 
+    /// Total damage dealt for the given reasons.
     pub fn damage_total(&self, categories: ActorRetirementAttribution) -> u32 {
         self.read_word(damage_byte_offset(categories))
     }
@@ -104,6 +111,7 @@ impl<'a> WorldStatistics<'a> {
         self.increment(((categories.target as usize + 2) * 5 + categories.source as usize) * 4);
     }
 
+    /// How many particle hits there were for the given reasons.
     pub fn particle_hit_count(&self, categories: ActorRetirementAttribution) -> u32 {
         self.read_word(((categories.target as usize + 2) * 5 + categories.source as usize) * 4)
     }
@@ -115,6 +123,7 @@ impl<'a> WorldStatistics<'a> {
         self.increment(0x14 + category as usize * 4);
     }
 
+    /// How many particles were fired for the given category.
     pub fn particle_firing_count(&self, category: ActorStatisticCategory) -> u32 {
         self.read_word(0x14 + category as usize * 4)
     }
@@ -133,6 +142,7 @@ impl<'a> WorldStatistics<'a> {
         self.record[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
     }
 
+    /// How many force fields were retired.
     pub fn force_field_retirements(&self) -> u32 {
         self.read_word(0x154)
     }

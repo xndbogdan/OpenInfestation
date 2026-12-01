@@ -75,6 +75,7 @@ pub struct PortKeyConfigDraw<'a, P> {
 }
 
 impl<P> PortSession<P> {
+    /// The key setup screen, if present.
     pub fn key_config_screen(&self) -> Option<&KeyConfigScreen> {
         self.key_config.as_ref()
     }

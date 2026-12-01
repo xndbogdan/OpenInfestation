@@ -1,3 +1,5 @@
+//! Unit tests for the world captions code.
+
 use super::*;
 
 /// The receipt's H0 pool: 0x400 slots, three named.

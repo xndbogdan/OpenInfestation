@@ -1,3 +1,5 @@
+//! The cheats menu of the in-world computer.
+//!
 //! The computer's Cheats Menu (Tab, row 6). `004146B0` shows a plain menu
 //! over the row's definition `0052F9D8`, whose eight rows `00413410` opens
 //! from the settings' cheat word when Tab builds the computer, and the

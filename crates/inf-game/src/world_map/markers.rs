@@ -9,35 +9,48 @@
 
 use thiserror::Error;
 
+/// Which list a marker is on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerListKind {
+    /// The list of all markers.
     Global,
+    /// The list of one owner's markers.
     Local,
 }
 
+/// Which link of a marker is meant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerLinkField {
+    /// The link to the next marker.
     Next,
+    /// The link to the previous marker.
     Previous,
+    /// The marker's payload.
     Payload,
 }
 
+/// Why marker storage failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum MarkerStorageError {
+    /// The failure "owner unavailable".
     #[error("paired marker local owner is unavailable")]
     OwnerUnavailable,
+    /// The failure "marker unavailable".
     #[error("paired marker allocation is unavailable")]
     MarkerUnavailable,
+    /// The failure "unavailable".
     #[error("{list:?} marker {field:?} backing is unavailable")]
     Unavailable {
         list: MarkerListKind,
         field: MarkerLinkField,
     },
+    /// The failure "null receiver".
     #[error("{list:?} marker {field:?} reached a NULL write receiver")]
     NullReceiver {
         list: MarkerListKind,
         field: MarkerLinkField,
     },
+    /// The failure "cycle".
     #[error("paired marker local traversal reached a cycle outside the typed domain")]
     Cycle,
 }

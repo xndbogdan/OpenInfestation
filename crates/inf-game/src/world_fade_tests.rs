@@ -1,3 +1,5 @@
+//! Unit tests for the world fade code.
+
 use super::*;
 
 fn tick(fade: &mut WorldFadeState, delta: i32, elapsed: i32, far: u32, header: u32) -> u32 {

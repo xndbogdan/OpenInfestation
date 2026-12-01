@@ -147,6 +147,7 @@ fn arena_completion_words(
     }
 }
 
+/// What a world load did.
 #[derive(Debug)]
 pub struct WorldLoadReport {
     /// The actual H14 image shared by load-time commands and later spawns.
@@ -170,30 +171,42 @@ pub struct SkippedPlacement {
     pub selector: u16,
 }
 
+/// Why loading a world failed.
 #[derive(Debug, Error)]
 pub enum WorldLoaderError {
+    /// The failure "arena not clean".
     #[error("world load requires completed cleanup 00478CD0; the arena still holds {0} objects")]
     ArenaNotClean(usize),
+    /// A mission operation failed.
     #[error(transparent)]
     Mission(#[from] WorldMissionError),
+    /// Passes up a failure from `InstanceCommandAllocationError`.
     #[error(transparent)]
     Allocation(#[from] InstanceCommandAllocationError),
+    /// Passes up a failure from `ObjectConstructionError`.
     #[error(transparent)]
     Construction(#[from] ObjectConstructionError),
+    /// An object arena operation failed.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passes up a failure from `WorldLoadError`.
     #[error(transparent)]
     Passes(#[from] WorldLoadError),
+    /// Passes up a failure from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passes up a failure from `WorldMapConstructionError`.
     #[error(transparent)]
     Map(#[from] WorldMapConstructionError),
+    /// Passes up a failure from `WorldCleanupError`.
     #[error(transparent)]
     Cleanup(#[from] WorldCleanupError),
+    /// The failure "marker furniture".
     #[error(
         "furniture marker {0:?}'s removal 00437110 needs the world's terrain and furniture loans"
     )]
     MarkerFurniture(ObjectId),
+    /// The failure "marker".
     #[error("furniture marker {object:?}'s removal 00437110: {error}")]
     Marker {
         object: ObjectId,

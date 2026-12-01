@@ -1,3 +1,5 @@
+//! The timed spawner that drops rocks.
+//!
 //! The timed spawner and its falling rocks over the world's owners: the
 //! eruption's event (`0047DAF0`'s zero-radius arm with no sender) through
 //! the world's message delivery, each rock through the child factory

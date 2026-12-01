@@ -34,6 +34,7 @@ impl WorldInstanceAllocation {
         }
     }
 
+    /// Whether the instance list still matches the given resource.
     pub fn is_current(&self, source: &ResidentResource<'_>) -> bool {
         self.registration == *source.registration && Arc::ptr_eq(&self.source, source.overlay)
     }

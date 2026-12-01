@@ -34,20 +34,28 @@ use inf_formats::{native_basis::NativeBasis, MissionPlacementSlot, TerrainResour
 use std::{convert::Infallible, sync::Arc};
 use thiserror::Error;
 
+/// Why checking a resident furniture collision failed.
 #[derive(Debug, Error)]
 pub enum ResidentFurnitureCollisionError {
+    /// The model scratch area failed.
     #[error(transparent)]
     Scratch(#[from] crate::model_scratch::ModelScratchError),
+    /// An auxiliary model operation failed.
     #[error(transparent)]
     Auxiliary(#[from] crate::model_auxiliary::AuxiliaryModelError),
+    /// An object arena operation failed.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// A terrain query failed.
     #[error(transparent)]
     Terrain(#[from] WorldActorTerrainError),
+    /// Reading a furniture placement failed.
     #[error(transparent)]
     Placement(#[from] ResidentFurnitureResourceError),
+    /// The failure "basis class".
     #[error("required actual actor virtual48 at0047C493: {0}")]
     BasisClass(FamilyUpdateError<Infallible>),
+    /// The failure "required contact response".
     #[error("required actual actor collision continuation0047BFD0; pair {state:?}")]
     RequiredContactResponse {
         state: FurnitureCollisionPairState,
@@ -55,10 +63,13 @@ pub enum ResidentFurnitureCollisionError {
     },
 }
 
+/// Why an actor collision check failed.
 #[derive(Debug, Error)]
 pub enum WorldActorCollisionError {
+    /// A terrain query failed.
     #[error(transparent)]
     Terrain(#[from] WorldActorTerrainError),
+    /// The failure "collision".
     #[error("reached furniture collision prefix failed: {0}")]
     Collision(FurnitureCollisionPrefixError<ResidentFurnitureCollisionError>),
 }

@@ -1,3 +1,5 @@
+//! The Alien Brain's attack in a live world.
+//!
 //! The Alien Brain's attack from the world tick (class 62's 00464050):
 //! the ribbons (class 67 through 00486600 and 004869B0), the resources
 //! 0x36 and 0x38 through the child factory (00460310), the radius blocks

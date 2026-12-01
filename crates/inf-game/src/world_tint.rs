@@ -23,6 +23,7 @@ const PERIOD_WORD: usize = 0x1c / 4;
 const COUNT_WORD: usize = 0x30 / 4;
 const LIST_FIELD: u32 = 0x34;
 
+/// The schedule of tints a world cycles through.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorldTintSchedule {
     /// `+1C`, seconds a style lasts.
@@ -31,10 +32,13 @@ pub struct WorldTintSchedule {
     pub styles: Vec<i16>,
 }
 
+/// Why a tint schedule could not be read.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum WorldTintError {
+    /// Required list was missing.
     #[error("H14 +34's style list is not relocated")]
     MissingList,
+    /// The failure "list".
     #[error("H14 +30's {0} styles leave the list outside its payload")]
     List(i32),
     /// `0048E547`/`0048E612`/`0048E61D` divide by `+1C * 1000` and by it

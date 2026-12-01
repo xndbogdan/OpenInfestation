@@ -1,3 +1,5 @@
+//! The flash of light and screen effect the world shows at a point.
+//!
 //! The world flash (`00487D70`): a flash and screen effect at a point, which
 //! needs the world camera (acquired through `00478E00`). It serves the dying
 //! camera effect and the furniture camera callback `004375D0`.

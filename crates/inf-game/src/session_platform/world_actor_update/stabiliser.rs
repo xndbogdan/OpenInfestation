@@ -1,3 +1,5 @@
+//! The Seismic Stabiliser.
+//!
 //! The Seismic Stabiliser over the world's owners: its update's terrain,
 //! status smoke (`0047DFD0`) and world flash (`00487D70`), and its death's
 //! grant, terrain event, doom countdown and linked retirement.

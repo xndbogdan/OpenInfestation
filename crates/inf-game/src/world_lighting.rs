@@ -18,9 +18,12 @@ use crate::{
 #[cfg(test)]
 mod tests;
 
+/// Width and height of the world light grid, in cells.
 pub const WORLD_LIGHT_SIDE: usize = 90;
+/// Size in bytes of the world light grid (three colour bytes per cell).
 pub const WORLD_LIGHT_BYTES: usize = WORLD_LIGHT_SIDE * WORLD_LIGHT_SIDE * 3;
 
+/// A request to add light to the terrain at a spot with a radius and a colour.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainLightRequest {
     /// Full signed DWORD operands. Callers own native WORD sign extension.
@@ -30,8 +33,10 @@ pub struct TerrainLightRequest {
     pub rgb: [i8; 3],
 }
 
+/// How terrain light colour is applied.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TerrainLightColor {
+    /// The light colour is used as it is.
     Unmodified,
     /// World +5C3, infrared vision: each signed channel times these unsigned
     /// bytes (`0055F15C`, `0053C678`, `0055F15D`) /255.
@@ -49,6 +54,7 @@ impl TerrainLightColor {
     }
 }
 
+/// How terrain lighting is applied: on or off, terrain spacing and colour.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainLightPolicy {
     /// Actual DWORD settings +80 zero/nonzero policy.
@@ -82,6 +88,7 @@ impl crate::object_runtime::ObjectLightPolicySource for SettingsObjectLightPolic
     }
 }
 
+/// What adding terrain light did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TerrainLightOutcome {
     pub samples: u64,
@@ -89,8 +96,10 @@ pub struct TerrainLightOutcome {
     pub cell_writes: u64,
 }
 
+/// Why adding terrain light failed.
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum TerrainLightError {
+    /// The failure "division".
     #[error("terrain light native IDIV faults: {numerator}/{denominator}")]
     Division { numerator: i32, denominator: i32 },
 }
@@ -116,6 +125,7 @@ pub struct TerrainLightSource {
     pub warms: bool,
 }
 
+/// The grid of coloured light laid over the world's terrain.
 #[derive(Clone, Debug)]
 pub struct WorldLightGrid {
     anchors: [u16; 2],
@@ -139,9 +149,11 @@ impl Default for WorldLightGrid {
 }
 
 impl WorldLightGrid {
+    /// The grid's anchor cell.
     pub fn anchors(&self) -> [u16; 2] {
         self.anchors
     }
+    /// The grid's raw cells.
     pub fn cells(&self) -> &[u8] {
         self.cells.as_slice()
     }

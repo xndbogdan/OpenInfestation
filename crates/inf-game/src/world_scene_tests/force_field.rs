@@ -1,3 +1,5 @@
+//! Unit tests for the force field code.
+
 use super::*;
 
 /// Tabuchi's Force Field (world 9) seen from outside, on and off: the world

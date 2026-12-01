@@ -1,3 +1,5 @@
+//! Unit tests for the executor code.
+
 use std::collections::BTreeMap;
 
 use super::*;

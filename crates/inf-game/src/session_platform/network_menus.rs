@@ -1,3 +1,5 @@
+//! The network game's menus shown inside the world.
+//!
 //! The network game's menus in the world. On the gameplay screen T
 //! (`00442CF0`) lists the arena's teams in Capture the Banner and Powerball
 //! (modes 0 and 4), and Y (`00442EE0`) its vehicles in mode 0, each as the

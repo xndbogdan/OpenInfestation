@@ -1,3 +1,5 @@
+//! The network game: how the world update runs when other players are connected.
+//!
 //! `004875A0`'s network branch over the loaded world, and the world the game
 //! protocol reaches there: the header's status, the player table's changes
 //! (`0045C940`), the sends (`0045C5A0`), the drain (`00492830`), the lost

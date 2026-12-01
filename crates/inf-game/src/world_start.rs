@@ -13,6 +13,7 @@ use crate::{
     ResidentRuntime,
 };
 
+/// Where and how the player starts in a world.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorldStartState {
     /// Raw owner +A4. The position resource uses the signed, WORD-wrapped double.
@@ -31,20 +32,26 @@ pub struct WorldStartState {
     pub port_spawn: Option<crate::harness_start::HarnessSpawn>,
 }
 
+/// What reading the start state needs.
 pub struct WorldStartContext<'a> {
     pub state: &'a mut WorldStartState,
     pub runtime: &'a ResidentRuntime,
     pub terrain: &'a TerrainRuntime,
 }
 
+/// Why reading the start state failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum WorldStartError {
+    /// The failure "negative position slot".
     #[error("world start pair {pair_index:#06x} selects negative H1 position slot {slot}")]
     NegativePositionSlot { pair_index: u16, slot: i16 },
+    /// The failure "position slot boundary".
     #[error("world start H1 slot {slot} is outside its {capacity}-slot table")]
     PositionSlotBoundary { slot: u16, capacity: usize },
+    /// The failure "position not resident".
     #[error("world start H1 slot {slot} is not resident; lazy loading is not implemented")]
     PositionNotResident { slot: u16 },
+    /// The failure "position registration".
     #[error("world start H1 slot {slot} does not resolve to its registered word resource")]
     PositionRegistration { slot: u16 },
 }

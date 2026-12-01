@@ -1,3 +1,5 @@
+//! Unit tests for the world sight code.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

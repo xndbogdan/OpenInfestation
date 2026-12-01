@@ -1,3 +1,5 @@
+//! The warp gate that moves the player between places.
+//!
 //! Production services for the gate update 0048B3F0 and its pass 0048BE70:
 //! the persistent record +154 in the process sound list (00487F60/FC0/FE0),
 //! the player messages, the world's end (00487560 through

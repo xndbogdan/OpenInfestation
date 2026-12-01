@@ -1,3 +1,5 @@
+//! The factory (the shop) and its menu in a live world.
+//!
 //! The factory's services (`0042EE30`, its shop menu and `0042F2A0`) from
 //! the world: one-shot and looped sounds, the player's message, commands
 //! and grants (`0046B2B0` with its notice, command and message), the world

@@ -1,3 +1,5 @@
+//! Unit tests for the world owners code.
+
 use super::*;
 use crate::frontend_assets::FrontendAssets;
 use crate::input::{ConsumerId, EventPacket, InputCallback, InputHost, InputStateError};

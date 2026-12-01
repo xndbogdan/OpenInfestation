@@ -1,3 +1,5 @@
+//! The altitude ceiling that stops craft flying too high.
+//!
 //! Production services for the altitude ceiling's update 0043C8F0
 //! (class 48): its shots through the particle factory 00466710 and its
 //! hint to the first player (0046C760).

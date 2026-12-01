@@ -1,3 +1,5 @@
+//! Grenades and mines in a live world.
+//!
 //! The grenade's and the mine's services from the world tick: the smoke
 //! (00489D90 type 0x0B), the radius effect of a block (004887D0), a spent
 //! grenade's spark (004665D0 type 1), the default burst's visual (its +4C)

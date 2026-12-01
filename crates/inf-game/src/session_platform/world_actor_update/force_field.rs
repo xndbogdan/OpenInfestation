@@ -1,3 +1,5 @@
+//! The force field that blocks the way until it is switched off.
+//!
 //! The Force Field's update `00476AE0` with the world's services: the
 //! bounce's message 5 (400 damage to the vehicle), the vehicle's notices
 //! (code 4, through `0047DD80` with no range), the hint (`0046C760`) and a

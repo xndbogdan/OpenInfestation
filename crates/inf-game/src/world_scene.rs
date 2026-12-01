@@ -231,6 +231,7 @@ pub struct WorldFurnitureInputs<'a> {
     pub birth_inputs: crate::process_particles::births::ParticleBirthInputs<'a>,
 }
 
+/// The sound queue and output a world draw may use.
 pub struct WorldDrawSound<'a> {
     pub queue: &'a mut crate::process_sound::ProcessSoundRuntime,
     pub sink: Option<
@@ -249,6 +250,7 @@ pub struct WorldDrawSkips {
     pub object_draw: usize,
 }
 
+/// What drawing the world produced.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WorldDrawOutcome {
     pub submitted_models: usize,
@@ -303,22 +305,31 @@ pub struct WorldDrawReceipt {
     pub under_water: bool,
 }
 
+/// Why drawing the world failed.
 #[derive(Debug, thiserror::Error)]
 pub enum WorldDrawError {
+    /// The failure "required retained world view".
     #[error("NULL predraw camera requires complete retained native context/global view ownership")]
     RequiredRetainedWorldView,
+    /// Passes up a failure from `PlayerAttachError`.
     #[error(transparent)]
     CameraAcquisition(#[from] crate::object_runtime::PlayerAttachError),
+    /// Passes up a failure from `CameraPoseError`.
     #[error(transparent)]
     Camera(#[from] crate::object_runtime::CameraPoseError),
+    /// The software scene renderer failed.
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
+    /// Passes up a failure from `SceneResourceError`.
     #[error(transparent)]
     Submit(#[from] SceneResourceError<SoftwareSceneError>),
+    /// Looking up a render resource failed.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] inf_formats::FrontendExecutableError),
+    /// Passes up a failure from `ProfilingError`.
     #[error(transparent)]
     Profiling(#[from] crate::object_runtime::ProfilingError),
 }
@@ -798,6 +809,7 @@ impl WorldDrawRequest<'_> {
     }
 }
 
+/// Draws one frame of the world.
 pub fn draw_world_frame<'r>(
     mut request: WorldDrawRequest<'_>,
     frame: WorldFrameInputs,

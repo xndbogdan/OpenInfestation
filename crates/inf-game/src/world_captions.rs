@@ -41,6 +41,7 @@ pub struct WorldCaptionInputs {
     pub count_text: u16,
 }
 
+/// One caption line on the in-game display, with its text and position.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorldCaption {
     pub text: Vec<u8>,

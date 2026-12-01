@@ -1,3 +1,5 @@
+//! Unit tests for the world statistics code.
+
 use super::*;
 const CATEGORIES: [ActorStatisticCategory; 5] = [
     ActorStatisticCategory::Flag10,

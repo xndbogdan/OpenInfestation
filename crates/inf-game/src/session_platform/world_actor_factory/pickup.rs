@@ -1,3 +1,5 @@
+//! Creates pickup items in a live world.
+//!
 //! `0046D870`'s services in a live world: the pickup through the actor
 //! factory, then the ground under it from the prepared H12. The crashing
 //! ship's pickup and the pickup spawner's drops share them.

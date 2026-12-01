@@ -1,3 +1,5 @@
+//! Unit tests for the radius code.
+
 use super::*;
 use crate::{Installation, ResidencyRequest};
 

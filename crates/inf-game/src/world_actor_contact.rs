@@ -11,12 +11,16 @@ use crate::{
 use inf_formats::{parse_world_bank, WorldAssetError};
 use thiserror::Error;
 
+/// Why reading an actor's contact header failed.
 #[derive(Debug, Error)]
 pub enum WorldActorContactHeaderError {
+    /// The failure "required header".
     #[error("actor contact requires current H14/0; native virtual+0 returned NULL")]
     RequiredHeader,
+    /// The failure "registration".
     #[error("current H14/0 registration has no matching canonical world header")]
     Registration,
+    /// Passes up a failure from `WorldAssetError`.
     #[error(transparent)]
     World(#[from] WorldAssetError),
 }

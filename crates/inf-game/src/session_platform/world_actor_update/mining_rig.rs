@@ -1,3 +1,5 @@
+//! The mining rig and its calls to the mines.
+//!
 //! The mining rig's update over the world's owners: its calls to the mines,
 //! `0047DD20(radius, 0xF, 0)`, reach every actor within the radius through
 //! the world's message delivery, and the answers add up.

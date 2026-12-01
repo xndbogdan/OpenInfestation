@@ -1,3 +1,5 @@
+//! The Pursuit Ship enemy.
+//!
 //! The Pursuit Ship's update services from the world tick (class 61's
 //! 00412A10): the ground (00450A30), its retirement (0047CE90) and its
 //! shots' owners (0048D340).

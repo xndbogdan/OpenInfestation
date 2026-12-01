@@ -24,8 +24,11 @@ pub struct LiteralRetExitRegistrationApproximation;
 /// allocation alive or resolves an old pointer through a new world's terrain.
 #[derive(Clone, Debug)]
 pub enum FurnitureQueryRecord {
+    /// A record at a retail address.
     NativeAddress(u32),
+    /// The fallback record.
     Fallback,
+    /// A record from the sparse furniture grid.
     Sparse {
         registration: ResidentRegistration,
         allocation: Weak<LoadedOverlay>,
@@ -132,6 +135,7 @@ pub struct ProcessFurnitureQueryState {
 }
 
 impl ProcessFurnitureQueryState {
+    /// Sets up the furniture query state as the native game does at startup.
     pub fn native_startup(
         executable: FrontendExecutable<'_>,
     ) -> Result<Self, FrontendExecutableError> {
@@ -169,21 +173,27 @@ impl ProcessFurnitureQueryState {
         }
     }
 
+    /// The initialisation mask of the query.
     pub fn query_init_mask(&self) -> u8 {
         self.query_init_mask
     }
+    /// The five menu bases the query uses.
     pub fn query_bases(&self) -> &[MenuBasis; 5] {
         &self.query_bases
     }
+    /// Whether the literal return registration was tried.
     pub fn literal_ret_registration_attempted(&self) -> bool {
         self.literal_ret_registration_attempted
     }
+    /// The furniture record being looked at.
     pub fn current_record(&self) -> &FurnitureQueryRecord {
         &self.current_record
     }
+    /// Whether the query's pair alias is the one at retail address 00546B48.
     pub fn pair_alias_is_546b48(&self) -> bool {
         self.pair_alias_is_546b48
     }
+    /// The retail address of the probe basis.
     pub fn probe_basis_address(&self) -> u32 {
         self.probe_basis_address
     }

@@ -1,3 +1,5 @@
+//! Unit tests for the warpgate code.
+
 use super::*;
 use crate::grant_text::{GrantTextData, GrantTextPairClassification};
 use crate::session::SessionPhase;

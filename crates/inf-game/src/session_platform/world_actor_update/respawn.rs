@@ -1,3 +1,5 @@
+//! Respawning the player after death.
+//!
 //! The respawn `0046A890` the held camera `0040F890` reaches mid-world: the
 //! world's start (or saved spawn), a fresh vehicle through the mode-1
 //! factory, the equipment, the pickups and their messages.

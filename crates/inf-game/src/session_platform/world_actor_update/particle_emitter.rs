@@ -1,3 +1,5 @@
+//! The particle emitter actor, which keeps producing particles.
+//!
 //! Services for the particle emitter's (class 86) update `0042DF40`: the process
 //! camera, the terrain (H12), the flags (H14) and the particle owners.
 use crate::{

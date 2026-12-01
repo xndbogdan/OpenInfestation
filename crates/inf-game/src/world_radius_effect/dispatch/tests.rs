@@ -1,3 +1,5 @@
+//! Unit tests for the dispatch code.
+
 use super::*;
 use crate::{
     object_runtime::{BaseContext, ObjectClassKind, ObjectId},

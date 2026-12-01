@@ -100,6 +100,7 @@ pub fn resisted_effect_damage(strength: i16, resistance: DamageResistance, modif
     damage
 }
 
+/// How a kind of furniture takes damage: its resistance, damage threshold and the effect it triggers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FurnitureDamageRule {
     pub resistance: DamageResistance,
@@ -109,6 +110,7 @@ pub struct FurnitureDamageRule {
     pub program: Option<FurnitureEffectProgram>,
 }
 
+/// Where furniture damage rules come from.
 pub trait FurnitureDamageResources {
     type Error;
 
@@ -129,18 +131,27 @@ pub trait FurnitureDamageResources {
     ) -> Result<FurnitureDamageRule, Self::Error>;
 }
 
+/// Why damage to furniture was ignored.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FurnitureDamageRejection {
+    /// Network sessions do not damage furniture.
     NetworkSession,
+    /// There is no furniture here.
     NoFurniture,
+    /// The furniture has no placement.
     NullPlacement,
+    /// The furniture type is a special case that takes no damage.
     SpecialLookup,
+    /// The damage was zero or less.
     NonpositiveDamage,
+    /// The random threshold check failed.
     RandomThreshold,
 }
 
+/// What happened when furniture was damaged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FurnitureDamageOutcome {
+    /// The damage was refused.
     Rejected(FurnitureDamageRejection),
     /// 00436020 returns one even when a duplicate prevents another queued
     /// record. Queue acceptance is separate from damage acceptance.
@@ -151,15 +162,19 @@ pub enum FurnitureDamageOutcome {
 }
 
 impl FurnitureDamageOutcome {
+    /// Whether the damage was accepted.
     pub const fn accepted(self) -> bool {
         matches!(self, Self::Accepted { .. })
     }
 }
 
+/// Why applying furniture damage failed.
 #[derive(Debug, Error)]
 pub enum FurnitureDamageError<E> {
+    /// Looking up a render resource failed.
     #[error("required furniture damage resource failed")]
     Resource(E),
+    /// Passes up a failure from `FurnitureQueueError`.
     #[error(transparent)]
     Queue(#[from] FurnitureQueueError),
 }
@@ -173,6 +188,7 @@ pub struct FurnitureDamageRuntime<'a, R> {
 }
 
 impl<R: FurnitureDamageResources> FurnitureDamageRuntime<'_, R> {
+    /// Applies damage to a piece of furniture and queues its effect when it breaks.
     pub fn apply(
         &mut self,
         terrain: &TerrainRuntime,

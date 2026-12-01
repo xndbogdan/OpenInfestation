@@ -1,3 +1,5 @@
+//! Unit tests for the world loader code.
+
 use std::cell::{Cell, RefCell};
 use std::path::Path;
 

@@ -1,3 +1,5 @@
+//! Unit tests for the world actor collision code.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

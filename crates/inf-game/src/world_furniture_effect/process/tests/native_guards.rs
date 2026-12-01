@@ -1,3 +1,5 @@
+//! Unit tests for the native guards code.
+
 use super::*;
 use sha2::{Digest, Sha256};
 

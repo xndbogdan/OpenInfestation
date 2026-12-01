@@ -1,3 +1,5 @@
+//! Tests of the radius callback against recorded results from the original program.
+//!
 //! Portable consumption of the 22 original 004375A0 adapter receipts.
 //! The lower 004887D0 service is supplied. Native world-pointer values,
 //! unaligned pointer representation and unused upper EAX are outside the Rust

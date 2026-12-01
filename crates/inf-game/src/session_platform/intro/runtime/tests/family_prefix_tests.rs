@@ -1,3 +1,5 @@
+//! Unit tests for the family prefix code.
+
 use super::*;
 use crate::object_runtime::{
     ActorCommandContext, ActorConstructionRequest, ActorTerrainInputs,

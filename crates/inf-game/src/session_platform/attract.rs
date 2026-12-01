@@ -1,3 +1,5 @@
+//! The attract-mode step of the world update, which plays the demo missions.
+//!
 //! The attract phase of the world update (`004875A0`, `00487982..00487B2E`):
 //! the demo actor (class 93), its relation to the camera, and the 30 s world
 //! timer that ends the world and moves to the next of the eleven demo worlds

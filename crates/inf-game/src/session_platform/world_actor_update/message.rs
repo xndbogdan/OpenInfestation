@@ -1,3 +1,5 @@
+//! Messages one actor sends another during the world update.
+//!
 //! Actor messages from live updates: a +98 to one actor (`0047DD80`'s
 //! delivery), to every actor near the sender (`0047DAF0`'s radius arm
 //! under `0047DD20`, and `0047DBF0`) or to every actor (its zero-radius

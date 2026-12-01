@@ -11,12 +11,16 @@ use super::{
     DamageResistance, FurnitureDamageResources, FurnitureDamageRule, FurnitureEffectProgram,
 };
 
+/// Retail address of the furniture damage table.
 pub const FURNITURE_DAMAGE_TABLE_ADDRESS: u32 = 0x0053_2f88;
 
+/// Why reading the furniture damage resources failed.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum FurnitureDamageResourceError {
+    /// Reading a furniture placement failed.
     #[error("H11 slot 0 lookup {lookup} is outside {count} retained entries")]
     Placement { lookup: u8, count: usize },
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
 }

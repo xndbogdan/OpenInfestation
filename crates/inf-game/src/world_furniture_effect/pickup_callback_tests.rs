@@ -1,3 +1,5 @@
+//! Unit tests for the pickup callback code.
+
 use super::*;
 
 fn choose(byte: u8, owns: Option<bool>, mut rng: u32) -> (Result<(u16, u16), String>, u32) {

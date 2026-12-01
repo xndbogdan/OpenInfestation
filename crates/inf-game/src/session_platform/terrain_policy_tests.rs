@@ -1,3 +1,5 @@
+//! Unit tests for the terrain policy code.
+
 use super::*;
 use crate::terrain_runtime::TerrainSpacing;
 

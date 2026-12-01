@@ -1,3 +1,5 @@
+//! The world update as it runs in the intro scene and the live worlds.
+//!
 //! The part of the world tick (`004875A0`) that the intro and the live worlds
 //! share: the intro stage's callback and its helpers, the actor update callbacks
 //! (`+24`) the port runs itself, the eyes' updates when they have no target

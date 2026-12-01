@@ -1,3 +1,5 @@
+//! Unit tests for the countdown code.
+
 use super::*;
 use crate::world_mission::{MissionCountdownTick, WorldMission};
 use serde_json::{json, Value};

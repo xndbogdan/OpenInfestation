@@ -24,14 +24,19 @@ use crate::{
     ResidentRuntime,
 };
 
+/// Why a projectile collision check failed.
 #[derive(Debug, Error)]
 pub enum ProjectileGeometryError {
+    /// An object arena operation failed.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// An auxiliary model operation failed.
     #[error(transparent)]
     Auxiliary(#[from] AuxiliaryModelError),
+    /// The model scratch area failed.
     #[error(transparent)]
     Scratch(#[from] ModelScratchError),
+    /// Required model was missing.
     #[error("0047CEB0 reached NULL model slot {slot} for actor {actor:?}")]
     MissingModel { actor: ObjectId, slot: u16 },
 }

@@ -1,3 +1,5 @@
+//! Furniture effects (breaking, burning, chains) during the world update.
+//!
 //! Furniture effects in the world tick. Before it calls the actors' update
 //! callbacks, the world update (`0048770C`) works through the process furniture
 //! queue: the effects queued by furniture that was hit or destroyed. This module

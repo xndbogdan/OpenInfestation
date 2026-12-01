@@ -1,3 +1,5 @@
+//! How a particle hit turns into damage, with the bookkeeping for tasks and statistics.
+//!
 //! The live damage chain (`0047C6E0`): the task and statistics bookkeeping around
 //! each class's reaction, its retaliation, target selection and lifecycle.
 //! Nothing is snapshotted.

@@ -1,3 +1,5 @@
+//! Unit tests for the runtime code.
+
 use super::*;
 use crate::object_runtime::CameraGlobalState;
 use crate::session_platform::camera::{tick_world_camera, WorldCameraTickContext};

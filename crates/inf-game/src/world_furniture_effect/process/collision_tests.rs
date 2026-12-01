@@ -1,3 +1,5 @@
+//! Unit tests for the collision code.
+
 use super::*;
 
 fn fixture() -> ProcessFurnitureQueryState {

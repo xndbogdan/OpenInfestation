@@ -68,26 +68,35 @@ pub fn request_fullscreen_toggle() {
     FULLSCREEN_TOGGLE_REQUESTED.with(|flag| flag.set(true));
 }
 
+/// Whether the full screen toggle was pressed since last asked.
 pub fn take_fullscreen_toggle() -> bool {
     FULLSCREEN_TOGGLE_REQUESTED.with(|flag| flag.replace(false))
 }
 
+/// Why a screen is not linked to the session.
 #[derive(Debug, Error)]
 pub enum LinkedScreenError {
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// The failure "unlinked".
     #[error("the session context links no screen")]
     Unlinked,
+    /// The failure "foreign".
     #[error("linked screen {0:?} is not owned by this port session")]
     Foreign(ScreenId),
 }
 
+/// Why a linked screen's activity failed.
 #[derive(Debug, Error)]
 pub enum LinkedActivityError {
+    /// The linked screen reported a failure.
     #[error(transparent)]
     Screen(#[from] LinkedScreenError),
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(RegistryError),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(crate::input::InputStateError),
 }
@@ -95,10 +104,13 @@ pub enum LinkedActivityError {
 /// Briefing linked-tick failures.
 #[derive(Debug, Error)]
 pub enum BriefingLinkedError {
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// The linked screen reported a failure.
     #[error(transparent)]
     Screen(#[from] LinkedScreenError),
+    /// The failure "tick".
     #[error("briefing tick failed: {0}")]
     Tick(String),
 }
@@ -106,10 +118,13 @@ pub enum BriefingLinkedError {
 /// Gameplay linked-tick failures.
 #[derive(Debug, Error)]
 pub enum GameplayLinkedError {
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// The linked screen reported a failure.
     #[error(transparent)]
     Screen(#[from] LinkedScreenError),
+    /// The failure "tick".
     #[error("gameplay tick failed: {0}")]
     Tick(String),
 }
@@ -117,37 +132,51 @@ pub enum GameplayLinkedError {
 /// Session-owned effect failures, beside the wrapped platform effect.
 #[derive(Debug, Error)]
 pub enum PortEffectError<E> {
+    /// The host (platform) callback reported a failure.
     #[error("platform effect failed")]
     Host(E),
+    /// Passes up a failure from `InvalidSessionPhase`.
     #[error(transparent)]
     Phase(#[from] InvalidSessionPhase),
+    /// Required offline game was missing.
     #[error("0045AD30 serialization requires the 00487410 offline game, which is not published")]
     MissingOfflineGame,
 }
 
+/// Why running a linked screen failed.
 #[derive(Debug, Error)]
 pub enum PortLinkedError<F, T> {
+    /// The linked screen reported a failure.
     #[error(transparent)]
     Screen(#[from] LinkedScreenError),
+    /// The failure "services".
     #[error("linked {screen:?} screen cannot use {services} services")]
     Services {
         screen: PortScreen,
         services: &'static str,
     },
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// The failure "system callback".
     #[error("input callback {0:#010x}: its owner is not connected")]
     SystemCallback(u32),
+    /// Required keyboard was missing.
     #[error("keyboard notifications arrived without the attached keyboard adapter")]
     MissingKeyboard,
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] crate::input::InputStateError),
+    /// The failure "frontend".
     #[error(transparent)]
     Frontend(FrontendScreenError<PortEffectError<F>>),
+    /// The failure "text".
     #[error(transparent)]
     Text(TextEntryScreenError<PortEffectError<T>>),
+    /// The failure "text platform".
     #[error("text-entry platform effect failed")]
     TextPlatform(T),
+    /// The failure "frontend platform".
     #[error("frontend platform effect failed")]
     FrontendPlatform(F),
 }
@@ -155,16 +184,22 @@ pub enum PortLinkedError<F, T> {
 /// Title poll/tick/draw failures beside the wrapped platform effect.
 #[derive(Debug, Error)]
 pub enum TitleLinkedError<H> {
+    /// The linked screen reported a failure.
     #[error(transparent)]
     Screen(#[from] LinkedScreenError),
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Required keyboard was missing.
     #[error("keyboard notifications arrived without the attached keyboard adapter")]
     MissingKeyboard,
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] crate::input::InputStateError),
+    /// The failure "title".
     #[error(transparent)]
     Title(TitleScreenError<H>),
+    /// The failure "system callback".
     #[error("input callback {0:#010x}: its owner is not connected")]
     SystemCallback(u32),
 }
@@ -173,16 +208,22 @@ pub enum TitleLinkedError<H> {
 /// the effects report it and the phase-1 request still runs.
 #[derive(Debug, Error)]
 pub enum StartupLinkedError {
+    /// The linked screen reported a failure.
     #[error(transparent)]
     Screen(#[from] LinkedScreenError),
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Required keyboard was missing.
     #[error("keyboard notifications arrived without the attached keyboard adapter")]
     MissingKeyboard,
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] crate::input::InputStateError),
+    /// The failure "startup".
     #[error("startup screen: {0}")]
     Startup(String),
+    /// The failure "system callback".
     #[error("input callback {0:#010x}: its owner is not connected")]
     SystemCallback(u32),
 }
@@ -190,16 +231,22 @@ pub enum StartupLinkedError {
 /// Key configuration poll/tick failures.
 #[derive(Debug, Error)]
 pub enum KeyConfigLinkedError {
+    /// The linked screen reported a failure.
     #[error(transparent)]
     Screen(#[from] LinkedScreenError),
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Required keyboard was missing.
     #[error("keyboard notifications arrived without the attached keyboard adapter")]
     MissingKeyboard,
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] crate::input::InputStateError),
+    /// The failure "key config".
     #[error("key configuration screen: {0}")]
     KeyConfig(String),
+    /// The failure "system callback".
     #[error("input callback {0:#010x}: its owner is not connected")]
     SystemCallback(u32),
 }
@@ -223,11 +270,13 @@ pub trait TextEntryPlatform {
 /// The caller's services for the screen it resolved as linked. A mismatch is
 /// rejected before anything runs.
 pub enum LinkedServices<'a, E, N> {
+    /// Services for the main menu.
     Frontend {
         effects: &'a mut E,
         profiles: &'a mut ProfileStore,
         basis: &'a MenuBasisMath,
     },
+    /// Services for the name entry screen.
     TextEntry {
         platform: &'a mut N,
         profiles: &'a mut ProfileStore,

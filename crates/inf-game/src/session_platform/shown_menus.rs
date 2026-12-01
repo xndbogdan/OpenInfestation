@@ -1,3 +1,5 @@
+//! The menus the session shows over the world.
+//!
 //! The session's half of the shown menus the arena does not own: the
 //! phase-5 in-world menu (`00443190` builds `004433C0` over `00535348`) and
 //! the rows of it, of Tab's computer (`00413410`) and of the children they
