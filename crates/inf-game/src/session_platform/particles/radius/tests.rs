@@ -225,6 +225,7 @@ fn projectile_actor_wrapper_runs_real_damage_task_and_hit_matrix_in_place() {
     let sine_values = session.catalog.assets().sine_table().values;
     let mut furniture_hits = Vec::new();
     let mut host = WorldProjectileHost {
+        map: None,
         grant_text: None,
         furniture_hits: &mut furniture_hits,
         arena: &mut world.arena,

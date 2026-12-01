@@ -1198,6 +1198,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     .particle_impact_selectors
                     .ok_or("the shot's ground burst requires H15/0's selectors")?;
                 let mut host = crate::session_platform::world_actor_update::WorldShotHost {
+                    map: context.map.as_deref_mut(),
                     grant_text: context.grant_text,
                     mission: &mut world.mission,
                     tasks: &mut *context.tasks,
@@ -3254,6 +3255,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                 camera_settings: context.inputs.camera_settings,
                                 up: context.up,
                                 flash: &mut world.flash,
+                                map: context.map.as_deref_mut(),
                             },
                             sine_quarter: sine,
                             settings_7c: context.inputs.settings_7c,

@@ -60,6 +60,8 @@ pub(crate) struct WorldShotHost<'a, 'exe> {
     pub world_flags: u32,
     /// The grant text a reached new grant formats (004750C0); None stops it.
     pub grant_text: Option<&'a crate::grant_text::GrantTextData<'a>>,
+    /// The world map a death's radar jam (00420BE0) writes, as a Powerball's.
+    pub map: Option<&'a mut crate::world_map::WorldMapState>,
 }
 
 impl WorldShotHost<'_, '_> {
@@ -174,7 +176,7 @@ impl CannonShotHost for WorldShotHost<'_, '_> {
                             sine: self.sine,
                             world_flags: self.world_flags,
                         }),
-                        map: None,
+                        map: self.map.as_deref_mut(),
                     },
                     rng,
                 )

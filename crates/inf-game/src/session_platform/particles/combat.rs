@@ -70,6 +70,8 @@ pub(in crate::session_platform) struct WorldProjectileHost<'a> {
     pub flash: &'a mut crate::world_flash::WorldFlashState,
     /// Settings +68/+6C for the flash's camera.
     pub camera_settings: crate::object_runtime::CameraSettings,
+    /// The world map a death's radar jam (00420BE0) writes, as a Powerball's.
+    pub map: Option<&'a mut crate::world_map::WorldMapState>,
 }
 
 impl ParticleUpdateHost for WorldProjectileHost<'_> {
@@ -379,7 +381,7 @@ impl ParticleProjectileHost for WorldProjectileHost<'_> {
                     sine: self.sine,
                     world_flags: self.world_flags,
                 }),
-                map: None,
+                map: self.map.as_deref_mut(),
             },
             context.rng,
         )
@@ -534,7 +536,7 @@ impl ParticleProjectileHost for WorldProjectileHost<'_> {
                     sine: self.sine,
                     world_flags: self.world_flags,
                 }),
-                map: None,
+                map: self.map.as_deref_mut(),
             },
             context.rng,
         )

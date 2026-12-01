@@ -43,7 +43,9 @@ impl<P: PortPlatform> PortSession<P> {
         self.particles.transfer_pending();
         let grant_text = super::world_owners::current_grant_text(&self.profile_name_classification);
         let camera_settings = self.platform.world_tick_inputs().camera_settings;
+        let map = self.map_load.current();
         let mut host = combat::WorldProjectileHost {
+            map: map.and_then(|map| self.maps.jitter_mut(map).ok()),
             arena: &mut world.arena,
             mission: &mut world.mission,
             tasks: &mut self.tasks,

@@ -110,6 +110,7 @@ fn cannon_shot_ground_delivery_picks_the_cells_burst_and_draws_as_recorded() {
                         byte_03: Some(bytes[3]),
                     };
                     let mut host = WorldShotHost {
+                        map: None,
                         grant_text: None,
                         mission: &mut world.mission,
                         tasks: &mut tasks,

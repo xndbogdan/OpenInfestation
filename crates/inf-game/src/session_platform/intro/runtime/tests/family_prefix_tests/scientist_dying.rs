@@ -56,6 +56,7 @@ fn with_behavior<R>(
             },
             up: &[0.0, 1.0, 0.0],
             flash: &mut world.flash,
+            map: None,
         },
         sine_quarter: &assets.sine_table().values,
         settings_7c: 0,

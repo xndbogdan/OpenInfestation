@@ -227,7 +227,10 @@ impl<P: PortPlatform> PortSession<P> {
                     sine: &self.catalog.assets().sine_table().values,
                     world_flags: world.world_flags,
                 }),
-                map: None,
+                map: self
+                    .map_load
+                    .current()
+                    .and_then(|map| self.maps.jitter_mut(map).ok()),
             };
             let mut host = world_retirement_host(&mut owners, &mut world.rng);
             let null = host.owners.factory_process.process_null_handle;

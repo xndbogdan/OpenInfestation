@@ -40,6 +40,8 @@ pub(crate) struct WorldFamilyDyingContext<'a> {
     pub camera_settings: CameraSettings,
     pub up: &'a [f32; 3],
     pub flash: &'a mut crate::world_flash::WorldFlashState,
+    /// The world map a death's radar jam (00420BE0) writes, as a Powerball's.
+    pub map: Option<&'a mut crate::world_map::WorldMapState>,
 }
 
 pub(super) enum DyingDescriptor {
@@ -75,7 +77,7 @@ impl WorldFamilyBehaviorHost<'_, '_> {
                 particle_load_factor: self.particle_load_factor,
                 // The dying arms reach no target selection.
                 behavior_factory: None,
-                map: None,
+                map: self.dying.map.as_deref_mut(),
             },
             terrain_source: self.terrain_source,
             sine: self.sine_quarter,
@@ -571,7 +573,7 @@ impl FamilyDyingHost for DyingServices<'_, '_> {
                         session: self.owners.session,
                         particle_load_factor: self.owners.particle_load_factor,
                         behavior_factory: None,
-                        map: None,
+                        map: self.owners.map.as_deref_mut(),
                     },
                     rng,
                     sine_quarter: self.sine,

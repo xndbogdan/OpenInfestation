@@ -293,7 +293,10 @@ impl<P: PortPlatform> PortSession<P> {
                 sine: &sine,
                 world_flags: world.world_flags,
             }),
-            map: None,
+            map: self
+                .map_load
+                .current()
+                .and_then(|map| self.maps.jitter_mut(map).ok()),
         };
         // The frame's state is the sends' in their phase, the received
         // frames' notices' in the drain.

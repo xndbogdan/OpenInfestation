@@ -65,6 +65,8 @@ pub(super) struct WorldFurnitureEffectsHost<'a, 'exe> {
     pub terrain_source: &'a crate::world_actor_terrain::WorldTerrainSource,
     /// The grant text a reached new grant formats (004750C0); None stops it.
     pub grant_text: Option<&'a crate::grant_text::GrantTextData<'a>>,
+    /// The world map a death's radar jam (00420BE0) writes, as a Powerball's.
+    pub map: Option<&'a mut crate::world_map::WorldMapState>,
 }
 
 impl TargetNullHandleSource for WorldFurnitureEffectsHost<'_, '_> {
@@ -114,7 +116,7 @@ impl FurnitureRadiusCallbackHost for WorldFurnitureEffectsHost<'_, '_> {
                     sine: self.sine,
                     world_flags: self.world_flags,
                 }),
-                map: None,
+                map: self.map.as_deref_mut(),
             },
             inputs.rng,
         )?;
@@ -412,6 +414,10 @@ impl<P: PortPlatform> PortSession<P> {
                 world_start: &mut world.world_start,
                 terrain_source: &world.terrain_source,
                 grant_text: Some(&grant_text),
+                map: self
+                    .map_load
+                    .current()
+                    .and_then(|map| self.maps.jitter_mut(map).ok()),
             };
             crate::crash_log::step(crate::crash_log::Step::Furniture);
             self.furniture
