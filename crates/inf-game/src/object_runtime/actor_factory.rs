@@ -70,6 +70,8 @@ pub(in crate::object_runtime) struct ActorInitializationPlan {
     pub payload_offset: u32,
 }
 
+/// The world values the derived actor factory reads: the mask limits read by 0048E120 and the other
+/// inputs.
 pub struct DerivedActorFactoryInputs<'a> {
     /// Signed H14/0 +0E/+0F values read by 0048E120.
     pub world_mask_limits: [i8; 2],

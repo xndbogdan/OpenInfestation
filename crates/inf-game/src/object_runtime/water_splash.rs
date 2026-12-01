@@ -39,6 +39,7 @@ impl WaterSplashState {
 
 /// What the splash's ring reaches.
 pub trait WaterSplashHost {
+    /// The error type these services fail with.
     type Error;
     /// `0042DDB1..0042DE0B`: H12 slot 0's cell under the X/Z WORDs
     /// (`00437AF0`'s aligned cell), its signed height shifted by `005372F8`,
@@ -48,15 +49,19 @@ pub trait WaterSplashHost {
     fn splash(&mut self, position: [u16; 3], rng: &mut u32) -> Result<(), Self::Error>;
 }
 
+/// The ways water splash can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum WaterSplashError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// The splash's services failed (the underlying error is carried along).
     #[error("the splash's services failed: {0}")]
     Host(E),
 }
 
 impl ObjectArena {
+    /// The `WaterSplashState` of this object, or an error if the object is not of this kind.
     pub fn water_splash(&self, object: ObjectId) -> Result<&WaterSplashState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::WaterSplash(state) => Ok(state),

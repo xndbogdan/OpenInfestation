@@ -1,3 +1,5 @@
+//! The map annotation actor: its update and its place on the map-annotation list.
+//!
 //! Selector 87: 0048C710 / 0048C7A0 / 0048C780. The separate +40
 //! node belongs to the process map-annotation list, not the actor list.
 
@@ -5,6 +7,7 @@ use inf_formats::{InstanceCommandPayload, InstanceCommandView};
 
 use super::{ObjectArena, ObjectClass, ObjectConstructionError, ObjectError, ObjectId};
 
+/// State of a map annotation: the command word that picks its sprite or number.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MapAnnotationState {
     /// Unsigned command WORD zero-extended into native DWORD +4C. Zero
@@ -32,6 +35,7 @@ impl ObjectArena {
         &self.map_annotations
     }
 
+    /// The `MapAnnotationState` of this object, or an error if the object is not of this kind.
     pub fn map_annotation(&self, object: ObjectId) -> Result<&MapAnnotationState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::MapAnnotation(state) => Ok(state),

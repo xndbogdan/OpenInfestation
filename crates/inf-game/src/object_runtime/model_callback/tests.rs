@@ -1,3 +1,5 @@
+//! Unit tests for the `model_callback` module.
+
 use super::*;
 use crate::{
     frontend_camera::AnimationClock,

@@ -10,6 +10,7 @@ use thiserror::Error;
 
 use crate::terrain_runtime::{TerrainHeightScale, TerrainRuntime};
 
+/// The terrain an actor is classified against: the grid and the spacing and height policy.
 #[derive(Clone, Copy, Debug)]
 pub struct ActorTerrainSurface<'a> {
     /// The current H12 grid and explicit process spacing/height policy.
@@ -18,6 +19,7 @@ pub struct ActorTerrainSurface<'a> {
     pub plane_height_fixed: i32,
 }
 
+/// Inputs for classifying an actor against the terrain.
 #[derive(Clone, Copy, Debug)]
 pub struct ActorTerrainInputs<'a> {
     /// None is an actual H12/0 miss. Its real 004EFBF0 miss callback returns
@@ -34,10 +36,14 @@ pub struct ActorTerrainInputs<'a> {
     pub sine_quarter: &'a [u16; 4096],
 }
 
+/// How the terrain changes an actor's flags.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorTerrainClassification {
+    /// The flags are unchanged.
     Unchanged,
+    /// Flag 0x20000000 is set.
     Set20000000,
+    /// Flag 0x40000000 is set.
     Set40000000,
 }
 
@@ -53,10 +59,13 @@ impl ActorTerrainClassification {
     }
 }
 
+/// The ways actor terrain can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum ActorTerrainError {
+    /// Actor terrain classification requires the allocation's pre-context position WORDs.
     #[error("actor terrain classification requires the allocation's pre-context position WORDs")]
     UnknownAllocationPosition,
+    /// Actor terrain classification reached the missing H14 slot-0 flags read.
     #[error("actor terrain classification reached the missing H14 slot-0 flags read")]
     MissingWorldResource,
     /// 004156E0 dereferences the H12 miss callback's null result.
@@ -67,6 +76,7 @@ pub enum ActorTerrainError {
     MissingContactSurface,
 }
 
+/// Classifies an actor against the terrain at its allocation position, returning which flag to set.
 pub fn classify_actor_terrain(
     allocation_position: Option<[u16; 3]>,
     inputs: ActorTerrainInputs<'_>,

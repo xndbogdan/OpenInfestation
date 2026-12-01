@@ -1,3 +1,5 @@
+//! Unit tests for the `banner_launcher` module.
+
 use super::*;
 use crate::object_runtime::ObjectList;
 use crate::process_particles::factories::ParticleFactoryProcessState;

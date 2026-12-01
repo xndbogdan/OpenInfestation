@@ -1,3 +1,5 @@
+//! Unit tests for the `actor_payload_cache` module.
+
 use std::{
     fs,
     path::PathBuf,

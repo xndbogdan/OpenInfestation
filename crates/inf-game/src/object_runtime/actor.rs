@@ -354,6 +354,7 @@ use super::{
     ObjectId, RotatingVisual,
 };
 
+/// Sizing of the actor handle registry: how many owners it has and its initial capacity.
 #[derive(Clone, Copy, Debug)]
 pub struct ActorRegistryConfig {
     pub owner_count: usize,
@@ -367,10 +368,13 @@ pub struct ActorRegistryConfig {
 /// a named legacy approximation for callers without a live process owner.
 #[derive(Clone, Copy, Debug)]
 pub enum ActorConstructorNull<'a> {
+    /// The constructor null comes from the live process.
     Process(&'a crate::process_particles::factories::ParticleFactoryProcessState),
+    /// The constructor null is approximated from a registry snapshot.
     RegistrySnapshotApproximation,
 }
 
+/// Everything needed to construct an actor: the registry, the handle values and the world data.
 #[derive(Clone, Copy, Debug)]
 pub struct ActorConstructionRequest<'a> {
     /// Contents of allocation +32/+34/+36 before the constructor. None
@@ -382,20 +386,28 @@ pub struct ActorConstructionRequest<'a> {
     pub terrain: ActorTerrainInputs<'a>,
 }
 
+/// The ways actor construction can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum ActorConstructionError {
+    /// Passed up unchanged from `inf_formats::GrantClosureError`.
     #[error(transparent)]
     Grant(#[from] inf_formats::GrantClosureError),
+    /// This arena has no configured actor registry.
     #[error("this arena has no configured actor registry")]
     MissingRegistry,
+    /// Actor construction requires current process NULL0054E894.
     #[error("actor construction requires current process NULL0054E894")]
     MissingProcessNull,
+    /// Passed up unchanged from `ActorHandleError`.
     #[error(transparent)]
     Handles(#[from] ActorHandleError),
+    /// Passed up unchanged from `ActorTerrainError`.
     #[error(transparent)]
     Terrain(#[from] ActorTerrainError),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Constructor ... is not one of the behavior registry's resource classes.
     #[error("constructor {0} is not one of the behavior registry's resource classes")]
     BehaviorResourceSelector(u16),
 }
@@ -538,7 +550,9 @@ impl ActorState {
 /// The final native class, independent of the shared actor prefix.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ActorExtension {
+    /// An actor that carries only its shared fields.
     Shared,
+    /// An actor of a derived kind (an AI unit, turret, eye and the like).
     Derived(Box<DerivedActorState>),
     /// Class 15 (constructor 0042E250, table 00521940): the factory and its shop screens.
     Factory(Box<FactoryState>),
@@ -649,10 +663,12 @@ impl ObjectArena {
         &self.actors
     }
 
+    /// The actor handle registry, if one is installed.
     pub fn actor_handles(&self) -> Option<&ActorHandles> {
         self.actor_handles.as_ref()
     }
 
+    /// The `ActorState` of this object, or an error if the object is not of this kind.
     pub fn actor(&self, object: ObjectId) -> Result<&ActorState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::Actor(actor) => Ok(actor),

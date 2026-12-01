@@ -1,3 +1,5 @@
+//! Unit tests for the `sinking_ground` module.
+
 use super::*;
 use crate::terrain_runtime::TerrainSpacing;
 

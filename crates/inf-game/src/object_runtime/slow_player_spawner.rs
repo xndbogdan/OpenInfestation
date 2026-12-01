@@ -47,6 +47,7 @@ const MEMBER_CLEARANCE: u32 = 0x10000;
 /// `004097BE`: an objective within 1300 blocks the spawn.
 const OBJECTIVE_CLEARANCE: u32 = 0x19_c990;
 
+/// State of a slow player spawner: its spawn timer and the other fields.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SlowPlayerSpawnerState {
     /// +40, the spawn timer.
@@ -81,6 +82,7 @@ impl SlowPlayerSpawnerState {
 
 /// What the update reaches beyond the arena.
 pub trait SlowPlayerSpawnerHost {
+    /// The error type these services fail with.
     type Error: std::fmt::Display;
     /// The H12 terrain under the spawn (`0055EE3C`).
     fn terrain(&self) -> &TerrainRuntime;
@@ -94,17 +96,22 @@ pub trait SlowPlayerSpawnerHost {
     ) -> Result<Option<ObjectId>, Self::Error>;
 }
 
+/// The ways slow player spawner can fail.
 #[derive(Debug, Error)]
 pub enum SlowPlayerSpawnerError<E: std::fmt::Display> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `super::ActorConstructionError`.
     #[error(transparent)]
     Handles(#[from] super::ActorConstructionError),
+    /// Spawner object reads member index's unwritten handle at 0040949D.
     #[error("spawner {object:?} reads member {index}'s unwritten handle at 0040949D")]
     UnwrittenMember { object: ObjectId, index: usize },
     /// `004097EF` uses the factory's answer without a NULL test.
     #[error("spawner {0:?} raised no member (00460310 answered NULL)")]
     MissingMember(ObjectId),
+    /// Spawner object service at address: error.
     #[error("spawner {object:?} service at {address:08X}: {error}")]
     Host {
         object: ObjectId,
@@ -147,6 +154,7 @@ fn corner_height(terrain: &TerrainRuntime, [x, z]: [u16; 2]) -> i32 {
 }
 
 impl ObjectArena {
+    /// The slow player spawner state of this object, or an error if it is not one.
     pub fn slow_player_spawner(
         &self,
         object: ObjectId,

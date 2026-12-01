@@ -1,3 +1,6 @@
+//! How the ACAM's wheels are placed on its model: each wheel point is lifted,
+//! probed down to the ground and published at the contact point.
+//!
 //! The player vehicle's virtual +10, 00415D30: exact selector 3 places a
 //! wheel. The vertex row's point is lifted by 20 (50 in truck mode, whose
 //! wheel reach scales by 300/182) along the hull's up axis, probed down to

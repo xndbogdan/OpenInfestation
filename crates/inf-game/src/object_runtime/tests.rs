@@ -1,3 +1,5 @@
+//! Unit tests for the `object_runtime` module.
+
 use std::collections::BTreeMap;
 
 use serde::Deserialize;

@@ -32,6 +32,7 @@ impl FadingVisualState {
 }
 
 impl ObjectArena {
+    /// The `FadingVisualState` of this object, or an error if the object is not of this kind.
     pub fn fading_visual(&self, object: ObjectId) -> Result<&FadingVisualState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::FadingVisual(state) => Ok(state),

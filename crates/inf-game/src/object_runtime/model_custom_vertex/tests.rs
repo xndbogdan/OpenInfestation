@@ -1,3 +1,5 @@
+//! Unit tests for the `model_custom_vertex` module.
+
 use super::*;
 use crate::{
     menu::MenuBasis,

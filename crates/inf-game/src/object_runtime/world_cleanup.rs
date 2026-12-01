@@ -37,41 +37,57 @@ pub struct WorldCleanupRequest<'a, 'g> {
     pub furniture: Option<crate::world_furniture_effect::MarkerFurniture<'a>>,
 }
 
+/// The ways world cleanup can fail.
 #[derive(Debug, Error)]
 pub enum WorldCleanupError {
+    /// Passed up unchanged from `super::DyingEffectError<std::convert::Infallible>`.
     #[error(transparent)]
     DyingEffect(#[from] super::DyingEffectError<std::convert::Infallible>),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `ActorVehicleCleanupNotificationError`.
     #[error(transparent)]
     Vehicle(#[from] ActorVehicleCleanupNotificationError),
+    /// Passed up unchanged from `LiveGrantError`.
     #[error(transparent)]
     Grant(#[from] LiveGrantError),
+    /// Passed up unchanged from `WorldMissionError`.
     #[error(transparent)]
     Mission(#[from] WorldMissionError),
+    /// Passed up unchanged from `super::FurnitureMarkerCleanupError`.
     #[error(transparent)]
     FurnitureMarker(#[from] super::FurnitureMarkerCleanupError),
+    /// Furniture marker ...'s cleanup 00435360 needs the world's terrain and furniture loans.
     #[error(
         "furniture marker {0:?}'s cleanup 00435360 needs the world's terrain and furniture loans"
     )]
     FurnitureMarkerFurniture(ObjectId),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `PlayerMessageError`.
     #[error(transparent)]
     Message(#[from] PlayerMessageError),
+    /// Player ... retirement requires the second 0046AE60 controlled actor.
     #[error("player {0:?} retirement requires the second 0046AE60 controlled actor")]
     RequiredSecondControlledActor(PlayerId),
+    /// Actor ... cleanup requires current full network DWORD0055F448.
     #[error("actor {0:?} cleanup requires current full network DWORD0055F448")]
     MissingProcess(ObjectId),
+    /// Alien_ship actor cleanup byte+offset is unknown.
     #[error("alien_ship {actor:?} cleanup byte+{offset:03X} is unknown")]
     UnknownAlienShipByte { actor: ObjectId, offset: u16 },
+    /// Cleanup's selected node for object, kind, is unavailable.
     #[error("cleanup's selected node for {object:?}, kind {kind:?}, is unavailable")]
     SelectedNodeUnavailable {
         object: ObjectId,
         kind: Option<ObjectNodeKind>,
     },
+    /// Alien_ship cleanup's captured player node ... was removed.
     #[error("alien_ship cleanup's captured player node {0:?} was removed")]
     RemovedPlayerNode(PlayerId),
     /// 0043D0F0's Dormant exit 0043E120 bursts and radiates even on false,
@@ -79,8 +95,10 @@ pub enum WorldCleanupError {
     /// the ship's +30; the caller runs the exit, then resumes.
     #[error("alien_ship {0:?}'s destructor exit 0043E120 needs the world's burst and radius")]
     DestructionExitPending(ObjectId),
+    /// The cleanup walk paused at paused but resumed at head.
     #[error("the cleanup walk paused at {paused:?} but resumed at {head:?}")]
     ResumedElsewhere { paused: ObjectId, head: ObjectId },
+    /// Alien_ship actor's destructor exit 0043E120 stopped: reason.
     #[error("alien_ship {actor:?}'s destructor exit 0043E120 stopped: {reason}")]
     DestructionExit { actor: ObjectId, reason: String },
 }

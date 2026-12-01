@@ -23,6 +23,7 @@ const SHOT_SPEED: f32 = 4000.0;
 /// `0043CC5E`: the hint each in-range update sends (`0046C760(0x2E, 0)`).
 pub const CEILING_HINT: u32 = 0x2e;
 
+/// State of an altitude ceiling: its visual part and its height.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AltitudeCeilingState {
     pub visual: VisualObject,
@@ -50,6 +51,7 @@ impl AltitudeCeilingState {
 
 /// The services the update reaches.
 pub trait AltitudeCeilingHost {
+    /// The error type these services fail with.
     type Error: std::fmt::Display;
     /// `00466710(kind, position, velocity, 0054E894, 0)`: one shot, owned
     /// by the process NULL, with the process RNG the factory may draw.
@@ -65,16 +67,22 @@ pub trait AltitudeCeilingHost {
     fn hint(&mut self, arena: &mut ObjectArena, player: PlayerId) -> Result<(), Self::Error>;
 }
 
+/// The ways altitude ceiling can fail.
 #[derive(Debug, Error)]
 pub enum AltitudeCeilingError<E: std::fmt::Display> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `LiveGrantError`.
     #[error(transparent)]
     Grant(#[from] LiveGrantError),
+    /// Object ... has no position for the ceiling's test.
     #[error("object {0:?} has no position for the ceiling's test")]
     PositionUnknown(ObjectId),
+    /// Ceiling object service at address: error.
     #[error("ceiling {object:?} service at {address:08X}: {error}")]
     Host {
         object: ObjectId,
@@ -84,6 +92,7 @@ pub enum AltitudeCeilingError<E: std::fmt::Display> {
 }
 
 impl ObjectArena {
+    /// The `AltitudeCeilingState` of this object, or an error if the object is not of this kind.
     pub fn altitude_ceiling(&self, object: ObjectId) -> Result<&AltitudeCeilingState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::AltitudeCeiling(state) => Ok(state),

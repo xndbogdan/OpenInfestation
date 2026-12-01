@@ -1,3 +1,5 @@
+//! Unit tests for the `retained_player` module.
+
 use std::{
     path::Path,
     sync::{Arc, OnceLock},

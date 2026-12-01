@@ -460,6 +460,7 @@ pub use world_load::{
 
 static NEXT_ARENA: AtomicU64 = AtomicU64::new(1);
 
+/// Object flag bit set once the object's class initialisation has run (retail 0x00100000).
 pub const INITIALIZED_FLAG: u32 = 0x0010_0000;
 
 /// A live allocation, distinct across both arena lifetimes and reused slots.
@@ -487,228 +488,335 @@ impl ObjectId {
     }
 }
 
+/// The ways object can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum ObjectError {
+    /// Actor ... left the actor list while a message walk stood on it.
     #[error("actor {0:?} left the actor list while a message walk stood on it")]
     LeftActorList(ObjectId),
+    /// Flamethrower ... reads its thrower +6C before 00431EF0 wrote it.
     #[error("flamethrower {0:?} reads its thrower +6C before 00431EF0 wrote it")]
     UnarmedFlamethrower(ObjectId),
+    /// Object disposal previously stopped during phase.
     #[error("object {object:?} disposal previously stopped during {phase:?}")]
     StoppedDisposal {
         object: ObjectId,
         phase: ObjectDisposalPhase,
     },
+    /// Passed up unchanged from `crate::process_sound::ProcessSoundRecordError`.
     #[error(transparent)]
     Sound(#[from] crate::process_sound::ProcessSoundRecordError),
+    /// Passed up unchanged from `ActorServiceHeapError`.
     #[error(transparent)]
     ActorServiceHeap(#[from] ActorServiceHeapError),
+    /// Passed up unchanged from `WarpgateError`.
     #[error(transparent)]
     Warpgate(#[from] WarpgateError),
+    /// Object ... is not in the 00428650 actor family.
     #[error("object {0:?} is not in the 00428650 actor family")]
     NotAiUnit(ObjectId),
+    /// Object ... is not in the 00429E20 actor family.
     #[error("object {0:?} is not in the 00429E20 actor family")]
     NotProbeUnit(ObjectId),
+    /// Object ... is not in the 004236D0 actor family.
     #[error("object {0:?} is not in the 004236D0 actor family")]
     NotGroundUnit(ObjectId),
+    /// Actor ... requires the selected world's four completion words (an arena world's are game
+    /// fields past the mission).
     #[error("actor {0:?} requires the selected world's four completion words (an arena world's are game fields past the mission)")]
     MissingWorldCompletion(ObjectId),
+    /// Passed up unchanged from `ObjectivesError`.
     #[error(transparent)]
     Objectives(#[from] ObjectivesError),
+    /// Unknown or expired object value.
     #[error("unknown or expired object {0:?}")]
     UnknownObject(ObjectId),
+    /// Object ... has no visual state.
     #[error("object {0:?} has no visual state")]
     NotVisual(ObjectId),
+    /// Object ... is not a timed pickup.
     #[error("object {0:?} is not a timed pickup")]
     NotTimedPickup(ObjectId),
+    /// Object ... is not a 0040D800-family actor.
     #[error("object {0:?} is not a 0040D800-family actor")]
     NotStructure(ObjectId),
+    /// Family actor ... lacks the 0040D950 payload extension.
     #[error("family actor {0:?} lacks the 0040D950 payload extension")]
     MissingStructurePayload(ObjectId),
+    /// Object ... is not a selector-58 pad.
     #[error("object {0:?} is not a selector-58 pad")]
     NotSavePad(ObjectId),
+    /// Object ... is not a selector-45 spawn marker.
     #[error("object {0:?} is not a selector-45 spawn marker")]
     NotSpawnMarker(ObjectId),
+    /// Object ... is not a selector-46 territory.
     #[error("object {0:?} is not a selector-46 territory")]
     NotArenaTerritory(ObjectId),
+    /// Object ... is not the race, a wrong-way zone or a race gate.
     #[error("object {0:?} is not the race, a wrong-way zone or a race gate")]
     NotRaceObject(ObjectId),
+    /// Object ... is not a selector-83 sinking patch.
     #[error("object {0:?} is not a selector-83 sinking patch")]
     NotSinkingGround(ObjectId),
+    /// Object ... is not a selector-15 factory.
     #[error("object {0:?} is not a selector-15 factory")]
     NotFactory(ObjectId),
+    /// Object ... is not a selector-37 actor.
     #[error("object {0:?} is not a selector-37 actor")]
     NotTerrainBridge(ObjectId),
+    /// Object ... is not a selector-39 actor.
     #[error("object {0:?} is not a selector-39 actor")]
     NotCourseTarget(ObjectId),
+    /// Link message to ... reaches an unowned +98 receiver.
     #[error("link message to {0:?} reaches an unowned +98 receiver")]
     LinkMessageBoundary(ObjectId),
+    /// Placed pickup ... reached its network-only 0046D7D0/0046D950 update path.
     #[error("placed pickup {0:?} reached its network-only 0046D7D0/0046D950 update path")]
     PlacedPickupNetworkUpdate(ObjectId),
+    /// Placed pickup ... needs the loader's mission pickup words for 0048E930.
     #[error("placed pickup {0:?} needs the loader's mission pickup words for 0048E930")]
     PickupMissionWordsUnknown(ObjectId),
+    /// Timed pickup ... requires delta-aware 0046E0D0 update.
     #[error("timed pickup {0:?} requires delta-aware 0046E0D0 update")]
     TimedPickupUpdateBoundary(ObjectId),
+    /// Timed pickup ... destruction requires its initialized +44 kind.
     #[error("timed pickup {0:?} destruction requires its initialized +44 kind")]
     MissingPickupKind(ObjectId),
+    /// Object ... has no rotating visual state.
     #[error("object {0:?} has no rotating visual state")]
     NotRotatingVisual(ObjectId),
+    /// Object ... has no actor state.
     #[error("object {0:?} has no actor state")]
     NotActor(ObjectId),
+    /// Object ... is not a selector-88 actor.
     #[error("object {0:?} is not a selector-88 actor")]
     NotIntroStage(ObjectId),
+    /// Object ... is not a selector-90 helper.
     #[error("object {0:?} is not a selector-90 helper")]
     NotCinematicHelper(ObjectId),
+    /// Object ... is not a dying effect.
     #[error("object {0:?} is not a dying effect")]
     NotDyingEffect(ObjectId),
+    /// Object ... is not the constructor-93 demo actor.
     #[error("object {0:?} is not the constructor-93 demo actor")]
     NotAttractDemoActor(ObjectId),
+    /// Object ... is not a selector-53 pickup spawner.
     #[error("object {0:?} is not a selector-53 pickup spawner")]
     NotPickupSpawner(ObjectId),
+    /// Object ... is not a selector-52 mining rig.
     #[error("object {0:?} is not a selector-52 mining rig")]
     NotMiningRig(ObjectId),
+    /// Object ... is not a selector-57 Powerball.
     #[error("object {0:?} is not a selector-57 Powerball")]
     NotPowerball(ObjectId),
+    /// Object ... is not a selector-40 banner.
     #[error("object {0:?} is not a selector-40 banner")]
     NotBanner(ObjectId),
+    /// Object ... is not a selector-44 falling rock.
     #[error("object {0:?} is not a selector-44 falling rock")]
     NotFallingRock(ObjectId),
+    /// Object ... is not a selector-73 ECM Unit.
     #[error("object {0:?} is not a selector-73 ECM Unit")]
     NotEcmUnit(ObjectId),
+    /// Object ... is not a selector-55 Remote Beamer.
     #[error("object {0:?} is not a selector-55 Remote Beamer")]
     NotRemoteBeamer(ObjectId),
+    /// Object ... is not a selector-17 Prison Unit.
     #[error("object {0:?} is not a selector-17 Prison Unit")]
     NotPrisonUnit(ObjectId),
+    /// Prison Unit ...'s message 1 drops its prisoner (00412880), which the message path does not
+    /// lend the hold's owners for.
     #[error("Prison Unit {0:?}'s message 1 drops its prisoner (00412880), which the message path does not lend the hold's owners for")]
     PrisonerDrop(ObjectId),
+    /// Actor and other compare their +6C identities, whose bits retail sets from stack residue.
     #[error("actor {actor:?} and {other:?} compare their +6C identities, whose bits retail sets from stack residue")]
     UnknownIdentity6c { actor: ObjectId, other: ObjectId },
+    /// Object ... is not a selector-74 zone.
     #[error("object {0:?} is not a selector-74 zone")]
     NotHelniazineZone(ObjectId),
+    /// Object ... is not a selector-61 Pursuit Ship.
     #[error("object {0:?} is not a selector-61 Pursuit Ship")]
     NotPursuitShip(ObjectId),
+    /// Object ... is not a selector-62 attack.
     #[error("object {0:?} is not a selector-62 attack")]
     NotAlienAttack(ObjectId),
+    /// Zone ... reaches its commands or finish before 0042D780 wrote its extents.
     #[error("zone {0:?} reaches its commands or finish before 0042D780 wrote its extents")]
     HelniazineZoneExtentsUnwritten(ObjectId),
+    /// Zone ... lacks 0042D780's payload reads.
     #[error("zone {0:?} lacks 0042D780's payload reads")]
     MissingHelniazineZonePayload(ObjectId),
+    /// Object ... is not a selector-75 furniture marker.
     #[error("object {0:?} is not a selector-75 furniture marker")]
     NotFurnitureMarker(ObjectId),
+    /// Object ... is not a selector-84 capture node.
     #[error("object {0:?} is not a selector-84 capture node")]
     NotCaptureNode(ObjectId),
+    /// Object ... is not a selector-85 brain.
     #[error("object {0:?} is not a selector-85 brain")]
     NotAlienBrain(ObjectId),
+    /// Object ... is not a selector-78 ending director.
     #[error("object {0:?} is not a selector-78 ending director")]
     NotEndingDirector(ObjectId),
     /// 00407382: the listener writes helper +164, which state 1 never built.
     #[error("ending director {0:?}'s listener reaches its unbuilt helper +164")]
     EndingDirectorHelper(ObjectId),
+    /// Furniture marker ...'s finish 00435310 tests a completion bit, which needs the loader's
+    /// world completion words.
     #[error("furniture marker {0:?}'s finish 00435310 tests a completion bit, which needs the loader's world completion words")]
     FurnitureMarkerCompletionUnknown(ObjectId),
+    /// Furniture marker ... has no position.
     #[error("furniture marker {0:?} has no position")]
     FurnitureMarkerPosition(ObjectId),
+    /// Object ... is not a selector-59 boulder.
     #[error("object {0:?} is not a selector-59 boulder")]
     NotBoulders(ObjectId),
+    /// Object ... is not Powerball's ball (powerball ball).
     #[error("object {0:?} is not Powerball's ball (powerball ball)")]
     NotBall(ObjectId),
+    /// Object ... is not a selector-18 Force Field.
     #[error("object {0:?} is not a selector-18 Force Field")]
     NotForceField(ObjectId),
     /// The Force Field's 004768D0 and the ending director's 00406750
     /// unbind the object's creation listeners.
     #[error("{0:?}'s destruction needs the creation-listener list its destructor unbinds")]
     ListenerOwnerBoundary(ObjectId),
+    /// Object ... is not a selector-47 Siren.
     #[error("object {0:?} is not a selector-47 Siren")]
     NotSiren(ObjectId),
+    /// Object ... is not a selector-69 barrier.
     #[error("object {0:?} is not a selector-69 barrier")]
     NotBarrier(ObjectId),
+    /// Object ... is not a selector-49 Seismic Stabiliser.
     #[error("object {0:?} is not a selector-49 Seismic Stabiliser")]
     NotSeismicStabiliser(ObjectId),
+    /// Object ... is not one of the behavior registry's resource classes.
     #[error("object {0:?} is not one of the behavior registry's resource classes")]
     NotBehaviorResource(ObjectId),
+    /// Behavior resource object (constructor selector) has another initializer's payload.
     #[error(
         "behavior resource {object:?} (constructor {selector}) has another initializer's payload"
     )]
     BehaviorResourcePayload { object: ObjectId, selector: u8 },
+    /// Behavior resource ... reached an unported destructor effect.
     #[error("behavior resource {0:?} reached an unported destructor effect")]
     BehaviorResourceTeardown(ObjectId),
+    /// Behavior resource object reached its unported virtual +slot.
     #[error("behavior resource {object:?} reached its unported virtual +{slot:02X}")]
     BehaviorResourceVirtual { object: ObjectId, slot: u8 },
+    /// Object ... is not a derived actor.
     #[error("object {0:?} is not a derived actor")]
     NotDerivedActor(ObjectId),
+    /// Vehicle ... holds a +54C sound record only an unported mode creates.
     #[error("vehicle {0:?} holds a +54C sound record only an unported mode creates")]
     VehicleSound54c(ObjectId),
+    /// Object ... is not a selector-86 emitter.
     #[error("object {0:?} is not a selector-86 emitter")]
     NotParticleEmitter(ObjectId),
+    /// Object ... is not a selector-22 fading visual.
     #[error("object {0:?} is not a selector-22 fading visual")]
     NotFadingVisual(ObjectId),
+    /// Object ... is not water splash.
     #[error("object {0:?} is not water splash")]
     NotWaterSplash(ObjectId),
+    /// Object ... is not a selector-43 spawner.
     #[error("object {0:?} is not a selector-43 spawner")]
     NotTimedSpawner(ObjectId),
+    /// Object ... is not a selector-81 spawner.
     #[error("object {0:?} is not a selector-81 spawner")]
     NotSlowPlayerSpawner(ObjectId),
+    /// Object ... is not the missile launcher (banner launcher).
     #[error("object {0:?} is not the missile launcher (banner launcher)")]
     NotBannerLauncher(ObjectId),
+    /// Object ... is not a selector-48 altitude ceiling.
     #[error("object {0:?} is not a selector-48 altitude ceiling")]
     NotAltitudeCeiling(ObjectId),
+    /// Object ... is not a selector-50 hint trigger.
     #[error("object {0:?} is not a selector-50 hint trigger")]
     NotHintTrigger(ObjectId),
+    /// Object ... is not a selector-42 wake trigger.
     #[error("object {0:?} is not a selector-42 wake trigger")]
     NotWakeTrigger(ObjectId),
+    /// Object ... is not a selector-64 course gate.
     #[error("object {0:?} is not a selector-64 course gate")]
     NotCourseGate(ObjectId),
+    /// Object ... has no position for the selector-64 gate test.
     #[error("object {0:?} has no position for the selector-64 gate test")]
     CourseGatePositionUnknown(ObjectId),
+    /// Course gate ... cannot read or resolve its linked operand.
     #[error("course gate {0:?} cannot read or resolve its linked operand")]
     CourseGateLink(ObjectId),
     /// 00440520 with no live actor and an extent above 0x7FFF transforms a
     /// stale stack offset.
     #[error("course gate {0:?} would transform a stale offset")]
     CourseGateStaleOffset(ObjectId),
+    /// Object ... has no position for the selector-42 ground test.
     #[error("object {0:?} has no position for the selector-42 ground test")]
     WakeTriggerPositionUnknown(ObjectId),
+    /// Object ... is not a selector-67 ribbon.
     #[error("object {0:?} is not a selector-67 ribbon")]
     NotEngineTrail(ObjectId),
+    /// Selector-67 ribbon ... requires its own +24 004866A0.
     #[error("selector-67 ribbon {0:?} requires its own +24 004866A0")]
     EngineTrailUpdateBoundary(ObjectId),
+    /// Object ... is not a selector-87 map annotation.
     #[error("object {0:?} is not a selector-87 map annotation")]
     NotMapAnnotation(ObjectId),
+    /// Selector-86 object ... requires its effects-spawning update policy.
     #[error("selector-86 object {0:?} requires its effects-spawning update policy")]
     ParticleEmitterUpdateBoundary(ObjectId),
+    /// Actor ... requires its own update policy and explicit time delta.
     #[error("actor {0:?} requires its own update policy and explicit time delta")]
     ActorUpdateBoundary(ObjectId),
+    /// Actor ... requires its derived after-load policy.
     #[error("actor {0:?} requires its derived after-load policy")]
     ActorAfterLoadBoundary(ObjectId),
+    /// Object ... is not the selector-16 camera.
     #[error("object {0:?} is not the selector-16 camera")]
     NotWorldCamera(ObjectId),
+    /// Actor ... has no initialized position.
     #[error("actor {0:?} has no initialized position")]
     ActorPositionUnknown(ObjectId),
+    /// Target referent ... has no initialized common-object position.
     #[error("target referent {0:?} has no initialized common-object position")]
     TargetObjectPositionUnknown(ObjectId),
+    /// This arena has no configured actor registry.
     #[error("this arena has no configured actor registry")]
     MissingActorRegistry,
+    /// Disposed actor ... requires its virtual +30 policy before destruction.
     #[error("disposed actor {0:?} requires its virtual +30 policy before destruction")]
     ActorDisposalBoundary(ObjectId),
+    /// Actor ... requires its descriptor change callback before destruction.
     #[error("actor {0:?} requires its descriptor change callback before destruction")]
     FamilyBehaviorDestructionBoundary(ObjectId),
+    /// Object ... is not a terrain light.
     #[error("object {0:?} is not a terrain light")]
     NotTerrainLight(ObjectId),
+    /// Object ... has not initialized its terrain-light payload.
     #[error("object {0:?} has not initialized its terrain-light payload")]
     UninitializedTerrainLight(ObjectId),
+    /// Object ... is not a route node.
     #[error("object {0:?} is not a route node")]
     NotRouteNode(ObjectId),
+    /// Object ... is not a scientist actor.
     #[error("object {0:?} is not a scientist actor")]
     NotScientist(ObjectId),
+    /// Unknown or expired route group value.
     #[error("unknown or expired route group {0:?}")]
     UnknownRouteGroup(RouteGroupId),
+    /// Route predecessor recursion cycles at object value.
     #[error("route predecessor recursion cycles at object {0:?}")]
     RouteCycle(ObjectId),
+    /// Route node ... has no initialized position for segment calculation.
     #[error("route node {0:?} has no initialized position for segment calculation")]
     RoutePositionUnknown(ObjectId),
+    /// Route node ... has no finalized group policy.
     #[error("route node {0:?} has no finalized group policy")]
     RouteUnfinalized(ObjectId),
+    /// H8 slot does not resolve to its registered model.
     #[error("H8 slot {slot} does not resolve to its registered model")]
     ModelRegistration { slot: u16 },
+    /// H8 slot is at the one-past boundary of its capacity-slot table.
     #[error("H8 slot {slot} is at the one-past boundary of its {capacity}-slot table")]
     ModelSlotBoundary { slot: u16, capacity: usize },
 }
@@ -719,9 +827,11 @@ pub enum ObjectError {
 pub enum ObjectList {
     /// Heap list at G+10, paired with G+14 by 00479500/00479570.
     Flag0Primary,
+    /// Heap list at G+14, the partner of the flag-0 primary list.
     Flag0Secondary,
     /// Heap list at G+08, paired with G+0C by 00478F20.
     Flag1Primary,
+    /// Heap list at G+0C, the partner of the flag-1 primary list.
     Flag1Secondary,
     /// Embedded head at G+30; constructor lifecycle and disabled flag nodes.
     Parking,
@@ -729,6 +839,8 @@ pub enum ObjectList {
     Disposal,
 }
 
+/// Which of an object's three list links a node stands for: its flag-0 link (+04), flag-1 link
+/// (+10) or lifecycle link (+1C).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(usize)]
 pub enum ObjectNodeKind {
@@ -740,6 +852,8 @@ pub enum ObjectNodeKind {
     Lifecycle,
 }
 
+/// One entry in an object list: the object it points at and which of that object's links the entry
+/// is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ObjectNode {
     pub object: ObjectId,
@@ -779,6 +893,7 @@ pub struct ObjectAfterLoadInputs<'a> {
 /// resource itself; a caller cannot substitute one for a different selector.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ObjectClassKind {
+    /// The plain base object, before any class-specific data.
     Base,
     /// 0047A030's intermediate class; no H13 selector ends at its vtable.
     VisualBase,
@@ -841,6 +956,8 @@ pub enum ObjectClassKind {
     MapAnnotation,
 }
 
+/// The part every drawn object carries: its model radius and model reference words, and the other
+/// fields the renderer reads from the object.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VisualObject {
     /// Model header WORD +0E, copied to object +40 without scaling.
@@ -849,6 +966,8 @@ pub struct VisualObject {
     pub model_word: u16,
 }
 
+/// A terrain light: signed per-channel brightness additions and a draw gate byte that enables its
+/// optional model marker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainLight {
     /// Signed RGB additions at +44..+46, consumed by 0045B1A0.
@@ -859,14 +978,20 @@ pub struct TerrainLight {
     pub radius: u16,
 }
 
+/// The class-specific data an object carries; one variant per kind of object the arena can hold.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ObjectClass {
+    /// A plain base object with no class data.
     Base,
     /// Class 86 (constructor 0042DE50): the nonvisual particle emitter.
     ParticleEmitter(ParticleEmitterState),
+    /// A map annotation object.
     MapAnnotation(MapAnnotationState),
+    /// A drawable object with no class data beyond its visual part.
     Visual(VisualObject),
+    /// A pickup that carries a timer.
     TimedPickup(TimedPickupState),
+    /// A drawable object that rotates.
     RotatingVisual(RotatingVisual),
     /// Class 58 (constructor 004753E0, table 00527838): the save pad.
     SavePad(SavePadState),
@@ -883,6 +1008,7 @@ pub enum ObjectClass {
     /// Shared 0047A7A0 prefix with an explicit final-class extension. Actor
     /// allocation requires registry, terrain and allocation-position inputs.
     Actor(Box<ActorState>),
+    /// A terrain light, together with the visual part every drawn object has.
     TerrainLight {
         visual: VisualObject,
         /// 0047A030 leaves all light-specific fields untouched. 004481C0
@@ -896,6 +1022,7 @@ pub enum ObjectClass {
         /// 0047A490 leaves these untouched; 004649E0 writes them.
         light: Option<TerrainLight>,
     },
+    /// A route node (one waypoint of a path), together with its visual part.
     RouteNode {
         visual: VisualObject,
         route: RouteNode,
@@ -926,6 +1053,7 @@ pub enum ObjectClass {
     EngineTrail(EngineTrailState),
 }
 
+/// One object in the arena: its common base fields plus its class data.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ObjectState {
     pub base: BaseObject,
@@ -1088,18 +1216,22 @@ impl ObjectArena {
         self.pickup_kind7_5b4 = 0;
     }
 
+    /// How many objects are currently alive in the arena.
     pub fn len(&self) -> usize {
         self.live_count
     }
 
+    /// True when the arena holds no live objects.
     pub fn is_empty(&self) -> bool {
         self.live_count == 0
     }
 
+    /// Looks up a live object by its handle; fails if the handle is stale or the object is gone.
     pub fn object(&self, object: ObjectId) -> Result<&ObjectState, ObjectError> {
         Ok(&self.owned(object)?.state)
     }
 
+    /// True when the object's construction was stopped part way and never finished.
     pub fn construction_is_stopped(&self, object: ObjectId) -> Result<bool, ObjectError> {
         Ok(self.owned(object)?.construction_stopped)
     }
@@ -1109,6 +1241,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// The nodes of one of the arena's object lists, in list order.
     pub fn list(&self, role: ObjectList) -> &[ObjectNode] {
         &self.lists[self.list_owners[role as usize]]
     }
@@ -1273,6 +1406,7 @@ impl ObjectArena {
         object
     }
 
+    /// Applies the object's base context during construction, before its class initialisation runs.
     pub fn initialize_context(
         &mut self,
         object: ObjectId,

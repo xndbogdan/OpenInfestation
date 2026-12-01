@@ -28,6 +28,7 @@ use inf_formats::{ArenaTerritoryConstructorPayload, InstanceCommandPayload};
 /// `0053B458`: the charge a territory settles to without two players.
 const SETTLED_CHARGE: i32 = 0x8000;
 
+/// State of an arena territory: its rotating visual and the scoring fields.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ArenaTerritoryState {
     pub rotating: RotatingVisual,
@@ -90,14 +91,19 @@ pub struct TerritoryRequest<'a> {
     pub resident: &'a crate::ResidentRuntime,
 }
 
+/// The ways territory can fail.
 #[derive(Debug, Error)]
 pub enum TerritoryError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Territory ... reaches the game protocol's state outside a network game.
     #[error("territory {0:?} reaches the game protocol's state outside a network game")]
     NoNetworkGame(ObjectId),
+    /// Territory line (the underlying error is carried along).
     #[error("territory line: {0}")]
     Line(String),
+    /// Territory ...: the first player (the underlying error is carried along).
     #[error("territory {0:?}: the first player: {1}")]
     Player(ObjectId, String),
     /// `0047595B` turns `0047A660`'s offset with no vehicle near when the
@@ -113,6 +119,7 @@ fn present(game: &GameNetState, slot: usize) -> bool {
 }
 
 impl ObjectArena {
+    /// The `ArenaTerritoryState` of this object, or an error if the object is not of this kind.
     pub fn arena_territory(&self, object: ObjectId) -> Result<&ArenaTerritoryState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::ArenaTerritory(state) => Ok(state),

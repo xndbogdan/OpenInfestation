@@ -1,3 +1,6 @@
+//! The state record an actor sends in a network game (message 1): how it is
+//! written for another machine and read into an actor this machine already has.
+//!
 //! Message 1, an actor's state record: `0047E330` writes it (through
 //! `0045DBD0`, which keeps its length at `+E4`) and `0047E600` reads it into
 //! an actor this machine already has. The record carries the actor's handle,
@@ -55,27 +58,35 @@ const HEAD: usize = 8;
 /// `0047EA6A..0047EAF4`: a position within this (by `0048EFC0`) eases in.
 const EASE_DISTANCE: u32 = 0x80;
 
+/// The ways actor record can fail.
 #[derive(Debug, Error)]
 pub enum ActorRecordError<H> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `SyncError`.
     #[error(transparent)]
     Sync(#[from] SyncError),
+    /// Actor's record reads its unwritten field.
     #[error("actor {actor:?}'s record reads its unwritten {field}")]
     Unwritten {
         actor: ObjectId,
         field: &'static str,
     },
+    /// A record ends before offset value.
     #[error("a record ends before offset {0}")]
     Short(usize),
+    /// Actor record host (the underlying error is carried along).
     #[error("actor record host: {0:?}")]
     Host(H),
+    /// Passed up unchanged from `super::BallError<std::convert::Infallible>`.
     #[error(transparent)]
     Ball(#[from] super::BallError<std::convert::Infallible>),
 }
 
 /// What the record reaches outside the actor.
 pub trait ActorRecordHost {
+    /// The error type these services fail with.
     type Error;
     /// `0047E35B`: a held actor whose holder is gone goes to the ground
     /// (`00479DD0`) and lets go (virtual `+8C(0, NULL, +D4)`).

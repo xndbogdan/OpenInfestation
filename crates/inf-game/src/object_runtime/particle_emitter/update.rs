@@ -5,13 +5,17 @@ use crate::{name_entry::name_entry_rng_next, object_runtime::RuntimeAllocationEr
 use inf_formats::{FrontendExecutable, FrontendExecutableError};
 use thiserror::Error;
 
+/// One trail a particle emitter makes: its particle type and position.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParticleEmitterTrail {
     pub particle_type: u32,
     pub position: [u16; 3],
 }
 
+/// What a particle emitter update needs from the game: reading the camera values and creating
+/// particles.
 pub trait ParticleEmitterUpdateHost {
+    /// The error type these services fail with.
     type Error;
     ///00410F10 reads retained5469E8/EA/EC, not an acquired camera object's XYZ.
     fn cached_camera_position(
@@ -37,32 +41,42 @@ pub trait ParticleEmitterUpdateHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways particle emitter update can fail.
 #[derive(Debug, Error)]
 pub enum ParticleEmitterUpdateError<E> {
+    /// Particle emitter ... update previously stopped after reached writes.
     #[error("particle emitter {0:?} update previously stopped after reached writes")]
     PreviouslyStopped(ObjectId),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `RuntimeAllocationError`.
     #[error(transparent)]
     Allocation(#[from] RuntimeAllocationError),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// Particle emitter ... requires current retained +40 data.
     #[error("particle emitter {0:?} requires current retained +40 data")]
     MissingData(ObjectId),
+    /// Particle emitter object service phase failed: error.
     #[error("particle emitter {object:?} service {phase} failed: {error}")]
     Host {
         object: ObjectId,
         phase: &'static str,
         error: E,
     },
+    /// Particle emitter ... reached native IDIV with radius zero after its first RNG draw.
     #[error(
         "particle emitter {0:?} reached native IDIV with radius zero after its first RNG draw"
     )]
     ZeroRadius(ObjectId),
+    /// Particle emitter ... reached a zero-period repeated emission after its completed prefix.
     #[error(
         "particle emitter {0:?} reached a zero-period repeated emission after its completed prefix"
     )]
     NonProgressingZeroPeriod(ObjectId),
+    /// Particle emitter ... cannot sample a point inside its negative radius.
     #[error("particle emitter {0:?} cannot sample a point inside its negative radius")]
     NonProgressingNegativeRadius(ObjectId),
 }
@@ -81,6 +95,7 @@ impl ObjectArena {
         Ok(data.allocation.word(data.allocation_offset + index * 2)?)
     }
 
+    /// Runs one tick of a particle emitter.
     pub fn tick_particle_emitter<H: ParticleEmitterUpdateHost>(
         &mut self,
         object: ObjectId,

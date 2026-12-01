@@ -1,3 +1,6 @@
+//! What happens when an actor touches furniture: the shared response that
+//! perships, alien ships and the guarded family use.
+//!
 //! 0047BFD0, the shared furniture contact response. Pership/35 tables
 //! hold it at virtual +A8; the 00429E20 family reaches it through guard
 //! 0042A760. 0047C1D0 passes the contact, the H11 entry behind the cell's
@@ -15,6 +18,7 @@ use super::{
 
 /// Services 0047BFD0 reaches after its push and rebound.
 pub trait FurnitureResponseHost {
+    /// The error type these services fail with.
     type Error;
     /// 0047C15B..6E, read only past the 0x32 threshold of other kinds.
     fn network_impact_gate(&self) -> NetworkImpactGate;
@@ -35,6 +39,7 @@ pub trait FurnitureResponseHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The response to a contact with furniture: the contact and the placement entry's byte.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FurnitureContactResponse {
     pub contact: CollisionContact,
@@ -44,16 +49,22 @@ pub struct FurnitureContactResponse {
     pub cell_xz: [u16; 2],
 }
 
+/// The ways furniture response can fail.
 #[derive(Debug, Error)]
 pub enum FurnitureResponseError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Furniture contact for actor left DWORD +offset unwritten at 0047BFD0.
     #[error("furniture contact for {actor:?} left DWORD +{offset:02X} unwritten at 0047BFD0")]
     RequiredContact { actor: ObjectId, offset: u8 },
+    /// 0047BFD0 network gate 00463AB0 for actor is not owned.
     #[error("0047BFD0 network gate 00463AB0 for {actor:?} is not owned")]
     RequiredNetworkGate { actor: ObjectId },
+    /// 0047BFD0 kind-0E damage for actor requires process NULL 0054E894.
     #[error("0047BFD0 kind-0E damage for {actor:?} requires process NULL 0054E894")]
     RequiredProcessNull { actor: ObjectId },
+    /// 0047BFD0 damage service failed for actor: error.
     #[error("0047BFD0 damage service failed for {actor:?}: {error}")]
     Host { actor: ObjectId, error: E },
 }

@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use super::{ObjectArena, ObjectClass, ObjectError, ObjectId, RuntimeAllocation};
 
+/// Data a particle emitter keeps from its allocation: the shared allocation and its offset.
 #[derive(Clone, Debug)]
 pub struct RetainedParticleEmitterData {
     allocation: Arc<RuntimeAllocation>,
@@ -18,9 +19,11 @@ pub struct RetainedParticleEmitterData {
 }
 
 impl RetainedParticleEmitterData {
+    /// The runtime allocation the emitter's data lives in.
     pub fn allocation(&self) -> &Arc<RuntimeAllocation> {
         &self.allocation
     }
+    /// The emitter's four data words.
     pub fn words(&self) -> [u16; 4] {
         std::array::from_fn(|index| {
             self.allocation
@@ -38,6 +41,7 @@ impl PartialEq for RetainedParticleEmitterData {
 }
 impl Eq for RetainedParticleEmitterData {}
 
+/// State of a particle emitter, including whether its update has been stopped.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ParticleEmitterState {
     /// Portable per-allocation containment; native fields/list links stay intact.
@@ -80,6 +84,7 @@ impl ObjectArena {
         }
     }
 
+    /// The `ParticleEmitterState` of this object, or an error if the object is not of this kind.
     pub fn particle_emitter(&self, object: ObjectId) -> Result<&ParticleEmitterState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::ParticleEmitter(state) => Ok(state),

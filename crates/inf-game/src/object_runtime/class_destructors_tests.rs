@@ -1,3 +1,5 @@
+//! Unit tests for the `class_destructors` module.
+
 use super::*;
 
 /// Every listed selector's final table names the destructor at +00, whose

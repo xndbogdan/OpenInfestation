@@ -1,3 +1,5 @@
+//! Unit tests for the `particle_emitter` module.
+
 use std::{collections::BTreeMap, sync::Arc};
 
 use inf_formats::{

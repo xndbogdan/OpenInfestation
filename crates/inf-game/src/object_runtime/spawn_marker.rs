@@ -15,6 +15,7 @@ use inf_formats::SpawnMarkerConstructorPayload;
 use super::{ObjectArena, ObjectClass, ObjectError, ObjectId, RotatingVisual};
 use inf_formats::InstanceCommandPayload;
 
+/// State of a spawn marker: its rotating visual and the spawn's offset from the marker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SpawnMarkerState {
     pub rotating: RotatingVisual,
@@ -47,6 +48,7 @@ fn team(value: u32) -> u32 {
 }
 
 impl ObjectArena {
+    /// The `SpawnMarkerState` of this object, or an error if the object is not of this kind.
     pub fn spawn_marker(&self, object: ObjectId) -> Result<&SpawnMarkerState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::SpawnMarker(state) => Ok(state),
@@ -74,10 +76,12 @@ impl ObjectArena {
             .push((crate::network::next_send_order(), id, send));
     }
 
+    /// Takes the network sends queued so far, merged in order.
     pub fn take_network_sends(&mut self) -> Vec<(u32, crate::network::protocol::GameSend)> {
         crate::network::merge_sends(self.take_ordered_network_sends(), Vec::new())
     }
 
+    /// Takes the ordered network sends queued so far.
     pub fn take_ordered_network_sends(&mut self) -> Vec<crate::network::OrderedSend> {
         std::mem::take(&mut self.network_sends)
     }
@@ -87,10 +91,12 @@ impl ObjectArena {
         self.network_game = Some(hold);
     }
 
+    /// Takes the network game hold, if there is one.
     pub fn take_network_game(&mut self) -> Option<Box<crate::network::notices::NetworkGameHold>> {
         self.network_game.take()
     }
 
+    /// Mutable access to the network game hold, if there is one.
     pub fn network_game_mut(&mut self) -> Option<&mut crate::network::notices::NetworkGameHold> {
         self.network_game.as_deref_mut()
     }

@@ -62,6 +62,7 @@ impl CourseGateState {
 pub const COURSE_GATE_LINK_MESSAGE: i32 = 0x15;
 
 impl ObjectArena {
+    /// The `CourseGateState` of this object, or an error if the object is not of this kind.
     pub fn course_gate(&self, object: ObjectId) -> Result<&CourseGateState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::CourseGate(state) => Ok(state),
@@ -220,14 +221,19 @@ pub trait CourseGatePassHost {
     fn command_context(&self) -> PlayerCommandContext<'_>;
 }
 
+/// The ways course gate pass can fail.
 #[derive(Debug, thiserror::Error)]
 pub enum CourseGatePassError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `PlayerActorLookupError`.
     #[error(transparent)]
     Lookup(#[from] PlayerActorLookupError),
+    /// Passed up unchanged from `PlayerCommandError`.
     #[error(transparent)]
     Command(#[from] PlayerCommandError),
+    /// Gate pass service failed: reason.
     #[error("gate {gate:?} pass service failed: {reason}")]
     Service { gate: ObjectId, reason: String },
 }

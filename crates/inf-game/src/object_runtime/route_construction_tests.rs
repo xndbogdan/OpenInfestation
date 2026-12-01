@@ -1,3 +1,5 @@
+//! Unit tests for the `route_construction` module.
+
 use std::collections::HashSet;
 
 use super::{

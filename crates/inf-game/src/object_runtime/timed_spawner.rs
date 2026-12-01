@@ -35,6 +35,7 @@ fn scale(sine: i32, length: i32) -> u16 {
     ((i64::from(sine) * i64::from(length)) << 1 >> 32) as u16
 }
 
+/// State of a timed spawner: its on and off phases.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TimedSpawnerState {
     pub visual: VisualObject,
@@ -77,6 +78,7 @@ impl TimedSpawnerState {
 
 /// The services the update reaches.
 pub trait TimedSpawnerHost {
+    /// The error type these services fail with.
     type Error: std::fmt::Display;
     /// The H12 terrain the spawns stand on (`00405540`, then the cell).
     fn terrain(&self) -> &TerrainRuntime;
@@ -96,15 +98,19 @@ pub trait TimedSpawnerHost {
     ) -> Result<Option<ObjectId>, Self::Error>;
 }
 
+/// The ways timed spawner can fail.
 #[derive(Debug, Error)]
 pub enum TimedSpawnerError<E: std::fmt::Display> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Spawner ... has no position.
     #[error("spawner {0:?} has no position")]
     PositionUnknown(ObjectId),
     /// 00454604 uses the factory's answer without a NULL test.
     #[error("spawner {0:?} launched no rock (00460310 answered NULL)")]
     MissingRock(ObjectId),
+    /// Spawner object service at address: error.
     #[error("spawner {object:?} service at {address:08X}: {error}")]
     Host {
         object: ObjectId,
@@ -114,6 +120,7 @@ pub enum TimedSpawnerError<E: std::fmt::Display> {
 }
 
 impl ObjectArena {
+    /// The `TimedSpawnerState` of this object, or an error if the object is not of this kind.
     pub fn timed_spawner(&self, object: ObjectId) -> Result<&TimedSpawnerState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::TimedSpawner(state) => Ok(state),

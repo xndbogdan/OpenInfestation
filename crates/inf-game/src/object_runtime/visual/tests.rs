@@ -1,3 +1,5 @@
+//! Unit tests for the `visual` module.
+
 use std::path::Path;
 
 use serde::Deserialize;

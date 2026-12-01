@@ -1,3 +1,5 @@
+//! Unit tests for the `engine_trail` module.
+
 use super::*;
 use crate::object_runtime::{ObjectClassKind, ObjectList, ObjectNode};
 use serde::Deserialize;

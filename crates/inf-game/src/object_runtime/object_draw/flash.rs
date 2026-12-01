@@ -1,3 +1,6 @@
+//! The actor flash: the brief flash an actor shows when it is hit, saved and
+//! restored around the draw.
+//!
 //! Complete actor flash 0047DEA0/0047DFA0. Saved values belong to actor
 //! +B8/+BC/+C0, not a draw-local rollback. Only the reached H7 host owns
 //! signed-index/resource custody and native display conversion. Context+6C

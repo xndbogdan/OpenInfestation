@@ -1,3 +1,5 @@
+//! Unit tests for the `route` module.
+
 use super::*;
 use crate::object_runtime::{ObjectClassKind, ObjectList};
 

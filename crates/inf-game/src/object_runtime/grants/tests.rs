@@ -1,3 +1,5 @@
+//! Unit tests for the `grants` module.
+
 use std::path::{Path, PathBuf};
 
 use super::*;

@@ -1,3 +1,6 @@
+//! The ACAM's lights: its headlamp, rear glow and pulse, each lighting the
+//! ground.
+//!
 //! The vehicle's +28, `00420080`: its headlamp, its rear glow and its pulse,
 //! in that order, each a `0045B1A0` deposit on the ground.
 
@@ -74,7 +77,9 @@ pub struct VehicleLamp {
 /// coasting), the white in gear 0 (reversing); none driving forward.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RearLamps {
+    /// The rear lamps are red.
     Red,
+    /// The rear lamps are white.
     White,
 }
 

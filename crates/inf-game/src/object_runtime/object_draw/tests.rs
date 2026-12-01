@@ -1,3 +1,5 @@
+//! Unit tests for the `object_draw` module.
+
 use super::*;
 use crate::{
     object_runtime::{

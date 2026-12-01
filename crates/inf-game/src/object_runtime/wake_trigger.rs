@@ -19,6 +19,7 @@ const DORMANT: u32 = 0x0020_0000;
 const WOKEN: u32 = 0x0040_0000;
 const SLEEP_FLAGS: u32 = 0x0460_0000;
 
+/// State of a wake trigger: its visual part and the squared radius at which it fires.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WakeTriggerState {
     pub visual: VisualObject,
@@ -56,6 +57,7 @@ fn ground_square(here: [u16; 3], there: [u16; 3]) -> u32 {
 }
 
 impl ObjectArena {
+    /// The `WakeTriggerState` of this object, or an error if the object is not of this kind.
     pub fn wake_trigger(&self, object: ObjectId) -> Result<&WakeTriggerState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::WakeTrigger(state) => Ok(state),

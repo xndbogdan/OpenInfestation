@@ -1,3 +1,5 @@
+//! Unit tests for the `update` module.
+
 use super::*;
 use crate::object_runtime::{BaseContext, ObjectClassKind};
 use inf_formats::{native_basis::spacing_sample, ByteSpan};

@@ -10,12 +10,16 @@ use super::{
 };
 use crate::world_mission::WorldMission;
 
+/// The step of disposing an object at which a service stopped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ObjectDisposalPhase {
+    /// The cleanup callback.
     CleanupCallback,
+    /// The deleting destructor.
     DeletingDestructor,
 }
 
+/// An object whose disposal stopped, and at which step.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ObjectDisposalStop {
     pub object: ObjectId,
@@ -32,6 +36,7 @@ pub struct ObjectDisposalState {
 }
 
 impl ObjectDisposalState {
+    /// The disposals that are currently stopped.
     pub fn stopped(&self) -> &[ObjectDisposalStop] {
         &self.stopped
     }
@@ -41,6 +46,7 @@ impl ObjectDisposalState {
     }
 }
 
+/// What to do when a disposal service fails.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ObjectDisposalFailurePolicy {
     /// Native head order, returning the first portable service error.
@@ -51,6 +57,7 @@ pub enum ObjectDisposalFailurePolicy {
     RetainStoppedObjectApproximation,
 }
 
+/// A request to dispose of objects: the mission, the live grants and the other services.
 pub struct ObjectDisposalRequest<'a, 'g> {
     pub mission: &'a mut WorldMission,
     pub grants: &'a LiveGrantContext<'g>,
@@ -62,6 +69,7 @@ pub struct ObjectDisposalRequest<'a, 'g> {
     pub listeners: Option<&'a mut CreationListeners>,
 }
 
+/// What a disposal pass did: the objects it destroyed and the disposals that newly stopped.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct ObjectDisposalReport {
     pub destroyed: Vec<ObjectId>,
@@ -72,14 +80,17 @@ pub struct ObjectDisposalReport {
     pub exit_pending: Option<ObjectId>,
 }
 
+/// The ways object disposal can fail.
 #[derive(Debug, Error)]
 pub enum ObjectDisposalError<E> {
+    /// Object disposal failed during phase: error.
     #[error("object {object:?} disposal failed during {phase:?}: {error}")]
     Failed {
         object: ObjectId,
         phase: ObjectDisposalPhase,
         error: E,
     },
+    /// Object disposal previously stopped (the underlying error is carried along).
     #[error("object disposal previously stopped: {0:?}")]
     PreviouslyStopped(ObjectDisposalStop),
 }

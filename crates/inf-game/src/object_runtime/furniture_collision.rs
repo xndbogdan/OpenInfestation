@@ -18,24 +18,37 @@ use thiserror::Error;
 /// Captured H12 identity and actual H8 loans belong to the host, independently
 /// of the intrinsic scan. Every acquisition is lazy at its native call phase.
 pub trait FurnitureCollisionPrefixHost {
+    /// The error type these services fail with.
     type Error;
+    /// The game's handle for a terrain source.
     type Terrain: Copy;
+    /// The game's handle for a model.
     type Model;
+    /// Acquires the terrain, if there is one.
     fn acquire_terrain(&mut self) -> Result<Option<Self::Terrain>, Self::Error>;
+    /// Resolves a terrain source to the terrain.
     fn terrain(&self, source: Self::Terrain) -> Result<&TerrainRuntime, Self::Error>;
     /// Current validated5372F0,5372F4 and5372F8, each read separately.
     fn spacing(&mut self) -> TerrainSpacing;
+    /// The terrain spacing's fraction mask.
     fn fraction_mask(&mut self) -> TerrainSpacing;
+    /// The terrain height shift.
     fn height_shift(&mut self) -> u32;
+    /// Looks up a model by slot.
     fn model(&mut self, slot: u16) -> Result<Option<Self::Model>, Self::Error>;
+    /// The radius of a model.
     fn model_radius(&self, model: &Self::Model) -> u16;
+    /// Looks up the model of a placement.
     fn placement_model(&mut self, lookup: TerrainResourceLookup) -> Result<u16, Self::Error>;
+    /// The basis of an actor.
     fn actor_basis(
         &mut self,
         arena: &mut ObjectArena,
         actor: ObjectId,
     ) -> Result<NativeBasis, Self::Error>;
+    /// The basis furniture shares.
     fn shared_basis(&mut self) -> NativeBasis;
+    /// The basis of furniture in a given state.
     fn furniture_basis(&mut self, state: u8) -> NativeBasis;
     /// Qualifies the current sparse allocation without extending its lifetime.
     fn qualify_record(
@@ -60,6 +73,8 @@ pub trait FurnitureCollisionPrefixHost {
     ) -> Result<u8, Self::Error>;
 }
 
+/// A request to run the furniture collision prefix for an actor, with the process furniture query
+/// state.
 pub struct FurnitureCollisionPrefixRequest<'a> {
     pub actor: ObjectId,
     pub process: &'a mut ProcessFurnitureQueryState,
@@ -85,6 +100,7 @@ pub struct FurnitureCollisionPairState {
     pub contact_flag: u32,
 }
 
+/// A pair in a furniture collision: the actor and its counterpart.
 pub struct FurnitureCollisionPair<'a, M> {
     pub state: FurnitureCollisionPairState,
     /// Request+08 is the actual actor root, +0C the actual counterpart.
@@ -92,22 +108,31 @@ pub struct FurnitureCollisionPair<'a, M> {
     pub counterpart: &'a M,
 }
 
+/// The ways furniture collision prefix can fail.
 #[derive(Debug, Error)]
 pub enum FurnitureCollisionPrefixError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor requires H8/model_word header0E at0047C2AE.
     #[error("actor {actor:?} requires H8/{model_word} header0E at0047C2AE")]
     RequiredActorModel { actor: ObjectId, model_word: u16 },
+    /// Actor requires position ataddress.
     #[error("actor {actor:?} requires position at{address:08X}")]
     RequiredPosition { actor: ObjectId, address: u32 },
+    /// Active callback left contact flag unwritten.
     #[error("active callback left contact flag unwritten")]
     RequiredContactFlag,
+    /// Captured H12 is NULL at0047C3A8.
     #[error("captured H12 is NULL at0047C3A8")]
     RequiredCapturedTerrain,
+    /// Flag04 selected missing sparse row at gridgrid.
     #[error("flag04 selected missing sparse row at grid{grid:?}")]
     RequiredSparseRecord { grid: [u16; 2] },
+    /// Captured sparse row disappeared before state read: record.
     #[error("captured sparse row disappeared before state read: {record:?}")]
     SparseRecord { record: TerrainSparseRecordId },
+    /// Furniture collision service failed ateffect: error.
     #[error("furniture collision service failed at{effect}: {error}")]
     Host { effect: &'static str, error: E },
 }

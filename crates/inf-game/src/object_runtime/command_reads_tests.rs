@@ -1,3 +1,5 @@
+//! Unit tests for the `command_reads` module.
+
 use std::sync::Arc;
 
 use inf_formats::{

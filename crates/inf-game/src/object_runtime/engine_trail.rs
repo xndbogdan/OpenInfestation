@@ -60,6 +60,7 @@ pub struct RibbonNode {
     pub length: u16,
 }
 
+/// State of an engine trail: the fields of the exhaust ribbon behind a vehicle.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EngineTrailState {
     /// +40: the floor of +48.
@@ -96,7 +97,10 @@ impl EngineTrailState {
     }
 }
 
+/// What an engine trail needs from the game: creating new trail segments and the other services it
+/// calls.
 pub trait EngineTrailHost {
+    /// The error type these services fail with.
     type Error;
     /// 00486600 with the current process NULL as the source: a new admitted
     /// ribbon, or NULL.
@@ -109,15 +113,19 @@ pub trait EngineTrailHost {
     ) -> Result<bool, Self::Error>;
 }
 
+/// The ways engine trail can fail.
 #[derive(Debug, Error)]
 pub enum EngineTrailError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
     /// A split ribbon keeps 00486600's unwritten +32, which its +24 reads.
     #[error("engine trail ribbon {0:?} reads its unwritten position +32")]
     UnwrittenPosition(ObjectId),
+    /// Engine trail ribbon service at address failed: error.
     #[error("engine trail ribbon service at {address:08X} failed: {error}")]
     Service { address: u32, error: E },
 }
@@ -125,6 +133,7 @@ pub enum EngineTrailError<E> {
 /// H13 resource 00486600 admits the ribbon with.
 const RIBBON_RESOURCE: u32 = 4;
 
+/// A request to create an engine trail: the runtime, the process state and the other inputs.
 pub struct EngineTrailFactoryRequest<'a> {
     pub runtime: &'a ResidentRuntime,
     pub process: &'a ParticleFactoryProcessState,
@@ -132,12 +141,16 @@ pub struct EngineTrailFactoryRequest<'a> {
     pub network_active: bool,
 }
 
+/// The ways engine trail factory can fail.
 #[derive(Debug, Error)]
 pub enum EngineTrailFactoryError {
+    /// Engine trail ribbon construction requires the current process NULL.
     #[error("engine trail ribbon construction requires the current process NULL")]
     MissingProcessNull,
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Engine trail ribbon object admission stopped after publication: source.
     #[error("engine trail ribbon {object:?} admission stopped after publication: {source}")]
     Admission {
         object: ObjectId,
@@ -208,6 +221,7 @@ impl ObjectArena {
         object
     }
 
+    /// The `EngineTrailState` of this object, or an error if the object is not of this kind.
     pub fn engine_trail(&self, object: ObjectId) -> Result<&EngineTrailState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::EngineTrail(state) => Ok(state),

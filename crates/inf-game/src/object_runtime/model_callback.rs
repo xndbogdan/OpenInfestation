@@ -42,22 +42,29 @@ impl std::fmt::Debug for ObjectModelCallbacks<'_> {
     }
 }
 
+/// The ways object model callback can fail.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum ObjectModelCallbackError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// Object model callback requires current field +offset.
     #[error("object {object:?} model callback requires current field +{offset:X}")]
     RequiredField { object: ObjectId, offset: u32 },
+    /// Object model callback requires its current behavior +140.
     #[error("object {object:?} model callback requires its current behavior +140")]
     RequiredVehicleBehavior { object: ObjectId },
+    /// Object model callback behavior row is outside rows.
     #[error("object {object:?} model callback behavior row {row} is outside {rows} rows")]
     VehicleBehaviorRow {
         object: ObjectId,
         row: i8,
         rows: usize,
     },
+    /// Object tracked_tank model callback selector requires preceding backing.
     #[error("object {object:?} tracked_tank model callback {selector} requires preceding backing")]
     TrackedTankBacking { object: ObjectId, selector: i32 },
 }

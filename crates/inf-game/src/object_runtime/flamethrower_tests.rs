@@ -1,3 +1,5 @@
+//! Unit tests for the `flamethrower` module.
+
 use serde::Deserialize;
 
 use super::*;

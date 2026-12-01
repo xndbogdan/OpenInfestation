@@ -1,3 +1,5 @@
+//! Unit tests for the `attract_placement` module.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

@@ -1,3 +1,6 @@
+//! The contact pass over the world's actors after the update-list swap: terrain
+//! contact first, then furniture contact, from flags read once.
+//!
 //! 004791F0, run by 00478F20 after its update-list swap. Each G+48 actor
 //! without flag 8 may take terrain contact (flags & 04000100 == 100), then
 //! furniture contact (flags & 0400000C == 4). Both gates, and the flags that
@@ -21,6 +24,7 @@ use crate::process_particles::births::ParticleBurst;
 
 /// Reached services of one actor's pass. Each keeps its own reached writes.
 pub trait WorldContactHost {
+    /// The error type these services fail with.
     type Error;
     /// 0044EC50 over the actor's H8 word +42, virtual +48 basis and position
     /// WORDs. `None` is a zero contact flag.
@@ -118,7 +122,9 @@ pub enum TerrainDestructionEffect {
 /// 0054E8A8. A zero session DWORD skips the impact damage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NetworkImpactGate {
+    /// No network session; impacts are local.
     Offline,
+    /// A network session is active, with its value.
     Session(u32),
     /// An active session whose +34 has no port owner.
     Unowned,
@@ -146,32 +152,44 @@ pub struct WorldContactPhases {
     pub furniture: bool,
 }
 
+/// The ways world contact can fail.
 #[derive(Debug, Error)]
 pub enum WorldContactError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Terrain contact service failed (the underlying error is carried along).
     #[error("terrain contact service failed: {0}")]
     TerrainHost(E),
+    /// Actor has no owned virtual +94 terrain response.
     #[error("actor {actor:?} has no owned virtual +94 terrain response")]
     ResponseClass { actor: ObjectId },
+    /// Actor +94 destruction requires process NULL 0054E894.
     #[error("actor {actor:?} +94 destruction requires process NULL 0054E894")]
     MissingProcessNull { actor: ObjectId },
+    /// Actor +94 destruction service at address failed: error.
     #[error("actor {actor:?} +94 destruction service at {address:08X} failed: {error}")]
     Destruction {
         actor: ObjectId,
         address: u32,
         error: E,
     },
+    /// Terrain contact for actor left DWORD +offset unwritten at 0047D2F0.
     #[error("terrain contact for {actor:?} left DWORD +{offset:02X} unwritten at 0047D2F0")]
     RequiredContact { actor: ObjectId, offset: u8 },
+    /// 0047D2F0 network gate 00463AB0 for actor is not owned.
     #[error("0047D2F0 network gate 00463AB0 for {actor:?} is not owned")]
     RequiredNetworkGate { actor: ObjectId },
+    /// 0047D2F0 impact damage for actor failed: error.
     #[error("0047D2F0 impact damage for {actor:?} failed: {error}")]
     ImpactDamage { actor: ObjectId, error: E },
+    /// The Boulders' +94 00405A00 (the underlying error is carried along).
     #[error("the Boulders' +94 00405A00: {0}")]
     Boulder(BouldersContactError<E>),
+    /// Passed up unchanged from `ActorTerrainError`.
     #[error(transparent)]
     Water(#[from] ActorTerrainError),
+    /// Furniture contact service failed (the underlying error is carried along).
     #[error("furniture contact service failed: {0}")]
     FurnitureHost(E),
 }

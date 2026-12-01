@@ -37,12 +37,16 @@ pub struct AttractDemoFactoryRequest<'a> {
     pub network_world_active: bool,
 }
 
+/// The ways attract demo factory can fail.
 #[derive(Debug, Error)]
 pub enum AttractDemoFactoryError {
+    /// Direct class93 completed construction requires the current process NULL.
     #[error("direct class93 completed construction requires the current process NULL")]
     MissingProcessNull,
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Allocation(#[from] ActorConstructionError),
+    /// Direct class93 initialization stopped after publishing actor object: source.
     #[error("direct class93 initialization stopped after publishing actor {object:?}: {source}")]
     Published {
         object: ObjectId,

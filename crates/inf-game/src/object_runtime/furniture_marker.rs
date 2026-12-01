@@ -61,17 +61,22 @@ pub enum FurnitureMarkerCleanup {
     Marked,
 }
 
+/// The ways furniture marker cleanup can fail.
 #[derive(Debug, Error)]
 pub enum FurnitureMarkerCleanupError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Furniture marker 00437110 (the underlying error is carried along).
     #[error("furniture marker 00437110: {0}")]
     Removal(#[from] FurnitureMarkerError<String>),
+    /// Passed up unchanged from `WorldMissionError`.
     #[error(transparent)]
     Mission(#[from] WorldMissionError),
 }
 
 impl ObjectArena {
+    /// The `FurnitureMarkerState` of this object, or an error if the object is not of this kind.
     pub fn furniture_marker(&self, object: ObjectId) -> Result<&FurnitureMarkerState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::FurnitureMarker(state) => Ok(state),

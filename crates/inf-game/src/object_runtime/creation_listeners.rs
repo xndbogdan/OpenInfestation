@@ -1,3 +1,6 @@
+//! The creation listeners: things that are told when an actor is created, with
+//! the bindings and cursors that walk them.
+//!
 //! Creation-listener bindings and moving cursors, 00460120/00461BE0/00461C00.
 //!
 //! Native bindings belong to both the global 0054E868 list and the interface
@@ -33,6 +36,7 @@ pub enum CreationListenerInterface {
     EndingDirector,
 }
 
+/// A listener registered to hear when objects are created: its id and the object that owns it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CreationListener {
     pub id: CreationListenerId,
@@ -40,12 +44,16 @@ pub struct CreationListener {
     pub interface: CreationListenerInterface,
 }
 
+/// The ways creation listener can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum CreationListenerError {
+    /// Unknown or expired creation listener value.
     #[error("unknown or expired creation listener {0:?}")]
     UnknownListener(CreationListenerId),
+    /// Creation-listener callback ... is not implemented.
     #[error("creation-listener callback {0:?} is not implemented")]
     UnsupportedInterface(CreationListenerInterface),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
 }
@@ -54,6 +62,7 @@ pub enum CreationListenerError {
 /// may unregister/register listeners, mutate objects, or notify recursively.
 /// No default implementation stands in for either retail interface method.
 pub trait CreationListenerEffects {
+    /// Calls a creation listener for a newly created actor.
     fn invoke(
         &mut self,
         listener: CreationListener,
@@ -124,10 +133,12 @@ impl CreationListeners {
         }
     }
 
+    /// How many listeners are registered.
     pub fn len(&self) -> usize {
         self.count
     }
 
+    /// True when no listener is registered.
     pub fn is_empty(&self) -> bool {
         self.count == 0
     }
@@ -155,6 +166,7 @@ impl CreationListeners {
         id
     }
 
+    /// Looks up a registered listener by its id.
     pub fn get(&self, id: CreationListenerId) -> Result<CreationListener, CreationListenerError> {
         self.slots
             .get(id.slot)
@@ -179,6 +191,7 @@ impl CreationListeners {
         })
     }
 
+    /// Removes a registered listener.
     pub fn unregister(
         &mut self,
         id: CreationListenerId,

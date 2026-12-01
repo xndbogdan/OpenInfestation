@@ -27,6 +27,7 @@ const TIMER_PITCHES: [u32; 3] = [0x8000, 0xc000, 0x10000];
 
 /// The services the pad's update reaches.
 pub trait SavePadHost {
+    /// The error type these services fail with.
     type Error;
     /// `00487EC0(2, &pad+32, 10000h, pitch, 0)` and its `004923C0`.
     fn chime(&mut self, position: [u16; 3], pitch: u32) -> Result<(), Self::Error>;
@@ -34,16 +35,21 @@ pub trait SavePadHost {
     fn save_spawn(&mut self, arena: &mut ObjectArena, player: PlayerId) -> Result<(), Self::Error>;
 }
 
+/// The ways save pad can fail.
 #[derive(Debug, Error)]
 pub enum SavePadError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Pad ... has no position for 00475420.
     #[error("pad {0:?} has no position for 00475420")]
     PadPosition(ObjectId),
+    /// Pad host (the underlying error is carried along).
     #[error("pad host: {0}")]
     Host(E),
 }
 
+/// State of a save pad: its rotating visual and whether the player is standing on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SavePadState {
     pub rotating: RotatingVisual,
@@ -74,6 +80,7 @@ impl SavePadState {
 }
 
 impl ObjectArena {
+    /// The `SavePadState` of this object, or an error if the object is not of this kind.
     pub fn save_pad(&self, object: ObjectId) -> Result<&SavePadState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::SavePad(state) => Ok(state),

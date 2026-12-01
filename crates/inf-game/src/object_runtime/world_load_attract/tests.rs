@@ -1,3 +1,5 @@
+//! Unit tests for the `world_load_attract` module.
+
 use super::*;
 use crate::frontend_assets::FrontendAssets;
 use crate::object_runtime::actor::vehicle_component_tests::{

@@ -14,12 +14,16 @@ const SLOTS: usize = WIDTH * 2;
 const ELAPSED_BASE: u32 = 0x0054_6f38;
 const START_BASE: u32 = 0x0054_71c8;
 
+/// The start or the end of a timed span.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProfilingPhase {
+    /// The start of the span.
     Begin,
+    /// The end of the span.
     End,
 }
 
+/// A request to record a profiling point: the index, the bank and the phase.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProfilingRequest {
     pub index: u32,
@@ -27,6 +31,7 @@ pub struct ProfilingRequest {
     pub phase: ProfilingPhase,
 }
 
+/// A profiling point that could not be recorded.
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 #[error("profiling index{index}, bank{bank} is outside supported native callers")]
 pub struct ProfilingError {
@@ -34,6 +39,7 @@ pub struct ProfilingError {
     pub bank: u32,
 }
 
+/// The retail profiling timers: when each span began and how long it has run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProcessProfiling {
     starts: [u64; SLOTS],
@@ -42,6 +48,7 @@ pub struct ProcessProfiling {
 }
 
 impl ProcessProfiling {
+    /// Reads the profiling setup from the retail executable.
     pub fn native_startup(
         executable: FrontendExecutable<'_>,
     ) -> Result<Self, FrontendExecutableError> {
@@ -60,6 +67,7 @@ impl ProcessProfiling {
         })
     }
 
+    /// Records the start or the end of a profiled span.
     pub fn record(&mut self, request: ProfilingRequest) -> Result<(), ProfilingError> {
         let milliseconds = self.clock.milliseconds();
         self.record_milliseconds(request, milliseconds)

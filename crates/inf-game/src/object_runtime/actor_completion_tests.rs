@@ -1,3 +1,5 @@
+//! Unit tests for the `actor_completion` module.
+
 use super::*;
 
 /// Every actor selector the factory completes reads its final table's +40:

@@ -59,34 +59,45 @@ pub struct ObjectLegServices<'a> {
     pub sine: std::sync::Arc<[u16; 4096]>,
 }
 
+/// The ways object custom vertex can fail.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum ObjectCustomVertexError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ModelVertexFault`.
     #[error(transparent)]
     Vertex(#[from] ModelVertexFault),
+    /// Object custom selector has an unowned source+10 arm.
     #[error("object {object:?} custom selector {selector} has an unowned source+10 arm")]
     Unowned { object: ObjectId, selector: i32 },
+    /// Object custom selector requires extra WORD index.
     #[error("object {object:?} custom selector {selector} requires extra WORD {index}")]
     RequiredExtra {
         object: ObjectId,
         selector: i32,
         index: usize,
     },
+    /// Object custom callback requires current field +offset.
     #[error("object {object:?} custom callback requires current field +{offset:X}")]
     RequiredField { object: ObjectId, offset: u32 },
+    /// Object behavior group index lacks backing in groups.
     #[error("object {object:?} behavior group {index} lacks backing in {groups} groups")]
     BehaviorGroup {
         object: ObjectId,
         index: u16,
         groups: usize,
     },
+    /// Object custom selector needs particle and RNG services.
     #[error("object {object:?} custom selector {selector} needs particle and RNG services")]
     RequiredEffects { object: ObjectId, selector: i32 },
+    /// Object custom trail service failed: reason.
     #[error("object {object:?} custom trail service failed: {reason}")]
     Effects { object: ObjectId, reason: String },
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Object walker legs: error.
     #[error("object {object:?} walker legs: {error}")]
     Legs {
         object: ObjectId,

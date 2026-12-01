@@ -1,3 +1,5 @@
+//! Unit tests for the `hint_trigger` module.
+
 use super::*;
 use crate::object_runtime::{ObjectClassKind, ObjectList};
 use inf_formats::{ByteSpan, InstanceField};

@@ -1,3 +1,5 @@
+//! Unit tests for the `rotating` module.
+
 use std::path::Path;
 
 use super::*;

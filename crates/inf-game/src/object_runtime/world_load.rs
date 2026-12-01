@@ -76,6 +76,7 @@ pub struct WorldLoadState {
     pub world_completion: Option<[u32; 4]>,
 }
 
+/// The words recording which pickups have been completed in the current world.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PickupCompletionWords {
     pub current_world: u32,
@@ -118,14 +119,19 @@ impl WorldLoadState {
 /// A load-time unlock's lower service failed.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum LoadUnlockError {
+    /// Actor ... has a +68 attribution answer the port does not own.
     #[error("actor {0:?} has a +68 attribution answer the port does not own")]
     AttributionPolicy(ObjectId),
+    /// 0047D670 attribution needs the mission's statistics record W+0C.
     #[error("0047D670 attribution needs the mission's statistics record W+0C")]
     MissingStatistics,
+    /// Attribution of actor: reason.
     #[error("attribution of {actor:?}: {reason}")]
     Attribution { actor: ObjectId, reason: String },
+    /// Placement death bookkeeping (the underlying error is carried along).
     #[error("placement death bookkeeping: {0}")]
     PlacementDeath(String),
+    /// An unlock to state 2 reached lifecycle effect value.
     #[error("an unlock to state 2 reached lifecycle effect {0}")]
     Effect(String),
 }
@@ -283,22 +289,31 @@ impl super::actor::ActorStateChangeHost for LinkHostRequired {
     }
 }
 
+/// The ways world load can fail.
 #[derive(Debug, Error)]
 pub enum WorldLoadError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Attach(#[from] PlayerAttachError),
+    /// Passed up unchanged from `RuntimeAllocationError`.
     #[error(transparent)]
     Allocation(#[from] RuntimeAllocationError),
+    /// Passed up unchanged from `WorldCleanupError`.
     #[error(transparent)]
     Cleanup(#[from] WorldCleanupError),
+    /// Passed up unchanged from `super::ActorConstructionError`.
     #[error(transparent)]
     Actor(#[from] super::ActorConstructionError),
+    /// Passed up unchanged from `super::DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] super::DerivedActorError),
+    /// Passed up unchanged from `super::actor::ActorStateChangeError<LinkHostRequired>`.
     #[error(transparent)]
     StateChange(#[from] super::actor::ActorStateChangeError<LinkHostRequired>),
+    /// Passed up unchanged from `super::actor::ActorStateChangeError<LoadUnlockError>`.
     #[error(transparent)]
     UnlockStateChange(#[from] super::actor::ActorStateChangeError<LoadUnlockError>),
     /// A completed target's message 8 releases a linked actor at load.
@@ -313,8 +328,10 @@ pub enum WorldLoadError {
     /// does not lend.
     #[error("barrier {0:?} releases at load with a grant for the first player")]
     BarrierGrantBoundary(super::ObjectId),
+    /// Selector-88 array pointer field lacks its exact relocation.
     #[error("selector-88 array pointer field {field:#x} lacks its exact relocation")]
     MissingArrayRelocation { field: u32 },
+    /// Selector-88 retained offset arithmetic overflows.
     #[error("selector-88 retained offset arithmetic overflows")]
     OffsetOverflow,
 }
@@ -332,6 +349,7 @@ pub(super) fn world_completion_bit(completion: &[u32; 4], index: i8) -> bool {
 }
 
 impl ObjectArena {
+    /// How far the world's loading has got.
     pub fn world_load_state(&self) -> WorldLoadState {
         self.world_load
     }

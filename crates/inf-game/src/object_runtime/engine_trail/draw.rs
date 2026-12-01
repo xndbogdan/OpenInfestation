@@ -1,3 +1,6 @@
+//! How the engine trail ribbon is drawn: each segment between nodes is one quad,
+//! widened across the screen and faded along the trail.
+//!
 //! 00486B30, the ribbon's +2C. Each segment between consecutive nodes is one
 //! quad: both ends are projected through the context's local projection at
 //! the context position (0048FE60), widened across the screen direction by a
@@ -26,6 +29,7 @@ pub struct RibbonCorner {
     pub depth: i32,
 }
 
+/// One quad of an engine trail ribbon, with the choice of near or far draw routine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RibbonQuad {
     /// 0044EA70 when either end carries fog, else 0040EF30.
@@ -41,14 +45,19 @@ pub struct RibbonQuad {
     pub fog: [u8; 4],
 }
 
+/// The ways ribbon draw can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum RibbonDrawError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Engine trail ribbon ... divides by its zero kept length +54.
     #[error("engine trail ribbon {0:?} divides by its zero kept length +54")]
     ZeroLength(ObjectId),
+    /// Engine trail ribbon ... divides by a zero screen length.
     #[error("engine trail ribbon {0:?} divides by a zero screen length")]
     ZeroScreenLength(ObjectId),
+    /// Engine trail ribbon ... reads unwritten projection byte value.
     #[error("engine trail ribbon {0:?} reads unwritten projection byte {1}")]
     UnwrittenProjection(ObjectId, usize),
 }
@@ -91,12 +100,16 @@ impl RibbonQuad {
     }
 }
 
+/// The ways ribbon sort can fail.
 #[derive(Debug, Error)]
 pub enum RibbonSortError<E> {
+    /// Passed up unchanged from `RenderResourceError`.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// Passed up unchanged from `TextureSortError`.
     #[error(transparent)]
     Sort(#[from] TextureSortError),
+    /// Ribbon sort identity failed (the underlying error is carried along).
     #[error("ribbon sort identity failed: {0}")]
     Host(E),
 }

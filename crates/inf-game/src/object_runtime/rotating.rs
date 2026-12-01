@@ -9,6 +9,7 @@ use inf_formats::native_basis::{NativeBasis, NativeBasisMath, RotationPlane};
 use super::{BaseContext, ObjectArena, ObjectClass, ObjectError, ObjectId, VisualObject};
 use crate::ResidentRuntime;
 
+/// A drawn object that rotates: its visual part and the counter and vectors that spin it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RotatingVisual {
     pub visual: VisualObject,

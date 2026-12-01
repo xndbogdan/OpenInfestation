@@ -40,13 +40,16 @@ use crate::{
 /// message token selected from that owner is independently arena-qualified.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GrantOwner {
+    /// The owner is a scientist actor (+24C).
     ScientistActor24c(ObjectId),
+    /// The owner is a player (+9C).
     Player9c(PlayerId),
     /// The factory's mask `+198`, which docking merges into the player's
     /// and then overwrites with it.
     FactoryFactory198(ObjectId),
 }
 
+/// One operation on a grant, such as setting its raw value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LiveGrantOperation {
     /// 004750C0 consumes LOWWORD but retains the original DWORD at its boundary.
@@ -58,6 +61,7 @@ pub enum LiveGrantOperation {
     Copy { source: GrantOwner },
 }
 
+/// A request to change a grant: the owner and the operation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LiveGrantRequest {
     pub target: GrantOwner,
@@ -77,23 +81,31 @@ pub struct LiveGrantContext<'a> {
     pub text_data: Option<&'a GrantTextData<'a>>,
 }
 
+/// The ways live grant can fail.
 #[derive(Debug, Error)]
 pub enum LiveGrantError {
+    /// Passed up unchanged from `super::ObjectError`.
     #[error(transparent)]
     Object(#[from] super::ObjectError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Grant owner has no represented mask DWORD word_index.
     #[error("grant owner {owner:?} has no represented mask DWORD {word_index}")]
     MaskBoundary {
         owner: GrantOwner,
         word_index: usize,
     },
+    /// New grant on owner requires the current full 0055F448 network field.
     #[error("new grant on {owner:?} requires the current full 0055F448 network field")]
     MissingProcess { owner: GrantOwner },
+    /// Grant id requires executable bytes address+bytes.
     #[error("grant {id:#06x} requires executable bytes {address:#010x}+{bytes}")]
     MissingExecutable { id: u16, address: u32, bytes: usize },
+    /// Grant id executable read address+bytes: source.
     #[error("grant {id:#06x} executable read {address:#010x}+{bytes}: {source}")]
     Executable {
         id: u16,
@@ -102,18 +114,25 @@ pub enum LiveGrantError {
         #[source]
         source: FrontendExecutableError,
     },
+    /// Grant id reaches unowned adjacent record bytes address+bytes.
     #[error("grant {id:#06x} reaches unowned adjacent record bytes {address:#010x}+{bytes}")]
     AdjacentRecord { id: u16, address: u32, bytes: usize },
+    /// Scientist actor has unowned raw grant notification binding raw.
     #[error("scientist {actor:?} has unowned raw grant notification binding {raw:#010x}")]
     NotificationBinding { actor: ObjectId, raw: u32 },
+    /// Grant string index requires the current H0 pool.
     #[error("grant string {index:#06x} requires the current H0 pool")]
     MissingResidency { index: u16 },
+    /// Grant string index reaches the one-past H0 storage at count.
     #[error("grant string {index:#06x} reaches the one-past H0 storage at count {count}")]
     H0OnePast { index: u16, count: usize },
+    /// Grant string index has unavailable resident registration/record backing.
     #[error("grant string {index:#06x} has unavailable resident registration/record backing")]
     StringRegistration { index: u16 },
+    /// Passed up unchanged from `GrantTextError`.
     #[error(transparent)]
     Text(#[from] GrantTextError),
+    /// Passed up unchanged from `PlayerMessageError`.
     #[error(transparent)]
     Message(#[from] PlayerMessageError),
 }

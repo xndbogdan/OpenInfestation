@@ -1,3 +1,5 @@
+//! Unit tests for the `profiling` module.
+
 use super::*;
 use sha2::{Digest, Sha256};
 use std::path::Path;

@@ -1,3 +1,5 @@
+//! Unit tests for the `spawn_marker` module.
+
 use crate::process_particles::factories::ParticleFactoryProcessState;
 
 /// The host of a Capture the Banner game (world 33, mode 0): the arena's

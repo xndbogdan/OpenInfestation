@@ -1,3 +1,5 @@
+//! Unit tests for the `actor_record` module.
+
 use serde_json::{json, Value};
 
 use super::*;

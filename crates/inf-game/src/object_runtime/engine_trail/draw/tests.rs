@@ -1,3 +1,5 @@
+//! Unit tests for the `draw` module.
+
 use super::*;
 use crate::frontend_scene::SceneView;
 use crate::menu::MenuBasis;

@@ -1,3 +1,5 @@
+//! Unit tests for the `fading_visual` module.
+
 use super::*;
 use crate::object_runtime::{ObjectClassKind, ObjectList};
 use serde_json::Value;

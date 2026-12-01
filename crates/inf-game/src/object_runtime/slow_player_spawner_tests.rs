@@ -1,3 +1,6 @@
+//! Tests for the slow player spawner of world 19 against the retail routines,
+//! with values worked by hand.
+//!
 //! World 19's spawner against 00409250, 00409320, 00409360 and 00409390,
 //! with values worked by hand.
 

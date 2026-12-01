@@ -1,3 +1,5 @@
+//! Unit tests for the `actor_terrain` module.
+
 use std::path::Path;
 
 use inf_formats::{

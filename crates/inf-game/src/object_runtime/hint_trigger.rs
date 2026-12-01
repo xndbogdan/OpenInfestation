@@ -16,6 +16,7 @@ use super::{
     PlayerCommandOperation, PlayerCommandOutcome, PlayerCommandRequest, VisualObject,
 };
 
+/// State of a hint trigger: its visual part and the squared radius at which it fires.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HintTriggerState {
     pub visual: VisualObject,
@@ -47,14 +48,19 @@ impl HintTriggerState {
     }
 }
 
+/// The ways hint trigger can fail.
 #[derive(Debug, Error)]
 pub enum HintTriggerError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `PlayerCommandError`.
     #[error(transparent)]
     Command(#[from] PlayerCommandError),
+    /// Selector-50 trigger object reads unwritten +offset.
     #[error("selector-50 trigger {object:?} reads unwritten +{offset:02X}")]
     RequiredField { object: ObjectId, offset: u8 },
+    /// Object ... has no position for the selector-50 range test.
     #[error("object {0:?} has no position for the selector-50 range test")]
     PositionUnknown(ObjectId),
     /// 0043FFBC queries the first player through a NULL this when none exists.
@@ -63,6 +69,7 @@ pub enum HintTriggerError {
 }
 
 impl ObjectArena {
+    /// The `HintTriggerState` of this object, or an error if the object is not of this kind.
     pub fn hint_trigger(&self, object: ObjectId) -> Result<&HintTriggerState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::HintTrigger(state) => Ok(state),

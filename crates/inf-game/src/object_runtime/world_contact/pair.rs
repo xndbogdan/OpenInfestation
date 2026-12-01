@@ -1,3 +1,6 @@
+//! What happens when two actors touch: both are told, momentum is exchanged and
+//! damage goes both ways.
+//!
 //! 0047B610 after its pair query: virtual +A0 on both actors, the momentum
 //! exchange, effect 0048AB10, virtual +A4 on both, then damage both ways.
 //! Position and velocity WORDs change without dirty bits.
@@ -11,6 +14,7 @@ use super::super::{
 
 /// Services of one reached actor pair.
 pub trait ActorPairHost {
+    /// The error type these services fail with.
     type Error;
     /// Virtual +A0(other). A nonzero AL from either actor ends the kernel
     /// after both calls, before any physics.
@@ -41,10 +45,13 @@ pub trait ActorPairHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways actor pair can fail.
 #[derive(Debug, Error)]
 pub enum ActorPairError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Pair contact left DWORD +offset unwritten at 0047B610.
     #[error("pair contact left DWORD +{offset:02X} unwritten at 0047B610")]
     RequiredContact { offset: u8 },
     /// Native IDIV faults on a zero divisor.
@@ -54,6 +61,7 @@ pub enum ActorPairError<E> {
         b: ObjectId,
         divisor: &'static str,
     },
+    /// Actor pair service failed (the underlying error is carried along).
     #[error("actor pair service failed: {0}")]
     Host(E),
 }

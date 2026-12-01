@@ -1,3 +1,5 @@
+//! Unit tests for the `factory` module.
+
 use std::{
     fs,
     path::PathBuf,

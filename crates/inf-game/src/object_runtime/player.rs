@@ -88,6 +88,7 @@ impl PlayerId {
     }
 }
 
+/// A request to find the player whose actor has a handle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PlayerActorLookupRequest {
     pub handle: ActorHandle,
@@ -100,12 +101,15 @@ pub struct PlayerActorLookupContext<'a> {
     pub process: Option<&'a ParticleFactoryProcessState>,
 }
 
+/// The ways player actor lookup can fail.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum PlayerActorLookupError {
+    /// 0046B096 requires the actual process NULL handle 0054E894.
     #[error("0046B096 requires the actual process NULL handle 0054E894")]
     MissingProcessNullHandle,
 }
 
+/// A player in the world: its id and message.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorldPlayer {
     pub id: PlayerId,
@@ -332,54 +336,80 @@ pub enum WorldCameraRefresh {
     NeedsCamera,
 }
 
+/// The ways player attach can fail.
 #[derive(Debug, Error)]
 pub enum PlayerAttachError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ObjectConstructionError`.
     #[error(transparent)]
     Construction(#[from] ObjectConstructionError),
+    /// Unknown player value.
     #[error("unknown player {0:?}")]
     UnknownPlayer(PlayerId),
+    /// 00478E3D requires the current process NULL before the camera factory.
     #[error("00478E3D requires the current process NULL before the camera factory")]
     MissingCameraFactoryProcessNullHandle,
+    /// 0046AE90 dereferences a null camera from 00478E00.
     #[error("0046AE90 dereferences a null camera from 00478E00")]
     MissingCamera,
+    /// 00478EFB's camera search 0040FB10 needs the world RNG.
     #[error("00478EFB's camera search 0040FB10 needs the world RNG")]
     MissingCameraSearchRng,
+    /// Passed up unchanged from `crate::object_runtime::CameraPoseError`.
     #[error(transparent)]
     CameraSearch(#[from] crate::object_runtime::CameraPoseError),
+    /// Passed up unchanged from `crate::world_start::WorldStartError`.
     #[error(transparent)]
     WorldStart(#[from] crate::world_start::WorldStartError),
+    /// Respawning over a first-player vehicle at lifecycle 3 retires it through 0047CE90, which
+    /// this path does not own.
     #[error("respawning over a first-player vehicle at lifecycle 3 retires it through 0047CE90, which this path does not own")]
     LiveVehicleBoundary(ObjectId),
+    /// Pickup 0x77's boost (004231C0) reads the vehicle's unwritten position.
     #[error("pickup 0x77's boost (004231C0) reads the vehicle's unwritten position")]
     NetworkPickup77Position,
+    /// Player ... selects a saved spawn whose +E0/+EC inputs are unknown.
     #[error("player {0:?} selects a saved spawn whose +E0/+EC inputs are unknown")]
     MissingSavedSpawn(PlayerId),
+    /// Passed up unchanged from `super::DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] super::DerivedActorError),
+    /// 0046A890's post-spawn path for ... requires the selector-2 vehicle.
     #[error("0046A890's post-spawn path for {0:?} requires the selector-2 vehicle")]
     NotVehicle(ObjectId),
+    /// 0046AF80 dereferences player ...'s missing unit (0046AE60).
     #[error("0046AF80 dereferences player {0:?}'s missing unit (0046AE60)")]
     MissingSpawnUnit(PlayerId),
+    /// Respawn equipment (player +190 items or world 0x13's item 2) needs vehicle +4C and 00421810.
     #[error("respawn equipment (player +190 items or world 0x13's item 2) needs vehicle +4C and 00421810")]
     RespawnEquipmentBoundary,
+    /// Respawn equipment (the underlying error is carried along).
     #[error("respawn equipment: {0}")]
     Equipment(String),
+    /// 0046BDC0 for player reads upgrade word, past the six +100 DWORDs.
     #[error("0046BDC0 for {player:?} reads upgrade word {word}, past the six +100 DWORDs")]
     UpgradeWordBoundary { player: PlayerId, word: u32 },
+    /// Passed up unchanged from `inf_formats::GrantClosureError`.
     #[error(transparent)]
     Grant(#[from] inf_formats::GrantClosureError),
+    /// Pickup ... has a class-specific 0046B2B0 case that is not ported.
     #[error("pickup {0:#04x} has a class-specific 0046B2B0 case that is not ported")]
     PickupCaseBoundary(u16),
+    /// Pickup ... is outside the 0..=0xAE records 00475320 resolves.
     #[error("pickup {0:#04x} is outside the 0..=0xAE records 00475320 resolves")]
     PickupOutOfRange(u16),
+    /// Player's token level offset lies past its +13C..+143 bytes.
     #[error("player {player:?}'s token level {offset} lies past its +13C..+143 bytes")]
     TokenLevelBoundary { player: PlayerId, offset: usize },
+    /// Granting ... notifies the player with record text through 004750C0.
     #[error("granting {0:#04x} notifies the player with record text through 004750C0")]
     GrantNotificationBoundary(u16),
+    /// Actor ... requires its own virtual +64 vehicle view.
     #[error("actor {0:?} requires its own virtual +64 vehicle view")]
     VehicleViewBoundary(ObjectId),
+    /// Vehicle item array lacks reached storage for index.
     #[error("vehicle {vehicle:?} item array lacks reached storage for index {index}")]
     VehicleItemStorageBoundary { vehicle: ObjectId, index: usize },
     /// A weapon pickup reached a vehicle without a +7C behavior, a missing
@@ -400,6 +430,7 @@ pub struct PickupMessage {
     pub detail_text: Option<u16>,
 }
 
+/// What picking something up did: whether it was accepted.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PickupOutcome {
     /// 0046B2B0's AL result.
@@ -452,6 +483,7 @@ pub struct PlayerEquipmentWorld<'s> {
 /// (0047AAF0) with a NULL position, whose out slot names the item, then
 /// 00421810.
 pub trait PlayerEquipmentHost {
+    /// Creates an equipment item for a vehicle from a resource.
     fn create_item(
         &mut self,
         arena: &mut ObjectArena,
@@ -461,6 +493,7 @@ pub trait PlayerEquipmentHost {
         world: &mut PlayerEquipmentWorld<'_>,
     ) -> Result<Option<ObjectId>, String>;
 
+    /// Attaches an equipment item to a vehicle.
     fn attach_item(
         &mut self,
         arena: &mut ObjectArena,
@@ -660,6 +693,7 @@ impl ObjectArena {
         id
     }
 
+    /// All players in the world.
     pub fn world_players(&self) -> &[WorldPlayer] {
         &self.players.list
     }
@@ -839,6 +873,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// One player by id, or an error if it does not exist.
     pub fn world_player(&self, id: PlayerId) -> Result<&WorldPlayer, PlayerAttachError> {
         self.players
             .list

@@ -1,3 +1,5 @@
+//! Unit tests for the `race` module.
+
 use serde_json::Value;
 
 use super::*;

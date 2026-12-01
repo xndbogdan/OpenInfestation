@@ -27,6 +27,7 @@ const LEAD: f64 = 1500.0;
 /// `00445A37`: how far above it.
 const HEIGHT: u16 = 500;
 
+/// State of a banner launcher: the zones it launches banners from.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct BannerLauncherState {
     /// +40, command 2's operand: a zone count and the zones' (relocated)
@@ -39,6 +40,7 @@ pub struct BannerLauncherState {
 
 /// What the launcher reaches beyond the arena.
 pub trait BannerLauncherHost {
+    /// The error type these services fail with.
     type Error: std::fmt::Display;
     /// `00458A50`: a missile at `position` homing on `target`.
     fn fire(
@@ -50,21 +52,28 @@ pub trait BannerLauncherHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways banner launcher can fail.
 #[derive(Debug, Error)]
 pub enum BannerLauncherError<E: std::fmt::Display> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Launcher object's zones read past their allocation at offset.
     #[error("launcher {object:?}'s zones read past their allocation at {offset:#x}")]
     Zones { object: ObjectId, offset: u32 },
+    /// Launcher object's zone pointer field has no relocation, where retail reads an address.
     #[error("launcher {object:?}'s zone pointer {field:#x} has no relocation, where retail reads an address")]
     Relocation { object: ObjectId, field: u32 },
+    /// Launcher ... reads the vehicle's or its own unwritten position.
     #[error("launcher {0:?} reads the vehicle's or its own unwritten position")]
     Position(ObjectId),
+    /// Launcher object's missile (00458A50): error.
     #[error("launcher {object:?}'s missile (00458A50): {error}")]
     Host { object: ObjectId, error: E },
 }
 
 impl ObjectArena {
+    /// The `BannerLauncherState` of this object, or an error if the object is not of this kind.
     pub fn banner_launcher(&self, object: ObjectId) -> Result<&BannerLauncherState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::BannerLauncher(state) => Ok(state),

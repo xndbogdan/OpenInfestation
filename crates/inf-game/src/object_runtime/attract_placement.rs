@@ -29,6 +29,8 @@ pub struct AttractActorSetupState {
     pub attract_demo_handle: Option<ActorHandle>,
 }
 
+/// A request to set up the actors of the attract mode: the publication state and the factory
+/// request.
 pub struct AttractActorSetupRequest<'a> {
     pub publication: &'a mut AttractActorSetupState,
     pub factory: AttractDemoFactoryRequest<'a>,
@@ -38,18 +40,25 @@ pub struct AttractActorSetupRequest<'a> {
     pub settings: CameraSettings,
 }
 
+/// The ways attract actor setup can fail.
 #[derive(Debug, Error)]
 pub enum AttractActorSetupError<T> {
+    /// Passed up unchanged from `H1WordError`.
     #[error(transparent)]
     Position(#[from] H1WordError),
+    /// Passed up unchanged from `AttractDemoFactoryError`.
     #[error(transparent)]
     Factory(#[from] AttractDemoFactoryError),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Resolve(#[from] ActorConstructionError),
+    /// Attract placement requires current H12/0 (the underlying error is carried along).
     #[error("attract placement requires current H12/0: {0}")]
     Terrain(T),
+    /// Attract setup requires target allocation (the underlying error is carried along).
     #[error("attract setup requires target allocation: {0}")]
     Allocation(crate::object_runtime::ActorServiceHeapError),
 }

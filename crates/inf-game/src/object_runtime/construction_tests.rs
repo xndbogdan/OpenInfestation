@@ -1,3 +1,5 @@
+//! Unit tests for the `construction` module.
+
 use std::{
     fs,
     path::{Path, PathBuf},

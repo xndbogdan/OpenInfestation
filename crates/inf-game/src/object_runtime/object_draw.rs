@@ -76,6 +76,7 @@ pub struct ObjectDrawProcessState {
 }
 
 impl ObjectDrawProcessState {
+    /// Reads the draw routine's startup values from the retail executable.
     pub fn native_startup(
         executable: FrontendExecutable<'_>,
     ) -> Result<Self, FrontendExecutableError> {
@@ -113,6 +114,8 @@ pub struct ObjectDrawLighting<'a> {
     pub executable: FrontendExecutable<'a>,
 }
 
+/// One model draw: the arena lent for the duration of the model and the other values the draw
+/// reads.
 pub struct ObjectModelDrawSubmission<'a> {
     /// The current manager lends its real arena for the duration of this model.
     /// Source+10 writes must be visible to subsequent callbacks and objects.
@@ -125,9 +128,12 @@ pub struct ObjectModelDrawSubmission<'a> {
 /// Complete scene/model phases, not arbitrary successful virtual callbacks.
 /// The production model service owns the actual live clock/source/queue/RNG.
 pub trait Flag0ObjectDrawHost {
+    /// The error type these services fail with.
     type Error;
 
+    /// Sends a scene command.
     fn scene(&mut self, command: SceneCommand) -> Result<(), Self::Error>;
+    /// The attract-demo flag.
     fn attract_demo(&mut self) -> u8;
     /// 004391B0()+64C, the UI state class 42's draw reads.
     fn ui_state(&mut self) -> Option<u32> {
@@ -200,6 +206,7 @@ pub trait Flag0ObjectDrawHost {
     /// LOWWORD; the complete supplied argument remains visible to the host.
     fn material_color(&mut self, argument: i32)
         -> Result<u32, ObjectDrawServiceError<Self::Error>>;
+    /// Draws one object's model.
     fn model(
         &mut self,
         request: ObjectModelDrawSubmission<'_>,
@@ -304,16 +311,20 @@ pub trait Flag0ObjectDrawHost {
     }
 }
 
+/// The ways object draw service can fail.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ObjectDrawServiceError<E> {
     /// Reached required model fields/operations belong here only with
     /// recoverable queue custody. Queue/flush/custody errors remain Backend.
     UnownedCallback(ObjectDrawCallbackBoundary),
+    /// The drawing backend failed.
     Backend(E),
 }
 
+/// What to do when an object's draw callback fails during the flag-0 pass.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Flag0ObjectDrawFailurePolicy {
+    /// Stop the pass.
     #[default]
     Stop,
     /// Retain the reached node/flags/context/model prefix, omit only this
@@ -321,6 +332,7 @@ pub enum Flag0ObjectDrawFailurePolicy {
     UnownedObjectDrawCallbackApproximation,
 }
 
+/// A request to run the flag-0 object draw pass: the context, the cone and the other inputs.
 pub struct Flag0ObjectDrawRequest<'a, T, H> {
     pub context: &'a mut ObjectDrawContext,
     /// The near-callback cone: retail's, or the view's own where it reaches
@@ -388,8 +400,10 @@ impl ObjectDrawCone {
     }
 }
 
+/// A point at which a draw callback stops because the port does not own the rest.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ObjectDrawCallbackBoundary {
+    /// The dying effect's update stopped.
     DyingEffectStopped,
     /// The behavior registry's resource classes (the actors'
     /// 0047D910/00456180/00457620/00485E60/004860C0) without the services
@@ -446,12 +460,17 @@ pub enum ObjectDrawCallbackBoundary {
     BallDraw {
         reason: String,
     },
+    /// The object's construction was stopped.
     StoppedConstruction,
+    /// Weapon firing services were not supplied.
     MissingWeaponFiringServices,
+    /// Pickup services were not supplied.
     MissingPickupServices,
+    /// The pickup draw stopped, with the reason.
     Pickup {
         reason: String,
     },
+    /// The weapon fire stopped, with the reason.
     WeaponFire {
         reason: String,
     },
@@ -459,12 +478,15 @@ pub enum ObjectDrawCallbackBoundary {
     StickyCharge {
         reason: String,
     },
+    /// The object's position.
     Position,
+    /// The object's terrain light storage.
     TerrainLightStorage,
     /// Class 42's draw needs the UI state.
     UiState,
     /// The course gate's draw needs the H12 light and its style.
     GateLight,
+    /// A flash field of the actor.
     ActorFlashField {
         offset: u16,
     },
@@ -481,11 +503,13 @@ pub enum ObjectDrawCallbackBoundary {
     VehicleNameTagDraw {
         reason: String,
     },
+    /// A custom vertex of an object.
     CustomVertex {
         object: ObjectId,
         selector: i32,
         reason: super::ObjectCustomVertexError,
     },
+    /// A model callback failed.
     ModelValue(ObjectModelCallbackError),
     /// Named per-model containment, not a successful native root return.
     /// The host must authenticate recoverable queue custody before choosing
@@ -494,6 +518,7 @@ pub enum ObjectDrawCallbackBoundary {
         model_slot: i16,
         reason: String,
     },
+    /// A material feature the draw does not own.
     MaterialFeature {
         argument: i32,
         reason: String,
@@ -504,6 +529,7 @@ pub enum ObjectDrawCallbackBoundary {
     ShownDrawWrite,
 }
 
+/// An object the flag-0 draw pass skipped, and why.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Flag0ObjectDrawOmission {
     pub object: ObjectId,
@@ -538,32 +564,43 @@ pub struct CulledObject {
     pub extent: i32,
 }
 
+/// The ways flag0 object draw can fail.
 #[derive(Debug, Error)]
 pub enum Flag0ObjectDrawError<T, H> {
+    /// Passed up unchanged from `super::ActorConstructionError`.
     #[error(transparent)]
     ActorConstruction(#[from] super::ActorConstructionError),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `super::ProfilingError`.
     #[error(transparent)]
     Profiling(#[from] super::ProfilingError),
+    /// Draw pass selected unavailable embedded Flag0 node value.
     #[error("draw pass selected unavailable embedded Flag0 node {0:?}")]
     NodeCustody(ObjectNode),
+    /// Object draw callback requires reason.
     #[error("object {object:?} draw callback requires {reason:?}")]
     UnownedCallback {
         object: ObjectId,
         reason: ObjectDrawCallbackBoundary,
     },
+    /// Current object terrain acquisition failed (the underlying error is carried along).
     #[error("current object terrain acquisition failed: {0}")]
     Terrain(T),
+    /// Object draw backend failed (the underlying error is carried along).
     #[error("object draw backend failed: {0}")]
     Host(H),
+    /// Passed up unchanged from `FrontendExecutableError`.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
 }
 
 impl ObjectArena {
+    /// Runs the flag-0 draw pass over the objects, drawing each with its model.
     pub fn run_flag0_object_draw_pass<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
         &mut self,
         mut request: Flag0ObjectDrawRequest<'_, T, H>,

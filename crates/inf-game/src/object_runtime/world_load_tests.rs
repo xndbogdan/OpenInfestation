@@ -1,3 +1,5 @@
+//! Unit tests for the `world_load` module.
+
 use super::*;
 use crate::object_runtime::{ObjectClassKind, ObjectNodeKind};
 

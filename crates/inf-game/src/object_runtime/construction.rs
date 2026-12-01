@@ -106,8 +106,10 @@ impl ConstructionPositionSource {
     }
 }
 
+/// What happened when an object was constructed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ObjectConstructionOutcome {
+    /// The object was constructed and has this handle.
     Constructed(ObjectId),
     /// 004602D0 deletes the already-published object at the first false
     /// virtual +04 result. No live handle remains for this attempt.
@@ -117,13 +119,16 @@ pub enum ObjectConstructionOutcome {
     },
 }
 
+/// The ways object construction can fail.
 #[derive(Debug, Error)]
 pub enum ObjectConstructionError {
     /// Boxed: the trigger's command errors reach player and construction errors.
     #[error(transparent)]
     HintTrigger(Box<super::HintTriggerError>),
+    /// Passed up unchanged from `Box<super::AltitudeCeilingError<std::convert::Infallible>>`.
     #[error(transparent)]
     AltitudeCeiling(Box<super::AltitudeCeilingError<std::convert::Infallible>>),
+    /// H13 argument resource_argument has constructor selector, not the ribbon's 67.
     #[error(
         "H13 argument {resource_argument} has constructor selector {selector}, not the ribbon's 67"
     )]
@@ -131,97 +136,136 @@ pub enum ObjectConstructionError {
         resource_argument: u32,
         selector: u16,
     },
+    /// H13 argument resource_argument selects class selector, which only its own factory
+    /// constructs.
     #[error("H13 argument {resource_argument} selects class {selector}, which only its own factory constructs")]
     FixedClassFactory {
         resource_argument: u32,
         selector: u16,
     },
+    /// Dynamic construction retained object after reached failure: source.
     #[error("dynamic construction retained object {object:?} after reached failure: {source}")]
     Retained {
         object: ObjectId,
         source: Box<ObjectConstructionError>,
     },
+    /// H13 argument resource_argument has negative signed slot signed_slot.
     #[error("H13 argument {resource_argument:#010x} has negative signed slot {signed_slot}")]
     NegativeResourceArgument {
         resource_argument: u32,
         signed_slot: i16,
     },
+    /// H13 argument resource_argument is outside its capacity-slot table.
     #[error("H13 argument {resource_argument:#010x} is outside its {capacity}-slot table")]
     ResourceOutOfRange {
         resource_argument: u32,
         capacity: usize,
     },
+    /// H13 argument resource_argument is not resident; constructor lazy loading is not implemented.
     #[error("H13 argument {resource_argument:#010x} is not resident; constructor lazy loading is not implemented")]
     NotResident { resource_argument: u32 },
+    /// H13 argument resource_argument does not resolve to its registered constructor record.
     #[error("H13 argument {resource_argument:#010x} does not resolve to its registered constructor record")]
     Registration { resource_argument: u32 },
+    /// H13 argument resource_argument selects unsupported constructor selector; only selectors 1,
+    /// 2, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 21, 22, 30, 33, 34, 35, 36, 37, 39, 42, 47,
+    /// 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 64, 69, 73, 74, 75, 77, 78, 79, 80,
+    /// 81, 82, 84, 85, 86, 87, 88, 89, 90 and 93 are implemented.
     #[error("H13 argument {resource_argument:#010x} selects unsupported constructor {selector}; only selectors 1, 2, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 21, 22, 30, 33, 34, 35, 36, 37, 39, 42, 47, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 64, 69, 73, 74, 75, 77, 78, 79, 80, 81, 82, 84, 85, 86, 87, 88, 89, 90 and 93 are implemented")]
     UnsupportedSelector {
         resource_argument: u32,
         selector: u16,
     },
+    /// Instance suffix declares count commands but only available are available.
     #[error("instance suffix declares {count} commands but only {available} are available")]
     MissingCommands { count: i32, available: usize },
+    /// Cleanup of failed construction left object published: source.
     #[error("cleanup of failed construction left object {object:?} published: {source}")]
     Cleanup {
         object: ObjectId,
         source: ObjectError,
     },
+    /// Constructor selector requires explicit actor construction inputs.
     #[error("constructor {selector} requires explicit actor construction inputs")]
     MissingActorInputs { selector: u16 },
+    /// Constructor selector requires explicit derived actor world parameters and process RNG.
     #[error(
         "constructor {selector} requires explicit derived actor world parameters and process RNG"
     )]
     MissingDerivedActorInputs { selector: u16 },
+    /// Constructor selector requires the current world-start state.
     #[error("constructor {selector} requires the current world-start state")]
     MissingWorldStart { selector: u16 },
+    /// Constructor selector's initializer reads the ground (00450A30) without H12.
     #[error("constructor {selector}'s initializer reads the ground (00450A30) without H12")]
     MissingTerrain { selector: u16 },
+    /// The selector-2 vehicle guard requires the 00530158 descriptor table.
     #[error("the selector-2 vehicle guard requires the 00530158 descriptor table")]
     MissingVehicleTable,
+    /// The selector-2 vehicle in a network game requires the session's settings.
     #[error("the selector-2 vehicle in a network game requires the session's settings")]
     MissingVehicleNetworkSettings,
+    /// The selector-16 camera requires the live First Person/Camera Style settings.
     #[error("the selector-16 camera requires the live First Person/Camera Style settings")]
     MissingCameraSettings,
+    /// The selector-43 spawner's network +40 004542E0 needs the 0055F3A0 actor inputs.
     #[error("the selector-43 spawner's network +40 004542E0 needs the 0055F3A0 actor inputs")]
     TimedSpawnerNetworkBoundary,
+    /// The selector-16 camera's 0040F7D0 commands are not ported.
     #[error("the selector-16 camera's 0040F7D0 commands are not ported")]
     WorldCameraBoundary,
+    /// Constructor selector requires the executable grant dependency table.
     #[error("constructor {selector} requires the executable grant dependency table")]
     MissingGrantTable { selector: u16 },
+    /// Scientist command 23 requires an owned H14 allocation.
     #[error("scientist command 23 requires an owned H14 allocation")]
     MissingScientistCommandOwner,
+    /// Alien ship command 23 requires an owned H14 allocation.
     #[error("alien ship command 23 requires an owned H14 allocation")]
     MissingAlienShipCommandOwner,
+    /// Pership command 23 requires an owned H14 allocation.
     #[error("pership command 23 requires an owned H14 allocation")]
     MissingPershipCommandOwner,
+    /// Selector command 24 requires an owned H14 allocation.
     #[error("selector {selector} command 24 requires an owned H14 allocation")]
     MissingGroundUnitCommandOwner { selector: u16 },
+    /// Passed up unchanged from `super::WarpgateError`.
     #[error(transparent)]
     Warpgate(#[from] super::WarpgateError),
+    /// Passed up unchanged from `super::BarrierError<std::convert::Infallible>`.
     #[error(transparent)]
     Barrier(super::BarrierError<std::convert::Infallible>),
     /// The ball's network start (00403CF0).
     #[error(transparent)]
     Ball(#[from] Box<super::BallError<std::convert::Infallible>>),
+    /// Passed up unchanged from `super::SeismicStabiliserError<std::convert::Infallible>`.
     #[error(transparent)]
     SeismicStabiliser(super::SeismicStabiliserError<std::convert::Infallible>),
+    /// Passed up unchanged from `ConstructorAssetError`.
     #[error(transparent)]
     Constructor(#[from] ConstructorAssetError),
+    /// Passed up unchanged from `InstanceAssetError`.
     #[error(transparent)]
     Instance(#[from] InstanceAssetError),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorCommandError`.
     #[error(transparent)]
     ActorCommand(#[from] ActorCommandError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     ActorConstruction(#[from] ActorConstructionError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     DerivedActor(#[from] DerivedActorError),
+    /// Passed up unchanged from `CreationListenerError`.
     #[error(transparent)]
     CreationListener(#[from] CreationListenerError),
+    /// Passed up unchanged from `InstanceCommandAllocationError`.
     #[error(transparent)]
     InstanceAllocation(#[from] InstanceCommandAllocationError),
+    /// Passed up unchanged from `RuntimeAllocationError`.
     #[error(transparent)]
     RuntimeAllocation(#[from] RuntimeAllocationError),
 }

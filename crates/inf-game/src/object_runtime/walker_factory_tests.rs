@@ -144,9 +144,9 @@ fn retail_walker_placements_choose_helpers_from_full_authored_dword() {
             assert_eq!(
                 helper.class,
                 if input == 4 {
-                    WalkerHelperClass::Family446bc0 { phase_34: None }
+                    WalkerHelperClass::Extended { phase_34: None }
                 } else {
-                    WalkerHelperClass::Family445ae0
+                    WalkerHelperClass::Plain
                 }
             );
             assert_eq!(

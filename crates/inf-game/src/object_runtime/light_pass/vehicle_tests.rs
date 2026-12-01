@@ -1,3 +1,5 @@
+//! Unit tests for the `vehicle` module.
+
 use std::collections::HashMap;
 
 use serde::Deserialize;

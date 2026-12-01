@@ -34,6 +34,7 @@ pub struct SinkingGroundTable {
     pub sunk: i16,
 }
 
+/// State of a patch of sinking ground: its rotating visual and the time spent in its current state.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SinkingGroundState {
     pub rotating: RotatingVisual,
@@ -62,6 +63,7 @@ impl SinkingGroundState {
 
 /// What 0043C620 reaches beyond the arena.
 pub trait SinkingGroundHost {
+    /// The error type these services fail with.
     type Error: std::fmt::Display;
     /// H12/0 through 0055EE38; None when the world has none.
     fn terrain(&mut self) -> Option<&mut TerrainRuntime>;
@@ -71,12 +73,16 @@ pub trait SinkingGroundHost {
         -> Result<Option<[u16; 3]>, Self::Error>;
 }
 
+/// The ways sinking ground can fail.
 #[derive(Debug, Error)]
 pub enum SinkingGroundError<E: std::fmt::Display> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Patch ... reads its payload +78 before the payload reader stored it.
     #[error("patch {0:?} reads its payload +78 before the payload reader stored it")]
     UnreadPayload(ObjectId),
+    /// Patch ... has no position.
     #[error("patch {0:?} has no position")]
     PositionUnknown(ObjectId),
     /// 0043C534 allocates the cell count's bytes (operator new); a count
@@ -86,6 +92,7 @@ pub enum SinkingGroundError<E: std::fmt::Display> {
     /// 0043C5CE reads the loaded H12 without testing it.
     #[error("patch {0:?} saves its heights without H12")]
     MissingTerrain(ObjectId),
+    /// Patch object service at address: error.
     #[error("patch {object:?} service at {address:08X}: {error}")]
     Host {
         object: ObjectId,
@@ -107,6 +114,7 @@ fn cells(table: SinkingGroundTable, position: [u16; 3]) -> ([i32; 2], [u16; 2]) 
 }
 
 impl ObjectArena {
+    /// The `SinkingGroundState` of this object, or an error if the object is not of this kind.
     pub fn sinking_ground(&self, object: ObjectId) -> Result<&SinkingGroundState, ObjectError> {
         match &self.object(object)?.class {
             ObjectClass::SinkingGround(state) => Ok(state),

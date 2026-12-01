@@ -1,3 +1,5 @@
+//! Unit tests for the `model_callback` module (combat_auxiliary).
+
 use super::*;
 use serde_json::Value;
 

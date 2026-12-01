@@ -1,3 +1,5 @@
+//! Unit tests for the `factory` module.
+
 use super::tests::{constructed, request, resource_with_selector, Commands};
 use super::*;
 use crate::{terrain_runtime::TerrainSpacing, world_placement::WorldPlacements, ResidencyRequest};

@@ -28,18 +28,23 @@ pub use vehicle::{RearLamps, VehicleLamp};
 /// distinct phases; a caller must not turn the entry result into deposit policy.
 /// A supplied immutable settings loan excludes intervening alias mutation.
 pub trait ObjectLightPolicySource {
+    /// True when dynamic lighting is on.
     fn dynamic_lighting(&mut self) -> bool;
+    /// The terrain light policy in force.
     fn terrain_light_policy(&mut self) -> TerrainLightPolicy;
 }
 
+/// What to do when a light callback fails during the flag-0 light pass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Flag0LightFailurePolicy {
+    /// Stop the pass.
     Stop,
     /// Skip only the unowned current callback remainder, collect its reason,
     /// and continue the fresh-head pass. Native grid/custody errors still stop.
     UnownedObjectLightCallbackApproximation,
 }
 
+/// A request to run the flag-0 light pass: the light grid, the policy source and the other inputs.
 pub struct Flag0LightPassRequest<'a> {
     pub grid: &'a mut WorldLightGrid,
     pub policy_source: &'a mut dyn ObjectLightPolicySource,
@@ -79,10 +84,14 @@ const FACTORY_CHIMNEY: [i8; 3] = [0x40, 0x40, 0];
 const FACTORY_CHIMNEY_RADIUS: i32 = 300;
 const FACTORY_CHIMNEY_MODEL: u16 = 0x9d;
 
+/// A point at which a light callback stops because the port does not own the rest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ObjectLightCallbackBoundary {
+    /// The object's construction was stopped.
     StoppedConstruction,
+    /// The object's terrain light storage.
     TerrainLightStorage,
+    /// The object's position.
     Position,
     /// The vehicle's headlamp (`00420097`) samples H12, which this pass was
     /// not lent.
@@ -117,6 +126,7 @@ pub enum ObjectLightCallbackBoundary {
     BarrierPulses,
 }
 
+/// An object the flag-0 light pass skipped, and why.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Flag0LightPassOmission {
     pub object: ObjectId,
@@ -133,22 +143,28 @@ pub struct Flag0LightPassOutcome {
     pub omissions: Vec<Flag0LightPassOmission>,
 }
 
+/// The ways flag0 light pass can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum Flag0LightPassError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Light pass selected unavailable embedded Flag0 node value.
     #[error("light pass selected unavailable embedded Flag0 node {0:?}")]
     NodeCustody(ObjectNode),
+    /// Object light callback requires reason.
     #[error("object {object:?} light callback requires {reason:?}")]
     UnownedCallback {
         object: ObjectId,
         reason: ObjectLightCallbackBoundary,
     },
+    /// Passed up unchanged from `TerrainLightError`.
     #[error(transparent)]
     Terrain(#[from] TerrainLightError),
 }
 
 impl ObjectArena {
+    /// Runs the flag-0 light pass over the objects, lighting the world grid.
     pub fn run_flag0_light_pass(
         &mut self,
         mut request: Flag0LightPassRequest<'_>,

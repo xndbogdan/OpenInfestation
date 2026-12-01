@@ -16,28 +16,39 @@ use thiserror::Error;
 
 use crate::LoadedOverlay;
 
+/// The ways runtime allocation can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum RuntimeAllocationError {
+    /// Runtime allocation span is outside its original source.
     #[error("runtime allocation span is outside its original source")]
     SourceRange,
+    /// Runtime allocation access at offset for length bytes exceeds its allocation_bytes bytes.
     #[error("runtime allocation access at {offset:#x} for {length} bytes exceeds its {allocation_bytes} bytes")]
     Range {
         offset: u32,
         length: usize,
         allocation_bytes: usize,
     },
+    /// Runtime write at offset overlaps relocated pointer field_offset; native allocation-address
+    /// arithmetic is not implemented.
     #[error("runtime write at {offset:#x} overlaps relocated pointer {field_offset:#x}; native allocation-address arithmetic is not implemented")]
     RelocatedWrite { offset: u32, field_offset: u32 },
+    /// Runtime write at offset overlaps a constructor record with immutable retained state.
     #[error(
         "runtime write at {offset:#x} overlaps a constructor record with immutable retained state"
     )]
     ImmutableConstructorWrite { offset: u32 },
+    /// Runtime write at offset overlaps constructor dispatch header header_offset; class-changing
+    /// aliases are not implemented.
     #[error("runtime write at {offset:#x} overlaps constructor dispatch header {header_offset:#x}; class-changing aliases are not implemented")]
     ConstructorHeaderWrite { offset: u32, header_offset: u32 },
+    /// Scalar access at offset overlaps typed runtime pointer field_offset.
     #[error("scalar access at {offset:#x} overlaps typed runtime pointer {field_offset:#x}")]
     RuntimePointerScalar { offset: u32, field_offset: u32 },
+    /// Runtime pointer at offset has unowned native bits value.
     #[error("runtime pointer at {offset:#x} has unowned native bits {value:#010x}")]
     UnownedRuntimePointer { offset: u32, value: u32 },
+    /// Runtime write at offset from a draw on a copy of the game, which may change nothing.
     #[error(
         "runtime write at {offset:#x} from a draw on a copy of the game, which may change nothing"
     )]
@@ -84,11 +95,16 @@ pub struct ObjectivesRowId {
     pub(in crate::object_runtime) index: usize,
 }
 
+/// A pointer value stored in an allocation that the port keeps as a typed handle instead of a
+/// number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RuntimePointer {
+    /// A pointer to a row of the objectives table.
     ObjectivesRow(ObjectivesRowId),
 }
 
+/// A block of memory the retail allocator would have handed out, with its bytes and the pointers
+/// inside it.
 #[derive(Debug)]
 pub struct RuntimeAllocation {
     /// Its place in the order allocations are made ([`refusing_writes`]).
@@ -137,6 +153,7 @@ impl RuntimeAllocation {
     pub fn source(&self) -> &[u8] {
         &self.source
     }
+    /// The main payload span of the allocation.
     pub fn main_payload(&self) -> ByteSpan {
         self.main_payload
     }
@@ -152,10 +169,12 @@ impl RuntimeAllocation {
         source
     }
 
+    /// A copy of the allocation's bytes.
     pub fn bytes(&self) -> Vec<u8> {
         self.bytes.borrow().clone()
     }
 
+    /// The runtime pointers stored in the allocation, with their offsets.
     pub fn runtime_pointers(&self) -> Vec<(u32, RuntimePointer)> {
         self.pointers
             .borrow()

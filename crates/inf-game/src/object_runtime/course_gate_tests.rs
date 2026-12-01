@@ -1,3 +1,5 @@
+//! Unit tests for the `course_gate` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorMessageReply, ActorRegistryConfig,

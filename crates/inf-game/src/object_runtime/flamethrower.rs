@@ -19,6 +19,7 @@ use super::actor::native_trunc_low32 as ftol;
 use super::{ActorHandle, ObjectArena, ObjectError, ObjectId, RotatingVisual};
 use inf_formats::native_basis::{NativeBasisMath, RotationPlane};
 
+/// State of a flamethrower: its rotating visual part and the handle of its thrower.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FlamethrowerState {
     pub rotating: RotatingVisual,
@@ -60,6 +61,7 @@ const FLAME_DROP: u16 = 0x50;
 
 /// The flamethrower's services.
 pub trait FlamethrowerHost {
+    /// The error type these services fail with.
     type Error;
     /// One draw from 0048F060.
     fn random(&mut self) -> u32;
@@ -84,10 +86,13 @@ pub trait FlamethrowerHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways flamethrower can fail.
 #[derive(Debug, thiserror::Error)]
 pub enum FlamethrowerError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Flamethrower service failed.
     #[error("flamethrower service failed")]
     Host(E),
 }
@@ -107,6 +112,7 @@ fn per_600(value: i32) -> i32 {
 }
 
 impl ObjectArena {
+    /// The `FlamethrowerState` of this object, or an error if the object is not of this kind.
     pub fn flamethrower(&self, object: ObjectId) -> Result<&FlamethrowerState, ObjectError> {
         match &self.object(object)?.class {
             super::ObjectClass::Flamethrower(state) => Ok(state),
@@ -319,6 +325,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Restores the flamethrower's draw state after it is drawn.
     pub fn flamethrower_draw_restore(
         &mut self,
         object: ObjectId,

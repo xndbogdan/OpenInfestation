@@ -1,3 +1,5 @@
+//! Unit tests for the `actor_handles` module.
+
 use super::*;
 use crate::object_runtime::{ObjectArena, ObjectClassKind};
 

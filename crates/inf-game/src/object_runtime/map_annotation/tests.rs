@@ -1,3 +1,5 @@
+//! Unit tests for the `map_annotation` module.
+
 use std::collections::BTreeMap;
 
 use inf_formats::{

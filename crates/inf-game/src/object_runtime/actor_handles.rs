@@ -18,26 +18,32 @@ const MARK: u32 = 1 << 26;
 pub struct ActorHandle(u32);
 
 impl ActorHandle {
+    /// Builds a handle from its raw 32-bit value.
     pub const fn from_raw(raw: u32) -> Self {
         Self(raw)
     }
 
+    /// The raw 32-bit value of the handle.
     pub const fn raw(self) -> u32 {
         self.0
     }
 
+    /// The owner part of the handle (top five bits).
     pub const fn owner(self) -> u8 {
         (self.0 >> 27) as u8
     }
 
+    /// The slot part of the handle (ten bits).
     pub const fn slot(self) -> u16 {
         ((self.0 >> 16) & 0x3ff) as u16
     }
 
+    /// The generation part of the handle (low 16 bits), which changes when a slot is reused.
     pub const fn generation(self) -> u16 {
         self.0 as u16
     }
 
+    /// True when the handle's mark bit is set.
     pub const fn marked(self) -> bool {
         self.0 & MARK != 0
     }
@@ -62,10 +68,12 @@ pub struct ActorHandleOwner {
 }
 
 impl ActorHandleOwner {
+    /// All slots of the handle table.
     pub fn slots(&self) -> &[ActorHandleSlot] {
         &self.slots
     }
 
+    /// How many slots the handle table has.
     pub fn capacity(&self) -> usize {
         self.slots.len()
     }
@@ -100,26 +108,35 @@ impl ActorHandleOwner {
     }
 }
 
+/// The handle cache retail keeps: the last handle looked up and the object it resolved to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorHandleCache {
     pub handle: ActorHandle,
     pub object: Option<ObjectId>,
 }
 
+/// The ways actor handle can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum ActorHandleError {
+    /// Actor owner count ... is outside the supported packed domain 2..=32.
     #[error("actor owner count {0} is outside the supported packed domain 2..=32")]
     OwnerCount(usize),
+    /// Actor initial capacity ... is outside the supported packed domain 8..=1024.
     #[error("actor initial capacity {0} is outside the supported packed domain 8..=1024")]
     InitialCapacity(usize),
+    /// Actor owner ... is not an initialized nonzero owner.
     #[error("actor owner {0} is not an initialized nonzero owner")]
     Owner(u8),
+    /// Actor handle ... uses the reserved slot zero.
     #[error("actor handle {0:?} uses the reserved slot zero")]
     ReservedSlot(ActorHandle),
+    /// Actor owner ... has no free slot after growth.
     #[error("actor owner {0} has no free slot after growth")]
     Exhausted(u8),
+    /// Actor handle ... already resolves to an object.
     #[error("actor handle {0:?} already resolves to an object")]
     AlreadyBound(ActorHandle),
+    /// Actor slot cannot be found in owner's free chain.
     #[error("actor slot {slot} cannot be found in owner {owner}'s free chain")]
     FreeChain { owner: u8, slot: u16 },
 }
@@ -155,6 +172,7 @@ impl ActorHandles {
         Ok(registry)
     }
 
+    /// The handle owners.
     pub fn owners(&self) -> &[ActorHandleOwner] {
         &self.owners
     }
@@ -164,14 +182,17 @@ impl ActorHandles {
         self.owners.get(owner as usize)
     }
 
+    /// The initial capacity of the handle table.
     pub fn initial_capacity(&self) -> usize {
         self.initial_capacity
     }
 
+    /// The null handle, which resolves to nothing.
     pub fn null_handle(&self) -> ActorHandle {
         self.null_handle
     }
 
+    /// The handle cache.
     pub fn cache(&self) -> ActorHandleCache {
         self.cache
     }
