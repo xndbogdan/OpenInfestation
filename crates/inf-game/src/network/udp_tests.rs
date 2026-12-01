@@ -41,8 +41,11 @@ fn join(
     joining.join().unwrap()
 }
 
+/// The rules the test host plays by.
+const RULES: u32 = 0b10_0110_0101;
+
 fn hosted() -> (NetSession, SessionInfo) {
-    let host = NetSession::host("HOSTBOX", "alice", 0, Instant::now()).unwrap();
+    let host = NetSession::host("HOSTBOX", "alice", 0, RULES, Instant::now()).unwrap();
     let mut search = SessionSearch::new(loopback(host.port().unwrap())).unwrap();
     let mut host = host;
     let info = settle(|| {
@@ -81,23 +84,27 @@ fn every_packet_round_trips() {
             players: 2,
             max_players: 16,
             version: GAME_VERSION.into(),
+            network: NETWORK_VERSION,
         },
         Packet::Join {
             instance: 5,
             nonce: 6,
             name: "bob".into(),
             version: GAME_VERSION.into(),
+            network: NETWORK_VERSION,
         },
         Packet::Welcome {
             instance: 5,
             nonce: 6,
             local: 9,
+            rules: RULES,
             roster: roster.clone(),
         },
         Packet::Refused {
             nonce: 6,
             reason: 1,
             version: GAME_VERSION.into(),
+            network: NETWORK_VERSION,
         },
         Packet::Roster {
             instance: 5,
@@ -129,7 +136,7 @@ fn every_packet_round_trips() {
     assert_eq!(Packet::decode(&truncated), None);
 }
 
-/// 1.x sent no game version under format byte 1; of its packets only the
+/// 1.x sent no versions under format byte 1 (network 1); of its packets only the
 /// search reply is read.
 #[test]
 fn a_1x_search_reply_is_read_and_nothing_else_from_1x() {
@@ -145,7 +152,8 @@ fn a_1x_search_reply_is_read_and_nothing_else_from_1x() {
             name: "OLDBOX".into(),
             players: 1,
             max_players: 16,
-            version: String::new(),
+            version: "1.x".into(),
+            network: 1,
         })
     );
     let mut ping = Packet::Ping {
@@ -178,12 +186,26 @@ fn a_1x_host_is_listed_and_refused_with_a_message() {
         }
         search.refresh(Instant::now()).into_iter().next()
     });
-    assert_eq!(info.version, None);
+    assert_eq!((info.version.as_str(), info.network), ("1.x", 1));
     assert_eq!(info.label(), "[1.x] OLDBOX");
     let Err(NetSessionError::Version(message)) = NetSession::join(&info, "bob") else {
         panic!("a 1.x session joined");
     };
     assert!(message.contains("1.x") && message.ends_with("the host needs to update"));
+}
+
+/// A session from another version with the same network version is
+/// listed with its version and joins; the guest plays by the host's rules.
+#[test]
+fn a_compatible_version_joins_and_takes_the_host_rules() {
+    let (mut host, info) = hosted();
+    let other = SessionInfo {
+        version: "0.0.1".into(),
+        ..info
+    };
+    assert_eq!(other.label(), "[0.0.1] HOSTBOX");
+    let guest = join(&mut host, &other, "bob").unwrap();
+    assert_eq!((host.rules(), guest.rules()), (RULES, RULES));
 }
 
 /// A join from another version is refused with the host's version, and a
@@ -199,6 +221,7 @@ fn another_version_is_refused() {
         nonce: 4,
         name: "old".into(),
         version: "0.9.0".into(),
+        network: NETWORK_VERSION - 1,
     };
     guest.send_to(&join.encode(), info.address).unwrap();
     guest
@@ -216,12 +239,14 @@ fn another_version_is_refused() {
             nonce: 4,
             reason: REFUSED_VERSION,
             version: GAME_VERSION.into(),
+            network: NETWORK_VERSION,
         }
     );
     assert_eq!(host.players().len(), 1);
     let newer = SessionInfo {
-        version: Some("99.0.0".into()),
-        ..info
+        version: "99.0.0".into(),
+        network: NETWORK_VERSION + 1,
+        ..info.clone()
     };
     let Err(NetSessionError::Version(message)) = NetSession::join(&newer, "bob") else {
         panic!("a newer session joined");

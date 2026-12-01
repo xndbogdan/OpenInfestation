@@ -56,6 +56,19 @@ try {
         if ($LASTEXITCODE -eq 0) {
             throw "$tag is already released; bump crates/inf-game's version to publish."
         }
+        # Players of different versions join while the network version
+        # matches; a release that changes what their games simulate must
+        # raise it, or their games drift apart mid-session.
+        $transport = 'crates/inf-game/src/network/udp.rs'
+        $pattern = 'NETWORK_VERSION: u32 = (\d+)'
+        $network = [regex]::Match((Get-Content -Raw $transport), $pattern).Groups[1].Value
+        $previousTag = (git describe --tags --abbrev=0 2>$null)
+        if ($previousTag) {
+            $previous = [regex]::Match((git show "${previousTag}:$transport" 2>$null) -join "`n", $pattern).Groups[1].Value
+            if ($previous -eq $network) {
+                Write-Warning "Network version $network is the same as $previousTag's. If this release changes gameplay, AI, physics, network messages or the shared fixes, raise NETWORK_VERSION in $transport first."
+            }
+        }
         if ($SkipLinux) {
             throw 'A published release needs the Linux package; drop -SkipLinux.'
         }

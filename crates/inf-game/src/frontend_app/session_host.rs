@@ -251,6 +251,13 @@ impl<'t> AppFrame<'_, 't, '_, '_> {
                 {
                     eprintln!("Network: the session stopped: {error}");
                 }
+                // A network game plays by its host's gameplay fixes.
+                frontend.network.host_rules = frontend.settings.own_shared_rules();
+                let rules = frontend
+                    .network
+                    .session()
+                    .map(crate::network::udp::NetSession::rules);
+                frontend.settings.set_session_rules(rules);
             }
             if keyboard.is_none() {
                 // Read again next frame; there is no device to take it yet.
@@ -892,6 +899,32 @@ impl SessionFrameHost for AppFrame<'_, '_, '_, '_> {
             self.io.now_micros,
         ) {
             eprintln!("Infestation: the pad notice failed: {error}");
+        }
+        // Port-only: the network screens name this game's versions.
+        let network_menu = self
+            .session
+            .frontend_screen()
+            .and_then(|screen| screen.control())
+            .is_some_and(|control| {
+                matches!(
+                    control.menus().current_owner(),
+                    Some(crate::menu::MenuOwner::Network(_))
+                )
+            });
+        if network_menu {
+            let text = format!(
+                "Version {}, network {}",
+                crate::network::udp::GAME_VERSION,
+                crate::network::udp::NETWORK_VERSION
+            );
+            if let Err(error) = crate::pad_notice::draw_corner_line(
+                &mut *render.scene,
+                render.resources,
+                render.dimensions,
+                text.as_bytes(),
+            ) {
+                eprintln!("Infestation: the version line failed: {error}");
+            }
         }
         let output = &mut *self.io.output;
         let texture = render.texture.as_mut();

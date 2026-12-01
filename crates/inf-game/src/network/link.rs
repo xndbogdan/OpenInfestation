@@ -29,6 +29,9 @@ pub struct NetworkLink {
     connection: Option<SearchTarget>,
     search: Option<SessionSearch>,
     session: Option<NetSession>,
+    /// The gameplay rules a session hosted here plays by
+    /// (`PortFixes::shared_rules`); the frontend keeps them to the player's.
+    pub host_rules: u32,
     pub transport: NetTransport,
     pub table: PlayerTableProtocol,
     /// Channel 1's protocol until the game installs its own: retail's
@@ -66,6 +69,7 @@ impl Default for NetworkLink {
             connection: None,
             search: None,
             session: None,
+            host_rules: crate::frontend_settings::PortFixes::default().shared_rules(),
             transport: NetTransport::default(),
             table: PlayerTableProtocol::default(),
             sequence: SequenceProtocol::default(),
@@ -123,7 +127,13 @@ impl NetworkLink {
     pub fn host(&mut self, now: Instant) -> Result<(), NetLinkError> {
         // One create; its error is returned and shown (`004942C2`), not
         // retried on another port a search would never ask.
-        let session = NetSession::host(&computer_name(), &user_name(), DEFAULT_PORT, now)?;
+        let session = NetSession::host(
+            &computer_name(),
+            &user_name(),
+            DEFAULT_PORT,
+            self.host_rules,
+            now,
+        )?;
         self.start(session)
     }
 

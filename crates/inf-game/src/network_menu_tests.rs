@@ -146,7 +146,8 @@ fn session(name: &str) -> SessionInfo {
         address: "127.0.0.1:47630".parse::<SocketAddr>().unwrap(),
         players: 1,
         max_players: 16,
-        version: Some(crate::network::udp::GAME_VERSION.into()),
+        version: crate::network::udp::GAME_VERSION.into(),
+        network: crate::network::udp::NETWORK_VERSION,
     }
 }
 

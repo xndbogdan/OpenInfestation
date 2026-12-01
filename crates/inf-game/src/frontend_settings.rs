@@ -534,6 +534,42 @@ impl PortFixes {
         }
     }
 
+    /// The fixes that change what the world does or what a player can do,
+    /// which a network game takes from its host; the rest change only what
+    /// one player sees, hears or presses. Their order is the bit order of
+    /// [`Self::shared_rules`]: changing it raises the network version.
+    fn shared_mut(&mut self) -> [&mut bool; 10] {
+        [
+            &mut self.vehicle_position_carry,
+            &mut self.exact_world_ticks,
+            &mut self.completion_bonus,
+            &mut self.paced_actors,
+            &mut self.paced_doom,
+            &mut self.mission_completion,
+            &mut self.factory_dock_releases_pad,
+            &mut self.all_cheats,
+            &mut self.prototype_world,
+            &mut self.pelagia_rework,
+        ]
+    }
+
+    /// The shared fixes as a word, one bit each, for the network welcome.
+    pub fn shared_rules(mut self) -> u32 {
+        self.shared_mut()
+            .into_iter()
+            .enumerate()
+            .fold(0, |word, (bit, on)| word | u32::from(*on) << bit)
+    }
+
+    /// These fixes with the shared ones taken from a host's
+    /// [`Self::shared_rules`].
+    pub fn with_shared_rules(mut self, rules: u32) -> Self {
+        for (bit, on) in self.shared_mut().into_iter().enumerate() {
+            *on = rules >> bit & 1 != 0;
+        }
+        self
+    }
+
     /// Settings +84 as Tab's computer and its Cheats Menu read it. With
     /// `all_cheats`, every [`CHEATS_MENU_BITS`] bit is set.
     pub fn menu_cheat_word(self, cheats_84: u32) -> u32 {
@@ -595,6 +631,9 @@ pub struct FrontendSettings {
     display: DisplayPreference,
     scaling: ClassicScaling,
     fixes: PortFixes,
+    /// While in a network session, [`Self::fixes`] with the host's shared
+    /// ones; never saved.
+    session_fixes: Option<PortFixes>,
     renderer: RendererChoice,
     controller_layout: crate::platform_pad::ControllerLayout,
     controller_hints: crate::platform_pad::ControllerHints,
@@ -693,6 +732,7 @@ impl FrontendSettings {
             display: DisplayPreference::authored(words[0x0c / 4]),
             scaling: ClassicScaling::default(),
             fixes: PortFixes::default(),
+            session_fixes: None,
             renderer: RendererChoice::default(),
             controller_layout: Default::default(),
             controller_hints: Default::default(),
@@ -1000,14 +1040,26 @@ impl FrontendSettings {
         self.scaling = scaling;
     }
 
-    /// The port's fixes for retail bugs.
+    /// The port's fixes for retail bugs, with a network session's host's
+    /// shared ones while in one.
     pub fn fixes(&self) -> PortFixes {
-        self.fixes
+        self.session_fixes.unwrap_or(self.fixes)
     }
 
     /// Sets which port fixes are on.
     pub fn set_fixes(&mut self, fixes: PortFixes) {
         self.fixes = fixes;
+    }
+
+    /// The shared fixes this player hosts with ([`PortFixes::shared_rules`]).
+    pub fn own_shared_rules(&self) -> u32 {
+        self.fixes.shared_rules()
+    }
+
+    /// Plays by a network session's `rules` (its host's shared fixes), or by
+    /// this player's own fixes again with none.
+    pub fn set_session_rules(&mut self, rules: Option<u32>) {
+        self.session_fixes = rules.map(|rules| self.fixes.with_shared_rules(rules));
     }
 
     /// The port's renderer: OpenGL with the CPU raster as fallback, or one

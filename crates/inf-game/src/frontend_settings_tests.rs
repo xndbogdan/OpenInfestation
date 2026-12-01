@@ -1271,6 +1271,42 @@ fn an_identity_checkpoint_writes_no_binding_values() {
     assert_eq!(loaded.key_bindings(), settings.key_bindings_mut().1);
 }
 
+/// A network session plays by the host's shared fixes; the player's own
+/// stay saved, and come back once the session ends.
+#[test]
+fn a_network_session_plays_by_the_host_shared_fixes() {
+    let fixture = Fixture::new();
+    let mut settings = fixture.load().unwrap();
+    let host = PortFixes {
+        exact_world_ticks: false,
+        all_cheats: true,
+        hovercraft_fans: false,
+        ..PortFixes::default()
+    };
+    assert_eq!(
+        PortFixes::default().with_shared_rules(host.shared_rules()),
+        PortFixes {
+            exact_world_ticks: false,
+            all_cheats: true,
+            ..PortFixes::default()
+        }
+    );
+    settings.set_session_rules(Some(host.shared_rules()));
+    assert!(!settings.fixes().exact_world_ticks && settings.fixes().all_cheats);
+    assert!(
+        settings.fixes().hovercraft_fans,
+        "drawing stays the player's"
+    );
+    assert_eq!(
+        settings.own_shared_rules(),
+        PortFixes::default().shared_rules()
+    );
+    settings.persist().unwrap();
+    assert_eq!(fixture.json()["fixes"]["exact_world_ticks"], true);
+    settings.set_session_rules(None);
+    assert_eq!(settings.fixes(), PortFixes::default());
+}
+
 #[test]
 fn port_fixes_default_on_and_older_sidecars_load_with_them_on() {
     let fixture = Fixture::new();

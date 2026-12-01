@@ -23,11 +23,13 @@
 //! remaining id becomes the host. The wire format is the port's own, so
 //! retail clients cannot join.
 //!
-//! Hosts and joiners must run the same game version ([`GAME_VERSION`]): the
-//! search reply and the join carry it, and a session from another version is
-//! listed with its version and refused with a message naming who must
-//! update. Searches also ask in 1.x's format, so 1.x hosts, which send no
-//! version, are listed as 1.x rather than missing.
+//! Players must share a [`NETWORK_VERSION`]: the search reply and the join
+//! carry it beside the [`GAME_VERSION`], a session from another version is
+//! listed with that version, and joining one that cannot play with this game
+//! fails with a message naming who must update. Searches also ask in 1.x's
+//! format, so 1.x hosts (network 1) are listed rather than missing. The
+//! welcome carries the host's gameplay rules (`PortFixes::shared_rules`),
+//! which every player of the session then follows.
 
 use std::collections::hash_map::RandomState;
 use std::collections::VecDeque;
@@ -58,11 +60,16 @@ pub const SEARCH_EXPIRY: Duration = Duration::from_secs(3);
 const JOIN_RETRY: Duration = Duration::from_millis(250);
 const JOIN_TIMEOUT: Duration = Duration::from_secs(5);
 const MAGIC: &[u8; 4] = b"INFN";
-/// The packet format; 1 was 1.x's, which carried no game version.
+/// The packet format; 1 was 1.x's, which carried no versions.
 const VERSION: u8 = 2;
 const LEGACY_VERSION: u8 = 1;
-/// The game version a session's players must all run.
+/// This port's version, shown beside sessions from other versions.
 pub const GAME_VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Which versions play together. Raise it in a release that changes what the
+/// players' games simulate (gameplay, AI, physics, network messages, or the
+/// flags in `PortFixes::shared_rules`); a release that only changes what is
+/// drawn, heard or set up keeps it. 1.x was network 1.
+pub const NETWORK_VERSION: u32 = 2;
 const MAX_DATAGRAM: usize = 2048;
 const NAME_LIMIT: usize = 63;
 
@@ -94,48 +101,40 @@ pub struct SessionInfo {
     pub address: SocketAddr,
     pub players: u8,
     pub max_players: u8,
-    /// The host's game version; `None` for a 1.x host, which sends none.
-    pub version: Option<String>,
+    /// The host's port version ("1.x" from a 1.x host, which sends none).
+    pub version: String,
+    /// The host's [`NETWORK_VERSION`] (1 from a 1.x host).
+    pub network: u32,
 }
 
 impl SessionInfo {
-    /// Whether the host runs this game's version.
+    /// Whether the host's version plays with this one.
     pub fn compatible(&self) -> bool {
-        self.version.as_deref() == Some(GAME_VERSION)
+        self.network == NETWORK_VERSION
     }
 
     /// The name the session list shows: another version's session leads
     /// with that version.
     pub fn label(&self) -> String {
-        if self.compatible() {
+        if self.version == GAME_VERSION {
             self.name.clone()
         } else {
-            format!(
-                "[{}] {}",
-                self.version.as_deref().unwrap_or("1.x"),
-                self.name
-            )
+            format!("[{}] {}", self.version, self.name)
         }
     }
 }
 
-/// The error for a session whose host runs `host` (`None` for 1.x), saying
+/// The error for a session whose host runs `version` on `network`, saying
 /// which side must update.
-fn version_mismatch(host: Option<&str>) -> NetSessionError {
-    let theirs = host.unwrap_or("1.x");
-    let parts = |version: &str| -> Vec<u32> {
-        version
-            .split('.')
-            .map(|part| part.parse().unwrap_or(0))
-            .collect()
-    };
-    let who = if parts(theirs) < parts(GAME_VERSION) {
+fn version_mismatch(version: &str, network: u32) -> NetSessionError {
+    let who = if network < NETWORK_VERSION {
         "the host needs to update"
     } else {
         "this game needs to update"
     };
     NetSessionError::Version(format!(
-        "the session runs version {theirs} and this game {GAME_VERSION}; {who}"
+        "the session runs version {version} (network {network}) and this game \
+         {GAME_VERSION} (network {NETWORK_VERSION}); {who}"
     ))
 }
 
@@ -244,6 +243,7 @@ impl SessionSearch {
                 players,
                 max_players,
                 version,
+                network,
             }) = Packet::decode(&buffer[..length])
             {
                 if nonce != self.nonce {
@@ -255,7 +255,8 @@ impl SessionSearch {
                     address: from,
                     players,
                     max_players,
-                    version: (!version.is_empty()).then_some(version),
+                    version,
+                    network,
                 };
                 match self
                     .found
@@ -426,6 +427,7 @@ pub struct NetSession {
     pinger: Pinger,
     socket: UdpSocket,
     instance: u64,
+    rules: u32,
     name: String,
     local: u32,
     local_name: String,
@@ -438,11 +440,13 @@ pub struct NetSession {
 
 impl NetSession {
     /// `00494230`: `Open` with `DPOPEN_CREATE`, named `session`, and the
-    /// local player `player`. Port 0 takes any free port.
+    /// local player `player`, playing by `rules` (`PortFixes::shared_rules`).
+    /// Port 0 takes any free port.
     pub fn host(
         session: &str,
         player: &str,
         port: u16,
+        rules: u32,
         now: Instant,
     ) -> Result<Self, NetSessionError> {
         let socket = UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, port))?;
@@ -453,6 +457,7 @@ impl NetSession {
             pinger: Pinger::start(&socket, instance, local)?,
             socket,
             instance,
+            rules,
             name: limit(session),
             local,
             local_name: limit(player),
@@ -468,7 +473,7 @@ impl NetSession {
     /// local player. Like DirectPlay's, the call waits for the host's answer.
     pub fn join(session: &SessionInfo, player: &str) -> Result<Self, NetSessionError> {
         if !session.compatible() {
-            return Err(version_mismatch(session.version.as_deref()));
+            return Err(version_mismatch(&session.version, session.network));
         }
         let socket = UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 0))?;
         socket.set_read_timeout(Some(JOIN_RETRY))?;
@@ -478,6 +483,7 @@ impl NetSession {
             nonce,
             name: limit(player),
             version: GAME_VERSION.to_string(),
+            network: NETWORK_VERSION,
         }
         .encode();
         let start = Instant::now();
@@ -500,6 +506,7 @@ impl NetSession {
                     instance,
                     nonce: answered,
                     local,
+                    rules,
                     roster,
                 }) if instance == session.instance && answered == nonce => {
                     socket.set_read_timeout(None)?;
@@ -509,6 +516,7 @@ impl NetSession {
                         pinger: Pinger::start(&socket, instance, local)?,
                         socket,
                         instance,
+                        rules,
                         name: session.name.clone(),
                         local,
                         local_name: limit(player),
@@ -525,9 +533,10 @@ impl NetSession {
                     nonce: answered,
                     reason,
                     version,
+                    network,
                 }) if answered == nonce => {
                     if reason == REFUSED_VERSION {
-                        return Err(version_mismatch(Some(&version)));
+                        return Err(version_mismatch(&version, network));
                     }
                     return Err(NetSessionError::Refused(match reason {
                         REFUSED_FULL => "the session is full",
@@ -543,6 +552,12 @@ impl NetSession {
     /// The local player's id (`0055F3B8`).
     pub fn local_id(&self) -> u32 {
         self.local
+    }
+
+    /// The gameplay rules the session plays by: the host's
+    /// (`PortFixes::shared_rules`).
+    pub fn rules(&self) -> u32 {
+        self.rules
     }
 
     /// Whether this machine hosts the session (`0055F3A0`).
@@ -634,6 +649,7 @@ impl NetSession {
                         players: (self.peers.len() + 1) as u8,
                         max_players: MAX_PLAYERS as u8,
                         version: GAME_VERSION.to_string(),
+                        network: NETWORK_VERSION,
                     };
                     let _ = self.socket.send_to(&answer.encode(), from);
                 }
@@ -642,9 +658,10 @@ impl NetSession {
                 instance,
                 nonce,
                 name,
-                version,
+                network,
+                ..
             } => {
-                let reason = if version != GAME_VERSION {
+                let reason = if network != NETWORK_VERSION {
                     Some(REFUSED_VERSION)
                 } else if !self.is_host() || instance != self.instance {
                     Some(REFUSED_GONE)
@@ -656,6 +673,7 @@ impl NetSession {
                         nonce,
                         reason,
                         version: GAME_VERSION.to_string(),
+                        network: NETWORK_VERSION,
                     };
                     let _ = self.socket.send_to(&refusal.encode(), from);
                     return;
@@ -667,6 +685,7 @@ impl NetSession {
                             nonce,
                             reason: REFUSED_FULL,
                             version: GAME_VERSION.to_string(),
+                            network: NETWORK_VERSION,
                         };
                         let _ = self.socket.send_to(&refusal.encode(), from);
                         return;
@@ -692,6 +711,7 @@ impl NetSession {
                     instance: self.instance,
                     nonce,
                     local,
+                    rules: self.rules,
                     roster: self.roster(),
                 };
                 let _ = self.socket.send_to(&welcome.encode(), from);
@@ -885,7 +905,7 @@ impl NetSession {
 
 const REFUSED_FULL: u8 = 1;
 const REFUSED_GONE: u8 = 2;
-/// The joiner runs another game version.
+/// The joiner runs another network version.
 const REFUSED_VERSION: u8 = 3;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -913,25 +933,30 @@ enum Packet {
         name: String,
         players: u8,
         max_players: u8,
-        /// Empty from a 1.x host.
+        /// "1.x" from a 1.x host.
         version: String,
+        /// 1 from a 1.x host.
+        network: u32,
     },
     Join {
         instance: u64,
         nonce: u32,
         name: String,
         version: String,
+        network: u32,
     },
     Welcome {
         instance: u64,
         nonce: u32,
         local: u32,
+        rules: u32,
         roster: Roster,
     },
     Refused {
         nonce: u32,
         reason: u8,
         version: String,
+        network: u32,
     },
     Roster {
         instance: u64,
@@ -970,6 +995,7 @@ impl Packet {
                 players,
                 max_players,
                 version,
+                network,
             } => {
                 out.u8(2);
                 out.u32(*nonce);
@@ -978,40 +1004,47 @@ impl Packet {
                 out.u8(*players);
                 out.u8(*max_players);
                 out.string(version);
+                out.u32(*network);
             }
             Self::Join {
                 instance,
                 nonce,
                 name,
                 version,
+                network,
             } => {
                 out.u8(3);
                 out.u64(*instance);
                 out.u32(*nonce);
                 out.string(name);
                 out.string(version);
+                out.u32(*network);
             }
             Self::Welcome {
                 instance,
                 nonce,
                 local,
+                rules,
                 roster,
             } => {
                 out.u8(4);
                 out.u64(*instance);
                 out.u32(*nonce);
                 out.u32(*local);
+                out.u32(*rules);
                 out.roster(roster);
             }
             Self::Refused {
                 nonce,
                 reason,
                 version,
+                network,
             } => {
                 out.u8(5);
                 out.u32(*nonce);
                 out.u8(*reason);
                 out.string(version);
+                out.u32(*network);
             }
             Self::Roster { instance, roster } => {
                 out.u8(6);
@@ -1069,9 +1102,14 @@ impl Packet {
                 players: input.u8()?,
                 max_players: input.u8()?,
                 version: if legacy {
-                    String::new()
+                    "1.x".into()
                 } else {
                     input.string()?
+                },
+                network: if legacy {
+                    u32::from(LEGACY_VERSION)
+                } else {
+                    input.u32()?
                 },
             },
             3 => Self::Join {
@@ -1079,17 +1117,20 @@ impl Packet {
                 nonce: input.u32()?,
                 name: input.string()?,
                 version: input.string()?,
+                network: input.u32()?,
             },
             4 => Self::Welcome {
                 instance: input.u64()?,
                 nonce: input.u32()?,
                 local: input.u32()?,
+                rules: input.u32()?,
                 roster: input.roster()?,
             },
             5 => Self::Refused {
                 nonce: input.u32()?,
                 reason: input.u8()?,
                 version: input.string()?,
+                network: input.u32()?,
             },
             6 => Self::Roster {
                 instance: input.u64()?,

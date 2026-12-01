@@ -3,7 +3,8 @@
 //! Presentation only: it reads no simulation, input or replay state and
 //! writes none. The line is the port's own (font 0, H6 style 0x2A, the
 //! startup screen's label yellow) over a packed-black box, drawn into the
-//! frame's scene just before presentation so every renderer shows it.
+//! frame's scene just before presentation so every renderer shows it. The
+//! network screens' version line ([`draw_corner_line`]) is drawn the same way.
 
 use inf_formats::Font;
 
@@ -76,8 +77,7 @@ impl PadNotice {
     /// The notice while it is current, and nothing once its time is up.
     fn current(&self, now_micros: u64) -> Option<(PadNoticeKind, &str)> {
         let kind = self.kind?;
-        (now_micros >= self.shown_micros
-            && now_micros - self.shown_micros < DURATION_MICROS)
+        (now_micros >= self.shown_micros && now_micros - self.shown_micros < DURATION_MICROS)
             .then_some((kind, self.name.as_str()))
     }
 
@@ -177,13 +177,43 @@ fn draw<'f, 'r>(
     name: &str,
 ) -> Result<(), String> {
     let font = resources.font(0).map_err(|error| error.to_string())?;
-    let style = resources.style(STYLE).map_err(|error| error.to_string())?;
     let width = dimensions[0] as i32;
     let text = line(font, width, kind, name, language);
     let measured =
         i32::from(measure_text_width(font, &text).map_err(|error| error.to_string())? as i16);
-    let left = (width - measured) / 2;
-    let top = TOP_PIXELS;
+    draw_boxed(scene, resources, &text, (width - measured) / 2, TOP_PIXELS)
+}
+
+/// A port line in the bottom right corner of `scene`'s frame, in the
+/// notice's style: the network screens' versions.
+pub(crate) fn draw_corner_line<'f, 'r>(
+    scene: &mut SoftwareScene<'f, 'r>,
+    resources: RenderResources<'r>,
+    dimensions: [u32; 2],
+    text: &[u8],
+) -> Result<(), String> {
+    let font = resources.font(0).map_err(|error| error.to_string())?;
+    let measured =
+        i32::from(measure_text_width(font, text).map_err(|error| error.to_string())? as i16);
+    let [width, height] = dimensions.map(|side| side as i32);
+    let left = width - MARGIN_PIXELS - PADDING_PIXELS - measured;
+    let top = height - MARGIN_PIXELS - HEIGHT_PIXELS;
+    draw_boxed(scene, resources, text, left, top)
+}
+
+/// `text` over a packed-black box, its first glyph at `left` and the box's
+/// top at `top`.
+fn draw_boxed<'f, 'r>(
+    scene: &mut SoftwareScene<'f, 'r>,
+    resources: RenderResources<'r>,
+    text: &[u8],
+    left: i32,
+    top: i32,
+) -> Result<(), String> {
+    let font = resources.font(0).map_err(|error| error.to_string())?;
+    let style = resources.style(STYLE).map_err(|error| error.to_string())?;
+    let measured =
+        i32::from(measure_text_width(font, text).map_err(|error| error.to_string())? as i16);
     let bottom = top + HEIGHT_PIXELS;
     let box_left = left - PADDING_PIXELS;
     let box_right = left + measured + PADDING_PIXELS;
@@ -205,7 +235,7 @@ fn draw<'f, 'r>(
         .map_err(|error| error.to_string())?;
     draw_line_text(
         &mut LineTextRequest {
-            text: &text,
+            text,
             font,
             position_pixels: [left, top + BASELINE_DROP_PIXELS],
             color: MenuColor::from_word(style),
