@@ -189,12 +189,16 @@ pub(super) struct ModeHost<'a> {
     pub(super) executable: FrontendExecutable<'a>,
     pub(super) sine: [u16; 4096],
     pub(super) plane: i16,
+    pub(super) terrain: &'a crate::terrain_runtime::TerrainRuntime,
     pub(super) load_factor: i32,
     pub(super) events: Vec<String>,
 }
 
 impl VehicleDriveHost for ModeHost<'_> {
     type Error = String;
+    fn terrain(&self) -> &crate::terrain_runtime::TerrainRuntime {
+        self.terrain
+    }
     fn play_sound(
         &mut self,
         _: &ObjectArena,
@@ -418,6 +422,7 @@ pub(super) fn mode_receipt_failures(
             executable,
             sine,
             plane: (world.terrain.plane_base() >> (world.terrain.plane_shift() & 31)) as i16,
+            terrain: &world.terrain,
             load_factor: tick["load_factor"].as_u64().unwrap() as i32,
             events: Vec::new(),
         };
@@ -426,7 +431,6 @@ pub(super) fn mode_receipt_failures(
             delta: tick["delta"].as_u64().unwrap() as u32,
             executable,
             ground: VehicleGround {
-                terrain: &world.terrain,
                 world_flags: world.world_flags,
                 clock: tick["clock"].as_u64().unwrap() as u32,
                 sine_quarter: &sine,

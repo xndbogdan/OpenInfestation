@@ -689,6 +689,9 @@ impl VehicleCarryHost for NetworkDropHost<'_, '_> {
 }
 
 impl VehicleDropHost for NetworkDropHost<'_, '_> {
+    fn ground_height(&self, xz: [u16; 2]) -> i16 {
+        self.owners.terrain.height_at(xz)
+    }
     fn call_mines(
         &mut self,
         arena: &mut ObjectArena,

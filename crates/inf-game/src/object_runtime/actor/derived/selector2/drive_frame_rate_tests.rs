@@ -117,10 +117,14 @@ fn the_mode_reset_picks_the_network_tables() {
 struct Host<'a> {
     sounds: &'a mut ProcessSoundRuntime,
     resident: &'a crate::ResidentRuntime,
+    terrain: &'a crate::terrain_runtime::TerrainRuntime,
 }
 
 impl VehicleDriveHost for Host<'_> {
     type Error = String;
+    fn terrain(&self) -> &crate::terrain_runtime::TerrainRuntime {
+        self.terrain
+    }
     fn play_sound(
         &mut self,
         _: &ObjectArena,
@@ -199,6 +203,7 @@ fn drive(delta: u32, seconds: u32, turn_every: Option<u32>, step: VehiclePositio
     let mut host = Host {
         sounds: &mut sounds,
         resident: &resident,
+        terrain: &world.terrain,
     };
     let vehicle = world.respawn.as_ref().unwrap().vehicle.unwrap();
     let arena = &mut world.arena;
@@ -232,7 +237,6 @@ fn drive(delta: u32, seconds: u32, turn_every: Option<u32>, step: VehiclePositio
             delta,
             executable,
             ground: VehicleGround {
-                terrain: &world.terrain,
                 world_flags: world.world_flags,
                 clock: (elapsed * 48 / 1_000_000) as u32,
                 sine_quarter: &sine,

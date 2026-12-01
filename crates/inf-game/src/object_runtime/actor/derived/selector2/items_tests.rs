@@ -129,6 +129,9 @@ struct NoServices;
 
 impl super::super::drive::VehicleDriveHost for NoServices {
     type Error = String;
+    fn terrain(&self) -> &crate::terrain_runtime::TerrainRuntime {
+        unreachable!("the hold samples no terrain")
+    }
     fn play_sound(
         &mut self,
         _: &ObjectArena,
@@ -438,6 +441,7 @@ fn the_hold_releases_what_the_vehicle_no_longer_carries() {
 /// mines gets `mine_answer`.
 #[derive(Default)]
 struct Carrier {
+    terrain: Option<crate::terrain_runtime::TerrainRuntime>,
     effects: usize,
     attached: Vec<ObjectId>,
     mines: Vec<(ObjectId, u32)>,
@@ -458,6 +462,9 @@ impl VehicleCarryHost for Carrier {
 }
 
 impl VehicleDropHost for Carrier {
+    fn ground_height(&self, xz: [u16; 2]) -> i16 {
+        self.terrain.as_ref().expect("the test lends its terrain").height_at(xz)
+    }
     fn call_mines(
         &mut self,
         _: &mut ObjectArena,
@@ -531,7 +538,10 @@ fn the_vehicle_carries_helniazines_ecm_unit() {
         resident: &runtime,
         text_data: None,
     };
-    let mut carrier = Carrier::default();
+    let mut carrier = Carrier {
+        terrain: Some(terrain),
+        ..Carrier::default()
+    };
     let mut rng = 0;
     assert!(arena
         .attach_vehicle_item(vehicle, ecm, context, &mut carrier, &mut rng)
@@ -550,7 +560,7 @@ fn the_vehicle_carries_helniazines_ecm_unit() {
         Some([47750, 64401, 30634])
     );
     arena
-        .drop_vehicle_item(vehicle, 0, &terrain, context, &mut carrier, &mut rng)
+        .drop_vehicle_item(vehicle, 0, context, &mut carrier, &mut rng)
         .unwrap();
     assert_eq!(arena.selector73(ecm).unwrap().holder_144, null);
     assert_eq!(arena.object(vehicle).unwrap().base.flags, 0x4a10_6937);
@@ -606,7 +616,10 @@ fn the_vehicle_carries_a_mining_rig() {
     let knows_rig = |arena: &ObjectArena| {
         arena.world_player(player).unwrap().grants_9c[1] & 1 << (0x23 - 32) != 0
     };
-    let mut carrier = Carrier::default();
+    let mut carrier = Carrier {
+        terrain: Some(terrain),
+        ..Carrier::default()
+    };
     let mut rng = 0;
     arena.selector52_mut(rig).unwrap().level_140 = 0x100;
     assert!(!arena
@@ -631,7 +644,7 @@ fn the_vehicle_carries_a_mining_rig() {
     // Dropped where no mine answers, it stays empty; where one does, it
     // fills.
     arena
-        .drop_vehicle_item(vehicle, 0, &terrain, context, &mut carrier, &mut rng)
+        .drop_vehicle_item(vehicle, 0, context, &mut carrier, &mut rng)
         .unwrap();
     assert_eq!(carrier.mines, [(rig, 0x400)]);
     assert_eq!(arena.selector52(rig).unwrap().filling_142, 0);
@@ -641,7 +654,7 @@ fn the_vehicle_carries_a_mining_rig() {
         .attach_vehicle_item(vehicle, rig, context, &mut carrier, &mut rng)
         .unwrap());
     arena
-        .drop_vehicle_item(vehicle, 0, &terrain, context, &mut carrier, &mut rng)
+        .drop_vehicle_item(vehicle, 0, context, &mut carrier, &mut rng)
         .unwrap();
     assert_eq!(arena.selector52(rig).unwrap().filling_142, 1);
 }

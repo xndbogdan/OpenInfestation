@@ -18,6 +18,7 @@ use super::drive::{VehicleDriveError, VehicleDriveHost, VehicleDriveRequest};
 use super::update::VehicleUpdateHost;
 use crate::object_runtime::actor_terrain::plane_height_at;
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId, PlayerControlBlock};
+use crate::terrain_runtime::TerrainRuntime;
 
 /// `00418475`/`00418496`: the one-shots for taking off and landing.
 const ENTER_SOUND: u32 = 0x11;
@@ -276,7 +277,7 @@ impl ObjectArena {
         }
         // 00418B19..00418BDF: within 384 units of the ground or the water,
         // the hull is pushed up, twice as hard while falling.
-        let surface = self.vtol_surface(vehicle, request)?;
+        let surface = self.vtol_surface(vehicle, request, host.terrain())?;
         let position = self.vtol_position(vehicle)?;
         let gap = i32::from(position[1] as i16) - i32::from(surface) + 0x80;
         if gap < 0x200 {
@@ -315,7 +316,7 @@ impl ObjectArena {
                 velocity[0] = velocity[0].wrapping_add(along(lift, 4));
                 velocity[2] = velocity[2].wrapping_add(along(lift, 6));
             }
-            let surface = self.vtol_surface(vehicle, request)?;
+            let surface = self.vtol_surface(vehicle, request, host.terrain())?;
             let height = i32::from(position[1] as i16) - i32::from(surface);
             if height > 0x5dc {
                 lift = if height >= 0x9c4 {
@@ -402,9 +403,9 @@ impl ObjectArena {
         &self,
         vehicle: ObjectId,
         request: &VehicleDriveRequest<'_>,
+        terrain: &TerrainRuntime,
     ) -> Result<i16, ObjectError> {
         let [x, _, z] = self.vtol_position(vehicle)?;
-        let terrain = request.ground.terrain;
         let ground = terrain.height_at([x, z]);
         let water = plane_height_at(
             [x, z],

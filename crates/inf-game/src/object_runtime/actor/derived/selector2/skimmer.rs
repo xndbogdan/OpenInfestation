@@ -212,12 +212,12 @@ impl ObjectArena {
         // 004226B4..004226DD: 0041F3F0 on the +194 table; its clearance
         // ratio less 0x555 is the depth.
         let table = self.selector2_actor(vehicle)?.words_188_194[3];
-        let contact = self.vehicle_suspension(vehicle, table, step, request)?;
+        let contact = self.vehicle_suspension(vehicle, table, step, request, host.terrain())?;
         let depth = contact.ratio.wrapping_sub(0x555);
         let lift;
         if depth < 0x3000 {
             let depth = depth.max(0);
-            self.skimmer_wake(vehicle, depth, request, host)?;
+            self.skimmer_wake(vehicle, depth, host)?;
             if depth < 0x1000 {
                 lift = if depth > 0 {
                     0x3000 - divide_power(depth.wrapping_shl(13), 12)
@@ -397,7 +397,6 @@ impl ObjectArena {
         &mut self,
         vehicle: ObjectId,
         depth: i32,
-        request: &VehicleDriveRequest<'_>,
         host: &mut H,
     ) -> Result<(), VehicleDriveError<H::Error>> {
         let random = |host: &mut H| -> Result<i32, VehicleDriveError<H::Error>> {
@@ -408,8 +407,7 @@ impl ObjectArena {
         let radius = i32::from(self.object(vehicle)?.base.word_28);
         let spread = divide_power(radius.wrapping_mul(depth.wrapping_add(0x1000)), 13);
         let half = divide_power(spread, 1);
-        let terrain = request.ground.terrain;
-        let plane = (terrain.plane_base() >> terrain.plane_shift()) as i16;
+        let plane = (host.terrain().plane_base() >> host.terrain().plane_shift()) as i16;
         let jitter = |host: &mut H| -> Result<u16, VehicleDriveError<H::Error>> {
             Ok(half.wrapping_sub(random(host)?.wrapping_mul(spread) >> 16) as u16)
         };
@@ -430,7 +428,7 @@ impl ObjectArena {
                 .ok_or(ObjectError::ActorPositionUnknown(vehicle))?;
             let x = jitter(host)?.wrapping_add(position[0]);
             let z = jitter(host)?.wrapping_add(position[2]);
-            let ground = terrain.height_at([x, z]);
+            let ground = host.terrain().height_at([x, z]);
             let velocity = self.actor(vehicle)?.words_8e_92;
             let vx = jitter(host)?.wrapping_add(velocity[0]);
             let vz = jitter(host)?.wrapping_add(velocity[2]);

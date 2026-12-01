@@ -21,6 +21,7 @@ use super::super::test_support::{
 struct Host<'a> {
     sounds: &'a mut ProcessSoundRuntime,
     resident: &'a ResidentRuntime,
+    terrain: Option<&'a crate::terrain_runtime::TerrainRuntime>,
     rng: u32,
     events: Vec<String>,
     damage: DamageServices,
@@ -28,6 +29,9 @@ struct Host<'a> {
 
 impl VehicleDriveHost for Host<'_> {
     type Error = String;
+    fn terrain(&self) -> &crate::terrain_runtime::TerrainRuntime {
+        self.terrain.expect("this test hosts no terrain")
+    }
     fn play_sound(
         &mut self,
         _: &ObjectArena,
@@ -635,6 +639,7 @@ fn vehicle_update_matches_every_infest01_level1_tick() {
         let mut host = Host {
             sounds: &mut sounds,
             resident: &resident,
+            terrain: Some(&world.terrain),
             rng: rng[0],
             events: Vec::new(),
             damage: DamageServices::new(crate::object_runtime::ActorHandle::from_raw(0)),
@@ -644,7 +649,6 @@ fn vehicle_update_matches_every_infest01_level1_tick() {
                 delta: tick["delta"].as_u64().unwrap() as u32,
                 executable,
                 ground: VehicleGround {
-                    terrain: &world.terrain,
                     world_flags: world.world_flags,
                     clock: tick["clock"].as_u64().unwrap() as u32,
                     sine_quarter: &sine,
@@ -785,6 +789,7 @@ fn l_switches_the_headlights_or_infrared_vision() {
         let mut host = Host {
             sounds: &mut sounds,
             resident: &resident,
+            terrain: Some(&world.terrain),
             rng: words(&tick["rng"])[0],
             events: Vec::new(),
             damage: DamageServices::new(crate::object_runtime::ActorHandle::from_raw(0)),
@@ -794,7 +799,6 @@ fn l_switches_the_headlights_or_infrared_vision() {
                 delta: tick["delta"].as_u64().unwrap() as u32,
                 executable,
                 ground: VehicleGround {
-                    terrain: &world.terrain,
                     world_flags: world.world_flags,
                     clock: tick["clock"].as_u64().unwrap() as u32,
                     sine_quarter: &sine,
@@ -899,6 +903,7 @@ fn a_refused_mode_says_why() {
         let mut host = Host {
             sounds: &mut sounds,
             resident: &resident,
+            terrain: Some(&world.terrain),
             rng: words(&tick["rng"])[0],
             events: Vec::new(),
             damage: DamageServices::new(crate::object_runtime::ActorHandle::from_raw(0)),
@@ -908,7 +913,6 @@ fn a_refused_mode_says_why() {
                 delta: tick["delta"].as_u64().unwrap() as u32,
                 executable,
                 ground: VehicleGround {
-                    terrain: &world.terrain,
                     world_flags,
                     clock: tick["clock"].as_u64().unwrap() as u32,
                     sine_quarter: &sine,
@@ -1035,6 +1039,7 @@ fn weapon_cycling_matches_the_recorded_holds() {
         let mut host = Host {
             sounds: &mut sounds,
             resident: &resident,
+            terrain: Some(&world.terrain),
             rng: 0,
             events: Vec::new(),
             damage: DamageServices::new(crate::object_runtime::ActorHandle::from_raw(0)),
@@ -1136,6 +1141,7 @@ fn a_vehicle_left_for_a_held_unit_runs_its_update_on_the_braked_block() {
         let mut host = Host {
             sounds: &mut sounds,
             resident: &resident,
+            terrain: Some(&world.terrain),
             rng: words(&tick["rng"])[0],
             events: Vec::new(),
             damage: DamageServices::new(crate::object_runtime::ActorHandle::from_raw(0)),
@@ -1145,7 +1151,6 @@ fn a_vehicle_left_for_a_held_unit_runs_its_update_on_the_braked_block() {
                 delta: tick["delta"].as_u64().unwrap() as u32,
                 executable,
                 ground: VehicleGround {
-                    terrain: &world.terrain,
                     world_flags: world.world_flags,
                     clock: tick["clock"].as_u64().unwrap() as u32,
                     sine_quarter: &sine,

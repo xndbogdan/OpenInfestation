@@ -108,10 +108,10 @@ pub struct VehicleDriveState {
     pub position_remainder: [i32; 3],
 }
 
-/// The terrain the drive samples, as 00450A30/00410F60 see it.
+/// The ground's constants the drive samples with, as 00450A30/00410F60 see
+/// them. The terrain itself belongs to the host ([`VehicleDriveHost::terrain`]).
 #[derive(Clone, Copy)]
 pub struct VehicleGround<'a> {
-    pub terrain: &'a TerrainRuntime,
     /// H14 world flags; bit 0x40 enables 00410F60's waves.
     pub world_flags: u32,
     /// The animation clock 005471C0.
@@ -174,6 +174,9 @@ pub enum VehiclePositionStep {
 
 pub trait VehicleDriveHost {
     type Error;
+    /// The terrain 00450A30/00410F60 sample. The host owns it so a service
+    /// the update reaches mid-call (a carried attack's blast) can change it.
+    fn terrain(&self) -> &TerrainRuntime;
     /// 00487EC0 at the vehicle's +32 with flag 0; 004923C0 releases it.
     fn play_sound(
         &mut self,
@@ -470,7 +473,7 @@ impl ObjectArena {
         }
 
         let suspension_table = self.selector2_actor(vehicle)?.words_188_194[3];
-        let contact = self.vehicle_suspension(vehicle, suspension_table, step, request)?;
+        let contact = self.vehicle_suspension(vehicle, suspension_table, step, request, host.terrain())?;
         // 0047AD10, halved while flag 20000000 (submerged) is set.
         let gravity = if self.object(vehicle)?.base.flags & 0x2000_0000 != 0 {
             delta >> 1
@@ -650,7 +653,7 @@ impl ObjectArena {
             self.vehicle_dust(vehicle, intensity, engaged, thrust, step)?;
         }
         if self.object(vehicle)?.base.flags & 0x4000_0000 == 0 {
-            self.vehicle_water_drag(vehicle, abs_speed, step, request)?;
+            self.vehicle_water_drag(vehicle, abs_speed, step, request, host.terrain())?;
         }
         self.tick_actor_physics(
             vehicle,
@@ -951,6 +954,7 @@ impl ObjectArena {
         vehicle: ObjectId,
         mode: u32,
         request: &VehicleDriveRequest<'_>,
+        terrain: &TerrainRuntime,
     ) -> Result<i32, VehicleDriveError<E>> {
         let ground = request.ground;
         let float = self.derived_actor(vehicle)?.byte_160 != 0;
@@ -968,22 +972,22 @@ impl ObjectArena {
         let height = |x: u16, z: u16| -> i16 {
             if !float {
                 return if wheeled {
-                    ground.terrain.wheel_height_at([x, z])
+                    terrain.wheel_height_at([x, z])
                 } else {
-                    ground.terrain.height_at([x, z])
+                    terrain.height_at([x, z])
                 };
             }
-            let terrain = ground.terrain.height_at([x, z]);
-            let water = ground.terrain.water_surface_height(
+            let height = terrain.height_at([x, z]);
+            let water = terrain.water_surface_height(
                 TerrainWaterSurfaceRequest {
                     xz: [x, z],
                     wave_clock: ground.clock,
                     world_flags: ground.world_flags,
-                    terrain_height: terrain,
+                    terrain_height: height,
                 },
                 ground.sine_quarter,
             );
-            terrain.max(water)
+            height.max(water)
         };
         let mut offsets = [0u16; 12];
         for pair in 0..6 {
@@ -1085,6 +1089,7 @@ impl ObjectArena {
         table_address: u32,
         step: u32,
         request: &VehicleDriveRequest<'_>,
+        terrain: &TerrainRuntime,
     ) -> Result<VehicleContact, VehicleDriveError<E>> {
         let table = suspension_table(request.executable, table_address)?;
         let mode = if self.selector2_actor(vehicle)?.dwords_1e8_1f4[0] == 5 {
@@ -1092,7 +1097,7 @@ impl ObjectArena {
         } else {
             1
         };
-        let average = self.vehicle_ground_sample(vehicle, mode, request)?;
+        let average = self.vehicle_ground_sample(vehicle, mode, request, terrain)?;
         let normal = self
             .selector2_actor(vehicle)?
             .drive
@@ -1150,8 +1155,8 @@ impl ObjectArena {
                     if ratio < 0 {
                         sunk = true;
                     }
-                    let terrain = request.ground.terrain.height_at([position[0], position[2]]);
-                    depth = scaled(i16_of(position[1]).wrapping_sub(i32::from(terrain)))?;
+                    let height = terrain.height_at([position[0], position[2]]);
+                    depth = scaled(i16_of(position[1]).wrapping_sub(i32::from(height)))?;
                 }
                 if depth < i32::from(table[1]) && clearance < radius {
                     let push = (((i32::from(table[1]) - depth).wrapping_mul(radius)) >> 12) as i16;
@@ -1428,6 +1433,7 @@ impl ObjectArena {
         abs_speed: i32,
         step: u32,
         request: &VehicleDriveRequest<'_>,
+        terrain: &TerrainRuntime,
     ) -> Result<(), VehicleDriveError<E>> {
         let ground = request.ground;
         let mut limit: i32 = if self.selector2_actor(vehicle)?.dwords_1e8_1f4[0] == 1 {
@@ -1440,12 +1446,12 @@ impl ObjectArena {
             .base
             .position_words
             .ok_or(ObjectError::ActorPositionUnknown(vehicle))?;
-        let terrain = ground.terrain.height_at([position[0], position[2]]);
-        let plane = ground.terrain.plane_base() >> ground.terrain.plane_shift();
+        let height = terrain.height_at([position[0], position[2]]);
+        let plane = terrain.plane_base() >> terrain.plane_shift();
         let surface = plane_height_at(
             [position[0], position[2]],
             plane,
-            terrain,
+            height,
             ground.clock,
             true,
             ground.sine_quarter,

@@ -10,6 +10,7 @@ use super::super::test_support::{controls_from, controls_words, loaded, words, N
 struct Host<'a> {
     sounds: &'a mut ProcessSoundRuntime,
     resident: &'a ResidentRuntime,
+    terrain: &'a crate::terrain_runtime::TerrainRuntime,
     events: Vec<String>,
 }
 
@@ -25,6 +26,9 @@ impl Host<'_> {
 
 impl VehicleDriveHost for Host<'_> {
     type Error = String;
+    fn terrain(&self) -> &crate::terrain_runtime::TerrainRuntime {
+        self.terrain
+    }
     fn play_sound(
         &mut self,
         _: &ObjectArena,
@@ -363,6 +367,7 @@ fn drive_receipt_failures(text: &str) -> (usize, Vec<String>) {
         let mut host = Host {
             sounds,
             resident,
+            terrain: &world.terrain,
             events: Vec::new(),
         };
         inject(&mut world.arena, vehicle, &entry, &mut host);
@@ -383,7 +388,6 @@ fn drive_receipt_failures(text: &str) -> (usize, Vec<String>) {
             delta: tick["delta"].as_u64().unwrap() as u32,
             executable,
             ground: VehicleGround {
-                terrain: &world.terrain,
                 world_flags: world.world_flags,
                 clock: tick["clock"].as_u64().unwrap() as u32,
                 sine_quarter: &sine,

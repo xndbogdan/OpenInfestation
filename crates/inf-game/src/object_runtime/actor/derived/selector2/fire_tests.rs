@@ -27,12 +27,16 @@ enum Shot {
 
 /// Records the shots; nothing else is reachable from the fire region.
 #[derive(Default)]
-struct FireHost {
+struct FireHost<'a> {
     shots: Vec<Shot>,
+    terrain: Option<&'a crate::terrain_runtime::TerrainRuntime>,
 }
 
-impl VehicleDriveHost for FireHost {
+impl VehicleDriveHost for FireHost<'_> {
     type Error = String;
+    fn terrain(&self) -> &crate::terrain_runtime::TerrainRuntime {
+        self.terrain.expect("this test hosts no terrain")
+    }
     fn play_sound(
         &mut self,
         _: &ObjectArena,
@@ -68,7 +72,7 @@ impl VehicleDriveHost for FireHost {
     }
 }
 
-impl VehicleUpdateHost for FireHost {
+impl VehicleUpdateHost for FireHost<'_> {
     fn tow_beam(&mut self, _: u32, _: [u16; 3]) -> Result<(), Self::Error> {
         unreachable!("no tow in this test")
     }
@@ -317,7 +321,6 @@ fn the_vehicle_fires_as_retail_does() {
                 delta: 0,
                 executable,
                 ground: VehicleGround {
-                    terrain: &world.terrain,
                     world_flags: world.world_flags,
                     clock: 0,
                     sine_quarter: &sine,

@@ -133,7 +133,8 @@ pub(crate) struct WorldVehicleHost<'a, 'exe> {
     /// The drop's target search (`00468350`) and attachment (`00405420`).
     pub behavior_tables: &'a mut ProcessActorBehaviorTables,
     pub tasks: &'a mut ProcessTaskRuntime,
-    pub terrain: &'a TerrainRuntime,
+    /// Owned by the host so a carried attack's blast can change it.
+    pub terrain: &'a mut TerrainRuntime,
     pub terrain_source: &'a WorldTerrainSource,
     pub world_start: &'a mut WorldStartState,
     pub listeners: &'a mut CreationListeners,
@@ -172,6 +173,10 @@ fn position(arena: &ObjectArena, vehicle: ObjectId) -> Result<[u16; 3], ObjectEr
 
 impl VehicleDriveHost for WorldVehicleHost<'_, '_> {
     type Error = String;
+
+    fn terrain(&self) -> &TerrainRuntime {
+        self.terrain
+    }
 
     fn play_sound(
         &mut self,
@@ -463,10 +468,9 @@ impl VehicleUpdateHost for WorldVehicleHost<'_, '_> {
         index: usize,
     ) -> Result<(), String> {
         let context = self.carry_context();
-        let terrain = self.terrain;
         // The drop draws through its own RNG argument, never the host's.
         let mut rng = *self.rng;
-        let result = arena.drop_vehicle_item(vehicle, index, terrain, context, self, &mut rng);
+        let result = arena.drop_vehicle_item(vehicle, index, context, self, &mut rng);
         *self.rng = rng;
         result.map_err(|error| format!("00412880 vehicle drop: {error}"))
     }
@@ -637,6 +641,9 @@ impl<'a, 'exe> WorldVehicleHost<'a, 'exe> {
 }
 
 impl VehicleDropHost for WorldVehicleHost<'_, '_> {
+    fn ground_height(&self, xz: [u16; 2]) -> i16 {
+        self.terrain.height_at(xz)
+    }
     fn call_mines(
         &mut self,
         arena: &mut ObjectArena,

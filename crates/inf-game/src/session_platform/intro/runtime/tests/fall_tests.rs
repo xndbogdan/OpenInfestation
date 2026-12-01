@@ -16,10 +16,14 @@ use inf_formats::native_basis::isqrt_48efc0;
 struct DriveHost<'a> {
     sounds: &'a mut ProcessSoundRuntime,
     resident: &'a ResidentRuntime,
+    terrain: &'a crate::terrain_runtime::TerrainRuntime,
 }
 
 impl VehicleDriveHost for DriveHost<'_> {
     type Error = String;
+    fn terrain(&self) -> &crate::terrain_runtime::TerrainRuntime {
+        self.terrain
+    }
     fn play_sound(
         &mut self,
         _: &ObjectArena,
@@ -158,7 +162,6 @@ fn fall(delta: u32, step: VehiclePositionStep, height: u16) -> Fall {
                 delta,
                 executable,
                 ground: VehicleGround {
-                    terrain: &world.terrain,
                     world_flags: world.world_flags,
                     clock: (elapsed * 48 / 1_000_000) as u32,
                     sine_quarter: &sine,
@@ -177,6 +180,7 @@ fn fall(delta: u32, step: VehiclePositionStep, height: u16) -> Fall {
                     &mut DriveHost {
                         sounds: &mut sounds,
                         resident: &runtime,
+                        terrain: &world.terrain,
                     },
                 )
                 .unwrap();

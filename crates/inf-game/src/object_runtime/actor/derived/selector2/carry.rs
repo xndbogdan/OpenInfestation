@@ -126,6 +126,9 @@ pub trait VehicleCarryHost {
 
 /// The drop's services beyond the take's.
 pub trait VehicleDropHost: VehicleCarryHost {
+    /// 00450A30: the ground height under a point, where a dropped actor
+    /// lands (00479DD0).
+    fn ground_height(&self, xz: [u16; 2]) -> i16;
     /// `0047DD20(radius, 0xF, 0)` from a dropped mining rig: every actor
     /// within the radius gets its +98, and the answers add up.
     fn call_mines(
@@ -353,7 +356,8 @@ impl ObjectArena {
         host: &mut H,
         rng: &mut u32,
     ) -> Result<(), VehicleCarryError<H::Error>> {
-        self.place_dropped_item(holder, actor, terrain, host, rng)
+        let position = self.place_dropped_item(holder, actor, |xz| terrain.height_at(xz))?;
+        self.slot_flash(position, host, rng)
     }
 
     /// Virtual `+BC`: whether `actor` has a hold (the vehicle's +1A4,
@@ -865,7 +869,6 @@ impl ObjectArena {
         &mut self,
         vehicle: ObjectId,
         index: usize,
-        terrain: &crate::terrain_runtime::TerrainRuntime,
         context: VehicleCarryContext<'_>,
         host: &mut H,
         rng: &mut u32,
@@ -886,7 +889,8 @@ impl ObjectArena {
         let Some(actor) = self.resolve_actor_handle(handle)? else {
             return Ok(());
         };
-        self.place_dropped_item(vehicle, actor, terrain, host, rng)?;
+        let position = self.place_dropped_item(vehicle, actor, |xz| host.ground_height(xz))?;
+        self.slot_flash(position, host, rng)?;
         if self.object(actor)?.base.flags & 0x8000_0000 != 0 {
             *self.vehicle_slot_mut(vehicle, index)?.1 = Some(SLOT_REMOTE);
             return Ok(());
@@ -913,14 +917,12 @@ impl ObjectArena {
     /// its +32. The actor takes the vehicle's +6C, that position with a
     /// zero velocity (0047DDF0), the ground height there (00479DD0) and the
     /// slot flash 00489A90(2).
-    fn place_dropped_item<H: VehicleCarryHost>(
+    fn place_dropped_item<E>(
         &mut self,
         vehicle: ObjectId,
         actor: ObjectId,
-        terrain: &crate::terrain_runtime::TerrainRuntime,
-        host: &mut H,
-        rng: &mut u32,
-    ) -> Result<(), VehicleCarryError<H::Error>> {
+        ground: impl FnOnce([u16; 2]) -> i16,
+    ) -> Result<[u16; 3], VehicleCarryError<E>> {
         let reach = (u32::from(self.object(vehicle)?.base.word_28) * 3)
             .wrapping_add(u32::from(self.object(actor)?.base.word_28)) as i16;
         let basis = self.actor(vehicle)?.rotating.basis;
@@ -943,8 +945,18 @@ impl ObjectArena {
         state.unknown_6c = unknown;
         self.owned_mut(actor)?.state.base.position_words = Some(position);
         self.actor_mut(actor)?.words_8e_92 = [0; 3];
-        position[1] = terrain.height_at([position[0], position[2]]) as u16;
+        position[1] = ground([position[0], position[2]]) as u16;
         self.owned_mut(actor)?.state.base.position_words = Some(position);
+        Ok(position)
+    }
+
+    /// 00489A90(2) at a dropped actor's `position`.
+    fn slot_flash<H: VehicleCarryHost>(
+        &mut self,
+        position: [u16; 3],
+        host: &mut H,
+        rng: &mut u32,
+    ) -> Result<(), VehicleCarryError<H::Error>> {
         host.effect(
             self,
             VehicleCarryEffect::Particle {

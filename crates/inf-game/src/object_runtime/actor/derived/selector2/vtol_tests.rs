@@ -20,6 +20,9 @@ struct Sounds(Vec<(u32, u32, u32)>);
 
 impl super::super::drive::VehicleDriveHost for Sounds {
     type Error = String;
+    fn terrain(&self) -> &crate::terrain_runtime::TerrainRuntime {
+        unreachable!("the VTOL entry and exit sample no terrain")
+    }
     fn play_sound(
         &mut self,
         _: &crate::object_runtime::ObjectArena,

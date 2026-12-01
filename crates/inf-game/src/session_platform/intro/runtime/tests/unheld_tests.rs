@@ -137,7 +137,6 @@ fn a_parked_vtol_runs_its_own_update_as_retail_did() {
                     delta: tick.delta,
                     executable,
                     ground: VehicleGround {
-                        terrain: &world.terrain,
                         world_flags: world.world_flags,
                         clock: tick.clock,
                         sine_quarter: &sine,
@@ -176,7 +175,7 @@ fn a_parked_vtol_runs_its_own_update_as_retail_did() {
                 grant_text: None,
                 behavior_tables: &mut owners.behavior_tables,
                 tasks: &mut owners.tasks,
-                terrain: &world.terrain,
+                terrain: &mut world.terrain,
                 terrain_source: &world.terrain_source,
                 world_start: &mut world.world_start,
                 flash: &mut world.flash,

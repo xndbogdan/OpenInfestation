@@ -22,6 +22,7 @@ use crate::object_runtime::{
 };
 use crate::process_particles::factories::ParticleFactoryProcessState;
 use crate::process_sound::ProcessSoundRef;
+use crate::terrain_runtime::TerrainRuntime;
 
 /// 0055F280: the CRT-initialized world up vector (0040269A..004026A3).
 const WORLD_UP: [f32; 3] = [0.0, 1.0, 0.0];
@@ -953,7 +954,7 @@ impl ObjectArena {
                 },
             )?;
         }
-        self.vehicle_settle(vehicle, request)
+        self.vehicle_settle(vehicle, request, host.terrain())
     }
 
     /// 00415FF0: the suspension and full physics while the hull has a
@@ -962,10 +963,11 @@ impl ObjectArena {
         &mut self,
         vehicle: ObjectId,
         request: &VehicleDriveRequest<'_>,
+        terrain: &TerrainRuntime,
     ) -> Result<(), VehicleDriveError<E>> {
         let table = self.selector2_actor(vehicle)?.words_188_194[3];
         if table != 0 {
-            self.vehicle_suspension(vehicle, table, request.delta >> 5, request)?;
+            self.vehicle_suspension(vehicle, table, request.delta >> 5, request, terrain)?;
             self.tick_actor_physics(
                 vehicle,
                 super::super::physics::ActorPhysicsRequest {
@@ -980,7 +982,7 @@ impl ObjectArena {
         let mut position = base
             .position_words
             .ok_or(ObjectError::ActorPositionUnknown(vehicle))?;
-        let ground = i32::from(request.ground.terrain.height_at([position[0], position[2]]));
+        let ground = i32::from(terrain.height_at([position[0], position[2]]));
         let y = i16_of(position[1]);
         if y < ground + 0x80 {
             position[1] = (ground + 0x80) as u16;
@@ -1001,7 +1003,7 @@ impl ObjectArena {
         request: &VehicleUpdateRequest<'_>,
         host: &mut H,
     ) -> Result<(), VehicleDriveError<H::Error>> {
-        let terrain = request.drive.ground.terrain;
+        let terrain = host.terrain();
         let plane = (terrain.plane_base() >> terrain.plane_shift()) as i16 as i32;
         let position = self
             .object(vehicle)?
@@ -1416,8 +1418,9 @@ impl ObjectArena {
             .base
             .position_words
             .ok_or(ObjectError::ActorPositionUnknown(vehicle))?;
-        let height = ground.terrain.height_at([position[0], position[2]]);
-        let plane = ground.terrain.plane_base() >> ground.terrain.plane_shift();
+        let terrain = host.terrain();
+        let height = terrain.height_at([position[0], position[2]]);
+        let plane = terrain.plane_base() >> terrain.plane_shift();
         let surface = i32::from(plane_height_at(
             [position[0], position[2]],
             plane,

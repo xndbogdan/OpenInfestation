@@ -48,7 +48,6 @@ fn a_burn_that_outlasts_the_health_kills_the_vehicle() {
             delta,
             executable,
             ground: VehicleGround {
-                terrain: &world.terrain,
                 world_flags: world.world_flags,
                 clock: 0,
                 sine_quarter: &sine,
@@ -87,7 +86,7 @@ fn a_burn_that_outlasts_the_health_kills_the_vehicle() {
         grant_text: None,
         behavior_tables: &mut owners.behavior_tables,
         tasks: &mut owners.tasks,
-        terrain: &world.terrain,
+        terrain: &mut world.terrain,
         terrain_source: &world.terrain_source,
         world_start: &mut world.world_start,
         flash: &mut world.flash,

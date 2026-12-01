@@ -104,12 +104,13 @@ enum Event {
 
 /// Records the drop's services; the attachment allocates a bare selector 66
 /// and runs its real first update.
-struct DropHost {
+struct DropHost<'a> {
+    terrain: Option<&'a crate::terrain_runtime::TerrainRuntime>,
     null: ActorHandle,
     events: Vec<Event>,
 }
 
-impl VehicleCarryHost for DropHost {
+impl VehicleCarryHost for DropHost<'_> {
     type Error = String;
     fn effect(
         &mut self,
@@ -122,7 +123,10 @@ impl VehicleCarryHost for DropHost {
     }
 }
 
-impl VehicleDropHost for DropHost {
+impl VehicleDropHost for DropHost<'_> {
+    fn ground_height(&self, xz: [u16; 2]) -> i16 {
+        self.terrain.expect("the test lends its terrain").height_at(xz)
+    }
     fn call_mines(&mut self, _: &mut ObjectArena, rig: ObjectId, _: u32) -> Result<u32, String> {
         Err(format!("only a rig's drop calls the mines, not {rig:?}'s"))
     }
@@ -148,13 +152,13 @@ impl VehicleDropHost for DropHost {
     }
 }
 
-impl TargetNullHandleSource for DropHost {
+impl TargetNullHandleSource for DropHost<'_> {
     fn target_null_handle(&self) -> Option<ActorHandle> {
         Some(self.null)
     }
 }
 
-impl ActorAttachmentHost for DropHost {
+impl ActorAttachmentHost for DropHost<'_> {
     type Error = String;
     fn create_attachment(
         &mut self,
@@ -200,7 +204,7 @@ impl ActorAttachmentHost for DropHost {
     }
 }
 
-impl Selector66Host for DropHost {
+impl Selector66Host for DropHost<'_> {
     type Error = String;
     fn refresh_model(&mut self, _: &mut ObjectArena, actor: ObjectId) -> Result<(), String> {
         self.events.push(Event::Refresh(actor));
@@ -220,7 +224,7 @@ impl Selector66Host for DropHost {
     }
 }
 
-fn drop_slot(level: &mut Level1, index: usize) -> (DropHost, Result<(), String>) {
+fn drop_slot(level: &mut Level1, index: usize) -> (DropHost<'static>, Result<(), String>) {
     let process =
         crate::process_particles::factories::ParticleFactoryProcessState::native_startup();
     let executable = FrontendExecutable::parse(level.assets.executable_bytes()).unwrap();
@@ -231,6 +235,7 @@ fn drop_slot(level: &mut Level1, index: usize) -> (DropHost, Result<(), String>)
         text_data: None,
     };
     let mut host = DropHost {
+        terrain: Some(&level.world.terrain),
         null: process.process_null_handle.unwrap(),
         events: Vec::new(),
     };
@@ -241,12 +246,17 @@ fn drop_slot(level: &mut Level1, index: usize) -> (DropHost, Result<(), String>)
         .drop_vehicle_item(
             level.vehicle,
             index,
-            &level.world.terrain,
             context,
             &mut host,
             &mut rng,
         )
         .map_err(|error| error.to_string());
+    // The result outlives the borrow of the level's terrain.
+    let host = DropHost {
+        terrain: None,
+        null: host.null,
+        events: host.events,
+    };
     (host, result)
 }
 
@@ -420,6 +430,7 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
         text_data: Some(&text),
     };
     let mut host = DropHost {
+        terrain: None,
         null,
         events: Vec::new(),
     };
@@ -486,7 +497,7 @@ fn boarding() -> Boarding {
     }
 }
 
-fn board(level: &mut Boarding, scientist: ObjectId) -> (DropHost, bool) {
+fn board(level: &mut Boarding, scientist: ObjectId) -> (DropHost<'static>, bool) {
     let process =
         crate::process_particles::factories::ParticleFactoryProcessState::native_startup();
     let text = GrantTextData {
@@ -503,6 +514,7 @@ fn board(level: &mut Boarding, scientist: ObjectId) -> (DropHost, bool) {
         text_data: Some(&text),
     };
     let mut host = DropHost {
+        terrain: None,
         null: process.process_null_handle.unwrap(),
         events: Vec::new(),
     };

@@ -114,7 +114,7 @@ impl ObjectArena {
         let turn = self.selector2_actor(vehicle)?.dwords_220_224[0] as i32;
         // 004193C1: 0041F3F0 on the +194 table holds the hull up.
         let suspension_table = self.selector2_actor(vehicle)?.words_188_194[3];
-        let contact = self.vehicle_suspension(vehicle, suspension_table, step, request)?;
+        let contact = self.vehicle_suspension(vehicle, suspension_table, step, request, host.terrain())?;
         // 004193CC: 0047AD10(delta), unhalved even under water.
         {
             let velocity_y = &mut self.actor_mut(vehicle)?.words_8e_92[1];

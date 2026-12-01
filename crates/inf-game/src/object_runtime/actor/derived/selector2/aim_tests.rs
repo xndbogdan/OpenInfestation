@@ -13,7 +13,8 @@ use super::super::test_support::loaded;
 
 /// The recorded sight result; anything else the update host offers is out
 /// of the aim's reach.
-struct AimHost {
+struct AimHost<'a> {
+    terrain: Option<&'a crate::terrain_runtime::TerrainRuntime>,
     rng: u32,
     request: Option<([u16; 3], [u16; 3])>,
     sight: Option<Sight>,
@@ -22,8 +23,11 @@ struct AimHost {
     predicates: usize,
 }
 
-impl VehicleDriveHost for AimHost {
+impl VehicleDriveHost for AimHost<'_> {
     type Error = String;
+    fn terrain(&self) -> &crate::terrain_runtime::TerrainRuntime {
+        self.terrain.expect("this test hosts no terrain")
+    }
     fn play_sound(
         &mut self,
         _: &ObjectArena,
@@ -59,7 +63,7 @@ impl VehicleDriveHost for AimHost {
     }
 }
 
-impl VehicleUpdateHost for AimHost {
+impl VehicleUpdateHost for AimHost<'_> {
     fn tow_beam(&mut self, _: u32, _: [u16; 3]) -> Result<(), Self::Error> {
         unreachable!("no tow in this test")
     }
@@ -290,6 +294,7 @@ fn the_aim_matches_every_infest01_receipt() {
             kind => panic!("case {index}: sight type {kind}"),
         };
         let mut host = AimHost {
+            terrain: None,
             rng: case["rng"].as_u64().unwrap() as u32,
             request: None,
             sight: Some(Sight {
@@ -304,7 +309,6 @@ fn the_aim_matches_every_infest01_receipt() {
                 delta: 0,
                 executable,
                 ground: VehicleGround {
-                    terrain: &world.terrain,
                     world_flags: world.world_flags,
                     clock: 0,
                     sine_quarter: &sine,
@@ -460,6 +464,7 @@ fn the_aim_scorer_matches_its_receipts() {
             armed: recorded[4] != 0,
         };
         let mut host = AimHost {
+            terrain: None,
             rng: 0,
             request: None,
             sight: None,
@@ -514,6 +519,7 @@ fn the_free_look_aims_from_its_eye() {
         .vehicle_free_look::<String>(vehicle, &mut controls, 40_000, &zoom)
         .unwrap();
     let mut host = AimHost {
+        terrain: Some(&world.terrain),
         rng: 0,
         request: None,
         sight: Some(Sight {
@@ -528,7 +534,6 @@ fn the_free_look_aims_from_its_eye() {
             delta: 40_000,
             executable,
             ground: VehicleGround {
-                terrain: &world.terrain,
                 world_flags: world.world_flags,
                 clock: 0,
                 sine_quarter: &sine,
