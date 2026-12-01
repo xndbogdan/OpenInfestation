@@ -314,7 +314,7 @@ impl ObjectArena {
                         other: beamer,
                     });
                 }
-                Some((view_state.word_6c, view_state.word_b4))
+                Some((view_state.word_6c, view_state.team))
             }
             None => None,
         };

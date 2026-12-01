@@ -1352,7 +1352,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                 // touches a vehicle (partner +64) boards it.
                 if state > 2
                     && other_class == PairClass::Selector2
-                    && arena.actor(actor)?.word_b4 != 0x12
+                    && arena.actor(actor)?.team != 0x12
                 {
                     return self
                         .board_vehicle(arena, actor, other)

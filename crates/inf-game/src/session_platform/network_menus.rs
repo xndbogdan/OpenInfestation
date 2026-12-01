@@ -217,7 +217,7 @@ impl<P: PortPlatform> PortSession<P> {
                     .arena
                     .actor(unit)
                     .map_err(|error| error.to_string())?
-                    .word_b4
+                    .team
                     == team.wrapping_add(2)
             }
             None => false,

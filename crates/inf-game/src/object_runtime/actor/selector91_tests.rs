@@ -604,7 +604,7 @@ fn the_goal_scores_as_00403f40() {
         [state.crossed_74, state.crossed_75] = [0, 1].map(|i| n(&input["marks"][i]) as u8);
         if case["resolves"].as_bool().unwrap() {
             let scorer = actor_at(&mut arena, n(&case["scorer_handle"]) as u32);
-            arena.actor_mut(scorer).unwrap().word_b4 = n(&case["team"]) as u32;
+            arena.actor_mut(scorer).unwrap().team = n(&case["team"]) as u32;
         }
         let mut hold = NetworkGameHold::default();
         for slot in 0..17 {

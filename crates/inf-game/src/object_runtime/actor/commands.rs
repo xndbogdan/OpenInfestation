@@ -177,7 +177,7 @@ impl ObjectArena {
             (4, ActorWords8e(value)) => self.actor_mut(object)?.velocity = value.value,
             (5, ActorWord8c(value)) => self.actor_mut(object)?.word_8c = value.value,
             (6, ActorSelectorB4(value)) => {
-                self.actor_mut(object)?.word_b4 = map_actor_selector(value.value)
+                self.actor_mut(object)?.team = map_actor_selector(value.value)
             }
             (7, ActorMaximumHealth(value)) => {
                 self.actor_mut(object)?.maximum_health = Some(value.value)

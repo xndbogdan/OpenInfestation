@@ -261,7 +261,7 @@ impl ObjectArena {
             let numerator = u32::from(retained.allocation.word(at)?) << 10;
             self.family428650_actor_mut(object)?.word_214 = numerator / u32::from(denominator);
         }
-        let selector = self.actor(object)?.word_b4;
+        let selector = self.actor(object)?.team;
         let behavior_present = self.derived_actor(object)?.behavior_140.is_some();
         if selector == 0 {
             self.owned_mut(object)?.state.base.flags |= 0x1000_0000;

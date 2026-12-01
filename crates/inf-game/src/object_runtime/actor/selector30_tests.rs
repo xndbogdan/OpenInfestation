@@ -295,7 +295,7 @@ fn postinit_preserves_grant_order_distance_boundary_raw_selection_and_extent() {
             .allocate_selector30_actor(request(Some([distance, 60, 0])))
             .unwrap();
         arena.actor_mut(object).unwrap().word_7a = 33;
-        arena.actor_mut(object).unwrap().word_b4 = 18;
+        arena.actor_mut(object).unwrap().team = 18;
         arena.actor_mut(object).unwrap().word_74 = 123;
         let state = arena.selector30_actor_mut(object).unwrap();
         state.byte_166 = 1;
@@ -325,10 +325,7 @@ fn postinit_preserves_grant_order_distance_boundary_raw_selection_and_extent() {
             (0, 0, Some(18))
         );
         assert_eq!(arena.actor(object).unwrap().word_74, 123);
-        assert_eq!(
-            arena.actor(object).unwrap().word_b4,
-            if near { 2 } else { 18 }
-        );
+        assert_eq!(arena.actor(object).unwrap().team, if near { 2 } else { 18 });
         assert_eq!(
             world.override_position,
             if near {
@@ -375,12 +372,12 @@ fn afterload_signed_index_uses_c_division_and_only_resolves_nonzero_placement() 
         let mut arena = arena();
         let object = arena.allocate_selector30_actor(request(None)).unwrap();
         arena.actor_mut(object).unwrap().byte_78 = index as u8;
-        arena.actor_mut(object).unwrap().word_b4 = 2;
+        arena.actor_mut(object).unwrap().team = 2;
         arena.selector30_actor_mut(object).unwrap().word_188 = Some(initial);
         arena
             .initialize_selector30_after_load(object, &[u32::MAX; 4])
             .unwrap();
-        assert_eq!(arena.actor(object).unwrap().word_b4, expected);
+        assert_eq!(arena.actor(object).unwrap().team, expected);
         assert_eq!(arena.selector30_actor(object).unwrap().handle_184.raw(), 0);
         assert_eq!(arena.object(object).unwrap().base.flags & 0x0080_0000, 0);
     }

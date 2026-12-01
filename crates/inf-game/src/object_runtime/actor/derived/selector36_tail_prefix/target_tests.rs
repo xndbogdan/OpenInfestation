@@ -387,7 +387,7 @@ fn genuine_timer_rng_and_expiry_stores_precede_firing_or_required_effect() {
         payload(&mut arena, actor, 1);
         arena.owned_mut(actor).unwrap().state.base.flags |= 0x0200_0000;
         if expiry {
-            arena.actor_mut(actor).unwrap().word_b4 = 1;
+            arena.actor_mut(actor).unwrap().team = 1;
             arena
                 .selector36_tail_state_mut::<&'static str>(actor)
                 .unwrap()

@@ -616,7 +616,7 @@ impl WeaponFiringEmitter for WeaponFiringRuntime<'_, '_> {
             if let Some(record) = self.statistics.as_deref_mut() {
                 let category = ActorStatisticCategory::from_actor(
                     arena.object(actor)?.base.flags,
-                    arena.actor(actor)?.word_b4,
+                    arena.actor(actor)?.team,
                 );
                 WorldStatistics::from_record(record).record_particle_firing(category);
             }
@@ -656,7 +656,7 @@ impl WeaponFiringEmitter for WeaponFiringRuntime<'_, '_> {
                 } else if let Some(record) = self.statistics.as_deref_mut() {
                     let category = ActorStatisticCategory::from_actor(
                         arena.object(actor)?.base.flags,
-                        arena.actor(actor)?.word_b4,
+                        arena.actor(actor)?.team,
                     );
                     WorldStatistics::from_record(record).record_actor_firing(category);
                 }

@@ -845,7 +845,7 @@ impl ObjectArena {
         if flags & 1 != 0 || other_answers_68 {
             return Ok(());
         }
-        if flags & 8 != 0 && self.actor(other)?.word_b4 == self.actor(grenade)?.word_b4 {
+        if flags & 8 != 0 && self.actor(other)?.team == self.actor(grenade)?.team {
             return Ok(());
         }
         let tail = self

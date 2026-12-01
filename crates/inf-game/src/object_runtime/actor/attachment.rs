@@ -88,8 +88,8 @@ impl ObjectArena {
         self.owned_mut(child)?.state.base.dirty_word |= 4;
         self.actor_mut(child)?.owner_handle = source;
         let dirty = self.object(child)?.base.dirty_word | 2;
-        let owner = self.actor(parent)?.word_b4;
-        self.actor_mut(child)?.word_b4 = owner;
+        let owner = self.actor(parent)?.team;
+        self.actor_mut(child)?.team = owner;
         self.owned_mut(child)?.state.base.dirty_word = dirty;
         host.update_attachment(self, child, 0, rng)
             .map_err(|error| ActorAttachmentError::Service {

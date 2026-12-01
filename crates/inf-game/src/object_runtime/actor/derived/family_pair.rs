@@ -62,7 +62,7 @@ impl ObjectArena {
         }
         let base = &mut self.owned_mut(actor)?.state.base;
         mark_flag_change(base, base.flags & !0x1000_0000);
-        Ok(if self.actor(actor)?.word_b4 == 0 {
+        Ok(if self.actor(actor)?.team == 0 {
             FamilyRescueAccept::Boarding
         } else {
             FamilyRescueAccept::Declined
@@ -79,8 +79,8 @@ impl ObjectArena {
         partner: ObjectId,
     ) -> Result<(), ObjectError> {
         self.owned_mut(actor)?.state.base.dirty_word |= 2;
-        let team = self.actor(partner)?.word_b4;
-        self.actor_mut(actor)?.word_b4 = team;
+        let team = self.actor(partner)?.team;
+        self.actor_mut(actor)?.team = team;
         self.family428650_actor_mut(actor)?.count_1a0 = 0;
         let flags = self.object(actor)?.base.flags;
         let behavior_present = match &mut self.derived_actor_mut(actor)?.behavior_140 {
@@ -149,7 +149,7 @@ impl ObjectArena {
         request: FamilyPairReactionRequest<'_>,
     ) -> Result<(), FamilyPairReactionError> {
         self.settle_pair_contact(actor)?;
-        if self.actor(actor)?.word_b4 != self.actor(other)?.word_b4 {
+        if self.actor(actor)?.team != self.actor(other)?.team {
             self.family428650_actor_mut(actor)?.word_22e |= 1;
             return Ok(());
         }

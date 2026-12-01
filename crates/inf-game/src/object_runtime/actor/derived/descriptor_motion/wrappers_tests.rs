@@ -291,7 +291,7 @@ fn selector12_virtual128_b4_gate_and_byte_shift_are_exact() {
         ),
         Ok(4)
     );
-    arena.actor_mut(actor).unwrap().word_b4 = 18;
+    arena.actor_mut(actor).unwrap().team = 18;
     assert_eq!(
         arena.score_family_descriptor(
             actor,
@@ -300,7 +300,7 @@ fn selector12_virtual128_b4_gate_and_byte_shift_are_exact() {
         ),
         Ok(0)
     );
-    arena.actor_mut(actor).unwrap().word_b4 = 0x0001_0012;
+    arena.actor_mut(actor).unwrap().team = 0x0001_0012;
     assert_eq!(
         arena.score_family_descriptor(
             actor,

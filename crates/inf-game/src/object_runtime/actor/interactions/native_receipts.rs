@@ -278,7 +278,7 @@ fn selector35_state(actor: &mut ActorState) -> &mut super::super::derived::Selec
 
 fn supply_actor(arena: &mut ObjectArena, id: ObjectId, table: u32, input: &Value) {
     if let Some(classification) = input["classification"].as_u64() {
-        arena.actor_mut(id).unwrap().word_b4 = classification as u32;
+        arena.actor_mut(id).unwrap().team = classification as u32;
     }
     match table {
         0x0052_89c0 => {
@@ -716,7 +716,7 @@ fn actor_interactions_match_original_native_callbacks() {
         supply_actor(&mut arena, actor, table, &input["actor"]);
         let source = construct_actor(&mut arena, 0x0052_7c00, executable, &sine);
         if let Some(class) = input["source"]["classification"].as_u64() {
-            arena.actor_mut(source).unwrap().word_b4 = class as u32;
+            arena.actor_mut(source).unwrap().team = class as u32;
         } else {
             // An unknown source class is admitted only on an already retired
             // identity that every completed native path bypasses. There is no
@@ -756,7 +756,7 @@ fn actor_interactions_match_original_native_callbacks() {
                 assert_eq!(change["offset"], 0xb4);
                 let data = bytes(&change["bytes"]);
                 let class = dword(&data).expect("known whole classification patch");
-                arena.actor_mut(source).unwrap().word_b4 = class;
+                arena.actor_mut(source).unwrap().team = class;
                 backing.source[0xb4..0xb8].copy_from_slice(&data);
             }
             if !request["clock_update"].is_null() {

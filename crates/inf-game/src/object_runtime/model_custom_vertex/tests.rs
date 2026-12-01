@@ -633,7 +633,7 @@ fn supported_policy_comes_from_actual_nested_class_and_excludes_other_final_call
     ];
     for source in sources {
         // Numeric B4 and resource identity cannot select a callback policy.
-        arena.actor_mut(source).unwrap().word_b4 = 2;
+        arena.actor_mut(source).unwrap().team = 2;
         arena.owned_mut(source).unwrap().state.base.resource_word = 2;
         let mut output = None;
         compute(
@@ -1722,7 +1722,7 @@ fn selector30_exact8_freshly_captures_only16c_and_publishes_signed_words() {
     assert_eq!(objects.selector30_actor(source).unwrap().position_16c, None);
     assert_eq!(objects.object(source).unwrap().base.position_words, None);
     objects.actor_mut(source).unwrap().word_74 = 0xbeef;
-    objects.actor_mut(source).unwrap().word_b4 = 0x77;
+    objects.actor_mut(source).unwrap().team = 0x77;
     let before = format!("{objects:?}");
     let handle_cache = objects.actor_handles().unwrap().cache();
     for world in [[0x1_8001, -0x1_8000, 0x1_ffff], [-1, 0x1_7fff, 0x2_0000]] {

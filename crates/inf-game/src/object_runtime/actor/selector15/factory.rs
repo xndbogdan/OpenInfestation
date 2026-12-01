@@ -477,8 +477,8 @@ impl ObjectArena {
         let Some(player) = self.lookup_player(handle, host.process())? else {
             return Ok(());
         };
-        let team = self.actor(factory)?.word_b4;
-        if team == 1 || team == 0 || team == self.actor(vehicle)?.word_b4 {
+        let team = self.actor(factory)?.team;
+        if team == 1 || team == 0 || team == self.actor(vehicle)?.team {
             let factory_handle = self.actor(factory)?.handle;
             self.selector15_mut(factory)?.handle_188 = handle;
             self.world_player_mut(player)?.handle_dc = factory_handle;
@@ -1120,7 +1120,7 @@ impl ObjectArena {
                 state.word_184 = RECEIVER_RESOURCE;
             }
             self.owned_mut(item)?.state.base.dirty_word |= 2;
-            self.actor_mut(item)?.word_b4 = 0;
+            self.actor_mut(item)?.team = 0;
             if let Some(vehicle) = vehicle {
                 host.carry_scientist(self, vehicle, item)
                     .map_err(at(0x0042_e996))?;

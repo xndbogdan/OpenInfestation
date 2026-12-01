@@ -220,7 +220,7 @@ fn missile(arena: &mut ObjectArena, entry: &Fields) -> ObjectId {
     actor.velocity = entry.velocity;
     actor.spin = entry.angular;
     actor.health = entry.health;
-    actor.word_b4 = entry.team;
+    actor.team = entry.team;
     actor.word_c4 = entry.state;
     actor.byte_d0 = entry.byte_d0;
     let state = arena.missile_mut(missile).unwrap();
@@ -297,7 +297,7 @@ fn read(arena: &ObjectArena, missile: ObjectId, recorded: &Fields) -> Fields {
         velocity: actor.velocity,
         angular: actor.spin,
         health: actor.health,
-        team: actor.word_b4,
+        team: actor.team,
         state: actor.word_c4,
         byte_d0: actor.byte_d0,
         byte_138: state.byte_138,
@@ -772,7 +772,7 @@ fn missile25_score_matches_the_native_evaluator() {
         {
             let actor = arena.actor_mut(missile).unwrap();
             actor.owner_handle = by_role(case.missile_owner);
-            actor.word_b4 = case.missile_side;
+            actor.team = case.missile_side;
             for (axis, value) in case.forward.iter().enumerate() {
                 actor.rotating.basis.words[7 + axis] = value.to_bits();
             }
@@ -789,7 +789,7 @@ fn missile25_score_matches_the_native_evaluator() {
         arena.place_for_tests(candidate, case.candidate_position);
         {
             let actor = arena.actor_mut(candidate).unwrap();
-            actor.word_b4 = case.candidate_side;
+            actor.team = case.candidate_side;
             actor.word_c4 = case.candidate_lifecycle;
         }
         if case.vehicle {

@@ -39,7 +39,7 @@ fn fixture() -> (ObjectArena, ObjectId, ObjectId) {
         )
         .unwrap();
     let child = arena.allocate_actor(construction).unwrap();
-    arena.actor_mut(parent).unwrap().word_b4 = 7;
+    arena.actor_mut(parent).unwrap().team = 7;
     arena.actor_mut(parent).unwrap().word_74 = 99;
     arena.owned_mut(parent).unwrap().state.base.word_28 = 101;
     let mut bytes = vec![0; 0x7a];
@@ -100,7 +100,7 @@ impl ActorChildHost for Host {
         arena: &mut ObjectArena,
         parent: ObjectId,
     ) -> Result<Option<NativeBasis>, Self::Error> {
-        assert_eq!(arena.actor(self.child).unwrap().word_b4, 7);
+        assert_eq!(arena.actor(self.child).unwrap().team, 7);
         assert_eq!(
             arena.actor(self.child).unwrap().owner_handle,
             arena.actor(parent).unwrap().handle

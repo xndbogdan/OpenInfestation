@@ -230,7 +230,7 @@ impl ObjectArena {
             self.selector10_actor_mut(object)?.helper_26c = Some(helper);
         }
         let flags = self.object(object)?.base.flags;
-        let selector = self.actor(object)?.word_b4;
+        let selector = self.actor(object)?.team;
         if let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior_140 {
             select_actor_behavior(behavior, flags, selector);
         }

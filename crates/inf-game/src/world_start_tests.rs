@@ -98,7 +98,7 @@ fn a_saved_second_start_places_the_vehicle_there() {
         world.arena.selector30_actor(gate).unwrap().word_188,
         Some(18)
     );
-    assert_eq!(world.arena.actor(gate).unwrap().word_b4, 2);
+    assert_eq!(world.arena.actor(gate).unwrap().team, 2);
 }
 
 /// The hidden base: Terra Nova's main gate and northern factory stand only
@@ -128,7 +128,7 @@ fn terra_novas_hidden_base_stands_only_after_gate_19() {
         .position_words
         .unwrap();
     assert_eq!([gate_position[0], gate_position[2]], [33409, 54946]);
-    assert_eq!(world.arena.actor(gate).unwrap().word_b4, 2);
+    assert_eq!(world.arena.actor(gate).unwrap().team, 2);
     let position = vehicle_position(&world);
     let dx = f64::from(position[0]) - f64::from(gate_position[0]);
     let dz = f64::from(position[2]) - f64::from(gate_position[2]);

@@ -585,7 +585,7 @@ impl ObjectArena {
         if state.word_1ae & 1 != 0 || state.word_1b0 != 0 {
             return Ok(());
         }
-        let team = self.actor(actor)?.word_b4;
+        let team = self.actor(actor)?.team;
         let tasks = host.tasks().ok_or(Selector11UpdateError::RequiredTasks)?;
         let owner = if team < 0x13 {
             tasks.owner(team)?

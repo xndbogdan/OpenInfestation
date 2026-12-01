@@ -120,7 +120,7 @@ impl ObjectArena {
     ) -> Result<bool, FamilyHerdingError> {
         let radius = self.derived_actor(actor)?.word_164;
         let radius_squared = radius.wrapping_mul(radius) as u32;
-        let classification = self.actor(actor)?.word_b4;
+        let classification = self.actor(actor)?.team;
         let resource = self.object(actor)?.base.resource_word;
         let mut sums = [0i32; 3];
         let mut count = 0i32;
@@ -130,7 +130,7 @@ impl ObjectArena {
             if self.construction_is_stopped(candidate)? {
                 continue;
             }
-            if self.actor(candidate)?.word_b4 != classification
+            if self.actor(candidate)?.team != classification
                 || self.object(candidate)?.base.resource_word != resource
                 || self.object(candidate)?.base.flags & 0xa0 != 0x20
             {

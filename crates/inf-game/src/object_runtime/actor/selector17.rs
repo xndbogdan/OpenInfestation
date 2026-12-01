@@ -264,7 +264,7 @@ impl ObjectArena {
         {
             return Ok(());
         }
-        let team = self.actor(person)?.word_b4;
+        let team = self.actor(person)?.team;
         self.selector17_mut(prison)?.team_158 = Some(team);
         let Some(view) = self.person_view(person)? else {
             return Ok(());
@@ -327,7 +327,7 @@ impl ObjectArena {
                 continue;
             }
             let team = match self.person_view(candidate)? {
-                Some(view) => Some(self.actor(view)?.word_b4),
+                Some(view) => Some(self.actor(view)?.team),
                 None => None,
             };
             let score = prison_score(team, squared);

@@ -434,7 +434,8 @@ pub struct ActorState {
     /// Native +A4 retains shared immutable response storage.
     pub damage_table: ActorDamageTable,
     // +A8/+AC/+B0 are represented by the arena's ordered actor IDs.
-    pub word_b4: u32,
+    /// +B4 (retail): team or classification (0..18); indexes the per-team task table and the statistics.
+    pub team: u32,
     /// +B8/+BC/+C0 are unwritten by 0047A7A0.0047DEA0 stores the
     /// actual caller color/near/far;0047DFA0 rereads them in that order.
     pub flash_far_color_b8: Option<u32>,
@@ -481,7 +482,7 @@ impl ActorState {
             health: 1000,
             maximum_health: None,
             damage_table: ActorDamageTable::ConstructorDefault,
-            word_b4: 0,
+            team: 0,
             flash_far_color_b8: None,
             flash_near_bc: None,
             flash_far_c0: None,

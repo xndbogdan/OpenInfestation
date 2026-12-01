@@ -94,7 +94,7 @@ fn seed(arena: &mut ObjectArena, mine: ObjectId, entry: &Fields) {
     actor.velocity = entry.velocity;
     actor.spin = entry.angular;
     actor.health = entry.health;
-    actor.word_b4 = entry.team;
+    actor.team = entry.team;
     actor.word_c4 = entry.state;
     let state = arena.thrown_mut(mine).unwrap();
     state.byte_138 = entry.byte_138;
@@ -156,7 +156,7 @@ fn read(arena: &ObjectArena, mine: ObjectId) -> Fields {
         velocity: actor.velocity,
         angular: actor.spin,
         health: actor.health,
-        team: actor.word_b4,
+        team: actor.team,
         state: actor.word_c4,
         byte_138: state.byte_138,
         fuse: state.word_13a,

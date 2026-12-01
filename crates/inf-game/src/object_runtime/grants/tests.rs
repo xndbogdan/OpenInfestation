@@ -296,7 +296,7 @@ fn selector12_null_and_unrepresented_binding_remain_late_offline_policies() {
         .unwrap()
         .grants_24c
         .vtable_00 = 0xdead_beef;
-    arena.actor_mut(actor).unwrap().word_b4 = u32::MAX;
+    arena.actor_mut(actor).unwrap().team = u32::MAX;
     let target = GrantOwner::Selector12Actor24c(actor);
     assert!(matches!(
         set(&mut arena, target, 1, &absent_context()),
@@ -327,7 +327,7 @@ fn selector12_null_and_unrepresented_binding_remain_late_offline_policies() {
     assert_eq!(selector.grants_24c.mask_04, expected);
     assert_eq!(selector.grants_24c.vtable_00, 0xdead_beef);
     assert_eq!(selector.byte_29d, 0);
-    assert_eq!(arena.actor(actor).unwrap().word_b4, u32::MAX);
+    assert_eq!(arena.actor(actor).unwrap().team, u32::MAX);
 }
 
 #[test]

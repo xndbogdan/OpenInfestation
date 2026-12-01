@@ -117,7 +117,7 @@ fn projectile_radius_applies_actual_family_damage_and_clears_matching_task_sourc
     let (mut session, state) = loaded();
     let (actor, packet, damage) = isolated_family(&mut session, false);
     let before = session.world().unwrap().arena.actor(actor).unwrap().clone();
-    let task = session.tasks.owner(before.word_b4).unwrap().unwrap();
+    let task = session.tasks.owner(before.team).unwrap().unwrap();
     session.tasks.write_source(task, before.handle).unwrap();
     apply(&mut session, &state, packet, before.handle).unwrap();
     let after = session.world().unwrap().arena.actor(actor).unwrap();
@@ -198,7 +198,7 @@ fn projectile_actor_wrapper_runs_real_damage_task_and_hit_matrix_in_place() {
             ))
         })
         .expect("loaded family admits a real primary projectile packet");
-    let task = session.tasks.owner(before.word_b4).unwrap().unwrap();
+    let task = session.tasks.owner(before.team).unwrap().unwrap();
     session.tasks.write_source(task, before.handle).unwrap();
     let null_source = session.factory_process.process_null_handle.unwrap();
     let categories = world

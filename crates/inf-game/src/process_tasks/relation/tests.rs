@@ -253,7 +253,7 @@ fn team_uses_full_network_dword_and_exact_captured_task_classification() {
             (-1, 0xffff_fffd),
         ] {
             let (mut arena, actor) = actor(selector);
-            assert_eq!(arena.actor(actor).unwrap().word_b4, classification);
+            assert_eq!(arena.actor(actor).unwrap().team, classification);
             let mut host = Host::new(Some(network));
             let expected = u32::from(
                 classification == 18
@@ -330,7 +330,7 @@ fn mutable_component_callbacks_keep_captured_class_and_task_custody() {
         tasks.query_relation(TaskRelationRequest { owner, actor }, &mut arena, &mut host),
         Ok(1)
     );
-    assert_eq!(arena.actor(actor).unwrap().word_b4, 18);
+    assert_eq!(arena.actor(actor).unwrap().team, 18);
     assert_eq!(
         tasks.record(owner),
         Err(TaskStorageError::MissingOwner(owner))
@@ -375,7 +375,7 @@ fn host_failures_preserve_reached_mutations_and_skip_later_queries() {
                 }
             })
         );
-        assert_eq!(arena.actor(actor).unwrap().word_b4, 18);
+        assert_eq!(arena.actor(actor).unwrap().team, 18);
         assert_eq!(tasks.record(source_owner).unwrap().source, source);
         assert_eq!(
             tasks.record(owner),

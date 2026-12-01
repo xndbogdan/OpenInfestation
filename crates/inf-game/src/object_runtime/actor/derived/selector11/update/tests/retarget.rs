@@ -200,7 +200,7 @@ fn selector11_retarget_matches_native_segment_b() {
         };
         state.rotating.visual.model_word = get(case, "model", 0x30) as u16;
         state.word_74 = 0x77;
-        state.word_b4 = get(case, "team", 2) as u32;
+        state.team = get(case, "team", 2) as u32;
         state.word_c4 = 3;
         let state = arena.selector11_mut(actor).unwrap();
         state.word_184 = Some(0xaaaa_5555);
@@ -236,7 +236,7 @@ fn selector11_retarget_matches_native_segment_b() {
             base.position_words = Some(position);
             let state = arena.actor_mut(candidate).unwrap();
             state.word_74 = get(spec, "word_74", 0x30) as u16;
-            state.word_b4 = get(spec, "team", 0x12) as u32;
+            state.team = get(spec, "team", 0x12) as u32;
             state.word_c4 = get(spec, "state", 3) as u32;
             if let ActorExtension::Derived(derived) = &mut state.extension {
                 if let DerivedActorClass::Selector2(vehicle) = &mut derived.class {

@@ -101,7 +101,7 @@ fn the_vehicle_kills_a_mutant_scientist_it_knocks_hard() {
     let knock = |arena: &mut ObjectArena, scientist: ObjectId, team: u32, z: u16| {
         arena
             .with_supplied_family_dispatch_actor(scientist, |actor| {
-                actor.word_b4 = team;
+                actor.team = team;
                 actor.velocity = [300, 0, z];
             })
             .unwrap();
@@ -147,7 +147,7 @@ fn a_scientist_takes_an_enemy_gate_for_its_side() {
         .iter()
         .copied()
         .find(|&actor| {
-            arena.selector30_actor(actor).is_ok() && arena.actor(actor).unwrap().word_b4 == 0x12
+            arena.selector30_actor(actor).is_ok() && arena.actor(actor).unwrap().team == 0x12
         })
         .expect("Terra Nova's enemy gate");
     assert_eq!(
@@ -173,7 +173,7 @@ fn a_scientist_takes_an_enemy_gate_for_its_side() {
     let (friend, mutant) = (scientists[0], scientists[1]);
     for (scientist, team) in [(friend, 2), (mutant, 0x12)] {
         arena
-            .with_supplied_family_dispatch_actor(scientist, |actor| actor.word_b4 = team)
+            .with_supplied_family_dispatch_actor(scientist, |actor| actor.team = team)
             .unwrap();
     }
     let gate_handle = arena.actor(gate).unwrap().handle;
@@ -238,21 +238,18 @@ fn a_scientist_takes_an_enemy_gate_for_its_side() {
     // Untargeted, the friend only collides.
     assert!(!host.accept_pair(arena, friend, gate).unwrap());
     assert_eq!(
-        (arena.actor(gate).unwrap().word_b4, marked(&host)),
+        (arena.actor(gate).unwrap().team, marked(&host)),
         (0x12, false)
     );
     let reference = target(arena);
     arena.set_target_148_for_tests(friend, reference);
     assert!(!host.accept_pair(arena, friend, gate).unwrap());
-    assert_eq!(
-        (arena.actor(gate).unwrap().word_b4, marked(&host)),
-        (2, true)
-    );
+    assert_eq!((arena.actor(gate).unwrap().team, marked(&host)), (2, true));
     let reference = target(arena);
     arena.set_target_148_for_tests(mutant, reference);
     assert!(!host.accept_pair(arena, mutant, gate).unwrap());
     assert_eq!(
-        (arena.actor(gate).unwrap().word_b4, marked(&host)),
+        (arena.actor(gate).unwrap().team, marked(&host)),
         (0x12, false)
     );
 }
@@ -319,7 +316,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
     let (first, second) = (scientists[0], scientists[1]);
     for scientist in [first, second] {
         arena
-            .with_supplied_family_dispatch_actor(scientist, |actor| actor.word_b4 = 2)
+            .with_supplied_family_dispatch_actor(scientist, |actor| actor.team = 2)
             .unwrap();
     }
     let target = |arena: &mut ObjectArena, of: ObjectId| {
@@ -393,7 +390,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
     let reference = target(arena, gate);
     arena.set_target_148_for_tests(first, reference);
     assert!(!host.accept_pair(arena, first, gate).unwrap());
-    assert_eq!(arena.actor(gate).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(gate).unwrap().team, 2);
     assert_eq!(
         arena.object(first).unwrap().base.position_words,
         Some([51664, 95, 31420])
@@ -409,7 +406,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
     arena.set_target_148_for_tests(first, reference);
     assert!(host.accept_pair(arena, first, bridge).unwrap());
     assert_eq!(arena.free_staff(bridge, None).unwrap(), 0);
-    assert_eq!(arena.actor(bridge).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(bridge).unwrap().team, 2);
     assert!(arena
         .list(ObjectList::Disposal)
         .iter()
@@ -475,7 +472,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
     let staff = arena.family40d800(bridge).unwrap();
     assert_eq!((staff.word_13c, staff.word_140), (0, 0));
     assert_eq!(staff.words_146_14a, Some([500, 0, 0]));
-    assert_eq!(arena.actor(bridge).unwrap().word_b4, 0);
+    assert_eq!(arena.actor(bridge).unwrap().team, 0);
     let released: Vec<_> = arena
         .actor_list()
         .iter()
@@ -489,7 +486,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
         pair_class(arena, scientist),
         Some(PairClass::Family(FamilyUpdateClass::Selector12))
     );
-    assert_eq!(arena.actor(scientist).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(scientist).unwrap().team, 2);
     assert_eq!(
         arena.object(scientist).unwrap().base.position_words,
         Some([52236, 96, 31220])

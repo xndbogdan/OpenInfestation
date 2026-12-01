@@ -151,11 +151,7 @@ impl ObjectArena {
                 position
             };
             for _ in 0..count {
-                let resource = if self.actor(actor)?.word_b4 == 18 {
-                    84
-                } else {
-                    2
-                };
+                let resource = if self.actor(actor)?.team == 18 { 84 } else { 2 };
                 let source = host
                     .target_null_handle()
                     .ok_or(FamilyDyingError::MissingProcessNull)?;
@@ -175,9 +171,9 @@ impl ObjectArena {
                         .resolve_spawned_actor(self, raw)
                         .map_err(|error| service(0x424545, error))?
                     {
-                        let owner = self.actor(actor)?.word_b4;
+                        let owner = self.actor(actor)?.team;
                         self.owned_mut(child)?.state.base.dirty_word |= 2;
-                        self.actor_mut(child)?.word_b4 = owner;
+                        self.actor_mut(child)?.team = owner;
                         self.dying_effect(
                             actor,
                             FamilyDyingEffect::AttachSpawnedActor { child },

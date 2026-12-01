@@ -72,7 +72,7 @@ impl ProcessTaskRuntime {
         match callback {
             TaskCallback::Zero4027b0 | TaskCallback::Zero4efbf0 => Ok(0),
             TaskCallback::TeamClassification => {
-                let classification = arena.actor(request.actor)?.word_b4;
+                let classification = arena.actor(request.actor)?.team;
                 if classification == 18 {
                     return Ok(2);
                 }
@@ -93,7 +93,7 @@ impl ProcessTaskRuntime {
             }
             TaskCallback::ComponentClassification => {
                 // 00482C94 captures +B4 before either mutable virtual query.
-                let classification = arena.actor(request.actor)?.word_b4;
+                let classification = arena.actor(request.actor)?.team;
                 match classification {
                     0 | 18 => Ok(0),
                     1 => {

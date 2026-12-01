@@ -35,7 +35,7 @@ impl ObjectArena {
         rng: &mut u32,
     ) -> Result<(), ActorRetaliationError> {
         let state = self.actor(victim)?;
-        let classification = state.word_b4;
+        let classification = state.team;
         let target_radius_squared = (u32::from(state.byte_7c).pow(2)) << 16;
         let reaction_radius_squared = (u32::from(state.byte_7d).pow(2)) << 16;
         let maximum_squared = target_radius_squared.max(reaction_radius_squared);
@@ -45,7 +45,7 @@ impl ObjectArena {
             // Portable containment preserves the node while withholding both
             // target admission and reaction from an incomplete constructor.
             if !self.construction_is_stopped(candidate)?
-                && self.actor(candidate)?.word_b4 == classification
+                && self.actor(candidate)?.team == classification
                 && self.object(candidate)?.base.flags & 0xa0 == 0x20
                 && (self.actor(candidate)?.word_c4 as i32) > 1
             {

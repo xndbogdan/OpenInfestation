@@ -181,7 +181,7 @@ impl Shot32Host for WorldShotHost<'_, '_> {
                 // literal 0 0047F710 leaves on the stack as the source.
                 if let Some(record) = self.mission.record_0c.as_mut() {
                     let base = &arena.object(actor).map_err(|e| e.to_string())?.base;
-                    let classification = arena.actor(actor).map_err(|e| e.to_string())?.word_b4;
+                    let classification = arena.actor(actor).map_err(|e| e.to_string())?.team;
                     WorldStatistics::from_record(record).record_particle_hit(
                         ActorRetirementAttribution {
                             target: ActorStatisticCategory::from_actor(base.flags, classification),

@@ -125,7 +125,7 @@ fn combat_live_timed_damage_uses_family_reaction_without_instantaneous_suffix() 
     let actor = family(&session);
     let (packet, damage) = packet_for(&session, actor, false);
     let before = session.world().unwrap().arena.actor(actor).unwrap().clone();
-    let task = session.tasks.owner(before.word_b4).unwrap().unwrap();
+    let task = session.tasks.owner(before.team).unwrap().unwrap();
     let task_source = session.tasks.record(task).unwrap().source;
     let statistics = session
         .world()
@@ -250,7 +250,7 @@ fn projectile_live_family_damage_runs_reaction_and_clears_matching_task_source()
     let actor = family(&session);
     let (packet, damage) = packet_for(&session, actor, false);
     let before = session.world().unwrap().arena.actor(actor).unwrap().clone();
-    let task = session.tasks.owner(before.word_b4).unwrap().unwrap();
+    let task = session.tasks.owner(before.team).unwrap().unwrap();
     //47C744 only calls482C60(source,0) when the existing task source
     //matches. It clears that source; it never assigns the incoming handle.
     session.tasks.write_source(task, before.handle).unwrap();

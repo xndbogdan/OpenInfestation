@@ -34,7 +34,7 @@ impl Fixture {
         arena.derived_actor_mut(owner).unwrap().behavior_140 =
             crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
         // Neither B4 nor task owner nor source20C selects this virtual policy.
-        arena.actor_mut(owner).unwrap().word_b4 = u32::MAX;
+        arena.actor_mut(owner).unwrap().team = u32::MAX;
         arena.family428650_actor_mut(owner).unwrap().word_20c = 0xdead_beef;
         let mut host = Host::new();
         host.tasks = ProcessTaskRuntime::default();

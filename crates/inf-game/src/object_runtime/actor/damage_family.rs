@@ -142,7 +142,7 @@ impl ObjectArena {
         let base = &mut self.owned_mut(actor)?.state.base;
         mark_flag_change(base, base.flags & !0x1000_0000);
         if let Some(resolved) = self.resolve_actor_handle(source)? {
-            if self.actor(resolved)?.word_b4 != self.actor(actor)?.word_b4 {
+            if self.actor(resolved)?.team != self.actor(actor)?.team {
                 self.broadcast_family_damage_target(
                     actor,
                     ActorFamilyTargetRequest {
@@ -190,7 +190,7 @@ impl ObjectArena {
             && self.actor(actor)?.handle != callback.source
         {
             if let Some(source) = self.resolve_actor_handle(callback.source)? {
-                if self.actor(source)?.word_b4 == self.actor(actor)?.word_b4 {
+                if self.actor(source)?.team == self.actor(actor)?.team {
                     // 004280D1 jumps directly to RET, bypassing channel8 too.
                     return Ok(());
                 }
@@ -321,13 +321,13 @@ impl ObjectArena {
     ) -> Result<(), ActorFamilyTargetError> {
         let radius = self.derived_actor(actor)?.word_164 as u32;
         let square_limit = radius.wrapping_mul(radius) >> 4;
-        let classification = self.actor(actor)?.word_b4;
+        let classification = self.actor(actor)?.team;
         let resource = self.object(actor)?.base.resource_word;
         let mut index = 0;
         while let Some(&candidate) = self.actor_list().get(index) {
             // Retained constructor prefixes are not notification recipients.
             if !self.construction_is_stopped(candidate)?
-                && self.actor(candidate)?.word_b4 == classification
+                && self.actor(candidate)?.team == classification
                 && self.object(candidate)?.base.resource_word == resource
                 && self.object(candidate)?.base.flags & 0xa0 == 0x20
             {

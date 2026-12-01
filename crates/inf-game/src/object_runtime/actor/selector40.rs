@@ -210,7 +210,7 @@ impl ObjectArena {
             };
             let state = self.selector40(banner)?;
             if state.carried_139 != 0 && state.carrier_144 != null {
-                carriers.push((state.carrier_144.owner(), self.actor(banner)?.word_b4));
+                carriers.push((state.carrier_144.owner(), self.actor(banner)?.team));
             }
         }
         Ok(carriers)
@@ -273,11 +273,11 @@ impl ObjectArena {
         let theirs = self.position(unit)?;
         let delta = |axis: usize| i32::from(at[axis].wrapping_sub(theirs[axis]) as i16);
         let unit_state = self.actor(unit)?;
-        let team = unit_state.word_b4;
+        let team = unit_state.team;
         if delta(1).abs() >= (reach * 3) as i32
             || delta(0) * delta(0) + delta(2) * delta(2) > (reach * reach) as i32
             || unit_state.word_c4 <= 2
-            || !(team == 0 || team == 1 || team == self.actor(base)?.word_b4)
+            || !(team == 0 || team == 1 || team == self.actor(base)?.team)
         {
             return Ok(());
         }
@@ -300,7 +300,7 @@ impl ObjectArena {
         else {
             return Ok(());
         };
-        let carrier_team = self.actor(view)?.word_b4;
+        let carrier_team = self.actor(view)?.team;
         {
             let state = self.selector40_mut(banner)?;
             state.capturing_13a = 1;
@@ -472,7 +472,7 @@ impl ObjectArena {
         if delta(1).abs() >= (reach * 2) as i32
             || delta(0) * delta(0) + delta(2) * delta(2) > (reach * reach) as i32
             || unit_state.word_c4 < 3
-            || self.actor(banner)?.word_b4 == unit_state.word_b4
+            || self.actor(banner)?.team == unit_state.team
         {
             return Ok(None);
         }
@@ -618,7 +618,7 @@ impl ObjectArena {
         self.banner_event(banner, BANNER_CAPTURED, host)?;
         self.announce_banner_state(banner, request)?;
         self.owned_mut(banner)?.state.base.position_words = Some(home);
-        let own = self.actor(banner)?.word_b4;
+        let own = self.actor(banner)?.team;
         if team >= TEAMS {
             return Ok(());
         }
@@ -754,8 +754,8 @@ impl ObjectArena {
             return Ok(None);
         };
         let unit_state = self.actor(unit)?;
-        let (own, team) = (unit_state.handle, unit_state.word_b4);
-        let same_team = self.actor(banner)?.word_b4 == team;
+        let (own, team) = (unit_state.handle, unit_state.team);
+        let same_team = self.actor(banner)?.team == team;
         // Each event's lines: by this unit, for the banner's team, for the
         // carrier's team.
         let lines: [u16; 3] = match event {
@@ -778,7 +778,7 @@ impl ObjectArena {
             .resolve_actor_handle(value)
             .map_err(|_| ObjectError::MissingActorRegistry)?;
         Ok(match carrier {
-            Some(carrier) if self.actor(carrier)?.word_b4 == team => Some((lines[2], false)),
+            Some(carrier) if self.actor(carrier)?.team == team => Some((lines[2], false)),
             _ => None,
         })
     }

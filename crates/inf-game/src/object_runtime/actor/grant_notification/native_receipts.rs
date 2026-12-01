@@ -278,7 +278,7 @@ impl Actual {
             }
             let state = actual.arena.actor_mut(actor).unwrap();
             state.handle = ActorHandle::from_raw(number(&data["handle84"]));
-            state.word_b4 = number(&data["classification_b4"]);
+            state.team = number(&data["classification_b4"]);
             state.word_c4 = number(&data["lifecycle_c4"]);
             if binding == "selector12" {
                 let selector = selector_in_state(&mut actual.arena.owned_mut(actor).unwrap().state);
@@ -356,7 +356,7 @@ impl Actual {
                             self.arena.actor_mut(actor).unwrap().handle =
                                 ActorHandle::from_raw(word)
                         }
-                        0xb4 => self.arena.actor_mut(actor).unwrap().word_b4 = word,
+                        0xb4 => self.arena.actor_mut(actor).unwrap().team = word,
                         0xc4 => self.arena.actor_mut(actor).unwrap().word_c4 = word,
                         _ => unreachable!(),
                     }
@@ -489,7 +489,7 @@ impl Actual {
             for (offset, word) in [
                 (0x2c, object.base.flags),
                 (0x84, actor.handle.raw()),
-                (0xb4, actor.word_b4),
+                (0xb4, actor.team),
                 (0xc4, actor.word_c4),
             ] {
                 assert_eq!(known_word(&raw[offset..offset + 4]), Some(word));

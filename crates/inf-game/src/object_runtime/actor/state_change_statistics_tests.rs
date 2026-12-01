@@ -32,7 +32,7 @@ fn actor(arena: &mut ObjectArena, b4: u32, flags: u32) -> ObjectId {
             },
         })
         .unwrap();
-    arena.actor_mut(actor).unwrap().word_b4 = b4;
+    arena.actor_mut(actor).unwrap().team = b4;
     arena.owned_mut(actor).unwrap().state.base.flags = flags;
     actor
 }

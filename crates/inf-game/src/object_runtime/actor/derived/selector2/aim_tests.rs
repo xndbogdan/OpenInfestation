@@ -240,7 +240,7 @@ fn the_aim_matches_every_infest01_receipt() {
         {
             let actor = arena.actor_mut(vehicle).unwrap();
             actor.rotating.basis.words = words(&case["basis"]).try_into().unwrap();
-            actor.word_b4 = case["team"].as_u64().unwrap() as u32;
+            actor.team = case["team"].as_u64().unwrap() as u32;
         }
         {
             let derived = arena.derived_actor_mut(vehicle).unwrap();
@@ -419,7 +419,7 @@ fn the_aim_scorer_matches_its_receipts() {
                 Some(triple(&words(&car["position"])));
             let actor = arena.actor_mut(vehicle).unwrap();
             actor.rotating.basis.words = words(&car["basis"]).try_into().unwrap();
-            actor.word_b4 = car["side"].as_u64().unwrap() as u32;
+            actor.team = car["side"].as_u64().unwrap() as u32;
             arena
                 .derived_actor_mut(vehicle)
                 .unwrap()
@@ -448,7 +448,7 @@ fn the_aim_scorer_matches_its_receipts() {
                 .base
                 .position_words = Some(triple(&words(&other["position"])));
             let actor = arena.actor_mut(candidate).unwrap();
-            actor.word_b4 = other["side"].as_u64().unwrap() as u32;
+            actor.team = other["side"].as_u64().unwrap() as u32;
             actor.word_c4 = other["lifecycle"].as_u64().unwrap() as u32;
         }
         let recorded = words(&case["evaluator"]);

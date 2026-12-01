@@ -497,7 +497,7 @@ fn common_callbacks_clear_only_high_flag_and_exchange_physical_headers() {
         // Misleading resource/B4 fields cannot replace actual class identity.
         arena.owned_mut(object).unwrap().state.base.resource_word = 2;
         if let ObjectClass::Actor(actor) = &mut arena.owned_mut(object).unwrap().state.class {
-            actor.word_b4 = 2;
+            actor.team = 2;
         }
     }
     let prior = arena.allocate(ObjectClassKind::Base);

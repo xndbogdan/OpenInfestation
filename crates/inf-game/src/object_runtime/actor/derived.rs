@@ -418,7 +418,7 @@ impl ObjectArena {
             .actor_allocation
             .initial_dword(ActorAllocationDwordCarry::Derived150);
         let actor = self.actor_mut(object)?;
-        actor.word_b4 = 1;
+        actor.team = 1;
         actor.extension = ActorExtension::Derived(Box::new(DerivedActorState {
             class: DerivedActorClass::Base,
             word_138: None,
@@ -481,8 +481,7 @@ impl ObjectArena {
             .byte_13d
             .ok_or(DerivedActorError::MissingGuardMode(object))?;
         let base = &self.object(object)?.base;
-        if let Some(behavior) = build_actor_behavior(mode, base.flags, self.actor(object)?.word_b4)
-        {
+        if let Some(behavior) = build_actor_behavior(mode, base.flags, self.actor(object)?.team) {
             self.teardown_actor_behavior(
                 object,
                 &mut crate::object_runtime::SoundTeardownService::RequiredAtReach,

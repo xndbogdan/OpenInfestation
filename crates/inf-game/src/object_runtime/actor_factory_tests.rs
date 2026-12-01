@@ -2080,7 +2080,7 @@ fn offline_vehicle_spawn_constructs_selector2_like_the_recording() {
     let actor = arena.actor(vehicle).unwrap();
     assert_eq!(actor.handle, ActorHandle::from_raw(0x0ce0_0001));
     assert_eq!((actor.health, actor.maximum_health), (0x1388, Some(0x1388)));
-    assert_eq!(actor.word_b4, 2);
+    assert_eq!(actor.team, 2);
     let state = arena.selector2_actor(vehicle).unwrap();
     assert_eq!(state.word_184, Some(0xc8));
     assert_eq!(state.byte_209, 0);
@@ -2155,7 +2155,7 @@ fn offline_vehicle_spawn_constructs_selector2_like_the_recording() {
     assert_eq!(arena.world_player(player).unwrap().handle_d4, handle);
     let base = &arena.object(vehicle).unwrap().base;
     assert_eq!((base.flags, base.dirty_word), (0x4810_6937, 2));
-    assert_eq!(arena.actor(vehicle).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(vehicle).unwrap().team, 2);
     let clamped = [-1, -1, -1, -1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0];
     assert_eq!(arena.world_player(player).unwrap().values_150, clamped);
     let behavior = arena
@@ -3442,7 +3442,8 @@ fn selector43_network_slot_disposes_a_placed_spawner_off_the_host() {
     let runtime = retail_runtime();
     let slot = resource_with_selector(&runtime, 43);
     let math = math();
-    for (placement, gate, disposed) in [(7, false, true), (7, true, false), (u32::MAX, false, false)]
+    for (placement, gate, disposed) in
+        [(7, false, true), (7, true, false), (u32::MAX, false, false)]
     {
         let mut arena = arena();
         let mut listeners = CreationListeners::new();

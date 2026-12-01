@@ -444,11 +444,11 @@ fn gate_entry_matches_the_native_receipt() {
             state.byte_18e = number(&case["pass"]) as u8;
         }
         let actor = arena.actor_mut(gate).unwrap();
-        actor.word_b4 = number(&case["gate_team"]) as u32;
+        actor.team = number(&case["gate_team"]) as u32;
         actor.byte_78 = number(&case["index"]) as u8;
         let dirty = &mut arena.owned_mut(gate).unwrap().state.base.dirty_word;
         *dirty = (*dirty & !0xff) | number(&case["dirty"]) as u16;
-        arena.actor_mut(scientist).unwrap().word_b4 = number(&case["scientist_team"]) as u32;
+        arena.actor_mut(scientist).unwrap().team = number(&case["scientist_team"]) as u32;
         let entry = arena.gate_takes_scientist(gate, scientist).unwrap();
         let mut mission = crate::world_mission::WorldMission::native_constructor();
         let world = number(&case["world"]) as usize;
@@ -463,7 +463,7 @@ fn gate_entry_matches_the_native_receipt() {
             }
         }
         assert_eq!(
-            arena.actor(gate).unwrap().word_b4,
+            arena.actor(gate).unwrap().team,
             number(&case["gate_team_after"]) as u32,
             "{name}"
         );
@@ -503,17 +503,17 @@ fn gate_entries_match_infest03() {
         .unwrap();
     arena.selector30_actor_mut(gate).unwrap().word_188 = Some(1);
     let actor = arena.actor_mut(gate).unwrap();
-    actor.word_b4 = 1;
+    actor.team = 1;
     actor.byte_78 = 4;
-    arena.actor_mut(scientist).unwrap().word_b4 = 0x12;
+    arena.actor_mut(scientist).unwrap().team = 0x12;
 
     let entry = arena.gate_takes_scientist(gate, scientist).unwrap();
-    assert_eq!(arena.actor(gate).unwrap().word_b4, 0x12);
+    assert_eq!(arena.actor(gate).unwrap().team, 0x12);
     assert_eq!(entry.record, Some(GateRecord::Mark(4)));
     assert!(!entry.pass);
     for _ in 0..111 {
         let entry = arena.gate_takes_scientist(gate, scientist).unwrap();
-        assert_eq!(arena.actor(gate).unwrap().word_b4, 0x12);
+        assert_eq!(arena.actor(gate).unwrap().team, 0x12);
         assert_eq!(entry.record, None);
         assert!(!entry.pass);
     }
@@ -537,15 +537,15 @@ fn gate_entries_match_infest04() {
         .unwrap();
     arena.selector30_actor_mut(enemy_gate).unwrap().word_188 = Some(0x12);
     let actor = arena.actor_mut(enemy_gate).unwrap();
-    actor.word_b4 = 0x12;
+    actor.team = 0x12;
     actor.byte_78 = 6;
-    arena.actor_mut(ours).unwrap().word_b4 = 2;
+    arena.actor_mut(ours).unwrap().team = 2;
     let entry = arena.gate_takes_scientist(enemy_gate, ours).unwrap();
-    assert_eq!(arena.actor(enemy_gate).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(enemy_gate).unwrap().team, 2);
     assert_eq!(entry.record, Some(GateRecord::Mark(6)));
     assert!(!entry.pass);
     let entry = arena.gate_takes_scientist(enemy_gate, ours).unwrap();
-    assert_eq!(arena.actor(enemy_gate).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(enemy_gate).unwrap().team, 2);
     assert_eq!(entry.record, None);
 
     let human_gate = arena
@@ -556,15 +556,15 @@ fn gate_entries_match_infest04() {
         .unwrap();
     arena.selector30_actor_mut(human_gate).unwrap().word_188 = Some(1);
     let actor = arena.actor_mut(human_gate).unwrap();
-    actor.word_b4 = 1;
+    actor.team = 1;
     actor.byte_78 = 4;
-    arena.actor_mut(mutant).unwrap().word_b4 = 0x12;
+    arena.actor_mut(mutant).unwrap().team = 0x12;
     let entry = arena.gate_takes_scientist(human_gate, mutant).unwrap();
-    assert_eq!(arena.actor(human_gate).unwrap().word_b4, 0x12);
+    assert_eq!(arena.actor(human_gate).unwrap().team, 0x12);
     assert_eq!(entry.record, Some(GateRecord::Mark(4)));
     for _ in 0..252 {
         let entry = arena.gate_takes_scientist(human_gate, mutant).unwrap();
-        assert_eq!(arena.actor(human_gate).unwrap().word_b4, 0x12);
+        assert_eq!(arena.actor(human_gate).unwrap().team, 0x12);
         assert_eq!(entry.record, None);
         assert!(!entry.pass);
     }

@@ -306,7 +306,7 @@ fn firing_emitter_matches_native_velocity_statistics_and_sound_prefixes() {
         write(&mut tables, 0x530e83, &[u(&input["loop_byte"]) as u8]);
         arena.actor_mut(actor).unwrap().handle = ActorHandle::from_raw(u(&input["handle"]));
         arena.actor_mut(actor).unwrap().velocity = words(&input["actor_velocity"]);
-        arena.actor_mut(actor).unwrap().word_b4 = u(&input["category_input"]);
+        arena.actor_mut(actor).unwrap().team = u(&input["category_input"]);
         arena.owned_mut(actor).unwrap().state.base.flags = u(&input["actor_flags"]);
         let reference = node(
             &mut arena,

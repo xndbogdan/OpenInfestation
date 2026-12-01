@@ -377,7 +377,7 @@ fn briefing_marker_arena_adapter_uses_g48_order_and_live_words() {
     assert_eq!(source[1].position_words, Some([40, 50, 60]));
     assert_eq!(
         source[0].material_word_b4,
-        arena.actor(ids[0]).unwrap().word_b4 as i32
+        arena.actor(ids[0]).unwrap().team as i32
     );
 }
 

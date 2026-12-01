@@ -254,7 +254,7 @@ fn prepare(case: &Value) -> (ObjectArena, ObjectId) {
     };
     state.rotating.visual.model_word = 0x30;
     state.word_74 = 0x77;
-    state.word_b4 = get(case, "team", 2) as u32;
+    state.team = get(case, "team", 2) as u32;
     state.word_c4 = get(case, "state", 3) as u32;
     state.word_c8 = 0;
     state.word_cc = 0;

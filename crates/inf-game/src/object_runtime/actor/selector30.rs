@@ -140,7 +140,7 @@ impl ObjectArena {
         state.word_160 = 1;
         self.actor_mut(gate)
             .map_err(|_| ObjectError::NotActor(gate))?
-            .word_b4 = 2;
+            .team = 2;
         self.owned_mut(gate)
             .map_err(|_| ObjectError::NotActor(gate))?
             .state
@@ -280,7 +280,7 @@ impl ObjectArena {
         state.word_15c = payload.dword_50.value;
         state.word_160 = payload.dword_54.value;
         if disable_selector {
-            self.actor_mut(object)?.word_b4 = 0;
+            self.actor_mut(object)?.team = 0;
             self.owned_mut(object)?.state.base.dirty_word |= 2;
         }
         Ok(())
@@ -374,7 +374,7 @@ impl ObjectArena {
         let selector = self
             .actor(object)
             .map_err(|_| Selector30Error::InvalidObject(object))?
-            .word_b4;
+            .team;
         self.selector30_actor_mut(object)?.word_188 = Some(selector);
         let start = world.resolve_position()?;
         let mut position = self
@@ -407,7 +407,7 @@ impl ObjectArena {
                 .dirty_word |= 2;
             self.actor_mut(object)
                 .map_err(|_| Selector30Error::InvalidObject(object))?
-                .word_b4 = 2;
+                .team = 2;
         }
         Ok(())
     }
@@ -431,7 +431,7 @@ impl ObjectArena {
                 .ok_or(Selector30Error::MissingInitialSelector(object))?;
             self.actor_mut(object)
                 .map_err(|_| Selector30Error::InvalidObject(object))?
-                .word_b4 = if initial == 2 { 18 } else { 2 };
+                .team = if initial == 2 { 18 } else { 2 };
             self.owned_mut(object)
                 .map_err(|_| Selector30Error::InvalidObject(object))?
                 .state

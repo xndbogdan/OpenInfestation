@@ -62,7 +62,7 @@ fn node(arena: &mut ObjectArena, input: &Value) -> ObjectId {
     base.flags = number(&input["flags"]);
     base.dirty_word = number(&input["dirty"]) as u16;
     base.placement_word = 0x7ffe;
-    arena.actor_mut(node).unwrap().word_b4 = number(&input["team"]);
+    arena.actor_mut(node).unwrap().team = number(&input["team"]);
     let state = arena.selector84_mut(node).unwrap();
     state.link_138 = number(&input["link"]);
     state.clock_13c = number(&input["clock"]);
@@ -79,7 +79,7 @@ fn actor(arena: &mut ObjectArena, team: u32, dirty: u32, placement: u16) -> Obje
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
     base.dirty_word = dirty as u16;
     base.placement_word = placement;
-    arena.actor_mut(actor).unwrap().word_b4 = team;
+    arena.actor_mut(actor).unwrap().team = team;
     actor
 }
 
@@ -98,7 +98,7 @@ fn assert_node(arena: &ObjectArena, node: ObjectId, output: &Value, case: &Value
     let state = arena.selector84(node).unwrap();
     assert_eq!(
         (
-            arena.actor(node).unwrap().word_b4,
+            arena.actor(node).unwrap().team,
             state.clock_13c,
             base.flags,
             base.dirty_word as u32 & 0xff,
@@ -200,7 +200,7 @@ fn the_after_load_links_the_referenced_placement() {
         {
             assert_eq!(
                 (
-                    arena.actor(*object).unwrap().word_b4,
+                    arena.actor(*object).unwrap().team,
                     arena.object(*object).unwrap().base.dirty_word as u32 & 0xff
                 ),
                 (number(&after["team"]), number(&after["dirty"])),
@@ -243,7 +243,7 @@ fn a_touch_from_an_answering_partner_captures_an_idle_node() {
         if let Some(linked) = linked {
             assert_eq!(
                 (
-                    arena.actor(linked).unwrap().word_b4,
+                    arena.actor(linked).unwrap().team,
                     arena.object(linked).unwrap().base.dirty_word as u32 & 0xff
                 ),
                 (
@@ -289,7 +289,7 @@ fn the_alien_brain_builds_its_six_nodes_and_counts_them() {
     assert_eq!(nodes.len(), 6);
     let teams: Vec<u32> = nodes
         .iter()
-        .map(|&node| arena.actor(node).unwrap().word_b4)
+        .map(|&node| arena.actor(node).unwrap().team)
         .collect();
     let aliens = teams.iter().filter(|&&team| team == 0x12).count() as u32;
     let counts = arena.capture_node_counts();
@@ -306,8 +306,8 @@ fn the_alien_brain_builds_its_six_nodes_and_counts_them() {
         }
         let target = arena.resolve_actor_handle(link).unwrap().unwrap();
         assert_eq!(
-            arena.actor(target).unwrap().word_b4,
-            arena.actor(node).unwrap().word_b4
+            arena.actor(target).unwrap().team,
+            arena.actor(node).unwrap().team
         );
         linked += 1;
     }
@@ -315,12 +315,12 @@ fn the_alien_brain_builds_its_six_nodes_and_counts_them() {
     // A touch from an answering partner on another team takes an idle node.
     let node = nodes[0];
     let capturer = arena.allocate_actor(request(&UNUSED_SINE)).unwrap();
-    arena.actor_mut(capturer).unwrap().word_b4 = 1;
+    arena.actor_mut(capturer).unwrap().team = 1;
     let before = arena.capture_node_counts();
-    let old = arena.actor(node).unwrap().word_b4;
+    let old = arena.actor(node).unwrap().team;
     arena.touch_selector84(node, Some(capturer)).unwrap();
     let after = arena.capture_node_counts();
-    assert_eq!(arena.actor(node).unwrap().word_b4, 1);
+    assert_eq!(arena.actor(node).unwrap().team, 1);
     assert_eq!(arena.selector84(node).unwrap().clock_13c, 1);
     if old == 0x12 {
         assert_eq!(after.aliens_547620, before.aliens_547620 - 1);

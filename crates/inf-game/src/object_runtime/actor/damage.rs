@@ -217,7 +217,7 @@ impl ObjectArena {
         }
         // 0047C72E caches classification once. The table slot is read a
         // second time on the equality branch, but actor +B4 is not reread.
-        let classification = self.actor(actor)?.word_b4;
+        let classification = self.actor(actor)?.team;
         let owner = damage_task_owner(self, host, classification)?;
         let source = host
             .task_source(self, owner)

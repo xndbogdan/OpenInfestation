@@ -230,7 +230,7 @@ fn null_self_presence_blocks_primary_but_secondary_and_word_xyz_range_remain() {
         .state
         .base
         .position_words = Some([0x7fff, 2, 0]);
-    f.arena.actor_mut(candidate).unwrap().word_b4 = u32::MAX;
+    f.arena.actor_mut(candidate).unwrap().team = u32::MAX;
     assert_eq!(f.run(owner), Ok(false)); // strict squared equality4, before task.
     assert_eq!(f.score(owner, FamilyTargetSlot::Target1ec), 0);
 }
@@ -327,15 +327,15 @@ fn captured_class_one_skips_interaction_even_after_gate_changes_live_class() {
     let candidate = enemy(&mut f, [0; 3], 3, true);
     f.arena.owned_mut(candidate).unwrap().state.base.flags |= 0x1000_0000;
     f.host.effect = Some(Box::new(move |_, arena, _| {
-        arena.actor_mut(owner).unwrap().word_b4 = 2;
+        arena.actor_mut(owner).unwrap().team = 2;
     }));
     // Team relation for class1 self is0, so select a component-task class18
     // candidate: actual self5C and nonnull7C yield relation1 and reach the gate.
-    f.arena.actor_mut(candidate).unwrap().word_b4 = 18;
+    f.arena.actor_mut(candidate).unwrap().team = 18;
     assert_eq!(f.run(owner), Ok(true));
     assert_eq!(f.host.creates, 1);
     assert_eq!(f.score(owner, FamilyTargetSlot::Target274), 0);
-    assert_eq!(f.arena.actor(owner).unwrap().word_b4, 2);
+    assert_eq!(f.arena.actor(owner).unwrap().team, 2);
 }
 
 #[test]

@@ -75,7 +75,7 @@ fn canonical_58_and_7c_queries_are_pure_with_distinct_behavior_presence() {
         // Neither changes the +58 self callback; +140 is also genuinely null.
         assert!(!arena.intro_active_component(actor).unwrap());
         assert_eq!(arena.derived_actor(actor).unwrap().behavior_140, None);
-        arena.actor_mut(actor).unwrap().word_b4 = u32::MAX;
+        arena.actor_mut(actor).unwrap().team = u32::MAX;
         arena.actor_mut(actor).unwrap().word_c4 = i32::MIN as u32;
         let before = arena.object(actor).unwrap().clone();
         assert_eq!(arena.actor_derived_component(actor).unwrap(), Some(actor));

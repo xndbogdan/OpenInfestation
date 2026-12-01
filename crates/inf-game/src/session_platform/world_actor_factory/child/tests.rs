@@ -126,7 +126,7 @@ fn selector36_child_live_factory_retains_child_and_changes_parent_model() {
             .copied()
             .find(|id| {
                 arena.selector36_actor(*id).is_ok()
-                    && arena.actor(*id).unwrap().word_b4 != 0
+                    && arena.actor(*id).unwrap().team != 0
                     && arena.family4236d0_actor(*id).unwrap().word_264 & 0x1000 == 0
             })
             .expect("loaded intro selector36 actor");
@@ -151,7 +151,7 @@ fn selector36_child_live_factory_retains_child_and_changes_parent_model() {
         let resource = read_word(0x78);
         let before = arena.actor_list().to_vec();
         let source = arena.actor(parent).unwrap().handle;
-        let classification = arena.actor(parent).unwrap().word_b4;
+        let classification = arena.actor(parent).unwrap().team;
         let basis = arena.actor(parent).unwrap().rotating.basis;
         arena
             .spawn_selector36_child(parent, host, rng)
@@ -165,7 +165,7 @@ fn selector36_child_live_factory_retains_child_and_changes_parent_model() {
         assert_eq!(arena.actor_list().len(), before.len() + 1);
         let state = arena.actor(child).unwrap();
         assert_eq!(state.owner_handle, source);
-        assert_eq!(state.word_b4, classification);
+        assert_eq!(state.team, classification);
         assert_eq!(state.rotating.basis, basis);
         assert_eq!(arena.object(child).unwrap().base.resource_word, resource);
         assert_eq!(arena.object(child).unwrap().base.placement_word, u16::MAX);

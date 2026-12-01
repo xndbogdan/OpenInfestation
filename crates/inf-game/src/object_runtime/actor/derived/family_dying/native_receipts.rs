@@ -37,7 +37,7 @@ fn snapshot(arena: &ObjectArena, id: ObjectId, rng: u32, process_null: u32) -> V
     let derived = arena.derived_actor(id).unwrap();
     let family = arena.family4236d0_actor(id).unwrap();
     let helper = arena.selector10_actor(id).unwrap().helper_26c.as_ref();
-    json!({"flags":base.flags,"source":actor.handle.raw(),"kind":actor.word_b4,
+    json!({"flags":base.flags,"source":actor.handle.raw(),"kind":actor.team,
         "state":actor.word_c4,"sound":derived.sound_168.is_some(),
         "scale0":derived.word_16c.unwrap(),"scale1":derived.word_170.unwrap(),
         "mode":derived.word_174.unwrap(),
@@ -62,7 +62,7 @@ fn supply(
         match field.as_str() {
             "flags" => arena.owned_mut(actor).unwrap().state.base.flags = n(v),
             "source" => arena.actor_mut(actor).unwrap().handle = ActorHandle::from_raw(n(v)),
-            "kind" => arena.actor_mut(actor).unwrap().word_b4 = n(v),
+            "kind" => arena.actor_mut(actor).unwrap().team = n(v),
             "state" => arena.actor_mut(actor).unwrap().word_c4 = n(v),
             "sound" => {
                 arena.derived_actor_mut(actor).unwrap().sound_168 = (n(v) != 0).then_some(sound)
@@ -132,7 +132,7 @@ fn fixture() -> (ObjectArena, ObjectId, ObjectId) {
     let actor = arena.allocate_selector10_actor(request(), &mut 0).unwrap();
     let child = arena.allocate_selector10_actor(request(), &mut 0).unwrap();
     arena.owned_mut(child).unwrap().state.base.dirty_word = 0x8000;
-    arena.actor_mut(child).unwrap().word_b4 = 0xa5a5_a5a5;
+    arena.actor_mut(child).unwrap().team = 0xa5a5_a5a5;
     arena.family4236d0_actor_mut(actor).unwrap().table_244 = 0x0400_c000;
     (arena, actor, child)
 }
@@ -327,7 +327,7 @@ impl FamilyDyingHost for Host<'_> {
             FamilyDyingEffect::AttachSpawnedActor { child } => {
                 let e = self.event("attach", arena, rng)?;
                 assert_eq!(child, self.child);
-                assert_eq!(arena.actor(child).unwrap().word_b4, n(&e["child_kind"]));
+                assert_eq!(arena.actor(child).unwrap().team, n(&e["child_kind"]));
                 assert_eq!(
                     u32::from(arena.object(child).unwrap().base.dirty_word),
                     n(&e["child_dirty"])

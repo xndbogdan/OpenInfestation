@@ -1248,7 +1248,7 @@ fn a_mine_tracks_an_enemy_and_goes_off_as_it_leaves() {
         .copied()
         .find(|&actor| {
             let state = world.arena.actor(actor).unwrap();
-            state.word_b4 == 0x12
+            state.team == 0x12
                 && state.word_c4 > 1
                 && world.arena.object(actor).unwrap().base.flags & 0x24 == 0x24
         })
@@ -1419,7 +1419,7 @@ fn a_smoke_grenade_alerts_the_alien_near_it() {
         .iter()
         .copied()
         .find(|&actor| {
-            world.arena.actor(actor).unwrap().word_b4 == 0x12
+            world.arena.actor(actor).unwrap().team == 0x12
                 && world.arena.family_update_class(actor).is_ok()
         })
         .expect("a side-0x12 family actor in Level 1");
@@ -1493,8 +1493,7 @@ fn a_smoke_grenade_neutralises_a_mutant_factory() {
         .iter()
         .copied()
         .find(|&actor| {
-            world.arena.selector15(actor).is_ok()
-                && world.arena.actor(actor).unwrap().word_b4 == 0x12
+            world.arena.selector15(actor).is_ok() && world.arena.actor(actor).unwrap().team == 0x12
         })
         .expect("world 5's mutant factory");
     let staff = &world.arena.selector15(factory).unwrap().intermediate;
@@ -1532,7 +1531,7 @@ fn a_smoke_grenade_neutralises_a_mutant_factory() {
     for (&scientist, (team, dz)) in scientists.iter().zip([(0x12, 300), (2, 200)]) {
         world
             .arena
-            .with_supplied_family_dispatch_actor(scientist, |state| state.word_b4 = team)
+            .with_supplied_family_dispatch_actor(scientist, |state| state.team = team)
             .unwrap();
         world
             .arena
@@ -1557,7 +1556,7 @@ fn a_smoke_grenade_neutralises_a_mutant_factory() {
         world
             .arena
             .place_for_tests(grenade, [x.wrapping_add(400), y, z]);
-        if neutralised_at.is_none() && world.arena.actor(factory).unwrap().word_b4 == 0 {
+        if neutralised_at.is_none() && world.arena.actor(factory).unwrap().team == 0 {
             neutralised_at = Some(tick_index);
         }
     }

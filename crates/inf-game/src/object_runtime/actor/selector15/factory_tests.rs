@@ -255,7 +255,7 @@ impl FactoryHost for Host<'_> {
         base.position_words = Some([position[0], 0, position[2]]);
         base.flags = 0x4810_0867;
         base.dirty_word = 0;
-        arena.actor_mut(scientist).unwrap().word_b4 = 1;
+        arena.actor_mut(scientist).unwrap().team = 1;
         Ok(Some(scientist))
     }
     fn carry_scientist(
@@ -268,7 +268,7 @@ impl FactoryHost for Host<'_> {
         self.events.push(format!(
             "carry at {:?} team {} +38 {:x}",
             base.position_words.unwrap(),
-            arena.actor(scientist).unwrap().word_b4,
+            arena.actor(scientist).unwrap().team,
             base.dirty_word
         ));
         let context = crate::object_runtime::VehicleCarryContext {
@@ -308,7 +308,7 @@ impl FactoryHost for Host<'_> {
             let base = &mut arena.owned_mut(item).unwrap().state.base;
             base.position_words = Some(position);
             base.dirty_word = 0;
-            arena.actor_mut(item).unwrap().word_b4 = 1;
+            arena.actor_mut(item).unwrap().team = 1;
             return Ok(Some(item));
         };
         let math = inf_formats::native_basis::NativeBasisMath::new(*world.sine);
@@ -579,7 +579,7 @@ fn other_teams_deny_access() {
     ] {
         let (fixture, mut level) = level1();
         level.place(TRUCK_DOCK, [0; 3]);
-        level.world.arena.actor_mut(level.factory).unwrap().word_b4 = team;
+        level.world.arena.actor_mut(level.factory).unwrap().team = team;
         let mut host = fixture.host(level.null());
         level
             .world
@@ -621,12 +621,12 @@ fn smoke_neutralises_a_mutant_factory() {
     let arena = &mut level.world.arena;
     let held = |arena: &ObjectArena| {
         (
-            arena.actor(factory).unwrap().word_b4,
+            arena.actor(factory).unwrap().team,
             arena.selector15(factory).unwrap().intermediate.word_140,
         )
     };
     assert!(arena.selector15(factory).unwrap().intermediate.word_13c >= 2);
-    arena.actor_mut(factory).unwrap().word_b4 = 0x12;
+    arena.actor_mut(factory).unwrap().team = 0x12;
     arena.selector15_mut(factory).unwrap().intermediate.word_140 = 2;
     arena.owned_mut(factory).unwrap().state.base.flags |= 0x8000_0000;
     let reply = arena.receive_actor_message(factory, smoke, context, false);
@@ -649,7 +649,7 @@ fn smoke_neutralises_a_mutant_factory() {
         dirty | 0x202
     );
 
-    arena.actor_mut(factory).unwrap().word_b4 = 0x12;
+    arena.actor_mut(factory).unwrap().team = 0x12;
     let reply = arena.receive_actor_message(factory, smoke, context, false);
     assert_eq!(reply.unwrap(), ActorMessageReply::Done(0));
     assert_eq!(held(arena), (0, 0));
@@ -1739,7 +1739,7 @@ fn evacuate_sends_infest01s_scientists_into_the_hold() {
 
     let state = &arena.selector15(factory).unwrap().intermediate;
     assert_eq!(state.word_140, 0);
-    assert_eq!(arena.actor(factory).unwrap().word_b4, 0);
+    assert_eq!(arena.actor(factory).unwrap().team, 0);
     assert_eq!(
         arena.object(factory).unwrap().base.dirty_word & 0x202,
         0x202
@@ -1767,7 +1767,7 @@ fn evacuees_without_a_vehicle_stay_by_the_factory() {
         state.word_13c = 2;
         state.words_146_14a = Some([0, 0, 0]);
     }
-    arena.actor_mut(factory).unwrap().word_b4 = 3;
+    arena.actor_mut(factory).unwrap().team = 3;
     let origin = arena.object(factory).unwrap().base.position_words.unwrap();
     let evacuee = arena
         .actor_list()
@@ -1785,9 +1785,9 @@ fn evacuees_without_a_vehicle_stay_by_the_factory() {
         host.events,
         [format!("create {origin:?}"), format!("flash {origin:?}")]
     );
-    assert_eq!(arena.actor(evacuee).unwrap().word_b4, 3);
+    assert_eq!(arena.actor(evacuee).unwrap().team, 3);
     assert_eq!(arena.object(evacuee).unwrap().base.dirty_word & 2, 2);
-    assert_eq!(arena.actor(factory).unwrap().word_b4, 0);
+    assert_eq!(arena.actor(factory).unwrap().team, 0);
 }
 
 /// `0042F780` from the docked shop: Activate on Evacuate factory sends the
@@ -1834,10 +1834,10 @@ fn evacuate_from_the_shop_fills_the_hold() {
     let arena = &level.world.arena;
     let slots = &arena.selector2_actor(level.vehicle).unwrap().handles_1a4;
     assert_eq!(slots.handles[0], arena.actor(evacuee).unwrap().handle);
-    assert_eq!(arena.actor(evacuee).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(evacuee).unwrap().team, 2);
     let state = &arena.selector15(factory).unwrap().intermediate;
     assert_eq!(state.word_140, 0);
-    assert_eq!(arena.actor(factory).unwrap().word_b4, 0);
+    assert_eq!(arena.actor(factory).unwrap().team, 0);
     assert!(!arena
         .player_shown_menu(level.player)
         .unwrap()
@@ -1878,10 +1878,10 @@ fn scientists_staff_the_factory() {
         state.word_140 = 0;
         state.word_13c = 2;
     }
-    arena.actor_mut(factory).unwrap().word_b4 = 0;
+    arena.actor_mut(factory).unwrap().team = 0;
     arena.owned_mut(factory).unwrap().state.base.dirty_word = 0;
     for &scientist in &scientists[..3] {
-        arena.actor_mut(scientist).unwrap().word_b4 = 2;
+        arena.actor_mut(scientist).unwrap().team = 2;
     }
     let grants = |arena: &ObjectArena, scientist| {
         let crate::object_runtime::Family429e20Class::Selector12(state) =
@@ -1903,7 +1903,7 @@ fn scientists_staff_the_factory() {
         .unwrap());
     assert_eq!(host.events, [format!("flash {position:?}")]);
     assert!(disposed(arena, scientists[0]));
-    assert_eq!(arena.actor(factory).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(factory).unwrap().team, 2);
     assert_eq!(
         arena.object(factory).unwrap().base.dirty_word & 0x202,
         0x202
@@ -2017,12 +2017,12 @@ fn a_factory_with_room_draws_scientists() {
             )
             .unwrap()
     };
-    arena.actor_mut(factory).unwrap().word_b4 = 0;
+    arena.actor_mut(factory).unwrap().team = 0;
     assert_eq!(relation(arena), 2);
-    arena.actor_mut(factory).unwrap().word_b4 = 2;
-    arena.actor_mut(scientist).unwrap().word_b4 = 1;
+    arena.actor_mut(factory).unwrap().team = 2;
+    arena.actor_mut(scientist).unwrap().team = 1;
     assert_eq!(relation(arena), 0);
-    arena.actor_mut(scientist).unwrap().word_b4 = 2;
+    arena.actor_mut(scientist).unwrap().team = 2;
     assert_eq!(relation(arena), 2);
 }
 
@@ -2045,7 +2045,7 @@ fn beam_down_staffs_the_factory_from_the_hold() {
     // Two scientists aboard, taken as the vehicle's team.
     for &scientist in &scientists[..2] {
         let arena = &mut level.world.arena;
-        arena.actor_mut(scientist).unwrap().word_b4 = 2;
+        arena.actor_mut(scientist).unwrap().team = 2;
         assert!(host
             .carry_scientist(arena, level.vehicle, scientist)
             .unwrap());
@@ -2073,7 +2073,7 @@ fn beam_down_staffs_the_factory_from_the_hold() {
     assert!(scientists[..2]
         .iter()
         .all(|&scientist| disposed(arena, scientist)));
-    assert_eq!(arena.actor(factory).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(factory).unwrap().team, 2);
     let flashes = host
         .events
         .iter()
@@ -2326,7 +2326,7 @@ fn a_bought_beamer_beams_a_scientist_to_its_receiver() {
         arena.object(person).unwrap().base.position_words,
         Some(arrival)
     );
-    assert_eq!(arena.actor(person).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(person).unwrap().team, 2);
     let mask = &arena.selector12_actor(person).unwrap().grants_24c.mask_04;
     for id in [0x6d_usize, 0x6e] {
         assert_ne!(mask[id / 32] & (1 << (id % 32)), 0, "grant {id:#x}");
@@ -2435,8 +2435,8 @@ fn a_bought_prison_unit_goes_into_a_hold_with_room() {
         .handles;
     assert!(hold.contains(&handle), "{hold:?}");
     assert_eq!(
-        arena.actor(prison).unwrap().word_b4,
-        arena.actor(level.vehicle).unwrap().word_b4
+        arena.actor(prison).unwrap().team,
+        arena.actor(level.vehicle).unwrap().team
     );
 }
 
@@ -2490,7 +2490,7 @@ fn a_bought_prison_unit_takes_a_person_of_team_0x12() {
     let [x, y, z] = arena.object(prison).unwrap().base.position_words.unwrap();
     let person = scientists[3];
     arena.owned_mut(person).unwrap().state.base.position_words = Some([x + 0x200, y, z]);
-    arena.actor_mut(person).unwrap().word_b4 = 0x12;
+    arena.actor_mut(person).unwrap().team = 0x12;
     let null = arena.actor_handles().unwrap().null_handle();
     let mut world = PrisonRecorder {
         context: crate::object_runtime::VehicleCarryContext {
@@ -2517,7 +2517,7 @@ fn a_bought_prison_unit_takes_a_person_of_team_0x12() {
         state.hold_144.handles,
         [arena.actor(person).unwrap().handle]
     );
-    assert_eq!(state.team_158, Some(arena.actor(person).unwrap().word_b4));
+    assert_eq!(state.team_158, Some(arena.actor(person).unwrap().team));
     assert_eq!(state.kind_15c, arena.actor(person).unwrap().word_7a);
     assert_eq!(
         arena.object(person).unwrap().base.position_words,

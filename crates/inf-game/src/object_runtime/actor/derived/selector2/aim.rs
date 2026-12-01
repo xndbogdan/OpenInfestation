@@ -243,9 +243,9 @@ impl ObjectArena {
         }
         let (side, lifecycle, handle) = {
             let actor = self.actor(candidate)?;
-            (actor.word_b4, actor.word_c4 as i32, actor.handle)
+            (actor.team, actor.word_c4 as i32, actor.handle)
         };
-        if lifecycle <= 0 || side == self.actor(vehicle)?.word_b4 || side == 1 {
+        if lifecycle <= 0 || side == self.actor(vehicle)?.team || side == 1 {
             return Ok(0);
         }
         let position = self
@@ -318,7 +318,7 @@ impl ObjectArena {
         }
         // 0041558B rereads both after the predicate.
         let actor = self.actor(candidate)?;
-        if (actor.word_c4 as i32) < 3 || actor.word_b4 == 2 {
+        if (actor.word_c4 as i32) < 3 || actor.team == 2 {
             score >>= 4;
         }
         Ok(score)

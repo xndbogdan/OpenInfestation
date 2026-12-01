@@ -73,7 +73,7 @@ impl ObjectArena {
         actor.maximum_health = Some(payload.initial_health.value);
         actor.damage_table = ActorDamageTable::Payload(Arc::clone(payload));
         actor.word_8c = payload.word_08.value;
-        actor.word_b4 = map_actor_selector(payload.selector_0c.value);
+        actor.team = map_actor_selector(payload.selector_0c.value);
         actor.word_7a = if payload.word_38.value < 175 {
             payload.word_38.value
         } else {

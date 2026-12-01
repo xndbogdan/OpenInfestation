@@ -1411,7 +1411,7 @@ impl ObjectArena {
             self.actor_mut(vehicle)?.rotating.basis = basis;
         }
         self.owned_mut(vehicle)?.state.base.dirty_word |= 2;
-        self.actor_mut(vehicle)?.word_b4 = network.map_or(2, |network| network.owner());
+        self.actor_mut(vehicle)?.team = network.map_or(2, |network| network.owner());
         // 0046ACB5..0046ACDC: Powerball (mode 4) pushes the vehicle up and
         // forward (0047B540).
         if network.is_some_and(|network| network.settings[0x10 / 4] == 4) {
@@ -2101,7 +2101,7 @@ impl ObjectArena {
         }
         if let Some(unit) = self.player_actor(player)? {
             self.world_player_mut(player)?.bytes_13c_143[6] = settings[0x48 / 4] as u8;
-            self.actor_mut(unit)?.word_b4 = network.owner();
+            self.actor_mut(unit)?.team = network.owner();
             self.owned_mut(unit)?.state.base.dirty_word |= 2;
         }
         Ok(())

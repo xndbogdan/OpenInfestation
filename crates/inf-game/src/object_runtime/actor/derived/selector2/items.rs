@@ -410,7 +410,7 @@ impl ObjectArena {
         candidate: ObjectId,
         squared: u32,
     ) -> Result<u32, VehicleDriveError<E>> {
-        if self.actor(candidate)?.word_b4 == ALIEN_TEAM || squared >= FILTER_RANGE_SQUARED {
+        if self.actor(candidate)?.team == ALIEN_TEAM || squared >= FILTER_RANGE_SQUARED {
             return Ok(0);
         }
         let height = i32::from(origin[1] as i16)

@@ -305,7 +305,7 @@ fn central_guard_precedes_commands_and_only_selector77_postinit_reselects_behavi
             }),
             Some(command.request()),
         );
-        assert_eq!(arena.actor(object).unwrap().word_b4, 18);
+        assert_eq!(arena.actor(object).unwrap().team, 18);
         let behavior = arena
             .derived_actor(object)
             .unwrap()

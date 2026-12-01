@@ -37,7 +37,7 @@ fn request(position: Option<[u16; 3]>) -> DerivedActorConstructionRequest<'stati
 
 fn classify(arena: &mut ObjectArena, actor: ObjectId, classification: u32) {
     let state = arena.actor_mut(actor).unwrap();
-    state.word_b4 = classification;
+    state.team = classification;
     state.word_c4 = 2;
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
     base.flags = (base.flags & !0xa0) | 0x20;
@@ -395,7 +395,7 @@ fn wrapped_three_axis_range_and_signed_product_division_reach_real_gate() {
     assert_eq!(f.host.creates, 1); // signed WORD delta is -1, not 65535.
     let base = &mut f.arena.owned_mut(enemy).unwrap().state.base;
     base.position_words = Some([0x8000, 2, 0]);
-    f.arena.actor_mut(enemy).unwrap().word_b4 = u32::MAX;
+    f.arena.actor_mut(enemy).unwrap().team = u32::MAX;
     assert!(!f.run(owner).unwrap()); // Y-only squared distance4 is strict out.
     assert_eq!(f.host.creates, 1);
     f.arena.owned_mut(enemy).unwrap().state.base.flags &= !0x20;
@@ -458,8 +458,8 @@ fn mutable_gate_keeps_captures_but_fresh_network_group_position_null_and_boost()
     f.arena.derived_actor_mut(owner).unwrap().word_164 = 1000;
     let changed_null = ActorHandle::from_raw(0x4321_0000);
     f.host.effect = Some(Box::new(move |_, arena, context| {
-        arena.actor_mut(owner).unwrap().word_b4 = 5;
-        arena.actor_mut(enemy).unwrap().word_b4 = 6;
+        arena.actor_mut(owner).unwrap().team = 5;
+        arena.actor_mut(enemy).unwrap().team = 6;
         behavior(arena, enemy); // captured candidate absence remains in effect.
         arena.derived_actor_mut(owner).unwrap().behavior_140 = None;
         arena.derived_actor_mut(owner).unwrap().word_164 = 8;

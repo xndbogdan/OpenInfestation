@@ -1069,7 +1069,7 @@ impl<P: PortPlatform> PortSession<P> {
                 .arena
                 .actor(object)
                 .map_err(|error| error.to_string())?
-                .word_b4;
+                .team;
             if team == ALIEN_TEAM && factory.is_none() && resource != SPARED_RESOURCE {
                 let mut owners = WorldDamageOwners {
                     grant_text: Some(&grant_text),

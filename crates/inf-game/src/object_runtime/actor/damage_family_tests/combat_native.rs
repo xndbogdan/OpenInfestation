@@ -191,7 +191,7 @@ fn combat_family_death_matches_native_gates_and_retains_broadcast_on_placement_f
         }
         covered += 1;
         let (mut arena, actor, _, _) = setup();
-        arena.actor_mut(actor).unwrap().word_b4 = word(&input["category"]);
+        arena.actor_mut(actor).unwrap().team = word(&input["category"]);
         arena.actor_mut(actor).unwrap().byte_78 = word(&input["placement"]) as u8;
         arena.derived_actor_mut(actor).unwrap().word_164 = 80;
         let base = &mut arena.owned_mut(actor).unwrap().state.base;
@@ -200,7 +200,7 @@ fn combat_family_death_matches_native_gates_and_retains_broadcast_on_placement_f
         base.resource_word = 17;
         let source = if input["source_exists"].as_bool().unwrap() {
             let source = arena.allocate_actor(construction([1000; 3]).actor).unwrap();
-            arena.actor_mut(source).unwrap().word_b4 = word(&input["source_category"]);
+            arena.actor_mut(source).unwrap().team = word(&input["source_category"]);
             arena.actor(source).unwrap().handle
         } else {
             ActorHandle::from_raw(0)

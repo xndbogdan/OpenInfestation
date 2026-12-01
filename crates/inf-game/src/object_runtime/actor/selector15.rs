@@ -286,7 +286,7 @@ impl ObjectArena {
             self.refresh_visual_model(object, runtime)?;
             if stored != 0 {
                 self.owned_mut(object)?.state.base.dirty_word |= 2;
-                self.actor_mut(object)?.word_b4 = 0x12;
+                self.actor_mut(object)?.team = 0x12;
             }
         }
         Ok(self.finish_family40d800_initialization(object)?)

@@ -37,7 +37,7 @@ fn level1() -> Level1 {
     let base = &mut arena.owned_mut(scientist).unwrap().state.base;
     base.flags = 0x4210_0867;
     base.position_words = Some([47231, 0, 27809]);
-    arena.actor_mut(scientist).unwrap().word_b4 = 2;
+    arena.actor_mut(scientist).unwrap().team = 2;
     Level1 {
         arena,
         vehicle,
@@ -86,9 +86,9 @@ fn the_pickup_refuses_what_retail_refuses() {
     }
     flags(&mut level, 0x4210_0867);
     // Team 0x12.
-    level.arena.actor_mut(level.scientist).unwrap().word_b4 = 0x12;
+    level.arena.actor_mut(level.scientist).unwrap().team = 0x12;
     assert_eq!(scan(&level), None);
-    level.arena.actor_mut(level.scientist).unwrap().word_b4 = 2;
+    level.arena.actor_mut(level.scientist).unwrap().team = 2;
     let place = |level: &mut Level1, position: [u16; 3]| {
         level
             .arena
@@ -119,7 +119,7 @@ fn the_pickup_refuses_what_retail_refuses() {
     let base = &mut level.arena.owned_mut(other).unwrap().state.base;
     base.flags = 0x60;
     base.position_words = Some([47584, 63, 27848 + 100]);
-    level.arena.actor_mut(other).unwrap().word_b4 = 2;
+    level.arena.actor_mut(other).unwrap().team = 2;
     assert_eq!(scan(&level), Some(other));
 }
 
@@ -467,7 +467,10 @@ impl VehicleCarryHost for Carrier {
 
 impl VehicleDropHost for Carrier {
     fn ground_height(&self, xz: [u16; 2]) -> i16 {
-        self.terrain.as_ref().expect("the test lends its terrain").height_at(xz)
+        self.terrain
+            .as_ref()
+            .expect("the test lends its terrain")
+            .height_at(xz)
     }
     fn call_mines(
         &mut self,

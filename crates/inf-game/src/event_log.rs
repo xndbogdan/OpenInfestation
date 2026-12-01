@@ -410,7 +410,7 @@ pub fn scientist(arena: &ObjectArena, actor: ObjectId) {
             .base
             .position_words
             .map_or_else(|| "?".repeat(12), words),
-        hex((state.word_b4 as u16).to_le_bytes()),
+        hex((state.team as u16).to_le_bytes()),
         hex((state.word_c4 as u16).to_le_bytes()),
         hex(state.rotating.visual.model_word.to_le_bytes()),
         words(state.velocity),

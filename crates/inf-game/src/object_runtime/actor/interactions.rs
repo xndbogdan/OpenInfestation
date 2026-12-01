@@ -180,10 +180,10 @@ impl ObjectArena {
         // The port's Pelagia gate, while locked, answers a scientist of the
         // player's side ([`crate::pelagia`]).
         if state.pelagia && state.word_164 as i16 > 0 {
-            return Ok(u32::from(self.actor(source)?.word_b4 != 0x12));
+            return Ok(u32::from(self.actor(source)?.team != 0x12));
         }
-        let source_class = self.actor(source)?.word_b4;
-        let component_class = self.actor(request.component)?.word_b4;
+        let source_class = self.actor(source)?.team;
+        let component_class = self.actor(request.component)?.team;
         Ok(u32::from(source_class != component_class))
     }
 

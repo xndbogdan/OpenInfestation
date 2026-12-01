@@ -273,7 +273,7 @@ fn terra_novas_craft_attacks_first_and_follows_a_nearby_player_once_clear() {
                     .is_some_and(|[x, _, z]| [x, z] == [26154, 23827])
         })
         .expect("placement 83");
-    assert_eq!(arena.actor(craft).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(craft).unwrap().team, 2);
     assert_eq!(arena.family4236d0_actor(craft).unwrap().word_266, 2);
     assert_eq!(arena.derived_actor(craft).unwrap().word_164, 2500);
     let profile = crate::object_runtime::FamilyBehaviorProfile::Family4236d0 { mode: 2 };

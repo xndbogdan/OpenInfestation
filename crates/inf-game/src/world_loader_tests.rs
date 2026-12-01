@@ -893,7 +893,7 @@ fn siren_state(
         base.placement_word,
         base.resource_word,
         base.position_words.unwrap(),
-        actor.word_b4,
+        actor.team,
         [
             family.word_13c as u32,
             family.word_140 as u32,
@@ -1043,7 +1043,7 @@ fn powerball_state(arena: &ObjectArena, ball: ObjectId) -> PowerballFields {
         base.placement_word,
         base.resource_word,
         base.position_words.unwrap(),
-        actor.word_b4,
+        actor.team,
         [actor.health, actor.maximum_health.unwrap()],
         actor.word_c4,
         [actor.word_74, actor.word_76.unwrap(), actor.word_7a],
@@ -1190,7 +1190,7 @@ fn boulder_state(arena: &ObjectArena, boulder: ObjectId) -> BoulderFields {
         base.placement_word,
         base.resource_word,
         base.position_words.unwrap(),
-        actor.word_b4,
+        actor.team,
         [actor.health, actor.maximum_health.unwrap()],
         actor.word_8c,
         state.home_138.unwrap(),
@@ -1486,7 +1486,7 @@ fn level1_world_load(current_attract: &Cell<u8>) {
         let actor = arena.actor(factory).unwrap();
         assert_eq!(
             (
-                actor.word_b4,
+                actor.team,
                 actor.word_c4,
                 actor.rotating.visual.model_word,
                 actor.word_7a
@@ -2375,7 +2375,7 @@ fn level1_respawn_carries_the_saved_items_back_into_the_vehicle() {
         assert_eq!(actor.capture_handle_70, Some(vehicle_handle));
         assert_eq!(arena.object(item).unwrap().base.flags & 0xc0, 0xc0);
         // The child inherits the vehicle's team, so 00468C40 returns at once.
-        assert_eq!(actor.word_b4, 2);
+        assert_eq!(actor.team, 2);
         assert_eq!(Some(actor.health), actor.maximum_health);
         assert_eq!(
             arena.family428650_actor(item).unwrap().word_228,
@@ -2498,7 +2498,7 @@ fn force_field_state(arena: &ObjectArena, field: ObjectId) -> ForceFieldFields {
             base.resource_word,
             base.position_words.unwrap(),
         ),
-        (actor.word_6c, actor.word_7a, actor.word_b4, actor.word_c4),
+        (actor.word_6c, actor.word_7a, actor.team, actor.word_c4),
         (
             state.radius_154,
             state.height_158,

@@ -56,7 +56,7 @@ fn set(arena: &mut ObjectArena, actor: ObjectId, spec: &Value) {
     base.position_words = Some(words::<3>(&spec["position"]).map(|w| w as u16));
     let state = arena.actor_mut(actor).unwrap();
     state.word_8c = word(&spec["mass"]) as u16;
-    state.word_b4 = word(&spec["team"]);
+    state.team = word(&spec["team"]);
     state.word_c4 = word(&spec["state"]);
     let rows = words::<9>(&spec["basis"]);
     state.rotating.basis.words = [
@@ -231,10 +231,10 @@ fn family_rescue_accept_matches_native_00425b90() {
         base.flags = word(&case["flags"]);
         base.dirty_word = 0;
         let state = arena.actor_mut(ship).unwrap();
-        state.word_b4 = word(&case["team"]);
+        state.team = word(&case["team"]);
         state.word_c4 = word(&case["ship_state"]);
         let state = arena.actor_mut(partner).unwrap();
-        state.word_b4 = word(&case["partner_team"]);
+        state.team = word(&case["partner_team"]);
         state.word_c4 = word(&case["partner_state"]);
         let verdict = arena.accept_family_rescue(ship, partner).unwrap();
         let after = &case["after"];
@@ -248,7 +248,7 @@ fn family_rescue_accept_matches_native_00425b90() {
         if boarded {
             arena.board_family_unit(ship, partner).unwrap();
             assert_eq!(
-                arena.actor(ship).unwrap().word_b4,
+                arena.actor(ship).unwrap().team,
                 word(&after["team"]),
                 "{name}"
             );
@@ -282,7 +282,7 @@ fn family_rescue_accept_matches_native_00425b90() {
                 "{name}"
             );
             assert_eq!(
-                arena.actor(ship).unwrap().word_b4,
+                arena.actor(ship).unwrap().team,
                 word(&after["team"]),
                 "{name}"
             );

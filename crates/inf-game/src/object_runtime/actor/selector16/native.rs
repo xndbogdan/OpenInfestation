@@ -122,10 +122,10 @@ impl ObjectArena {
                 2
             } else {
                 let mut score = name_entry_rng_next(rng);
-                if actor.word_b4 == 0x12 {
+                if actor.team == 0x12 {
                     score |= 0x40000;
                 }
-                if (2..=0x11).contains(&(actor.word_b4 as i32)) {
+                if (2..=0x11).contains(&(actor.team as i32)) {
                     score |= 0x80000;
                 }
                 if actor.word_c4 == 3 {

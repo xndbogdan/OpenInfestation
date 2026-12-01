@@ -53,7 +53,7 @@ fn a_type_2_target_is_refreshed_and_framed_without_the_sight() {
         actor.word_74 = 0x10;
         actor.health = 30;
         actor.maximum_health = Some(40);
-        actor.word_b4 = 5;
+        actor.team = 5;
     }
     let handle = arena.actor(other).unwrap().handle;
     target(
@@ -177,7 +177,7 @@ fn furniture_frames_its_point_and_a_point_keeps_the_sight() {
     assert_eq!(hud.sight_direction, Some([100, -20, 300]));
     assert_eq!(behavior_lead(arena, vehicle), 0);
     assert_eq!(hud.position, position);
-    assert_eq!(hud.team, arena.actor(vehicle).unwrap().word_b4);
+    assert_eq!(hud.team, arena.actor(vehicle).unwrap().team);
     assert_eq!(
         hud.corners,
         crate::vehicle_hud::RETICLE_CORNER_RESIDUE_APPROXIMATION

@@ -101,7 +101,7 @@ impl ObjectArena {
             //00481EA0 calls the complete shared423EE0 before its fresh tests.
             if self.family4236d0_actor(actor)?.word_240 == 0
                 && entering as u8 != 0
-                && self.actor(actor)?.word_b4 != 0
+                && self.actor(actor)?.team != 0
             {
                 let payload = self.selector36_actor(actor)?.payload_274.as_ref().ok_or(
                     FamilyDyingError::RequiredField {

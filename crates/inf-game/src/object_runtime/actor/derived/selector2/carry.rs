@@ -252,9 +252,9 @@ impl ObjectArena {
         if !self.take_into_vehicle_slot(vehicle, source, item, context, host, rng)? {
             return Ok(false);
         }
-        if self.actor(item)?.word_b4 != 0 {
+        if self.actor(item)?.team != 0 {
             if let Some(view) = self.carried_actor_view(item)? {
-                let team = self.actor(vehicle)?.word_b4;
+                let team = self.actor(vehicle)?.team;
                 self.join_vehicle_team(view, team, context)?;
                 let maximum = self
                     .actor(view)?
@@ -541,9 +541,9 @@ impl ObjectArena {
                 return Ok(false);
             }
             if let Some(holder) = self.resolve_actor_handle(source)? {
-                let team = self.actor(holder)?.word_b4;
+                let team = self.actor(holder)?.team;
                 self.owned_mut(actor)?.state.base.dirty_word |= 2;
-                self.actor_mut(actor)?.word_b4 = team;
+                self.actor_mut(actor)?.team = team;
                 let player = self
                     .first_player()
                     .ok_or(VehicleCarryError::MissingFirstPlayer(actor))?;
@@ -1248,11 +1248,11 @@ impl ObjectArena {
         team: u32,
         context: VehicleCarryContext<'_>,
     ) -> Result<(), VehicleCarryError<E>> {
-        if self.actor(view)?.word_b4 == team {
+        if self.actor(view)?.team == team {
             return Ok(());
         }
         self.owned_mut(view)?.state.base.dirty_word |= 2;
-        self.actor_mut(view)?.word_b4 = team;
+        self.actor_mut(view)?.team = team;
         let family = self.family428650_actor_mut(view)?;
         family.count_1a0 = 0;
         family.word_22e |= 1;
@@ -1276,7 +1276,7 @@ impl ObjectArena {
         }
         let handle = self.actor(view)?.handle;
         for candidate in self.actor_list().to_vec() {
-            if self.actor(candidate)?.word_b4 != team {
+            if self.actor(candidate)?.team != team {
                 continue;
             }
             let Some(component) = self.actor_derived_component(candidate)? else {

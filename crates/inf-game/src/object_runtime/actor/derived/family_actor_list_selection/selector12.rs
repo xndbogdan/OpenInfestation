@@ -137,8 +137,8 @@ mod tests {
         let candidate = arena
             .allocate_derived_actor(request([8, 0, 0]), &mut 0)
             .unwrap();
-        arena.actor_mut(actor).unwrap().word_b4 = 18;
-        arena.actor_mut(candidate).unwrap().word_b4 = 1;
+        arena.actor_mut(actor).unwrap().team = 18;
+        arena.actor_mut(candidate).unwrap().team = 1;
         arena.actor_mut(candidate).unwrap().word_c4 = 3;
         arena.owned_mut(candidate).unwrap().state.base.flags = 0x20;
         arena.derived_actor_mut(candidate).unwrap().behavior_140 =
@@ -220,7 +220,7 @@ impl ObjectArena {
         let actor = request.actor;
         // 00468363..394 captures B4/radius before actual self +7C. No self
         // position, task, source or common +20C/+210/+214 fields are read here.
-        let classification = self.actor(actor)?.word_b4;
+        let classification = self.actor(actor)?.team;
         let radius = self.derived_actor(actor)?.word_164 as u32;
         let radius_squared = radius.wrapping_mul(radius);
         let quarter_radius_squared = radius_squared >> 2;
@@ -342,7 +342,7 @@ impl ObjectArena {
             return Ok(());
         }
 
-        let classification = self.actor(candidate)?.word_b4;
+        let classification = self.actor(candidate)?.team;
         if classification != selection.classification {
             if classification == 0 || (self.actor(candidate)?.word_c4 as i32) < 3 {
                 if distance_squared < selection.quarter_radius_squared {
@@ -366,7 +366,7 @@ impl ObjectArena {
                 // through the gate rather than calling candidate virtual7C.
                 let present = self.derived_actor(component)?.behavior_140.is_some();
                 let base = self.family_radius_score(actor, distance_squared)?;
-                let classification = self.actor(candidate)?.word_b4;
+                let classification = self.actor(candidate)?.team;
                 let relation = {
                     let tasks = host.process_tasks();
                     let owner = tasks
@@ -456,7 +456,7 @@ impl ObjectArena {
                     as u32
             };
         } else {
-            selection.carried_score = if self.actor(actor)?.word_b4 == 18 {
+            selection.carried_score = if self.actor(actor)?.team == 18 {
                 0
             } else {
                 self.family_radius_score(actor, distance_squared)?

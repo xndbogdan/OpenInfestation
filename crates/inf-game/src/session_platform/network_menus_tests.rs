@@ -104,7 +104,7 @@ fn a_team_row_respawns_the_player_with_that_team() {
     let first = arena.first_player().unwrap();
     let vehicle = arena.player_actor(first).unwrap().unwrap();
     assert!(arena.selector2_actor(vehicle).is_ok());
-    assert_eq!(arena.actor(vehicle).unwrap().word_b4, 3);
+    assert_eq!(arena.actor(vehicle).unwrap().team, 3);
     let position = arena.object(vehicle).unwrap().base.position_words.unwrap();
     assert!(arena.spawn_markers().iter().any(|&marker| {
         let state = arena.selector45(marker).unwrap();

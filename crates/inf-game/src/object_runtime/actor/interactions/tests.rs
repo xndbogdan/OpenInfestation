@@ -200,7 +200,7 @@ fn component_query_modes_preserve_canonical_identity_and_payload() {
     let list = arena.actor_list().to_vec();
     let cache = arena.actor_handles().unwrap().cache();
     for actor in actors {
-        arena.actor_mut(actor).unwrap().word_b4 = u32::MAX;
+        arena.actor_mut(actor).unwrap().team = u32::MAX;
         arena.actor_mut(actor).unwrap().word_c4 = i32::MIN as u32;
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
         let is_selector30 = matches!(
@@ -241,7 +241,7 @@ fn canonical_void_notifications_bypass_ignored_operands_and_clock() {
     let list = arena.actor_list().to_vec();
     let cache = arena.actor_handles().unwrap().cache();
     for actor in actors {
-        arena.actor_mut(actor).unwrap().word_b4 = u32::MAX;
+        arena.actor_mut(actor).unwrap().team = u32::MAX;
         let before = arena.object(actor).unwrap().clone();
         arena
             .notify_actor_interaction(
@@ -375,8 +375,8 @@ fn numeric_relation_compares_fresh_full_dword_classes_without_mutation() {
         (u32::MAX, u32::MAX, 0),
         (u32::MAX, 0, 1),
     ] {
-        arena.actor_mut(component).unwrap().word_b4 = component_class;
-        arena.actor_mut(source).unwrap().word_b4 = source_class;
+        arena.actor_mut(component).unwrap().team = component_class;
+        arena.actor_mut(source).unwrap().team = source_class;
         let before_component = arena.object(component).unwrap().clone();
         let before_source = arena.object(source).unwrap().clone();
         assert_eq!(
@@ -416,13 +416,13 @@ fn pelagias_locked_gate_answers_the_players_scientists() {
             .unwrap()
     };
     for (gate_team, scientist_team, expected) in [(2, 2, 1), (1, 2, 1), (2, 0x12, 0)] {
-        arena.actor_mut(gate).unwrap().word_b4 = gate_team;
-        arena.actor_mut(scientist).unwrap().word_b4 = scientist_team;
+        arena.actor_mut(gate).unwrap().team = gate_team;
+        arena.actor_mut(scientist).unwrap().team = scientist_team;
         assert_eq!(relation(&arena), expected, "{gate_team} {scientist_team}");
     }
     selector30_mut(&mut arena, gate).word_164 = 0;
-    arena.actor_mut(gate).unwrap().word_b4 = 2;
-    arena.actor_mut(scientist).unwrap().word_b4 = 2;
+    arena.actor_mut(gate).unwrap().team = 2;
+    arena.actor_mut(scientist).unwrap().team = 2;
     assert!(!arena.pelagia_gate_locked(gate));
     assert_eq!(relation(&arena), 0, "woken, retail's answer");
     for (world, link) in [(2, 0), (0, 0x4b)] {

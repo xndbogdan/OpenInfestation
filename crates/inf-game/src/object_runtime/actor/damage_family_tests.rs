@@ -169,7 +169,7 @@ impl ActorFamilyDamageHost for Host {
     ) -> Result<(), Self::Error> {
         self.events.push("select");
         if self.mutate_and_append_on_selection {
-            arena.actor_mut(actor).unwrap().word_b4 = 7;
+            arena.actor_mut(actor).unwrap().team = 7;
             arena.derived_actor_mut(actor).unwrap().word_164 = 16;
             let base = &mut arena.owned_mut(actor).unwrap().state.base;
             base.resource_word = 44;
@@ -346,7 +346,7 @@ fn suffix_rereads_reaction_mutations_and_zero_channel_one_still_owns_final_read(
 fn friendly_source_return_skips_channel_eight_tail_and_packet_read() {
     let (mut arena, actor, mut host, mut rng) = setup();
     let source = arena.allocate_actor(construction([0; 3]).actor).unwrap();
-    arena.actor_mut(source).unwrap().word_b4 = arena.actor(actor).unwrap().word_b4;
+    arena.actor_mut(source).unwrap().team = arena.actor(actor).unwrap().team;
     let source = arena.actor(source).unwrap().handle;
     host.channels.push_back(Err("must not reach suffix packet"));
     arena
@@ -418,7 +418,7 @@ fn add_neighbor(
     let actor = arena
         .allocate_family428650_actor(construction(position), &mut 1)
         .unwrap();
-    arena.actor_mut(actor).unwrap().word_b4 = class;
+    arena.actor_mut(actor).unwrap().team = class;
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
     base.resource_word = resource;
     base.placement_word = 0x100u16.wrapping_add(position[0]);
@@ -448,7 +448,7 @@ fn broadcast_uses_strict_wrapped_distance_and_component_existence_without_active
         .base
         .placement_word = victim_placement;
     let plain = arena.allocate_actor(construction([1, 0, 0]).actor).unwrap();
-    arena.actor_mut(plain).unwrap().word_b4 = 1;
+    arena.actor_mut(plain).unwrap().team = 1;
     arena.owned_mut(plain).unwrap().state.base.flags = 0x20;
     arena.owned_mut(plain).unwrap().state.base.resource_word = 3;
     let target = request(999, 0x03c0_0000, 0);

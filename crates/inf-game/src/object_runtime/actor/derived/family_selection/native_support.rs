@@ -442,7 +442,7 @@ impl Services {
                 let value = dword(span).expect("backed numeric actor field");
                 match offset {
                     0x2c => arena.owned_mut(id).unwrap().state.base.flags = value,
-                    0xb4 => arena.actor_mut(id).unwrap().word_b4 = value,
+                    0xb4 => arena.actor_mut(id).unwrap().team = value,
                     0xc4 if self.layout == FixtureLayout::Selector12ActorList104 => {
                         arena.actor_mut(id).unwrap().word_c4 = value;
                     }
@@ -1066,7 +1066,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
         }
         for (offset, actual) in [
             (0x84, actor.handle.raw()),
-            (0xb4, actor.word_b4),
+            (0xb4, actor.team),
             (0xc4, actor.word_c4),
         ] {
             assert_eq!(

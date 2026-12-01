@@ -163,7 +163,7 @@ impl ObjectArena {
                         actor = Some(HudTargetActor {
                             health: framed.health,
                             maximum_health: framed.maximum_health,
-                            team: framed.word_b4,
+                            team: framed.team,
                         });
                     }
                 }
@@ -215,7 +215,7 @@ impl ObjectArena {
         };
         let actor = self.actor(vehicle)?;
         Ok(FreeLookSource {
-            side: actor.word_b4,
+            side: actor.team,
             dword_5c0: self.selector2_actor(vehicle)?.dword_5c0,
             target,
         })
@@ -252,7 +252,7 @@ impl ObjectArena {
             name,
             health: framed.health,
             maximum_health: framed.maximum_health,
-            side: framed.word_b4,
+            side: framed.team,
             gate,
         }))
     }
@@ -352,7 +352,7 @@ impl ObjectArena {
             .ok_or(ObjectError::ActorPositionUnknown(vehicle))?;
         let actor = self.actor(vehicle)?;
         let health = actor.health;
-        let team = actor.word_b4;
+        let team = actor.team;
         let maximum_health = actor
             .maximum_health
             .ok_or(PlayerHudError::MaximumHealth(vehicle))?;

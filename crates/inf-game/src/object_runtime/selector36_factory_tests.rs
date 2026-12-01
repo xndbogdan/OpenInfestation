@@ -239,7 +239,7 @@ fn selector36_command_modes_and_shared_h14_ratio_reads_remain_live() {
             Some(commands.allocation.commands(&commands.placement)),
             Some(&commands.allocation),
         ));
-        assert_eq!(factory.arena.actor(object).unwrap().word_b4, mapped);
+        assert_eq!(factory.arena.actor(object).unwrap().team, mapped);
         let behavior = factory
             .arena
             .derived_actor(object)

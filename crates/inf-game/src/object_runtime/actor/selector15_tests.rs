@@ -141,7 +141,7 @@ fn smoke_matches_the_native_receipt() {
         let state = &mut arena.selector15_mut(factory).unwrap().intermediate;
         state.word_140 = number(&case["staff"]) as i32;
         state.word_13c = number(&case["capacity"]) as i32;
-        arena.actor_mut(factory).unwrap().word_b4 = number(&case["team"]) as u32;
+        arena.actor_mut(factory).unwrap().team = number(&case["team"]) as u32;
         arena.owned_mut(factory).unwrap().state.base.dirty_word =
             number(&case["dirty_38"]) as u16 | (number(&case["dirty_39"]) as u16) << 8;
         let reply = arena
@@ -185,7 +185,7 @@ fn smoke_matches_the_native_receipt() {
             "{name}"
         );
         assert_eq!(
-            u64::from(arena.actor(factory).unwrap().word_b4),
+            u64::from(arena.actor(factory).unwrap().team),
             number(&case["team_after"]),
             "{name}"
         );

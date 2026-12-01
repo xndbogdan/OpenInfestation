@@ -109,8 +109,8 @@ fn selector60_live_spawn_uses_retained_commands_and_initializes_before_transform
             .find(|&id| arena.object(id).unwrap().base.resource_word == resource)
             .expect("authored source placement remains live");
         assert_eq!(
-            arena.actor(child).unwrap().word_b4,
-            arena.actor(original).unwrap().word_b4
+            arena.actor(child).unwrap().team,
+            arena.actor(original).unwrap().team
         );
         assert_eq!(
             arena.actor(child).unwrap().maximum_health,

@@ -1895,7 +1895,7 @@ mod tests {
         let gate = placements[RETURN_GATE].expect("world 1 places gate 73");
         let state = session.arena.selector30_actor(gate).unwrap();
         assert_eq!((state.word_15c, state.word_160), (COMMAND_CENTRE, 1));
-        assert_eq!(session.arena.actor(gate).unwrap().word_b4, 2);
+        assert_eq!(session.arena.actor(gate).unwrap().team, 2);
         let trigger = placements[RETURN_HINT].expect("world 1 places hint 44");
         // 00479FA0 queues the disposal; the world's first tick drains the
         // queue before any actor callback, so the hint can never fire.

@@ -154,7 +154,7 @@ fn selector30_update_matches_native_gate_scan_light_and_sound() {
         for (index, value) in basis.iter().enumerate() {
             actor.rotating.basis.words[1 + index] = (*value as f32).to_bits();
         }
-        actor.word_b4 = case["team"].as_u64().map_or(1, |team| team as u32);
+        actor.team = case["team"].as_u64().map_or(1, |team| team as u32);
         let mut sounds = ProcessSoundRuntime::new(executable).unwrap();
         let existing = case["sound"].as_bool().unwrap_or(false).then(|| {
             sounds
@@ -179,7 +179,7 @@ fn selector30_update_matches_native_gate_scan_light_and_sound() {
                 .unwrap();
             arena.owned_mut(candidate).unwrap().state.base.flags = u(&spec["flags"]);
             let actor = arena.actor_mut(candidate).unwrap();
-            actor.word_b4 = spec["team"].as_u64().map_or(1, |team| team as u32);
+            actor.team = spec["team"].as_u64().map_or(1, |team| team as u32);
             actor.word_c4 = spec["state"].as_u64().map_or(3, |state| state as u32);
         }
         let mut host = Host {

@@ -447,7 +447,7 @@ impl ObjectArena {
             if self.construction_is_stopped(actor)? || self.disposal_is_stopped(actor)? {
                 continue;
             }
-            if team.is_some_and(|team| self.actor(actor).map(|state| state.word_b4) != Ok(team)) {
+            if team.is_some_and(|team| self.actor(actor).map(|state| state.team) != Ok(team)) {
                 continue;
             }
             let squared = if radius == 0 && team.is_some() {

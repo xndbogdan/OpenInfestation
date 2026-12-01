@@ -212,7 +212,7 @@ impl ObjectArena {
     ) -> Result<(), DerivedActorError> {
         self.selector11_actor(object)?;
         let flags = self.object(object)?.base.flags;
-        let selector_b4 = self.actor(object)?.word_b4;
+        let selector_b4 = self.actor(object)?.team;
         if let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior_140 {
             select_actor_behavior(behavior, flags, selector_b4);
         }

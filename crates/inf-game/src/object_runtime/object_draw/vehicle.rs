@@ -105,7 +105,7 @@ impl ObjectArena {
                     .position_words
                     .ok_or(ObjectError::ActorPositionUnknown(source))?,
                 slot: (actor.handle.raw() >> 27) as u8,
-                style: actor.word_b4.wrapping_add(0x25) as i32,
+                style: actor.team.wrapping_add(0x25) as i32,
             };
             match request.host.name_tag(tag) {
                 Ok(()) => {}
@@ -140,7 +140,7 @@ impl ObjectArena {
             // its owner's colour, the H6 style +B4 + 0x25.
             let mut tint = saved_tint;
             if network.is_some() {
-                let slot = self.actor(source)?.word_b4.wrapping_add(0x25) as i16;
+                let slot = self.actor(source)?.team.wrapping_add(0x25) as i16;
                 let style = match request.host.style_word(i32::from(slot)) {
                     Ok(word) => word,
                     Err(ObjectDrawServiceError::Backend(error)) => {

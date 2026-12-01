@@ -1002,7 +1002,7 @@ fn the_knock_matches_the_native_receipt() {
         let name = case["name"].as_str().unwrap();
         let (mut arena, scientist) = ship();
         let actor = arena.actor_mut(scientist).unwrap();
-        actor.word_b4 = case["team"].as_u64().unwrap() as u32;
+        actor.team = case["team"].as_u64().unwrap() as u32;
         actor.word_c4 = case["state"].as_u64().unwrap() as u32;
         actor.velocity = words(&case["velocity"]);
         let kills = arena

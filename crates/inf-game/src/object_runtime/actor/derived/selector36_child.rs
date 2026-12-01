@@ -19,8 +19,7 @@ impl ObjectArena {
         rng: &mut u32,
     ) -> Result<(), ActorChildError<H::Error>> {
         self.selector36_actor(actor)?;
-        if self.actor(actor)?.word_b4 == 0 || self.family4236d0_actor(actor)?.word_264 & 0x1000 != 0
-        {
+        if self.actor(actor)?.team == 0 || self.family4236d0_actor(actor)?.word_264 & 0x1000 != 0 {
             return Ok(());
         }
         let position =

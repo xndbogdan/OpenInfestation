@@ -45,7 +45,7 @@ fn family(arena: &mut ObjectArena, position: [u16; 3]) -> ObjectId {
     let actor = arena
         .allocate_family428650_actor(request(position), &mut 0)
         .unwrap();
-    arena.actor_mut(actor).unwrap().word_b4 = 3;
+    arena.actor_mut(actor).unwrap().team = 3;
     arena.derived_actor_mut(actor).unwrap().behavior_140 =
         crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
     actor

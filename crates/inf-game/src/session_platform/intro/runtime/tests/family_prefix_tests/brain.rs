@@ -52,8 +52,7 @@ fn the_alien_brain_wakes_collapses_and_raises_the_liquid() {
         .iter()
         .copied()
         .find(|&actor| {
-            world.arena.selector84(actor).is_err()
-                && world.arena.actor(actor).unwrap().word_b4 != 0x12
+            world.arena.selector84(actor).is_err() && world.arena.actor(actor).unwrap().team != 0x12
         })
         .expect("a non-alien actor");
     let nodes: Vec<ObjectId> = world

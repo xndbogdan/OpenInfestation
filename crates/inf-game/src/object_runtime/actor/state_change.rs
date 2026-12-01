@@ -95,14 +95,14 @@ impl ObjectArena {
         let source = if let Some(source) = self.resolve_actor_handle(source)? {
             ActorStatisticCategory::from_actor(
                 self.object(source)?.base.flags,
-                self.actor(source)?.word_b4,
+                self.actor(source)?.team,
             )
         } else {
             ActorStatisticCategory::B4ZeroOrUnresolved
         };
         let target = ActorStatisticCategory::from_actor(
             self.object(actor)?.base.flags,
-            self.actor(actor)?.word_b4,
+            self.actor(actor)?.team,
         );
         Ok(ActorRetirementAttribution { target, source })
     }
@@ -152,7 +152,7 @@ impl ObjectArena {
                                 .attribute(self, actor, request.source)
                                 .map_err(ActorStateChangeError::Host)?;
                             // Retail rereads +B4 after attribution callbacks.
-                            if self.actor(actor)?.word_b4 == 18 {
+                            if self.actor(actor)?.team == 18 {
                                 host.effect(
                                     self,
                                     ActorStateChangeEffect::IncrementSelector18Statistic { owner },

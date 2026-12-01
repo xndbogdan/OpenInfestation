@@ -42,7 +42,7 @@ fn setup() -> (ObjectArena, ObjectId, ObjectId, ActorHandle) {
         let base = &mut arena.owned_mut(id).unwrap().state.base;
         base.flags = 0x20;
         base.dirty_word = 0;
-        arena.actor_mut(id).unwrap().word_b4 = 7;
+        arena.actor_mut(id).unwrap().team = 7;
         actors.push(id);
     }
     let source = actors[2];
@@ -144,7 +144,7 @@ fn classification_flags_and_signed_lifecycle_skip_before_position_reads() {
     ] {
         let (mut arena, victim, candidate, source) = setup();
         arena.actor_mut(victim).unwrap().byte_7c = 1;
-        arena.actor_mut(candidate).unwrap().word_b4 = classification;
+        arena.actor_mut(candidate).unwrap().team = classification;
         arena.actor_mut(candidate).unwrap().word_c4 = lifecycle;
         let base = &mut arena.owned_mut(candidate).unwrap().state.base;
         base.flags = flags;
@@ -185,7 +185,7 @@ fn null_component_has_no_family_target_or_reaction_and_reads_no_rng() {
     arena.owned_mut(candidate).unwrap().state.base.flags = 0;
     let shared = arena.allocate_actor(actor_request()).unwrap();
     arena.owned_mut(shared).unwrap().state.base.flags = 0x1020;
-    arena.actor_mut(shared).unwrap().word_b4 = 7;
+    arena.actor_mut(shared).unwrap().team = 7;
     let victim_state = arena.actor_mut(victim).unwrap();
     victim_state.byte_7c = 1;
     victim_state.byte_7d = 1;

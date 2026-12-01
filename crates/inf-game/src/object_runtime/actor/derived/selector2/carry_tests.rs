@@ -74,7 +74,7 @@ fn level1() -> Level1 {
         let actor = arena.actor_mut(scientist).unwrap();
         actor.velocity = [0; 3];
         actor.word_6c = 0;
-        actor.word_b4 = 2;
+        actor.team = 2;
     }
     let handles = [kept, dropped].map(|actor| arena.actor(actor).unwrap().handle);
     let slots = &mut arena.selector2_actor_mut(vehicle).unwrap().handles_1a4;
@@ -293,7 +293,7 @@ fn the_drop_lands_infest01s_scientist_beside_the_vehicle() {
     // its first update saved the owner's released flags.
     let child = arena.actor(*attachment).unwrap();
     assert_eq!(child.owner_handle, actor.handle);
-    assert_eq!(child.word_b4, 2);
+    assert_eq!(child.team, 2);
     assert_eq!(
         arena.selector66(*attachment).unwrap().saved_flags_138,
         Some(SAVED_FLAGS)
@@ -365,7 +365,7 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
         .iter()
         .copied()
         .find(|&actor| {
-            arena.selector12_actor(actor).is_ok() && arena.actor(actor).unwrap().word_b4 == 1
+            arena.selector12_actor(actor).is_ok() && arena.actor(actor).unwrap().team == 1
         })
         .unwrap();
     let guards: Vec<ObjectId> = arena
@@ -373,7 +373,7 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
         .iter()
         .copied()
         .filter(|&actor| {
-            arena.actor(actor).unwrap().word_b4 == 2
+            arena.actor(actor).unwrap().team == 2
                 && matches!(
                     &arena.family428650_actor(actor).map(|family| &family.class),
                     Ok(crate::object_runtime::Family428650Class::Selector34(_))
@@ -436,7 +436,7 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
         .unwrap());
 
     let actor = arena.actor(scientist).unwrap();
-    assert_eq!(actor.word_b4, 2);
+    assert_eq!(actor.team, 2);
     assert_eq!(Some(actor.health), actor.maximum_health);
     assert_eq!(arena.object(scientist).unwrap().base.dirty_word & 2, 2);
     let family = arena.family428650_actor(scientist).unwrap();
@@ -483,7 +483,7 @@ fn boarding() -> Boarding {
     assert_eq!(scientists.len(), 4);
     assert!(scientists
         .iter()
-        .all(|&scientist| arena.actor(scientist).unwrap().word_b4 == 1));
+        .all(|&scientist| arena.actor(scientist).unwrap().team == 1));
     Boarding {
         runtime,
         assets,
@@ -549,7 +549,7 @@ fn a_scientist_boards_the_vehicle_it_touches() {
     assert!(boarded);
     assert!(player_holds_grants(&level, scientist));
     let arena = &level.world.arena;
-    assert_eq!(arena.actor(scientist).unwrap().word_b4, 2);
+    assert_eq!(arena.actor(scientist).unwrap().team, 2);
     let slots = &arena.selector2_actor(level.vehicle).unwrap().handles_1a4;
     assert_eq!(slots.handles[0], arena.actor(scientist).unwrap().handle);
     assert_eq!(slots.states[0], Some(2));
@@ -586,7 +586,7 @@ fn a_full_hold_refuses_a_boarding_scientist() {
     assert!(!boarded);
     assert!(host.events.is_empty());
     assert!(player_holds_grants(&level, scientist));
-    assert_eq!(level.world.arena.actor(scientist).unwrap().word_b4, 1);
+    assert_eq!(level.world.arena.actor(scientist).unwrap().team, 1);
 }
 
 /// 00411E70 against `check_hold_rotate.py`: Level 1's vehicle with the

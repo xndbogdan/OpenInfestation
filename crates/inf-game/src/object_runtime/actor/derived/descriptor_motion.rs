@@ -241,7 +241,7 @@ impl ObjectArena {
                         offset: 0x128,
                     }
                 })?;
-                if self.actor(actor)?.word_b4 == 18 {
+                if self.actor(actor)?.team == 18 {
                     0
                 } else if state.byte_29d != 0 {
                     state.word_270.wrapping_shl(2) as i32

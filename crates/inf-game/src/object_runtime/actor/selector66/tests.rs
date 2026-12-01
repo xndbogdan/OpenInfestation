@@ -42,7 +42,7 @@ fn fixture(i: &Value) -> (ObjectArena, ObjectId, ObjectId) {
         let state = arena.actor_mut(id).unwrap();
         state.rotating.visual.model_word = u(field("model")) as u16;
         state.word_6c = u(field("identity"));
-        state.word_b4 = u(field("class"));
+        state.team = u(field("class"));
         state.owner_handle = ActorHandle::from_raw(u(field("source")));
     }
     arena.actor_mut(actor).unwrap().owner_handle = if i["owner_null"] == true {
@@ -68,7 +68,7 @@ fn snap(arena: &ObjectArena, a: ObjectId, p: ObjectId, i: &Value) -> Value {
         } else {
             s.owner_handle.raw()
         };
-        out[prefix] = json!({"flags":base.flags,"dirty":base.dirty_word,"position":base.position_words.unwrap(),"model":s.rotating.visual.model_word,"identity":s.word_6c,"source":source,"classification":s.word_b4});
+        out[prefix] = json!({"flags":base.flags,"dirty":base.dirty_word,"position":base.position_words.unwrap(),"model":s.rotating.visual.model_word,"identity":s.word_6c,"source":source,"classification":s.team});
     }
     //A supplied failed resolution changes the service result, not its argument.
     if i["owner_null"] == true {
@@ -158,7 +158,7 @@ impl ActorAttachmentHost for Host<'_> {
         if self.input["mutate_factory"] == true {
             let a = arena.actor_mut(parent).unwrap();
             a.word_6c = 77;
-            a.word_b4 = 88;
+            a.team = 88;
             arena.owned_mut(parent).unwrap().state.base.position_words = Some([99, 100, 101]);
         }
         if self.input["stop"] == "factory" {

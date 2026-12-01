@@ -172,7 +172,7 @@ fn canonical_class_query_returns_actual_vehicle_borrow_and_preserves_all_owners(
     // B4 does not choose the virtual binding. Query neither needs the
     // constructor registry after publication nor any behavior/position data.
     for &actor in &actors {
-        arena.actor_mut(actor).unwrap().word_b4 = u32::MAX;
+        arena.actor_mut(actor).unwrap().team = u32::MAX;
     }
     arena.actor_handles = None;
     let before = format!("{arena:?}");

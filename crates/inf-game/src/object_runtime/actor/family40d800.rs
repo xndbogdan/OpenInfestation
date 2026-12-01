@@ -155,10 +155,10 @@ impl ObjectArena {
         actor: ObjectId,
         source: Option<ObjectId>,
     ) -> Result<u32, ObjectError> {
-        let team = self.actor(actor)?.word_b4;
+        let team = self.actor(actor)?.team;
         if team != 0 {
             if let Some(source) = source {
-                if self.actor(source)?.word_b4 != team {
+                if self.actor(source)?.team != team {
                     return Ok(0);
                 }
             }
@@ -228,7 +228,7 @@ impl ObjectArena {
         state.words_146_14a = Some(payload.words_48_4c.value);
         if empty {
             self.owned_mut(object)?.state.base.dirty_word |= 2;
-            self.actor_mut(object)?.word_b4 = 0;
+            self.actor_mut(object)?.team = 0;
         }
         Ok(())
     }
@@ -242,7 +242,7 @@ impl ObjectArena {
         let state = self.family40d800(object)?;
         if state.word_13c != 0 && state.word_140 == 0 {
             self.owned_mut(object)?.state.base.dirty_word |= 2;
-            self.actor_mut(object)?.word_b4 = 0;
+            self.actor_mut(object)?.team = 0;
         }
         self.finish_actor_initialization(object)
     }
@@ -266,7 +266,7 @@ impl ObjectArena {
             base.dirty_word |= 0x0200;
         }
         base.dirty_word |= 2;
-        self.actor_mut(object)?.word_b4 = 2;
+        self.actor_mut(object)?.team = 2;
         Ok(())
     }
 

@@ -167,7 +167,7 @@ impl ObjectArena {
         &mut self,
         object: ObjectId,
     ) -> Result<(), ObjectError> {
-        let team = self.actor(object)?.word_b4;
+        let team = self.actor(object)?.team;
         self.capture_nodes.add(team);
         if team == CAPTURE_ALIEN_TEAM {
             let state = &mut self.owned_mut(object)?.state.base;
@@ -189,9 +189,9 @@ impl ObjectArena {
         self.selector84_mut(object)?.link_138 = handle.raw();
         match self.resolve_actor_handle(handle)? {
             Some(linked) => {
-                let team = self.actor(object)?.word_b4;
+                let team = self.actor(object)?.team;
                 self.owned_mut(linked)?.state.base.dirty_word |= 2;
-                self.actor_mut(linked)?.word_b4 = team;
+                self.actor_mut(linked)?.team = team;
             }
             None => {
                 let null = self
@@ -227,16 +227,16 @@ impl ObjectArena {
             return Ok(());
         };
         if self.selector84(object)?.clock_13c == 0 {
-            let old = self.actor(object)?.word_b4;
+            let old = self.actor(object)?.team;
             self.capture_nodes.take(old);
-            let team = self.actor(capturer)?.word_b4;
+            let team = self.actor(capturer)?.team;
             self.owned_mut(object)?.state.base.dirty_word |= 2;
-            self.actor_mut(object)?.word_b4 = team;
+            self.actor_mut(object)?.team = team;
             self.capture_nodes.add(team);
             let link = ActorHandle::from_raw(self.selector84(object)?.link_138);
             if let Some(linked) = self.resolve_actor_handle(link)? {
                 self.owned_mut(linked)?.state.base.dirty_word |= 2;
-                self.actor_mut(linked)?.word_b4 = team;
+                self.actor_mut(linked)?.team = team;
             }
             let state = self.selector84_mut(object)?;
             state.clock_13c = state.clock_13c.wrapping_add(1);
@@ -253,7 +253,7 @@ impl ObjectArena {
         &mut self,
         object: ObjectId,
     ) -> Result<(), ObjectError> {
-        let team = self.actor(object)?.word_b4;
+        let team = self.actor(object)?.team;
         self.capture_nodes.take(team);
         Ok(())
     }

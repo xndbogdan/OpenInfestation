@@ -197,8 +197,8 @@ impl Host {
                             }
                             0xb4 => {
                                 let value = value.expect("admitted actor classification");
-                                context.arena.actor_mut(id).unwrap().word_b4 = value;
-                                self.expected_actors[index].word_b4 = value;
+                                context.arena.actor_mut(id).unwrap().team = value;
+                                self.expected_actors[index].team = value;
                             }
                             0x140 => {
                                 let present = value.expect("admitted pointer identity") != 0;
@@ -367,7 +367,7 @@ fn arena(input: &Value) -> (ObjectArena, [ObjectId; 2], [ActorState; 2]) {
         let supplied = &input[["actor", "component"][index]];
         let actor = arena.actor_mut(id).unwrap();
         if let Some(classification) = supplied["classification"].as_u64() {
-            actor.word_b4 = classification as u32;
+            actor.team = classification as u32;
         }
         set_presence(
             actor,

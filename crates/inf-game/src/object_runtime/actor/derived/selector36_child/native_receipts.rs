@@ -47,7 +47,7 @@ fn supply(arena: &mut ObjectArena, actor: ObjectId, value: &Value) {
     state.handle = ActorHandle::from_raw(number(&value["source"]));
     state.owner_handle = ActorHandle::from_raw(number(&value["parent_source"]));
     state.velocity = words(&value["velocity"]);
-    state.word_b4 = number(&value["owner"]);
+    state.team = number(&value["owner"]);
     arena.family4236d0_actor_mut(actor).unwrap().word_264 = number(&value["state_flags"]) as u16;
     selector(arena, actor).word_27e = number(&value["counter"]) as u16;
 }
@@ -60,7 +60,7 @@ fn snapshot(arena: &ObjectArena, actor: ObjectId) -> Value {
         "model":state.rotating.visual.model_word,"basis":state.rotating.basis.words,
         "height":state.word_74,"source":state.handle.raw(),
         "parent_source":state.owner_handle.raw(),"velocity":state.velocity,
-        "owner":state.word_b4,"state_flags":arena.family4236d0_actor(actor).unwrap().word_264,
+        "owner":state.team,"state_flags":arena.family4236d0_actor(actor).unwrap().word_264,
         "counter":arena.selector36_actor(actor).unwrap().word_27e
     })
 }
@@ -178,7 +178,7 @@ impl Host<'_> {
                     arena.actor_mut(self.parent).unwrap().handle =
                         ActorHandle::from_raw(number(value))
                 }
-                "owner" => arena.actor_mut(self.parent).unwrap().word_b4 = number(value),
+                "owner" => arena.actor_mut(self.parent).unwrap().team = number(value),
                 "flags" => arena.owned_mut(self.parent).unwrap().state.base.flags = number(value),
                 other => panic!("unknown supplied mutation {other}"),
             }
@@ -242,7 +242,7 @@ impl ActorChildHost for Host<'_> {
         assert_eq!(parent, self.parent);
         let child = arena.actor(self.child).unwrap();
         let mut event = json!({
-            "kind":"basis","child_owner":child.word_b4,"child_source":child.owner_handle.raw(),
+            "kind":"basis","child_owner":child.team,"child_source":child.owner_handle.raw(),
             "child_dirty":arena.object(self.child).unwrap().base.dirty_word
         });
         if !self.child_wrapper {

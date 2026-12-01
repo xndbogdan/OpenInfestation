@@ -507,7 +507,7 @@ impl ObjectArena {
     /// 0x12) in state 3 scores 0x7FFFFFFF less its squared distance.
     pub fn selector18_score(&self, candidate: ObjectId, squared: u32) -> Result<u32, ObjectError> {
         let actor = self.actor(candidate)?;
-        Ok(if actor.word_c4 == 3 && actor.word_b4 == ALIEN_TEAM {
+        Ok(if actor.word_c4 == 3 && actor.team == ALIEN_TEAM {
             0x7fff_ffff_u32.wrapping_sub(squared)
         } else {
             0
@@ -574,8 +574,8 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<(), Selector18Error<H::Error>> {
         if self.selector18(field)?.team_passes_178 {
-            let team = self.actor(field)?.word_b4;
-            let other = self.actor(actor)?.word_b4;
+            let team = self.actor(field)?.team;
+            let other = self.actor(actor)?.team;
             if other == team || (other == 1 && team == 2) {
                 if team == ALIEN_TEAM {
                     self.switch_selector18(field, false, FORCE_FIELD_ALIEN_PASS_OFF)?;
@@ -792,7 +792,7 @@ impl ObjectArena {
         let Some(vehicle) = host.player_vehicle(self).map_err(Selector18Error::Host)? else {
             return Ok(());
         };
-        if self.actor(field)?.word_b4 == ALIEN_TEAM {
+        if self.actor(field)?.team == ALIEN_TEAM {
             return Ok(());
         }
         let center = position(self, field)?;

@@ -256,7 +256,7 @@ fn the_bug_flies_out_and_the_world_ends() {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| ending.world.arena.actor(actor).unwrap().word_b4 == 0x12)
+        .filter(|&actor| ending.world.arena.actor(actor).unwrap().team == 0x12)
         .collect();
     for unit in units {
         ending.world.arena.dispose(unit).unwrap();

@@ -431,7 +431,7 @@ fn selector30_factory_uses_one_world_start_owner_in_construction_order_and_requi
             Some([position[0], position[1], position[2].wrapping_sub(450)])
         );
         assert_eq!(world.vehicle_selection, 255);
-        assert_eq!(arena.actor(object).unwrap().word_b4, 2);
+        assert_eq!(arena.actor(object).unwrap().team, 2);
         assert!(arena.selector30_actor(object).unwrap().word_188.is_some());
         assert_eq!(arena.object(object).unwrap().base.dirty_word, 0);
         objects.push(object);
@@ -456,7 +456,7 @@ fn selector30_factory_uses_one_world_start_owner_in_construction_order_and_requi
         )
         .unwrap();
     assert_eq!(
-        arena.actor(objects[1]).unwrap().word_b4,
+        arena.actor(objects[1]).unwrap().team,
         if initial == 2 { 18 } else { 2 }
     );
     assert_eq!(

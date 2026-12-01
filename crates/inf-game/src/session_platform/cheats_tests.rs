@@ -103,7 +103,7 @@ fn live_aliens(arena: &ObjectArena) -> usize {
                     mode: ActorComponentQueryMode::Self50,
                 })
                 .unwrap();
-            actor.word_b4 == 0x12
+            actor.team == 0x12
                 && factory.is_none()
                 && arena.object(object).unwrap().base.resource_word != 0x0f
                 && matches!(actor.word_c4, 2 | 3)

@@ -254,10 +254,7 @@ impl ProcessActorDamageServices for DerivedServices<'_> {
             .react_derived_actor_damage(actor, callback, self.rng, &mut RequiredReaction)
             .map_err(|error| format!("{error:?}"))?;
         if self.replace_task {
-            let classification = arena
-                .actor(actor)
-                .map_err(|error| error.to_string())?
-                .word_b4;
+            let classification = arena.actor(actor).map_err(|error| error.to_string())?.team;
             let old = context
                 .tasks
                 .owner(classification)

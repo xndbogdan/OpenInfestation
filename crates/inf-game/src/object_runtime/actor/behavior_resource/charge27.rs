@@ -217,11 +217,11 @@ impl ObjectArena {
         let age = self.thrown(charge)?.word_13c;
         let (owner, team) = {
             let actor = self.actor(charge)?;
-            (actor.owner_handle, actor.word_b4)
+            (actor.owner_handle, actor.team)
         };
         let (handle, other_team, basis) = {
             let actor = self.actor(other)?;
-            (actor.handle, actor.word_b4, actor.rotating.basis)
+            (actor.handle, actor.team, actor.rotating.basis)
         };
         if age < OWNER_GRACE && handle == owner {
             return Ok(true);

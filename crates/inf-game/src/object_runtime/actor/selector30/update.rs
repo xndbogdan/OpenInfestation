@@ -196,7 +196,7 @@ impl ObjectArena {
             self.selector30_mut(actor)?.intermediate.word_158 = Some(null.raw());
         }
         let (team, gate_18e) = (
-            self.actor(actor)?.word_b4,
+            self.actor(actor)?.team,
             self.selector30_actor(actor)?.byte_18e,
         );
         let basis = self.actor(actor)?.rotating.basis;
@@ -209,7 +209,7 @@ impl ObjectArena {
             {
                 continue;
             }
-            if team == 0x12 && self.actor(candidate)?.word_b4 != 0x12 {
+            if team == 0x12 && self.actor(candidate)?.team != 0x12 {
                 continue;
             }
             // 0048B78D: virtual +5C, which only Selector12's table answers.
@@ -352,7 +352,7 @@ impl ObjectArena {
         for &candidate in self.actor_list() {
             let base = &self.object(candidate)?.base;
             let actor = self.actor(candidate)?;
-            if actor.word_b4 == ALIEN_TEAM
+            if actor.team == ALIEN_TEAM
                 && actor.word_c4 as i32 >= 3
                 && base.resource_word != GATE_RESOURCE
                 && base.flags & 0x8000 == 0

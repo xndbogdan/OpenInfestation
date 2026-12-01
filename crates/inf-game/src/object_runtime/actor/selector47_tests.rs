@@ -59,7 +59,7 @@ fn siren(arena: &mut ObjectArena) -> ObjectId {
     let base = &mut arena.owned_mut(siren).unwrap().state.base;
     base.position_words = Some(AT);
     base.word_28 = 220;
-    arena.actor_mut(siren).unwrap().word_b4 = 0x12;
+    arena.actor_mut(siren).unwrap().team = 0x12;
     let state = arena.selector47_mut(siren).unwrap();
     state.seconds_16c = Some(10);
     state.silenced_16d = Some(0);
@@ -70,7 +70,7 @@ fn siren(arena: &mut ObjectArena) -> ObjectId {
 fn vehicle(arena: &mut ObjectArena, side: u32, position: [u16; 3]) -> ObjectId {
     let vehicle = arena.allocate_actor(construction()).unwrap();
     arena.owned_mut(vehicle).unwrap().state.base.position_words = Some(position);
-    arena.actor_mut(vehicle).unwrap().word_b4 = side;
+    arena.actor_mut(vehicle).unwrap().team = side;
     let player = arena.add_world_player([0; 6]);
     let handle = arena.actor(vehicle).unwrap().handle;
     arena.world_player_mut(player).unwrap().handle_d4 = handle;

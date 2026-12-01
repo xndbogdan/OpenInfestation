@@ -122,7 +122,7 @@ impl BriefingMapActor {
         Ok(Self {
             flags: object.base.flags,
             position_words: object.base.position_words,
-            material_word_b4: actor.word_b4 as i32,
+            material_word_b4: actor.team as i32,
             pickup_spawner,
             vehicle,
             banner,

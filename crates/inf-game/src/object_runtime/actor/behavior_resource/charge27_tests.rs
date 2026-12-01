@@ -135,7 +135,7 @@ fn scene(case: &Case, native: &Provenance) -> Scene {
         base.position_words = Some(case.target_position);
         let actor = arena.actor_mut(target).unwrap();
         actor.rotating.basis.words = case.target_basis;
-        actor.word_b4 = case.target_team;
+        actor.team = case.target_team;
     }
     {
         let base = &mut arena.owned_mut(charge).unwrap().state.base;
@@ -145,7 +145,7 @@ fn scene(case: &Case, native: &Provenance) -> Scene {
         let actor = arena.actor_mut(charge).unwrap();
         actor.rotating.basis.words = case.basis;
         actor.owner_handle = handle(case.owner);
-        actor.word_b4 = case.team;
+        actor.team = case.team;
     }
     let stuck = match case.mode.as_str() {
         "null" => NULL,

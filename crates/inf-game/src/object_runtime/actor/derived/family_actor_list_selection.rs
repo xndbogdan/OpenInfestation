@@ -194,7 +194,7 @@ impl ObjectArena {
         let primary_enabled = self.actor_behavior_presence_7c(actor)?;
         let radius = self.derived_actor(actor)?.word_164 as u32;
         let radius_squared = radius.wrapping_mul(radius);
-        let classification = self.actor(actor)?.word_b4;
+        let classification = self.actor(actor)?.team;
         let (task_source, task) = {
             let tasks = host.process_tasks();
             let owner = tasks
@@ -373,7 +373,7 @@ impl ObjectArena {
         if distance_squared >= selection.radius_squared {
             return Ok(());
         }
-        let classification = self.actor(candidate)?.word_b4;
+        let classification = self.actor(candidate)?.team;
         if classification == selection.classification {
             if let Some(component) = self.actor_derived_component(candidate)? {
                 let velocity = self.actor(component)?.velocity;
@@ -432,7 +432,7 @@ impl ObjectArena {
         }
         // 004291E7: this class/task is fresh after the gate, while group
         // comparisons retain the caller's original classification.
-        let classification = self.actor(candidate)?.word_b4;
+        let classification = self.actor(candidate)?.team;
         let relation = {
             let tasks = host.process_tasks();
             let owner = tasks

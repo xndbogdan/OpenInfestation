@@ -100,7 +100,7 @@ impl ActorDamageHost for Host {
             let base = &mut arena.owned_mut(actor).unwrap().state.base;
             base.flags = flags;
             let actor = arena.actor_mut(actor).unwrap();
-            actor.word_b4 = class;
+            actor.team = class;
             actor.health = health;
         }
         self.reached(ActorDamageOperation::VirtualB4)
@@ -128,10 +128,7 @@ impl ActorDamageHost for Host {
             }
         }
         if let Some(class) = self.first_task_changes_class.take() {
-            arena
-                .actor_mut(self.capture_target.unwrap())
-                .unwrap()
-                .word_b4 = class;
+            arena.actor_mut(self.capture_target.unwrap()).unwrap().team = class;
         }
         self.reached(ActorDamageOperation::TaskSource)?;
         Ok(self.task_sources[owner])
@@ -156,7 +153,7 @@ impl ActorDamageHost for Host {
     ) -> Result<(), Self::Error> {
         self.events.push(Event::Component(component, target));
         if let Some(class) = self.notification_target_class {
-            arena.actor_mut(target).unwrap().word_b4 = class;
+            arena.actor_mut(target).unwrap().team = class;
         }
         if self.dispose_source {
             arena
@@ -174,10 +171,7 @@ impl ActorDamageHost for Host {
         let captured = self.current_statistics;
         self.current_statistics = 1;
         if let Some(class) = self.capture_target_class {
-            arena
-                .actor_mut(self.capture_target.unwrap())
-                .unwrap()
-                .word_b4 = class;
+            arena.actor_mut(self.capture_target.unwrap()).unwrap().team = class;
         }
         self.reached(ActorDamageOperation::StatisticsOwner)?;
         Ok(captured)
@@ -222,7 +216,7 @@ fn fixture() -> (ObjectArena, ObjectId, Host) {
     let base = &mut arena.owned_mut(target).unwrap().state.base;
     base.flags = 0;
     base.dirty_word = 0;
-    arena.actor_mut(target).unwrap().word_b4 = 1;
+    arena.actor_mut(target).unwrap().team = 1;
     let host = Host {
         capture_target: Some(target),
         ..Host::default()
@@ -319,7 +313,7 @@ fn task_table_slot_is_reread_but_classification_is_cached_before_source_clear() 
         ]
     );
     assert_eq!(host.task_sources, [OTHER, NULL]);
-    assert_eq!(arena.actor(target).unwrap().word_b4, 18);
+    assert_eq!(arena.actor(target).unwrap().team, 18);
 }
 
 #[test]
@@ -501,7 +495,7 @@ fn source_notification_failure_retains_prior_task_clear_and_skips_statistics() {
         })
     );
     assert_eq!(host.task_sources[0], NULL);
-    assert_eq!(arena.actor(target).unwrap().word_b4, 18);
+    assert_eq!(arena.actor(target).unwrap().team, 18);
     assert!(!host.events.contains(&Event::Capture));
 }
 
@@ -510,7 +504,7 @@ fn shared_source_skips_null_component_and_statistics_still_classify_live_actor()
     let (mut arena, target, mut host) = fixture();
     let source = arena.allocate_actor(construction()).unwrap();
     arena.owned_mut(source).unwrap().state.base.flags = 0;
-    arena.actor_mut(source).unwrap().word_b4 = 18;
+    arena.actor_mut(source).unwrap().team = 18;
     assert_eq!(arena.actor_damage_source_component(source).unwrap(), None);
     let handle = arena.actor(source).unwrap().handle;
     arena

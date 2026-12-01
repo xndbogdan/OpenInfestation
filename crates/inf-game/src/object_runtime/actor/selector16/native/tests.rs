@@ -234,7 +234,7 @@ fn stopped_construction_camera_candidate_consumes_no_score_rng_and_healthy_targe
         arena.set_flag0(object, true).unwrap();
     }
     arena.actor_mut(stopped).unwrap().word_c4 = 3;
-    arena.actor_mut(stopped).unwrap().word_b4 = 2;
+    arena.actor_mut(stopped).unwrap().team = 2;
     arena.stop_object_construction(stopped).unwrap();
     let before = arena.object(stopped).unwrap().clone();
     let nodes = arena.actor_list().to_vec();
@@ -259,14 +259,14 @@ fn reselect_speed_overflow_and_signed_b4_range_preserve_native_score_bits() {
     for object in [slow, fast] {
         arena.set_flag0(object, true).unwrap();
     }
-    arena.actor_mut(slow).unwrap().word_b4 = u32::MAX;
+    arena.actor_mut(slow).unwrap().team = u32::MAX;
     arena.actor_mut(fast).unwrap().velocity = [0x8000; 3];
     let mut rng = 456;
     assert_eq!(
         arena.reselect_camera_target(&mut rng).unwrap(),
         Some(arena.actor(fast).unwrap().handle)
     );
-    arena.actor_mut(slow).unwrap().word_b4 = 2;
+    arena.actor_mut(slow).unwrap().team = 2;
     let mut rng = 456;
     assert_eq!(
         arena.reselect_camera_target(&mut rng).unwrap(),

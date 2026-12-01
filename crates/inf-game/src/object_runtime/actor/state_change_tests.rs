@@ -51,7 +51,7 @@ impl ActorStateChangeHost for Host {
     ) -> Result<u32, Self::Error> {
         self.events.push(Event::Attribute(actor, source));
         if let Some(selector) = self.attribution_b4 {
-            arena.actor_mut(actor).unwrap().word_b4 = selector;
+            arena.actor_mut(actor).unwrap().team = selector;
         }
         Ok(42)
     }
@@ -125,7 +125,7 @@ fn request(target_state: i32) -> ActorStateChangeRequest {
 #[test]
 fn descending_state_publishes_each_write_before_ordered_callbacks() {
     let (mut arena, actor, mut host) = fixture();
-    arena.actor_mut(actor).unwrap().word_b4 = 18;
+    arena.actor_mut(actor).unwrap().team = 18;
     arena.actor_mut(actor).unwrap().byte_78 = 0xfe;
     host.derived = true;
     arena
@@ -207,7 +207,7 @@ fn statistic_uses_captured_owner_and_selector_after_attribution() {
 #[test]
 fn exclusion_skips_attribution_but_keeps_derived_query() {
     let (mut arena, actor, mut host) = fixture();
-    arena.actor_mut(actor).unwrap().word_b4 = 18;
+    arena.actor_mut(actor).unwrap().team = 18;
     host.exclude = true;
     arena
         .change_actor_state(actor, request(2), &mut host)

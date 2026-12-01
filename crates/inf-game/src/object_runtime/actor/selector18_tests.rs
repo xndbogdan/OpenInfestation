@@ -483,7 +483,7 @@ fn the_recorded_pushes_replay() {
             0x5dc,
             0x2ee,
         );
-        arena.actor_mut(field).unwrap().word_b4 = 0x12;
+        arena.actor_mut(field).unwrap().team = 0x12;
         // Fields leave their own update by flag 8.
         arena.owned_mut(field).unwrap().state.base.flags = 0x4890_004b;
         let pushed = actor(&mut arena, record.position, record.flags);
@@ -549,10 +549,10 @@ fn its_own_side_and_the_key_holder_pass() {
     let mut listeners = CreationListeners::new();
     let field = field(&mut arena, &mut listeners, [0; 3], 1000, 1000);
     arena.owned_mut(field).unwrap().state.base.flags = 0x4890_004b;
-    arena.actor_mut(field).unwrap().word_b4 = 2;
+    arena.actor_mut(field).unwrap().team = 2;
     arena.selector18_mut(field).unwrap().team_passes_178 = true;
     let friend = actor(&mut arena, [1000, 0, 0], 4);
-    arena.actor_mut(friend).unwrap().word_b4 = 1;
+    arena.actor_mut(friend).unwrap().team = 1;
     let mut host = Recorder::default();
     arena.selector18_passage(field, friend, &mut host).unwrap();
     let state = arena.selector18(field).unwrap();
@@ -562,7 +562,7 @@ fn its_own_side_and_the_key_holder_pass() {
     arena.switch_selector18(field, true, 0).unwrap();
     let alien = actor(&mut arena, [0, 0, 2 * (1000 + 0x500) - 1], 0x24);
     let state = arena.actor_mut(alien).unwrap();
-    state.word_b4 = 0x12;
+    state.team = 0x12;
     state.word_c4 = 3;
     arena.selector18_passage(field, friend, &mut host).unwrap();
     assert!(arena.selector18(field).unwrap().on_176);
@@ -571,8 +571,8 @@ fn its_own_side_and_the_key_holder_pass() {
     assert!(!arena.selector18(field).unwrap().on_176);
     // An alien field lets aliens through for 5 s whatever stands near.
     arena.switch_selector18(field, true, 0).unwrap();
-    arena.actor_mut(field).unwrap().word_b4 = 0x12;
-    arena.actor_mut(friend).unwrap().word_b4 = 0x12;
+    arena.actor_mut(field).unwrap().team = 0x12;
+    arena.actor_mut(friend).unwrap().team = 0x12;
     arena.selector18_passage(field, friend, &mut host).unwrap();
     assert_eq!(
         arena.selector18(field).unwrap().off_timer_15c,
@@ -677,7 +677,7 @@ fn the_vehicle_hears_whether_the_area_is_secured() {
     arena.switch_selector18(field, true, 0).unwrap();
     let alien = actor(&mut arena, [0, 0, 0x100], 0x20);
     let state = arena.actor_mut(alien).unwrap();
-    state.word_b4 = 0x12;
+    state.team = 0x12;
     state.word_c4 = 3;
     arena.selector18_mut(field).unwrap().clock_164 = 0;
     arena.tick_selector18(field, 10_000_001, &mut host).unwrap();
@@ -698,7 +698,7 @@ fn the_vehicle_hears_whether_the_area_is_secured() {
     assert!(!arena.selector18(field).unwrap().on_176);
     // An alien field tells nothing.
     arena.switch_selector18(field, true, 0).unwrap();
-    arena.actor_mut(field).unwrap().word_b4 = 0x12;
+    arena.actor_mut(field).unwrap().team = 0x12;
     arena.selector18_mut(field).unwrap().secured_told_174 = false;
     arena.tick_selector18(field, 1, &mut host).unwrap();
     assert_eq!(host.told.len(), 3);
@@ -718,7 +718,7 @@ fn capture_release_and_the_scan_score() {
     let alien = actor(&mut arena, [0; 3], 0x20);
     assert_eq!(arena.selector18_score(alien, 5).unwrap(), 0);
     let state = arena.actor_mut(alien).unwrap();
-    state.word_b4 = 0x12;
+    state.team = 0x12;
     state.word_c4 = 3;
     assert_eq!(arena.selector18_score(alien, 5).unwrap(), 0x7fff_fffa);
 }

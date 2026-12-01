@@ -494,7 +494,7 @@ impl ObjectArena {
             let (flags, placement) = (object.base.flags, object.base.placement_word as i16);
             let state = self.actor(actor)?;
             if flags & VICTIM_FLAGS != VICTIM_FLAGS
-                || state.word_b4 != ALIEN_TEAM
+                || state.team != ALIEN_TEAM
                 || state.word_c4 != 3
                 || placement < 0
                 || state.handle == own

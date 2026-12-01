@@ -481,7 +481,7 @@ impl ObjectArena {
     ) -> Result<bool, ObjectError> {
         let state = self.actor(scientist)?;
         Ok(partner_answers_64
-            && state.word_b4 == 0x12
+            && state.team == 0x12
             && state.word_c4 == 3
             && self.velocity_change_length(scientist, saved)? > SCIENTIST_RAM_SPEED)
     }

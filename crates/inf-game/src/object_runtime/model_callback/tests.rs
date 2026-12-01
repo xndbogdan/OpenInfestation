@@ -283,7 +283,7 @@ fn common_tables_ignore_unavailable_payload_and_numeric_actor_identity() {
         arena.allocate_selector93(allocation()).unwrap(),
     ];
     for object in actors {
-        actor_mut(&mut arena, object).word_b4 = 2;
+        actor_mut(&mut arena, object).team = 2;
         arena.owned_mut(object).unwrap().state.base.resource_word = 2;
         values(
             &arena,
@@ -322,7 +322,7 @@ fn derived_family_getters_return_selector_lowword_and_only_nine_reads_178() {
             .unwrap(),
     ];
     for object in objects {
-        actor_mut(&mut arena, object).word_b4 = 16;
+        actor_mut(&mut arena, object).team = 16;
         arena.owned_mut(object).unwrap().state.base.resource_word = 16;
         derived_mut(&mut arena, object).word_178 = 0x9abc;
         values(

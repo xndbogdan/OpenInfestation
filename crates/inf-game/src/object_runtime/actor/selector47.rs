@@ -460,7 +460,7 @@ impl ObjectArena {
         let Some(vehicle) = self.first_player_primary_actor()? else {
             return Ok(None);
         };
-        if self.actor(vehicle)?.word_b4 == self.actor(siren)?.word_b4 {
+        if self.actor(vehicle)?.team == self.actor(siren)?.team {
             return Ok(None);
         }
         let from = siren_position(self, siren)?;

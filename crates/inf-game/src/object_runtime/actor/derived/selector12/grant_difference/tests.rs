@@ -169,12 +169,12 @@ fn represented_selector12_admission_does_not_dispatch_on_mutable_b4() {
     let (mut arena, actor) = fixture(&[32], 0xfe);
     arena.add_world_player(mask(&[]));
     for class in [0, 12, 13, u32::MAX] {
-        arena.actor_mut(actor).unwrap().word_b4 = class;
+        arena.actor_mut(actor).unwrap().team = class;
         notify(&mut arena, actor, 1);
     }
 
     let shared = arena.allocate_actor(actor_request()).unwrap();
-    arena.actor_mut(shared).unwrap().word_b4 = 12;
+    arena.actor_mut(shared).unwrap().team = 12;
     let before = arena.object(shared).unwrap().clone();
     let players = arena.world_players().to_vec();
     assert!(matches!(

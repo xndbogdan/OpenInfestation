@@ -50,7 +50,7 @@ impl ObjectArena {
             told = self.first_player();
         }
         self.owned_mut(factory)?.state.base.dirty_word |= 2;
-        self.actor_mut(factory)?.word_b4 = 0;
+        self.actor_mut(factory)?.team = 0;
         Ok(told)
     }
 
@@ -134,7 +134,7 @@ impl ObjectArena {
         {
             return Ok(false);
         }
-        self.actor_mut(factory)?.word_b4 = self.actor(scientist)?.word_b4;
+        self.actor_mut(factory)?.team = self.actor(scientist)?.team;
         self.owned_mut(factory)?.state.base.dirty_word |= 2;
         let position = self
             .object(scientist)?
@@ -214,7 +214,7 @@ impl ObjectArena {
             }
             if self.family40d800(factory)?.word_140 == 0 {
                 self.owned_mut(factory)?.state.base.dirty_word |= 2;
-                self.actor_mut(factory)?.word_b4 = 0;
+                self.actor_mut(factory)?.team = 0;
                 return Ok(spawned);
             }
             index += 1;
@@ -253,7 +253,7 @@ impl ObjectArena {
                     .base
                     .position_words
                     .ok_or(ObjectError::ActorPositionUnknown(vehicle))?;
-                self.actor_mut(scientist)?.word_b4 = self.actor(vehicle)?.word_b4;
+                self.actor_mut(scientist)?.team = self.actor(vehicle)?.team;
                 self.owned_mut(scientist)?.state.base.position_words = Some(position);
                 // 0040DDA9 ignores the take's result.
                 host.release_carry(self, vehicle, scientist)
@@ -263,7 +263,7 @@ impl ObjectArena {
                     })?;
             }
             _ => {
-                self.actor_mut(scientist)?.word_b4 = self.actor(factory)?.word_b4;
+                self.actor_mut(scientist)?.team = self.actor(factory)?.team;
                 host.release_flash(self, spawn)
                     .map_err(|error| FactoryError::Host {
                         address: 0x0040_ddcb,

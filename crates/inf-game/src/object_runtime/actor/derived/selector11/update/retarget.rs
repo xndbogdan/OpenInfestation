@@ -279,7 +279,7 @@ impl ObjectArena {
         if actor_virtual_54(self, candidate)? {
             return Ok(0);
         }
-        let team = self.actor(actor)?.word_b4;
+        let team = self.actor(actor)?.team;
         let network_flag =
             host.scan_network_flag()
                 .ok_or(Selector11UpdateError::RequiredField {

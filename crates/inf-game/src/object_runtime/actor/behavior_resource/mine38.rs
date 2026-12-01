@@ -111,11 +111,11 @@ impl ObjectArena {
     fn mine38_score<E>(&mut self, mine: ObjectId, candidate: ObjectId) -> MineResult<u32, E> {
         let (lifecycle, handle, side) = {
             let actor = self.actor(candidate)?;
-            (actor.word_c4 as i32, actor.handle, actor.word_b4)
+            (actor.word_c4 as i32, actor.handle, actor.team)
         };
         let (owner, own_side) = {
             let actor = self.actor(mine)?;
-            (actor.owner_handle, actor.word_b4)
+            (actor.owner_handle, actor.team)
         };
         if lifecycle <= 1 || handle == owner || side == own_side || side == 1 || side == 0 {
             return Ok(0);

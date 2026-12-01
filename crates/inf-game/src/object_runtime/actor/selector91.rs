@@ -1084,7 +1084,7 @@ impl ObjectArena {
             Some(holder) => {
                 let grey = channel(phase >> 4);
                 let mut color = [grey, grey, grey, 0];
-                if self.actor(holder)?.word_b4 == 2 {
+                if self.actor(holder)?.team == 2 {
                     color[2] = grey.wrapping_add(0x3f);
                 } else {
                     color[0] = grey.wrapping_add(0x3f);
@@ -1306,7 +1306,7 @@ impl ObjectArena {
         let scorer = self.ball(ball)?.scorer_154;
         let slot = (scorer.raw() >> 27) as usize;
         if let Some(actor) = self.handle_actor(scorer)? {
-            let team = self.actor(actor)?.word_b4;
+            let team = self.actor(actor)?.team;
             let own_goal = team == if side == 0 { 3 } else { 2 };
             let game = &mut self
                 .network_game_mut()

@@ -65,7 +65,7 @@ fn of_class(arena: &ObjectArena, banner: bool) -> Vec<ObjectId> {
 fn team_banner(arena: &ObjectArena, team: u32) -> ObjectId {
     of_class(arena, true)
         .into_iter()
-        .find(|&banner| arena.actor(banner).unwrap().word_b4 == team)
+        .find(|&banner| arena.actor(banner).unwrap().team == team)
         .unwrap()
 }
 
@@ -111,7 +111,7 @@ fn capture_the_banner_builds_two_banners_and_two_bases_on_the_ground() {
     }
     let teams: Vec<_> = banners
         .iter()
-        .map(|&banner| world.arena.actor(banner).unwrap().word_b4)
+        .map(|&banner| world.arena.actor(banner).unwrap().team)
         .collect();
     assert_eq!(teams, [3, 2]);
 }
@@ -124,7 +124,7 @@ fn a_vehicle_takes_a_banner_and_drops_it() {
     let (mut world, math) = banner_world();
     let banner = team_banner(&world.arena, 2);
     let vehicle = vehicle(&mut world);
-    world.arena.actor_mut(vehicle).unwrap().word_b4 = 3;
+    world.arena.actor_mut(vehicle).unwrap().team = 3;
     let home = world.arena.selector40(banner).unwrap().home_148.unwrap();
     world.arena.set_position_for_tests(vehicle, home);
     let mut host = Announcements::default();
@@ -197,10 +197,10 @@ fn a_base_captures_a_carried_banner() {
     let banner = team_banner(&world.arena, 2);
     let base = of_class(&world.arena, false)
         .into_iter()
-        .find(|&base| world.arena.actor(base).unwrap().word_b4 == 3)
+        .find(|&base| world.arena.actor(base).unwrap().team == 3)
         .unwrap();
     let vehicle = vehicle(&mut world);
-    world.arena.actor_mut(vehicle).unwrap().word_b4 = 3;
+    world.arena.actor_mut(vehicle).unwrap().team = 3;
     let home = world.arena.selector40(banner).unwrap().home_148.unwrap();
     world.arena.set_position_for_tests(vehicle, home);
     let (arena, request) = split(&mut world, &math);
@@ -371,7 +371,7 @@ fn the_restart_builds_its_banners_again_at_home() {
     assert_ne!(built, away);
     let state = world.arena.selector40(built).unwrap();
     assert_eq!((state.away_138, state.home_148), (0, Some(home)));
-    assert_eq!(world.arena.actor(built).unwrap().word_b4, 2);
+    assert_eq!(world.arena.actor(built).unwrap().team, 2);
     assert!(
         placement_request(&world.report.instances, &world.terrain, u32::MAX, None)
             .unwrap()

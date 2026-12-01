@@ -80,11 +80,11 @@ impl ObjectArena {
         let team = self
             .actor(scientist)
             .map_err(|_| Selector30Error::InvalidObject(scientist))?
-            .word_b4;
-        if held == 0 && self.actor(gate).map_err(invalid)?.word_b4 != team {
+            .team;
+        if held == 0 && self.actor(gate).map_err(invalid)?.team != team {
             let original = original.ok_or(Selector30Error::MissingInitialSelector(gate))?;
             self.owned_mut(gate).map_err(invalid)?.state.base.dirty_word |= 2;
-            self.actor_mut(gate).map_err(invalid)?.word_b4 = team;
+            self.actor_mut(gate).map_err(invalid)?.team = team;
             let index = self.actor(gate).map_err(invalid)?.byte_78 as i8;
             entry.record = Some(if (original == ALIEN_TEAM) != (team == ALIEN_TEAM) {
                 GateRecord::Mark(index)
@@ -384,7 +384,7 @@ impl ObjectArena {
             let camera = host.camera(self).map_err(at(0x0048_c2af))?;
             self.selector16_mut(camera)?.byte_187 = 1;
             self.owned_mut(linked)?.state.base.dirty_word |= 2;
-            self.actor_mut(linked)?.word_b4 = 2;
+            self.actor_mut(linked)?.team = 2;
         }
         host.notify_listeners(self, actor).map_err(at(0x0048_c2e9))
     }

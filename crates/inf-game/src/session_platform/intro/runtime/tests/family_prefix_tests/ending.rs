@@ -42,8 +42,7 @@ fn the_brain_and_the_director_play_the_ending_through() {
         .iter()
         .copied()
         .find(|&actor| {
-            world.arena.selector84(actor).is_err()
-                && world.arena.actor(actor).unwrap().word_b4 != 0x12
+            world.arena.selector84(actor).is_err() && world.arena.actor(actor).unwrap().team != 0x12
         })
         .expect("a non-alien actor");
     let nodes: Vec<ObjectId> = world

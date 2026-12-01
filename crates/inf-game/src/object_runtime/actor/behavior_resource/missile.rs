@@ -827,11 +827,11 @@ impl ObjectArena {
     ) -> MissileResult<u32, Infallible> {
         let (lifecycle, candidate_handle, side) = {
             let actor = self.actor(candidate)?;
-            (actor.word_c4 as i32, actor.handle, actor.word_b4)
+            (actor.word_c4 as i32, actor.handle, actor.team)
         };
         let (owner, own_side) = {
             let actor = self.actor(missile)?;
-            (actor.owner_handle, actor.word_b4)
+            (actor.owner_handle, actor.team)
         };
         if lifecycle <= 1 || candidate_handle == owner || side == own_side {
             return Ok(0);

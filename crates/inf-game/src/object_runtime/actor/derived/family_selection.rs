@@ -332,7 +332,7 @@ impl ObjectArena {
         // Canonical +7C = 004027A0, after the radius capture. Its raw result
         // enables primary scoring even if a later gate replaces behavior.
         let primary_enabled = self.actor_behavior_presence_7c(actor)?;
-        let class = self.actor(actor)?.word_b4;
+        let class = self.actor(actor)?.team;
         let task_source = {
             let tasks = host.process_tasks();
             let owner = tasks

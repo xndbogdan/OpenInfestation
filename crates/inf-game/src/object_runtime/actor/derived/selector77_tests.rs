@@ -96,7 +96,7 @@ fn selector77_postinitialization_reselects_behavior_and_copies_current_raw_posit
             .byte_10,
         1
     );
-    arena.actor_mut(object).unwrap().word_b4 = 18;
+    arena.actor_mut(object).unwrap().team = 18;
     arena
         .initialize_context(
             object,
