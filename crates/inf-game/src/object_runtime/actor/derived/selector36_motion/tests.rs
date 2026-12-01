@@ -48,7 +48,7 @@ fn fixture() -> (ObjectArena, ObjectId) {
             &mut constructor_rng,
         )
         .unwrap();
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 1024;
+    arena.owned_mut(actor).unwrap().state.base.size = 1024;
     (arena, actor)
 }
 struct Terrain {

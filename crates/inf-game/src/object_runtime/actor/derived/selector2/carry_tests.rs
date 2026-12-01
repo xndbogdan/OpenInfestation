@@ -63,14 +63,14 @@ fn level1() -> Level1 {
     let (kept, dropped) = (scientists.next().unwrap(), scientists.next().unwrap());
     let base = &mut arena.owned_mut(vehicle).unwrap().state.base;
     base.position_words = Some(VEHICLE_POSITION);
-    base.word_28 = 109;
+    base.size = 109;
     arena.actor_mut(vehicle).unwrap().rotating.basis.words = VEHICLE_BASIS;
     arena.actor_mut(vehicle).unwrap().word_6c = 0;
     for scientist in [kept, dropped] {
         let base = &mut arena.owned_mut(scientist).unwrap().state.base;
         base.flags = CARRIED_FLAGS;
         base.position_words = Some(VEHICLE_POSITION);
-        base.word_28 = 132;
+        base.size = 132;
         let actor = arena.actor_mut(scientist).unwrap();
         actor.velocity = [0; 3];
         actor.word_6c = 0;

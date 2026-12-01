@@ -178,7 +178,7 @@ fn selector35_descriptors_match_65_complete_native_cases() {
         let mode = i["mode"].as_str().unwrap();
         let (mut arena, actor) = fixture();
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(words(&i["position"]));
-        arena.owned_mut(actor).unwrap().state.base.word_28 = u(&i["size"]) as u16;
+        arena.owned_mut(actor).unwrap().state.base.size = u(&i["size"]) as u16;
         arena.actor_mut(actor).unwrap().velocity = words(&i["velocity"]);
         for at in FIELDS {
             set_word(&mut arena, actor, at, u(&i["words"][format!("0x{at:x}")]));
@@ -444,7 +444,7 @@ fn selector35_landing_matches_the_native_cases() {
         }
         let (mut arena, actor) = fixture();
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(words(&i["position"]));
-        arena.owned_mut(actor).unwrap().state.base.word_28 = u(&i["size"]) as u16;
+        arena.owned_mut(actor).unwrap().state.base.size = u(&i["size"]) as u16;
         arena.actor_mut(actor).unwrap().velocity = words(&i["velocity"]);
         for at in LANDING {
             let value = u(&i["words"][format!("0x{at:x}")]);
@@ -479,7 +479,7 @@ fn selector35_landing_matches_the_native_cases() {
             let base = &mut arena.owned_mut(site).unwrap().state.base;
             base.flags = u(&s["flags"]);
             base.position_words = Some(words(&s["position"]));
-            base.word_28 = u(&s["size"]) as u16;
+            base.size = u(&s["size"]) as u16;
             if let Ok(state) = arena.family40d800_mut(site) {
                 state.byte_138 = u(&s["byte138"]) as u8;
             }

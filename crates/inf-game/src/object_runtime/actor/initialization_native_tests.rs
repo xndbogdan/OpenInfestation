@@ -233,7 +233,7 @@ fn shared_actor_initialization_and_commands_match_native_receipts() {
                         base.dirty_word = word(value) as u16;
                     }
                     if let Some(value) = step.get("word_28") {
-                        base.word_28 = word(value) as u16;
+                        base.size = word(value) as u16;
                     }
                 }
                 "payload" => arena

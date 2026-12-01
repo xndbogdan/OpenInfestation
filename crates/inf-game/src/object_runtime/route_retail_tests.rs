@@ -62,7 +62,7 @@ impl Node {
         assert_eq!(
             state.base,
             BaseObject {
-                word_28: self.word_28,
+                size: self.word_28,
                 placement_word: self.placement_word,
                 flags: self.base_flags,
                 resource_word: self.resource_word,

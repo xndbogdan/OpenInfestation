@@ -58,7 +58,7 @@ fn siren(arena: &mut ObjectArena) -> ObjectId {
     let siren = arena.allocate_selector47(construction()).unwrap();
     let base = &mut arena.owned_mut(siren).unwrap().state.base;
     base.position_words = Some(AT);
-    base.word_28 = 220;
+    base.size = 220;
     arena.actor_mut(siren).unwrap().team = 0x12;
     let state = arena.selector47_mut(siren).unwrap();
     state.seconds_16c = Some(10);

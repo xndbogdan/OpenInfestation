@@ -595,7 +595,7 @@ fn the_goal_scores_as_00403f40() {
         let input = &case["goal"];
         let goal = arena.allocate(crate::object_runtime::ObjectClassKind::Selector92);
         let base = &mut arena.owned_mut(goal).unwrap().state.base;
-        base.word_28 = n(&input["size"]) as u16;
+        base.size = n(&input["size"]) as u16;
         base.position_words = Some(std::array::from_fn(|i| n(&input["position"][i]) as u16));
         arena.race_object_mut(goal).unwrap().rotating.basis = basis(&input["basis"]);
         let state = arena.goal_state_mut(goal).unwrap();

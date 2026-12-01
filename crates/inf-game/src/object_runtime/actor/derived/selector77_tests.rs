@@ -106,7 +106,7 @@ fn selector77_postinitialization_reselects_behavior_and_copies_current_raw_posit
             },
         )
         .unwrap();
-    arena.owned_mut(object).unwrap().state.base.word_28 = 0xffff;
+    arena.owned_mut(object).unwrap().state.base.size = 0xffff;
     let before = arena.object(object).unwrap().base.clone();
     arena.finish_selector77_initialization(object).unwrap();
     assert_eq!(

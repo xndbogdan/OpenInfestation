@@ -21,7 +21,7 @@ fn snapshot(arena: &ObjectArena, actor: ObjectId) -> Value {
     let shared = arena.actor(actor).unwrap();
     let derived = arena.derived_actor(actor).unwrap();
     json!({
-        "size":base.word_28, "flags":base.flags,
+        "size":base.size, "flags":base.flags,
         "position":base.position_words.unwrap(), "dirty":base.dirty_word,
         "model":shared.rotating.visual.model_word, "velocity":shared.velocity,
         "angular_y":shared.spin[1], "state":shared.life_state,
@@ -39,7 +39,7 @@ fn supply(
 ) {
     for (field, value) in values.as_object().unwrap() {
         match field.as_str() {
-            "size" => arena.owned_mut(actor).unwrap().state.base.word_28 = number(value) as u16,
+            "size" => arena.owned_mut(actor).unwrap().state.base.size = number(value) as u16,
             "flags" => arena.owned_mut(actor).unwrap().state.base.flags = number(value),
             "position" => {
                 arena.owned_mut(actor).unwrap().state.base.position_words = Some(position(value))

@@ -292,10 +292,7 @@ fn inject(
     sounds: &mut ProcessSoundRuntime,
     resident: &ResidentRuntime,
 ) {
-    assert_eq!(
-        arena.object(vehicle).unwrap().base.word_28,
-        receipt.low(0x28)
-    );
+    assert_eq!(arena.object(vehicle).unwrap().base.size, receipt.low(0x28));
     {
         let base = &mut arena.owned_mut(vehicle).unwrap().state.base;
         base.flags = (base.flags & !0x6000_0100) | (receipt.dword(0x2c) & 0x6000_0100);

@@ -478,7 +478,7 @@ impl ObjectArena {
             .terrain(self)
             .map_err(Grenade26Error::Host)?
             .height_at([x, z]);
-        let size = self.object(grenade)?.base.word_28;
+        let size = self.object(grenade)?.base.size;
         let ground = i32::from(height) + i32::from(size >> 1);
         if ground > i32::from(y as i16) {
             return self.grenade26_bounce(grenade, ground, delta, host);

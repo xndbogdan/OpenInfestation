@@ -102,7 +102,7 @@ impl ObjectArena {
                     reference: current,
                     address: 0x0043_e7b1,
                 })?;
-            focus[1] = focus[1].wrapping_add(self.object(actor)?.base.word_28.wrapping_mul(2));
+            focus[1] = focus[1].wrapping_add(self.object(actor)?.base.size.wrapping_mul(2));
             focus[0] = focus[0].wrapping_add(first[0].wrapping_mul(2));
             let fresh =
                 self.derived_actor(actor)?
@@ -140,7 +140,7 @@ impl ObjectArena {
                     .ok_or(field(actor, 0x15c, 0x0043_e907))?;
             self.derived_actor_mut(actor)?.word_158 = Some(distance);
             if (timer as i32) > request.microseconds as i32
-                && (distance as i32) > i32::from(self.object(actor)?.base.word_28)
+                && (distance as i32) > i32::from(self.object(actor)?.base.size)
             {
                 self.derived_actor_mut(actor)?.word_15c =
                     Some(timer.wrapping_sub(request.microseconds));

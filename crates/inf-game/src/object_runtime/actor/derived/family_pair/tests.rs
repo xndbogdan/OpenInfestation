@@ -51,7 +51,7 @@ fn words<const N: usize>(value: &Value) -> [u32; N] {
 
 fn set(arena: &mut ObjectArena, actor: ObjectId, spec: &Value) {
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
-    base.word_28 = word(&spec["word_28"]) as u16;
+    base.size = word(&spec["word_28"]) as u16;
     base.flags = word(&spec["flags"]);
     base.position_words = Some(words::<3>(&spec["position"]).map(|w| w as u16));
     let state = arena.actor_mut(actor).unwrap();

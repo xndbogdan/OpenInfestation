@@ -90,7 +90,7 @@ fn member(input: &Value) -> (ObjectArena, ObjectId) {
     }
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
     base.flags = unsigned(input, "flags");
-    base.word_28 = unsigned(input, "radius") as u16;
+    base.size = unsigned(input, "radius") as u16;
     let a = arena.actor_mut(actor).unwrap();
     a.life_state = unsigned(input, "lifecycle");
     a.word_c8 = 0;

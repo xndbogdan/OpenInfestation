@@ -134,7 +134,7 @@ fn count_two_and_extended_helper_preserve_their_first_reached_boundaries() {
     );
     // The walker's +28 divides its speed: zero is a native fault.
     install(&mut arena, actor, 4);
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 0;
+    arena.owned_mut(actor).unwrap().state.base.size = 0;
     assert!(matches!(
         visit(&mut arena, actor, 1, &mut rng, &mut sounds),
         Err(Selector10HelperTickError::Division {
@@ -144,7 +144,7 @@ fn count_two_and_extended_helper_preserve_their_first_reached_boundaries() {
     ));
     // Standing, the walker reaches gait 0 and reads its stride phase +34,
     // which neither 00446BC0 nor 00445A90 writes.
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 1024;
+    arena.owned_mut(actor).unwrap().state.base.size = 1024;
     assert!(matches!(
         visit(&mut arena, actor, 1, &mut rng, &mut sounds),
         Err(Selector10HelperTickError::RequiredHelperField {

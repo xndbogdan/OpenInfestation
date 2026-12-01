@@ -27,7 +27,7 @@ pub(super) fn fixture() -> (ObjectArena, ObjectId) {
             },
         })
         .unwrap();
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 4096;
+    arena.owned_mut(actor).unwrap().state.base.size = 4096;
     arena.owned_mut(actor).unwrap().state.base.dirty_word = 0;
     (arena, actor)
 }
@@ -102,7 +102,7 @@ fn forward_projection_truncates_and_velocity_addition_wraps_words() {
 #[test]
 fn forward_division_failure_does_not_publish_a_velocity() {
     let (mut arena, actor) = fixture();
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 0;
+    arena.owned_mut(actor).unwrap().state.base.size = 0;
     arena.actor_mut(actor).unwrap().velocity = [1, 2, 3];
     assert!(matches!(
         arena.apply_actor_forward_motion(actor, forward(0)),

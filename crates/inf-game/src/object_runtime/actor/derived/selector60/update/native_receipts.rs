@@ -173,7 +173,7 @@ fn selector60_update_and_row_native_receipts_preserve_arithmetic_and_service_ord
         arena.owned_mut(child).unwrap().state.base.position_words = Some([0xaaa1, 0xaaa2, 0xaaa3]);
         arena.actor_mut(child).unwrap().rotating.basis = NativeBasis::INITIAL;
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(words(&input["position"]));
-        arena.owned_mut(actor).unwrap().state.base.word_28 = d(&input["radius"]) as u16;
+        arena.owned_mut(actor).unwrap().state.base.size = d(&input["radius"]) as u16;
         arena.actor_mut(actor).unwrap().rotating.basis = basis(&input["basis"]);
         arena.derived_actor_mut(actor).unwrap().word_144 = d(&input["delay"]) as i32;
         let rows = input["rows"].as_array().unwrap();

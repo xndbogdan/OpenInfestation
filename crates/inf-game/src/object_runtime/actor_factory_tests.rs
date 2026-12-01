@@ -153,7 +153,7 @@ impl CreationListenerEffects for RejectCallbacks {
         let state = arena.object(actor)?;
         assert_eq!(state.base.flags & INITIALIZED_FLAG, 0);
         assert_eq!(state.base.dirty_word, 0);
-        assert_eq!(arena.actor(actor)?.word_74, state.base.word_28 >> 3);
+        assert_eq!(arena.actor(actor)?.word_74, state.base.size >> 3);
         if self.register_before_failure {
             listeners.register(actor, CreationListenerInterface::Selector78);
         }
@@ -445,10 +445,7 @@ fn retail_selector77_placement_uses_world_limits_commands_and_postinitialization
         arena.selector77_actor(object).unwrap().position_192,
         state.base.position_words
     );
-    assert_eq!(
-        arena.actor(object).unwrap().word_74,
-        state.base.word_28 >> 3
-    );
+    assert_eq!(arena.actor(object).unwrap().word_74, state.base.size >> 3);
     let mut expected_rng = 0x0123_4567;
     crate::name_entry::name_entry_rng_next(&mut expected_rng);
     crate::name_entry::name_entry_rng_next(&mut expected_rng);
@@ -613,7 +610,7 @@ fn supported_first_world_placements_construct_in_order_with_specialized_callback
             );
             assert_eq!(
                 arena.actor(object).unwrap().word_74,
-                arena.object(object).unwrap().base.word_28 >> 3
+                arena.object(object).unwrap().base.size >> 3
             );
             let before = arena.object(object).unwrap().base.flags;
             arena
@@ -1266,7 +1263,7 @@ fn camera_constructs_from_h13_argument_one_with_recorded_prefix_state() {
     assert_eq!(base.flags, 0x4810_0002);
     assert_eq!(base.placement_word, 0xffff);
     assert_eq!(base.resource_word, 1);
-    assert_eq!(base.word_28, 0x39);
+    assert_eq!(base.size, 0x39);
     assert_eq!(base.dirty_word, 0);
     assert_eq!(base.position_words, None);
     let actor = arena.actor(camera).unwrap();
@@ -2073,7 +2070,7 @@ fn offline_vehicle_spawn_constructs_selector2_like_the_recording() {
     // (the 004625D0 mode-1 mark), health/maximum 1388 and +B4 = 2.
     let base = &arena.object(vehicle).unwrap().base;
     assert_eq!(base.flags, 0x4810_6927);
-    assert_eq!(base.word_28, 0x6d);
+    assert_eq!(base.size, 0x6d);
     assert_eq!(base.placement_word, 0xffff);
     assert_eq!(base.position_words, Some([0x724e, 0xfffc, 0xb559]));
     assert_eq!(base.dirty_word, 0);

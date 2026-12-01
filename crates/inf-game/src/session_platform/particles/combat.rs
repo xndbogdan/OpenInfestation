@@ -115,14 +115,14 @@ impl ParticleUpdateHost for WorldProjectileHost<'_> {
                         return Ok(None);
                     }
                     let base = &self.arena.object(id).map_err(|e| e.to_string())?.base;
-                    if base.flags & 4 == 0 || base.word_28 == 0 {
+                    if base.flags & 4 == 0 || base.size == 0 {
                         return Ok(None);
                     }
                     let actor = self.arena.actor(id).map_err(|e| e.to_string())?;
                     Ok(Some(ParticleActorCollisionCandidate {
                         actor: actor.handle,
                         flags_2c: base.flags,
-                        radius_28: base.word_28,
+                        radius_28: base.size,
                         position_32: base
                             .position_words
                             .ok_or_else(|| format!("projectile candidate {id:?} has no XYZ"))?,

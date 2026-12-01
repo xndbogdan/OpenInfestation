@@ -172,7 +172,7 @@ fn shared_dormant_uses_captured_xz_and_post_acquisition_y_before_disposal() {
     for class in [FamilyUpdateClass::Selector10, FamilyUpdateClass::Selector36] {
         for (y, disposes) in [(14, false), (13, true), (100, false), (10, true)] {
             let (mut arena, actor) = fixture(class);
-            arena.owned_mut(actor).unwrap().state.base.word_28 = 40;
+            arena.owned_mut(actor).unwrap().state.base.size = 40;
             arena.set_flag0(actor, true).unwrap();
             arena.set_flag1(actor, true).unwrap();
             let mut host = Terrain::new();

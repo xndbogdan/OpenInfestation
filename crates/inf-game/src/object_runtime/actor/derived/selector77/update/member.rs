@@ -34,7 +34,7 @@ impl ObjectArena {
                 let level = i32::from(liquid(host, actor)?);
                 if member.up_1b8 == 0 {
                     self.selector80_mut(actor)?.up_1b8 = 1;
-                    level.wrapping_sub(i32::from(self.object(actor)?.base.word_28))
+                    level.wrapping_sub(i32::from(self.object(actor)?.base.size))
                 } else if y.wrapping_add(step) >= level {
                     self.selector80_mut(actor)?.rise_1bc = 0;
                     level

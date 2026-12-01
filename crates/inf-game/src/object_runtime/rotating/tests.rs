@@ -108,7 +108,7 @@ fn rotating_context_and_visual_replacement_share_actual_resident_metadata() {
     let before = arena.object(object).unwrap().clone();
     assert_eq!(before.base.position_words, Some([1, 0xffff, 0x8000]));
     assert_eq!(before.base.placement_word, 0x5678);
-    assert_eq!(before.base.word_28, 0x123);
+    assert_eq!(before.base.size, 0x123);
     assert_eq!(before.base.dirty_word, 0);
     let rotating = arena.rotating_visual(object).unwrap();
     assert_eq!(rotating.visual.model_word, 0);
@@ -121,7 +121,7 @@ fn rotating_context_and_visual_replacement_share_actual_resident_metadata() {
         .set_visual_model(object, u16::MAX, &fixture.runtime)
         .unwrap();
     let state = arena.object(object).unwrap();
-    assert_eq!(state.base.word_28, 0x100);
+    assert_eq!(state.base.size, 0x100);
     assert_eq!(state.base.dirty_word, 0x100);
     let rotating = arena.rotating_visual(object).unwrap();
     assert_eq!(rotating.visual.radius_word, 0);
@@ -154,7 +154,7 @@ fn null_rotation_preserves_basis_but_zero_rotation_advances_it() {
         before.base.position_words
     );
     assert_eq!(arena.rotating_visual(object).unwrap().visual.model_word, 0);
-    assert_eq!(arena.object(object).unwrap().base.word_28, 0x100);
+    assert_eq!(arena.object(object).unwrap().base.size, 0x100);
 
     next.rotation_words = Some([0; 3]);
     arena

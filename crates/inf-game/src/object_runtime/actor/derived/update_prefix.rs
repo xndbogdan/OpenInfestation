@@ -193,7 +193,7 @@ impl ObjectArena {
             })?;
         let plane_y = (plane.height_fixed >> (plane.coordinate_shift & 31)) as i16;
         let separation = i32::from(position[1] as i16) - i32::from(plane_y);
-        let submerged = separation < 0 && separation < -(i32::from(base.word_28) / 2);
+        let submerged = separation < 0 && separation < -(i32::from(base.size) / 2);
         let previous =
             self.family429e20_actor(actor)?
                 .word_230

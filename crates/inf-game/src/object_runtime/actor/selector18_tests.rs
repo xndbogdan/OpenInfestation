@@ -49,7 +49,7 @@ fn field(
     let state = arena.selector18_mut(field).unwrap();
     state.radius_154 = radius;
     state.height_158 = height;
-    arena.owned_mut(field).unwrap().state.base.word_28 = radius as u16;
+    arena.owned_mut(field).unwrap().state.base.size = radius as u16;
     field
 }
 
@@ -97,7 +97,7 @@ fn construction_marks_the_field_and_binds_its_listener() {
     assert_eq!(state.bit_16c, 2);
     assert_eq!((state.radius_154, state.height_158), (0x400, 0x300));
     assert!(state.on_176 && state.shown_177);
-    assert_eq!(arena.object(field).unwrap().base.word_28, 0x400);
+    assert_eq!(arena.object(field).unwrap().base.size, 0x400);
     assert_eq!(arena.actor(field).unwrap().word_6c, 2);
     assert_eq!(arena.actor(near).unwrap().word_6c, 2);
     assert_eq!(arena.actor(far).unwrap().word_6c, 0);
@@ -190,7 +190,7 @@ fn commands_store_the_shape_the_key_and_the_hint() {
     assert_eq!(state.key_grant_17a, 0x31);
     assert!(state.team_passes_178);
     assert_eq!(state.hint_180, 0x8001_0002);
-    assert_eq!(arena.object(field).unwrap().base.word_28, 0x5dc);
+    assert_eq!(arena.object(field).unwrap().base.size, 0x5dc);
     assert!(apply(
         &mut arena,
         0x13,
@@ -487,7 +487,7 @@ fn the_recorded_pushes_replay() {
         // Fields leave their own update by flag 8.
         arena.owned_mut(field).unwrap().state.base.flags = 0x4890_004b;
         let pushed = actor(&mut arena, record.position, record.flags);
-        arena.owned_mut(pushed).unwrap().state.base.word_28 = record.extent;
+        arena.owned_mut(pushed).unwrap().state.base.size = record.extent;
         let state = arena.actor_mut(pushed).unwrap();
         state.word_6c = 2;
         state.word_8c = record.word_8c;

@@ -49,7 +49,7 @@ fn install(arena: &mut ObjectArena, actor: ObjectId, mode: u32) {
     arena.selector10_actor_mut(actor).unwrap().word_268 = Some(mode);
     arena.selector10_actor_mut(actor).unwrap().helper_26c =
         super::super::selector10_helper::Selector10Helper::for_selector(mode);
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 1024;
+    arena.owned_mut(actor).unwrap().state.base.size = 1024;
 }
 fn visit(
     arena: &mut ObjectArena,
@@ -145,7 +145,7 @@ fn mode_one_nonpositive_contact_still_runs_real_physics_and_installed_four_child
 fn unknown_mode_stops_after_contact_and_special_modes_run_on() {
     for (mode, status) in [(None, 1), (Some(3), 1), (Some(4), 3)] {
         let (mut arena, actor) = fixture();
-        arena.owned_mut(actor).unwrap().state.base.word_28 = 1024;
+        arena.owned_mut(actor).unwrap().state.base.size = 1024;
         arena.selector10_actor_mut(actor).unwrap().word_268 = mode;
         let mut terrain = Terrain::new(0);
         let mut header = header();

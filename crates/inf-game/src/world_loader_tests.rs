@@ -691,7 +691,7 @@ fn oolbryte_rotating_terrain_lights_match_infest04() {
             .unwrap();
         let expected = ObjectState {
             base: BaseObject {
-                word_28: u16_at(0x28),
+                size: u16_at(0x28),
                 placement_word: u16_at(0x2a),
                 flags: u32_at(0x2c),
                 resource_word: u16_at(0x30),
@@ -772,7 +772,7 @@ fn rig_state(arena: &ObjectArena, rig: ObjectId) -> (u32, u16, u16, u16, [u16; 3
     let state = arena.selector52(rig).unwrap();
     (
         base.flags & 0x00ff_ffff,
-        base.word_28,
+        base.size,
         base.placement_word,
         base.resource_word,
         base.position_words.unwrap(),
@@ -889,7 +889,7 @@ fn siren_state(
     let family = &state.intermediate;
     (
         base.flags & 0x00ff_ffff,
-        base.word_28,
+        base.size,
         base.placement_word,
         base.resource_word,
         base.position_words.unwrap(),
@@ -1039,7 +1039,7 @@ fn powerball_state(arena: &ObjectArena, ball: ObjectId) -> PowerballFields {
     let actor = arena.actor(ball).unwrap();
     (
         base.flags & 0x00ff_ffff,
-        base.word_28,
+        base.size,
         base.placement_word,
         base.resource_word,
         base.position_words.unwrap(),
@@ -1186,7 +1186,7 @@ fn boulder_state(arena: &ObjectArena, boulder: ObjectId) -> BoulderFields {
     let state = arena.selector59(boulder).unwrap();
     (
         base.flags & 0x00ff_ffff,
-        base.word_28,
+        base.size,
         base.placement_word,
         base.resource_word,
         base.position_words.unwrap(),
@@ -1556,7 +1556,7 @@ fn level1_world_load(current_attract: &Cell<u8>) {
         (10, 3600, Some(1800), 1)
     );
     let base = &arena.object(barrier).unwrap().base;
-    assert_eq!((base.word_28, base.flags), (0x708, 0x4890_000b));
+    assert_eq!((base.size, base.flags), (0x708, 0x4890_000b));
     let actor = arena.actor(barrier).unwrap();
     assert_eq!((actor.word_74, actor.word_7a), (0, 0));
     assert_eq!(
@@ -2493,7 +2493,7 @@ fn force_field_state(arena: &ObjectArena, field: ObjectId) -> ForceFieldFields {
     (
         (
             base.flags,
-            base.word_28,
+            base.size,
             base.placement_word,
             base.resource_word,
             base.position_words.unwrap(),

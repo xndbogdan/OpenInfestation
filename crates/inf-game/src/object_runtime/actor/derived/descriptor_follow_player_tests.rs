@@ -92,7 +92,7 @@ fn case(input: &Value) -> Case {
         let unit = arena.allocate_derived_actor(request(), &mut 0).unwrap();
         arena.owned_mut(unit).unwrap().state.base.position_words =
             Some(words(&input["player_position"]));
-        arena.owned_mut(unit).unwrap().state.base.word_28 = u(&input["player_size"]) as u16;
+        arena.owned_mut(unit).unwrap().state.base.size = u(&input["player_size"]) as u16;
         arena.actor_mut(unit).unwrap().life_state = u(&input["player_state"]);
         let player = arena.add_world_player([0; 6]);
         let handle = arena.actor(unit).unwrap().handle;

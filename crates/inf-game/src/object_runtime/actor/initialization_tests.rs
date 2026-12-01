@@ -234,7 +234,7 @@ fn wrapper_restores_payload_flag_four_and_extent_before_separate_completion() {
         4,
         "payload follows the zero-radius model clear"
     );
-    assert_eq!(state.base.word_28, 8, "payload follows the H8 extent 427");
+    assert_eq!(state.base.size, 8, "payload follows the H8 extent 427");
     assert_eq!(state.base.flags & INITIALIZED_FLAG, 0);
     assert_eq!(state.base.dirty_word, 2);
     assert_eq!(arena.actor(object).unwrap().rotating.basis.words[0], 3);

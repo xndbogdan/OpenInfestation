@@ -122,7 +122,7 @@ fn initialize_visual_fields(
     metadata: Option<ModelMetadata>,
 ) {
     initialize_base_context(base, context);
-    base.word_28 = 0x100;
+    base.size = 0x100;
     let Some(word) = model_word else { return };
     visual.model_word = word;
     if word == u16::MAX {
@@ -132,7 +132,7 @@ fn initialize_visual_fields(
         if visual.radius_word == 0 {
             mark_flag_change(base, base.flags & !4);
         }
-        base.word_28 = if metadata.extent_word == 0 {
+        base.size = if metadata.extent_word == 0 {
             0x100
         } else {
             metadata.extent_word
@@ -148,11 +148,11 @@ fn refresh_visual_fields(
     metadata: Option<ModelMetadata>,
 ) {
     if visual.model_word == u16::MAX {
-        base.word_28 = 0x100;
+        base.size = 0x100;
         visual.radius_word = 0;
     } else if let Some(metadata) = metadata {
         visual.radius_word = metadata.radius_word;
-        base.word_28 = if metadata.extent_word == 0 {
+        base.size = if metadata.extent_word == 0 {
             0x100
         } else {
             metadata.extent_word

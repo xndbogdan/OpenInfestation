@@ -540,7 +540,7 @@ fn preferred_change_then_immediate_nonzero_update_retains_real14c_absence() {
         [
             Some(4_000_000),
             Some(0),
-            Some(u32::from(arena.object(actor).unwrap().base.word_28) + 288)
+            Some(u32::from(arena.object(actor).unwrap().base.size) + 288)
         ]
     );
 }

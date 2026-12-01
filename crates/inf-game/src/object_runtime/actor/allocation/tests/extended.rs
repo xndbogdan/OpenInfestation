@@ -338,8 +338,8 @@ fn attack_fixture(policy: ActorAllocationPolicy) -> (ObjectArena, ObjectId, Obje
     let mut arena = selected(policy);
     let actor = construct(&mut arena, Constructor::Selector10, &mut 0, &grants());
     let target_actor = arena.allocate_actor(request().actor).unwrap();
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 30;
-    arena.owned_mut(target_actor).unwrap().state.base.word_28 = 70;
+    arena.owned_mut(actor).unwrap().state.base.size = 30;
+    arena.owned_mut(target_actor).unwrap().state.base.size = 70;
     arena
         .owned_mut(target_actor)
         .unwrap()

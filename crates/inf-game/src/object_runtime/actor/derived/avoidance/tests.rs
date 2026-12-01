@@ -36,7 +36,7 @@ fn fixture(spec: &Value) -> (ObjectArena, ObjectId) {
         )
         .unwrap();
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
-    base.word_28 = spec["size"].as_u64().unwrap_or(400) as u16;
+    base.size = spec["size"].as_u64().unwrap_or(400) as u16;
     base.dirty_word = 0x81;
     if let Some(words) = spec["position"].as_array() {
         base.position_words = Some(std::array::from_fn(|i| words[i].as_u64().unwrap() as u16));
@@ -67,7 +67,7 @@ fn mutate(arena: &mut ObjectArena, actor: ObjectId, mutation: &Value) {
                     value.as_u64().unwrap() as u16
             }
             "size" => {
-                arena.owned_mut(actor).unwrap().state.base.word_28 = value.as_u64().unwrap() as u16
+                arena.owned_mut(actor).unwrap().state.base.size = value.as_u64().unwrap() as u16
             }
             "angular" => arena.actor_mut(actor).unwrap().spin[1] = value.as_i64().unwrap() as u32,
             "position" => {

@@ -58,7 +58,7 @@ fn actor(position: Option<[u16; 3]>) -> (ObjectArena, ObjectId) {
         0x0052_fe58
     );
     assert_eq!(arena.derived_actor(actor).unwrap().word_138, None);
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 64;
+    arena.owned_mut(actor).unwrap().state.base.size = 64;
     (arena, actor)
 }
 
@@ -379,7 +379,7 @@ fn size_zero_traps_after_normal_before_scalar_or_contact_packet_fields() {
     let flat = terrain(0, [0; 4]);
     let clock = AnimationClock::default();
     let (mut arena, id) = actor(Some([64, 64, 64]));
-    arena.owned_mut(id).unwrap().state.base.word_28 = 0;
+    arena.owned_mut(id).unwrap().state.base.size = 0;
     let mut source = Terrain::new(&flat);
     let mut header = Header::new();
     let mut output = prior_output();
@@ -421,7 +421,7 @@ fn size_word_is_unsigned_before_native_lower_contact_alignment_override() {
     let flat = terrain(0, [0; 4]);
     let clock = AnimationClock::default();
     let (mut arena, id) = actor(Some([64, 256, 64]));
-    arena.owned_mut(id).unwrap().state.base.word_28 = 0x8000;
+    arena.owned_mut(id).unwrap().state.base.size = 0x8000;
     let mut source = Terrain::new(&flat);
     let mut header = Header::new();
     let mut output = ActorContactOutput::default();

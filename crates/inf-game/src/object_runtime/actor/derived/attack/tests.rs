@@ -100,8 +100,8 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
             .unwrap();
         let a = arena.allocate_actor(construction().actor).unwrap();
         let b = arena.allocate_actor(construction().actor).unwrap();
-        arena.owned_mut(a).unwrap().state.base.word_28 = 100;
-        arena.owned_mut(b).unwrap().state.base.word_28 = 65535;
+        arena.owned_mut(a).unwrap().state.base.size = 100;
+        arena.owned_mut(b).unwrap().state.base.size = 65535;
         let a_handle = arena.actor(a).unwrap().handle;
         let b_handle = arena.actor(b).unwrap().handle;
         let mut targets = [None; 2];
@@ -167,7 +167,7 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
             Some([0, 0, spec["sound"].as_u64().unwrap_or(0) as u16, 0])
         };
         derived.target_148 = old_target;
-        arena.owned_mut(actor).unwrap().state.base.word_28 =
+        arena.owned_mut(actor).unwrap().state.base.size =
             spec["size"].as_u64().unwrap_or(400) as u16;
         let mut host = Host {
             spec,

@@ -18,7 +18,7 @@ impl ObjectArena {
             |offset: usize| u32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap());
         let low = |offset: usize| dword(offset) as u16;
         let high = |offset: usize| (dword(offset) >> 16) as u16;
-        assert_eq!(self.object(vehicle).unwrap().base.word_28, low(0x28));
+        assert_eq!(self.object(vehicle).unwrap().base.size, low(0x28));
         {
             let base = &mut self.owned_mut(vehicle).unwrap().state.base;
             base.flags = dword(0x2c);

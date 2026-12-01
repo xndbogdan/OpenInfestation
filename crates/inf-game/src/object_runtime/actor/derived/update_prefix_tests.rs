@@ -55,7 +55,7 @@ fn fixture(class: FamilyUpdateClass) -> (ObjectArena, ObjectId) {
     }
     .unwrap();
     arena.actor_mut(actor).unwrap().maximum_health = Some(1000);
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 200;
+    arena.owned_mut(actor).unwrap().state.base.size = 200;
     assert_eq!(arena.family_update_class(actor).unwrap(), class);
     (arena, actor)
 }
@@ -236,7 +236,7 @@ fn drowning_reads_current_process_null_only_after_water_timer_and_health_guards(
 fn water_has_strict_half_size_threshold_masked_shift_and_word_wrap() {
     let (mut arena, actor) = fixture(FamilyUpdateClass::Selector36);
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
-    base.word_28 = 3;
+    base.size = 3;
     base.position_words = Some([0, (-1_i16) as u16, 0]);
     arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(1);
     let mut host = Host::default();
@@ -289,7 +289,7 @@ fn water_has_strict_half_size_threshold_masked_shift_and_word_wrap() {
 #[test]
 fn shallow_timer_increment_wraps_and_damage_failure_preserves_prior_word() {
     let (mut arena, actor) = fixture(FamilyUpdateClass::Selector12);
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 0;
+    arena.owned_mut(actor).unwrap().state.base.size = 0;
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([0, 0xffff, 0]);
     arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(4000);
     let mut host = Host::default();
@@ -325,7 +325,7 @@ fn shallow_timer_increment_wraps_and_damage_failure_preserves_prior_word() {
 #[test]
 fn water_reads_maximum_health_only_at_actual_damage_branch() {
     let (mut arena, actor) = fixture(FamilyUpdateClass::Selector10);
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 0;
+    arena.owned_mut(actor).unwrap().state.base.size = 0;
     arena.actor_mut(actor).unwrap().maximum_health = None;
     arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(0);
     let mut host = Host::default();

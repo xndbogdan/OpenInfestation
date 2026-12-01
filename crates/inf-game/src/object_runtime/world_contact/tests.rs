@@ -1198,7 +1198,7 @@ fn the_boulders_throw_up_dust_as_infest04s_do() {
             .unwrap();
         let (position, velocity) = motion(&before);
         set_actor(&mut arena, boulder, dword(&before, 0x2c), position);
-        arena.owned_mut(boulder).unwrap().state.base.word_28 = word(&before, 0x28);
+        arena.owned_mut(boulder).unwrap().state.base.size = word(&before, 0x28);
         let state = arena.actor_mut(boulder).unwrap();
         state.word_8c = word(&before, 0x8c);
         state.velocity = velocity;

@@ -52,8 +52,8 @@ impl ObjectArena {
         let Some(escorted) = self.resolve_target_actor(&data)? else {
             return Ok(());
         };
-        let reach = i32::from(self.object(escorted)?.base.word_28).max(LEAST_REACH);
-        let own = i32::from(self.object(actor)?.base.word_28);
+        let reach = i32::from(self.object(escorted)?.base.size).max(LEAST_REACH);
+        let own = i32::from(self.object(actor)?.base.size);
         let span = reach.wrapping_add(own.wrapping_mul(2)).max(LEAST_SPAN);
         let (reach, span) = (reach as u32, span as u32);
         match &mut self.family428650_actor_mut(actor)?.class {

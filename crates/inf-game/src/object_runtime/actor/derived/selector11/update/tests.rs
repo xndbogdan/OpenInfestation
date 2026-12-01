@@ -238,7 +238,7 @@ fn prepare(case: &Value) -> (ObjectArena, ObjectId) {
         let reference = arena.import_fixture_target(target);
         arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
     }
-    arena.owned_mut(actor).unwrap().state.base.word_28 = get(case, "size", 0) as u16;
+    arena.owned_mut(actor).unwrap().state.base.size = get(case, "size", 0) as u16;
     let basis: Vec<f64> = case["basis"]
         .as_array()
         .unwrap()

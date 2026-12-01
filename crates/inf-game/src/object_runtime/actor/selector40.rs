@@ -268,7 +268,7 @@ impl ObjectArena {
         let Some(unit) = self.first_player_primary_actor()? else {
             return Ok(());
         };
-        let reach = u32::from(self.object(unit)?.base.word_28) * 3 / 2;
+        let reach = u32::from(self.object(unit)?.base.size) * 3 / 2;
         let at = self.position(base)?;
         let theirs = self.position(unit)?;
         let delta = |axis: usize| i32::from(at[axis].wrapping_sub(theirs[axis]) as i16);
@@ -465,7 +465,7 @@ impl ObjectArena {
         let Some(unit) = self.first_player_primary_actor()? else {
             return Ok(None);
         };
-        let reach = u32::from(self.object(unit)?.base.word_28) * 3 / 2;
+        let reach = u32::from(self.object(unit)?.base.size) * 3 / 2;
         let at = self.position(banner)?;
         let theirs = self.position(unit)?;
         let delta = |axis: usize| i32::from(at[axis].wrapping_sub(theirs[axis]) as i16);

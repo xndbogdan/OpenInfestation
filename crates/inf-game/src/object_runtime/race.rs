@@ -464,7 +464,7 @@ impl ObjectArena {
             RacePart::Gate(state) => {
                 state.half_width_74 = first / 2;
                 state.depth_78 = second;
-                self.owned_mut(object)?.state.base.word_28 = (first / 2) as u16;
+                self.owned_mut(object)?.state.base.size = (first / 2) as u16;
             }
             RacePart::Race(_) | RacePart::Goal(_) => {
                 return Err(ObjectError::NotRaceObject(object))
@@ -522,7 +522,7 @@ impl ObjectArena {
             (RacePart::Gate(state), 4) => state.next_70 = value as u32,
             (RacePart::Gate(state), 5) => {
                 state.half_width_74 = value / 2;
-                self.owned_mut(object)?.state.base.word_28 = (value / 2) as u16;
+                self.owned_mut(object)?.state.base.size = (value / 2) as u16;
             }
             (RacePart::Gate(state), 6) => state.depth_78 = value,
             (RacePart::Goal(state), 3) => state.points_70 = value as u32,

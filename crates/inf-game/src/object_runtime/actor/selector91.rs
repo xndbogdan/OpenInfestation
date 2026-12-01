@@ -466,7 +466,7 @@ impl ObjectArena {
         if self.ball(ball)?.lock_17e != 0 {
             return Ok(());
         }
-        let size = u32::from(self.object(ball)?.base.word_28);
+        let size = u32::from(self.object(ball)?.base.size);
         let (half, ahead) = ((size >> 1) as i32, ((size * 4) as i32) / 3);
         for actor in self.actor_list().to_vec() {
             if self.object(actor)?.base.flags & 0x19fec != 0x924 {
@@ -491,7 +491,7 @@ impl ObjectArena {
                 continue;
             }
             let local = self.actor(actor)?.rotating.basis.inverse_words(offset);
-            let reach = i32::from(self.object(actor)?.base.word_28);
+            let reach = i32::from(self.object(actor)?.base.size);
             let front = i32::from(local[2]);
             if !(front > reach && front < reach + ahead && i32::from(local[1]).abs() < half) {
                 continue;
@@ -708,8 +708,8 @@ impl ObjectArena {
         let Some(holder) = self.handle_actor(state.holder_14c)? else {
             return Ok(());
         };
-        let reach = i32::from(self.object(holder)?.base.word_28)
-            + i32::from(self.object(ball)?.base.word_28);
+        let reach =
+            i32::from(self.object(holder)?.base.size) + i32::from(self.object(ball)?.base.size);
         let basis = self.actor(holder)?.rotating.basis;
         let offset: [u16; 3] = if held == 2 {
             let [Some(a), Some(b)] = angles else {
@@ -934,7 +934,7 @@ impl ObjectArena {
                     .map_err(BallError::Boulder)?;
                 let [x, y, z] = self.ball_position(ball)?;
                 let ground = i32::from(host.ball_terrain().height_at([x, z]));
-                let size = i32::from(self.object(ball)?.base.word_28);
+                let size = i32::from(self.object(ball)?.base.size);
                 if i32::from(y as i16) < ground + size + 0x1e {
                     let speed = self
                         .actor(ball)?
@@ -1244,7 +1244,7 @@ impl ObjectArena {
             marks(self, None)?;
             return Ok(());
         };
-        let size = i32::from(self.object(goal)?.base.word_28);
+        let size = i32::from(self.object(goal)?.base.size);
         let reach = size.wrapping_mul(size);
         let here = self.ball_position(ball)?;
         let there = self

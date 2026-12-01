@@ -218,7 +218,7 @@ impl ObjectArena {
             .terrain(self, actor)
             .map_err(ActorContactError::Terrain)?;
         let separation = y.wrapping_sub(i32::from(current.height_at([x, z])));
-        let size2 = i32::from(self.object(actor)?.base.word_28).wrapping_shl(1);
+        let size2 = i32::from(self.object(actor)?.base.size).wrapping_shl(1);
         if separation < size2 {
             let bound = divide(separation.wrapping_mul(0x7fff), size2, 0x0048_21b9)?.max(0x38e);
             let mut local = inverse_normal(self.actor(actor)?.rotating.basis, normal);

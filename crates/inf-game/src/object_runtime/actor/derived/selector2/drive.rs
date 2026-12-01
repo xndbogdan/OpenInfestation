@@ -395,7 +395,7 @@ impl ObjectArena {
         } else if controls.analog_04 != 0 {
             steer = analog_throttle(controls);
             let table = self.selector2_actor(vehicle)?.words_188_194[1];
-            let radius = u32::from(self.object(vehicle)?.base.word_28);
+            let radius = u32::from(self.object(vehicle)?.base.size);
             let raw = if steer > 0 {
                 read_dword(request.executable, table)?.wrapping_mul(radius) as i32
             } else {
@@ -1105,7 +1105,7 @@ impl ObjectArena {
             .normal_198
             .expect("0041EDC0 stored the normal")
             .map(|word| f64::from(f32::from_bits(word)));
-        let radius = i32::from(self.object(vehicle)?.base.word_28);
+        let radius = i32::from(self.object(vehicle)?.base.size);
         let position = self
             .object(vehicle)?
             .base
@@ -1458,7 +1458,7 @@ impl ObjectArena {
             ground.sine_quarter,
         );
         let depth = i16_of(position[1]).wrapping_sub(i32::from(surface));
-        let radius = i32::from(self.object(vehicle)?.base.word_28);
+        let radius = i32::from(self.object(vehicle)?.base.size);
         if depth >= radius {
             return Ok(());
         }

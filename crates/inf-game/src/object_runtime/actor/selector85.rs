@@ -431,7 +431,7 @@ impl ObjectArena {
             return Ok(());
         }
         let object = self.object(actor)?;
-        let radius = u32::from(object.base.word_28);
+        let radius = u32::from(object.base.size);
         let [x, y, z] = object
             .base
             .position_words

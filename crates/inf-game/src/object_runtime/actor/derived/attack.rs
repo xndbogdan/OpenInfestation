@@ -98,8 +98,8 @@ impl ObjectArena {
             let clone = clone.ok_or(FamilyAttackError::MissingClone(actor))?;
             let clone_data = self.native_target(clone)?;
             if let Some(target_actor) = self.resolve_target_actor(&clone_data)? {
-                let target_size = self.object(target_actor)?.base.word_28;
-                let actor_size = self.object(actor)?.base.word_28;
+                let target_size = self.object(target_actor)?.base.size;
+                let actor_size = self.object(actor)?.base.size;
                 self.family428650_actor_mut(actor)?.byte_22c = 1;
                 self.family428650_actor_mut(actor)?.words_204_208[1] =
                     Some(u32::from(target_size) + u32::from(actor_size) + 350);

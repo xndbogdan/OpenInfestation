@@ -278,7 +278,7 @@ fn barrier_ground_fits_match_00411150() {
         let state = arena.selector69(object).unwrap();
         assert_eq!(state.half_150, Some(case.fields.half), "{} half", case.name);
         assert_eq!(
-            arena.object(object).unwrap().base.word_28,
+            arena.object(object).unwrap().base.size,
             case.fields.radius,
             "{} +28",
             case.name
@@ -685,7 +685,7 @@ fn level1_barrier_fits_its_ground_as_infest01_recorded() {
     );
     let base = &arena.object(barrier).unwrap().base;
     assert_eq!(base.position_words, Some([0x59dd, 0x154, 0x9397]));
-    assert_eq!((base.word_28, base.flags), (0x708, 0x4890_000b));
+    assert_eq!((base.size, base.flags), (0x708, 0x4890_000b));
     let actor = arena.actor(barrier).unwrap();
     assert_eq!((actor.word_74, actor.word_7a), (0, 0));
     assert_eq!(

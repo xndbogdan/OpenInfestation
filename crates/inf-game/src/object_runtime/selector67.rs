@@ -362,7 +362,7 @@ impl ObjectArena {
         self.selector67_mut(ribbon)?.dword_54 = 0;
         match self.selector67(ribbon)?.nodes.len() {
             0 => {
-                self.owned_mut(ribbon)?.state.base.word_28 = 0;
+                self.owned_mut(ribbon)?.state.base.size = 0;
                 return self.selector67_owner_check(ribbon, host);
             }
             1 => return self.selector67_owner_check(ribbon, host),
@@ -406,7 +406,7 @@ impl ObjectArena {
         let shrink = i32::from((step.wrapping_mul(state.dword_48 as i32) >> 15) as i16);
         let cut = (total as i32).wrapping_sub(shrink);
         let radius = isqrt_48efc0(spread as i32).wrapping_add(16);
-        self.owned_mut(ribbon)?.state.base.word_28 = radius as u16;
+        self.owned_mut(ribbon)?.state.base.size = radius as u16;
         let state = self.selector67_mut(ribbon)?;
         let mut kept = 0_i32;
         let mut index = 0;

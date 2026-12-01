@@ -33,7 +33,7 @@ impl CreationListenerEffects for Effects {
             arena.actor(actor)?.extension,
             ActorExtension::Shared
         ));
-        assert_eq!(arena.actor(actor)?.word_74, state.base.word_28 >> 3);
+        assert_eq!(arena.actor(actor)?.word_74, state.base.size >> 3);
         if self.fail {
             return Err(CreationListenerError::UnsupportedInterface(
                 listener.interface,
@@ -87,10 +87,7 @@ fn selector6_uses_native_shared_profile_without_derived_inputs() {
     assert!(matches!(actor.extension, ActorExtension::Shared));
     assert_eq!(actor.health, 4321);
     assert_eq!(actor.word_7a, u16::MAX); // Command9 does not repeat payload clamp.
-    assert_eq!(
-        actor.word_74,
-        arena.object(object).unwrap().base.word_28 >> 3
-    );
+    assert_eq!(actor.word_74, arena.object(object).unwrap().base.size >> 3);
     assert_eq!(arena.actor_derived_component(object).unwrap(), None);
     assert!(!arena.actor_behavior_presence_7c(object).unwrap());
     assert_eq!(arena.object(object).unwrap().base.dirty_word, 0);

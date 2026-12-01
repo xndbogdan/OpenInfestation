@@ -41,7 +41,7 @@ fn fixture() -> (ObjectArena, ObjectId, ObjectId) {
     let child = arena.allocate_actor(construction).unwrap();
     arena.actor_mut(parent).unwrap().team = 7;
     arena.actor_mut(parent).unwrap().word_74 = 99;
-    arena.owned_mut(parent).unwrap().state.base.word_28 = 101;
+    arena.owned_mut(parent).unwrap().state.base.size = 101;
     let mut bytes = vec![0; 0x7a];
     bytes[0x76..0x78].copy_from_slice(&0xffff_u16.to_le_bytes());
     bytes[0x78..0x7a].copy_from_slice(&0x3a_u16.to_le_bytes());

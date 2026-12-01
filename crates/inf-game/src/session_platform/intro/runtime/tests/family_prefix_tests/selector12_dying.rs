@@ -121,7 +121,7 @@ fn production_selector12_dying_entry_refreshes_model_and_births_from_live_proces
         .base
         .position_words
         .unwrap();
-    position[1] = position[1].wrapping_add(world.arena.object(actor).unwrap().base.word_28);
+    position[1] = position[1].wrapping_add(world.arena.object(actor).unwrap().base.size);
     let mut expected_rng = world.rng;
     // Three entry draws, three per actual type5 debris, one for type4 central.
     for _ in 0..52 {

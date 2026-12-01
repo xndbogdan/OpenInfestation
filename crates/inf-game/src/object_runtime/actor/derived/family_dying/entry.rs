@@ -132,7 +132,7 @@ impl ObjectArena {
                 } else {
                     isqrt_48efc0(square)
                 } as i32;
-                let radius = i32::from(self.object(actor)?.base.word_28);
+                let radius = i32::from(self.object(actor)?.base.size);
                 let mut result = position;
                 for axis in 0..3 {
                     let increment = if length == 0 {

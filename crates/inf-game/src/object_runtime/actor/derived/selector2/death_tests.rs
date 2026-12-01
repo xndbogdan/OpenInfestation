@@ -189,7 +189,7 @@ fn set_state(arena: &mut ObjectArena, vehicle: ObjectId, state: &Value, null: Ac
         base.position_words = Some(words(&state["position"]));
         base.flags = number(&state["flags"]);
         base.dirty_word = number(&state["dirty"]) as u16;
-        base.word_28 = number(&state["size"]) as u16;
+        base.size = number(&state["size"]) as u16;
     }
     {
         let actor = arena.actor_mut(vehicle).unwrap();

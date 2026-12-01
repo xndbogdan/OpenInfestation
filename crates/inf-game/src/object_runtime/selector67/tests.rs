@@ -107,7 +107,7 @@ fn nodes(rows: &[[u16; 4]]) -> Vec<RibbonNode> {
 fn assert_state(arena: &ObjectArena, object: ObjectId, expected: &State, label: &str) {
     let base = &arena.object(object).unwrap().base;
     let state = arena.selector67(object).unwrap();
-    assert_eq!(base.word_28, expected.word_28, "{label} +28");
+    assert_eq!(base.size, expected.word_28, "{label} +28");
     // An unwritten native position keeps the supplied A5 fill.
     assert_eq!(
         base.position_words.unwrap_or([0xa5a5; 3]),
@@ -169,7 +169,7 @@ fn selector67_ribbon_matches_native_ship_updates_ticks_and_splits() {
         arena.owned_mut(ribbon).unwrap().state.base.position_words = case.position;
         for &(offset, value) in &case.words {
             if offset == 0x28 {
-                arena.owned_mut(ribbon).unwrap().state.base.word_28 = value;
+                arena.owned_mut(ribbon).unwrap().state.base.size = value;
             }
         }
         {
@@ -335,7 +335,7 @@ fn a_split_ribbon_ticks_from_the_approximated_position() {
     // trail's 300 less (33333 >> 5) * 150 >> 15.
     let spread = 1300 * 1300 + 50 * 50 + 1000 * 1000;
     assert_eq!(
-        arena.object(split).unwrap().base.word_28,
+        arena.object(split).unwrap().base.size,
         (isqrt_48efc0(spread) + 16) as u16
     );
     assert_eq!(arena.selector67(split).unwrap().dword_54, 296);

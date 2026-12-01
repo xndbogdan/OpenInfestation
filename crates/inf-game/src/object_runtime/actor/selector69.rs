@@ -420,7 +420,7 @@ impl ObjectArena {
         let bolts = self.selector69(object)?.bolts_144;
         let half = length / 2;
         self.selector69_mut(object)?.half_150 = Some(half);
-        self.owned_mut(object)?.state.base.word_28 = half as u16;
+        self.owned_mut(object)?.state.base.size = half as u16;
         if length == 0 || bolts == 0 {
             self.dispose(object)?;
             return Ok(Selector69Fit::Disposed);

@@ -744,7 +744,8 @@ pub struct ObjectNode {
 /// is read-only so scalar updates cannot bypass membership/dirty policy.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BaseObject {
-    pub word_28: u16,
+    /// +28 (retail): object size (radius-like), used in creation positions.
+    pub size: u16,
     pub placement_word: u16,
     pub flags: u32,
     pub resource_word: u16,
@@ -1097,7 +1098,7 @@ impl ObjectArena {
             disposal_stop: None,
             state: ObjectState {
                 base: BaseObject {
-                    word_28: 0,
+                    size: 0,
                     placement_word: u16::MAX,
                     flags: 0x0800_0003,
                     resource_word: 0,

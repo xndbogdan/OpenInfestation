@@ -153,7 +153,7 @@ fn selector35_tail_matches_21_native_target_clearance_and_control_cases() {
         let secondary = target(&mut arena, point(&i["secondary_focus"]));
         let base = &mut arena.owned_mut(actor).unwrap().state.base;
         base.position_words = Some(point(&i["position"]));
-        base.word_28 = u(&i["size"]) as u16;
+        base.size = u(&i["size"]) as u16;
         base.flags = u(&i["flags"]);
         let state = arena.actor_mut(actor).unwrap();
         state.velocity = point(&i["velocity"]);

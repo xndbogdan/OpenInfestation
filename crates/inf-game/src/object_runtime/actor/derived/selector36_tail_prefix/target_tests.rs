@@ -263,7 +263,7 @@ fn secondary_signed_timer_branch_or_actual_release_keeps_captured_control_pair()
         let d = arena.derived_actor_mut(actor).unwrap();
         d.target_154 = Some(secondary);
         d.word_15c = Some(timer);
-        arena.owned_mut(actor).unwrap().state.base.word_28 = 100;
+        arena.owned_mut(actor).unwrap().state.base.size = 100;
         let mut rng = 0;
         assert_eq!(
             controls(&mut arena, actor, &draw(), delta, &mut rng).unwrap(),

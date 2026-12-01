@@ -96,7 +96,7 @@ impl ObjectArena {
         } else if controls.analog_04 != 0 {
             let throttle = analog_throttle(controls);
             let table = self.selector2_actor(vehicle)?.words_188_194[1];
-            let radius = u32::from(self.object(vehicle)?.base.word_28);
+            let radius = u32::from(self.object(vehicle)?.base.size);
             let raw = if throttle > 0 {
                 self.hover_power_dword(request, table)?.wrapping_mul(radius) as i32
             } else {

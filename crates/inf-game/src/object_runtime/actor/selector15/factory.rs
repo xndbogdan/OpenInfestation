@@ -441,7 +441,7 @@ impl ObjectArena {
         let dy = delta(height, dock_y);
         let dz = delta(z, dock_z);
         let squares = (dx * dx).wrapping_add(dy * dy).wrapping_add(dz * dz) as u32;
-        let radius = u32::from(self.object(vehicle)?.base.word_28);
+        let radius = u32::from(self.object(vehicle)?.base.size);
         let radius = radius.wrapping_mul(radius);
         if squares > radius.wrapping_mul(2) {
             if squares > radius.wrapping_mul(4) {
@@ -554,7 +554,7 @@ impl ObjectArena {
         let position = self.factory_position_words(vehicle)?;
         let offsets: [i32; 3] = std::array::from_fn(|axis| delta(dock[axis], position[axis]));
         let squares = offsets.iter().fold(0_i32, |sum, d| sum.wrapping_add(d * d)) as u32;
-        let radius = u32::from(self.object(factory)?.base.word_28);
+        let radius = u32::from(self.object(factory)?.base.size);
         if squares > radius.wrapping_mul(radius) >> 2
             || (self.actor(vehicle)?.life_state as i32) < 3
         {

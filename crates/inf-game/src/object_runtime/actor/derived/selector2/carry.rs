@@ -933,8 +933,8 @@ impl ObjectArena {
         actor: ObjectId,
         ground: impl FnOnce([u16; 2]) -> i16,
     ) -> Result<[u16; 3], VehicleCarryError<E>> {
-        let reach = (u32::from(self.object(vehicle)?.base.word_28) * 3)
-            .wrapping_add(u32::from(self.object(actor)?.base.word_28)) as i16;
+        let reach = (u32::from(self.object(vehicle)?.base.size) * 3)
+            .wrapping_add(u32::from(self.object(actor)?.base.size)) as i16;
         let basis = self.actor(vehicle)?.rotating.basis;
         let origin = self
             .object(vehicle)?

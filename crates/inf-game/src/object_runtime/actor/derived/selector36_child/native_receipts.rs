@@ -35,7 +35,7 @@ fn selector(arena: &mut ObjectArena, actor: ObjectId) -> &mut Selector36State {
 fn supply(arena: &mut ObjectArena, actor: ObjectId, value: &Value) {
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
     base.flags = number(&value["flags"]);
-    base.word_28 = number(&value["size"]) as u16;
+    base.size = number(&value["size"]) as u16;
     base.position_words = Some(words(&value["position"]));
     base.dirty_word = number(&value["dirty"]) as u16;
     let state = arena.actor_mut(actor).unwrap();
@@ -55,7 +55,7 @@ fn snapshot(arena: &ObjectArena, actor: ObjectId) -> Value {
     let base = &arena.object(actor).unwrap().base;
     let state = arena.actor(actor).unwrap();
     json!({
-        "flags":base.flags,"size":base.word_28,"position":base.position_words.unwrap(),
+        "flags":base.flags,"size":base.size,"position":base.position_words.unwrap(),
         "dirty":base.dirty_word,"radius":state.rotating.visual.radius_word,
         "model":state.rotating.visual.model_word,"basis":state.rotating.basis.words,
         "height":state.word_74,"source":state.handle.raw(),
@@ -170,7 +170,7 @@ impl Host<'_> {
                         number(value) as u16
                 }
                 "size" => {
-                    arena.owned_mut(self.parent).unwrap().state.base.word_28 = number(value) as u16
+                    arena.owned_mut(self.parent).unwrap().state.base.size = number(value) as u16
                 }
                 "payload_flags" => self.payload.write_word(0x74, number(value) as u16).unwrap(),
                 "new_model" => self.payload.write_word(0x76, number(value) as u16).unwrap(),

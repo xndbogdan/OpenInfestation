@@ -198,7 +198,7 @@ fn assert_state(
     let object = arena.object(id).unwrap();
     let expected_object = ObjectState {
         base: crate::object_runtime::BaseObject {
-            word_28: expected.word_28,
+            size: expected.word_28,
             placement_word: expected.placement_word,
             flags: expected.flags,
             resource_word: expected.resource_word,

@@ -80,7 +80,7 @@ impl ObjectArena {
             Selector12DyingRequest::Change { entering } if entering as u8 == 0 => Ok(()),
             Selector12DyingRequest::Change { .. } => {
                 self.selector12_actor(actor)?;
-                let radius = self.object(actor)?.base.word_28;
+                let radius = self.object(actor)?.base.size;
                 let mut position = self.object(actor)?.base.position_words.ok_or(
                     Selector12DyingError::RequiredField {
                         actor,

@@ -239,7 +239,7 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<[u16; 3], Selector60UpdateError<H::Error>> {
         if self.selector60_actor(actor)?.byte_184 == 0 {
-            let radius = self.object(actor)?.base.word_28 as u16;
+            let radius = self.object(actor)?.base.size as u16;
             let radius = f64::from(radius.wrapping_neg() as i16);
             let basis_owner = host
                 .source_basis(self, actor)

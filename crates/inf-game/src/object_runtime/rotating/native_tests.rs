@@ -45,7 +45,7 @@ fn snapshot(arena: &ObjectArena, object: ObjectId) -> Value {
         lists.insert(name.to_owned(), json!(offsets));
     }
     json!({
-        "word_28":base.word_28,"placement_word":base.placement_word,"flags":base.flags,
+        "word_28":base.size,"placement_word":base.placement_word,"flags":base.flags,
         "resource_word":base.resource_word,"position_words":base.position_words,
         "dirty_word":base.dirty_word,"word_3c":base.word_3c,
         "word_40":rotating.visual.radius_word,"model_word":rotating.visual.model_word,

@@ -233,7 +233,7 @@ impl ObjectArena {
         let basis = state.rotating.basis;
         let row = |i: usize| f64::from(f32::from_bits(basis.words[7 + i]));
         let forward = ftol((velocity[2] * row(2) + velocity[1] * row(1)) + velocity[0] * row(0));
-        let scale = i32::from(self.object(actor)?.base.word_28);
+        let scale = i32::from(self.object(actor)?.base.size);
         if scale == 0 {
             return Err(Selector10HelperTickError::Division {
                 actor,
@@ -362,7 +362,7 @@ impl ObjectArena {
         let horizontal: [i32; 3] =
             std::array::from_fn(|i| words[i].wrapping_sub(i32::from(ftol(along * up(i)) as i16)));
         let unit = unit_48f080(horizontal);
-        let scale = i32::from(self.object(actor)?.base.word_28)
+        let scale = i32::from(self.object(actor)?.base.size)
             .wrapping_mul(i32::from(stride.period as i16))
             >> 12;
         let reach = unit.map(|c| (i64::from(scale).wrapping_mul(i64::from(c)) >> 31) as i32);

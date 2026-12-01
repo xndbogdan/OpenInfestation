@@ -77,7 +77,7 @@ fn world_19s_member_rises_gives_up_and_sinks() {
 
     // Put a radius under the liquid, then 61 a tick up to it.
     owners.tick(&mut world, &runtime, &assets, 125_000);
-    let radius = world.arena.object(member).unwrap().base.word_28;
+    let radius = world.arena.object(member).unwrap().base.size;
     assert!(radius > 0);
     assert_eq!(
         i32::from(height(&world)),

@@ -134,7 +134,7 @@ fn selector35_lifecycle_matches_original_callbacks_and_stopped_prefixes() {
         let i = &case["input"];
         let (mut arena, actor) = self::fixture();
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(words(&i["position"]));
-        arena.owned_mut(actor).unwrap().state.base.word_28 = u(&i["size"]) as u16;
+        arena.owned_mut(actor).unwrap().state.base.size = u(&i["size"]) as u16;
         arena.owned_mut(actor).unwrap().state.base.flags = u(&i["flags"]);
         let a = arena.actor_mut(actor).unwrap();
         a.handle = ActorHandle::from_raw(u(&i["source"]));

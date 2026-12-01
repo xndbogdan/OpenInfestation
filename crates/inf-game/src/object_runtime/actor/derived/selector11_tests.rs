@@ -253,7 +253,7 @@ fn delegation_rejection_and_postinit_keep_their_original_owners() {
         .apply_selector11_command(object, &command(6, &2_i32.to_le_bytes()), context)
         .unwrap());
     assert_eq!(arena.actor(object).unwrap().team, 18);
-    arena.owned_mut(object).unwrap().state.base.word_28 = 0xffff;
+    arena.owned_mut(object).unwrap().state.base.size = 0xffff;
     let before_base = arena.object(object).unwrap().base.clone();
     let before_extension = arena.selector11_actor(object).unwrap().clone();
     arena.finish_selector11_initialization(object).unwrap();

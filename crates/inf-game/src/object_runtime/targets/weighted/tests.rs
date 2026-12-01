@@ -37,7 +37,7 @@ fn native_actor_replacement_preserves_other_caches_and_publishes_handle_before_f
     let second = arena
         .allocate_actor(allocation(Some([4, 0xfffe, 6])))
         .unwrap();
-    arena.owned_mut(second).unwrap().state.base.word_28 = 0xfffc;
+    arena.owned_mut(second).unwrap().state.base.size = 0xfffc;
     let first_handle = arena.actor(first).unwrap().handle;
     let second_handle = arena.actor(second).unwrap().handle;
     let mut target = arena

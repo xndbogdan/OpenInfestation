@@ -175,7 +175,7 @@ impl ObjectArena {
             state.intermediate.word_158 = Some(null.raw());
             return self.selector30_sound(actor, host);
         }
-        let half = u32::from(self.object(actor)?.base.word_28) >> 1;
+        let half = u32::from(self.object(actor)?.base.size) >> 1;
         let half_squared = half.wrapping_mul(half);
         let point = self.selector30_scan_point(actor, half)?;
         let held = self.selector30_actor(actor)?.intermediate.word_158.ok_or(

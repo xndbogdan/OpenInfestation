@@ -361,7 +361,7 @@ fn the_update_matches_00405fc0() {
             plane_19a: Some(words[5] as u16),
         };
         let base = &mut arena.owned_mut(brain).unwrap().state.base;
-        base.word_28 = number(&input["radius"]) as u16;
+        base.size = number(&input["radius"]) as u16;
         base.position_words = Some(numbers::<3>(&input["position"]).map(|word| word as u16));
         // The receipt supplies the attack's +138 after 00464050; the port
         // runs the attack, from a state that leaves the same +138.

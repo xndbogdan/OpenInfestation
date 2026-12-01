@@ -185,7 +185,7 @@ fn selector11_retarget_matches_native_segment_b() {
         });
         arena.derived_actor_mut(actor).unwrap().target_148 = old;
         arena.derived_actor_mut(actor).unwrap().word_164 = get(case, "range", 2500) as i32;
-        arena.owned_mut(actor).unwrap().state.base.word_28 = 120;
+        arena.owned_mut(actor).unwrap().state.base.size = 120;
         arena.owned_mut(actor).unwrap().state.base.flags = 0x24;
         let basis: Vec<f64> = case["basis"].as_array().map_or_else(
             || vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
@@ -232,7 +232,7 @@ fn selector11_retarget_matches_native_segment_b() {
             .unwrap();
             let base = &mut arena.owned_mut(candidate).unwrap().state.base;
             base.flags = get(spec, "flags", 0x24) as u32;
-            base.word_28 = get(spec, "size", 100) as u16;
+            base.size = get(spec, "size", 100) as u16;
             base.position_words = Some(position);
             let state = arena.actor_mut(candidate).unwrap();
             state.word_74 = get(spec, "word_74", 0x30) as u16;

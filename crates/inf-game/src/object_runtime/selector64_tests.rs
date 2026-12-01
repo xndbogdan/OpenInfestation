@@ -59,7 +59,7 @@ fn gate(arena: &mut ObjectArena) -> ObjectId {
     assert_eq!(*arena.selector64(gate).unwrap(), Selector64State::new());
     let base = &mut arena.owned_mut(gate).unwrap().state.base;
     base.position_words = Some([0; 3]);
-    base.word_28 = 100;
+    base.size = 100;
     gate
 }
 
@@ -425,7 +425,7 @@ fn updates_match_infest01_gate_passes() {
         let gate = gate(&mut arena);
         let base = &mut arena.owned_mut(gate).unwrap().state.base;
         base.position_words = Some(position);
-        base.word_28 = 0x190;
+        base.size = 0x190;
         arena.selector64_mut(gate).unwrap().rotating.basis.words = BASIS;
         gate
     });

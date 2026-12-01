@@ -169,7 +169,7 @@ impl ObjectArena {
         };
         if side != 0 {
             // This consumer uses signed SAR10; the cooldown below uses SHR10.
-            let mut displacement = i32::from(self.object(actor)?.base.word_28)
+            let mut displacement = i32::from(self.object(actor)?.base.size)
                 .wrapping_mul((microseconds as i32) >> 10)
                 .wrapping_mul(side)
                 >> 11;

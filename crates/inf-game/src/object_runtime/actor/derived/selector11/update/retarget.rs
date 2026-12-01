@@ -348,7 +348,7 @@ fn occluded<'a>(
         let perpendicular = (cx.wrapping_mul(cx) as u32)
             .wrapping_add(cz.wrapping_mul(cz) as u32)
             .wrapping_add(cy.wrapping_mul(cy) as u32);
-        let size = u32::from(arena.object(other.actor)?.base.word_28);
+        let size = u32::from(arena.object(other.actor)?.base.size);
         if perpendicular < (size >> 1).wrapping_mul(size) {
             return Ok(true);
         }

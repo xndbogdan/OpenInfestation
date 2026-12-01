@@ -84,7 +84,7 @@ impl ObjectArena {
                     Err(_) => self.family4236d0_actor(actor)?.table_254,
                 };
                 let table = table_dwords(executable, pointer, 2)?;
-                let size = i32::from(self.object(actor)?.base.word_28);
+                let size = i32::from(self.object(actor)?.base.size);
                 let (beyond, limit) = if axis > 0 {
                     (axis - FORWARD_DEAD_ZONE, size.wrapping_mul(table[0]))
                 } else {

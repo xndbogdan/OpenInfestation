@@ -125,7 +125,7 @@ fn complete_native_construction_mutation_callbacks_and_destruction_match() {
                         .0;
                     json!({"allocation":owner,"offset":data.allocation_offset})
                 });
-                state_objects.push(json!({"id":key,"word_28":base.word_28,"placement_word":base.placement_word,"flags":base.flags,"resource_word":base.resource_word,"position_words":base.position_words,"dirty_word":base.dirty_word,"word_3c":base.word_3c,"retained_40":retained,"word_44":emitter.elapsed_44,"word_48":emitter.distance_squared_48}));
+                state_objects.push(json!({"id":key,"word_28":base.size,"placement_word":base.placement_word,"flags":base.flags,"resource_word":base.resource_word,"position_words":base.position_words,"dirty_word":base.dirty_word,"word_3c":base.word_3c,"retained_40":retained,"word_44":emitter.elapsed_44,"word_48":emitter.distance_squared_48}));
             }
             let lists: serde_json::Map<String, Value> = [
                 ("flag0", ObjectList::Flag0Primary),

@@ -101,7 +101,7 @@ fn fixture(position: Option<[u16; 3]>, extent: u16) -> (ObjectArena, ObjectId, O
         )
         .unwrap();
     // Authored current extent, independent of the H8 header allocation owner.
-    arena.owned_mut(actor).unwrap().state.base.word_28 = extent;
+    arena.owned_mut(actor).unwrap().state.base.size = extent;
     let context = ObjectDrawContext {
         view: SceneView {
             eye: [0; 3],

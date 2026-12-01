@@ -74,7 +74,7 @@ fn selector34_motion_native_force_phase_preserves_signed_float_and_override_orde
     for case in f["cases"].as_array().unwrap() {
         let i = &case["input"];
         let (mut arena, actor) = fixture();
-        arena.owned_mut(actor).unwrap().state.base.word_28 = number(&i["size"]) as u16;
+        arena.owned_mut(actor).unwrap().state.base.size = number(&i["size"]) as u16;
         let state = arena.actor_mut(actor).unwrap();
         state.velocity = std::array::from_fn(|a| number(&i["velocity"][a]) as u16);
         state.spin = std::array::from_fn(|a| number(&i["angular"][a]));

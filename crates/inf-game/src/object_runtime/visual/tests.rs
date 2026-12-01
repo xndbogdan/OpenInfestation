@@ -42,7 +42,7 @@ struct Fields {
 impl Fields {
     fn base(&self) -> BaseObject {
         BaseObject {
-            word_28: self.word_28,
+            size: self.word_28,
             placement_word: self.placement_word,
             flags: self.flags,
             resource_word: self.resource_word,
@@ -200,7 +200,7 @@ fn resident_binding_uses_model_words_and_reports_the_native_one_past_boundary() 
                 unreachable!()
             };
             let extent = header.visibility_extent as u16;
-            assert_eq!(state.base.word_28, if extent == 0 { 0x100 } else { extent });
+            assert_eq!(state.base.size, if extent == 0 { 0x100 } else { extent });
             assert_eq!(visual.radius_word, header.raw_0e);
             assert_eq!(visual.model_word, slot as u16);
             assert_eq!(state.base.position_words, context.position_words);

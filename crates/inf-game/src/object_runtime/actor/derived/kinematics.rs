@@ -159,7 +159,7 @@ impl ObjectArena {
         actor: ObjectId,
         request: ActorForwardMotionRequest,
     ) -> Result<(), ActorMotionError> {
-        let size = i32::from(self.object(actor)?.base.word_28);
+        let size = i32::from(self.object(actor)?.base.size);
         let table = request.table;
         let desired = divide(request.desired_velocity.wrapping_shl(12), size, 0x0042_6874)?;
         let desired = if desired > table.maximum {

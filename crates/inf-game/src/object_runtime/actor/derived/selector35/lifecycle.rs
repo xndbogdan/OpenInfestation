@@ -167,14 +167,14 @@ impl ObjectArena {
                     self.actor_mut(actor)?.word_c8 = 0x7a11;
                     self.actor_mut(actor)?.word_ca = Some(0x37);
                 }
-                let size = self.object(actor)?.base.word_28;
+                let size = self.object(actor)?.base.size;
                 let kind = if size > 200 { 10 } else { 9 };
                 let draw = name_entry_rng_next(rng) as u16;
                 if size == 0 {
                     return Err(Selector35LifecycleError::Division { address: 0x43e058 });
                 }
                 position[0] = position[0].wrapping_add((draw % size).wrapping_sub(size >> 1));
-                let size = self.object(actor)?.base.word_28;
+                let size = self.object(actor)?.base.size;
                 let draw = name_entry_rng_next(rng) as u16;
                 if size == 0 {
                     return Err(Selector35LifecycleError::Division { address: 0x43e07b });

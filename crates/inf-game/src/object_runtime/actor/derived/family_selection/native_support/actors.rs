@@ -73,7 +73,7 @@ pub(super) fn supply_actor_fields(
         .unwrap()
         .reassign(id, &mut handle, wanted)
         .unwrap();
-    arena.owned_mut(id).unwrap().state.base.word_28 = number(&supplied["extent_word"]) as u16;
+    arena.owned_mut(id).unwrap().state.base.size = number(&supplied["extent_word"]) as u16;
     if let Some(flags) = supplied.get("flags") {
         arena.owned_mut(id).unwrap().state.base.flags = number(flags);
     }

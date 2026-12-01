@@ -180,7 +180,7 @@ fn commands_wake_it_and_set_its_bytes() {
 fn postinitialization_raises_it_and_keeps_its_home() {
     let mut arena = arena();
     let boulder = boulder(&mut arena);
-    arena.owned_mut(boulder).unwrap().state.base.word_28 = 135;
+    arena.owned_mut(boulder).unwrap().state.base.size = 135;
     arena.actor_mut(boulder).unwrap().word_74 = 7;
     arena.finish_selector59_initialization(boulder).unwrap();
     let raised = Some([0x100, 0x200 + 135, 0x100]);
@@ -202,7 +202,7 @@ fn an_update_before_the_postinitialization_stops() {
 
 fn placed(arena: &mut ObjectArena) -> ObjectId {
     let boulder = boulder(arena);
-    arena.owned_mut(boulder).unwrap().state.base.word_28 = 135;
+    arena.owned_mut(boulder).unwrap().state.base.size = 135;
     arena.finish_selector59_initialization(boulder).unwrap();
     boulder
 }
@@ -454,7 +454,7 @@ fn set(arena: &mut ObjectArena, boulder: ObjectId, fields: &Fields, radius: u16)
     base.flags = fields.flags;
     base.position_words = Some(fields.position);
     base.dirty_word = fields.dirty;
-    base.word_28 = radius;
+    base.size = radius;
     let actor = arena.actor_mut(boulder).unwrap();
     actor.rotating.basis.words = fields.basis;
     actor.velocity = fields.velocity;

@@ -211,7 +211,7 @@ fn missile(arena: &mut ObjectArena, entry: &Fields) -> ObjectId {
         .unwrap();
     {
         let base = &mut arena.owned_mut(missile).unwrap().state.base;
-        base.word_28 = entry.word_28;
+        base.size = entry.word_28;
         base.flags = entry.flags;
         base.position_words = Some(entry.position);
     }
@@ -288,7 +288,7 @@ fn read(arena: &ObjectArena, missile: ObjectId, recorded: &Fields) -> Fields {
         panic!("selector 25's tail");
     };
     Fields {
-        word_28: object.base.word_28,
+        word_28: object.base.size,
         flags: object.base.flags,
         position: object.base.position_words.unwrap(),
         basis: actor.rotating.basis.words,

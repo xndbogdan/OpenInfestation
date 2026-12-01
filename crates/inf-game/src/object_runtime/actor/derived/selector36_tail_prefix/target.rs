@@ -55,7 +55,7 @@ impl ObjectArena {
                 )?;
                 if (timer as i32) > (request.microseconds as i32)
                     && (self.derived_actor(actor)?.word_158.unwrap() as i32)
-                        > i32::from(self.object(actor)?.base.word_28)
+                        > i32::from(self.object(actor)?.base.size)
                 {
                     self.derived_actor_mut(actor)?.word_15c =
                         Some(timer.wrapping_sub(request.microseconds));

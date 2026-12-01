@@ -249,7 +249,7 @@ fn receipt() -> Receipt {
 fn supplied_arena(case: &Case) -> (ObjectArena, ObjectId) {
     let (mut arena, actor) = fixture(FamilyUpdateClass::Selector12);
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
-    base.word_28 = case.size;
+    base.size = case.size;
     base.dirty_word = case.dirty;
     base.position_words = (!case.missing_position).then_some(case.position);
     let state = arena.actor_mut(actor).unwrap();

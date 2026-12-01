@@ -1038,7 +1038,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
         }
         let object = arena.object(id).unwrap();
         assert_eq!(
-            Some(object.base.word_28),
+            Some(object.base.size),
             word(&raw[0x28..0x2a]),
             "{name} {} extent",
             NAMES[index]

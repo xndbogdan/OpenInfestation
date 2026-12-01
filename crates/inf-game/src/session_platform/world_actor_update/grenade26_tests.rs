@@ -720,7 +720,7 @@ fn grenade_throws_match_the_recorded_emissions() {
             let vehicle_handle = world.arena.actor(vehicle).unwrap().handle;
             assert_eq!(
                 (
-                    object.base.word_28,
+                    object.base.size,
                     object.base.flags,
                     object.base.position_words,
                     actor.rotating.basis.words,

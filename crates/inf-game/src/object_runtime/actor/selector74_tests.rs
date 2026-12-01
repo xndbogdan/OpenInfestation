@@ -93,7 +93,7 @@ fn observed(arena: &ObjectArena, zone: ObjectId) -> Value {
         "linked": state.linked_148,
         "links": state.links_14c,
         "extents": state.extents_150.unwrap(),
-        "extent_28": arena.object(zone).unwrap().base.word_28,
+        "extent_28": arena.object(zone).unwrap().base.size,
     })
 }
 

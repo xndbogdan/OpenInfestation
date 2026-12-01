@@ -177,7 +177,7 @@ impl ObjectArena {
                 self.family428650_actor_mut(actor)?.words_188_19c[3] = Some(0);
                 //4677EC is reached only after the successful clone/store suffix.
                 let threshold = if let Some(referent) = referent {
-                    u32::from(self.object(referent)?.base.word_28) + 288
+                    u32::from(self.object(referent)?.base.size) + 288
                 } else {
                     288
                 };

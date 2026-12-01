@@ -141,7 +141,7 @@ fn selector30_update_matches_native_gate_scan_light_and_sound() {
         let gate = arena
             .allocate_selector30_actor(request(Some(words(&case["gate_position"]))))
             .unwrap();
-        arena.owned_mut(gate).unwrap().state.base.word_28 = u(&case["size"]) as u16;
+        arena.owned_mut(gate).unwrap().state.base.size = u(&case["size"]) as u16;
         arena.owned_mut(gate).unwrap().state.base.flags = case["gate_flags"]
             .as_u64()
             .map_or(0x24, |flags| flags as u32);
@@ -374,7 +374,7 @@ fn level1_exit_gate_tracks_the_vehicle_then_passes_it() {
         arena.object(gate).unwrap().base.position_words,
         Some([11733, 65488, 35852])
     );
-    assert_eq!(arena.object(gate).unwrap().base.word_28, 660);
+    assert_eq!(arena.object(gate).unwrap().base.size, 660);
     let vehicle = world.respawn.as_ref().unwrap().vehicle.unwrap();
     let handle = arena.actor(vehicle).unwrap().handle.raw();
     let null = ActorHandle::from_raw(0);

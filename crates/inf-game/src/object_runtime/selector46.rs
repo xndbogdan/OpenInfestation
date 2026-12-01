@@ -243,7 +243,7 @@ impl ObjectArena {
                 offset = Some((distance as i32, words));
             }
         }
-        let extent = i32::from(self.object(object)?.base.word_28);
+        let extent = i32::from(self.object(object)?.base.size);
         if offset.is_none() && 0x7fff < extent {
             return Err(TerritoryError::UnwrittenOffset(object));
         }

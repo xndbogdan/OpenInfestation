@@ -165,7 +165,7 @@ fn selector34_dying_matches_native_entry_and_update() {
             .then(|| arena.import_fixture_target(old_target(&case["target"])));
         arena.derived_actor_mut(actor).unwrap().target_148 = old;
         let base = &mut arena.owned_mut(actor).unwrap().state.base;
-        base.word_28 = get(case, "size", 120) as u16;
+        base.size = get(case, "size", 120) as u16;
         base.position_words = Some(position);
         let state = arena.actor_mut(actor).unwrap();
         state.velocity = case["velocity"]

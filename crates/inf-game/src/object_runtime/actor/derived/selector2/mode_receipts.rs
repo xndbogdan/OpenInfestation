@@ -55,10 +55,7 @@ impl ModeWorlds {
 
 /// Writes the captured entry state into every field the mode drives read.
 pub(super) fn inject(arena: &mut ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) {
-    assert_eq!(
-        arena.object(vehicle).unwrap().base.word_28,
-        receipt.low(0x28)
-    );
+    assert_eq!(arena.object(vehicle).unwrap().base.size, receipt.low(0x28));
     arena
         .inject_vehicle_drive_state(vehicle, |offset| receipt.dword(offset))
         .unwrap();

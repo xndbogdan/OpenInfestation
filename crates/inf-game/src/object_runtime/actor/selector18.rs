@@ -293,7 +293,7 @@ impl ObjectArena {
         let bit = self.force_field_bits.allocate();
         self.actor_mut(object)?.extension =
             ActorExtension::Selector18(Box::new(Selector18State::new(bit)));
-        self.owned_mut(object)?.state.base.word_28 = FORCE_FIELD_RADIUS as u16;
+        self.owned_mut(object)?.state.base.size = FORCE_FIELD_RADIUS as u16;
         self.switch_selector18(object, true, 0)?;
         listeners.register(object, CreationListenerInterface::Selector18);
         Ok(object)
@@ -333,7 +333,7 @@ impl ObjectArena {
         match (code, &command.payload) {
             (0x10, InstanceCommandPayload::Selector18Radius(value)) => {
                 self.selector18_mut(object)?.radius_154 = u32::from(value.value);
-                self.owned_mut(object)?.state.base.word_28 = value.value;
+                self.owned_mut(object)?.state.base.size = value.value;
             }
             (0x11, InstanceCommandPayload::Selector18Height(value)) => {
                 self.selector18_mut(object)?.height_158 = u32::from(value.value);
@@ -692,7 +692,7 @@ impl ObjectArena {
             return Err(Selector18Error::UnknownMark { field, actor });
         }
         let inside = self.actor(actor)?.word_6c & bit == bit;
-        let extent = i32::from(self.object(actor)?.base.word_28);
+        let extent = i32::from(self.object(actor)?.base.size);
         let center = position(self, field)?;
         let other = position(self, actor)?;
         // 00476C56..00476C98: the WORD difference scaled, then nothing below.

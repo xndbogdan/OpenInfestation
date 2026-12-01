@@ -233,7 +233,7 @@ impl ObjectArena {
             return Ok(());
         };
         let distance = self.selector35_distance(actor)? as i32;
-        if distance < i32::from(self.object(actor)?.base.word_28 >> 1) + 256 {
+        if distance < i32::from(self.object(actor)?.base.size >> 1) + 256 {
             let Some(next) = self.route_next(source)? else {
                 self.family428650_actor_mut(actor)?.word_22e |= 4;
                 return Ok(());

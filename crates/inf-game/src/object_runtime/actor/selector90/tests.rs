@@ -619,7 +619,7 @@ fn retail_resource142_uses_canonical_selector90_admission_commands_and_listener_
     );
     assert_eq!(
         arena.actor(helper).unwrap().word_74,
-        arena.object(helper).unwrap().base.word_28 >> 3
+        arena.object(helper).unwrap().base.size >> 3
     );
     assert_eq!(arena.object(helper).unwrap().base.resource_word, 142);
     assert_eq!(arena.object(helper).unwrap().base.position_words, None);

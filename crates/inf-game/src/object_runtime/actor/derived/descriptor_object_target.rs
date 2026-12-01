@@ -95,7 +95,7 @@ impl ObjectArena {
             isqrt_48efc0(squared as i32)
         };
         self.derived_actor_mut(actor)?.word_14c = Some(distance);
-        let size = u32::from(self.object(actor)?.base.word_28);
+        let size = u32::from(self.object(actor)?.base.size);
         self.family428650_actor_mut(actor)?.words_204_208[1] =
             Some(size.wrapping_neg().wrapping_shl(2));
         Ok(())

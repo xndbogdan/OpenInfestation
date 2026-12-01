@@ -43,7 +43,7 @@ fn fixture(position: Option<[u16; 3]>) -> (ObjectArena, ObjectId) {
         )
         .unwrap();
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
-    base.word_28 = 4096;
+    base.size = 4096;
     base.dirty_word = 0;
     (arena, actor)
 }

@@ -189,7 +189,7 @@ impl ObjectArena {
         let width = half(payload.dword_48.value);
         self.selector74_mut(zone)?.extents_150 =
             Some([payload.word_44.value, width, half(payload.dword_4c.value)]);
-        self.owned_mut(zone)?.state.base.word_28 = width;
+        self.owned_mut(zone)?.state.base.size = width;
         Ok(())
     }
 
@@ -243,7 +243,7 @@ impl ObjectArena {
         let radius2 = squared([height, depth, width]);
         let circle = squared([0, depth, width]);
         let root = |value: u32| inf_formats::native_basis::isqrt_48efc0(value as i32);
-        self.owned_mut(zone)?.state.base.word_28 = root(radius2) as u16;
+        self.owned_mut(zone)?.state.base.size = root(radius2) as u16;
         let state = self.selector74_mut(zone)?;
         state.radius2_138 = Some(radius2);
         state.circle_140 = Some(root(circle));

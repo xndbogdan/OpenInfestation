@@ -53,7 +53,7 @@ impl ObjectArena {
         };
         //0047DFD9 captures this size before marking dirty and reading the
         // process operand. Do not preflight position, RNG or particle service.
-        let size = self.object(actor)?.base.word_28;
+        let size = self.object(actor)?.base.size;
         self.owned_mut(actor)?.state.base.dirty_word |= 0x400;
         let load_factor = load_factor.ok_or(FamilyUpdateError::MissingStatusLoadFactor(actor))?;
         let probability = visual_divide(
@@ -79,7 +79,7 @@ impl ObjectArena {
                     actor,
                     offset: 0x32,
                 })?;
-        let half_size = i32::from(self.object(actor)?.base.word_28 >> 1);
+        let half_size = i32::from(self.object(actor)?.base.size >> 1);
         let step = microseconds >> 5;
         let draw = visual_random(0x0047_e036)? & 0xffff;
         if draw & 0x0f == 0 {
@@ -88,7 +88,7 @@ impl ObjectArena {
             state.word_ca = Some(55);
         }
 
-        let particle_type = 9 + u32::from(self.object(actor)?.base.word_28 > 200);
+        let particle_type = 9 + u32::from(self.object(actor)?.base.size > 200);
         if i32::from(self.actor(actor)?.velocity[0] as i16).abs() < 300
             && i32::from(self.actor(actor)?.velocity[2] as i16).abs() < 300
         {

@@ -74,7 +74,7 @@ fn grenade(arena: &mut ObjectArena, entry: &Fields) -> ObjectId {
 fn seed(arena: &mut ObjectArena, grenade: ObjectId, entry: &Fields) {
     {
         let base = &mut arena.owned_mut(grenade).unwrap().state.base;
-        base.word_28 = entry.word_28;
+        base.size = entry.word_28;
         base.flags = entry.flags;
         base.position_words = Some(entry.position);
     }
@@ -127,7 +127,7 @@ fn read(arena: &ObjectArena, grenade: ObjectId) -> Fields {
         panic!("selector 26's tail");
     };
     Fields {
-        word_28: object.base.word_28,
+        word_28: object.base.size,
         flags: object.base.flags,
         position: object.base.position_words.unwrap(),
         basis: actor.rotating.basis.words,

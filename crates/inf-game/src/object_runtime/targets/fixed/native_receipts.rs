@@ -158,7 +158,7 @@ fn compare_receipts(pass: ConstructorPass) -> usize {
             .unwrap();
         arena.actor_mut(first).unwrap().handle = handle;
         arena.actor_mut(first).unwrap().word_74 = 20;
-        arena.owned_mut(first).unwrap().state.base.word_28 =
+        arena.owned_mut(first).unwrap().state.base.size =
             case["size_word"].as_u64().unwrap() as u16;
         if case["resolves"] == false {
             arena.actor_handles.as_mut().unwrap().release(handle);

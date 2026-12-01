@@ -397,7 +397,7 @@ fn preferred_follow_capture_uses_unsigned_original_size_even_for_null_clone() {
     for null_clone in [false, true] {
         let (mut arena, actor) = fixture();
         let referent = subject(&mut arena);
-        arena.owned_mut(referent).unwrap().state.base.word_28 = 65535;
+        arena.owned_mut(referent).unwrap().state.base.size = 65535;
         let handle = arena.actor(referent).unwrap().handle;
         let target = arena.import_fixture_target(NativeTarget::ActorFollow(ActorFollowTarget {
             handle_04: handle,

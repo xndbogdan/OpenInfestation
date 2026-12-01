@@ -444,7 +444,7 @@ impl ObjectArena {
             {
                 *slot = Some(crate::vehicle_hud::HudCarriedActor {
                     actor,
-                    size_28: self.object(actor)?.base.word_28,
+                    size_28: self.object(actor)?.base.size,
                 });
             }
         }

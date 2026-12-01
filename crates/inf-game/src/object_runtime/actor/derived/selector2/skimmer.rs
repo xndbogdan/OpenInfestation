@@ -404,7 +404,7 @@ impl ObjectArena {
         };
         let wake = divide_power(random(host)?.wrapping_mul(0x3000 - depth), 12);
         self.selector2_actor_mut(vehicle)?.dword_228 = Some(wake as u32);
-        let radius = i32::from(self.object(vehicle)?.base.word_28);
+        let radius = i32::from(self.object(vehicle)?.base.size);
         let spread = divide_power(radius.wrapping_mul(depth.wrapping_add(0x1000)), 13);
         let half = divide_power(spread, 1);
         let plane = (host.terrain().plane_base() >> host.terrain().plane_shift()) as i16;

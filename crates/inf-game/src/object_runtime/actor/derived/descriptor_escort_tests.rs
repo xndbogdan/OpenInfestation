@@ -41,8 +41,8 @@ fn helniazines_ships_enter_and_run_the_flying_escort() {
         NativeTarget::ActorFollow(follow) => assert_eq!(follow.handle_04, handle),
         other => panic!("{other:?}"),
     }
-    let reach = i32::from(arena.object(escorted).unwrap().base.word_28).max(0xa4) as u32;
-    let own = u32::from(arena.object(ship).unwrap().base.word_28);
+    let reach = i32::from(arena.object(escorted).unwrap().base.size).max(0xa4) as u32;
+    let own = u32::from(arena.object(ship).unwrap().base.size);
     let state = arena.selector35_actor(ship).unwrap();
     assert_eq!(state.word_234, reach);
     assert_eq!(state.word_230, (reach + own * 2).max(0xfa));

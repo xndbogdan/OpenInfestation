@@ -41,7 +41,7 @@ pub(super) fn fixture() -> (ObjectArena, ObjectId) {
         )
         .unwrap();
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
-    base.word_28 = 400;
+    base.size = 400;
     base.flags = 0x64;
     base.dirty_word = 0;
     arena.family428650_actor_mut(actor).unwrap().words_188_19c[0] = Some(0);

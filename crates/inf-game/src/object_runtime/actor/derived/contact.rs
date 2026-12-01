@@ -217,7 +217,7 @@ impl ObjectArena {
             .normal
             .map(|x| x.expect("completed native normal stores"));
         let y = i32::from(position::<T::Error, H::Error>(self, actor)?[1] as i16);
-        let size = i32::from(self.object(actor)?.base.word_28);
+        let size = i32::from(self.object(actor)?.base.size);
         let mut ratio = divide(
             ftol(f64::from(y.wrapping_sub(surface)) * f64::from(normal[1])).wrapping_shl(12),
             size,

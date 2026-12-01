@@ -136,7 +136,7 @@ impl ObjectArena {
             0
         };
         let base = &self.object(object)?.base;
-        let extent = base.word_28;
+        let extent = base.size;
         let here = base
             .position_words
             .ok_or(ObjectError::Selector64PositionUnknown(object))?;

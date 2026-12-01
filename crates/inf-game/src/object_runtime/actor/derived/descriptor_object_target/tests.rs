@@ -298,7 +298,7 @@ fn null_clone_is_published_and_continues_suffix_before_reached_xyz_failure() {
         let (mut arena, actor, _) = fixture(FixtureClass::Selector36);
         let (source, source_ref) = object_source(&mut arena, actor);
         let old = prior_current(&mut arena, actor);
-        arena.owned_mut(actor).unwrap().state.base.word_28 = 65535;
+        arena.owned_mut(actor).unwrap().state.base.size = 65535;
         if let Some(source_missing) = missing {
             let object = if source_missing { source } else { actor };
             arena.owned_mut(object).unwrap().state.base.position_words = None;
@@ -397,7 +397,7 @@ fn signed_word_wrap_bit31_recovery_and_unsigned_size_preserve_all_other_actor_fi
         let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
         let (source, source_ref) = object_source(&mut arena, actor);
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(origin);
-        arena.owned_mut(actor).unwrap().state.base.word_28 = size;
+        arena.owned_mut(actor).unwrap().state.base.size = size;
         arena.owned_mut(source).unwrap().state.base.position_words = Some(position);
         let actor_before = arena.object(actor).unwrap().clone();
         let source_before = arena.object(source).unwrap().clone();

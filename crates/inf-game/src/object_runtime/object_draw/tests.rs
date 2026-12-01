@@ -67,7 +67,7 @@ fn position(arena: &mut ObjectArena, object: ObjectId, xyz: [u16; 3], extent: u1
         )
         .unwrap();
     // Explicit supplied current extent, independent of any missing H8 header.
-    arena.owned_mut(object).unwrap().state.base.word_28 = extent;
+    arena.owned_mut(object).unwrap().state.base.size = extent;
 }
 
 fn visual(arena: &mut ObjectArena, class: ObjectClassKind, xyz: [u16; 3], model: u16) -> ObjectId {
@@ -183,7 +183,7 @@ impl ActorTerrainHost for Terrain<'_> {
             TerrainEffect::PositionExtent(xyz, extent) => {
                 let base = &mut arena.owned_mut(object).unwrap().state.base;
                 base.position_words = Some(xyz);
-                base.word_28 = extent;
+                base.size = extent;
             }
             TerrainEffect::Destroy => {
                 arena
@@ -716,7 +716,7 @@ fn mutable_terrain_reads_keep_entry_xz_but_reread_y_extent_packet_and_second_acq
     fixture.context.view.basis.words[7..10].copy_from_slice(&[0, 1_f32.to_bits(), 0]);
     let mut arena = arena();
     let object = actor(&mut arena, [10, 1000, 30], 23);
-    arena.owned_mut(object).unwrap().state.base.word_28 = 7;
+    arena.owned_mut(object).unwrap().state.base.size = 7;
     arena.apply_payload_flags(object, 0x0100_0083).unwrap(); // current pending, lighting bypass
     let before = other_custody(&arena);
     let value = terrain();

@@ -31,7 +31,7 @@ impl CreationListenerEffects for ObserveListeners {
         assert_eq!(base.flags & INITIALIZED_FLAG, 0);
         assert_eq!(base.dirty_word, 0);
         if arena.selector35_actor(object).is_ok() {
-            assert_eq!(arena.actor(object)?.word_74, base.word_28 >> 3);
+            assert_eq!(arena.actor(object)?.word_74, base.size >> 3);
         }
         self.seen.push((object, arena.actor(object)?.handle));
         if self.reject {

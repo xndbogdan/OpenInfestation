@@ -164,7 +164,7 @@ impl ObjectArena {
             .derived_actor(actor)?
             .word_14c
             .ok_or(FamilyPairReactionError::Unwritten14c(actor))? as i32;
-        let radius = (i32::from(self.object(actor)?.base.word_28) * 4).max(extent / 2);
+        let radius = (i32::from(self.object(actor)?.base.size) * 4).max(extent / 2);
         let own = self.position_words(actor)?;
         let theirs = self.position_words(other)?;
         let offset: [i16; 3] =

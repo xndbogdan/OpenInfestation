@@ -130,7 +130,7 @@ impl ObjectArena {
                     .word_15c
                     .ok_or(field(actor, 0x15c, 0x0043_443a))?;
             if timer as i32 > request.microseconds as i32
-                && distance as i32 > i32::from(self.object(actor)?.base.word_28)
+                && distance as i32 > i32::from(self.object(actor)?.base.size)
             {
                 self.derived_actor_mut(actor)?.word_15c =
                     Some(timer.wrapping_sub(request.microseconds));

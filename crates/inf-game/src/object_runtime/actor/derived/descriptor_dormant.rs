@@ -87,7 +87,7 @@ impl ObjectArena {
                     .ok_or(ObjectError::ActorPositionUnknown(actor))?[1]
                     as i16;
                 let ground = terrain.height_at(xz);
-                let threshold = i32::from(self.object(actor)?.base.word_28) * 5 / 4;
+                let threshold = i32::from(self.object(actor)?.base.size) * 5 / 4;
                 if i32::from(ground) - i32::from(y) > threshold {
                     //00479FA0 queues disposal; no destruction, death callback
                     //or implicit target release occurs in this body.

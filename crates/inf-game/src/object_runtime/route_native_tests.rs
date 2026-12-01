@@ -113,7 +113,7 @@ impl Comparison {
                 };
                 let base = &state.base;
                 json!({
-                    "id":id, "word_28":base.word_28, "placement_word":base.placement_word,
+                    "id":id, "word_28":base.size, "placement_word":base.placement_word,
                     "flags":base.flags, "resource_word":base.resource_word,
                     "dirty_word":base.dirty_word, "word_3c":base.word_3c,
                     "word_40":visual.radius_word, "model_word":visual.model_word,

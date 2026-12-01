@@ -83,7 +83,7 @@ fn seed(arena: &mut ObjectArena, mine: ObjectId, entry: &Fields) {
     assert_eq!(entry.target, 0, "a recorded target needs its heap object");
     {
         let base = &mut arena.owned_mut(mine).unwrap().state.base;
-        base.word_28 = entry.word_28;
+        base.size = entry.word_28;
         base.flags = entry.flags;
         base.position_words = Some(entry.position);
     }
@@ -147,7 +147,7 @@ fn read(arena: &ObjectArena, mine: ObjectId) -> Fields {
         panic!("selector 38's tail");
     };
     Fields {
-        word_28: object.base.word_28,
+        word_28: object.base.size,
         flags: object.base.flags,
         position: object.base.position_words.unwrap(),
         basis: actor.rotating.basis.words,

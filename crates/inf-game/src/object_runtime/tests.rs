@@ -219,7 +219,7 @@ fn assert_snapshot(
         assert_eq!(
             &arena.object(object.id).unwrap().base,
             &BaseObject {
-                word_28: expected.scale_word,
+                size: expected.scale_word,
                 placement_word: expected.placement_word,
                 flags: expected.flags,
                 resource_word: expected.resource_word,

@@ -109,7 +109,7 @@ fn subject(arena: &mut ObjectArena, position: Option<[u16; 3]>) -> ObjectId {
             },
         )
         .unwrap();
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 100;
+    arena.owned_mut(actor).unwrap().state.base.size = 100;
     actor
 }
 fn fixture(position: Option<[u16; 3]>) -> (ObjectArena, ObjectId) {

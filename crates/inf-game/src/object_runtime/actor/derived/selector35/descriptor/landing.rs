@@ -66,7 +66,7 @@ impl ObjectArena {
         match stage {
             1 => {
                 self.family428650_actor_mut(actor)?.word_228 = TRAVELING;
-                let size = u32::from(self.object(actor)?.base.word_28);
+                let size = u32::from(self.object(actor)?.base.size);
                 let height = self.selector35_height(actor, 0x0043_e5b1)?;
                 let mut next = 1;
                 if height < (size >> 2) as i32 {
@@ -91,7 +91,7 @@ impl ObjectArena {
             }
             2 => {
                 self.family428650_actor_mut(actor)?.word_228 = LANDING;
-                let size = u32::from(self.object(actor)?.base.word_28);
+                let size = u32::from(self.object(actor)?.base.size);
                 if self.selector35_height(actor, 0x0043_e527)? > (size >> 1) as i32 {
                     self.family428650_actor_mut(actor)?.words_188_19c[2] = Some(1);
                     return Ok(());
@@ -194,8 +194,8 @@ impl ObjectArena {
         site: ObjectId,
         terrain: &mut H,
     ) -> Result<[u16; 3], Selector35DescriptorError<H::Error>> {
-        let size = i32::from(self.object(actor)?.base.word_28);
-        let reach = ((size * 5) >> 2) + i32::from(self.object(site)?.base.word_28);
+        let size = i32::from(self.object(actor)?.base.size);
+        let reach = ((size * 5) >> 2) + i32::from(self.object(site)?.base.size);
         // The site's +48 is 004026B0, its own basis: forward X and Z.
         let basis = self.actor(site)?.rotating.basis;
         let along = |word: u32| {

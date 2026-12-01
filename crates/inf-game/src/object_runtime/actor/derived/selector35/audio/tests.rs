@@ -120,12 +120,12 @@ fn selector35_audio_native_range_threshold_and_camera_prefix_match() {
         let mut sounds = sound_runtime();
         arena.actor_mut(actor).unwrap().word_8c = input["word8c"].as_u64().unwrap() as u16;
         // Deliberately contradict +8C: native audio must not select by size +28.
-        arena.owned_mut(actor).unwrap().state.base.word_28 =
-            if input["word8c"].as_u64().unwrap() > 400 {
-                1
-            } else {
-                65535
-            };
+        arena.owned_mut(actor).unwrap().state.base.size = if input["word8c"].as_u64().unwrap() > 400
+        {
+            1
+        } else {
+            65535
+        };
         let initial = input["existing"].as_bool().unwrap().then(|| {
             sounds
                 .create_persistent(&residency, 16, 123, 456, 0, || {

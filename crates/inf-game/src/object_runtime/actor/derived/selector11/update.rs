@@ -350,7 +350,7 @@ impl ObjectArena {
                     error,
                 })?;
             // 00401C3D..65: unsigned size / 50 + 2, at most 6.
-            let size = u32::from(self.object(actor)?.base.word_28);
+            let size = u32::from(self.object(actor)?.base.size);
             let count = (size / 50 + 2).min(6);
             position[1] = position[1].wrapping_sub(100);
             for _ in 0..count {

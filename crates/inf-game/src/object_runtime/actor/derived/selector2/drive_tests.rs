@@ -74,10 +74,7 @@ impl VehicleDriveHost for Host<'_> {
 
 /// Writes the captured entry state into every field the drive reads.
 fn inject(arena: &mut ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>, host: &mut Host<'_>) {
-    assert_eq!(
-        arena.object(vehicle).unwrap().base.word_28,
-        receipt.low(0x28)
-    );
+    assert_eq!(arena.object(vehicle).unwrap().base.size, receipt.low(0x28));
     {
         let base = &mut arena.owned_mut(vehicle).unwrap().state.base;
         base.flags = (base.flags & !0x6000_0000) | (receipt.dword(0x2c) & 0x6000_0000);

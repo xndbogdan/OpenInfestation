@@ -728,7 +728,7 @@ impl ObjectArena {
         let dx = i32::from(x.wrapping_sub(eye[0]) as i16);
         let dz = i32::from(z.wrapping_sub(eye[2]) as i16);
         let horizontal = dx.wrapping_mul(dx).wrapping_add(dz.wrapping_mul(dz)) as u32;
-        let mut radius = i32::from(self.object(source)?.base.word_28).wrapping_add(entry_far);
+        let mut radius = i32::from(self.object(source)?.base.size).wrapping_add(entry_far);
         let terrain = request
             .terrain
             .terrain(self, source)
@@ -746,7 +746,7 @@ impl ObjectArena {
             let dot = (f64::from(dy) * coefficient(1) + f64::from(dz) * coefficient(2))
                 + f64::from(dx) * coefficient(0);
             let dot = super::actor::native_trunc_low32(dot)
-                .wrapping_add(i32::from(self.object(source)?.base.word_28));
+                .wrapping_add(i32::from(self.object(source)?.base.size));
             let squared = horizontal.wrapping_add(dy.wrapping_mul(dy) as u32);
             if dot > 0 && request.cone.admits(squared, dot) {
                 let flags = self.object(source)?.base.flags | 0x0200_0000;
@@ -757,7 +757,7 @@ impl ObjectArena {
                 outcome.culled.push(CulledObject {
                     id: source,
                     offset: [dx, dy, dz],
-                    extent: i32::from(self.object(source)?.base.word_28),
+                    extent: i32::from(self.object(source)?.base.size),
                 });
             }
         }

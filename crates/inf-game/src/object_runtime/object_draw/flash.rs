@@ -46,7 +46,7 @@ pub(super) fn enter<T, H: Flag0ObjectDrawHost>(
         return Ok(()); //Saved fields remain written; no extent/H7 publication.
     }
 
-    let diameter = i32::from(arena.object(actor)?.base.word_28) * 2;
+    let diameter = i32::from(arena.object(actor)?.base.size) * 2;
     let far_color = match host.material_color(color) {
         Ok(value) => value,
         Err(ObjectDrawServiceError::UnownedCallback(reason)) => {

@@ -164,7 +164,7 @@ fn the_selector36_drive_matches_the_native_intents_and_weapon() {
                 &mut constructor_rng,
             )
             .unwrap();
-        arena.owned_mut(actor).unwrap().state.base.word_28 = case.size;
+        arena.owned_mut(actor).unwrap().state.base.size = case.size;
         arena.family4236d0_actor_mut(actor).unwrap().table_254 = case.table;
         {
             let state = arena.actor_mut(actor).unwrap();
@@ -280,7 +280,7 @@ fn the_family_drive_matches_the_native_intents_and_weapon() {
                 &mut 0,
             )
             .unwrap();
-        arena.owned_mut(actor).unwrap().state.base.word_28 = case.size;
+        arena.owned_mut(actor).unwrap().state.base.size = case.size;
         arena.family4236d0_actor_mut(actor).unwrap().table_254 = case.table;
         {
             let state = arena.actor_mut(actor).unwrap();
@@ -372,7 +372,7 @@ fn a_held_scientists_analog_intents_read_its_290_table() {
     );
     let bytes = executable.mapped(0x0053_a080, 8).unwrap().bytes;
     let word = |at: usize| i32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
-    let size = i32::from(arena.object(scientist).unwrap().base.word_28);
+    let size = i32::from(arena.object(scientist).unwrap().base.size);
     for (axes, limit, beyond) in [
         ([3000, 0x6000], word(0), 0x4000),
         ([-3000, -0x6000], word(4), 0x4000),

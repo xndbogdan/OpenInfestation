@@ -538,7 +538,7 @@ fn seed_flight(
     host: &mut FlightHost<'_>,
 ) -> ObjectId {
     let implant = actor(arena, 68, entry.position, entry.flags);
-    arena.owned_mut(implant).unwrap().state.base.word_28 = entry.word_28;
+    arena.owned_mut(implant).unwrap().state.base.size = entry.word_28;
     {
         let state = arena.actor_mut(implant).unwrap();
         state.owner_handle = owner;
@@ -609,7 +609,7 @@ fn flight_fields(
         unreachable!()
     };
     let actual = FlightFields {
-        word_28: object.base.word_28,
+        word_28: object.base.size,
         flags: object.base.flags,
         position: object.base.position_words.unwrap(),
         basis: state.rotating.basis.words,

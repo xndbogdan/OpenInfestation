@@ -111,7 +111,7 @@ fn the_walker_tick_matches_the_native_receipt() {
             },
         }));
         let actor_json = &case["actor"];
-        arena.owned_mut(actor).unwrap().state.base.word_28 = number(&actor_json["scale"]) as u16;
+        arena.owned_mut(actor).unwrap().state.base.size = number(&actor_json["scale"]) as u16;
         arena.owned_mut(actor).unwrap().state.base.position_words =
             Some(std::array::from_fn(|i| {
                 signed(&actor_json["position"][i]) as u16

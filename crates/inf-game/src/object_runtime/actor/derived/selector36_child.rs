@@ -44,7 +44,7 @@ impl ObjectArena {
                         address: 0x0048_24f0,
                     },
                 )?;
-                position[1] = position[1].wrapping_add(self.object(actor)?.base.word_28);
+                position[1] = position[1].wrapping_add(self.object(actor)?.base.size);
                 position
             };
         let payload = self.selector36_child_payload::<H::Error>(actor, 0x0048_2509)?;
@@ -70,7 +70,7 @@ impl ObjectArena {
         let flags = payload
             .allocation()
             .byte(payload.allocation_offset.wrapping_add(0x74))?;
-        let radius = self.object(actor)?.base.word_28;
+        let radius = self.object(actor)?.base.size;
         let y = if flags & 4 != 0 {
             radius.wrapping_mul(2)
         } else {

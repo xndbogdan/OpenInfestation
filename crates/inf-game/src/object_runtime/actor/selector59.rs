@@ -395,7 +395,7 @@ impl ObjectArena {
         let mut position = base
             .position_words
             .ok_or(ObjectError::ActorPositionUnknown(object))?;
-        position[1] = position[1].wrapping_add(base.word_28);
+        position[1] = position[1].wrapping_add(base.size);
         base.position_words = Some(position);
         self.selector59_mut(object)?.home_138 = Some(position);
         Ok(())
@@ -511,7 +511,7 @@ impl ObjectArena {
         home: [u16; 3],
         sine_quarter: &[u16; 4096],
     ) -> Result<(), Selector59Error<E>> {
-        let radius = self.object(boulder)?.base.word_28;
+        let radius = self.object(boulder)?.base.size;
         let turn = roll_turn(position, home, radius).ok_or(Selector59Error::ZeroRadius(boulder))?;
         let mut basis = self.actor(boulder)?.rotating.basis;
         let local = basis.inverse_words(turn);
@@ -558,7 +558,7 @@ impl ObjectArena {
         }
         let normal = contact.normal_bits();
         let mut point = [0u16; 3];
-        let reach = f64::from(self.object(boulder)?.base.word_28.wrapping_neg() as i16);
+        let reach = f64::from(self.object(boulder)?.base.size.wrapping_neg() as i16);
         let position = self
             .object(boulder)?
             .base
@@ -604,7 +604,7 @@ impl ObjectArena {
         if (chance - (chance >> 31)) >> 1 <= roll {
             return Ok(());
         }
-        let half_radius = i32::from(self.object(boulder)?.base.word_28 >> 1);
+        let half_radius = i32::from(self.object(boulder)?.base.size >> 1);
         let span = half_radius.wrapping_mul(2);
         for word in &mut point {
             let draw = (host.random().map_err(Selector59ContactError::Host)? & 0xffff) as i32;

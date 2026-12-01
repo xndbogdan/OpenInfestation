@@ -74,7 +74,7 @@ fn family_fixture() -> (ObjectArena, ObjectId) {
             &mut 0,
         )
         .unwrap();
-    arena.owned_mut(actor).unwrap().state.base.word_28 = 1024;
+    arena.owned_mut(actor).unwrap().state.base.size = 1024;
     (arena, actor)
 }
 
@@ -171,7 +171,7 @@ fn the_family_motion_drives_as_selector_10s_without_its_mode_and_helper() {
                     .selector10_actor_mut(class10_actor)
                     .unwrap()
                     .word_268 = Some(1);
-                class10.owned_mut(class10_actor).unwrap().state.base.word_28 = 1024;
+                class10.owned_mut(class10_actor).unwrap().state.base.size = 1024;
                 for (arena, actor) in [(&mut family, family_actor), (&mut class10, class10_actor)] {
                     arena.owned_mut(actor).unwrap().state.base.flags |= flags;
                     arena.family428650_actor_mut(actor).unwrap().word_22e |= boost;
@@ -318,7 +318,7 @@ impl ActorTerrainHost for WorldTerrain<'_> {
 fn seed(arena: &mut ObjectArena, actor: ObjectId, fields: &Fields) {
     {
         let base = &mut arena.owned_mut(actor).unwrap().state.base;
-        base.word_28 = fields.word_28;
+        base.size = fields.word_28;
         base.flags = fields.flags;
         base.position_words = Some(fields.position);
         base.dirty_word = fields.dirty;
@@ -349,7 +349,7 @@ fn read(arena: &ObjectArena, actor: ObjectId) -> Fields {
     let derived = arena.derived_actor(actor).unwrap();
     let family = arena.family4236d0_actor(actor).unwrap();
     Fields {
-        word_28: base.word_28,
+        word_28: base.size,
         flags: base.flags,
         position: base.position_words.unwrap(),
         dirty: base.dirty_word,

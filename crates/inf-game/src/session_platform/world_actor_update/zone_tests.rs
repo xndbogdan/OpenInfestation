@@ -88,7 +88,7 @@ fn helniazines_zone_is_built_and_linked_as_infest03s() {
     let base = &world.arena.object(zone).unwrap().base;
     assert_eq!(base.position_words, Some([34016, 64576, 23433]));
     // 0048EFC0(0x63020), and the shared constructor's +74.
-    assert_eq!(base.word_28, 636);
+    assert_eq!(base.size, 636);
     assert_eq!(world.arena.actor(zone).unwrap().word_74, 0);
 }
 

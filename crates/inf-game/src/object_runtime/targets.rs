@@ -201,7 +201,7 @@ impl ObjectArena {
             let [x, y, z] = base
                 .position_words
                 .ok_or(ObjectError::ActorPositionUnknown(actor))?;
-            target.focus_14 = Some([x, y.wrapping_add(base.word_28 >> 2), z]);
+            target.focus_14 = Some([x, y.wrapping_add(base.size >> 2), z]);
         }
         Ok(true)
     }

@@ -446,7 +446,7 @@ fn capture(
         "ordinal": ordinal, "effect": effect, "miss_xz": point,
         "frame": { "iteration": frame.iteration, "now_micros": frame.now_micros,
             "generation": frame.generation, "revision": frame.revision, "process_radius_word": frame.process_radius_word },
-        "base": { "word_28": state.base.word_28, "placement_word": state.base.placement_word,
+        "base": { "word_28": state.base.size, "placement_word": state.base.placement_word,
             "flags": state.base.flags, "resource_word": state.base.resource_word,
             "position_words": state.base.position_words, "dirty_word": state.base.dirty_word,
             "word_3c": state.base.word_3c },

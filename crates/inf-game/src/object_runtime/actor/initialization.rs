@@ -88,7 +88,7 @@ impl ObjectArena {
         }
         // Test the full DWORD before truncating. 00010000 overrides to zero.
         if payload.word_3c.value != 0 {
-            base.word_28 = payload.word_3c.value as u16;
+            base.size = payload.word_3c.value as u16;
         }
         Ok(())
     }
@@ -96,7 +96,7 @@ impl ObjectArena {
     /// Exact shared +1C = 0047AAD0. Completion's later dirty clear and
     /// initialized flag are owned by the enclosing factory, not this method.
     pub fn finish_actor_initialization(&mut self, object: ObjectId) -> Result<(), ObjectError> {
-        let extent = self.object(object)?.base.word_28;
+        let extent = self.object(object)?.base.size;
         self.actor_mut(object)?.word_74 = extent >> 3;
         Ok(())
     }

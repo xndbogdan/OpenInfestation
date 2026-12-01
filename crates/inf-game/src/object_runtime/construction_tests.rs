@@ -237,7 +237,7 @@ fn synthetic_resident_base_initializes_and_accepts_only_payload_free_base_comman
         assert_eq!(object.base.position_words, Some([0xfffe, 0x8000, 1]));
         assert_eq!(
             (
-                object.base.word_28,
+                object.base.size,
                 object.base.word_3c,
                 object.base.dirty_word
             ),
@@ -467,7 +467,7 @@ fn terrain_light_construction_executes_scalar_commands_but_not_later_passes() {
             }),
         }
     );
-    assert_eq!(object.base.word_28, 256);
+    assert_eq!(object.base.size, 256);
     assert_eq!(object.base.resource_word, 1);
     assert_eq!(object.base.flags, 0x0810_000b);
     assert_eq!(object.base.dirty_word, 0);
@@ -569,7 +569,7 @@ fn all_42_first_world_terrain_lights_construct_from_current_registrations() {
         assert_eq!(object.base.resource_word, 53);
         let expected_extent = model.header.visibility_extent as u16;
         assert_eq!(
-            object.base.word_28,
+            object.base.size,
             if expected_extent == 0 {
                 256
             } else {

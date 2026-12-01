@@ -444,7 +444,7 @@ fn selected_water_next(world: &WorldSession, actor: ObjectId, microseconds: u32)
         previous <= 4000,
         "this schedule does not supply a drowning service"
     );
-    if separation < 0 && separation < -(i32::from(base.word_28) / 2) {
+    if separation < 0 && separation < -(i32::from(base.size) / 2) {
         previous.wrapping_add((microseconds >> 10) as u16)
     } else if previous != 0 {
         previous.wrapping_sub((microseconds >> 9) as u16)

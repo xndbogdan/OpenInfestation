@@ -237,7 +237,7 @@ fn an_assault_craft_ejects_its_pilot_and_explodes_twice() {
     assert_eq!(arena.derived_actor(craft).unwrap().word_174, Some(0));
     assert_eq!(arena.family4236d0_actor(craft).unwrap().word_264, 0xa0);
     assert_eq!(arena.actor(craft).unwrap().team, 2);
-    assert_eq!(arena.object(craft).unwrap().base.word_28, 240);
+    assert_eq!(arena.object(craft).unwrap().base.size, 240);
     assert_eq!(recorder.stages, [1]);
     assert_eq!(entry.len(), 3, "{entry:?}");
     assert_eq!(

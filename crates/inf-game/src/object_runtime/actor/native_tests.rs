@@ -102,7 +102,7 @@ pub(in crate::object_runtime) fn snapshot(
             let actor = arena.actor(object).unwrap();
             Some(json!({
                 "id":id,
-                "word_28":base.word_28,"placement_word":base.placement_word,"flags":base.flags,
+                "word_28":base.size,"placement_word":base.placement_word,"flags":base.flags,
                 "resource_word":base.resource_word,"position_words":base.position_words,
                 "dirty_word":base.dirty_word,"word_3c":base.word_3c,
                 "radius_word":actor.rotating.visual.radius_word,

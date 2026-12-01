@@ -122,7 +122,7 @@ impl ObjectArena {
         let table = self.selector34_actor(actor)?.table_258;
         let thrust = forward_response(
             actor,
-            i32::from(self.object(actor)?.base.word_28),
+            i32::from(self.object(actor)?.base.size),
             i32::from(velocity[2]),
             controls.thrust,
             table,

@@ -258,8 +258,8 @@ impl ObjectArena {
             let d: [i32; 3] = std::array::from_fn(|axis| {
                 i32::from(position[axis].wrapping_sub(other[axis]) as i16)
             });
-            let radius = i32::from(self.object(player_actor)?.base.word_28)
-                .wrapping_add(i32::from(self.object(object)?.base.word_28));
+            let radius = i32::from(self.object(player_actor)?.base.size)
+                .wrapping_add(i32::from(self.object(object)?.base.size));
             let square = d[0]
                 .wrapping_mul(d[0])
                 .wrapping_add(d[1].wrapping_mul(d[1]))
