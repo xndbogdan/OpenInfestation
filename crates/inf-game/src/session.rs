@@ -22,25 +22,25 @@ pub enum SessionPhase {
     Title = 1,
     /// The frontend menus.
     Frontend = 2,
-    /// Phase 3, whose purpose is not settled.
+    /// The world's briefing, shown before play; loading a saved profile and every world change go through it.
     Phase3 = 3,
     /// Gameplay.
     Gameplay = 4,
-    /// Phase 5, whose purpose is not settled.
+    /// The in-world menu (Escape, or the window losing focus offline).
     Phase5 = 5,
-    /// Phase 6, whose purpose is not settled.
+    /// The computer's database and hint list.
     Phase6 = 6,
-    /// Phase 7, whose purpose is not settled.
+    /// The map screen.
     Phase7 = 7,
-    /// Phase 8, whose purpose is not settled.
+    /// The results and save pages after the intro and after every world; it then requests the briefing (phase 3).
     Phase8 = 8,
-    /// Phase 9, whose purpose is not settled.
+    /// Text entry for the player's name. The idle frontend also requests it with the attract flag set, which starts the attract demo.
     Phase9 = 9,
-    /// Phase 10, whose purpose is not settled.
+    /// Text entry for the network player name (Options, Network).
     Phase10 = 10,
-    /// Phase 11, whose purpose is not settled.
+    /// Text entry for the network initials (Options, Network).
     Phase11 = 11,
-    /// Phase 12, whose purpose is not settled.
+    /// The key configuration screen (Options, Controls).
     Phase12 = 12,
 }
 
