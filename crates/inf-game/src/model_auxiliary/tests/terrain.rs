@@ -2,7 +2,7 @@ use super::*;
 use crate::{object_runtime::TerrainSphereGrid, terrain_runtime::TerrainSpacing};
 use inf_formats::{TerrainCell, TERRAIN_GRID_SIDE};
 
-/// Intro Selector35 model 474: 07/8E bounding sphere, branch 95, then eight
+/// Intro AlienShip model 474: 07/8E bounding sphere, branch 95, then eight
 /// 07/8E hull spheres. Flat cells keep every plane normal exactly +Y.
 #[test]
 fn intro_ship_474_terrain_query_tracks_its_deepest_flat_contact() {

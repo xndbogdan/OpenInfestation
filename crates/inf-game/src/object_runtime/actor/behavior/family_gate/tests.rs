@@ -3,7 +3,7 @@ use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
     BehaviorComponentQuery, BehaviorCreationRequest, BehaviorPacketCopy, BehaviorPacketSlot,
     BehaviorPacketSourceRequest, BehaviorTemporary, DerivedActorConstructionRequest,
-    FamilyHelper482ff0, FamilyHelperHistoryRecord, ProcessActorBehaviorTables,
+    FamilyHelperHistoryRecord, ProcessActorBehaviorTables, UnitHelper482ff0,
 };
 use serde_json::Value;
 
@@ -19,9 +19,9 @@ fn position(value: &Value) -> Option<[u16; 3]> {
         .map(|values| std::array::from_fn(|axis| word(&values[axis]).unwrap() as u16))
 }
 
-fn helper(value: &Value) -> Option<Box<FamilyHelper482ff0>> {
+fn helper(value: &Value) -> Option<Box<UnitHelper482ff0>> {
     (!value.is_null()).then(|| {
-        Box::new(FamilyHelper482ff0 {
+        Box::new(UnitHelper482ff0 {
             words_00_04: std::array::from_fn(|i| word(&value["header00_04"][i])),
             word_08: word(&value["count08"]).unwrap(),
             records: std::array::from_fn(|i| {
@@ -83,7 +83,7 @@ impl BehaviorPredicateHost for Host<'_> {
                 ActorHandle::from_raw(word(value).unwrap());
         }
         if let Some(value) = changes.get("helper") {
-            arena.family428650_actor_mut(self.owner).unwrap().helper_218 = helper(value);
+            arena.ai_unit_actor_mut(self.owner).unwrap().helper_218 = helper(value);
         }
         if let Some(value) = changes.get("behavior") {
             arena.derived_actor_mut(self.owner).unwrap().behavior =
@@ -192,7 +192,7 @@ fn candidate_gate_matches_native_branches_mutable_prefixes_and_every_wrapped_tai
             },
         };
         let owner = arena
-            .allocate_family428650_actor(
+            .allocate_ai_unit_actor(
                 DerivedActorConstructionRequest {
                     actor: construction(),
                     world_mask_limits: [0; 2],
@@ -211,7 +211,7 @@ fn candidate_gate_matches_native_branches_mutable_prefixes_and_every_wrapped_tai
             .position_words = position(&input["candidate_position"]);
         arena.actor_mut(candidate).unwrap().handle =
             ActorHandle::from_raw(word(&input["candidate_handle"]).unwrap());
-        arena.family428650_actor_mut(owner).unwrap().helper_218 = helper(&input["helper"]);
+        arena.ai_unit_actor_mut(owner).unwrap().helper_218 = helper(&input["helper"]);
         arena.derived_actor_mut(owner).unwrap().behavior = behavior(input["behavior"] == true);
         // The gate compares raw handle values, without registry resolution.
         arena.actor_handles = None;
@@ -334,7 +334,7 @@ fn candidate_gate_matches_native_branches_mutable_prefixes_and_every_wrapped_tai
             "{name}"
         );
         assert_eq!(
-            &arena.family428650_actor(owner).unwrap().helper_218,
+            &arena.ai_unit_actor(owner).unwrap().helper_218,
             &helper(expected("helper")),
             "{name}: no invented helper writes"
         );
@@ -369,7 +369,7 @@ fn candidate_gate_absent_helper_failed_creation_does_not_dereference_a_stale_can
         },
     };
     let owner = arena
-        .allocate_family428650_actor(
+        .allocate_ai_unit_actor(
             DerivedActorConstructionRequest {
                 actor: construction(),
                 world_mask_limits: [0; 2],

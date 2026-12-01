@@ -269,7 +269,7 @@ type Synced = (
 );
 
 fn synced(arena: &ObjectArena, [turret, charge, factory]: [ObjectId; 3]) -> Synced {
-    let aim = arena.selector11_actor(turret).unwrap();
+    let aim = arena.turret_actor(turret).unwrap();
     let Family455560Tail::Flags14c {
         handle_154: Some(handle),
         offset_158,
@@ -291,7 +291,7 @@ fn set_synced(
     [turret, charge, factory]: [ObjectId; 3],
     (aim, (handle, offset), (state, words, docked)): Synced,
 ) {
-    let turret = arena.selector11_mut(turret).unwrap();
+    let turret = arena.turret_mut(turret).unwrap();
     [turret.word_188, turret.word_18c] = aim;
     let Family455560Tail::Flags14c {
         handle_154,
@@ -332,7 +332,7 @@ fn records_carry_the_turret_charge_and_factory_syncs() {
         },
     };
     let turret = arena
-        .allocate_selector11_actor(
+        .allocate_turret_actor(
             crate::object_runtime::DerivedActorConstructionRequest {
                 actor: request([1, 2, 3]),
                 world_mask_limits: [3, 3],

@@ -48,10 +48,10 @@
 //! fresh +218 allocation; helper DWORD +04 and all history rows stay unknown.
 //! Family DWORD +19C, 004294A0's descriptor reselection countdown, also starts
 //! at zero (user decision 2026-10-06). The Infest01 timer receipt bounds this:
-//! intro Selector35 refs 50h/60h read zero, but ref61 reads heap residue
+//! intro AlienShip refs 50h/60h read zero, but ref61 reads heap residue
 //! 00746665 (the `CPU Left` string suffix), so retail delays ref61's first
 //! selection by about 7.5 s while this port selects on its first tick after
-//! the 1.5 s `+144` spawn delay. Spawned Selector35 08DD0001 also reads
+//! the 1.5 s `+144` spawn delay. Spawned AlienShip 08DD0001 also reads
 //! residue 00020DED in the tick that constructs it, so retail picks its first
 //! descriptor one tick later than this port. Family DWORD +18C, the descriptor
 //! period that Herding update 00427AA0 reads when Herding is an actor's first
@@ -67,16 +67,16 @@
 //! Derived DWORD +150, the target status that Attack update 004298CE can read
 //! before the class tail first stores it, follows the same labeled zero. In
 //! Infest01 both spawned Scientists hold zero at that first read.
-//! Selector11 DWORD +19C, the aim time 004019E0 accumulates and a targetless
+//! Turret DWORD +19C, the aim time 004019E0 accumulates and a targetless
 //! update tests before any store, and Selector30 DWORD +158, the held handle
 //! 0048B3F0 resolves every update, follow it too. All eight intro turrets
 //! read +19C as zero first; the first world's three gates hold residue
 //! (12, 3ECA0000, 3F4B0000) that never resolves, and zero never resolves.
-//! Selector35 DWORD +260, the route distance that tail 0043EC7E writes only
+//! AlienShip DWORD +260, the route distance that tail 0043EC7E writes only
 //! while the ship is above its clearance, follows it as well. Route update
 //! 0043F617 reads it before any tail write when the port runs at 33 or 16 ms
 //! steps. Infest01's ref60 held zero there; ref61 held string residue
-//! 726F4D00, which no native read reached. Selector34's Attack entry clone,
+//! 726F4D00, which no native read reached. Pership's Attack entry clone,
 //! whose 004828D0 constructor leaves +08..+0D unwritten, starts zero there
 //! too: the same tick's update can read its Y at 00433F42 before any
 //! refresh, as the port does at 16 ms steps. Infest01's four entry clones
@@ -110,7 +110,7 @@
 //! Registry and terrain failures before allocation leave selection available;
 //! reached allocations lock it even if a later handle failure retires the new
 //! object. Emptying the arena or moving it through a world reload cannot reopen
-//! selection. Native constructor stores still win, including Selector34/35's
+//! selection. Native constructor stores still win, including Pership/35's
 //! distinct DWORD +230 = 500. Other unwritten holes stay unknown; subsequent
 //! callback writes remain retained and are never reset by drawing or allocation.
 //!

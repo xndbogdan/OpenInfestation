@@ -27,8 +27,8 @@ enum Class {
     GroundUnit,
     Walker,
     Scientist,
-    Selector34,
-    Selector35,
+    Pership,
+    AlienShip,
     TrackedTank,
 }
 
@@ -38,8 +38,8 @@ impl Class {
             "family4236d0" => Self::GroundUnit,
             "selector10" => Self::Walker,
             "selector12" => Self::Scientist,
-            "selector34" => Self::Selector34,
-            "selector35" => Self::Selector35,
+            "selector34" => Self::Pership,
+            "selector35" => Self::AlienShip,
             "selector36" => Self::TrackedTank,
             _ => panic!("unknown fixture actor class"),
         }
@@ -48,8 +48,8 @@ impl Class {
     fn word_offset(self) -> u32 {
         match self {
             Self::Scientist => 0x10,
-            Self::Selector35 => 0x0e,
-            Self::GroundUnit | Self::Walker | Self::Selector34 | Self::TrackedTank => 0x0c,
+            Self::AlienShip => 0x0e,
+            Self::GroundUnit | Self::Walker | Self::Pership | Self::TrackedTank => 0x0c,
             Self::Base => panic!("base bias remains a host effect"),
         }
     }
@@ -57,8 +57,8 @@ impl Class {
     fn missing_error(self) -> DerivedActorError {
         match self {
             Self::Scientist => DerivedActorError::MissingScientistPayload,
-            Self::Selector34 => DerivedActorError::MissingSelector34Payload,
-            Self::Selector35 => DerivedActorError::MissingSelector35Payload,
+            Self::Pership => DerivedActorError::MissingPershipPayload,
+            Self::AlienShip => DerivedActorError::MissingAlienShipPayload,
             Self::GroundUnit | Self::Walker | Self::TrackedTank => {
                 DerivedActorError::MissingGroundUnitPayload
             }
@@ -75,8 +75,8 @@ impl Class {
     ) {
         match self {
             Self::Scientist => arena.set_scientist_retained(actor, allocation, offset),
-            Self::Selector34 => arena.set_selector34_retained(actor, allocation, offset),
-            Self::Selector35 => arena.set_selector35_retained(actor, allocation, offset),
+            Self::Pership => arena.set_pership_retained(actor, allocation, offset),
+            Self::AlienShip => arena.set_alien_ship_retained(actor, allocation, offset),
             Self::GroundUnit | Self::Walker | Self::TrackedTank => {
                 arena.set_ground_unit_retained(actor, allocation, offset)
             }
@@ -86,8 +86,8 @@ impl Class {
     }
 
     fn assert_allocation_holes(self, arena: &ObjectArena, actor: ObjectId) {
-        assert_eq!(arena.family428650_actor(actor).unwrap().word_220, None);
-        if !matches!(self, Self::Selector34 | Self::Selector35 | Self::Base) {
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+        if !matches!(self, Self::Pership | Self::AlienShip | Self::Base) {
             assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         }
     }
@@ -130,11 +130,11 @@ fn fixture(class: Class) -> (ObjectArena, ObjectId) {
                 },
             )
             .unwrap(),
-        Class::Base => arena.allocate_family428650_actor(request, &mut 0).unwrap(),
+        Class::Base => arena.allocate_ai_unit_actor(request, &mut 0).unwrap(),
         Class::GroundUnit => arena.allocate_ground_unit_actor(request, &mut 0).unwrap(),
         Class::Walker => arena.allocate_walker_actor(request, &mut 0).unwrap(),
-        Class::Selector34 => arena.allocate_selector34_actor(request, &mut 0).unwrap(),
-        Class::Selector35 => arena.allocate_selector35_actor(request, &mut 0).unwrap(),
+        Class::Pership => arena.allocate_pership_actor(request, &mut 0).unwrap(),
+        Class::AlienShip => arena.allocate_alien_ship_actor(request, &mut 0).unwrap(),
         Class::TrackedTank => arena.allocate_tracked_tank_actor(request, &mut 0).unwrap(),
     };
     (arena, actor)
@@ -256,7 +256,7 @@ impl FamilyBehaviorHost for Host {
         index: i32,
         entering: bool,
     ) -> Result<(), Self::Error> {
-        self.events.push(json!({"kind":"change", "index":index, "entering":entering, "current":arena.family428650_actor(actor).unwrap().word_184 as u32}));
+        self.events.push(json!({"kind":"change", "index":index, "entering":entering, "current":arena.ai_unit_actor(actor).unwrap().word_184 as u32}));
         Ok(())
     }
     fn update(
@@ -267,7 +267,7 @@ impl FamilyBehaviorHost for Host {
         index: i32,
         microseconds: u32,
     ) -> Result<(), Self::Error> {
-        self.events.push(json!({"kind":"update", "index":index, "microseconds":microseconds, "duration":arena.family428650_actor(actor).unwrap().words_188_19c[5].unwrap()}));
+        self.events.push(json!({"kind":"update", "index":index, "microseconds":microseconds, "duration":arena.ai_unit_actor(actor).unwrap().words_188_19c[5].unwrap()}));
         Ok(())
     }
     fn occasional_sound(
@@ -386,7 +386,7 @@ fn dispatcher_matches_original_duration_order_live_aliases_and_later_failure() {
         let class = Class::from_case(case);
         let (mut arena, actor) = fixture(class);
         arena.actor_mut(actor).unwrap().life_state = word(&case["lifecycle"]);
-        let state = arena.family428650_actor_mut(actor).unwrap();
+        let state = arena.ai_unit_actor_mut(actor).unwrap();
         state.word_184 = case["current"].as_i64().unwrap() as i32;
         state.word_22e = case["flags"].as_u64().unwrap_or(0) as u16;
         state.word_21c = 1_000_000;
@@ -398,11 +398,11 @@ fn dispatcher_matches_original_duration_order_live_aliases_and_later_failure() {
         if let Ok(state) = arena.ground_unit_actor_mut(actor) {
             state.byte_260 = 0x62;
         }
-        match &mut arena.family428650_actor_mut(actor).unwrap().class {
-            Family428650Class::Selector35(state) => {
+        match &mut arena.ai_unit_actor_mut(actor).unwrap().class {
+            AiUnitClass::AlienShip(state) => {
                 (state.word_230, state.word_234, state.byte_238) = (500, 512, 0x73)
             }
-            Family428650Class::Selector34(state) => {
+            AiUnitClass::Pership(state) => {
                 (state.word_230, state.word_234, state.byte_238) = (500, 512, 0x73)
             }
             _ => {}
@@ -466,7 +466,7 @@ fn dispatcher_matches_original_duration_order_live_aliases_and_later_failure() {
             .collect();
         assert_eq!(host.events, expected_events, "{}", case["name"]);
         assert_eq!(host.rng, word(&case["final_rng"]));
-        let state = arena.family428650_actor(actor).unwrap();
+        let state = arena.ai_unit_actor(actor).unwrap();
         let expected = &case["final"];
         assert_eq!(state.word_184 as u32, word(&expected["current"]));
         assert_eq!(state.words_188_19c[0], Some(word(&expected["elapsed"])));
@@ -488,13 +488,9 @@ fn dispatcher_matches_original_duration_order_live_aliases_and_later_failure() {
             assert_eq!(u32::from(state.byte_260), word(&clear["byte_260"]));
         }
         // Shared 0043F910 suffix under both final vtables.
-        let scalars = match &arena.family428650_actor(actor).unwrap().class {
-            Family428650Class::Selector35(state) => {
-                Some((state.word_230, state.word_234, state.byte_238))
-            }
-            Family428650Class::Selector34(state) => {
-                Some((state.word_230, state.word_234, state.byte_238))
-            }
+        let scalars = match &arena.ai_unit_actor(actor).unwrap().class {
+            AiUnitClass::AlienShip(state) => Some((state.word_230, state.word_234, state.byte_238)),
+            AiUnitClass::Pership(state) => Some((state.word_230, state.word_234, state.byte_238)),
             _ => None,
         };
         if let Some((word_230, word_234, byte_238)) = scalars {

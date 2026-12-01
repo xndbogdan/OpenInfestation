@@ -115,14 +115,14 @@ fn construct_actor(
     let mut constructor_rng = 0;
     match table {
         0x0052_0e58 => arena.allocate_derived_actor(request, &mut constructor_rng),
-        0x0052_0f34 => arena.allocate_family428650_actor(request, &mut constructor_rng),
+        0x0052_0f34 => arena.allocate_ai_unit_actor(request, &mut constructor_rng),
         0x0052_1164 => arena.allocate_probe_unit_actor(request, &mut constructor_rng),
         0x0052_0b84 => arena.allocate_ground_unit_actor(request, &mut constructor_rng),
         0x0052_0cc8 => arena.allocate_walker_actor(request, &mut constructor_rng),
-        0x0052_1eac => arena.allocate_selector34_actor(request, &mut constructor_rng),
-        0x0052_273c => arena.allocate_selector35_actor(request, &mut constructor_rng),
+        0x0052_1eac => arena.allocate_pership_actor(request, &mut constructor_rng),
+        0x0052_273c => arena.allocate_alien_ship_actor(request, &mut constructor_rng),
         0x0052_7ee0 => arena.allocate_tracked_tank_actor(request, &mut constructor_rng),
-        0x0051_f080 => arena.allocate_selector11_actor(request, &mut constructor_rng),
+        0x0051_f080 => arena.allocate_turret_actor(request, &mut constructor_rng),
         0x0052_0860 => {
             // Selector2's real constructor requires supplied H12 and origin.
             // These explicit construction carriers are outside the native
@@ -167,8 +167,8 @@ fn construct_actor(
                 &mut constructor_rng,
             )
         }
-        0x0052_7de8 => arena.allocate_selector60_actor(request, &mut constructor_rng),
-        0x0051_fbb0 => arena.allocate_selector77_actor(request, &mut constructor_rng),
+        0x0052_7de8 => arena.allocate_objectives_actor(request, &mut constructor_rng),
+        0x0051_fbb0 => arena.allocate_eye_actor(request, &mut constructor_rng),
         0x0052_7058 => {
             let table = parse_grant_table(executable).unwrap();
             arena.allocate_scientist_actor(
@@ -263,15 +263,15 @@ impl Backing {
     }
 }
 
-fn selector35_state(actor: &mut ActorState) -> &mut super::super::derived::Selector35State {
+fn alien_ship_state(actor: &mut ActorState) -> &mut super::super::derived::AlienShipState {
     let ActorExtension::Derived(derived) = &mut actor.extension else {
-        panic!("actual selector35 constructor")
+        panic!("actual alien_ship constructor")
     };
-    let DerivedActorClass::Family428650(family) = &mut derived.class else {
-        panic!("actual selector35 family")
+    let DerivedActorClass::AiUnit(family) = &mut derived.class else {
+        panic!("actual alien_ship family")
     };
-    let Family428650Class::Selector35(state) = &mut family.class else {
-        panic!("actual selector35 final class")
+    let AiUnitClass::AlienShip(state) = &mut family.class else {
+        panic!("actual alien_ship final class")
     };
     state
 }
@@ -289,7 +289,7 @@ fn supply_actor(arena: &mut ObjectArena, id: ObjectId, table: u32, input: &Value
             state.byte_18e = number(&input["byte18e"]) as u8;
         }
         0x0052_273c => {
-            let state = selector35_state(arena.actor_mut(id).unwrap());
+            let state = alien_ship_state(arena.actor_mut(id).unwrap());
             state.bytes_240[2] = input["byte242"].as_u64().map(|v| v as u8);
             state.word_244 = number(&input["word244"]);
         }
@@ -856,14 +856,14 @@ fn actor_interactions_match_original_native_callbacks() {
             let writes = compare_native_events(input, step, &backing, table, name);
             let mut expected_actor = before_actor;
             if writes {
-                let value = arena.selector35_actor(actor).unwrap().word_244;
+                let value = arena.alien_ship_actor(actor).unwrap().word_244;
                 write_dword(&mut backing.actor, 0x244, Some(value));
                 let crate::object_runtime::ObjectClass::Actor(state) =
                     &mut expected_actor.as_mut().unwrap().class
                 else {
                     unreachable!()
                 };
-                selector35_state(state).word_244 = value;
+                alien_ship_state(state).word_244 = value;
             }
             assert_eq!(
                 arena.object(actor).ok(),

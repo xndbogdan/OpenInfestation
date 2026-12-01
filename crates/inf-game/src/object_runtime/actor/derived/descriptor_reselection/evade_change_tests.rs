@@ -50,7 +50,7 @@ fn family_evade_entry_matches_56_original_thunk_and_final_virtual_receipts() {
             "parent" => arena.allocate_ground_unit_actor(request, &mut 0),
             "selector10" => arena.allocate_walker_actor(request, &mut 0),
             "selector36" => arena.allocate_tracked_tank_actor(request, &mut 0),
-            "selector35" => arena.allocate_selector35_actor(request, &mut 0),
+            "selector35" => arena.allocate_alien_ship_actor(request, &mut 0),
             _ => unreachable!(),
         }
         .unwrap();
@@ -62,16 +62,16 @@ fn family_evade_entry_matches_56_original_thunk_and_final_virtual_receipts() {
             }))
         });
         arena.derived_actor_mut(actor).unwrap().target = old;
-        let state = arena.family428650_actor_mut(actor).unwrap();
+        let state = arena.ai_unit_actor_mut(actor).unwrap();
         state.word_228 = number(&input["status"]);
         state.words_188_19c[1] = Some(number(&input["timer"]));
         state.words_188_19c[2] = Some(number(&input["distance"]));
         state.words_188_19c[3] = Some(number(&input["duration"]));
         state.words_204_208[1] = Some(number(&input["speed"]));
         state.byte_22c = number(&input["fire"]) as u8;
-        let selector35 = input["profile"] == "selector35";
-        if selector35 {
-            let state = arena.selector35_actor_mut(actor).unwrap();
+        let alien_ship = input["profile"] == "selector35";
+        if alien_ship {
+            let state = arena.alien_ship_actor_mut(actor).unwrap();
             state.word_230 = number(&input["word230"]);
             state.word_234 = number(&input["word234"]);
         }
@@ -98,8 +98,8 @@ fn family_evade_entry_matches_56_original_thunk_and_final_virtual_receipts() {
         let result = arena.change_family_evade(
             actor,
             FamilyEvadeEntryRequest {
-                kind: if selector35 {
-                    FamilyEvadeEntryKind::Selector35128
+                kind: if alien_ship {
+                    FamilyEvadeEntryKind::AlienShip128
                 } else {
                     FamilyEvadeEntryKind::Common128
                 },
@@ -148,12 +148,12 @@ fn family_evade_entry_matches_56_original_thunk_and_final_virtual_receipts() {
         } else {
             Some("new")
         };
-        let state = arena.family428650_actor(actor).unwrap();
+        let state = arena.ai_unit_actor(actor).unwrap();
         let mut actual = json!({"status":state.word_228,"timer":state.words_188_19c[1],
             "distance":state.words_188_19c[2],"duration":state.words_188_19c[3],
             "speed":state.words_204_208[1],"fire":state.byte_22c,"target":name,"rng":rng});
-        if selector35 {
-            let state = arena.selector35_actor(actor).unwrap();
+        if alien_ship {
+            let state = arena.alien_ship_actor(actor).unwrap();
             actual["word230"] = json!(state.word_230);
             actual["word234"] = json!(state.word_234);
         }
@@ -243,16 +243,16 @@ fn family_evade_false_low_byte_and_null_allocation_do_not_read_unavailable_sourc
     assert_eq!(rng, expected_rng);
     assert_eq!(arena.derived_actor(actor).unwrap().target, None);
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_188_19c[1],
+        arena.ai_unit_actor(actor).unwrap().words_188_19c[1],
         Some(0)
     );
     assert_eq!(arena.object(actor).unwrap().base.position_words, None);
 }
 
-/// 00434080, the +128 of selector 34: the shared suffix without the +208
+/// 00434080, the +128 of class 34 (pership): the shared suffix without the +208
 /// store, then +230/+234 = 500.
 #[test]
-fn selector34_evade_entry_leaves_208_alone_and_sets_230_234() {
+fn pership_evade_entry_leaves_208_alone_and_sets_230_234() {
     let mut arena = ObjectArena::with_actor_registry(ActorRegistryConfig {
         owner_count: 2,
         initial_capacity: 8,
@@ -260,7 +260,7 @@ fn selector34_evade_entry_leaves_208_alone_and_sets_230_234() {
     })
     .unwrap();
     let actor = arena
-        .allocate_selector34_actor(
+        .allocate_pership_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
@@ -279,7 +279,7 @@ fn selector34_evade_entry_leaves_208_alone_and_sets_230_234() {
             &mut 0,
         )
         .unwrap();
-    arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(7);
+    arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(7);
     arena
         .actor_service_heap_mut()
         .script([FixtureActorServiceAllocation::Null]);
@@ -287,7 +287,7 @@ fn selector34_evade_entry_leaves_208_alone_and_sets_230_234() {
         .change_family_evade(
             actor,
             FamilyEvadeEntryRequest {
-                kind: FamilyEvadeEntryKind::Selector34128,
+                kind: FamilyEvadeEntryKind::Pership128,
                 entering: 1,
                 constructor_null: WeightedTargetConstructorNull::Supplied(None),
             },
@@ -295,10 +295,10 @@ fn selector34_evade_entry_leaves_208_alone_and_sets_230_234() {
         )
         .unwrap();
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_204_208[1],
+        arena.ai_unit_actor(actor).unwrap().words_204_208[1],
         Some(7)
     );
-    let state = arena.selector34_actor(actor).unwrap();
+    let state = arena.pership_actor(actor).unwrap();
     assert_eq!((state.word_230, state.word_234), (500, 500));
 }
 

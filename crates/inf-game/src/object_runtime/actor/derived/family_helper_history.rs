@@ -4,7 +4,7 @@
 use inf_formats::native_basis::{normalize_words, NativeLengthPrecision};
 use thiserror::Error;
 
-use super::{FamilyAttackUpdateHost, FamilyHelper482ff0};
+use super::{FamilyAttackUpdateHost, UnitHelper482ff0};
 use crate::object_runtime::{ActorHandle, ObjectArena, ObjectError, ObjectId};
 
 mod query;
@@ -37,7 +37,7 @@ impl FamilyHelperHistoryRecord {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyHelperHistoryInputs {
     /// Actual process scalar 0054E894, independently available from registry
-    /// lookup. Reached helper clears and Selector35 +20C expiry read it lazily.
+    /// lookup. Reached helper clears and AlienShip +20C expiry read it lazily.
     pub process_null_handle: Option<ActorHandle>,
 }
 
@@ -258,8 +258,8 @@ impl ObjectArena {
     fn family_helper_history(
         &self,
         actor: ObjectId,
-    ) -> Result<&FamilyHelper482ff0, FamilyHelperHistoryError> {
-        self.family428650_actor(actor)?
+    ) -> Result<&UnitHelper482ff0, FamilyHelperHistoryError> {
+        self.ai_unit_actor(actor)?
             .helper_218
             .as_deref()
             .ok_or(FamilyHelperHistoryError::MissingHelper(actor))
@@ -267,8 +267,8 @@ impl ObjectArena {
     fn family_helper_history_mut(
         &mut self,
         actor: ObjectId,
-    ) -> Result<&mut FamilyHelper482ff0, FamilyHelperHistoryError> {
-        self.family428650_actor_mut(actor)?
+    ) -> Result<&mut UnitHelper482ff0, FamilyHelperHistoryError> {
+        self.ai_unit_actor_mut(actor)?
             .helper_218
             .as_deref_mut()
             .ok_or(FamilyHelperHistoryError::MissingHelper(actor))

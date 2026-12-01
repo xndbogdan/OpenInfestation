@@ -118,9 +118,7 @@ fn actor_view_modes_match_all_native_byte_modes_dirty_and_list_order() {
                 0x4231b0 => arena
                     .allocate_acam_vehicle_actor(request(Some(&terrain)), &mut rng)
                     .unwrap(),
-                0x4074d0 => arena
-                    .allocate_selector77_actor(request(None), &mut rng)
-                    .unwrap(),
+                0x4074d0 => arena.allocate_eye_actor(request(None), &mut rng).unwrap(),
                 0x47aae0 => arena.allocate_actor(allocation(None)).unwrap(),
                 _ => panic!("unknown original callback"),
             })
@@ -161,16 +159,16 @@ fn authored_derived_class_policies_reuse_flag0_owner_and_signed_byte() {
     // the same policy. This includes the first newly reached walker.
     let actors = [
         arena
-            .allocate_family428650_actor(request(None), &mut rng)
+            .allocate_ai_unit_actor(request(None), &mut rng)
             .unwrap(),
         arena
             .allocate_walker_actor(request(None), &mut rng)
             .unwrap(),
         arena
-            .allocate_selector11_actor(request(None), &mut rng)
+            .allocate_turret_actor(request(None), &mut rng)
             .unwrap(),
         arena
-            .allocate_selector60_actor(request(None), &mut rng)
+            .allocate_objectives_actor(request(None), &mut rng)
             .unwrap(),
     ];
     prepare(&mut arena, &actors);
@@ -186,11 +184,9 @@ fn authored_derived_class_policies_reuse_flag0_owner_and_signed_byte() {
 }
 
 #[test]
-fn selector77_camera_fallback_accepts_zero_without_mutating_actor() {
+fn eye_camera_fallback_accepts_zero_without_mutating_actor() {
     let mut arena = arena();
-    let actor = arena
-        .allocate_selector77_actor(request(None), &mut 1)
-        .unwrap();
+    let actor = arena.allocate_eye_actor(request(None), &mut 1).unwrap();
     prepare(&mut arena, &[actor]);
     let settings = CameraSettings {
         first_person: 0,

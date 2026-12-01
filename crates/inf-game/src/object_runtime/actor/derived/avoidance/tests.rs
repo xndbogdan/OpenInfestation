@@ -45,7 +45,7 @@ fn fixture(spec: &Value) -> (ObjectArena, ObjectId) {
         base.position_words = None;
     }
     arena.actor_mut(actor).unwrap().spin[1] = spec["angular"].as_i64().unwrap_or(0) as u32;
-    arena.family428650_actor_mut(actor).unwrap().word_22e =
+    arena.ai_unit_actor_mut(actor).unwrap().word_22e =
         spec["initial_flags"].as_u64().unwrap_or(12) as u16;
     arena.probe_unit_actor_mut(actor).unwrap().word_238 =
         spec["timer"].as_u64().unwrap_or(0) as u16;
@@ -59,8 +59,7 @@ fn mutate(arena: &mut ObjectArena, actor: ObjectId, mutation: &Value) {
     for (name, value) in fields {
         match name.as_str() {
             "flags" => {
-                arena.family428650_actor_mut(actor).unwrap().word_22e =
-                    value.as_u64().unwrap() as u16
+                arena.ai_unit_actor_mut(actor).unwrap().word_22e = value.as_u64().unwrap() as u16
             }
             "timer" => {
                 arena.probe_unit_actor_mut(actor).unwrap().word_238 = value.as_u64().unwrap() as u16
@@ -92,7 +91,7 @@ impl FamilyAvoidanceHost for Host<'_> {
         reverse: bool,
     ) -> Result<(), Self::Error> {
         self.events.push(serde_json::json!(["scan", reverse]));
-        arena.family428650_actor_mut(actor).unwrap().word_22e =
+        arena.ai_unit_actor_mut(actor).unwrap().word_22e =
             self.spec["scan_flags"].as_u64().unwrap() as u16;
         mutate(arena, actor, &self.spec["scan_mutation"]);
         if self.spec["failure"] == "scan" {
@@ -171,7 +170,7 @@ fn original_flag_matrix_preserves_all_probe_combinations_and_both_directions() {
         let base = &arena.object(actor).unwrap().base;
         let position = base.position_words.unwrap();
         let actual = serde_json::json!([
-            arena.family428650_actor(actor).unwrap().word_22e,
+            arena.ai_unit_actor(actor).unwrap().word_22e,
             controls[0],
             controls[1],
             arena.probe_unit_actor(actor).unwrap().word_238,
@@ -187,7 +186,7 @@ fn original_flag_matrix_preserves_all_probe_combinations_and_both_directions() {
             "direct movement does not set dirty bits"
         );
         assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
-        assert_eq!(arena.family428650_actor(actor).unwrap().word_220, None);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
     }
 }
 
@@ -237,7 +236,7 @@ fn original_avoidance_edges_and_failure_prefixes_match() {
             "controls {ordinal}"
         );
         assert_eq!(
-            serde_json::json!(arena.family428650_actor(actor).unwrap().word_22e),
+            serde_json::json!(arena.ai_unit_actor(actor).unwrap().word_22e),
             expected["flags"],
             "flags {ordinal}"
         );

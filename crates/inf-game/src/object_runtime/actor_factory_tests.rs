@@ -389,7 +389,7 @@ fn explicit_actor_dependencies_and_retained_source_identity_are_required() {
 }
 
 #[test]
-fn retail_selector77_placement_uses_world_limits_commands_and_postinitialization() {
+fn retail_eye_placement_uses_world_limits_commands_and_postinitialization() {
     let runtime = retail_runtime();
     let resource = resource_with_selector(&runtime, 77);
     let placements = WorldPlacements::new(&runtime, TerrainSpacing::Units256).unwrap();
@@ -442,7 +442,7 @@ fn retail_selector77_placement_uses_world_limits_commands_and_postinitialization
     assert_ne!(state.base.flags & INITIALIZED_FLAG, 0);
     assert_eq!(state.base.position_words, Some(placement.position_words));
     assert_eq!(
-        arena.selector77_actor(object).unwrap().position_192,
+        arena.eye_actor(object).unwrap().position_192,
         state.base.position_words
     );
     assert_eq!(
@@ -549,7 +549,7 @@ fn supported_first_world_placements_construct_in_order_with_specialized_callback
     };
     let mut rng = 0x0123_4567;
     let mut counts = std::collections::BTreeMap::new();
-    let mut selector60 = None;
+    let mut objectives = None;
     let mut unsupported = 0;
     let mut world_start = crate::world_start::WorldStartState {
         pair_index: 0,
@@ -625,7 +625,7 @@ fn supported_first_world_placements_construct_in_order_with_specialized_callback
             );
         }
         if selector == 60 {
-            selector60 = Some(object);
+            objectives = Some(object);
         }
     }
     assert_eq!(unsupported, 0);
@@ -639,9 +639,9 @@ fn supported_first_world_placements_construct_in_order_with_specialized_callback
     assert_eq!(counts.get(&36), Some(&3));
     assert_eq!(counts.get(&60), Some(&1));
     assert_eq!(effects.calls, 0);
-    let object = selector60.unwrap();
+    let object = objectives.unwrap();
     let retained = arena
-        .selector60_actor(object)
+        .objectives_actor(object)
         .unwrap()
         .retained_190
         .as_ref()
@@ -672,16 +672,16 @@ fn supported_first_world_placements_construct_in_order_with_specialized_callback
         arena.object(object).unwrap().base.flags & 0x0180_0000,
         0x0180_0000
     );
-    assert_eq!(arena.selector60_live_rows(), count as usize);
+    assert_eq!(arena.objectives_live_rows(), count as usize);
     let null = arena.actor_handles().unwrap().null_handle();
     for (index, (capacity, timer, initial)) in expected.into_iter().enumerate() {
-        let Some(RuntimePointer::Selector60Row(id)) = image
+        let Some(RuntimePointer::ObjectivesRow(id)) = image
             .runtime_pointer(table + index as u32 * 24 + 20)
             .unwrap()
         else {
             panic!("missing live row")
         };
-        let row = arena.selector60_row(id).unwrap();
+        let row = arena.objectives_row(id).unwrap();
         assert_eq!(row.word_04, timer);
         assert_eq!(row.handles_08.len(), capacity);
         assert_eq!(row.word_0c, u32::from(initial.is_some()));
@@ -702,7 +702,7 @@ fn supported_first_world_placements_construct_in_order_with_specialized_callback
             sound: crate::object_runtime::SoundTeardownService::RequiredAtReach,
         })
         .unwrap();
-    assert_eq!(arena.selector60_live_rows(), 0);
+    assert_eq!(arena.objectives_live_rows(), 0);
     // Every placement constructs under explicit H12-miss/empty-listener inputs.
     // This does not establish later loader callbacks or full loading parity.
 }

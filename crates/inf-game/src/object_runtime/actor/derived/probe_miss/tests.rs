@@ -42,7 +42,7 @@ fn actor_fixture(spec: &Value) -> (ObjectArena, ObjectId) {
         spec["position"][i].as_u64().unwrap() as u16
     }));
     arena.owned_mut(actor).unwrap().state.base.dirty_word = 0x81;
-    arena.family428650_actor_mut(actor).unwrap().word_22e = spec["flags"].as_u64().unwrap() as u16;
+    arena.ai_unit_actor_mut(actor).unwrap().word_22e = spec["flags"].as_u64().unwrap() as u16;
     arena.derived_actor_mut(actor).unwrap().byte_160 = spec["byte_160"].as_u64().unwrap() as u8;
     (arena, actor)
 }
@@ -50,7 +50,7 @@ fn actor_fixture(spec: &Value) -> (ObjectArena, ObjectId) {
 fn snapshot(arena: &ObjectArena, actor: ObjectId) -> Value {
     json!({
         "position": arena.object(actor).unwrap().base.position_words,
-        "flags": arena.family428650_actor(actor).unwrap().word_22e,
+        "flags": arena.ai_unit_actor(actor).unwrap().word_22e,
         "byte_160": arena.derived_actor(actor).unwrap().byte_160,
         "dirty": arena.object(actor).unwrap().base.dirty_word,
     })
@@ -64,7 +64,7 @@ fn mutate(arena: &mut ObjectArena, actor: ObjectId, mutation: &Value) {
             }));
     }
     if let Some(flags) = mutation["flags"].as_u64() {
-        arena.family428650_actor_mut(actor).unwrap().word_22e = flags as u16;
+        arena.ai_unit_actor_mut(actor).unwrap().word_22e = flags as u16;
     }
     if let Some(mode) = mutation["byte_160"].as_u64() {
         arena.derived_actor_mut(actor).unwrap().byte_160 = mode as u8;
@@ -183,7 +183,7 @@ fn blocked_terrain_never_reads_missing_actor_position_or_sets_guard() {
         Ok(true)
     );
     assert_eq!(arena.object(actor).unwrap().base.position_words, None);
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 13);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 13);
     assert!(host.events.is_empty());
 }
 
@@ -204,6 +204,6 @@ fn clear_terrain_sets_guard_before_missing_position_failure() {
         Err(FamilyTerrainProbeMissError::MissingPosition(actor))
     );
     assert_eq!(arena.object(actor).unwrap().base.position_words, None);
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0x800d);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0x800d);
     assert!(host.events.is_empty());
 }

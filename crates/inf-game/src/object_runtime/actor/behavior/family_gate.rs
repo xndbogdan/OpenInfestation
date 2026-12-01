@@ -40,7 +40,7 @@ impl ObjectArena {
         let owner = request.actor;
         // 00429CB7: the branch survives synchronous predicate services;
         // retaining the allocation or rereading presence here would not.
-        let had_helper = self.family428650_actor(owner)?.helper_218.is_some();
+        let had_helper = self.ai_unit_actor(owner)?.helper_218.is_some();
         let Some(candidate) = request.candidate else {
             return Ok(false);
         };

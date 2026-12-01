@@ -167,7 +167,7 @@ impl ObjectArena {
                         )?;
                     self.derived_actor_mut(actor)?.target_distance = Some(distance);
                     let local = self.actor(actor)?.rotating.basis.inverse_words(world);
-                    let spacing = self.family428650_actor(actor)?.words_204_208[1].ok_or(
+                    let spacing = self.ai_unit_actor(actor)?.words_204_208[1].ok_or(
                         ScientistTailError::RequiredField {
                             actor,
                             offset: 0x208,
@@ -308,7 +308,7 @@ impl ObjectArena {
         if (distance as i32) >= derived.radius {
             return Ok(());
         }
-        if self.family428650_actor(actor)?.byte_22c == 0 {
+        if self.ai_unit_actor(actor)?.byte_22c == 0 {
             return Ok(());
         }
         if derived.target_status != Some(3) {

@@ -20,9 +20,9 @@ use crate::{
         ActorServiceResourceState, ActorTerrainInputs, BehaviorActorResourceRequest,
         BehaviorComponentPacketSourceRequest, BehaviorComponentQuery, BehaviorPacketCopy,
         BehaviorParticleCreationSources, BehaviorParticleEffectRequest,
-        BehaviorParticleServiceContext, DerivedActorConstructionRequest, FamilyHelper482ff0,
-        FamilyHelperHistoryRecord, FixedPositionTarget, FixtureActorServiceAllocation,
-        NativeTarget, NativeTargetClass, ObjectPositionTarget, ScientistGrantContext,
+        BehaviorParticleServiceContext, DerivedActorConstructionRequest, FamilyHelperHistoryRecord,
+        FixedPositionTarget, FixtureActorServiceAllocation, NativeTarget, NativeTargetClass,
+        ObjectPositionTarget, ScientistGrantContext, UnitHelper482ff0,
     },
     process_particles::{
         factories::{
@@ -424,10 +424,10 @@ impl Services {
                         return;
                     }
                     (0x242, 1) => {
-                        let super::super::Family428650Class::Selector35(state) =
-                            &mut arena.family428650_actor_mut(id).unwrap().class
+                        let super::super::AiUnitClass::AlienShip(state) =
+                            &mut arena.ai_unit_actor_mut(id).unwrap().class
                         else {
-                            panic!("actual selector35 byte owner")
+                            panic!("actual alien_ship byte owner")
                         };
                         state.bytes_240[2] = data[0];
                         return;
@@ -447,10 +447,10 @@ impl Services {
                         arena.actor_mut(id).unwrap().life_state = value;
                     }
                     0x244 if self.layout == FixtureLayout::ScientistActorList104 => {
-                        let super::super::Family428650Class::Selector35(state) =
-                            &mut arena.family428650_actor_mut(id).unwrap().class
+                        let super::super::AiUnitClass::AlienShip(state) =
+                            &mut arena.ai_unit_actor_mut(id).unwrap().class
                         else {
-                            panic!("actual selector35 notification destination")
+                            panic!("actual alien_ship notification destination")
                         };
                         state.word_244 = value;
                     }
@@ -465,13 +465,13 @@ impl Services {
                     0x140 => {
                         arena.derived_actor_mut(id).unwrap().behavior = (value != 0).then(behavior)
                     }
-                    0x20c => arena.family428650_actor_mut(id).unwrap().word_20c = value,
-                    0x210 => arena.family428650_actor_mut(id).unwrap().word_210 = value,
-                    0x214 => arena.family428650_actor_mut(id).unwrap().word_214 = value,
+                    0x20c => arena.ai_unit_actor_mut(id).unwrap().word_20c = value,
+                    0x210 => arena.ai_unit_actor_mut(id).unwrap().word_210 = value,
+                    0x214 => arena.ai_unit_actor_mut(id).unwrap().word_214 = value,
                     0x164 => arena.derived_actor_mut(id).unwrap().radius = value as i32,
-                    0x1a0 => arena.family428650_actor_mut(id).unwrap().count_1a0 = value,
+                    0x1a0 => arena.ai_unit_actor_mut(id).unwrap().count_1a0 = value,
                     0x1a4..=0x1d0 => {
-                        let entry = &mut arena.family428650_actor_mut(id).unwrap().entries_1a4
+                        let entry = &mut arena.ai_unit_actor_mut(id).unwrap().entries_1a4
                             [(offset - 0x1a4) / 12];
                         match (offset - 0x1a4) % 12 {
                             0 => entry.handle = ActorHandle::from_raw(value),
@@ -1089,8 +1089,8 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
                     "{name} numeric relation byte"
                 );
             }
-            if let Ok(family) = arena.family428650_actor(id) {
-                if let super::super::Family428650Class::Selector35(state) = &family.class {
+            if let Ok(family) = arena.ai_unit_actor(id) {
+                if let super::super::AiUnitClass::AlienShip(state) = &family.class {
                     assert_eq!(state.bytes_240[2], raw[0x242], "{name} notification byte");
                     assert_eq!(
                         Some(state.word_244),
@@ -1145,7 +1145,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
                 );
             }
         }
-        if let Ok(family) = arena.family428650_actor(id) {
+        if let Ok(family) = arena.ai_unit_actor(id) {
             for (offset, actual) in [
                 (0x1a0, family.count_1a0),
                 (0x20c, family.word_20c),

@@ -7,7 +7,7 @@
 
 use thiserror::Error;
 
-use super::{ActorExtension, ActorState, DerivedActorClass, Family428650Class};
+use super::{ActorExtension, ActorState, AiUnitClass, DerivedActorClass};
 use crate::{
     frontend_camera::AnimationClockSource,
     object_runtime::{ObjectArena, ObjectError, ObjectId},
@@ -43,7 +43,7 @@ pub struct ActorInteractionNotificationRequest {
 }
 
 /// Borrow the existing process clock. Its value is read only on the reached
-/// Selector35 nonzero +242 arm, with no callback or independent scalar copy.
+/// AlienShip nonzero +242 arm, with no callback or independent scalar copy.
 #[derive(Clone, Copy)]
 pub struct ActorInteractionNotificationContext<'a> {
     pub animation_clock: Option<&'a dyn AnimationClockSource>,
@@ -78,18 +78,18 @@ enum CanonicalBinding {
     Family40d800,
     /// The factory's 00521940 also answers +50 with itself.
     Factory,
-    Selector35,
+    AlienShip,
 }
 
 /// The same concrete final-table custody selects all three callback policies.
 fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
     match &actor.extension {
         ActorExtension::Derived(state) => match &state.class {
-            DerivedActorClass::Family428650(family) => match &family.class {
-                Family428650Class::Selector35(_) => CanonicalBinding::Selector35,
-                Family428650Class::Base
-                | Family428650Class::ProbeUnit(_)
-                | Family428650Class::Selector34(_) => CanonicalBinding::NullComponentNoOp,
+            DerivedActorClass::AiUnit(family) => match &family.class {
+                AiUnitClass::AlienShip(_) => CanonicalBinding::AlienShip,
+                AiUnitClass::Base | AiUnitClass::ProbeUnit(_) | AiUnitClass::Pership(_) => {
+                    CanonicalBinding::NullComponentNoOp
+                }
             },
             DerivedActorClass::Base
             | DerivedActorClass::AcamVehicle(_)
@@ -147,7 +147,7 @@ impl ObjectArena {
             | (ActorComponentQueryMode::Self50, CanonicalBinding::Factory) => Some(request.actor),
             (ActorComponentQueryMode::Self50, _)
             | (ActorComponentQueryMode::Interaction54, CanonicalBinding::NullComponentNoOp)
-            | (ActorComponentQueryMode::Interaction54, CanonicalBinding::Selector35) => None,
+            | (ActorComponentQueryMode::Interaction54, CanonicalBinding::AlienShip) => None,
         })
     }
 
@@ -188,7 +188,7 @@ impl ObjectArena {
     }
 
     /// Canonical void +9C: 004026D0 is RET8 without a promised scalar result.
-    /// Selector35's 0043F860 alone mutates +244, using the actual 50Hz clock.
+    /// AlienShip's 0043F860 alone mutates +244, using the actual 50Hz clock.
     /// Neither admitted body consumes source or distance_squared.
     pub fn notify_actor_interaction(
         &mut self,
@@ -199,9 +199,9 @@ impl ObjectArena {
             CanonicalBinding::NullComponentNoOp
             | CanonicalBinding::Family40d800
             | CanonicalBinding::Factory => Ok(()),
-            CanonicalBinding::Selector35 => {
-                let Family428650Class::Selector35(state) =
-                    &mut self.family428650_actor_mut(request.candidate)?.class
+            CanonicalBinding::AlienShip => {
+                let AiUnitClass::AlienShip(state) =
+                    &mut self.ai_unit_actor_mut(request.candidate)?.class
                 else {
                     unreachable!("authenticated canonical selector35")
                 };

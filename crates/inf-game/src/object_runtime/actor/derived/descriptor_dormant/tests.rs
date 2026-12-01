@@ -34,8 +34,8 @@ fn fixture(class: FamilyUpdateClass) -> (ObjectArena, ObjectId) {
         FamilyUpdateClass::TrackedTank => {
             arena.allocate_tracked_tank_actor(request, &mut 0).unwrap()
         }
-        FamilyUpdateClass::Selector35 => arena.allocate_selector35_actor(request, &mut 0).unwrap(),
-        FamilyUpdateClass::Selector34 => arena.allocate_selector34_actor(request, &mut 0).unwrap(),
+        FamilyUpdateClass::AlienShip => arena.allocate_alien_ship_actor(request, &mut 0).unwrap(),
+        FamilyUpdateClass::Pership => arena.allocate_pership_actor(request, &mut 0).unwrap(),
         FamilyUpdateClass::Scientist => arena
             .allocate_scientist_actor(
                 request,
@@ -149,10 +149,7 @@ fn dormant_entry_preserves_scientist_flags_and_shared_membership() {
                 &mut host,
             )
             .unwrap();
-        assert_eq!(
-            arena.family428650_actor(actor).unwrap().word_228,
-            0x0053_0d44
-        );
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x0053_0d44);
         let base = &arena.object(actor).unwrap().base;
         assert_eq!(
             (base.flags, base.dirty_word),
@@ -245,8 +242,8 @@ fn required_ground_failure_keeps_host_prefix_and_never_disposes() {
     assert_eq!(host.calls, 1);
 }
 #[test]
-fn selector35_dormant_effects_remain_required_even_on_false_entry() {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector35);
+fn alien_ship_dormant_effects_remain_required_even_on_false_entry() {
+    let (mut arena, actor) = fixture(FamilyUpdateClass::AlienShip);
     let before = format!("{arena:?}");
     let mut host = Terrain::new();
     for (request, address) in [

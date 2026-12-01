@@ -38,10 +38,10 @@ pub use derived::{
 };
 pub use derived::{FamilyIntentError, FamilyPlayerWeaponError};
 pub use derived::{FamilyPairReactionError, FamilyPairReactionRequest, FamilyRescueAccept};
-pub use derived::{ScientistDyingError, ScientistDyingHost, ScientistDyingRequest};
 pub use derived::{
-    Selector60SpawnResult, Selector60SpawnRow, Selector60UpdateError, Selector60UpdateHost,
+    ObjectivesSpawnResult, ObjectivesSpawnRow, ObjectivesUpdateError, ObjectivesUpdateHost,
 };
+pub use derived::{ScientistDyingError, ScientistDyingHost, ScientistDyingRequest};
 pub use family40d800::{FamilyDeathError, FamilyDeathHost, FamilyLinkChange};
 mod behavior_resource;
 pub(crate) use behavior_resource::BEHAVIOR_RESOURCE_SELECTORS;
@@ -207,7 +207,7 @@ pub use damage_reaction::{
 };
 pub(crate) use derived::native_trunc_low32;
 pub use derived::FamilyActorListSelectionError;
-pub(in crate::object_runtime) use derived::Selector60Rows;
+pub(in crate::object_runtime) use derived::ObjectivesRows;
 pub use derived::{
     segment_probe_43a380, walker_custom_425870, SegmentProbe, WalkerCustomInputs,
     WalkerCustomServices, WalkerLegError, WalkerLegGround, WheelGround,
@@ -216,52 +216,51 @@ pub use derived::{
     terrain_furniture_grant, AcamVehicleState, ActorAngularAxis, ActorAngularMotionRequest,
     ActorAngularMotionTable, ActorForwardMotionRequest, ActorForwardMotionTable,
     ActorLateralMotionRequest, ActorLateralMotionTable, ActorMessage, ActorMotionError,
-    ActorMotionTables, ActorPhysicsRequest, ActorWaterDamage, ActorWaterPlane, DerivedActorClass,
-    DerivedActorConstructionRequest, DerivedActorError, DerivedActorState, Family428650Class,
-    Family428650State, FamilyAttackError, FamilyAttackHost, FamilyAvoidanceError,
-    FamilyAvoidanceHost, FamilyBehaviorDescriptor, FamilyBehaviorDispatchRequest,
-    FamilyBehaviorError, FamilyBehaviorHost, FamilyBehaviorProfile, FamilyCollisionGuardError,
-    FamilyCollisionGuardHost, FamilyCollisionGuardRequest, FamilyDescriptorScoreError,
-    FamilyDescriptorScoreKind, FamilyDescriptorScoreRequest, FamilyDescriptorScoreRng,
-    FamilyGrantGridError, FamilyGrantGridHost, FamilyGrantGridPointRequest, FamilyHandleEntry,
-    FamilyHelper482ff0, FamilyObstacleProbeHost, FamilyObstacleScanError,
-    FamilyPeriodicProbeRequest, FamilyPeriodicRecord, FamilyRadiusScoreInput,
-    FamilyTargetProducerError, FamilyTargetProducerHost, FamilyTargetProducerMode,
-    FamilyTargetProducerRequest, FamilyTargetSlot, FamilyTerrainGrantRequest,
-    FamilyTerrainProbeError, FamilyTerrainProbeMissError, FamilyTerrainProbeMissHost,
-    FamilyUpdateClass, FamilyUpdateEffect, FamilyUpdateError, FamilyUpdateHost,
-    FamilyUpdateProgress, FamilyUpdateRequest, GroundUnitClass, GroundUnitInitializationRequest,
-    GroundUnitState, NativeFamilyUpdateError, NativeFamilyUpdateHost, ProbeUnitClass,
-    ProbeUnitState, RetainedActorAllocation, RetainedSelector34Data, RetainedSelector35Data,
-    RetainedSpawnList, ScientistDescriptorChangeError, ScientistDescriptorChangeKind,
-    ScientistDescriptorChangeRequest, ScientistGrantContext, ScientistGrantDifferenceError,
-    ScientistGrantDifferenceRequest, ScientistGrantGridRequest, ScientistInitializationRequest,
-    ScientistMotionError, ScientistMotionRequest, ScientistPointUpdateError,
-    ScientistPointUpdateRequest, ScientistPreferredUpdateError, ScientistPreferredUpdateRequest,
-    ScientistState, ScientistTailError, ScientistTailProbeError, ScientistTailRequest,
-    ScientistTerrainHost, Selector11RadiusBlock, Selector11RadiusError, Selector11RadiusOrigin,
-    Selector11RetirementError, Selector11RetirementHost, Selector11ScanHost, Selector11State,
-    Selector11TickRequest, Selector11UpdateError, Selector11UpdateHost, Selector34AttackContext,
-    Selector34AttackError, Selector34ControlsError, Selector34ControlsRequest,
-    Selector34DyingEffect, Selector34DyingError, Selector34DyingHost, Selector34DyingRequest,
-    Selector34InitializationRequest, Selector34MotionControls, Selector34MotionError,
-    Selector34MotionHost, Selector34MotionRequest, Selector34PersistentAudioError, Selector34State,
-    Selector35ClearanceHost, Selector35DescriptorContext, Selector35DescriptorError,
-    Selector35DescriptorRequest, Selector35InitializationRequest, Selector35LifecycleEffect,
-    Selector35LifecycleError, Selector35LifecycleHost, Selector35LifecycleRequest,
-    Selector35MotionControls, Selector35MotionError, Selector35MotionRequest,
-    Selector35PersistentAudioError, Selector35PickupError, Selector35RouteProcessState,
-    Selector35State, Selector35TailError, Selector35TailRequest, Selector60Error, Selector60Row,
-    Selector60State, Selector77State, Selector79Message, Selector79State, Selector80State,
-    TerrainProbeAllocation, TerrainProbeCache, TerrainProbeError, TrackedTankState,
-    VehicleCarryContext, VehicleCarryEffect, VehicleCarryError, VehicleCarryHost,
-    VehicleDamageError, VehicleDamageHost, VehicleDeathError, VehicleDriveError, VehicleDriveHost,
-    VehicleDriveRequest, VehicleDriveState, VehicleDropHost, VehicleDyingHost, VehicleDyingRequest,
-    VehicleGround, VehicleHandleArray, VehicleMessageEffect, VehicleMessageError, VehicleNetwork,
-    VehiclePositionStep, VehicleUpdateHost, VehicleUpdateReport, VehicleUpdateRequest,
-    VehicleUpdateState, VehicleWreckPending, WakeParticle, WalkerHelper, WalkerHelperChild,
-    WalkerHelperChildClass, WalkerHelperClass, WalkerState, CAPTURED_STATUS_TEXT,
-    VEHICLE_COLLISION_PITCH, VEHICLE_COLLISION_SOUND, VEHICLE_HIT_FLASH_RADIUS,
+    ActorMotionTables, ActorPhysicsRequest, ActorWaterDamage, ActorWaterPlane, AiUnitClass,
+    AiUnitState, AlienShipClearanceHost, AlienShipDescriptorContext, AlienShipDescriptorError,
+    AlienShipDescriptorRequest, AlienShipInitializationRequest, AlienShipLifecycleEffect,
+    AlienShipLifecycleError, AlienShipLifecycleHost, AlienShipLifecycleRequest,
+    AlienShipMotionControls, AlienShipMotionError, AlienShipMotionRequest,
+    AlienShipPersistentAudioError, AlienShipPickupError, AlienShipRouteProcessState,
+    AlienShipState, AlienShipTailError, AlienShipTailRequest, DerivedActorClass,
+    DerivedActorConstructionRequest, DerivedActorError, DerivedActorState, EyeState,
+    FamilyAttackError, FamilyAttackHost, FamilyAvoidanceError, FamilyAvoidanceHost,
+    FamilyBehaviorDescriptor, FamilyBehaviorDispatchRequest, FamilyBehaviorError,
+    FamilyBehaviorHost, FamilyBehaviorProfile, FamilyCollisionGuardError, FamilyCollisionGuardHost,
+    FamilyCollisionGuardRequest, FamilyDescriptorScoreError, FamilyDescriptorScoreKind,
+    FamilyDescriptorScoreRequest, FamilyDescriptorScoreRng, FamilyGrantGridError,
+    FamilyGrantGridHost, FamilyGrantGridPointRequest, FamilyHandleEntry, FamilyObstacleProbeHost,
+    FamilyObstacleScanError, FamilyPeriodicProbeRequest, FamilyPeriodicRecord,
+    FamilyRadiusScoreInput, FamilyTargetProducerError, FamilyTargetProducerHost,
+    FamilyTargetProducerMode, FamilyTargetProducerRequest, FamilyTargetSlot,
+    FamilyTerrainGrantRequest, FamilyTerrainProbeError, FamilyTerrainProbeMissError,
+    FamilyTerrainProbeMissHost, FamilyUpdateClass, FamilyUpdateEffect, FamilyUpdateError,
+    FamilyUpdateHost, FamilyUpdateProgress, FamilyUpdateRequest, GroundUnitClass,
+    GroundUnitInitializationRequest, GroundUnitState, LinkedEyeMessage, LinkedEyeState,
+    NativeFamilyUpdateError, NativeFamilyUpdateHost, ObjectivesError, ObjectivesRow,
+    ObjectivesState, PershipAttackContext, PershipAttackError, PershipControlsError,
+    PershipControlsRequest, PershipDyingEffect, PershipDyingError, PershipDyingHost,
+    PershipDyingRequest, PershipInitializationRequest, PershipMotionControls, PershipMotionError,
+    PershipMotionHost, PershipMotionRequest, PershipPersistentAudioError, PershipState,
+    ProbeUnitClass, ProbeUnitState, RetainedActorAllocation, RetainedAlienShipData,
+    RetainedPershipData, RetainedSpawnList, ScientistDescriptorChangeError,
+    ScientistDescriptorChangeKind, ScientistDescriptorChangeRequest, ScientistGrantContext,
+    ScientistGrantDifferenceError, ScientistGrantDifferenceRequest, ScientistGrantGridRequest,
+    ScientistInitializationRequest, ScientistMotionError, ScientistMotionRequest,
+    ScientistPointUpdateError, ScientistPointUpdateRequest, ScientistPreferredUpdateError,
+    ScientistPreferredUpdateRequest, ScientistState, ScientistTailError, ScientistTailProbeError,
+    ScientistTailRequest, ScientistTerrainHost, SpawnerMemberState, TerrainProbeAllocation,
+    TerrainProbeCache, TerrainProbeError, TrackedTankState, TurretRadiusBlock, TurretRadiusError,
+    TurretRadiusOrigin, TurretRetirementError, TurretRetirementHost, TurretScanHost, TurretState,
+    TurretTickRequest, TurretUpdateError, TurretUpdateHost, UnitHelper482ff0, VehicleCarryContext,
+    VehicleCarryEffect, VehicleCarryError, VehicleCarryHost, VehicleDamageError, VehicleDamageHost,
+    VehicleDeathError, VehicleDriveError, VehicleDriveHost, VehicleDriveRequest, VehicleDriveState,
+    VehicleDropHost, VehicleDyingHost, VehicleDyingRequest, VehicleGround, VehicleHandleArray,
+    VehicleMessageEffect, VehicleMessageError, VehicleNetwork, VehiclePositionStep,
+    VehicleUpdateHost, VehicleUpdateReport, VehicleUpdateRequest, VehicleUpdateState,
+    VehicleWreckPending, WakeParticle, WalkerHelper, WalkerHelperChild, WalkerHelperChildClass,
+    WalkerHelperClass, WalkerState, CAPTURED_STATUS_TEXT, VEHICLE_COLLISION_PITCH,
+    VEHICLE_COLLISION_SOUND, VEHICLE_HIT_FLASH_RADIUS,
 };
 pub use derived::{
     ActorAudioCameraHost, ActorContactEnvironment, ActorContactError, ActorContactHeaderHost,
@@ -270,8 +269,8 @@ pub use derived::{
     TrackedTankPersistentAudioRequest,
 };
 pub use derived::{
-    EyeDeathError, EyeDeathHost, Selector77Shot, Selector77TickRequest, Selector77UpdateError,
-    Selector77UpdateHost, EYE_DEATH_CHILD, EYE_STALK_MODEL,
+    EyeDeathError, EyeDeathHost, EyeShot, EyeTickRequest, EyeUpdateError, EyeUpdateHost,
+    EYE_DEATH_CHILD, EYE_STALK_MODEL,
 };
 pub use derived::{
     FamilyAttackUpdateError, FamilyAttackUpdateHost, FamilyAttackUpdateRequest,
@@ -665,7 +664,7 @@ impl ObjectArena {
         Ok(match &self.actor(actor)?.extension {
             ActorExtension::Derived(state) => match &state.class {
                 DerivedActorClass::Base
-                | DerivedActorClass::Family428650(_)
+                | DerivedActorClass::AiUnit(_)
                 | DerivedActorClass::AcamVehicle(_)
                 | DerivedActorClass::Turret(_)
                 | DerivedActorClass::Objectives(_)
@@ -723,7 +722,7 @@ impl ObjectArena {
             ActorExtension::Derived(state) => match &state.class {
                 DerivedActorClass::AcamVehicle(vehicle) => Some(vehicle),
                 DerivedActorClass::Base
-                | DerivedActorClass::Family428650(_)
+                | DerivedActorClass::AiUnit(_)
                 | DerivedActorClass::Turret(_)
                 | DerivedActorClass::Objectives(_)
                 | DerivedActorClass::Eye(_) => None,
@@ -773,7 +772,7 @@ impl ObjectArena {
         Ok(match &self.actor(actor)?.extension {
             ActorExtension::Derived(state) => match &state.class {
                 DerivedActorClass::Base
-                | DerivedActorClass::Family428650(_)
+                | DerivedActorClass::AiUnit(_)
                 | DerivedActorClass::AcamVehicle(_)
                 | DerivedActorClass::Turret(_)
                 | DerivedActorClass::Objectives(_)

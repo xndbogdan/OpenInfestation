@@ -4,7 +4,7 @@
 
 use super::super::native_receipts::{record, snapshot, word};
 use super::*;
-use crate::object_runtime::{ActorRegistryConfig, FamilyHelper482ff0};
+use crate::object_runtime::{ActorRegistryConfig, UnitHelper482ff0};
 use serde_json::Value;
 
 #[test]
@@ -35,16 +35,16 @@ fn unchanged_native_helper_query_matches_every_portable_receipt_without_writes()
         })
         .unwrap();
         let actor = arena
-            .allocate_family428650_actor(super::super::tests::construction(), &mut 0)
+            .allocate_ai_unit_actor(super::super::tests::construction(), &mut 0)
             .unwrap();
         arena.actor_handles = None;
-        let helper = FamilyHelper482ff0 {
+        let helper = UnitHelper482ff0 {
             words_00_04: std::array::from_fn(|i| word(&input["header00_04"][i])),
             word_08: word(&input["count08"]).unwrap(),
             records: std::array::from_fn(|i| record(&input["records"][i])),
         };
         let before = helper.clone();
-        arena.family428650_actor_mut(actor).unwrap().helper_218 = Some(Box::new(helper));
+        arena.ai_unit_actor_mut(actor).unwrap().helper_218 = Some(Box::new(helper));
         let request = &input["request"];
         let result = arena.query_family_helper_history(
             actor,

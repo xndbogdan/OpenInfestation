@@ -21,7 +21,7 @@ fn family(session: &PortSession<Recording>) -> ObjectId {
     arena.actor_list().iter().copied().find(|actor| {
         let state = arena.actor(*actor).unwrap();
         state.health > 100 && state.life_state == 3 && matches!(&state.extension,
-            ActorExtension::Derived(derived) if matches!(derived.class, DerivedActorClass::Family428650(_)))
+            ActorExtension::Derived(derived) if matches!(derived.class, DerivedActorClass::AiUnit(_)))
     }).expect("the authored intro has live family actors")
 }
 
@@ -515,8 +515,7 @@ fn a_turrets_death_blast_reaches_a_family_actor_beside_it() {
             .iter()
             .copied()
             .find(|actor| {
-                arena.selector11_actor(*actor).is_ok()
-                    && arena.actor(*actor).unwrap().life_state == 3
+                arena.turret_actor(*actor).is_ok() && arena.actor(*actor).unwrap().life_state == 3
             })
             .expect("Level 1 has a live selector-11 turret")
     };

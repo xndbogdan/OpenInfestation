@@ -8,15 +8,15 @@ use inf_formats::{
     ByteSpan, InstanceCommandPayload, InstanceCommandTarget, InstanceCommandView, InstanceField,
 };
 
+mod alien_ship_tail;
 mod brain;
 mod creature_pacing;
 mod director;
 mod ending;
 mod scientist_dying;
-mod selector35_tail;
-mod selector80;
 mod selector86;
 mod simple_updates;
+mod spawner_member;
 mod tank_treads;
 mod tl717;
 
@@ -38,7 +38,7 @@ const PICKUP_TEXT: crate::grant_text::PickupTextData<'static> = crate::grant_tex
 pub(super) struct TickOwners {
     factory_process: ParticleFactoryProcessState,
     behavior_tables: crate::object_runtime::ProcessActorBehaviorTables,
-    selector35_process: crate::object_runtime::Selector35RouteProcessState,
+    alien_ship_process: crate::object_runtime::AlienShipRouteProcessState,
     actor_motion: crate::object_runtime::ProcessActorMotionState,
     actor_draw: crate::object_runtime::ObjectDrawProcessState,
     model_process: crate::model_process::ModelProcessOwners,
@@ -90,7 +90,7 @@ impl TickOwners {
             .retain(world.arena.actor_handles().unwrap().null_handle())
             .unwrap();
         Self {
-            selector35_process: crate::object_runtime::Selector35RouteProcessState::default(),
+            alien_ship_process: crate::object_runtime::AlienShipRouteProcessState::default(),
             factory_process: ParticleFactoryProcessState::native_startup(),
             behavior_tables: crate::object_runtime::ProcessActorBehaviorTables::from_executable(
                 executable,
@@ -191,7 +191,7 @@ impl TickOwners {
                 surface_snap_53a128: &self.surface_snap_53a128,
                 factory_process: &mut self.factory_process,
                 behavior_tables: &mut self.behavior_tables,
-                selector35_process: &mut self.selector35_process,
+                alien_ship_process: &mut self.alien_ship_process,
                 actor_motion: &self.actor_motion,
                 model_process: &self.model_process,
                 actor_shared_basis: &self.actor_draw.shared_basis,
@@ -398,14 +398,14 @@ fn exit_actors(world: &mut WorldSession) -> Vec<ObjectId> {
         .collect()
 }
 
-fn constructed_selector35(
+fn constructed_alien_ship(
     world: &mut WorldSession,
     assets: &FrontendAssets,
     position: Option<[u16; 3]>,
 ) -> ObjectId {
     world
         .arena
-        .allocate_selector35_actor(
+        .allocate_alien_ship_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -459,9 +459,7 @@ fn expected_water_object(
     before: &crate::object_runtime::ObjectState,
     timer: u16,
 ) -> crate::object_runtime::ObjectState {
-    use crate::object_runtime::{
-        ActorExtension, DerivedActorClass, Family428650Class, ObjectClass,
-    };
+    use crate::object_runtime::{ActorExtension, AiUnitClass, DerivedActorClass, ObjectClass};
     let mut expected = before.clone();
     let ObjectClass::Actor(actor) = &mut expected.class else {
         panic!("actual actor")
@@ -469,10 +467,10 @@ fn expected_water_object(
     let ActorExtension::Derived(derived) = &mut actor.extension else {
         panic!("actual derived actor")
     };
-    let DerivedActorClass::Family428650(family) = &mut derived.class else {
+    let DerivedActorClass::AiUnit(family) = &mut derived.class else {
         panic!("actual family")
     };
-    let Family428650Class::ProbeUnit(water) = &mut family.class else {
+    let AiUnitClass::ProbeUnit(water) = &mut family.class else {
         panic!("actual water family")
     };
     water.word_230 = Some(timer);
@@ -504,10 +502,7 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_scientis
             world.arena.probe_unit_actor(actor).unwrap().word_230,
             Some(0)
         );
-        assert_eq!(
-            world.arena.family428650_actor(actor).unwrap().word_220,
-            Some(0)
-        );
+        assert_eq!(world.arena.ai_unit_actor(actor).unwrap().word_220, Some(0));
         // Real command18 supplies only this callback schedule. It does not
         // choose class policy or rewrite actual allocation carries.
         set_delay(&mut world, &runtime, actor, 0);
@@ -584,7 +579,7 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_scientis
                     "normal callbacks completed real packed samples, without probing again"
                 );
                 assert_eq!(
-                    world.arena.family428650_actor(actor).unwrap().word_22e & 0x8000,
+                    world.arena.ai_unit_actor(actor).unwrap().word_22e & 0x8000,
                     0,
                     "429EE0 restored XYZ and cleared its surviving guard before the live return"
                 );
@@ -666,17 +661,14 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_scientis
             world.arena.probe_unit_actor(actor).unwrap().word_230,
             Some(water_expected[index])
         );
-        assert_eq!(
-            world.arena.family428650_actor(actor).unwrap().word_220,
-            Some(0)
-        );
+        assert_eq!(world.arena.ai_unit_actor(actor).unwrap().word_220, Some(0));
     }
     let stopped_before =
         [actors[0]].map(|actor| (actor, world.arena.object(actor).unwrap().clone()));
     let soldier_before = world.arena.object(actors[2]).unwrap().clone();
     let stops_before = format!("{:?}", world.actor_updates.family_prefix_stops);
     let live_before = world.arena.object(live).unwrap().clone();
-    let live_family = world.arena.family428650_actor(live).unwrap();
+    let live_family = world.arena.ai_unit_actor(live).unwrap();
     let elapsed_before = live_family.words_188_19c[0].expect("normal D8 published elapsed");
     //This supplied second visit stays in genuine retained timer branches,
     //which bypass periodic/descriptor-selection RNG. No timer is rewritten.
@@ -708,7 +700,7 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_scientis
         "the normal class12 callback remains eligible for the second native list pass"
     );
     assert_eq!(
-        world.arena.family428650_actor(live).unwrap().words_188_19c[0],
+        world.arena.ai_unit_actor(live).unwrap().words_188_19c[0],
         Some(elapsed_before.wrapping_add(40_000))
     );
     assert_eq!(
@@ -716,7 +708,7 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_scientis
         Some(live_water_expected)
     );
     assert_eq!(
-        world.arena.family428650_actor(live).unwrap().word_22e & 0x8000,
+        world.arena.ai_unit_actor(live).unwrap().word_22e & 0x8000,
         0
     );
     assert_eq!(
@@ -740,7 +732,7 @@ fn production_family_delayed_returns_repeat_expire_then_dispatch_on_the_carried_
     let actor = exit_actors(&mut world)[0];
     assert_eq!(
         world.arena.family_update_class(actor),
-        Ok(FamilyUpdateClass::Selector35)
+        Ok(FamilyUpdateClass::AlienShip)
     );
     let executable = inf_formats::FrontendExecutable::parse(assets.executable_bytes()).unwrap();
     assert_eq!(executable.word(0x0052_273c + 0x24).unwrap(), 0x0043_e6d0);
@@ -771,15 +763,12 @@ fn production_family_delayed_returns_repeat_expire_then_dispatch_on_the_carried_
         world.arena.actor(actor).unwrap().rotating.basis,
         initial_basis
     );
-    assert_eq!(
-        world.arena.family428650_actor(actor).unwrap().word_220,
-        Some(0)
-    );
+    assert_eq!(world.arena.ai_unit_actor(actor).unwrap().word_220, Some(0));
     owners.tick(&mut world, &runtime, &assets, 40_000);
     // The labeled zero +19C carry admits selection on the first post-delay
     // visit: this authored ship enters Roam and its whole update completes.
     assert!(world.actor_updates.family_prefix_stops.is_empty());
-    let family = world.arena.family428650_actor(actor).unwrap();
+    let family = world.arena.ai_unit_actor(actor).unwrap();
     assert_eq!(family.word_184, 4);
     assert_eq!(family.words_188_19c[0], Some(40_000));
     assert_ne!(
@@ -794,7 +783,7 @@ fn production_family_delayed_returns_repeat_expire_then_dispatch_on_the_carried_
 fn production_family_behavior_custody_and_alternate_callback_remain_distinct() {
     let (runtime, assets, mut world, _maps) = loaded();
     pause_controller(&mut world);
-    let actor = constructed_selector35(&mut world, &assets, Some([1, 2, 3]));
+    let actor = constructed_alien_ship(&mut world, &assets, Some([1, 2, 3]));
     let alternate = exit_actors(&mut world)[0];
     set_delay(&mut world, &runtime, alternate, 120_000);
     let flags = world.arena.object(alternate).unwrap().base.flags | 0x8000_0000;
@@ -820,15 +809,12 @@ fn production_family_behavior_custody_and_alternate_callback_remain_distinct() {
             attachment.family_prefix_stops[0].reason,
             FamilyPrefixStopReason::BehaviorFailed(
                 crate::object_runtime::FamilyBehaviorError::Derived(
-                    crate::object_runtime::DerivedActorError::MissingSelector35Payload
+                    crate::object_runtime::DerivedActorError::MissingAlienShipPayload
                 )
             )
         ));
         assert_eq!(attachment.skipped_callbacks, [(alternate, true)]);
-        assert_eq!(
-            world.arena.family428650_actor(actor).unwrap().word_220,
-            Some(1)
-        );
+        assert_eq!(world.arena.ai_unit_actor(actor).unwrap().word_220, Some(1));
     }
 }
 
@@ -836,7 +822,7 @@ fn production_family_behavior_custody_and_alternate_callback_remain_distinct() {
 fn production_family_physics_error_preserves_partial_writes_without_replaying_them() {
     let (runtime, assets, mut world, _maps) = loaded();
     pause_controller(&mut world);
-    let actor = constructed_selector35(&mut world, &assets, None);
+    let actor = constructed_alien_ship(&mut world, &assets, None);
     only_callbacks(&mut world, &[actor]);
     set_delay(&mut world, &runtime, actor, -1);
     let mut owners = TickOwners::new(&assets, &mut world, &runtime);
@@ -893,7 +879,7 @@ fn production_intro_stage9_admits_exit_prefixes_to_the_same_native_list_pass() {
     for &actor in &exits {
         assert_eq!(
             world.arena.family_update_class(actor),
-            Ok(FamilyUpdateClass::Selector35)
+            Ok(FamilyUpdateClass::AlienShip)
         );
         let delay = world.arena.derived_actor(actor).unwrap().delay;
         assert!(delay < 0, "authored exit command18 starts disabled");
@@ -954,10 +940,7 @@ fn production_intro_stage9_admits_exit_prefixes_to_the_same_native_list_pass() {
             .family_prefix_stops
             .iter()
             .any(|stop| stop.actor == actor));
-        assert_eq!(
-            world.arena.family428650_actor(actor).unwrap().word_220,
-            Some(0)
-        );
+        assert_eq!(world.arena.ai_unit_actor(actor).unwrap().word_220, Some(0));
     }
 }
 
@@ -1042,10 +1025,10 @@ fn loaded_ordinary_family_world() -> (
 #[test]
 fn ordinary_family_delay_returns_run_real_physics_then_retain_the_required_tail_stop() {
     let (runtime, assets, mut world, _maps) = loaded_ordinary_family_world();
-    // This world has no live authored selector35: the imported one is already
+    // This world has no live authored alien_ship: the imported one is already
     // queued for destruction. Supply a real constructor-owned timing fixture
     // and leave that existing disposal work to the production manager.
-    let actor = constructed_selector35(&mut world, &assets, Some([1000, 1000, 1000]));
+    let actor = constructed_alien_ship(&mut world, &assets, Some([1000, 1000, 1000]));
     let unrelated = world
         .arena
         .actor_list()
@@ -1098,20 +1081,17 @@ fn ordinary_family_delay_returns_run_real_physics_then_retain_the_required_tail_
         world.arena.actor(actor).unwrap().rotating.basis,
         initial_basis
     );
-    assert_eq!(
-        world.arena.family428650_actor(actor).unwrap().word_220,
-        Some(0)
-    );
+    assert_eq!(world.arena.ai_unit_actor(actor).unwrap().word_220, Some(0));
     owners.tick(&mut world, &runtime, &assets, 40_000);
     let stop = &world.actor_updates.family_prefix_stops[0];
     assert_eq!(world.actor_updates.family_prefix_stops.len(), 1);
     assert_eq!(stop.actor, actor);
-    assert_eq!(stop.class, FamilyUpdateClass::Selector35);
+    assert_eq!(stop.class, FamilyUpdateClass::AlienShip);
     assert!(matches!(
         &stop.reason,
         FamilyPrefixStopReason::BehaviorFailed(
             crate::object_runtime::FamilyBehaviorError::Derived(
-                crate::object_runtime::DerivedActorError::MissingSelector35Payload
+                crate::object_runtime::DerivedActorError::MissingAlienShipPayload
             )
         )
     ));
@@ -1121,10 +1101,7 @@ fn ordinary_family_delay_returns_run_real_physics_then_retain_the_required_tail_
     assert_eq!(world.arena.object(actor).unwrap(), &stopped);
     assert_eq!(world.rng, stopped_rng);
     assert_eq!(world.actor_updates.family_prefix_stops.len(), 1);
-    assert_eq!(
-        world.arena.family428650_actor(actor).unwrap().word_220,
-        Some(1)
-    );
+    assert_eq!(world.arena.ai_unit_actor(actor).unwrap().word_220, Some(1));
     assert_eq!(world.arena.object(unrelated).unwrap(), &unrelated_before);
     assert!(world.intro_runtime.is_none());
     assert_eq!(callback_order(&world), [actor]);
@@ -1141,10 +1118,10 @@ fn ordinary_selected_water_returns_and_alternate_callbacks_preserve_the_followin
         .filter(|&actor| world.arena.family_update_class(actor) == Ok(FamilyUpdateClass::Scientist))
         .collect();
     assert!(!water.is_empty());
-    // Explicit healthy constructor fixture; the loaded selector35 awaiting
+    // Explicit healthy constructor fixture; the loaded alien_ship awaiting
     // disposal must not be reactivated as this following callback.
-    let fellow = constructed_selector35(&mut world, &assets, Some([1000, 1000, 1000]));
-    let alternate = constructed_selector35(&mut world, &assets, Some([1, 2, 3]));
+    let fellow = constructed_alien_ship(&mut world, &assets, Some([1000, 1000, 1000]));
+    let alternate = constructed_alien_ship(&mut world, &assets, Some([1, 2, 3]));
     set_delay(&mut world, &runtime, alternate, 120_000);
     let flags = world.arena.object(alternate).unwrap().base.flags | 0x8000_0000;
     world.arena.apply_payload_flags(alternate, flags).unwrap();
@@ -1157,10 +1134,7 @@ fn ordinary_selected_water_returns_and_alternate_callbacks_preserve_the_followin
             world.arena.probe_unit_actor(actor).unwrap().word_230,
             Some(0)
         );
-        assert_eq!(
-            world.arena.family428650_actor(actor).unwrap().word_220,
-            Some(0)
-        );
+        assert_eq!(world.arena.ai_unit_actor(actor).unwrap().word_220, Some(0));
         // Water precedes this real command18 negative-delay return. Status,
         // physics and virtual+D8 stay unread on this supplied callback arm.
         set_delay(&mut world, &runtime, actor, -1);
@@ -1183,10 +1157,7 @@ fn ordinary_selected_water_returns_and_alternate_callbacks_preserve_the_followin
         for (&actor, expected) in water.iter().zip(water_expected) {
             assert_eq!(world.arena.object(actor).unwrap(), &expected);
             assert_eq!(world.arena.derived_actor(actor).unwrap().delay, -1);
-            assert_eq!(
-                world.arena.family428650_actor(actor).unwrap().word_220,
-                Some(0)
-            );
+            assert_eq!(world.arena.ai_unit_actor(actor).unwrap().word_220, Some(0));
         }
         assert_eq!(world.arena.object(alternate).unwrap(), &alternate_before);
         assert_eq!(world.actor_updates.skipped_callbacks, [(alternate, true)]);
@@ -1247,7 +1218,7 @@ fn production_scientist_composes_real_behavior_and_null_target_motion() {
     assert!(world.actor_updates.family_prefix_stops.is_empty());
     assert_eq!(callback_order(&world), [actor]);
     assert_ne!(world.rng, before_rng, "real D8 periodic/selection RNG ran");
-    let family = world.arena.family428650_actor(actor).unwrap();
+    let family = world.arena.ai_unit_actor(actor).unwrap();
     assert_eq!(family.word_184, -1);
     assert_eq!(family.words_188_19c[0], Some(40_000));
     assert_eq!(
@@ -1285,7 +1256,7 @@ fn production_scientist_composes_real_behavior_and_null_target_motion() {
     owners.tick(&mut world, &runtime, &assets, 40_000);
     assert!(world.actor_updates.family_prefix_stops.is_empty());
     assert_ne!(world.rng, before_rng, "rescoring consumed live RNG");
-    let family = world.arena.family428650_actor(actor).unwrap();
+    let family = world.arena.ai_unit_actor(actor).unwrap();
     assert_eq!(family.word_184, -1);
     assert_eq!(family.words_188_19c[0], Some(80_000));
     assert_eq!(family.words_188_19c[5], Some(0));

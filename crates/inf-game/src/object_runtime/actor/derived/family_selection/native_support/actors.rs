@@ -28,10 +28,10 @@ pub(in crate::object_runtime::actor::derived) fn construct_supplied_actor(
     // These are real portable constructors, followed by explicit supplied
     // canonical query backing. The oracle does not claim native constructors.
     match number(&supplied["vtable"]) {
-        0x520f34 => arena.allocate_family428650_actor(request, rng).unwrap(),
+        0x520f34 => arena.allocate_ai_unit_actor(request, rng).unwrap(),
         0x520e58 => arena.allocate_derived_actor(request, rng).unwrap(),
-        0x51f080 => arena.allocate_selector11_actor(request, rng).unwrap(),
-        0x52273c => arena.allocate_selector35_actor(request, rng).unwrap(),
+        0x51f080 => arena.allocate_turret_actor(request, rng).unwrap(),
+        0x52273c => arena.allocate_alien_ship_actor(request, rng).unwrap(),
         0x527058 => {
             let raw = std::fs::read(
                 std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail/Infest.exe"),
@@ -94,7 +94,7 @@ pub(super) fn supply_actor_fields(
         derived.radius = number(&supplied["radius"]) as i32;
         derived.behavior = supplied["behavior"].as_bool().unwrap().then(behavior);
     }
-    if let Ok(family) = arena.family428650_actor_mut(id) {
+    if let Ok(family) = arena.ai_unit_actor_mut(id) {
         family.count_1a0 = number(&supplied["count"]);
         family.word_20c = number(&supplied["source"]);
         family.word_210 = number(&supplied["timer"]);
@@ -111,7 +111,7 @@ pub(super) fn supply_actor_fields(
             };
         }
         family.helper_218 = supplied["helper"].as_bool().unwrap().then(|| {
-            Box::new(FamilyHelper482ff0 {
+            Box::new(UnitHelper482ff0 {
                 words_00_04: [Some(0); 2],
                 word_08: 0,
                 records: [FamilyHelperHistoryRecord {
@@ -123,7 +123,7 @@ pub(super) fn supply_actor_fields(
             })
         });
         if layout == FixtureLayout::ScientistActorList104 {
-            if let super::super::super::Family428650Class::Selector35(state) = &mut family.class {
+            if let super::super::super::AiUnitClass::AlienShip(state) = &mut family.class {
                 state.bytes_240[2] = supplied["notification_byte242"]
                     .as_u64()
                     .map(|value| value.try_into().unwrap());
@@ -198,7 +198,7 @@ pub(in crate::object_runtime::actor::derived) fn supplied_arena(
     }
     for index in 0..4 {
         let Some(id) = ids[index] else { continue };
-        if arena.family428650_actor(id).is_ok() {
+        if arena.ai_unit_actor(id).is_ok() {
             let supplied = &input["actors"][NAMES[index]];
             let fields: &[(usize, &str)] = match layout {
                 FixtureLayout::InlineTable100 | FixtureLayout::ScientistInline100 => {
@@ -224,7 +224,7 @@ pub(in crate::object_runtime::actor::derived) fn supplied_arena(
                 };
                 let target = supplied_target(old, ids[3].unwrap())
                     .map(|data| arena.import_fixture_target(data));
-                let family = arena.family428650_actor_mut(id).unwrap();
+                let family = arena.ai_unit_actor_mut(id).unwrap();
                 family.targets_1d4_1fc[slot] = target;
                 family.words_1d8_200[slot] = if old.is_null() {
                     0

@@ -89,7 +89,7 @@ fn arena_owners(arena: &ObjectArena) -> String {
             &arena.actor_allocation,
             &arena.actor_payloads,
             &arena.constructor_allocations,
-            &arena.selector60_rows,
+            &arena.objectives_rows,
             &arena.players,
             &arena.world_load
         )
@@ -155,7 +155,7 @@ fn genuine_children_retire_before_common_ownership_and_never_destroy_referents()
                 &arena.map_annotations,
                 &arena.actor_payloads,
                 &arena.constructor_allocations,
-                &arena.selector60_rows,
+                &arena.objectives_rows,
                 &arena.world_load,
             )
         );
@@ -205,7 +205,7 @@ fn genuine_children_retire_before_common_ownership_and_never_destroy_referents()
                     &arena.map_annotations,
                     &arena.actor_payloads,
                     &arena.constructor_allocations,
-                    &arena.selector60_rows,
+                    &arena.objectives_rows,
                     &arena.world_load,
                 )
             ),

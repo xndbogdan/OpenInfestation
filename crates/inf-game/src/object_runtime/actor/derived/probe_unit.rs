@@ -3,7 +3,7 @@
 //! family cleanup.
 
 use super::{
-    family428650::Family428650Class, ground_unit::GroundUnitState, scientist::ScientistState,
+    ai_unit::AiUnitClass, ground_unit::GroundUnitState, scientist::ScientistState,
     terrain_probe::TerrainProbeAllocation, DerivedActorConstructionRequest,
 };
 use crate::object_runtime::{ActorConstructionError, ObjectArena, ObjectError, ObjectId};
@@ -36,22 +36,21 @@ impl ObjectArena {
         request: DerivedActorConstructionRequest<'_>,
         rng: &mut u32,
     ) -> Result<ObjectId, ActorConstructionError> {
-        let object = self.allocate_family428650_actor(request, rng)?;
+        let object = self.allocate_ai_unit_actor(request, rng)?;
         let word_230 = self.actor_allocation.initial_word();
-        self.family428650_actor_mut(object)?.class =
-            Family428650Class::ProbeUnit(Box::new(ProbeUnitState {
-                class: ProbeUnitClass::Base,
-                word_230,
-                probe_234: None,
-                word_238: 0,
-                word_23a: None,
-            }));
+        self.ai_unit_actor_mut(object)?.class = AiUnitClass::ProbeUnit(Box::new(ProbeUnitState {
+            class: ProbeUnitClass::Base,
+            word_230,
+            probe_234: None,
+            word_238: 0,
+            word_23a: None,
+        }));
         Ok(object)
     }
 
     pub fn probe_unit_actor(&self, object: ObjectId) -> Result<&ProbeUnitState, ObjectError> {
-        match &self.family428650_actor(object)?.class {
-            Family428650Class::ProbeUnit(state) => Ok(state),
+        match &self.ai_unit_actor(object)?.class {
+            AiUnitClass::ProbeUnit(state) => Ok(state),
             _ => Err(ObjectError::NotProbeUnit(object)),
         }
     }
@@ -60,8 +59,8 @@ impl ObjectArena {
         &mut self,
         object: ObjectId,
     ) -> Result<&mut ProbeUnitState, ObjectError> {
-        match &mut self.family428650_actor_mut(object)?.class {
-            Family428650Class::ProbeUnit(state) => Ok(state),
+        match &mut self.ai_unit_actor_mut(object)?.class {
+            AiUnitClass::ProbeUnit(state) => Ok(state),
             _ => Err(ObjectError::NotProbeUnit(object)),
         }
     }

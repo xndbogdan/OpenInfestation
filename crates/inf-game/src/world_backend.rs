@@ -249,12 +249,12 @@ pub struct WorldActorUpdateState {
     /// Complete selector93 errors retain reached prefixes and stop this actor
     /// until world replacement, without stopping other callbacks or phases.
     pub selector93_stops: Vec<(ObjectId, String)>,
-    /// Reached selector77+24 failures retain status/timer/pose/RNG prefixes.
+    /// Reached eye+24 failures retain status/timer/pose/RNG prefixes.
     /// These actors remain stopped until world replacement, without blocking
     /// other callbacks or replaying a partially completed update.
-    pub selector77_stops: Vec<(ObjectId, String)>,
-    /// Reached Selector11 004019E0 failures, kept the same way.
-    pub selector11_stops: Vec<(ObjectId, String)>,
+    pub eye_stops: Vec<(ObjectId, String)>,
+    /// Reached Turret 004019E0 failures, kept the same way.
+    pub turret_stops: Vec<(ObjectId, String)>,
     /// Reached Selector30 0048B3F0 failures, kept the same way.
     pub selector30_stops: Vec<(ObjectId, String)>,
     /// A stopped first-player block (0046A0E0/0046A260). Its reached writes
@@ -353,8 +353,8 @@ pub enum FamilyPrefixStopReason {
     /// The actual +D8 completed, but its enclosing class movement/weapon
     /// tail remains required. This is not a completed native +24 callback.
     AfterBehaviorDispatch,
-    Selector35TailFailed(crate::session_platform::world_actor_update::WorldSelector35TailError),
-    Selector34TailFailed(crate::session_platform::world_actor_update::WorldSelector34TailError),
+    AlienShipTailFailed(crate::session_platform::world_actor_update::WorldAlienShipTailError),
+    PershipTailFailed(crate::session_platform::world_actor_update::WorldPershipTailError),
     WalkerTailFailed(
         crate::object_runtime::WalkerTailPrefixError<
             crate::world_actor_collision::WorldActorCollisionError,

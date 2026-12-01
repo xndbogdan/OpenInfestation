@@ -2,8 +2,8 @@ use super::*;
 use crate::name_entry::name_entry_rng_next;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-    DerivedActorConstructionRequest, FamilyHelper482ff0, FollowTargetRequest, NativeTarget,
-    NativeTargetClass, ObjectClassKind,
+    DerivedActorConstructionRequest, FollowTargetRequest, NativeTarget, NativeTargetClass,
+    ObjectClassKind, UnitHelper482ff0,
 };
 use serde_json::{json, Value};
 const UNUSED_SINE: [u16; 4096] = [0; 4096];
@@ -39,7 +39,7 @@ impl FamilyAttackHost for Host<'_> {
             return Err("sound");
         }
         if let Some(flags) = self.spec["sound_flags"].as_u64() {
-            arena.family428650_actor_mut(actor).unwrap().word_22e = flags as u16;
+            arena.ai_unit_actor_mut(actor).unwrap().word_22e = flags as u16;
         }
         Ok(())
     }
@@ -127,7 +127,7 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
         if spec["stale"] == true {
             arena.actor_handles.as_mut().unwrap().release(b_handle);
         }
-        let state = arena.family428650_actor_mut(actor).unwrap();
+        let state = arena.ai_unit_actor_mut(actor).unwrap();
         state.targets_1d4_1fc[0] = targets[0];
         state.targets_1d4_1fc[4] = targets[1];
         state.words_1d8_200[0] = spec["score_a"].as_u64().unwrap_or(1) as u32;
@@ -143,7 +143,7 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
                 Some("B") => b_handle.raw(),
                 _ => helper[0].as_u64().unwrap() as u32,
             };
-            let mut owner = FamilyHelper482ff0::new(None);
+            let mut owner = UnitHelper482ff0::new(None);
             owner.words_00_04 = [Some(handle), Some(helper[1].as_u64().unwrap() as u32)];
             if let Some(unknown) = spec["helper_unknown"].as_u64() {
                 owner.words_00_04[(unknown / 4) as usize] = None;
@@ -209,7 +209,7 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
             ))) => Some("released"),
             Err(other) => panic!("unexpected case{ordinal}: {other:?}"),
         };
-        let state = arena.family428650_actor(actor).unwrap();
+        let state = arena.ai_unit_actor(actor).unwrap();
         let label = |word: u32| {
             if word == a_handle.raw() {
                 json!("A")

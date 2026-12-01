@@ -270,7 +270,7 @@ fn the_drop_lands_infest01s_scientist_beside_the_vehicle() {
     assert_eq!(actor.velocity, [0; 3]);
     assert_eq!(actor.capture_source, Some(host.null));
     assert_eq!(
-        arena.family428650_actor(level.dropped).unwrap().word_22e & 0xc,
+        arena.ai_unit_actor(level.dropped).unwrap().word_22e & 0xc,
         0xc
     );
 
@@ -375,8 +375,8 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
         .filter(|&actor| {
             arena.actor(actor).unwrap().team == 2
                 && matches!(
-                    &arena.family428650_actor(actor).map(|family| &family.class),
-                    Ok(crate::object_runtime::Family428650Class::Selector34(_))
+                    &arena.ai_unit_actor(actor).map(|family| &family.class),
+                    Ok(crate::object_runtime::AiUnitClass::Pership(_))
                 )
         })
         .collect();
@@ -396,7 +396,7 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
         .unwrap();
     let handle = arena.actor(scientist).unwrap().handle;
     let other = arena.actor(guards[1]).unwrap().handle;
-    let family = arena.family428650_actor_mut(guards[0]).unwrap();
+    let family = arena.ai_unit_actor_mut(guards[0]).unwrap();
     family.count_1a0 = 2;
     family.entries_1a4[0] = crate::object_runtime::FamilyHandleEntry {
         handle: other,
@@ -439,7 +439,7 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
     assert_eq!(actor.team, 2);
     assert_eq!(Some(actor.health), actor.maximum_health);
     assert_eq!(arena.object(scientist).unwrap().base.dirty_word & 2, 2);
-    let family = arena.family428650_actor(scientist).unwrap();
+    let family = arena.ai_unit_actor(scientist).unwrap();
     assert_eq!(family.word_22e & 1, 1);
     assert_eq!(family.count_1a0, 0);
     assert_eq!(
@@ -451,7 +451,7 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
             .unwrap(),
         crate::object_runtime::NativeWeightedTarget::new(None, 0)
     );
-    let guard = arena.family428650_actor(guards[0]).unwrap();
+    let guard = arena.ai_unit_actor(guards[0]).unwrap();
     assert_eq!(guard.count_1a0, 1);
     assert_eq!(guard.entries_1a4[0].handle, other);
     assert_eq!(guard.entries_1a4[1].handle, null);

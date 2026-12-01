@@ -4,9 +4,9 @@ use crate::{
     frontend_screen::FrontendProcessState,
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-        ActorTerrainSurface, CameraSettings, DerivedActorConstructionRequest, GroundUnitState,
-        ObjectClassKind, ProbeUnitState, ScientistGrantContext, ScientistState, Selector11State,
-        Selector60State, Selector77State, TrackedTankState,
+        ActorTerrainSurface, CameraSettings, DerivedActorConstructionRequest, EyeState,
+        GroundUnitState, ObjectClassKind, ObjectivesState, ProbeUnitState, ScientistGrantContext,
+        ScientistState, TrackedTankState, TurretState,
     },
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
 };
@@ -116,10 +116,10 @@ fn derived_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut DerivedActorSt
 }
 
 fn probe_unit_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut ProbeUnitState {
-    let DerivedActorClass::Family428650(family) = &mut derived_mut(arena, object).class else {
-        panic!("actual family428650 constructor")
+    let DerivedActorClass::AiUnit(family) = &mut derived_mut(arena, object).class else {
+        panic!("actual ai_unit constructor")
     };
-    let Family428650Class::ProbeUnit(family) = &mut family.class else {
+    let AiUnitClass::ProbeUnit(family) = &mut family.class else {
         panic!("actual probe_unit constructor")
     };
     family
@@ -139,9 +139,9 @@ fn vehicle_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut AcamVehicleSta
     state
 }
 
-fn selector11_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector11State {
+fn turret_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut TurretState {
     let DerivedActorClass::Turret(state) = &mut derived_mut(arena, object).class else {
-        panic!("actual selector11 constructor")
+        panic!("actual turret constructor")
     };
     state
 }
@@ -160,16 +160,16 @@ fn tracked_tank_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut TrackedTa
     state
 }
 
-fn selector60_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector60State {
+fn objectives_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut ObjectivesState {
     let DerivedActorClass::Objectives(state) = &mut derived_mut(arena, object).class else {
-        panic!("actual selector60 constructor")
+        panic!("actual objectives constructor")
     };
     state
 }
 
-fn selector77_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector77State {
+fn eye_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut EyeState {
     let DerivedActorClass::Eye(state) = &mut derived_mut(arena, object).class else {
-        panic!("actual selector77 constructor")
+        panic!("actual eye constructor")
     };
     state
 }
@@ -303,7 +303,7 @@ fn derived_family_getters_return_selector_lowword_and_only_nine_reads_178() {
             .allocate_derived_actor(derived_request(), &mut 17)
             .unwrap(),
         arena
-            .allocate_family428650_actor(derived_request(), &mut 17)
+            .allocate_ai_unit_actor(derived_request(), &mut 17)
             .unwrap(),
         arena
             .allocate_probe_unit_actor(derived_request(), &mut 17)
@@ -315,10 +315,10 @@ fn derived_family_getters_return_selector_lowword_and_only_nine_reads_178() {
             .allocate_walker_actor(derived_request(), &mut 17)
             .unwrap(),
         arena
-            .allocate_selector34_actor(derived_request(), &mut 17)
+            .allocate_pership_actor(derived_request(), &mut 17)
             .unwrap(),
         arena
-            .allocate_selector35_actor(derived_request(), &mut 17)
+            .allocate_alien_ship_actor(derived_request(), &mut 17)
             .unwrap(),
     ];
     for object in objects {
@@ -335,14 +335,14 @@ fn derived_family_getters_return_selector_lowword_and_only_nine_reads_178() {
 }
 
 #[test]
-fn selector11_health_fraction_wraps_signed_dword_and_missing_maximum_is_lazy() {
+fn turret_health_fraction_wraps_signed_dword_and_missing_maximum_is_lazy() {
     let raw = executable_bytes();
     let mut arena = arena();
     let object = arena
-        .allocate_selector11_actor(derived_request(), &mut 17)
+        .allocate_turret_actor(derived_request(), &mut 17)
         .unwrap();
-    selector11_mut(&mut arena, object).word_188 = 0x1234_abcd;
-    selector11_mut(&mut arena, object).word_18c = 0x9876_5432;
+    turret_mut(&mut arena, object).word_188 = 0x1234_abcd;
+    turret_mut(&mut arena, object).word_18c = 0x9876_5432;
     actor_mut(&mut arena, object).maximum_health = None;
     values(
         &arena,
@@ -415,14 +415,14 @@ fn tracked_tank_reads_half_dword_aliases_and_bounds_negative_direct_selectors() 
 }
 
 #[test]
-fn selector60_and_77_keep_word_sign_negation_and_unsigned_selector_gates() {
+fn objectives_and_77_keep_word_sign_negation_and_unsigned_selector_gates() {
     let raw = executable_bytes();
     let mut arena = arena();
     let sixty = arena
-        .allocate_selector60_actor(derived_request(), &mut 17)
+        .allocate_objectives_actor(derived_request(), &mut 17)
         .unwrap();
-    selector60_mut(&mut arena, sixty).word_1a0 = 0xabcd;
-    selector60_mut(&mut arena, sixty).word_19e = 0x9876;
+    objectives_mut(&mut arena, sixty).word_1a0 = 0xabcd;
+    objectives_mut(&mut arena, sixty).word_19e = 0x9876;
     values(
         &arena,
         sixty,
@@ -430,9 +430,9 @@ fn selector60_and_77_keep_word_sign_negation_and_unsigned_selector_gates() {
         &[(6, 0xabcd), (7, 0x9876), (9, 0), (0x10006, 0)],
     );
     let seventyseven = arena
-        .allocate_selector77_actor(derived_request(), &mut 17)
+        .allocate_eye_actor(derived_request(), &mut 17)
         .unwrap();
-    selector77_mut(&mut arena, seventyseven).words_184_190 =
+    eye_mut(&mut arena, seventyseven).words_184_190 =
         [0x7777, 0x8000, 0xfffe, 0x7fff, 0x8001, 3, 0xabcd];
     values(
         &arena,

@@ -56,7 +56,7 @@ pub use family_dying::{
     FamilyDyingAudio, FamilyDyingEffect, FamilyDyingError, FamilyDyingHost, FamilyDyingRequest,
     FamilyDyingSpawnRequest,
 };
-mod family428650;
+mod ai_unit;
 mod family_actor_list_selection;
 mod family_helper_history;
 mod family_pair;
@@ -91,7 +91,7 @@ mod scientist;
 mod scientist_descriptor_changes;
 mod scientist_point_update;
 mod scientist_preferred_update;
-mod selector11;
+mod turret;
 mod walker_helper;
 pub use scientist_point_update::{ScientistPointUpdateError, ScientistPointUpdateRequest};
 pub use scientist_preferred_update::{
@@ -103,8 +103,8 @@ pub use scientist_descriptor_changes::{
     ScientistDescriptorChangeError, ScientistDescriptorChangeKind, ScientistDescriptorChangeRequest,
 };
 mod acam_vehicle;
-mod selector34;
-mod selector35;
+mod alien_ship;
+mod pership;
 mod tracked_tank;
 mod tracked_tank_child;
 mod tracked_tank_tail_prefix;
@@ -112,11 +112,11 @@ pub use tracked_tank_tail_prefix::{
     ProcessActorMotionState, TrackedTankChildServiceError, TrackedTankTailNextPhase,
     TrackedTankTailPrefixError, TrackedTankTailPrefixRequest,
 };
-mod selector60;
-pub use selector60::{
-    Selector60SpawnResult, Selector60SpawnRow, Selector60UpdateError, Selector60UpdateHost,
+mod objectives;
+pub use objectives::{
+    ObjectivesSpawnResult, ObjectivesSpawnRow, ObjectivesUpdateError, ObjectivesUpdateHost,
 };
-mod selector77;
+mod eye;
 mod target_producers;
 mod terrain_probe;
 mod update_prefix;
@@ -129,6 +129,15 @@ pub use acam_vehicle::{
     VehicleUpdateReport, VehicleUpdateRequest, VehicleUpdateState, VehicleWreckPending,
     WakeParticle, CAPTURED_STATUS_TEXT, VEHICLE_COLLISION_PITCH, VEHICLE_COLLISION_SOUND,
     VEHICLE_HIT_FLASH_RADIUS,
+};
+pub use ai_unit::{AiUnitClass, AiUnitState, FamilyHandleEntry, UnitHelper482ff0};
+pub use alien_ship::{
+    AlienShipClearanceHost, AlienShipDescriptorContext, AlienShipDescriptorError,
+    AlienShipDescriptorRequest, AlienShipInitializationRequest, AlienShipLifecycleEffect,
+    AlienShipLifecycleError, AlienShipLifecycleHost, AlienShipLifecycleRequest,
+    AlienShipMotionControls, AlienShipMotionError, AlienShipMotionRequest,
+    AlienShipPersistentAudioError, AlienShipPickupError, AlienShipRouteProcessState,
+    AlienShipState, AlienShipTailError, AlienShipTailRequest, RetainedAlienShipData,
 };
 pub use attack::{FamilyAttackError, FamilyAttackHost};
 pub use avoidance::{
@@ -155,8 +164,9 @@ pub use descriptor_points::{
     FamilyPointTargetChangeError, FamilyPointTargetChangeKind, FamilyPointTargetChangeRequest,
 };
 pub use descriptor_roam::{FamilyRoamUpdateError, FamilyRoamUpdateRequest};
-pub use family428650::{
-    Family428650Class, Family428650State, FamilyHandleEntry, FamilyHelper482ff0,
+pub use eye::{
+    EyeDeathError, EyeDeathHost, EyeShot, EyeState, EyeTickRequest, EyeUpdateError, EyeUpdateHost,
+    LinkedEyeMessage, LinkedEyeState, SpawnerMemberState, EYE_DEATH_CHILD, EYE_STALK_MODEL,
 };
 pub use family_actor_list_selection::FamilyActorListSelectionError;
 pub use family_helper_history::{
@@ -179,6 +189,15 @@ pub use kinematics::{
     ActorForwardMotionRequest, ActorForwardMotionTable, ActorLateralMotionRequest,
     ActorLateralMotionTable, ActorMotionError, ActorMotionTables,
 };
+pub(in crate::object_runtime) use objectives::ObjectivesRows;
+pub use objectives::{ObjectivesError, ObjectivesRow, ObjectivesState, RetainedSpawnList};
+pub use pership::{
+    PershipAttackContext, PershipAttackError, PershipControlsError, PershipControlsRequest,
+    PershipDyingEffect, PershipDyingError, PershipDyingHost, PershipDyingRequest,
+    PershipMotionControls, PershipMotionError, PershipMotionHost, PershipMotionRequest,
+    PershipPersistentAudioError,
+};
+pub use pership::{PershipInitializationRequest, PershipState, RetainedPershipData};
 pub use physics::ActorPhysicsRequest;
 pub use probe_miss::{FamilyTerrainProbeMissError, FamilyTerrainProbeMissHost};
 pub use probe_unit::{ProbeUnitClass, ProbeUnitState};
@@ -189,33 +208,6 @@ pub use scientist::{
 };
 pub use scientist_motion::{ScientistMotionError, ScientistMotionRequest, ScientistTerrainHost};
 pub use scientist_tail::{ScientistTailError, ScientistTailProbeError, ScientistTailRequest};
-pub use selector11::{
-    Selector11RadiusBlock, Selector11RadiusError, Selector11RadiusOrigin,
-    Selector11RetirementError, Selector11RetirementHost, Selector11ScanHost, Selector11State,
-    Selector11TickRequest, Selector11UpdateError, Selector11UpdateHost,
-};
-pub use selector34::{RetainedSelector34Data, Selector34InitializationRequest, Selector34State};
-pub use selector34::{
-    Selector34AttackContext, Selector34AttackError, Selector34ControlsError,
-    Selector34ControlsRequest, Selector34DyingEffect, Selector34DyingError, Selector34DyingHost,
-    Selector34DyingRequest, Selector34MotionControls, Selector34MotionError, Selector34MotionHost,
-    Selector34MotionRequest, Selector34PersistentAudioError,
-};
-pub use selector35::{
-    RetainedSelector35Data, Selector35ClearanceHost, Selector35DescriptorContext,
-    Selector35DescriptorError, Selector35DescriptorRequest, Selector35InitializationRequest,
-    Selector35LifecycleEffect, Selector35LifecycleError, Selector35LifecycleHost,
-    Selector35LifecycleRequest, Selector35MotionControls, Selector35MotionError,
-    Selector35MotionRequest, Selector35PersistentAudioError, Selector35PickupError,
-    Selector35RouteProcessState, Selector35State, Selector35TailError, Selector35TailRequest,
-};
-pub(in crate::object_runtime) use selector60::Selector60Rows;
-pub use selector60::{RetainedSpawnList, Selector60Error, Selector60Row, Selector60State};
-pub use selector77::{
-    EyeDeathError, EyeDeathHost, Selector77Shot, Selector77State, Selector77TickRequest,
-    Selector77UpdateError, Selector77UpdateHost, Selector79Message, Selector79State,
-    Selector80State, EYE_DEATH_CHILD, EYE_STALK_MODEL,
-};
 pub use target_producers::{
     terrain_furniture_grant, FamilyGrantGridError, FamilyGrantGridHost,
     FamilyGrantGridPointRequest, FamilyRadiusScoreInput, FamilyTargetProducerError,
@@ -226,6 +218,11 @@ pub use terrain_probe::{
     FamilyTerrainProbeError, TerrainProbeAllocation, TerrainProbeCache, TerrainProbeError,
 };
 pub use tracked_tank::TrackedTankState;
+pub use turret::{
+    TurretRadiusBlock, TurretRadiusError, TurretRadiusOrigin, TurretRetirementError,
+    TurretRetirementHost, TurretScanHost, TurretState, TurretTickRequest, TurretUpdateError,
+    TurretUpdateHost,
+};
 pub use update_prefix::{
     ActorWaterDamage, ActorWaterPlane, FamilyUpdateClass, FamilyUpdateEffect, FamilyUpdateError,
     FamilyUpdateHost, FamilyUpdateProgress, FamilyUpdateRequest,
@@ -313,15 +310,15 @@ impl DerivedActorState {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DerivedActorClass {
     Base,
-    Family428650(Box<Family428650State>),
+    AiUnit(Box<AiUnitState>),
     /// Class 11 (constructor 004014F0, table 0051F080): the gun turret.
-    Turret(Box<Selector11State>),
+    Turret(Box<TurretState>),
     /// Class 2 (constructor 004156E0, table 00520860): the player's ACAM vehicle.
     AcamVehicle(Box<AcamVehicleState>),
     /// Class 60 (constructor 00480800, table 00527DE8): the world's objective owner.
-    Objectives(Box<Selector60State>),
+    Objectives(Box<ObjectivesState>),
     /// Class 77 (constructor 00407410, table 0051FBB0): an eye on a stalk, the base of class 79.
-    Eye(Box<Selector77State>),
+    Eye(Box<EyeState>),
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -359,27 +356,27 @@ pub enum DerivedActorError {
     #[error("actor {0:?} requires unimplemented family behavior-exit callbacks")]
     FamilyBehaviorBoundary(ObjectId),
     #[error("derived actor {0:?} is not selector 34")]
-    NotSelector34(ObjectId),
+    NotPership(ObjectId),
     #[error("selector-34 payload lacks the 00433C00 retained input")]
-    MissingSelector34Payload,
+    MissingPershipPayload,
     #[error("selector-34 terrain floor requires a resident terrain surface")]
-    MissingSelector34Terrain,
+    MissingPershipTerrain,
     #[error("derived actor {0:?} is not selector 35")]
-    NotSelector35(ObjectId),
+    NotAlienShip(ObjectId),
     #[error("selector-35 payload lacks the 0043D1C0 extension")]
-    MissingSelector35Payload,
+    MissingAlienShipPayload,
     #[error("actor {0:?} requires an initialized position")]
     MissingPosition(ObjectId),
     #[error(transparent)]
     Allocation(#[from] crate::object_runtime::RuntimeAllocationError),
     #[error("derived actor {0:?} is not selector 11")]
-    NotSelector11(ObjectId),
+    NotTurret(ObjectId),
     #[error("derived actor {0:?} is not selector 77")]
-    NotSelector77(ObjectId),
+    NotEye(ObjectId),
     #[error("derived actor {0:?} is not selector 79")]
-    NotSelector79(ObjectId),
+    NotLinkedEye(ObjectId),
     #[error("derived actor {0:?} is not selector 80")]
-    NotSelector80(ObjectId),
+    NotSpawnerMember(ObjectId),
     #[error(transparent)]
     Handles(#[from] ActorConstructionError),
     #[error("derived actor payload lacks the 00426C10 extension")]

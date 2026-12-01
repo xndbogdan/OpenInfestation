@@ -161,7 +161,7 @@ fn false_preferred_change_clears_only_actual29c() {
     arena.scientist_actor_mut(actor).unwrap().byte_29c = 0xa5;
     let mut expected = arena.scientist_actor(actor).unwrap().clone();
     expected.byte_29c = 0;
-    let family = arena.family428650_actor(actor).unwrap().clone();
+    let family = arena.ai_unit_actor(actor).unwrap().clone();
     let source = Source::new(None);
     change(
         &mut arena,
@@ -173,15 +173,15 @@ fn false_preferred_change_clears_only_actual29c() {
     .unwrap();
     assert_eq!(arena.scientist_actor(actor).unwrap(), &expected);
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().word_228,
+        arena.ai_unit_actor(actor).unwrap().word_228,
         family.word_228
     );
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_188_19c,
+        arena.ai_unit_actor(actor).unwrap().words_188_19c,
         family.words_188_19c
     );
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_204_208,
+        arena.ai_unit_actor(actor).unwrap().words_204_208,
         family.words_204_208
     );
     assert_eq!(source.reads.get(), 0);
@@ -203,7 +203,7 @@ fn null_target274_replaces_pointer_without_retiring_old_resource() {
     )
     .unwrap();
     assert_eq!(arena.derived_actor(actor).unwrap().target, None);
-    let family = arena.family428650_actor(actor).unwrap();
+    let family = arena.ai_unit_actor(actor).unwrap();
     assert_eq!(family.word_228, 0x53a138);
     assert_eq!(family.words_204_208[1], Some((-100_i32) as u32));
     assert_eq!(family.words_188_19c[1..], [None; 5]);
@@ -257,7 +257,7 @@ fn target274_missing_process_retains_status_old_pointer_and_spacing() {
     let old = fixed(&mut arena, Some([1, 2, 3]));
     arena.scientist_actor_mut(actor).unwrap().targets_26c_284[1] = Some(target);
     arena.derived_actor_mut(actor).unwrap().target = Some(old);
-    arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(77);
+    arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(77);
     let attempts = arena.actor_service_heap().attempts().len();
     let source = Source::new(None);
     assert!(matches!(
@@ -272,10 +272,10 @@ fn target274_missing_process_retains_status_old_pointer_and_spacing() {
             NativeTargetError::MissingProcessNull
         ))
     ));
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_228, 0x53a138);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x53a138);
     assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_204_208[1],
+        arena.ai_unit_actor(actor).unwrap().words_204_208[1],
         Some(77)
     );
     assert_eq!(arena.actor_service_heap().attempts().len(), attempts + 1);
@@ -287,7 +287,7 @@ fn null_preferred_target_keeps_unknown_carries_and_existing_pointer() {
     let (mut arena, actor) = fixture();
     let old = fixed(&mut arena, None);
     arena.derived_actor_mut(actor).unwrap().target = Some(old);
-    arena.family428650_actor_mut(actor).unwrap().word_22e = 0x8000;
+    arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0x8000;
     let source = Source::new(None);
     change(
         &mut arena,
@@ -297,7 +297,7 @@ fn null_preferred_target_keeps_unknown_carries_and_existing_pointer() {
         &source,
     )
     .unwrap();
-    let family = arena.family428650_actor(actor).unwrap();
+    let family = arena.ai_unit_actor(actor).unwrap();
     assert_eq!(family.word_228, 0x53a154);
     assert_eq!(family.word_22e, 0x8001);
     assert_eq!(
@@ -340,11 +340,11 @@ fn preferred_selection_is_unsigned_and_ties_choose284_with_null_actor_threshold(
         };
         assert_eq!(target.focus_08, Some(expected));
         assert_eq!(
-            arena.family428650_actor(actor).unwrap().words_188_19c,
+            arena.ai_unit_actor(actor).unwrap().words_188_19c,
             [Some(0), Some(0), Some(4_000_000), Some(0), Some(288), None]
         );
         assert_eq!(
-            arena.family428650_actor(actor).unwrap().words_204_208[1],
+            arena.ai_unit_actor(actor).unwrap().words_204_208[1],
             Some(128)
         );
         assert_eq!(source.reads.get(), 1);
@@ -382,10 +382,10 @@ fn preferred_actor_query_precedes_even_scripted_null_clone_allocation() {
             ObjectError::MissingActorRegistry
         ))
     ));
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_228, 0x53a154);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x53a154);
     assert_eq!(arena.scientist_actor(actor).unwrap().byte_29c, 1);
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_188_19c[1..],
+        arena.ai_unit_actor(actor).unwrap().words_188_19c[1..],
         [None; 5]
     );
     assert_eq!(arena.actor_service_heap().attempts().len(), attempts);
@@ -435,7 +435,7 @@ fn preferred_follow_capture_uses_unsigned_original_size_even_for_null_clone() {
             assert_eq!(cloned.velocity_1a, None);
         }
         assert_eq!(
-            arena.family428650_actor(actor).unwrap().words_188_19c,
+            arena.ai_unit_actor(actor).unwrap().words_188_19c,
             [
                 Some(0),
                 Some(0),
@@ -462,10 +462,10 @@ fn preferred_released_resource_preserves_only_reached_prefix_and_blocks_allocati
         Err(ScientistDescriptorChangeError::Object(ObjectError::ActorServiceHeap(
             ActorServiceHeapError::Released(actual)))) if actual == target)
     );
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_228, 0x53a154);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x53a154);
     assert_eq!(arena.scientist_actor(actor).unwrap().byte_29c, 1);
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_188_19c[1..],
+        arena.ai_unit_actor(actor).unwrap().words_188_19c[1..],
         [None; 5]
     );
     assert_eq!(arena.actor_service_heap().attempts().len(), attempts);
@@ -479,7 +479,7 @@ fn preferred_clone_error_retains_status_byte_and_old_current_before_carry_suffix
     let old = fixed(&mut arena, Some([1, 2, 3]));
     arena.scientist_actor_mut(actor).unwrap().targets_26c_284[3] = Some(target);
     arena.derived_actor_mut(actor).unwrap().target = Some(old);
-    arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(77);
+    arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(77);
     let attempts = arena.actor_service_heap().attempts().len();
     let source = Source::new(None);
     assert!(matches!(
@@ -494,15 +494,15 @@ fn preferred_clone_error_retains_status_byte_and_old_current_before_carry_suffix
             NativeTargetError::MissingProcessNull
         ))
     ));
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_228, 0x53a154);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x53a154);
     assert_eq!(arena.scientist_actor(actor).unwrap().byte_29c, 1);
     assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_204_208[1],
+        arena.ai_unit_actor(actor).unwrap().words_204_208[1],
         Some(77)
     );
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_188_19c[1..],
+        arena.ai_unit_actor(actor).unwrap().words_188_19c[1..],
         [None; 5]
     );
     assert_eq!(arena.actor_service_heap().attempts().len(), attempts + 1);

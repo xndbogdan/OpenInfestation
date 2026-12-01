@@ -74,10 +74,10 @@ fn case(input: &Value) -> Case {
                 focus_14: None,
                 velocity_1a: None,
             }));
-            arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc[index] = Some(held);
+            arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[index] = Some(held);
         }
     }
-    let family = arena.family428650_actor_mut(actor).unwrap();
+    let family = arena.ai_unit_actor_mut(actor).unwrap();
     family.word_22e = (u(&input["bytes_22c"]) >> 16) as u16;
     family.word_228 = SENTINEL;
     family.words_204_208[1] = Some(SENTINEL);
@@ -143,7 +143,7 @@ fn every_native_score_matches_the_port() {
             "{input}"
         );
         // The score writes nothing.
-        assert_eq!(arena.family428650_actor(actor).unwrap().word_228, SENTINEL);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, SENTINEL);
     }
     assert_eq!(seen, 27);
 }
@@ -167,7 +167,7 @@ fn every_native_change_matches_the_port() {
         arena
             .change_family_follow_player(actor, u(&input["entering"]) & 0xff != 0)
             .unwrap();
-        let family = arena.family428650_actor(actor).unwrap();
+        let family = arena.ai_unit_actor(actor).unwrap();
         assert_eq!(family.word_228, u(&output["status_228"]), "{input}");
         assert_eq!(
             family.words_204_208[1],
@@ -207,7 +207,7 @@ fn every_native_change_matches_the_port() {
     assert_eq!(seen, 14);
 }
 
-/// Another class's +12C (selector 35's 0043F4A0, scientist's 004672F0)
+/// Another class's +12C (class 35 (alien ship)'s 0043F4A0, scientist's 004672F0)
 /// is not 00423B40: it stays required after the coefficient read.
 #[test]
 fn other_classes_still_require_their_own_virtual() {
@@ -217,10 +217,10 @@ fn other_classes_still_require_their_own_virtual() {
         null_handle: ActorHandle::from_raw(0x1234_5678),
     })
     .unwrap();
-    let actor = arena.allocate_selector35_actor(request(), &mut 0).unwrap();
+    let actor = arena.allocate_alien_ship_actor(request(), &mut 0).unwrap();
     let owner = Arc::new(RuntimeAllocation::new(vec![0; 16].into(), ByteSpan::new(0, 16)).unwrap());
     owner.write_word(0, 1).unwrap();
-    arena.set_selector35_retained(actor, &owner, 0).unwrap();
+    arena.set_alien_ship_retained(actor, &owner, 0).unwrap();
     assert_eq!(
         arena.score_family_descriptor(
             actor,
@@ -307,7 +307,7 @@ fn terra_novas_craft_attacks_first_and_follows_a_nearby_player_once_clear() {
         focus_14: None,
         velocity_1a: None,
     }));
-    let family = arena.family428650_actor_mut(craft).unwrap();
+    let family = arena.ai_unit_actor_mut(craft).unwrap();
     family.targets_1d4_1fc[0] = Some(enemy);
     family.words_1d8_200[0] = 300;
     assert_eq!(scores(&mut arena, 1000), [150_000, 0, 12_500, 0, 0, 0, 0]);

@@ -1,11 +1,11 @@
-//! The Flying Escort descriptor of selectors 34 and 35 (index 7 of
+//! The Flying Escort descriptor of class 34 (pership) and 35 (index 7 of
 //! `005329F8`, index 9 of `00533D38`): score `0043FCE0` over the escort
 //! source `00428990`, change `00435220` over the actor's `+E4`, which is
 //! `00428AB0` on both tables, and update `0043FD20` over `00428B80`.
 
 use thiserror::Error;
 
-use super::{DerivedActorError, Family428650Class};
+use super::{AiUnitClass, DerivedActorError};
 use crate::object_runtime::{ActorHandle, FollowTargetRequest, ObjectArena, ObjectError, ObjectId};
 
 /// `00428AD6`: the status at `+228`, "Flying Escort".
@@ -42,8 +42,8 @@ impl ObjectArena {
         if !entering {
             return Ok(());
         }
-        self.family428650_actor_mut(actor)?.word_228 = FLYING_ESCORT_STATUS;
-        let handle = ActorHandle::from_raw(self.family428650_actor(actor)?.word_20c);
+        self.ai_unit_actor_mut(actor)?.word_228 = FLYING_ESCORT_STATUS;
+        let handle = ActorHandle::from_raw(self.ai_unit_actor(actor)?.word_20c);
         let target = self
             .follow_target_resource(FollowTargetRequest::resolve_actor(handle))?
             .ok_or(FlyingEscortError::NullTarget(actor))?;
@@ -56,14 +56,10 @@ impl ObjectArena {
         let own = i32::from(self.object(actor)?.base.size);
         let span = reach.wrapping_add(own.wrapping_mul(2)).max(LEAST_SPAN);
         let (reach, span) = (reach as u32, span as u32);
-        match &mut self.family428650_actor_mut(actor)?.class {
-            Family428650Class::Selector35(state) => {
-                (state.word_234, state.word_230) = (reach, span)
-            }
-            Family428650Class::Selector34(state) => {
-                (state.word_234, state.word_230) = (reach, span)
-            }
-            _ => return Err(DerivedActorError::NotSelector35(actor).into()),
+        match &mut self.ai_unit_actor_mut(actor)?.class {
+            AiUnitClass::AlienShip(state) => (state.word_234, state.word_230) = (reach, span),
+            AiUnitClass::Pership(state) => (state.word_234, state.word_230) = (reach, span),
+            _ => return Err(DerivedActorError::NotAlienShip(actor).into()),
         }
         Ok(())
     }
@@ -73,7 +69,7 @@ impl ObjectArena {
     /// asks for a new choice (`+22E |= 1`).
     pub fn update_flying_escort(&mut self, actor: ObjectId) -> Result<(), FlyingEscortError> {
         let unknown = |offset| FlyingEscortError::Uninitialized { actor, offset };
-        let elapsed = self.family428650_actor(actor)?.words_188_19c[0].ok_or(unknown(0x188))?;
+        let elapsed = self.ai_unit_actor(actor)?.words_188_19c[0].ok_or(unknown(0x188))?;
         if (elapsed as i32) <= 500_000 {
             return Ok(());
         }
@@ -82,7 +78,7 @@ impl ObjectArena {
             .target_distance
             .ok_or(unknown(0x14c))?;
         if (distance as i32) < 500 {
-            self.family428650_actor_mut(actor)?.word_22e |= 1;
+            self.ai_unit_actor_mut(actor)?.word_22e |= 1;
         }
         Ok(())
     }

@@ -41,8 +41,8 @@ mod behavior_resource_cache;
 #[path = "session_platform/world_contact_tests.rs"]
 mod world_contact_pairs;
 
-#[path = "session_platform/world_actor_update/selector60/tests.rs"]
-mod selector60_update;
+#[path = "session_platform/world_actor_update/objectives/tests.rs"]
+mod objectives_update;
 
 #[test]
 fn map_publication_and_grid_survive_display_replacement_and_retire_locally() {
@@ -892,7 +892,7 @@ fn production_camera_borrows_the_live_process_owner_and_keeps_loss_prefix() {
         .list(crate::object_runtime::ObjectList::Flag1Primary)
         .iter()
         .map(|node| node.object)
-        .filter(|&actor| world.arena.selector11_actor(actor).is_ok())
+        .filter(|&actor| world.arena.turret_actor(actor).is_ok())
         .collect();
     for actor in turrets {
         world.arena.set_flag1(actor, false).unwrap();
@@ -932,7 +932,7 @@ fn shared_gameplay_camera_precedes_particle_rng_and_failure_keeps_the_tail() {
         .unwrap();
     state.restore_mission_elapsed_seconds(13);
     assert!(session.world.as_ref().unwrap().intro_runtime.is_none());
-    // Family behavior actors (mission 18's selector34 ships) and its
+    // Family behavior actors (mission 18's pership ships) and its
     // selector-11 turrets draw process RNG in their own +24/+D8 phase. Detach
     // only those callbacks so this test keeps pinning the camera-before-particle
     // RNG order.
@@ -944,7 +944,7 @@ fn shared_gameplay_camera_precedes_particle_rng_and_failure_keeps_the_tail() {
         .map(|node| node.object)
         .filter(|&actor| {
             world.arena.family_update_class(actor).is_ok()
-                || world.arena.selector11_actor(actor).is_ok()
+                || world.arena.turret_actor(actor).is_ok()
         })
         .collect();
     assert!(
@@ -1310,8 +1310,8 @@ fn results_retirement_runs_a_dormant_ships_exit_and_completes() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| world.arena.selector35_actor(actor).is_ok())
-        .expect("the loaded world places selector35 ships");
+        .find(|&actor| world.arena.alien_ship_actor(actor).is_ok())
+        .expect("the loaded world places alien_ship ships");
     world.arena.set_family_descriptor_for_tests(ship, 0);
     let rng = world.rng;
     session.prepare_intro_results(&state).unwrap();
@@ -1882,8 +1882,8 @@ fn leaving_a_world_with_a_dormant_ship_runs_its_exit_and_completes() {
             .actor_list()
             .iter()
             .copied()
-            .find(|&actor| world.arena.selector35_actor(actor).is_ok())
-            .expect("the loaded world places selector35 ships");
+            .find(|&actor| world.arena.alien_ship_actor(actor).is_ok())
+            .expect("the loaded world places alien_ship ships");
         if dormant {
             world.arena.set_family_descriptor_for_tests(ship, 0);
         }

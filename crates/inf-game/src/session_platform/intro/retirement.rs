@@ -1,4 +1,4 @@
-//! Production lifecycle and selector11 world-effect composition.
+//! Production lifecycle and turret world-effect composition.
 //! All resources and mutable process owners come from the current Session.
 
 use inf_formats::{FrontendExecutable, TerrainResourceLookup};
@@ -6,8 +6,7 @@ use inf_formats::{FrontendExecutable, TerrainResourceLookup};
 use crate::{
     object_runtime::{
         ActorDamageRequest, ActorHandle, ActorStateChangeEffect, ActorStateChangeHost,
-        ActorStateChangeQuery, ObjectArena, ObjectId, Selector11RadiusOrigin,
-        Selector11RetirementHost,
+        ActorStateChangeQuery, ObjectArena, ObjectId, TurretRadiusOrigin, TurretRetirementHost,
     },
     process_particles::{
         births::{ParticleBirthInputs, ParticleBurst, ParticleBurstRequest},
@@ -161,7 +160,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                     .extension
                 {
                     ActorExtension::Derived(derived)
-                        if matches!(derived.class, DerivedActorClass::Family428650(_)) =>
+                        if matches!(derived.class, DerivedActorClass::AiUnit(_)) =>
                     {
                         arena
                             .retire_family_actor(actor, source, self)
@@ -171,7 +170,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                         if matches!(derived.class, DerivedActorClass::Turret(_)) =>
                     {
                         arena
-                            .retire_selector11(actor, source, &mut self.owners, &mut *self.rng)
+                            .retire_turret(actor, source, &mut self.owners, &mut *self.rng)
                             .map_err(|error| format!("{error:?}"))
                     }
                     ActorExtension::CourseTarget(_) => arena
@@ -314,7 +313,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                             .map(|loan| *loan.sine)
                             .ok_or("00408560 eye death needs the world's sine table")?;
                         arena
-                            .retire_selector77(
+                            .retire_eye(
                                 actor,
                                 &mut crate::session_platform::world_actor_update::EyeDeathWorldHost {
                                     host: self,
@@ -467,12 +466,12 @@ pub(crate) fn lifecycle_selector18_statistic(mission: &mut WorldMission) -> Resu
     Ok(())
 }
 
-impl Selector11RetirementHost for RetirementOwners<'_> {
+impl TurretRetirementHost for RetirementOwners<'_> {
     type Error = String;
     fn world_radius_effect(
         &mut self,
         arena: &mut ObjectArena,
-        request: WorldRadiusEffectRequest<Selector11RadiusOrigin>,
+        request: WorldRadiusEffectRequest<TurretRadiusOrigin>,
         rng: &mut u32,
     ) -> Result<(), String> {
         apply_world_radius_effect(arena, request, self, rng)
@@ -566,7 +565,7 @@ impl crate::object_runtime::FamilyDeathHost for ProductionRetirementHost<'_> {
 
 impl WorldRadiusEffectHost for RetirementOwners<'_> {
     type Error = String;
-    type Source = Selector11RadiusOrigin;
+    type Source = TurretRadiusOrigin;
     fn furniture_radius_effect(
         &mut self,
         arena: &mut ObjectArena,
@@ -635,7 +634,7 @@ struct RetirementFurnitureHost<'a> {
 }
 impl TerrainFurnitureEffectHost for RetirementFurnitureHost<'_> {
     type Error = String;
-    type Source = Selector11RadiusOrigin;
+    type Source = TurretRadiusOrigin;
     fn source_block(&mut self, origin: Self::Source) -> Result<RadiusEffectBlock, String> {
         origin
             .effect_block(self.arena, self.executable)
@@ -679,7 +678,7 @@ struct RetirementActorRadiusHost<'h, 'a> {
 }
 impl ActorRadiusEffectHost for RetirementActorRadiusHost<'_, '_> {
     type Error = String;
-    type Source = Selector11RadiusOrigin;
+    type Source = TurretRadiusOrigin;
     fn source_block(
         &mut self,
         arena: &ObjectArena,

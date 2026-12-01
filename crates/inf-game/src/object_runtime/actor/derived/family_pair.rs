@@ -81,7 +81,7 @@ impl ObjectArena {
         self.owned_mut(actor)?.state.base.dirty_word |= 2;
         let team = self.actor(partner)?.team;
         self.actor_mut(actor)?.team = team;
-        self.family428650_actor_mut(actor)?.count_1a0 = 0;
+        self.ai_unit_actor_mut(actor)?.count_1a0 = 0;
         let flags = self.object(actor)?.base.flags;
         let behavior_present = match &mut self.derived_actor_mut(actor)?.behavior {
             Some(behavior) => {
@@ -110,7 +110,7 @@ impl ObjectArena {
         if old == mode {
             return Ok(());
         }
-        let index = self.family428650_actor(actor)?.word_184;
+        let index = self.ai_unit_actor(actor)?.word_184;
         if index != -1 {
             let descriptor = crate::object_runtime::FamilyBehaviorProfile::GroundUnit { mode: old }
                 .descriptor(index)
@@ -119,9 +119,9 @@ impl ObjectArena {
                 return Err(ObjectError::FamilyBehaviorDestructionBoundary(actor));
             }
             self.clear_family_behavior_targets(actor)?;
-            self.family428650_actor_mut(actor)?.word_184 = -1;
+            self.ai_unit_actor_mut(actor)?.word_184 = -1;
         }
-        self.family428650_actor_mut(actor)?.word_22e |= 0x0c;
+        self.ai_unit_actor_mut(actor)?.word_22e |= 0x0c;
         self.ground_unit_actor_mut(actor)?.word_266 = mode;
         Ok(())
     }
@@ -149,7 +149,7 @@ impl ObjectArena {
     ) -> Result<(), FamilyPairReactionError> {
         self.settle_pair_contact(actor)?;
         if self.actor(actor)?.team != self.actor(other)?.team {
-            self.family428650_actor_mut(actor)?.word_22e |= 1;
+            self.ai_unit_actor_mut(actor)?.word_22e |= 1;
             return Ok(());
         }
         let partner_mass = u32::from(self.actor(other)?.mass) << 3;

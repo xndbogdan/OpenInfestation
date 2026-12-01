@@ -24,13 +24,13 @@ fn escort_source_matches_original_wrappers_and_miss_writes() {
         let name = format!("{} {}", case["profile"], case["name"]);
         let (profile, kind, offset) = match case["profile"].as_str().unwrap() {
             "selector35" => (
-                FamilyBehaviorProfile::Selector35,
+                FamilyBehaviorProfile::AlienShip,
                 FamilyDescriptorScoreKind::Source428990,
                 0x10,
             ),
             "selector34" => (
-                FamilyBehaviorProfile::Selector34,
-                FamilyDescriptorScoreKind::Source428990Selector34,
+                FamilyBehaviorProfile::Pership,
+                FamilyDescriptorScoreKind::Source428990Pership,
                 0x0e,
             ),
             other => panic!("unknown escort profile {other}"),
@@ -38,7 +38,7 @@ fn escort_source_matches_original_wrappers_and_miss_writes() {
         assert_eq!(kind.address(), word(&case["callback"]), "{name}");
         let (mut arena, actor) = fixture(profile);
         assert_eq!(arena.actor_handles().unwrap().null_handle().raw(), null);
-        let referent = arena.allocate_selector35_actor(request(), &mut 0).unwrap();
+        let referent = arena.allocate_alien_ship_actor(request(), &mut 0).unwrap();
         arena.actor_mut(referent).unwrap().life_state = word(&case["lifecycle"]);
         arena.owned_mut(referent).unwrap().state.base.position_words =
             Some(words(&case["referent_position"]));
@@ -57,8 +57,8 @@ fn escort_source_matches_original_wrappers_and_miss_writes() {
             assert_eq!(arena.resolve_actor_handle(stale), Ok(None), "{name}");
             stale.raw()
         };
-        arena.family428650_actor_mut(actor).unwrap().word_20c = handle;
-        arena.family428650_actor_mut(actor).unwrap().word_210 = 0x5555;
+        arena.ai_unit_actor_mut(actor).unwrap().word_20c = handle;
+        arena.ai_unit_actor_mut(actor).unwrap().word_210 = 0x5555;
         let result = arena.score_family_descriptor_in_process(
             actor,
             FamilyDescriptorScoreRequest {
@@ -75,7 +75,7 @@ fn escort_source_matches_original_wrappers_and_miss_writes() {
             Ok(case["result"].as_i64().unwrap() as i32),
             "{name}"
         );
-        let family = arena.family428650_actor(actor).unwrap();
+        let family = arena.ai_unit_actor(actor).unwrap();
         let expected_20c = if word(&case["final_20c"]) == null {
             null
         } else {
@@ -98,12 +98,12 @@ fn escort_source_matches_original_wrappers_and_miss_writes() {
 
 #[test]
 fn escort_source_without_process_null_stops_after_the_coefficient_read() {
-    let (mut arena, actor) = fixture(FamilyBehaviorProfile::Selector35);
+    let (mut arena, actor) = fixture(FamilyBehaviorProfile::AlienShip);
     let bytes = vec![1; 0x20];
     retain(
         &mut arena,
         actor,
-        FamilyBehaviorProfile::Selector35,
+        FamilyBehaviorProfile::AlienShip,
         &allocation(bytes),
         0,
     );

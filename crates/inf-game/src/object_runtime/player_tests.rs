@@ -68,7 +68,7 @@ fn save_copy_other_custody(arena: &ObjectArena) -> [String; 2] {
                 &arena.actor_handles,
                 &arena.actor_payloads,
                 &arena.constructor_allocations,
-                &arena.selector60_rows,
+                &arena.objectives_rows,
                 &arena.world_load,
                 arena.players.next_id,
             )

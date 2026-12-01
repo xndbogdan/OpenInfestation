@@ -16,7 +16,7 @@ use thiserror::Error;
 
 use super::{
     ActorExtension, ActorVehicleCleanupNotificationError, ActorVehicleCleanupNotificationRequest,
-    DerivedActorClass, DerivedActorError, Family428650Class, GrantOwner, GroundUnitClass,
+    AiUnitClass, DerivedActorClass, DerivedActorError, GrantOwner, GroundUnitClass,
     LiveGrantContext, LiveGrantError, LiveGrantOperation, LiveGrantRequest, ObjectArena,
     ObjectClass, ObjectError, ObjectId, ObjectList, ObjectNode, ObjectNodeKind,
     PlayerActorLookupContext, PlayerAttachError, PlayerId, PlayerMessageError, ProbeUnitClass,
@@ -65,23 +65,23 @@ pub enum WorldCleanupError {
     RequiredSecondControlledActor(PlayerId),
     #[error("actor {0:?} cleanup requires current full network DWORD0055F448")]
     MissingProcess(ObjectId),
-    #[error("selector35 {actor:?} cleanup byte+{offset:03X} is unknown")]
-    UnknownSelector35Byte { actor: ObjectId, offset: u16 },
+    #[error("alien_ship {actor:?} cleanup byte+{offset:03X} is unknown")]
+    UnknownAlienShipByte { actor: ObjectId, offset: u16 },
     #[error("cleanup's selected node for {object:?}, kind {kind:?}, is unavailable")]
     SelectedNodeUnavailable {
         object: ObjectId,
         kind: Option<ObjectNodeKind>,
     },
-    #[error("selector35 cleanup's captured player node {0:?} was removed")]
+    #[error("alien_ship cleanup's captured player node {0:?} was removed")]
     RemovedPlayerNode(PlayerId),
     /// 0043D0F0's Dormant exit 0043E120 bursts and radiates even on false,
     /// with world services the arena does not hold. The walk paused after
     /// the ship's +30; the caller runs the exit, then resumes.
-    #[error("selector35 {0:?}'s destructor exit 0043E120 needs the world's burst and radius")]
+    #[error("alien_ship {0:?}'s destructor exit 0043E120 needs the world's burst and radius")]
     DestructionExitPending(ObjectId),
     #[error("the cleanup walk paused at {paused:?} but resumed at {head:?}")]
     ResumedElsewhere { paused: ObjectId, head: ObjectId },
-    #[error("selector35 {actor:?}'s destructor exit 0043E120 stopped: {reason}")]
+    #[error("alien_ship {actor:?}'s destructor exit 0043E120 stopped: {reason}")]
     DestructionExit { actor: ObjectId, reason: String },
 }
 
@@ -97,7 +97,7 @@ enum Callback {
     NoOp,
     Common,
     Vehicle,
-    Selector35,
+    AlienShip,
     Selector75,
 }
 
@@ -162,7 +162,7 @@ impl ObjectArena {
         // a snapshot of the next node. Canonical payloads are immutable IDs;
         // missing/replaced raw storage is a typed boundary, not NULL success.
         let object = self.cleanup_selected_payload(node)?;
-        if self.selector35_exit_needs_world_effects(object) {
+        if self.alien_ship_exit_needs_world_effects(object) {
             self.cleanup_exit_pending = Some(object);
             return Err(WorldCleanupError::DestructionExitPending(object));
         }
@@ -220,7 +220,7 @@ impl ObjectArena {
                     },
                 )?;
             }
-            Callback::Selector35 => self.cleanup_selector35_grants(object, grants)?,
+            Callback::AlienShip => self.cleanup_alien_ship_grants(object, grants)?,
             Callback::Common => {}
         }
         let network = grants
@@ -258,13 +258,13 @@ impl ObjectArena {
 
     /// `0043D160`, selector 35's cleanup before the shared tail `0047EC50`:
     /// each player takes grant +7A while `0 < +242 <= +243`.
-    fn cleanup_selector35_grants(
+    fn cleanup_alien_ship_grants(
         &mut self,
         actor: ObjectId,
         context: &LiveGrantContext<'_>,
     ) -> Result<(), WorldCleanupError> {
-        let first = self.selector35_actor(actor)?.bytes_240[2].ok_or(
-            WorldCleanupError::UnknownSelector35Byte {
+        let first = self.alien_ship_actor(actor)?.bytes_240[2].ok_or(
+            WorldCleanupError::UnknownAlienShipByte {
                 actor,
                 offset: 0x242,
             },
@@ -272,8 +272,8 @@ impl ObjectArena {
         if first == 0 {
             return Ok(()); // 0043D16C bypasses +243, +7A and player FIFO.
         }
-        let second = self.selector35_actor(actor)?.bytes_240[3].ok_or(
-            WorldCleanupError::UnknownSelector35Byte {
+        let second = self.alien_ship_actor(actor)?.bytes_240[3].ok_or(
+            WorldCleanupError::UnknownAlienShipByte {
                 actor,
                 offset: 0x243,
             },
@@ -338,9 +338,9 @@ fn callback(class: &ObjectClass) -> Callback {
             ActorExtension::DyingEffect(_) => Callback::Selector66,
             ActorExtension::Derived(derived) => match &derived.class {
                 DerivedActorClass::AcamVehicle(_) => Callback::Vehicle,
-                DerivedActorClass::Family428650(family) => match &family.class {
-                    Family428650Class::Selector35(_) => Callback::Selector35,
-                    Family428650Class::ProbeUnit(probe) => match &probe.class {
+                DerivedActorClass::AiUnit(family) => match &family.class {
+                    AiUnitClass::AlienShip(_) => Callback::AlienShip,
+                    AiUnitClass::ProbeUnit(probe) => match &probe.class {
                         ProbeUnitClass::GroundUnit(family) => match &family.class {
                             GroundUnitClass::Base
                             | GroundUnitClass::Walker(_)
@@ -348,7 +348,7 @@ fn callback(class: &ObjectClass) -> Callback {
                         },
                         ProbeUnitClass::Base | ProbeUnitClass::Scientist(_) => Callback::Common,
                     },
-                    Family428650Class::Base | Family428650Class::Selector34(_) => Callback::Common,
+                    AiUnitClass::Base | AiUnitClass::Pership(_) => Callback::Common,
                 },
                 DerivedActorClass::Base
                 | DerivedActorClass::Turret(_)

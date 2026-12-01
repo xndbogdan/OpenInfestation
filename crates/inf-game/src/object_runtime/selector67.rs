@@ -1,6 +1,6 @@
-//! Selector67 ribbon 005286D8, the Selector34 engine trail: the base class
+//! Selector67 ribbon 005286D8, the Pership engine trail: the base class
 //! with its own destructor 00486570/00486590 (which frees the nodes), update
-//! +24 004866A0 and draw +2C 00486B30. Selector34 motion creates it through
+//! +24 004866A0 and draw +2C 00486B30. Pership motion creates it through
 //! 00486600 (constructor 00486530, then 004600F0 admission with H13 resource
 //! 4) and drives it each frame through 004869B0.
 
@@ -276,7 +276,7 @@ impl ObjectArena {
             .ok_or(Selector67Error::UnwrittenPosition(ribbon))
     }
 
-    /// 004869B0, Selector34 motion's call with the ship's position. Within
+    /// 004869B0, Pership motion's call with the ship's position. Within
     /// 200 the head follows the ship; beyond, +32 takes the head's point and
     /// a new head is pushed. Beyond 750 with +44 clear, a new ribbon takes
     /// the old nodes and this one restarts at the ship. Then the own +24.

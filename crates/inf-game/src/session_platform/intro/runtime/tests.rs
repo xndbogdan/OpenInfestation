@@ -11,9 +11,9 @@ use serde_json::Value;
 mod approach_tests;
 mod burn_tests;
 mod contact_tests;
+mod eye_tests;
 mod fall_tests;
 mod family_prefix_tests;
-mod selector77_tests;
 mod selector93_tests;
 mod unheld_tests;
 
@@ -146,7 +146,7 @@ fn production_intro_admission_moves_authored_helper_and_publishes_camera_pose() 
         )
         .unwrap();
     let mut factory_process = ParticleFactoryProcessState::native_startup();
-    let mut selector35_process = crate::object_runtime::Selector35RouteProcessState::default();
+    let mut alien_ship_process = crate::object_runtime::AlienShipRouteProcessState::default();
     let mut behavior_tables = crate::object_runtime::ProcessActorBehaviorTables::from_executable(
         inf_formats::FrontendExecutable::parse(assets.executable_bytes()).unwrap(),
     )
@@ -202,7 +202,7 @@ fn production_intro_admission_moves_authored_helper_and_publishes_camera_pose() 
                 surface_snap_53a128: &authored_surface_snap(&assets),
                 factory_process: &mut factory_process,
                 behavior_tables: &mut behavior_tables,
-                selector35_process: &mut selector35_process,
+                alien_ship_process: &mut alien_ship_process,
                 actor_motion: &actor_motion,
                 model_process: &model_process,
                 actor_shared_basis: &actor_draw.shared_basis,
@@ -402,7 +402,7 @@ fn production_retirement_composes_both_authored_actors_particles_statistics_and_
         assert_eq!(world.arena.actor(actor).unwrap().life_state, 1);
         assert_eq!(world.arena.actor(actor).unwrap().health, 0);
         assert_ne!(world.arena.object(actor).unwrap().base.flags & 0x8000, 0);
-        assert_eq!(world.arena.selector11_actor(actor).unwrap().word_1b2, 2000);
+        assert_eq!(world.arena.turret_actor(actor).unwrap().word_1b2, 2000);
         mark_completion(&mut completion, placement);
         assert_eq!(
             world.mission.current_world_completion().unwrap(),
@@ -481,7 +481,7 @@ fn production_retirement_composes_both_authored_actors_particles_statistics_and_
 
 struct TestRetirementOwners {
     factory_process: ParticleFactoryProcessState,
-    selector35_process: crate::object_runtime::Selector35RouteProcessState,
+    alien_ship_process: crate::object_runtime::AlienShipRouteProcessState,
     animation_clock: crate::frontend_camera::AnimationClock,
     behavior_tables: crate::object_runtime::ProcessActorBehaviorTables,
     actor_motion: crate::object_runtime::ProcessActorMotionState,
@@ -503,7 +503,7 @@ impl TestRetirementOwners {
             .unwrap();
         Self {
             factory_process: ParticleFactoryProcessState::native_startup(),
-            selector35_process: crate::object_runtime::Selector35RouteProcessState::default(),
+            alien_ship_process: crate::object_runtime::AlienShipRouteProcessState::default(),
             animation_clock: crate::frontend_camera::AnimationClock::default(),
             behavior_tables: crate::object_runtime::ProcessActorBehaviorTables::from_executable(
                 executable,
@@ -716,7 +716,7 @@ fn production_retirement_missing_task_keeps_state_and_statistics_before_burst() 
     assert_eq!(world.arena.actor(actor).unwrap().life_state, 1);
     assert_eq!(world.arena.actor(actor).unwrap().health, 0);
     assert_eq!(world.arena.actor(actor).unwrap().word_ca, color); // State1 skips live-health reaction.
-    assert_eq!(world.arena.selector11_actor(actor).unwrap().word_1b2, 0);
+    assert_eq!(world.arena.turret_actor(actor).unwrap().word_1b2, 0);
     assert_ne!(world.arena.object(actor).unwrap().base.flags & 0x8000, 0);
     mark_completion(&mut completion, placement);
     assert_eq!(

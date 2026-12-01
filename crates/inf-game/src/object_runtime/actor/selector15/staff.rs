@@ -87,7 +87,7 @@ impl ObjectArena {
         if self.factory_take_scientist(factory, scientist, host)? {
             return Ok(true);
         }
-        self.family428650_actor_mut(scientist)?.word_22e |= 1;
+        self.ai_unit_actor_mut(scientist)?.word_22e |= 1;
         Ok(false)
     }
 

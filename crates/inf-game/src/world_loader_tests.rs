@@ -1579,7 +1579,7 @@ fn level1_world_load(current_attract: &Cell<u8>) {
     );
     // The four pickup spawners take their authored bytes. With them, every
     // later actor's death index matches Infest01's: the spawners 12..15,
-    // the gate 16 and the two Selector34 ships 21 and 22. Infest01's
+    // the gate 16 and the two Pership ships 21 and 22. Infest01's
     // spawners stand at these X/Z; their heights follow this harness's
     // coarse terrain spacing, not Level 1's fine one.
     for (index, [x, z], bytes, death) in [
@@ -1611,7 +1611,7 @@ fn level1_world_load(current_attract: &Cell<u8>) {
     assert_eq!(arena.actor(gate).unwrap().death_index, 16);
     for (index, death) in [(102, 21), (103, 22)] {
         let ship = report.placements[index].unwrap();
-        assert!(arena.selector34_actor(ship).is_ok());
+        assert!(arena.pership_actor(ship).is_ok());
         assert_eq!(
             arena.actor(ship).unwrap().death_index,
             death,
@@ -2385,7 +2385,7 @@ fn level1_respawn_carries_the_saved_items_back_into_the_vehicle() {
         assert_eq!(actor.team, 2);
         assert_eq!(Some(actor.health), actor.maximum_health);
         assert_eq!(
-            arena.family428650_actor(item).unwrap().word_228,
+            arena.ai_unit_actor(item).unwrap().word_228,
             crate::object_runtime::CAPTURED_STATUS_TEXT
         );
     }

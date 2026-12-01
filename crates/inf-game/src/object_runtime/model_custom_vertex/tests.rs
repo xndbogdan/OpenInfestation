@@ -43,9 +43,7 @@ fn allocation() -> DerivedActorConstructionRequest<'static> {
 }
 
 fn subject(arena: &mut ObjectArena, behavior: bool) -> ObjectId {
-    let source = arena
-        .allocate_selector11_actor(allocation(), &mut 17)
-        .unwrap();
+    let source = arena.allocate_turret_actor(allocation(), &mut 17).unwrap();
     assert!(arena.derived_actor(source).unwrap().behavior.is_none());
     if behavior {
         // Supplied current guard input; the actual shared admission constructs
@@ -121,12 +119,12 @@ fn compute(
 }
 
 #[derive(serde::Deserialize)]
-struct Selector60Receipt {
-    cases: Vec<Selector60Case>,
+struct ObjectivesReceipt {
+    cases: Vec<ObjectivesCase>,
 }
 
 #[derive(serde::Deserialize)]
-struct Selector60Case {
+struct ObjectivesCase {
     name: String,
     selector: i32,
     extras: Vec<u16>,
@@ -202,19 +200,19 @@ impl ObjectCustomVertexEffects for RecordingTrailEffects {
 /// and the output-pointer type, plus exact9's latch and cache. The output
 /// pointer is never a valid 00489D90 type, so the port births nothing there.
 #[test]
-fn selector60_callback_matches_original_00480cf0() {
-    let receipt: Selector60Receipt = serde_json::from_str(include_str!(
+fn objectives_callback_matches_original_00480cf0() {
+    let receipt: ObjectivesReceipt = serde_json::from_str(include_str!(
         "../../../tests/fixtures/selector60_custom_native.json"
     ))
     .unwrap();
     let (mut trails, mut rejected) = (0, 0);
     for case in &receipt.cases {
         let mut arena = arena();
-        let source = selector60_custom_subject(&mut arena);
+        let source = objectives_custom_subject(&mut arena);
         let crate::object_runtime::DerivedActorClass::Objectives(state) =
             &mut arena.derived_actor_mut(source).unwrap().class
         else {
-            panic!("real selector60");
+            panic!("real objectives");
         };
         state.byte_184 = case.latch;
         state.position_198 = Some(case.cache.map(|word| word as u16));
@@ -254,7 +252,7 @@ fn selector60_callback_matches_original_00480cf0() {
             .count();
         assert_eq!(effects.events, expected, "{}", case.name);
         assert_eq!(effects.rng, case.rng_after, "{}", case.name);
-        let state = arena.selector60_actor(source).unwrap();
+        let state = arena.objectives_actor(source).unwrap();
         assert_eq!(state.byte_184, case.latch_after, "{}", case.name);
         assert_eq!(
             state.position_198,
@@ -267,9 +265,9 @@ fn selector60_callback_matches_original_00480cf0() {
 }
 
 #[test]
-fn selector60_full7_requires_trail_services_after_publishing_its_row() {
+fn objectives_full7_requires_trail_services_after_publishing_its_row() {
     let mut arena = arena();
-    let source = selector60_custom_subject(&mut arena);
+    let source = objectives_custom_subject(&mut arena);
     let mut output = Some([7, 8, 9]);
     assert_eq!(
         compute(
@@ -595,11 +593,9 @@ fn supported_policy_comes_from_actual_nested_class_and_excludes_other_final_call
         arena
             .allocate_derived_actor(allocation(), &mut rng)
             .unwrap(),
+        arena.allocate_turret_actor(allocation(), &mut rng).unwrap(),
         arena
-            .allocate_selector11_actor(allocation(), &mut rng)
-            .unwrap(),
-        arena
-            .allocate_family428650_actor(allocation(), &mut rng)
+            .allocate_ai_unit_actor(allocation(), &mut rng)
             .unwrap(),
         arena
             .allocate_probe_unit_actor(allocation(), &mut rng)
@@ -608,10 +604,10 @@ fn supported_policy_comes_from_actual_nested_class_and_excludes_other_final_call
             .allocate_ground_unit_actor(allocation(), &mut rng)
             .unwrap(),
         arena
-            .allocate_selector34_actor(allocation(), &mut rng)
+            .allocate_pership_actor(allocation(), &mut rng)
             .unwrap(),
         arena
-            .allocate_selector35_actor(allocation(), &mut rng)
+            .allocate_alien_ship_actor(allocation(), &mut rng)
             .unwrap(),
         arena
             .allocate_scientist_actor(
@@ -684,7 +680,7 @@ fn supported_policy_comes_from_actual_nested_class_and_excludes_other_final_call
     let excluded = [
         arena.allocate(ObjectClassKind::Base),
         arena
-            .allocate_selector60_actor(allocation(), &mut rng)
+            .allocate_objectives_actor(allocation(), &mut rng)
             .unwrap(),
     ];
     for source in excluded.iter().copied() {
@@ -1204,10 +1200,10 @@ fn special11_custody_except_capture(
     let ActorExtension::Derived(derived) = &mut actor.extension else {
         panic!("actual derived");
     };
-    let DerivedActorClass::Family428650(family) = &mut derived.class else {
+    let DerivedActorClass::AiUnit(family) = &mut derived.class else {
         panic!("actual family");
     };
-    let Family428650Class::ProbeUnit(family) = &mut family.class else {
+    let AiUnitClass::ProbeUnit(family) = &mut family.class else {
         panic!("actual family");
     };
     let ProbeUnitClass::GroundUnit(family) = &mut family.class else {
@@ -1388,15 +1384,15 @@ fn tracked_tank_exact11_row_errors_retain_the_earlier_bit_old_capture_and_output
 }
 
 //00480D59..DAD: actual class60 first-row cache and reached failure custody.
-fn selector60_custom_subject(
+fn objectives_custom_subject(
     arena: &mut crate::object_runtime::ObjectArena,
 ) -> crate::object_runtime::ObjectId {
     arena
-        .allocate_selector60_actor(allocation(), &mut 17)
+        .allocate_objectives_actor(allocation(), &mut 17)
         .unwrap()
 }
 
-fn selector60_cache_custody(
+fn objectives_cache_custody(
     arena: &crate::object_runtime::ObjectArena,
     source: crate::object_runtime::ObjectId,
 ) -> String {
@@ -1410,7 +1406,7 @@ fn selector60_cache_custody(
         panic!("real derived actor");
     };
     let crate::object_runtime::DerivedActorClass::Objectives(state) = &mut derived.class else {
-        panic!("real selector60");
+        panic!("real objectives");
     };
     state.byte_184 = 0;
     state.position_198 = None;
@@ -1420,12 +1416,12 @@ fn selector60_cache_custody(
 }
 
 #[test]
-fn selector60_full9_captures_once_and_cache_hit_skips_extras_and_vertex_backing() {
+fn objectives_full9_captures_once_and_cache_hit_skips_extras_and_vertex_backing() {
     let mut arena = arena();
-    let source = selector60_custom_subject(&mut arena);
-    assert_eq!(arena.selector60_actor(source).unwrap().byte_184, 0);
-    assert_eq!(arena.selector60_actor(source).unwrap().position_198, None);
-    let custody = selector60_cache_custody(&arena, source);
+    let source = objectives_custom_subject(&mut arena);
+    assert_eq!(arena.objectives_actor(source).unwrap().byte_184, 0);
+    assert_eq!(arena.objectives_actor(source).unwrap().position_198, None);
+    let custody = objectives_cache_custody(&arena, source);
     let mut output = Some([7, 8, 9]);
     compute(
         &mut arena,
@@ -1437,12 +1433,12 @@ fn selector60_full9_captures_once_and_cache_hit_skips_extras_and_vertex_backing(
     )
     .unwrap();
     assert_eq!(output, Some([1, -32768, -1]));
-    let state = arena.selector60_actor(source).unwrap();
+    let state = arena.objectives_actor(source).unwrap();
     assert_eq!(
         (state.byte_184, state.position_198),
         (1, Some([1, 0x8000, 0xffff]))
     );
-    assert_eq!(selector60_cache_custody(&arena, source), custody);
+    assert_eq!(objectives_cache_custody(&arena, source), custody);
     // No allocated input slots and no extras: successful reuse proves that
     // neither input row backing nor extrasWORD0 is read on the nonzero path.
     output = None;
@@ -1456,14 +1452,14 @@ fn selector60_full9_captures_once_and_cache_hit_skips_extras_and_vertex_backing(
     )
     .unwrap();
     assert_eq!(output, Some([1, -32768, -1]));
-    assert_eq!(selector60_cache_custody(&arena, source), custody);
+    assert_eq!(objectives_cache_custody(&arena, source), custody);
 }
 
 #[test]
-fn selector60_full9_first_row_stop_publishes_flag_and_next_call_never_resamples() {
+fn objectives_full9_first_row_stop_publishes_flag_and_next_call_never_resamples() {
     let mut arena = arena();
-    let source = selector60_custom_subject(&mut arena);
-    let custody = selector60_cache_custody(&arena, source);
+    let source = objectives_custom_subject(&mut arena);
+    let custody = objectives_cache_custody(&arena, source);
     let mut output = Some([7, 8, 9]);
     assert_eq!(
         compute(
@@ -1478,7 +1474,7 @@ fn selector60_full9_first_row_stop_publishes_flag_and_next_call_never_resamples(
             ModelVertexFault::InvalidSlot { index: 0, count: 0 }
         ))
     );
-    let state = arena.selector60_actor(source).unwrap();
+    let state = arena.objectives_actor(source).unwrap();
     assert_eq!((state.byte_184, state.position_198), (1, None));
     assert_eq!(output, Some([7, 8, 9]));
     // Known replacement row must not repair the retained first-call stop.
@@ -1512,14 +1508,14 @@ fn selector60_full9_first_row_stop_publishes_flag_and_next_call_never_resamples(
         })
     );
     assert_eq!(output, Some([7, 8, 9]));
-    assert_eq!(selector60_cache_custody(&arena, source), custody);
+    assert_eq!(objectives_cache_custody(&arena, source), custody);
 }
 
 #[test]
-fn selector60_full9_missing_first_extra_retains_flag_but_other_full_selectors_stay_unowned() {
+fn objectives_full9_missing_first_extra_retains_flag_but_other_full_selectors_stay_unowned() {
     let mut arena = arena();
-    let source = selector60_custom_subject(&mut arena);
-    let custody = selector60_cache_custody(&arena, source);
+    let source = objectives_custom_subject(&mut arena);
+    let custody = objectives_cache_custody(&arena, source);
     let mut output = Some([7, 8, 9]);
     for selector in [0x109, 0xff09_u16 as i16 as i32, 0x107, 10] {
         assert_eq!(
@@ -1536,7 +1532,7 @@ fn selector60_full9_missing_first_extra_retains_flag_but_other_full_selectors_st
                 offset: 0x32
             })
         );
-        assert_eq!(arena.selector60_actor(source).unwrap().byte_184, 0);
+        assert_eq!(arena.objectives_actor(source).unwrap().byte_184, 0);
     }
     assert_eq!(
         compute(
@@ -1553,16 +1549,16 @@ fn selector60_full9_missing_first_extra_retains_flag_but_other_full_selectors_st
             index: 0
         })
     );
-    assert_eq!(arena.selector60_actor(source).unwrap().byte_184, 1);
-    assert_eq!(arena.selector60_actor(source).unwrap().position_198, None);
+    assert_eq!(arena.objectives_actor(source).unwrap().byte_184, 1);
+    assert_eq!(arena.objectives_actor(source).unwrap().position_198, None);
     assert_eq!(output, Some([7, 8, 9]));
-    assert_eq!(selector60_cache_custody(&arena, source), custody);
+    assert_eq!(objectives_cache_custody(&arena, source), custody);
 }
 
 #[test]
-fn selector60_full9_any_nonzero_flag_uses_only_actual_cache_and_other_class_is_unowned() {
+fn objectives_full9_any_nonzero_flag_uses_only_actual_cache_and_other_class_is_unowned() {
     let mut arena = arena();
-    let source = selector60_custom_subject(&mut arena);
+    let source = objectives_custom_subject(&mut arena);
     // Explicit interrupted/current state supply, not a native reset writer.
     let crate::object_runtime::DerivedActorClass::Objectives(state) =
         &mut arena.derived_actor_mut(source).unwrap().class
@@ -1608,7 +1604,7 @@ fn selector60_full9_any_nonzero_flag_uses_only_actual_cache_and_other_class_is_u
 }
 
 #[test]
-fn selector60_failed_recapture_retains_old_cache_and_next_call_reads_it_without_rows() {
+fn objectives_failed_recapture_retains_old_cache_and_next_call_reads_it_without_rows() {
     for (extras, rows, error) in [
         (vec![], vertices([1, 2, 3]), None),
         (
@@ -1633,7 +1629,7 @@ fn selector60_failed_recapture_retains_old_cache_and_next_call_reads_it_without_
         ),
     ] {
         let mut objects = arena();
-        let source = selector60_custom_subject(&mut objects);
+        let source = objectives_custom_subject(&mut objects);
         let other = subject(&mut objects, false);
         let handle = objects.actor(other).unwrap().handle;
         assert_eq!(objects.resolve_actor_handle(handle).unwrap(), Some(other));
@@ -1649,7 +1645,7 @@ fn selector60_failed_recapture_retains_old_cache_and_next_call_reads_it_without_
         };
         state.position_198 = Some(old);
         assert_eq!(state.byte_184, 0);
-        let custody = selector60_cache_custody(&objects, source);
+        let custody = objectives_cache_custody(&objects, source);
         let row_custody = format!("{rows:?}");
         let mut output = Some([7, 8, 9]);
         let expected = match error {
@@ -1664,10 +1660,10 @@ fn selector60_failed_recapture_retains_old_cache_and_next_call_reads_it_without_
             compute(&mut objects, source, 9, &extras, &rows, &mut output),
             Err(expected)
         );
-        let state = objects.selector60_actor(source).unwrap();
+        let state = objects.objectives_actor(source).unwrap();
         assert_eq!((state.byte_184, state.position_198), (1, Some(old)));
         assert_eq!(output, Some([7, 8, 9]));
-        assert_eq!(selector60_cache_custody(&objects, source), custody);
+        assert_eq!(objectives_cache_custody(&objects, source), custody);
         assert_eq!(
             objects.actor_handles().unwrap().cache(),
             actual_handle_cache
@@ -1840,8 +1836,8 @@ fn selector30_other_selectors_need_the_ground_and_other_classes_stay_unowned() {
     }
 }
 
-#[path = "selector77_tests.rs"]
-mod selector77;
+#[path = "eye_tests.rs"]
+mod eye;
 
 fn factory(arena: &mut ObjectArena) -> ObjectId {
     static SINE: [u16; 4096] = [0; 4096];

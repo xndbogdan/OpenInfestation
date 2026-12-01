@@ -7,7 +7,7 @@ use thiserror::Error;
 use crate::{
     name_entry::name_entry_rng_next,
     object_runtime::{
-        native_trunc_low32, ActorExtension, DerivedActorClass, Family428650Class, GroundUnitClass,
+        native_trunc_low32, ActorExtension, AiUnitClass, DerivedActorClass, GroundUnitClass,
         ObjectArena, ObjectError, ObjectId, ProbeUnitClass,
     },
     scene_sprite::{DirectSpriteMode, DirectSpriteQuad},
@@ -104,11 +104,9 @@ impl BriefingMapActor {
                 | DerivedActorClass::Turret(_)
                 | DerivedActorClass::Objectives(_)
                 | DerivedActorClass::Eye(_) => {}
-                DerivedActorClass::Family428650(family) => match &family.class {
-                    Family428650Class::Base
-                    | Family428650Class::Selector34(_)
-                    | Family428650Class::Selector35(_) => {}
-                    Family428650Class::ProbeUnit(family) => match &family.class {
+                DerivedActorClass::AiUnit(family) => match &family.class {
+                    AiUnitClass::Base | AiUnitClass::Pership(_) | AiUnitClass::AlienShip(_) => {}
+                    AiUnitClass::ProbeUnit(family) => match &family.class {
                         ProbeUnitClass::Base | ProbeUnitClass::Scientist(_) => {}
                         ProbeUnitClass::GroundUnit(family) => match &family.class {
                             GroundUnitClass::Base

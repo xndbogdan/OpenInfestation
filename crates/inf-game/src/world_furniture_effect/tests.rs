@@ -361,7 +361,7 @@ fn mission22_initial_retirement_walks_have_no_furniture_candidates() {
         fn source_block(&mut self, actor: ObjectId) -> Result<RadiusEffectBlock, Self::Error> {
             let actor = self
                 .arena
-                .selector11_actor(actor)
+                .turret_actor(actor)
                 .map_err(|error| error.to_string())?;
             Ok(RadiusEffectBlock {
                 strength: actor.word_1a0 as i16,

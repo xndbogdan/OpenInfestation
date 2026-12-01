@@ -6,9 +6,8 @@ use super::tests::construction;
 use super::*;
 use crate::object_runtime::{
     ActorFollowTarget, ActorHandle, ActorRegistryConfig, ActorServiceHeapError,
-    ActorServiceResourceState, FamilyHelper482ff0, FixedPositionTarget,
-    FixtureActorServiceAllocation, NativeHeapRef, NativeTargetClass, ObjectPositionTarget,
-    TargetNullHandleSource,
+    ActorServiceResourceState, FixedPositionTarget, FixtureActorServiceAllocation, NativeHeapRef,
+    NativeTargetClass, ObjectPositionTarget, TargetNullHandleSource, UnitHelper482ff0,
 };
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -47,9 +46,9 @@ fn target(value: &Value, referent: ObjectId) -> NativeTarget {
         _ => panic!("unsupported admitted target class"),
     }
 }
-fn helper(value: &Value) -> Option<Box<FamilyHelper482ff0>> {
+fn helper(value: &Value) -> Option<Box<UnitHelper482ff0>> {
     (!value.is_null()).then(|| {
-        Box::new(FamilyHelper482ff0 {
+        Box::new(UnitHelper482ff0 {
             words_00_04: std::array::from_fn(|i| word(&value["words00_04"][i])),
             word_08: word(&value["count08"]).unwrap(),
             records: [crate::object_runtime::FamilyHelperHistoryRecord::UNKNOWN; 4],
@@ -82,7 +81,7 @@ fn compare_target(target: NativeTarget, expected: &Value, referent: ObjectId, na
 struct ReceiptHost<'a> {
     spec: &'a Value,
     targets: BTreeMap<String, NativeHeapRef>,
-    detached_helpers: BTreeMap<String, Box<FamilyHelper482ff0>>,
+    detached_helpers: BTreeMap<String, Box<UnitHelper482ff0>>,
     helper_id: Option<String>,
     records: Vec<Value>,
 }
@@ -107,8 +106,7 @@ impl FamilyAttackUpdateHost for ReceiptHost<'_> {
         for (key, value) in mutation {
             match key.as_str() {
                 "flags22E" => {
-                    arena.family428650_actor_mut(actor).unwrap().word_22e =
-                        word(value).unwrap() as u16
+                    arena.ai_unit_actor_mut(actor).unwrap().word_22e = word(value).unwrap() as u16
                 }
                 "distance14C" => {
                     arena.derived_actor_mut(actor).unwrap().target_distance = word(value)
@@ -119,7 +117,7 @@ impl FamilyAttackUpdateHost for ReceiptHost<'_> {
                 }
                 "helper_words00_04" => {
                     let helper = arena
-                        .family428650_actor_mut(actor)
+                        .ai_unit_actor_mut(actor)
                         .unwrap()
                         .helper_218
                         .as_mut()
@@ -127,18 +125,13 @@ impl FamilyAttackUpdateHost for ReceiptHost<'_> {
                     helper.words_00_04 = std::array::from_fn(|i| word(&value[i]));
                 }
                 "helper_id" => {
-                    if let Some(old) = arena
-                        .family428650_actor_mut(actor)
-                        .unwrap()
-                        .helper_218
-                        .take()
-                    {
+                    if let Some(old) = arena.ai_unit_actor_mut(actor).unwrap().helper_218.take() {
                         self.detached_helpers
                             .insert(self.helper_id.take().unwrap(), old);
                     }
                     self.helper_id = value.as_str().map(str::to_owned);
                     if let Some(id) = &self.helper_id {
-                        arena.family428650_actor_mut(actor).unwrap().helper_218 =
+                        arena.ai_unit_actor_mut(actor).unwrap().helper_218 =
                             self.detached_helpers.remove(id);
                     }
                 }
@@ -244,7 +237,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
         })
         .unwrap();
         let actor = arena
-            .allocate_family428650_actor(construction(), &mut 0)
+            .allocate_ai_unit_actor(construction(), &mut 0)
             .unwrap();
         let referent = arena.allocate_actor(construction().actor).unwrap();
         let original_handle = arena.actor(referent).unwrap().handle;
@@ -297,7 +290,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
         state.target_distance = word(&spec["distance14C"]);
         state.target_status = word(&spec["state150"]);
         state.radius = word(&spec["radius164"]).unwrap() as i32;
-        let family = arena.family428650_actor_mut(actor).unwrap();
+        let family = arena.ai_unit_actor_mut(actor).unwrap();
         family.words_188_19c[1] = word(&spec["timer18C"]);
         family.word_22e = word(&spec["flags22E"]).unwrap() as u16;
         for (ordinal, index) in [(0, 0), (1, 4)] {
@@ -352,7 +345,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
             assert_eq!(rng, initial_rng, "{name}: bypass unavailable RNG storage");
         }
         let state = arena.derived_actor(actor).unwrap();
-        let family = arena.family428650_actor(actor).unwrap();
+        let family = arena.ai_unit_actor(actor).unwrap();
         let expected_actor = &case["actor"];
         assert_eq!(
             json!(family.words_188_19c[1]),

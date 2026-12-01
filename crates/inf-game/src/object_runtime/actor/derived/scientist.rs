@@ -21,8 +21,8 @@ use inf_formats::{
 
 use super::super::allocation::ActorAllocationDwordCarry;
 use super::{
-    DerivedActorConstructionRequest, DerivedActorError, FamilyHelper482ff0, ProbeUnitClass,
-    RetainedActorAllocation, TerrainProbeAllocation, TerrainProbeCache,
+    DerivedActorConstructionRequest, DerivedActorError, ProbeUnitClass, RetainedActorAllocation,
+    TerrainProbeAllocation, TerrainProbeCache, UnitHelper482ff0,
 };
 use crate::{
     object_runtime::{
@@ -146,11 +146,11 @@ impl ObjectArena {
             unreachable!("class just installed")
         };
         state.grants_24c.mask_04 = merged_mask;
-        self.family428650_actor_mut(object)?.word_22e |= 0x0c;
+        self.ai_unit_actor_mut(object)?.word_22e |= 0x0c;
         self.probe_unit_actor_mut(object)?.probe_234 = Some(Box::new(TerrainProbeAllocation::new(
             TerrainProbeCache::new(8),
         )));
-        self.family428650_actor_mut(object)?.words_188_19c[0] = Some(0);
+        self.ai_unit_actor_mut(object)?.words_188_19c[0] = Some(0);
         Ok(object)
     }
 
@@ -253,7 +253,7 @@ impl ObjectArena {
         }
         self.scientist_actor(object)?;
         match command.code.value {
-            ..=22 => self.apply_family428650_command(object, command, context),
+            ..=22 => self.apply_ai_unit_command(object, command, context),
             // The enclosing command walk supplies the retained allocation.
             23 => Err(ActorCommandError::Payload(23)),
             _ => Ok(false),
@@ -307,15 +307,15 @@ impl ObjectArena {
             self.scientist_actor_mut(object)?.lacks_grant = u8::from(!grant_is_owned(source, id)?);
         }
         self.finish_actor_initialization(object)?;
-        if self.family428650_actor(object)?.helper_218.is_none()
+        if self.ai_unit_actor(object)?.helper_218.is_none()
             && self.derived_actor(object)?.behavior.is_some()
         {
             // This vtable's +7C is 004027A0: return actor +140.
             let initial_handle = self
                 .actor_allocation
                 .initial_dword(ActorAllocationDwordCarry::FamilyHelper00);
-            self.family428650_actor_mut(object)?.helper_218 =
-                Some(Box::new(FamilyHelper482ff0::new(initial_handle)));
+            self.ai_unit_actor_mut(object)?.helper_218 =
+                Some(Box::new(UnitHelper482ff0::new(initial_handle)));
         }
         Ok(())
     }

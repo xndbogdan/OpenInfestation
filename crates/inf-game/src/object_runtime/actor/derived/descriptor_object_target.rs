@@ -5,7 +5,7 @@
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
-use super::{Family428650Class, ProbeUnitClass};
+use super::{AiUnitClass, ProbeUnitClass};
 use crate::object_runtime::{
     NativeTargetError, ObjectArena, ObjectError, ObjectId, WeightedTargetConstructorNull,
 };
@@ -29,7 +29,7 @@ pub enum FamilyObjectTargetChangeError {
 
 impl ObjectArena {
     /// LOWBYTE entering false bypasses the receiver. The admitted final classes
-    /// share4288E0; Selector35's43F700 remains a separate required owner.
+    /// share4288E0; class 35 (alien ship)'s43F700 remains a separate required owner.
     /// Normal NULL clone still publishes148 and completes14C/208. Neither this
     /// method nor its clone releases the old148: the preceding dispatcher+10C
     /// owns that phase. Whole XYZ Option custody cannot represent native faults
@@ -43,10 +43,10 @@ impl ObjectArena {
         if !request.entering {
             return Ok(());
         }
-        let family = self.family428650_actor(actor)?;
+        let family = self.ai_unit_actor(actor)?;
         let owned = matches!(
             &family.class,
-            Family428650Class::ProbeUnit(state)
+            AiUnitClass::ProbeUnit(state)
                 if matches!(
                     &state.class,
                     ProbeUnitClass::GroundUnit(_) | ProbeUnitClass::Scientist(_)
@@ -58,7 +58,7 @@ impl ObjectArena {
         //4288F0 captures the raw pointer before4288F6 publishes status. The
         //nonnull branch dereferences that captured allocation only afterward.
         let source_reference = family.targets_1d4_1fc[5];
-        self.family428650_actor_mut(actor)?.word_228 = 0x0053_11f0;
+        self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_11f0;
         let Some(reference) = source_reference else {
             return Ok(());
         };
@@ -68,7 +68,7 @@ impl ObjectArena {
         };
         //Native42890F rereads1FC after+14. Preserve that custody seam rather
         //than silently using the earlier reference for the clone operation.
-        let reference = self.family428650_actor(actor)?.targets_1d4_1fc[5]
+        let reference = self.ai_unit_actor(actor)?.targets_1d4_1fc[5]
             .ok_or(FamilyObjectTargetChangeError::MissingSource(actor))?;
         let clone = self.clone_native_target(reference, constructor_null)?;
         self.derived_actor_mut(actor)?.target = clone;
@@ -96,8 +96,7 @@ impl ObjectArena {
         };
         self.derived_actor_mut(actor)?.target_distance = Some(distance);
         let size = u32::from(self.object(actor)?.base.size);
-        self.family428650_actor_mut(actor)?.words_204_208[1] =
-            Some(size.wrapping_neg().wrapping_shl(2));
+        self.ai_unit_actor_mut(actor)?.words_204_208[1] = Some(size.wrapping_neg().wrapping_shl(2));
         Ok(())
     }
 }
@@ -118,7 +117,7 @@ pub enum FamilyObjectTargetUpdateError {
 impl ObjectArena {
     ///00428830 retains the same target allocation and only updates its +14/+08.
     ///NULL target148 is a required boundary; a valid target returning NULL from
-    ///virtual14 instead sets only low BYTE22E mask0x04. Selector35 has a distinct EC.
+    ///virtual14 instead sets only low BYTE22E mask0x04. class 35 (alien ship) has a distinct EC.
     ///The signed14C near branch never reads route44 or actor XYZ. The far branch
     ///uses WORD-wrapped deltas, DWORD-wrapped squares and an unsigned comparison;
     ///it neither takes a square root nor repairs bit31. No allocation/RNG occurs.
@@ -129,10 +128,10 @@ impl ObjectArena {
         &mut self,
         actor: ObjectId,
     ) -> Result<(), FamilyObjectTargetUpdateError> {
-        let family = self.family428650_actor(actor)?;
+        let family = self.ai_unit_actor(actor)?;
         let owned = matches!(
             &family.class,
-            Family428650Class::ProbeUnit(state)
+            AiUnitClass::ProbeUnit(state)
                 if matches!(
                     &state.class,
                     ProbeUnitClass::GroundUnit(_) | ProbeUnitClass::Scientist(_)
@@ -147,7 +146,7 @@ impl ObjectArena {
             .ok_or(FamilyObjectTargetUpdateError::MissingCurrentTarget(actor))?;
         //Native428834 dereferences148 before the virtual14 result NULL check.
         let Some(source) = self.native_target(captured)?.object_referent() else {
-            self.family428650_actor_mut(actor)?.word_22e |= 4;
+            self.ai_unit_actor_mut(actor)?.word_22e |= 4;
             return Ok(());
         };
         let distance = self
@@ -157,7 +156,7 @@ impl ObjectArena {
             as i32;
         let next = if distance < 256 {
             let Some(next) = self.route_next(source)? else {
-                self.family428650_actor_mut(actor)?.word_22e |= 4;
+                self.ai_unit_actor_mut(actor)?.word_22e |= 4;
                 return Ok(());
             };
             next

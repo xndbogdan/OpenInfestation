@@ -40,7 +40,7 @@ fn run_dormant_exit(
         ),
         map: None,
     };
-    crate::session_platform::world_actor_behavior::run_selector35_dormant_exit(
+    crate::session_platform::world_actor_behavior::run_alien_ship_dormant_exit(
         &mut world.arena,
         ship,
         &mut owners,

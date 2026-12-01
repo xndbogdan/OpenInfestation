@@ -199,7 +199,7 @@ fn current_terrain_errors_stop_only_selector93_after_selection_and_do_not_retry(
             .copied()
             .find(|&actor| {
                 world.arena.family_update_class(actor)
-                    == Ok(crate::object_runtime::FamilyUpdateClass::Selector35)
+                    == Ok(crate::object_runtime::FamilyUpdateClass::AlienShip)
                     && !world
                         .arena
                         .list(ObjectList::Disposal)
@@ -396,7 +396,7 @@ fn no_controller_and_no_owned_class_still_visit_and_log_unknown_callbacks_once()
     )
     .unwrap();
     let mut process = ParticleFactoryProcessState::native_startup();
-    let mut selector35_process = crate::object_runtime::Selector35RouteProcessState::default();
+    let mut alien_ship_process = crate::object_runtime::AlienShipRouteProcessState::default();
     let clock = crate::frontend_camera::AnimationClock::default();
     let mut behavior_tables =
         crate::object_runtime::ProcessActorBehaviorTables::from_executable(executable).unwrap();
@@ -514,7 +514,7 @@ fn no_controller_and_no_owned_class_still_visit_and_log_unknown_callbacks_once()
                 surface_snap_53a128: &authored_surface_snap(&assets),
                 factory_process: &mut process,
                 behavior_tables: &mut behavior_tables,
-                selector35_process: &mut selector35_process,
+                alien_ship_process: &mut alien_ship_process,
                 actor_motion: &actor_motion,
                 model_process: &model_process,
                 actor_shared_basis: &actor_draw.shared_basis,

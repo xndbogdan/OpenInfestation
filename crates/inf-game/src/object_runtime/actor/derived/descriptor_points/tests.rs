@@ -93,7 +93,7 @@ fn profile(name: &str) -> FamilyBehaviorProfile {
         "selector12-present" => FamilyBehaviorProfile::Scientist {
             behavior_present: true,
         },
-        "selector35" => FamilyBehaviorProfile::Selector35,
+        "selector35" => FamilyBehaviorProfile::AlienShip,
         _ => panic!("unknown native profile"),
     }
 }
@@ -110,13 +110,13 @@ fn point_changes_and_stay_updates_match_138_original_literal_wrapper_receipts() 
         let mut arena = arena();
         let mut construction_rng = 0x8765_4321;
         let actor = arena
-            .allocate_family428650_actor(request(), &mut construction_rng)
+            .allocate_ai_unit_actor(request(), &mut construction_rng)
             .unwrap();
         let rng_before = construction_rng;
         let descriptor = profile(case["profile"].as_str().unwrap())
             .descriptor(case["index"].as_i64().unwrap() as i32)
             .unwrap();
-        let state = arena.family428650_actor_mut(actor).unwrap();
+        let state = arena.ai_unit_actor_mut(actor).unwrap();
         state.position_222 = Some(words(case, "home"));
         state.words_188_19c[1] = Some(case["timer"].as_u64().unwrap() as u32);
         state.word_228 = case["status"].as_u64().unwrap() as u32;
@@ -127,13 +127,13 @@ fn point_changes_and_stay_updates_match_138_original_literal_wrapper_receipts() 
             arena.actor_handles = None;
         } else if stop == Some("point") {
             if descriptor.change_address == 0x435190 {
-                arena.family428650_actor_mut(actor).unwrap().position_222 = None;
+                arena.ai_unit_actor_mut(actor).unwrap().position_222 = None;
             } else {
                 arena.owned_mut(actor).unwrap().state.base.position_words = None;
             }
         }
         let base_before = arena.object(actor).unwrap().base.clone();
-        let mut family_before = arena.family428650_actor(actor).unwrap().clone();
+        let mut family_before = arena.ai_unit_actor(actor).unwrap().clone();
         arena
             .actor_service_heap_mut()
             .script([if stop == Some("allocate") {
@@ -200,7 +200,7 @@ fn point_changes_and_stay_updates_match_138_original_literal_wrapper_receipts() 
             case["target"],
             "{case}"
         );
-        let family_after = arena.family428650_actor(actor).unwrap();
+        let family_after = arena.ai_unit_actor(actor).unwrap();
         assert_eq!(
             family_after.word_228 as u64,
             case["final_status"].as_u64().unwrap(),
@@ -261,12 +261,10 @@ fn zero_entry_and_actual_allocator_null_bypass_unavailable_sources() {
     }
     assert!(arena.actor_service_heap().attempts().is_empty());
     let mut arena = self::arena();
-    let actor = arena
-        .allocate_family428650_actor(request(), &mut 0)
-        .unwrap();
+    let actor = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
     arena.actor_handles = None;
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
-    arena.family428650_actor_mut(actor).unwrap().position_222 = None;
+    arena.ai_unit_actor_mut(actor).unwrap().position_222 = None;
     for kind in [
         FamilyPointTargetChangeKind::Roam,
         FamilyPointTargetChangeKind::Home,

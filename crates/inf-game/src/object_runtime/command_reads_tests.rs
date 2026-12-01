@@ -9,8 +9,8 @@ use super::*;
 use crate::object_runtime::{
     native_model_fixture::{Fixture, Models},
     ActorConstructionRequest, ActorExtension, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-    DerivedActorConstructionRequest, InstanceCommandAllocation, ObjectClass,
-    RuntimeAllocationError, RuntimePointer, Selector60RowId,
+    DerivedActorConstructionRequest, InstanceCommandAllocation, ObjectClass, ObjectivesRowId,
+    RuntimeAllocationError, RuntimePointer,
 };
 
 const UNUSED_SINE: [u16; 4096] = [0; 4096];
@@ -64,7 +64,7 @@ fn new_actor_scalar_views_reject_opaque_heap_pointer_slots_at_their_actual_width
         }
     }
     // Retention itself does not read the aliased operand; its later ratio
-    // read belongs to the selector35 retained-data consumer.
+    // read belongs to the alien_ship retained-data consumer.
     let (owner, _) = command(23);
     owner
         .runtime_allocation()
@@ -99,7 +99,7 @@ fn actor(mode: u8) -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let object = arena
-        .allocate_selector11_actor(
+        .allocate_turret_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -182,7 +182,7 @@ fn command(code: i32) -> (Arc<InstanceCommandAllocation>, PlacementInstanceAsset
 
 fn pointer() -> RuntimePointer {
     // This opaque identity is never dereferenced by a command scalar read.
-    RuntimePointer::Selector60Row(Selector60RowId { arena: 0, index: 0 })
+    RuntimePointer::ObjectivesRow(ObjectivesRowId { arena: 0, index: 0 })
 }
 
 fn assert_scalar_error(
@@ -298,7 +298,7 @@ fn shared_conditional_commands_skip_pointer_aliased_operands_without_a_player() 
 }
 
 #[test]
-fn selector11_conditional_command_skips_pointer_alias_until_guard_creates_behavior() {
+fn turret_conditional_command_skips_pointer_alias_until_guard_creates_behavior() {
     let resident = resident();
     for mode in [0, 1] {
         let (mut arena, object) = actor(mode);

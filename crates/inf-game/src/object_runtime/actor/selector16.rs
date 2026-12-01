@@ -217,7 +217,7 @@ impl ObjectArena {
                 //00520B84/00520CC8/0051F080/00527058/00521EAC/
                 //0052273C/00527EE0/00527DE8, including nested family classes.
                 super::DerivedActorClass::Base
-                | super::DerivedActorClass::Family428650(_)
+                | super::DerivedActorClass::AiUnit(_)
                 | super::DerivedActorClass::Turret(_)
                 | super::DerivedActorClass::Objectives(_) => {
                     ActorViewModePolicy::Flag0ThenStoreByte

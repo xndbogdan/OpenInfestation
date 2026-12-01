@@ -1,8 +1,8 @@
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorExtension, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-    DerivedActorClass, DerivedActorConstructionRequest, Family428650Class, ObjectClass,
-    ObjectError, ObjectState, ProbeUnitClass, ScientistGrantContext, ScientistState,
+    AiUnitClass, DerivedActorClass, DerivedActorConstructionRequest, ObjectClass, ObjectError,
+    ObjectState, ProbeUnitClass, ScientistGrantContext, ScientistState,
 };
 use inf_formats::{GrantTable, GRANT_MASK_WORDS, GRANT_TABLE_ADDRESS};
 
@@ -72,10 +72,10 @@ fn scientist_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ActorExtension::Derived(derived) = &mut actor.extension else {
         panic!("actual derived actor")
     };
-    let DerivedActorClass::Family428650(family) = &mut derived.class else {
+    let DerivedActorClass::AiUnit(family) = &mut derived.class else {
         panic!("actual 00428650 family")
     };
-    let Family428650Class::ProbeUnit(probe_family) = &mut family.class else {
+    let AiUnitClass::ProbeUnit(probe_family) = &mut family.class else {
         panic!("actual probe family")
     };
     let ProbeUnitClass::Scientist(scientist) = &mut probe_family.class else {

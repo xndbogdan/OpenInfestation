@@ -1447,7 +1447,7 @@ fn assert_native_loaded_camera_object_draw(world: &WorldSession, outcome: &World
         .filter_map(|node| {
             world
                 .arena
-                .selector60_actor(node.object)
+                .objectives_actor(node.object)
                 .ok()
                 .map(|state| (node.object, state.byte_184, state.position_198))
         })

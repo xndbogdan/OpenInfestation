@@ -70,18 +70,18 @@ impl ObjectArena {
         if !entering {
             return Ok(());
         }
-        self.family428650_actor_mut(actor)?.word_228 = 0x0053_1244;
+        self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_1244;
         let first = self.family_weighted_target(actor, FamilyTargetSlot::Target1d4)?;
         let preferred = self.family_weighted_target(actor, FamilyTargetSlot::Target1f4)?;
         if !first.native_pointer_present() && !preferred.native_pointer_present() {
-            self.family428650_actor_mut(actor)?.word_22e |= 1;
+            self.ai_unit_actor_mut(actor)?.word_22e |= 1;
         } else {
-            self.family428650_actor_mut(actor)?.words_188_19c[1] = Some(2_000_000);
+            self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(2_000_000);
             let draw = host.random().map_err(|error| FamilyAttackError::Host {
                 effect: "0048F060",
                 error,
             })?;
-            self.family428650_actor_mut(actor)?.words_188_19c[1] =
+            self.ai_unit_actor_mut(actor)?.words_188_19c[1] =
                 Some(2_000_000 + ((draw & 0xffff) << 4));
             // Unsigned score comparison; equal scores choose +1D4. Native
             // publishes the clone even when its allocation returned null.
@@ -100,11 +100,11 @@ impl ObjectArena {
             if let Some(target_actor) = self.resolve_target_actor(&clone_data)? {
                 let target_size = self.object(target_actor)?.base.size;
                 let actor_size = self.object(actor)?.base.size;
-                self.family428650_actor_mut(actor)?.byte_22c = 1;
-                self.family428650_actor_mut(actor)?.words_204_208[1] =
+                self.ai_unit_actor_mut(actor)?.byte_22c = 1;
+                self.ai_unit_actor_mut(actor)?.words_204_208[1] =
                     Some(u32::from(target_size) + u32::from(actor_size) + 350);
                 let handle = self.actor(target_actor)?.handle.raw();
-                if let Some(helper) = self.family428650_actor_mut(actor)?.helper_218.as_mut() {
+                if let Some(helper) = self.ai_unit_actor_mut(actor)?.helper_218.as_mut() {
                     let old_handle = helper.words_00_04[0]
                         .ok_or(FamilyAttackError::UninitializedHelper { actor, offset: 0 })?;
                     if old_handle != handle {

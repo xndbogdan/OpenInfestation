@@ -22,7 +22,7 @@ fn words(value: &Value) -> [u16; 3] {
 
 fn allocate(arena: &mut ObjectArena) -> ObjectId {
     arena
-        .allocate_selector35_actor(
+        .allocate_alien_ship_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -103,7 +103,7 @@ fn herding_matches_26_original_change_update_and_scan_cases() {
         let herd = (!i["herd"].is_null()).then(|| target(&mut arena, &i["herd"], object));
         let current = (!i["current"].is_null()).then(|| target(&mut arena, &i["current"], object));
         arena.derived_actor_mut(actor).unwrap().target = current;
-        let family = arena.family428650_actor_mut(actor).unwrap();
+        let family = arena.ai_unit_actor_mut(actor).unwrap();
         family.words_188_19c[1] = Some(u(&i["timer"]));
         family.word_228 = u(&i["word228"]);
         family.word_22e = u(&i["flags22e"]) as u16;
@@ -137,7 +137,7 @@ fn herding_matches_26_original_change_update_and_scan_cases() {
         } else {
             assert_eq!(result, Ok(()), "{name}");
         }
-        let family = arena.family428650_actor(actor).unwrap();
+        let family = arena.ai_unit_actor(actor).unwrap();
         let actual = json!({
             "timer": family.words_188_19c[1].unwrap(),
             "word228": family.word_228,
@@ -184,7 +184,7 @@ fn herding_update_requires_its_timer_and_reached_status() {
             address: 0x0042_7aa8,
         })
     );
-    arena.family428650_actor_mut(actor).unwrap().words_188_19c[1] = Some(1000);
+    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[1] = Some(1000);
     assert_eq!(
         arena.update_family_herding(actor, 100, &mut rng, null),
         Err(FamilyHerdingError::Uninitialized {

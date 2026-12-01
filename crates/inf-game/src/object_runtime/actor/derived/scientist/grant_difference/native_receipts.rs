@@ -14,8 +14,8 @@ use sha2::{Digest, Sha256};
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorExtension, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-    DerivedActorClass, DerivedActorConstructionRequest, Family428650Class, ObjectClass,
-    ObjectState, ProbeUnitClass, ScientistGrantContext, ScientistState,
+    AiUnitClass, DerivedActorClass, DerivedActorConstructionRequest, ObjectClass, ObjectState,
+    ProbeUnitClass, ScientistGrantContext, ScientistState,
 };
 
 const DIAGNOSTICS: [&str; 6] = [
@@ -760,10 +760,10 @@ fn scientist_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ActorExtension::Derived(derived) = &mut actor.extension else {
         panic!("derived")
     };
-    let DerivedActorClass::Family428650(family) = &mut derived.class else {
+    let DerivedActorClass::AiUnit(family) = &mut derived.class else {
         panic!("family")
     };
-    let Family428650Class::ProbeUnit(probe) = &mut family.class else {
+    let AiUnitClass::ProbeUnit(probe) = &mut family.class else {
         panic!("probe")
     };
     let ProbeUnitClass::Scientist(scientist) = &mut probe.class else {
@@ -953,7 +953,7 @@ impl Actual {
                 (
                     &arena.actor_payloads,
                     &arena.constructor_allocations,
-                    &arena.selector60_rows,
+                    &arena.objectives_rows,
                     &arena.players,
                     &arena.world_load,
                     allocations

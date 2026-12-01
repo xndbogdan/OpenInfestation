@@ -3,12 +3,11 @@
 use super::{WorldFamilyBehaviorError, WorldFamilyBehaviorHost};
 use crate::{
     object_runtime::{
-        ActorChildRequest, ActorChildResource, ActorHandle, CameraSettings, CreationListeners,
+        ActorChildRequest, ActorChildResource, ActorHandle, AlienShipLifecycleEffect,
+        AlienShipLifecycleHost, AlienShipLifecycleRequest, CameraSettings, CreationListeners,
         FamilyDyingEffect, FamilyDyingHost, FamilyDyingRequest, FamilyDyingSpawnRequest,
-        ObjectArena, ObjectClass, ObjectId, PickupBirthHost, PickupBirthRequest,
-        Selector34DyingEffect, Selector34DyingHost, Selector34DyingRequest,
-        Selector35LifecycleEffect, Selector35LifecycleHost, Selector35LifecycleRequest,
-        TargetNullHandleSource,
+        ObjectArena, ObjectClass, ObjectId, PershipDyingEffect, PershipDyingHost,
+        PershipDyingRequest, PickupBirthHost, PickupBirthRequest, TargetNullHandleSource,
     },
     process_particles::births::{ParticleBirthInputs, ParticleBurstRequest},
     process_sound::{ProcessParticleSoundQueue, ProcessSoundVoiceTeardown},
@@ -44,8 +43,8 @@ pub(crate) struct WorldFamilyDyingContext<'a> {
 
 pub(super) enum DyingDescriptor {
     Family(FamilyDyingRequest),
-    Selector34(Selector34DyingRequest),
-    Selector35(Selector35LifecycleRequest),
+    Pership(PershipDyingRequest),
+    AlienShip(AlienShipLifecycleRequest),
 }
 
 impl WorldFamilyBehaviorHost<'_, '_> {
@@ -94,21 +93,21 @@ impl WorldFamilyBehaviorHost<'_, '_> {
                     .map_err(|e| WorldFamilyBehaviorError::owner("family dying descriptor", e))?;
                 matches!(request, FamilyDyingRequest::Change { entering } if entering as u8 != 0)
             }
-            DyingDescriptor::Selector34(request) => {
+            DyingDescriptor::Pership(request) => {
                 arena
-                    .run_selector34_dying(actor, request, &mut host, self.process_rng)
+                    .run_pership_dying(actor, request, &mut host, self.process_rng)
                     .map_err(|e| {
                         WorldFamilyBehaviorError::owner("selector34 dying descriptor", e)
                     })?;
-                matches!(request, Selector34DyingRequest::Change { entering } if entering as u8 != 0)
+                matches!(request, PershipDyingRequest::Change { entering } if entering as u8 != 0)
             }
-            DyingDescriptor::Selector35(request) => {
+            DyingDescriptor::AlienShip(request) => {
                 arena
-                    .run_selector35_lifecycle(actor, request, &mut host, self.process_rng)
+                    .run_alien_ship_lifecycle(actor, request, &mut host, self.process_rng)
                     .map_err(|e| {
                         WorldFamilyBehaviorError::owner("selector35 lifecycle descriptor", e)
                     })?;
-                request == (Selector35LifecycleRequest::DyingChange { entering: true })
+                request == (AlienShipLifecycleRequest::DyingChange { entering: true })
             }
         };
         if entered {
@@ -121,26 +120,26 @@ impl WorldFamilyBehaviorHost<'_, '_> {
     }
 }
 
-impl Selector34DyingHost for DyingServices<'_, '_> {
+impl PershipDyingHost for DyingServices<'_, '_> {
     type Error = String;
     fn effect(
         &mut self,
         arena: &mut ObjectArena,
         actor: ObjectId,
-        effect: Selector34DyingEffect,
+        effect: PershipDyingEffect,
         rng: &mut u32,
     ) -> Result<(), String> {
         let effect = match effect {
-            Selector34DyingEffect::StatusVisual { microseconds } => {
+            PershipDyingEffect::StatusVisual { microseconds } => {
                 FamilyDyingEffect::StatusVisual { microseconds }
             }
-            Selector34DyingEffect::ChangeState(request) => FamilyDyingEffect::ChangeState(request),
+            PershipDyingEffect::ChangeState(request) => FamilyDyingEffect::ChangeState(request),
         };
         FamilyDyingHost::effect(self, arena, actor, effect, rng)
     }
 }
 
-impl Selector35LifecycleHost for DyingServices<'_, '_> {
+impl AlienShipLifecycleHost for DyingServices<'_, '_> {
     type Error = String;
     fn particle_load_factor(&mut self) -> Result<u32, String> {
         Ok(self.owners.particle_load_factor)
@@ -149,14 +148,14 @@ impl Selector35LifecycleHost for DyingServices<'_, '_> {
         &mut self,
         arena: &mut ObjectArena,
         actor: ObjectId,
-        effect: Selector35LifecycleEffect,
+        effect: AlienShipLifecycleEffect,
         rng: &mut u32,
     ) -> Result<(), String> {
         match effect {
-            Selector35LifecycleEffect::Burst(burst) => {
+            AlienShipLifecycleEffect::Burst(burst) => {
                 FamilyDyingHost::effect(self, arena, actor, FamilyDyingEffect::Burst(burst), rng)
             }
-            Selector35LifecycleEffect::Radius {
+            AlienShipLifecycleEffect::Radius {
                 block_address,
                 source,
             } => FamilyDyingHost::effect(
@@ -169,14 +168,14 @@ impl Selector35LifecycleHost for DyingServices<'_, '_> {
                 },
                 rng,
             ),
-            Selector35LifecycleEffect::ChangeState(request) => FamilyDyingHost::effect(
+            AlienShipLifecycleEffect::ChangeState(request) => FamilyDyingHost::effect(
                 self,
                 arena,
                 actor,
                 FamilyDyingEffect::ChangeState(request),
                 rng,
             ),
-            Selector35LifecycleEffect::Trail {
+            AlienShipLifecycleEffect::Trail {
                 kind,
                 position,
                 velocity,
@@ -200,7 +199,7 @@ impl Selector35LifecycleHost for DyingServices<'_, '_> {
                 )
                 .map(|_| ())
                 .map_err(|e| e.to_string()),
-            Selector35LifecycleEffect::TerrainScatter => {
+            AlienShipLifecycleEffect::TerrainScatter => {
                 // 47E190 captures X/Z before its H12 getter. The admitted
                 // prepared resource getter does not mutate actor coordinates.
                 let position_words = arena
@@ -235,14 +234,14 @@ impl Selector35LifecycleHost for DyingServices<'_, '_> {
 /// 0043D0F0's Dormant exit during a world's cleanup walk, which pauses for
 /// it (`WorldCleanupError::DestructionExitPending`): `0043E120(false)` over
 /// the world's live owners.
-pub(crate) fn run_selector35_dormant_exit(
+pub(crate) fn run_alien_ship_dormant_exit(
     arena: &mut ObjectArena,
     actor: ObjectId,
     owners: &mut WorldDamageOwners<'_, '_>,
     rng: &mut u32,
 ) -> Result<(), String> {
     arena
-        .exit_selector35_dormant_for_destruction(actor, &mut DormantExitServices { owners }, rng)
+        .exit_alien_ship_dormant_for_destruction(actor, &mut DormantExitServices { owners }, rng)
         .map_err(|error| error.to_string())
 }
 
@@ -257,7 +256,7 @@ impl TargetNullHandleSource for DormantExitServices<'_, '_, '_> {
     }
 }
 
-impl Selector35LifecycleHost for DormantExitServices<'_, '_, '_> {
+impl AlienShipLifecycleHost for DormantExitServices<'_, '_, '_> {
     type Error = String;
     fn particle_load_factor(&mut self) -> Result<u32, String> {
         Ok(self.owners.particle_load_factor)
@@ -266,18 +265,18 @@ impl Selector35LifecycleHost for DormantExitServices<'_, '_, '_> {
         &mut self,
         arena: &mut ObjectArena,
         actor: ObjectId,
-        effect: Selector35LifecycleEffect,
+        effect: AlienShipLifecycleEffect,
         rng: &mut u32,
     ) -> Result<(), String> {
         match effect {
-            Selector35LifecycleEffect::Burst(burst) => {
+            AlienShipLifecycleEffect::Burst(burst) => {
                 crate::session_platform::particles::damage::birth_world_burst(
                     self.owners,
                     burst,
                     rng,
                 )
             }
-            Selector35LifecycleEffect::Radius {
+            AlienShipLifecycleEffect::Radius {
                 block_address,
                 source,
             } => apply_radius_effect(

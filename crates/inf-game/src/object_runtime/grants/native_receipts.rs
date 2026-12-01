@@ -16,7 +16,7 @@ use crate::{
     },
     object_runtime::{
         ActorConstructionRequest, ActorExtension, ActorHandle, ActorRegistryConfig,
-        ActorTerrainInputs, DerivedActorClass, DerivedActorConstructionRequest, Family428650Class,
+        ActorTerrainInputs, AiUnitClass, DerivedActorClass, DerivedActorConstructionRequest,
         ObjectClass, ObjectClassKind, ObjectState, ProbeUnitClass, ScientistGrantContext,
         ScientistState, WorldPlayer,
     },
@@ -423,10 +423,10 @@ fn selector_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ActorExtension::Derived(derived) = &mut actor.extension else {
         panic!("actual derived")
     };
-    let DerivedActorClass::Family428650(family) = &mut derived.class else {
+    let DerivedActorClass::AiUnit(family) = &mut derived.class else {
         panic!("actual common family")
     };
-    let Family428650Class::ProbeUnit(probe) = &mut family.class else {
+    let AiUnitClass::ProbeUnit(probe) = &mut family.class else {
         panic!("actual probe family")
     };
     let ProbeUnitClass::Scientist(selector) = &mut probe.class else {
@@ -475,7 +475,7 @@ impl ArenaSnapshot {
                     &arena.actor_handles,
                     &arena.actor_payloads,
                     &arena.constructor_allocations,
-                    &arena.selector60_rows,
+                    &arena.objectives_rows,
                     arena.world_load
                 ),
                 (arena.identity, arena.camera_handle())

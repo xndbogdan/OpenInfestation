@@ -16,7 +16,7 @@ use thiserror::Error;
 use super::{
     ActorCommandContext, ActorCommandError, BaseContext, DerivedActorConstructionRequest,
     DerivedActorError, ObjectArena, ObjectClass, ObjectClassKind, ObjectError, ObjectId,
-    RuntimeAllocation, RuntimeAllocationError, ScientistGrantContext, Selector60Error,
+    ObjectivesError, RuntimeAllocation, RuntimeAllocationError, ScientistGrantContext,
     TerrainLight,
 };
 use crate::ResidentRuntime;
@@ -189,9 +189,9 @@ pub enum ObjectConstructionError {
     #[error("scientist command 23 requires an owned H14 allocation")]
     MissingScientistCommandOwner,
     #[error("selector 35 command 23 requires an owned H14 allocation")]
-    MissingSelector35CommandOwner,
+    MissingAlienShipCommandOwner,
     #[error("selector 34 command 23 requires an owned H14 allocation")]
-    MissingSelector34CommandOwner,
+    MissingPershipCommandOwner,
     #[error("selector {selector} command 24 requires an owned H14 allocation")]
     MissingGroundUnitCommandOwner { selector: u16 },
     #[error(transparent)]
@@ -642,7 +642,7 @@ fn construct_planned(
                 9 => arena.allocate_ground_unit_actor(allocation, derived.rng)?,
                 10 => arena.allocate_walker_actor(allocation, derived.rng)?,
                 21 => arena.allocate_nemian_actor(allocation, derived.rng)?,
-                11 => arena.allocate_selector11_actor(allocation, derived.rng)?,
+                11 => arena.allocate_turret_actor(allocation, derived.rng)?,
                 12 => arena.allocate_scientist_actor(
                     allocation,
                     derived.rng,
@@ -653,13 +653,13 @@ fn construct_planned(
                         first_player_grants: inputs.first_player_grants,
                     },
                 )?,
-                34 => arena.allocate_selector34_actor(allocation, derived.rng)?,
-                35 => arena.allocate_selector35_actor(allocation, derived.rng)?,
+                34 => arena.allocate_pership_actor(allocation, derived.rng)?,
+                35 => arena.allocate_alien_ship_actor(allocation, derived.rng)?,
                 36 => arena.allocate_tracked_tank_actor(allocation, derived.rng)?,
-                60 => arena.allocate_selector60_actor(allocation, derived.rng)?,
-                77 => arena.allocate_selector77_actor(allocation, derived.rng)?,
-                79 => arena.allocate_selector79_actor(allocation, derived.rng)?,
-                80 => arena.allocate_selector80_actor(allocation, derived.rng)?,
+                60 => arena.allocate_objectives_actor(allocation, derived.rng)?,
+                77 => arena.allocate_eye_actor(allocation, derived.rng)?,
+                79 => arena.allocate_linked_eye_actor(allocation, derived.rng)?,
+                80 => arena.allocate_spawner_member_actor(allocation, derived.rng)?,
                 _ => arena.allocate_derived_actor(allocation, derived.rng)?,
             }
         }
@@ -1240,7 +1240,7 @@ pub(super) fn run_commands(
             ..
         }
     ) {
-        arena.admit_family428650_actor(object)?;
+        arena.admit_ai_unit_actor(object)?;
     } else if let CommandPolicy::DerivedActor {
         selector: 2,
         vehicle_table,
@@ -1446,10 +1446,10 @@ pub(super) fn run_commands(
                 terrain,
             };
             let accepted = if view.target == InstanceCommandTarget::Constructor(11) {
-                arena.apply_selector11_command(object, &view, context)?
+                arena.apply_turret_command(object, &view, context)?
             } else if selector == 60 && view.code.value == 19 {
-                let allocation = allocation.ok_or(ActorCommandError::Selector60(
-                    Selector60Error::MissingCommandOwner,
+                let allocation = allocation.ok_or(ActorCommandError::Objectives(
+                    ObjectivesError::MissingCommandOwner,
                 ))?;
                 let InstanceCommandPayload::RetainedPayloadPointer { allocation_offset } =
                     view.payload
@@ -1457,7 +1457,7 @@ pub(super) fn run_commands(
                     return Err(ActorCommandError::Payload(view.code.value).into());
                 };
                 arena
-                    .set_selector60_spawn_list(object, allocation, allocation_offset)
+                    .set_objectives_spawn_list(object, allocation, allocation_offset)
                     .map_err(ActorCommandError::from)?;
                 true
             } else if matches!(selector, 9 | 10 | 21 | 36) && view.code.value == 24 {
@@ -1490,13 +1490,13 @@ pub(super) fn run_commands(
                 true
             } else if selector == 34 && view.code.value == 23 {
                 let allocation =
-                    allocation.ok_or(ObjectConstructionError::MissingSelector34CommandOwner)?;
+                    allocation.ok_or(ObjectConstructionError::MissingPershipCommandOwner)?;
                 let InstanceCommandPayload::RetainedPayloadPointer { allocation_offset } =
                     view.payload
                 else {
                     return Err(ActorCommandError::Payload(view.code.value).into());
                 };
-                arena.set_selector34_retained(
+                arena.set_pership_retained(
                     object,
                     allocation.runtime_allocation(),
                     allocation_offset,
@@ -1504,13 +1504,13 @@ pub(super) fn run_commands(
                 true
             } else if selector == 35 && view.code.value == 23 {
                 let allocation =
-                    allocation.ok_or(ObjectConstructionError::MissingSelector35CommandOwner)?;
+                    allocation.ok_or(ObjectConstructionError::MissingAlienShipCommandOwner)?;
                 let InstanceCommandPayload::RetainedPayloadPointer { allocation_offset } =
                     view.payload
                 else {
                     return Err(ActorCommandError::Payload(view.code.value).into());
                 };
-                arena.set_selector35_retained(
+                arena.set_alien_ship_retained(
                     object,
                     allocation.runtime_allocation(),
                     allocation_offset,
@@ -1523,11 +1523,11 @@ pub(super) fn run_commands(
             } else if matches!(selector, 9 | 36) {
                 arena.apply_ground_unit_command(object, &view, context)?
             } else if selector == 34 {
-                arena.apply_selector34_command(object, &view, context)?
+                arena.apply_pership_command(object, &view, context)?
             } else if selector == 35 {
-                arena.apply_selector35_command(object, &view, context)?
+                arena.apply_alien_ship_command(object, &view, context)?
             } else if selector == 79 {
-                arena.apply_selector79_command(object, &view, context)?
+                arena.apply_linked_eye_command(object, &view, context)?
             } else {
                 arena.apply_derived_actor_command(object, &view, context)?
             };
@@ -2294,16 +2294,16 @@ mod actor_factory_tests;
 mod selector6_factory_tests;
 
 #[cfg(test)]
-#[path = "selector60_factory_tests.rs"]
-mod selector60_factory_tests;
+#[path = "objectives_factory_tests.rs"]
+mod objectives_factory_tests;
 
 #[cfg(test)]
 #[path = "selector30_35_factory_tests.rs"]
 mod selector30_35_factory_tests;
 
 #[cfg(test)]
-#[path = "selector34_factory_tests.rs"]
-mod selector34_factory_tests;
+#[path = "pership_factory_tests.rs"]
+mod pership_factory_tests;
 
 #[cfg(test)]
 #[path = "tracked_tank_factory_tests.rs"]

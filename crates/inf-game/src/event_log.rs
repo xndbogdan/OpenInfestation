@@ -428,7 +428,7 @@ pub fn small_ship(arena: &ObjectArena, actor: ObjectId) {
     let (Ok(object), Ok(state), Ok(family)) = (
         arena.object(actor),
         arena.actor(actor),
-        arena.family428650_actor(actor),
+        arena.ai_unit_actor(actor),
     ) else {
         return;
     };

@@ -8,8 +8,8 @@
 use thiserror::Error;
 
 use super::{
-    ActorExtension, ActorState, DerivedActorClass, Family428650Class, GroundUnitClass,
-    ProbeUnitClass, ScientistGrantDifferenceError, ScientistGrantDifferenceRequest,
+    ActorExtension, ActorState, AiUnitClass, DerivedActorClass, GroundUnitClass, ProbeUnitClass,
+    ScientistGrantDifferenceError, ScientistGrantDifferenceRequest,
 };
 use crate::object_runtime::{
     ObjectArena, ObjectError, ObjectId, PlayerActorLookupContext, PlayerActorLookupError,
@@ -80,8 +80,8 @@ fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
     match &actor.extension {
         ActorExtension::Derived(derived) => match &derived.class {
             DerivedActorClass::AcamVehicle(_) => CanonicalBinding::AcamVehicleLookup,
-            DerivedActorClass::Family428650(family) => match &family.class {
-                Family428650Class::ProbeUnit(probe) => match &probe.class {
+            DerivedActorClass::AiUnit(family) => match &family.class {
+                AiUnitClass::ProbeUnit(probe) => match &probe.class {
                     ProbeUnitClass::Scientist(_) => CanonicalBinding::Scientist,
                     ProbeUnitClass::GroundUnit(family) => match &family.class {
                         GroundUnitClass::Base
@@ -90,9 +90,9 @@ fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
                     },
                     ProbeUnitClass::Base => CanonicalBinding::NoOp,
                 },
-                Family428650Class::Base
-                | Family428650Class::Selector34(_)
-                | Family428650Class::Selector35(_) => CanonicalBinding::NoOp,
+                AiUnitClass::Base | AiUnitClass::Pership(_) | AiUnitClass::AlienShip(_) => {
+                    CanonicalBinding::NoOp
+                }
             },
             DerivedActorClass::Base
             | DerivedActorClass::Turret(_)

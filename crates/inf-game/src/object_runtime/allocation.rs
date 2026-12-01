@@ -77,14 +77,14 @@ pub(super) fn take_refused() -> bool {
 /// Stable identity of one 00480460 row allocation. Slots are never reused;
 /// the arena identity prevents a retained pointer from naming another arena.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Selector60RowId {
+pub struct ObjectivesRowId {
     pub(in crate::object_runtime) arena: u64,
     pub(in crate::object_runtime) index: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RuntimePointer {
-    Selector60Row(Selector60RowId),
+    ObjectivesRow(ObjectivesRowId),
 }
 
 #[derive(Debug)]

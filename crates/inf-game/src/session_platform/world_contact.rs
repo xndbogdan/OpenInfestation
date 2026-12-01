@@ -126,10 +126,10 @@ pub(crate) enum WorldContactPassError {
 pub(in crate::session_platform) enum PairClass {
     Family(FamilyUpdateClass),
     Selector2,
-    Selector11,
-    Selector60,
+    Turret,
+    Objectives,
     Selector66,
-    Selector77,
+    Eye,
     /// The gate 005289C0: +A0 00402720, +A4 00405570.
     Selector30,
     /// The factory 00521940, whose +48/+54/+5C/+64/+68/+A0/+A4 are the
@@ -229,9 +229,9 @@ pub(in crate::session_platform) fn pair_class(
         | ActorExtension::AttractDemoActor(_) => Some(PairClass::SharedPrefix),
         ActorExtension::Derived(derived) => match derived.class {
             DerivedActorClass::AcamVehicle(_) => Some(PairClass::Selector2),
-            DerivedActorClass::Turret(_) => Some(PairClass::Selector11),
-            DerivedActorClass::Objectives(_) => Some(PairClass::Selector60),
-            DerivedActorClass::Eye(_) => Some(PairClass::Selector77),
+            DerivedActorClass::Turret(_) => Some(PairClass::Turret),
+            DerivedActorClass::Objectives(_) => Some(PairClass::Objectives),
+            DerivedActorClass::Eye(_) => Some(PairClass::Eye),
             _ => None,
         },
         _ => None,
@@ -251,7 +251,7 @@ fn unadmitted(arena: &ObjectArena, actor: ObjectId) -> WorldContactPassError {
     let class = match arena.actor(actor).map(|state| &state.extension) {
         Ok(ActorExtension::Derived(derived)) => match &derived.class {
             DerivedActorClass::Base => "derived base",
-            DerivedActorClass::Family428650(_) => "unadmitted 00428650 family",
+            DerivedActorClass::AiUnit(_) => "unadmitted 00428650 family",
             DerivedActorClass::Turret(_) => "selector 11",
             DerivedActorClass::AcamVehicle(_) => "selector 2",
             DerivedActorClass::Objectives(_) => "selector 60",
@@ -327,7 +327,7 @@ pub(crate) struct WorldContactPassHost<'a, 'exe> {
     pub world_flags: u32,
     pub sine_quarter: &'a [u16; 4096],
     pub network_active: bool,
-    /// Actor factory loans for the Selector34 crash pickup 0046D870; the
+    /// Actor factory loans for the Pership crash pickup 0046D870; the
     /// creation listeners come through the damage owners' factory loan.
     pub world_start: &'a mut WorldStartState,
     pub camera_settings: CameraSettings,
@@ -1037,7 +1037,7 @@ impl<'a> FurnitureCollisionPrefixHost for PassFurnitureHost<'_, 'a, '_> {
         state: FurnitureCollisionPairState,
         contact: CollisionContact,
     ) -> Result<u8, Self::Error> {
-        // Selector34/35 tables hold 0047BFD0 at +A8; 10/12/36 hold guard
+        // Pership/35 tables hold 0047BFD0 at +A8; 10/12/36 hold guard
         // 0042A760, which reaches the same response. The vehicle's table
         // (00520860), the Powerball's (00526464), the Boulders' (0051F900),
         // the ECM Unit's (005262CC) and the Remote Beamer's and its
@@ -1107,7 +1107,7 @@ impl<'a> FurnitureCollisionPrefixHost for PassFurnitureHost<'_, 'a, '_> {
             return self.respond(arena, state, contact);
         }
         match arena.family_update_class(state.actor) {
-            Ok(FamilyUpdateClass::Selector34 | FamilyUpdateClass::Selector35) => {
+            Ok(FamilyUpdateClass::Pership | FamilyUpdateClass::AlienShip) => {
                 self.respond(arena, state, contact)
             }
             Ok(_) => {
@@ -1360,21 +1360,21 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                 }
             }
             // 0043F790: a transport on a rescue takes a scientist aboard.
-            PairClass::Family(FamilyUpdateClass::Selector35) => {
+            PairClass::Family(FamilyUpdateClass::AlienShip) => {
                 let took = arena
-                    .selector35_picks_up(actor, other, self)
+                    .alien_ship_picks_up(actor, other, self)
                     .map_err(|error| WorldContactPassError::Pickup(error.to_string()))?;
                 // Port fix: the rescue completes as its last scientist
                 // boards, not when the player later comes near (+240).
                 if took && self.mission_completion {
                     let state = arena
-                        .selector35_actor(actor)
+                        .alien_ship_actor(actor)
                         .map_err(|error| WorldContactPassError::Pickup(error.to_string()))?;
                     if let [_, _, Some(count), Some(aboard)] = state.bytes_240 {
                         if count != 0 && aboard == count {
                             let grants = crate::object_runtime::FactoryStaffHost::grants(self);
                             arena
-                                .selector35_grant_rescue(actor, &grants)
+                                .alien_ship_grant_rescue(actor, &grants)
                                 .map_err(|error| {
                                     WorldContactPassError::Pickup(error.to_string())
                                 })?;
@@ -1408,12 +1408,12 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             // 00403630: the ball passes over the vehicle holding it.
             PairClass::Ball => return Ok(arena.ball_held_by(actor, other)?),
             // 00402720 returns AL 0.
-            PairClass::Family(FamilyUpdateClass::Selector34)
+            PairClass::Family(FamilyUpdateClass::Pership)
             | PairClass::Selector2
-            | PairClass::Selector11
-            | PairClass::Selector60
+            | PairClass::Turret
+            | PairClass::Objectives
             | PairClass::Selector66
-            | PairClass::Selector77
+            | PairClass::Eye
             | PairClass::Selector30
             | PairClass::Selector15
             | PairClass::Selector37
@@ -1471,7 +1471,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             // 00427C20.
             PairClass::Family(_) => family(arena, self)?,
             // 00427BE0.
-            PairClass::Selector2 | PairClass::Selector11 | PairClass::Selector60 => {
+            PairClass::Selector2 | PairClass::Turret | PairClass::Objectives => {
                 arena.settle_pair_contact(actor)?
             }
             // 00455830: touching an actor whose +68 is null detonates it.
@@ -1493,13 +1493,13 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             // striking the stalk's tip (+D8, 00408310) marks the eye with its
             // thrower +1B0, which the eye's next update turns into 10,000
             // damage.
-            PairClass::Selector77 => {
+            PairClass::Eye => {
                 if answers_68(other_class) && arena.actor(actor)?.life_state as i32 >= 2 {
                     let residency = self.damage.residency;
                     let math = self.math;
                     (|| -> Result<(), String> {
                         let root = arena
-                            .selector77_actor(actor)
+                            .eye_actor(actor)
                             .map_err(|error| error.to_string())?
                             .position_192
                             .ok_or("the eye's +1C has not written its root +192")?;
@@ -1510,10 +1510,10 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                         .map_err(|error| error.to_string())?
                         .map(|metadata| metadata.radius_word);
                         let tip = arena
-                            .selector77_tip(actor, root, length, math)
+                            .eye_tip(actor, root, length, math)
                             .map_err(|error| error.to_string())?;
                         arena
-                            .selector77_struck(actor, other, tip)
+                            .eye_struck(actor, other, tip)
                             .map_err(|error| error.to_string())
                     })()
                     .map_err(WorldContactPassError::Eye)?;
@@ -1619,13 +1619,13 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                 arena.family_update_class(actor),
                 Ok(crate::object_runtime::FamilyUpdateClass::Walker
                     | crate::object_runtime::FamilyUpdateClass::Scientist
-                    | crate::object_runtime::FamilyUpdateClass::Selector35
+                    | crate::object_runtime::FamilyUpdateClass::AlienShip
                     | crate::object_runtime::FamilyUpdateClass::TrackedTank)
             );
         let request_was = paced
             .then(|| {
                 arena
-                    .family428650_actor(actor)
+                    .ai_unit_actor(actor)
                     .ok()
                     .map(|state| state.word_22e & 1 != 0)
             })

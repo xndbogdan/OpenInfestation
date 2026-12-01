@@ -32,7 +32,7 @@ use thiserror::Error;
 mod dying;
 pub(in crate::session_platform) use dying::DyingStateZero;
 mod family_dying;
-pub(crate) use family_dying::{run_selector35_dormant_exit, WorldFamilyDyingContext};
+pub(crate) use family_dying::{run_alien_ship_dormant_exit, WorldFamilyDyingContext};
 mod grant_grid;
 pub(crate) use grant_grid::WorldGrantGridHost;
 pub(crate) mod particles;
@@ -118,7 +118,7 @@ pub(crate) struct WorldFamilyBehaviorHost<'a, 'exe> {
     pub factory_process: &'a mut ParticleFactoryProcessState,
     pub session: &'a mut crate::session::SessionState,
     pub behavior_tables: &'a mut ProcessActorBehaviorTables,
-    pub selector35_process: &'a mut crate::object_runtime::Selector35RouteProcessState,
+    pub alien_ship_process: &'a mut crate::object_runtime::AlienShipRouteProcessState,
     pub tasks: &'a mut ProcessTaskRuntime,
     pub particles: &'a mut ProcessParticleRuntime,
     pub sounds: &'a mut ProcessSoundRuntime,
@@ -138,11 +138,11 @@ impl TargetNullHandleSource for WorldFamilyBehaviorHost<'_, '_> {
 }
 
 impl WorldFamilyBehaviorHost<'_, '_> {
-    fn selector35_descriptor(
+    fn alien_ship_descriptor(
         &mut self,
         arena: &mut ObjectArena,
         actor: ObjectId,
-        request: crate::object_runtime::Selector35DescriptorRequest,
+        request: crate::object_runtime::AlienShipDescriptorRequest,
     ) -> Result<(), WorldFamilyBehaviorError> {
         let mut terrain = WorldActorTerrainHost {
             residency: self.residency,
@@ -150,12 +150,12 @@ impl WorldFamilyBehaviorHost<'_, '_> {
             prepared: self.terrain,
         };
         arena
-            .run_selector35_descriptor(
+            .run_alien_ship_descriptor(
                 actor,
                 request,
-                &mut crate::object_runtime::Selector35DescriptorContext {
+                &mut crate::object_runtime::AlienShipDescriptorContext {
                     rng: self.process_rng,
-                    process: self.selector35_process,
+                    process: self.alien_ship_process,
                     constructor_null: WeightedTargetConstructorNull::Process(
                         &*self.factory_process,
                     ),
@@ -367,7 +367,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
         //Each source receives the actual selected-descriptor flag. Required
         //nonzero dependencies stop before their unowned callback executes.
         //Escort source 00428990 reads the live process NULL 0054E894, and
-        //Selector35's 0043D730/0043D8F0 the live clock 005471C0.
+        //AlienShip's 0043D730/0043D8F0 the live clock 005471C0.
         Ok(arena.score_family_descriptor_in_process(
             actor,
             request,
@@ -428,18 +428,18 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                 if matches!(
                     profile,
                     FamilyBehaviorProfile::GroundUnit { .. }
-                        | FamilyBehaviorProfile::Selector35
-                        | FamilyBehaviorProfile::Selector34
+                        | FamilyBehaviorProfile::AlienShip
+                        | FamilyBehaviorProfile::Pership
                 ) =>
             {
                 arena
                     .change_family_evade(
                         actor,
                         crate::object_runtime::FamilyEvadeEntryRequest {
-                            kind: if matches!(profile, FamilyBehaviorProfile::Selector35) {
-                                crate::object_runtime::FamilyEvadeEntryKind::Selector35128
-                            } else if matches!(profile, FamilyBehaviorProfile::Selector34) {
-                                crate::object_runtime::FamilyEvadeEntryKind::Selector34128
+                            kind: if matches!(profile, FamilyBehaviorProfile::AlienShip) {
+                                crate::object_runtime::FamilyEvadeEntryKind::AlienShip128
+                            } else if matches!(profile, FamilyBehaviorProfile::Pership) {
+                                crate::object_runtime::FamilyEvadeEntryKind::Pership128
                             } else {
                                 crate::object_runtime::FamilyEvadeEntryKind::Common128
                             },
@@ -454,50 +454,50 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                         WorldFamilyBehaviorError::owner("family evade descriptor change", e)
                     })
             }
-            0x0043_fa80 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
-                .selector35_descriptor(
+            0x0043_fa80 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
+                .alien_ship_descriptor(
                     arena,
                     actor,
-                    crate::object_runtime::Selector35DescriptorRequest::ChangeObject { entering },
+                    crate::object_runtime::AlienShipDescriptorRequest::ChangeObject { entering },
                 ),
-            0x0043_fb00 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
-                .selector35_descriptor(
+            0x0043_fb00 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
+                .alien_ship_descriptor(
                     arena,
                     actor,
-                    crate::object_runtime::Selector35DescriptorRequest::ChangeAttack { entering },
+                    crate::object_runtime::AlienShipDescriptorRequest::ChangeAttack { entering },
                 ),
-            0x0043_fca0 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
-                .selector35_descriptor(
+            0x0043_fca0 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
+                .alien_ship_descriptor(
                     arena,
                     actor,
-                    crate::object_runtime::Selector35DescriptorRequest::ChangeLanding { entering },
+                    crate::object_runtime::AlienShipDescriptorRequest::ChangeLanding { entering },
                 ),
-            0x0043_fd80 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
-                .selector35_descriptor(
+            0x0043_fd80 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
+                .alien_ship_descriptor(
                     arena,
                     actor,
-                    crate::object_runtime::Selector35DescriptorRequest::ChangeRescue { entering },
+                    crate::object_runtime::AlienShipDescriptorRequest::ChangeRescue { entering },
                 ),
-            0x0043_fe00 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
-                .selector35_descriptor(
+            0x0043_fe00 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
+                .alien_ship_descriptor(
                     arena,
                     actor,
-                    crate::object_runtime::Selector35DescriptorRequest::ChangeSpace { entering },
+                    crate::object_runtime::AlienShipDescriptorRequest::ChangeSpace { entering },
                 ),
-            0x0043_fe40 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
+            0x0043_fe40 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
                 .run_dying_descriptor(
                     arena,
                     actor,
-                    family_dying::DyingDescriptor::Selector35(
-                        crate::object_runtime::Selector35LifecycleRequest::DyingChange { entering },
+                    family_dying::DyingDescriptor::AlienShip(
+                        crate::object_runtime::AlienShipLifecycleRequest::DyingChange { entering },
                     ),
                 ),
-            0x0046_9380 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
+            0x0046_9380 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
                 .run_dying_descriptor(
                     arena,
                     actor,
-                    family_dying::DyingDescriptor::Selector35(
-                        crate::object_runtime::Selector35LifecycleRequest::DormantChange {
+                    family_dying::DyingDescriptor::AlienShip(
+                        crate::object_runtime::AlienShipLifecycleRequest::DormantChange {
                             entering,
                         },
                     ),
@@ -512,12 +512,12 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                         },
                     ),
                 ),
-            0x0043_fe40 if matches!(profile, FamilyBehaviorProfile::Selector34) => self
+            0x0043_fe40 if matches!(profile, FamilyBehaviorProfile::Pership) => self
                 .run_dying_descriptor(
                     arena,
                     actor,
-                    family_dying::DyingDescriptor::Selector34(
-                        crate::object_runtime::Selector34DyingRequest::Change {
+                    family_dying::DyingDescriptor::Pership(
+                        crate::object_runtime::PershipDyingRequest::Change {
                             entering: u32::from(entering),
                         },
                     ),
@@ -544,7 +544,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                     )
                     .map_err(|e| WorldFamilyBehaviorError::owner("dormant descriptor change", e))
             }
-            0x0043_fa80 if !matches!(profile, FamilyBehaviorProfile::Selector35) => arena
+            0x0043_fa80 if !matches!(profile, FamilyBehaviorProfile::AlienShip) => arena
                 .change_family_object_target(
                     actor,
                     FamilyObjectTargetChangeRequest { entering },
@@ -553,12 +553,12 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                 .map_err(|e| {
                     WorldFamilyBehaviorError::owner("actual virtual+E8 object-target change", e)
                 }),
-            //Selector34's actual +F8 is 00433FB0, not common 00429B00.
-            0x0043_fb00 if matches!(profile, FamilyBehaviorProfile::Selector34) => arena
-                .change_selector34_attack(
+            //Pership's actual +F8 is 00433FB0, not common 00429B00.
+            0x0043_fb00 if matches!(profile, FamilyBehaviorProfile::Pership) => arena
+                .change_pership_attack(
                     actor,
                     entering,
-                    &mut crate::object_runtime::Selector34AttackContext {
+                    &mut crate::object_runtime::PershipAttackContext {
                         rng: self.process_rng,
                         constructor_null: WeightedTargetConstructorNull::Process(
                             &*self.factory_process,
@@ -569,7 +569,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                 .map_err(|e| {
                     WorldFamilyBehaviorError::owner("actual Selector34 +F8 attack change", e)
                 }),
-            0x0043_fb00 if !matches!(profile, FamilyBehaviorProfile::Selector35) => arena
+            0x0043_fb00 if !matches!(profile, FamilyBehaviorProfile::AlienShip) => arena
                 .change_family_attack(actor, entering, self)
                 .map_err(|e| WorldFamilyBehaviorError::owner("actual virtual+F8 attack change", e)),
             // Follow Player 00425D70 calls actual +134, 00423A80 for the
@@ -581,7 +581,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
             0x0043_5220
                 if matches!(
                     profile,
-                    FamilyBehaviorProfile::Selector34 | FamilyBehaviorProfile::Selector35
+                    FamilyBehaviorProfile::Pership | FamilyBehaviorProfile::AlienShip
                 ) =>
             {
                 arena.change_flying_escort(actor, entering).map_err(|e| {
@@ -596,7 +596,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                     WeightedTargetConstructorNull::Process(&*self.factory_process),
                 )
                 .map_err(|e| WorldFamilyBehaviorError::owner("Herding descriptor change", e)),
-            //Selector35's actual F8 is43D620, not common429B00. The other
+            //AlienShip's actual F8 is43D620, not common429B00. The other
             //literal descriptors forward to separate source virtuals.
             address => Err(WorldFamilyBehaviorError::required(
                 actor,
@@ -620,7 +620,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
             0x0043_fd20
                 if matches!(
                     profile,
-                    FamilyBehaviorProfile::Selector34 | FamilyBehaviorProfile::Selector35
+                    FamilyBehaviorProfile::Pership | FamilyBehaviorProfile::AlienShip
                 ) =>
             {
                 arena
@@ -636,44 +636,42 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                     WeightedTargetConstructorNull::Process(&*self.factory_process),
                 )
                 .map_err(|e| WorldFamilyBehaviorError::owner("Herding descriptor update", e)),
-            0x0043_faa0 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
-                .selector35_descriptor(
+            0x0043_faa0 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
+                .alien_ship_descriptor(
                     arena,
                     actor,
-                    crate::object_runtime::Selector35DescriptorRequest::UpdateObject {
+                    crate::object_runtime::AlienShipDescriptorRequest::UpdateObject {
                         microseconds,
                     },
                 ),
-            0x0043_fcc0 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
-                .selector35_descriptor(
+            0x0043_fcc0 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
+                .alien_ship_descriptor(
                     arena,
                     actor,
-                    crate::object_runtime::Selector35DescriptorRequest::UpdateLanding {
+                    crate::object_runtime::AlienShipDescriptorRequest::UpdateLanding {
                         microseconds,
                     },
                 ),
-            0x0043_fda0 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
-                .selector35_descriptor(
+            0x0043_fda0 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
+                .alien_ship_descriptor(
                     arena,
                     actor,
-                    crate::object_runtime::Selector35DescriptorRequest::UpdateRescue {
+                    crate::object_runtime::AlienShipDescriptorRequest::UpdateRescue {
                         microseconds,
                     },
                 ),
-            0x0043_fe20 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
-                .selector35_descriptor(
+            0x0043_fe20 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
+                .alien_ship_descriptor(
                     arena,
                     actor,
-                    crate::object_runtime::Selector35DescriptorRequest::UpdateSpace {
-                        microseconds,
-                    },
+                    crate::object_runtime::AlienShipDescriptorRequest::UpdateSpace { microseconds },
                 ),
-            //Selector34's actual +F4 is 00433CC0, not common 004298A0.
-            0x0043_5130 if matches!(profile, FamilyBehaviorProfile::Selector34) => arena
-                .update_selector34_attack(
+            //Pership's actual +F4 is 00433CC0, not common 004298A0.
+            0x0043_5130 if matches!(profile, FamilyBehaviorProfile::Pership) => arena
+                .update_pership_attack(
                     actor,
                     microseconds,
-                    &mut crate::object_runtime::Selector34AttackContext {
+                    &mut crate::object_runtime::PershipAttackContext {
                         rng: self.process_rng,
                         constructor_null: WeightedTargetConstructorNull::Process(
                             &*self.factory_process,
@@ -684,26 +682,24 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                 .map_err(|e| {
                     WorldFamilyBehaviorError::owner("actual Selector34 +F4 attack update", e)
                 }),
-            0x0043_5130 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
-                .selector35_descriptor(
+            0x0043_5130 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
+                .alien_ship_descriptor(
                     arena,
                     actor,
-                    crate::object_runtime::Selector35DescriptorRequest::UpdateAttack {
+                    crate::object_runtime::AlienShipDescriptorRequest::UpdateAttack {
                         microseconds,
                     },
                 ),
             0x0043_5170
                 if matches!(
                     profile,
-                    FamilyBehaviorProfile::Selector35 | FamilyBehaviorProfile::Selector34
+                    FamilyBehaviorProfile::AlienShip | FamilyBehaviorProfile::Pership
                 ) =>
             {
-                self.selector35_descriptor(
+                self.alien_ship_descriptor(
                     arena,
                     actor,
-                    crate::object_runtime::Selector35DescriptorRequest::UpdateEvade {
-                        microseconds,
-                    },
+                    crate::object_runtime::AlienShipDescriptorRequest::UpdateEvade { microseconds },
                 )
             }
             address @ (0x0043_5170 | 0x0042_5d90)
@@ -727,20 +723,20 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                         WorldFamilyBehaviorError::owner("common timed descriptor update", error)
                     })
             }
-            0x0043_5240 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
+            0x0043_5240 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
                 .run_dying_descriptor(
                     arena,
                     actor,
-                    family_dying::DyingDescriptor::Selector35(
-                        crate::object_runtime::Selector35LifecycleRequest::DyingUpdate,
+                    family_dying::DyingDescriptor::AlienShip(
+                        crate::object_runtime::AlienShipLifecycleRequest::DyingUpdate,
                     ),
                 ),
-            0x0046_93a0 if matches!(profile, FamilyBehaviorProfile::Selector35) => self
+            0x0046_93a0 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
                 .run_dying_descriptor(
                     arena,
                     actor,
-                    family_dying::DyingDescriptor::Selector35(
-                        crate::object_runtime::Selector35LifecycleRequest::DormantUpdate,
+                    family_dying::DyingDescriptor::AlienShip(
+                        crate::object_runtime::AlienShipLifecycleRequest::DormantUpdate,
                     ),
                 ),
             0x0043_5240 if matches!(profile, FamilyBehaviorProfile::GroundUnit { .. }) => self
@@ -751,12 +747,12 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                         crate::object_runtime::FamilyDyingRequest::Update { microseconds },
                     ),
                 ),
-            0x0043_5240 if matches!(profile, FamilyBehaviorProfile::Selector34) => self
+            0x0043_5240 if matches!(profile, FamilyBehaviorProfile::Pership) => self
                 .run_dying_descriptor(
                     arena,
                     actor,
-                    family_dying::DyingDescriptor::Selector34(
-                        crate::object_runtime::Selector34DyingRequest::Update { microseconds },
+                    family_dying::DyingDescriptor::Pership(
+                        crate::object_runtime::PershipDyingRequest::Update { microseconds },
                     ),
                 ),
             0x0043_5240 if matches!(profile, FamilyBehaviorProfile::Scientist { .. }) => self
@@ -855,12 +851,12 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                     )
                     .map_err(|e| WorldFamilyBehaviorError::owner("00427800 Roam update", e))
             }
-            0x0043_faa0 if !matches!(profile, FamilyBehaviorProfile::Selector35) => {
+            0x0043_faa0 if !matches!(profile, FamilyBehaviorProfile::AlienShip) => {
                 arena.update_family_object_target(actor).map_err(|e| {
                     WorldFamilyBehaviorError::owner("actual virtual+EC object-target update", e)
                 })
             }
-            0x0043_5130 if !matches!(profile, FamilyBehaviorProfile::Selector35) => {
+            0x0043_5130 if !matches!(profile, FamilyBehaviorProfile::AlienShip) => {
                 let mut host = AttackUpdateBridge {
                     process: self.factory_process,
                 };

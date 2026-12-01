@@ -1,6 +1,6 @@
 //! Dormant descriptor wrappers 00469380/004693A0 dispatch the actual actor
 //! +E0/+DC. The shared10/36 and scientist bodies retain distinct flag/terrain
-//! policies; selector35 particle callbacks are a reached required owner.
+//! policies; class 35 (alien ship) particle callbacks are a reached required owner.
 
 use super::{FamilyUpdateClass, FamilyUpdateError};
 use crate::object_runtime::{
@@ -41,7 +41,7 @@ impl ObjectArena {
                 FamilyUpdateError::Object(error) => FamilyDormantError::Object(error),
                 _ => FamilyDormantError::UnsupportedClass(actor),
             })?;
-        if class == FamilyUpdateClass::Selector35 {
+        if class == FamilyUpdateClass::AlienShip {
             return Err(FamilyDormantError::RequiredCallback {
                 actor,
                 address: match request {
@@ -53,7 +53,7 @@ impl ObjectArena {
         match request {
             FamilyDormantRequest::Change { entering: false } => Ok(()),
             FamilyDormantRequest::Change { entering: true } => {
-                self.family428650_actor_mut(actor)?.word_228 = 0x0053_0d44;
+                self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_0d44;
                 if class != FamilyUpdateClass::Scientist {
                     //00424790 leaves list bits0/1 intact; only low flag changes
                     //mark byte38 bit2. Do not use the list-membership setters.

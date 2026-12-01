@@ -213,7 +213,7 @@ fn exxodus_keeps_its_disabled_turrets_for_the_return_from_altair() {
             .iter()
             .copied()
             .filter(|&actor| {
-                world.arena.selector11_actor(actor).is_ok()
+                world.arena.turret_actor(actor).is_ok()
                     && world.arena.object(actor).unwrap().base.resource_word == 11
             })
             .map(|actor| {

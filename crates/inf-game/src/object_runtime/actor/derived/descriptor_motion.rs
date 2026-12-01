@@ -5,7 +5,7 @@
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
-use super::{DerivedActorError, Family428650Class, FamilyBehaviorDescriptor, ProbeUnitClass};
+use super::{AiUnitClass, DerivedActorError, FamilyBehaviorDescriptor, ProbeUnitClass};
 use crate::object_runtime::{
     ActorConstructionError, ActorHandle, ObjectArena, ObjectError, ObjectId, RuntimeAllocation,
 };
@@ -38,8 +38,8 @@ pub enum FamilyDescriptorScoreKind {
     Virtual140Scientist,
     Source43e360,
     Source428990,
-    /// 004351E0: Selector34's 0043FCE0 twin reading +23C WORD +0E.
-    Source428990Selector34,
+    /// 004351E0: class 34 (pership)'s 0043FCE0 twin reading +23C WORD +0E.
+    Source428990Pership,
     Source43d730,
     Source43d8f0,
 }
@@ -64,7 +64,7 @@ impl FamilyDescriptorScoreKind {
             Self::Virtual140Scientist => 0x0046_92b0,
             Self::Source43e360 => 0x0043_fc60,
             Self::Source428990 => 0x0043_fce0,
-            Self::Source428990Selector34 => 0x0043_51e0,
+            Self::Source428990Pership => 0x0043_51e0,
             Self::Source43d730 => 0x0043_fd40,
             Self::Source43d8f0 => 0x0043_fdc0,
         }
@@ -81,7 +81,7 @@ impl FamilyDescriptorScoreKind {
             Self::HalfRadius164Common | Self::Virtual134Scientist => 8,
             Self::HomeDistanceScientist | Self::VirtualFc => 0x0a,
             Self::HalfRadius164Scientist | Self::Source43e360 => 0x0c,
-            Self::Max1d8And1f8Scientist | Self::Source428990Selector34 => 0x0e,
+            Self::Max1d8And1f8Scientist | Self::Source428990Pership => 0x0e,
             Self::Source428990 => 0x10,
             Self::Source43d730 | Self::Source43d8f0 => 0x12,
         })
@@ -123,7 +123,7 @@ impl FamilyDescriptorScoreRequest {
             0x0046_92b0 => FamilyDescriptorScoreKind::Virtual140Scientist,
             0x0043_fc60 => FamilyDescriptorScoreKind::Source43e360,
             0x0043_fce0 => FamilyDescriptorScoreKind::Source428990,
-            0x0043_51e0 => FamilyDescriptorScoreKind::Source428990Selector34,
+            0x0043_51e0 => FamilyDescriptorScoreKind::Source428990Pership,
             0x0043_fd40 => FamilyDescriptorScoreKind::Source43d730,
             0x0043_fdc0 => FamilyDescriptorScoreKind::Source43d8f0,
             _ => return None,
@@ -197,7 +197,7 @@ impl ObjectArena {
 
     /// `process_null` is the live `0054E894` value that `00428990` reads
     /// before the escort handle; `clock` the live `005471C0` that
-    /// Selector35's `0043D730` and `0043D8F0` compare with `+244`.
+    /// class 35 (alien ship)'s `0043D730` and `0043D8F0` compare with `+244`.
     pub fn score_family_descriptor_in_process(
         &mut self,
         actor: ObjectId,
@@ -218,17 +218,17 @@ impl ObjectArena {
         }
         let source = match request.kind {
             Kind::Max1e0And1f0 => {
-                let words = &self.family428650_actor(actor)?.words_1d8_200;
+                let words = &self.ai_unit_actor(actor)?.words_1d8_200;
                 words[1].max(words[3]) as i32
             }
-            Kind::Score1e8 => self.family428650_actor(actor)?.words_1d8_200[2] as i32,
+            Kind::Score1e8 => self.ai_unit_actor(actor)?.words_1d8_200[2] as i32,
             Kind::HalfRadius164Common | Kind::HalfRadius164Scientist => {
                 self.derived_actor(actor)?.radius / 2
             }
             Kind::Max1d8And1f8Common | Kind::Max1d8And1f8Scientist => {
                 // Actual final vtable +F0 is 00405730 for each represented
                 // retained class. Its first DWORD is +1F8, then unsigned +1D8.
-                let words = &self.family428650_actor(actor)?.words_1d8_200;
+                let words = &self.ai_unit_actor(actor)?.words_1d8_200;
                 words[4].max(words[0]) as i32
             }
             Kind::ScientistScore270 => {
@@ -276,7 +276,7 @@ impl ObjectArena {
                 //00467840 reads unsigned+280 then+288 before current's BYTE.
                 let mut source = state.word_280.max(state.word_288);
                 if request.current {
-                    let family = self.family428650_actor(actor)?;
+                    let family = self.ai_unit_actor(actor)?;
                     //Native rawNULL checks are1D4,1DC,1F4,1EC in that order.
                     //Some Released is still nonNULL; no heap dereference occurs.
                     if [0usize, 1, 4, 3]
@@ -308,17 +308,17 @@ impl ObjectArena {
                 }
                 self.follow_player_source(actor)?
             }
-            Kind::Source428990 | Kind::Source428990Selector34 => {
+            Kind::Source428990 | Kind::Source428990Pership => {
                 let null = process_null.ok_or(FamilyDescriptorScoreError::MissingProcessNull {
                     callback: request.kind.address(),
                     address: 0x0042_8990,
                 })?;
                 self.descriptor_escort_source(actor, null)?
             }
-            // 0043E360, Selector35's: nothing while byte +26C is set, else
+            // 0043E360, class 35 (alien ship)'s: nothing while byte +26C is set, else
             // +164, halved (toward zero) unless the descriptor is current.
-            Kind::Source43e360 if self.selector35_actor(actor).is_ok() => {
-                if self.selector35_actor(actor)?.byte_26c != 0 {
+            Kind::Source43e360 if self.alien_ship_actor(actor).is_ok() => {
+                if self.alien_ship_actor(actor)?.byte_26c != 0 {
                     0
                 } else {
                     let radius = self.derived_actor(actor)?.radius;
@@ -329,35 +329,33 @@ impl ObjectArena {
                     }
                 }
             }
-            // 0043D730, Selector35's Rescue: nothing without a count +242,
+            // 0043D730, class 35 (alien ship)'s Rescue: nothing without a count +242,
             // nor while another descriptor runs (+184 not -1) unless this
             // one is current; then 0x7FFF until the clock passes +244 (the
             // last touch's 0043F860 deadline), and 1 after.
-            Kind::Source43d730 if self.selector35_actor(actor).is_ok() => {
-                let count = self.selector35_rescue_byte(actor, 2)?;
-                if count == 0
-                    || (!request.current && self.family428650_actor(actor)?.word_184 != -1)
-                {
+            Kind::Source43d730 if self.alien_ship_actor(actor).is_ok() => {
+                let count = self.alien_ship_rescue_byte(actor, 2)?;
+                if count == 0 || (!request.current && self.ai_unit_actor(actor)?.word_184 != -1) {
                     0
                 } else {
                     let clock = clock.ok_or(FamilyDescriptorScoreError::MissingProcessClock {
                         callback: request.kind.address(),
                         address: 0x0043_d751,
                     })?;
-                    if self.selector35_actor(actor)?.word_244 as i32 >= clock as i32 {
+                    if self.alien_ship_actor(actor)?.word_244 as i32 >= clock as i32 {
                         0x7fff
                     } else {
                         1
                     }
                 }
             }
-            // 0043D8F0, Selector35's Go to space: nothing while fewer than
+            // 0043D8F0, class 35 (alien ship)'s Go to space: nothing while fewer than
             // +242 are aboard (+243), 0xFFFF once it has gone (0xFF); then
             // 0xFFFF only after the deadline +244 with the first player's
             // unit (0046B030) nearer than WORD +240.
-            Kind::Source43d8f0 if self.selector35_actor(actor).is_ok() => {
-                let count = self.selector35_rescue_byte(actor, 2)?;
-                let aboard = self.selector35_rescue_byte(actor, 3)?;
+            Kind::Source43d8f0 if self.alien_ship_actor(actor).is_ok() => {
+                let count = self.alien_ship_rescue_byte(actor, 2)?;
+                let aboard = self.alien_ship_rescue_byte(actor, 3)?;
                 if count > aboard {
                     0
                 } else if aboard == 0xff {
@@ -368,7 +366,7 @@ impl ObjectArena {
                         callback: request.kind.address(),
                         address: 0x0043_d91f,
                     })?;
-                    if self.selector35_actor(actor)?.word_244 as i32 >= clock as i32 {
+                    if self.alien_ship_actor(actor)?.word_244 as i32 >= clock as i32 {
                         0
                     } else {
                         let unit = unit.ok_or(FamilyDescriptorScoreError::MissingPlayerUnit {
@@ -394,7 +392,7 @@ impl ObjectArena {
                         } else {
                             isqrt_48efc0(square as i32)
                         };
-                        let bytes = self.selector35_actor(actor)?.bytes_240;
+                        let bytes = self.alien_ship_actor(actor)?.bytes_240;
                         let reach = match (bytes[0], bytes[1]) {
                             (Some(low), Some(high)) => i32::from(u16::from_le_bytes([low, high])),
                             _ => {
@@ -443,13 +441,13 @@ impl ObjectArena {
             .wrapping_mul(source))
     }
 
-    /// Selector35's rescue bytes `+240..+243`, by index.
-    fn selector35_rescue_byte(
+    /// class 35 (alien ship)'s rescue bytes `+240..+243`, by index.
+    fn alien_ship_rescue_byte(
         &self,
         actor: ObjectId,
         index: usize,
     ) -> Result<u8, FamilyDescriptorScoreError> {
-        self.selector35_actor(actor)?.bytes_240[index].ok_or(
+        self.alien_ship_actor(actor)?.bytes_240[index].ok_or(
             FamilyDescriptorScoreError::Uninitialized {
                 actor,
                 offset: 0x240 + index as u16,
@@ -480,7 +478,7 @@ impl ObjectArena {
         actor: ObjectId,
         null: ActorHandle,
     ) -> Result<i32, FamilyDescriptorScoreError> {
-        let handle = self.family428650_actor(actor)?.word_20c;
+        let handle = self.ai_unit_actor(actor)?.word_20c;
         if handle == null.raw() {
             return Ok(0);
         }
@@ -513,7 +511,7 @@ impl ObjectArena {
                 });
             }
         }
-        let family = self.family428650_actor_mut(actor)?;
+        let family = self.ai_unit_actor_mut(actor)?;
         family.word_210 = 0;
         family.word_20c = null.raw();
         Ok(0)
@@ -525,7 +523,7 @@ impl ObjectArena {
             .base
             .position_words
             .ok_or(ObjectError::ActorPositionUnknown(actor))?;
-        let home = self.family428650_actor(actor)?.position_222.ok_or(
+        let home = self.ai_unit_actor(actor)?.position_222.ok_or(
             FamilyDescriptorScoreError::Uninitialized {
                 actor,
                 offset: 0x224,
@@ -554,8 +552,8 @@ impl ObjectArena {
         &self,
         actor: ObjectId,
     ) -> Result<(&RuntimeAllocation, u32), FamilyDescriptorScoreError> {
-        let (allocation, offset) = match &self.family428650_actor(actor)?.class {
-            Family428650Class::ProbeUnit(state) => match &state.class {
+        let (allocation, offset) = match &self.ai_unit_actor(actor)?.class {
+            AiUnitClass::ProbeUnit(state) => match &state.class {
                 ProbeUnitClass::GroundUnit(state) => {
                     let retained = state
                         .retained_23c
@@ -576,18 +574,18 @@ impl ObjectArena {
                     ))
                 }
             },
-            Family428650Class::Selector34(state) => {
+            AiUnitClass::Pership(state) => {
                 let retained = state
                     .retained_23c
                     .as_ref()
-                    .ok_or(DerivedActorError::MissingSelector34Payload)?;
+                    .ok_or(DerivedActorError::MissingPershipPayload)?;
                 (retained.allocation(), retained.allocation_offset)
             }
-            Family428650Class::Selector35(state) => {
+            AiUnitClass::AlienShip(state) => {
                 let retained = state
                     .retained_23c
                     .as_ref()
-                    .ok_or(DerivedActorError::MissingSelector35Payload)?;
+                    .ok_or(DerivedActorError::MissingAlienShipPayload)?;
                 (retained.allocation(), retained.allocation_offset)
             }
             _ => {

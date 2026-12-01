@@ -1,7 +1,7 @@
 //! Family target storage and lifetime policies. Slot names retain native
 //! offsets until each score producer's gameplay meaning is independently owned.
 
-use super::{Family428650Class, ProbeUnitClass};
+use super::{AiUnitClass, ProbeUnitClass};
 use crate::object_runtime::{
     NativeTargetError, NativeWeightedTarget, ObjectArena, ObjectError, ObjectId,
     WeightedTargetRequest,
@@ -87,7 +87,7 @@ impl ObjectArena {
     ) -> Result<NativeWeightedTarget, ObjectError> {
         Ok(match slot.storage() {
             TargetStorage::Common(index) => {
-                let family = self.family428650_actor(actor)?;
+                let family = self.ai_unit_actor(actor)?;
                 NativeWeightedTarget {
                     target: family.targets_1d4_1fc[index],
                     score: family.words_1d8_200[index],
@@ -123,7 +123,7 @@ impl ObjectArena {
         let result = self.publish_weighted_target(&mut pair, request);
         match slot.storage() {
             TargetStorage::Common(index) => {
-                let family = self.family428650_actor_mut(actor)?;
+                let family = self.ai_unit_actor_mut(actor)?;
                 family.targets_1d4_1fc[index] = pair.target;
                 family.words_1d8_200[index] = pair.score;
             }
@@ -147,7 +147,7 @@ impl ObjectArena {
     /// Shared 00429460 destroys +148 then +154, clearing each pointer after
     /// deletion, then clears +22C. Weighted source slots and scores survive.
     pub fn clear_family_current_targets(&mut self, actor: ObjectId) -> Result<(), ObjectError> {
-        self.family428650_actor(actor)?;
+        self.ai_unit_actor(actor)?;
         if let Some(reference) = self.derived_actor(actor)?.target {
             self.release_actor_service(reference)?;
         }
@@ -156,19 +156,17 @@ impl ObjectArena {
             self.release_actor_service(reference)?;
         }
         self.derived_actor_mut(actor)?.secondary_target = None;
-        self.family428650_actor_mut(actor)?.byte_22c = 0;
+        self.ai_unit_actor_mut(actor)?.byte_22c = 0;
         Ok(())
     }
 
     /// Actual virtual +10C policies. Base/probe-only classes invoke 00429460
     /// alone; ground unit/scientist and scalar293d0 classes have suffixes.
     pub fn clear_family_behavior_targets(&mut self, actor: ObjectId) -> Result<(), ObjectError> {
-        let policy = match &self.family428650_actor(actor)?.class {
-            Family428650Class::Base => TargetClearPolicy::CurrentOnly,
-            Family428650Class::Selector34(_) | Family428650Class::Selector35(_) => {
-                TargetClearPolicy::Scalar293d0
-            }
-            Family428650Class::ProbeUnit(state) => match state.class {
+        let policy = match &self.ai_unit_actor(actor)?.class {
+            AiUnitClass::Base => TargetClearPolicy::CurrentOnly,
+            AiUnitClass::Pership(_) | AiUnitClass::AlienShip(_) => TargetClearPolicy::Scalar293d0,
+            AiUnitClass::ProbeUnit(state) => match state.class {
                 ProbeUnitClass::Base => TargetClearPolicy::CurrentOnly,
                 ProbeUnitClass::GroundUnit(_) => TargetClearPolicy::GroundUnit,
                 ProbeUnitClass::Scientist(_) => TargetClearPolicy::Scientist,
@@ -186,19 +184,19 @@ impl ObjectArena {
                 base.dirty_word |= 2;
             }
         }
-        self.family428650_actor_mut(actor)?.words_204_208[1] = Some(0);
-        match &mut self.family428650_actor_mut(actor)?.class {
-            Family428650Class::Selector35(state) => {
+        self.ai_unit_actor_mut(actor)?.words_204_208[1] = Some(0);
+        match &mut self.ai_unit_actor_mut(actor)?.class {
+            AiUnitClass::AlienShip(state) => {
                 state.word_234 = 200;
                 state.word_230 = 150;
                 state.byte_238 = 1;
             }
-            Family428650Class::Selector34(state) => {
+            AiUnitClass::Pership(state) => {
                 state.word_234 = 200;
                 state.word_230 = 150;
                 state.byte_238 = 1;
             }
-            Family428650Class::ProbeUnit(state) => {
+            AiUnitClass::ProbeUnit(state) => {
                 if let ProbeUnitClass::GroundUnit(state) = &mut state.class {
                     state.byte_260 = 1;
                 }

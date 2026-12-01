@@ -590,10 +590,10 @@ impl ObjectArena {
                         let phase = eye
                             .word_19c
                             .ok_or_else(|| unowned(ObjectLightCallbackBoundary::EyePhase))?;
-                        return Ok(Some(self.selector79_light(object, phase, sine_quarter)?));
+                        return Ok(Some(self.linked_eye_light(object, phase, sine_quarter)?));
                     }
                     DerivedActorClass::Base
-                    | DerivedActorClass::Family428650(_)
+                    | DerivedActorClass::AiUnit(_)
                     | DerivedActorClass::Turret(_)
                     | DerivedActorClass::Objectives(_)
                     | DerivedActorClass::Eye(_) => {

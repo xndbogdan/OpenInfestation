@@ -215,7 +215,7 @@ pub(crate) fn apply_world_actor_damage(
         .map_err(|error| owner("0047C6E0 world actor damage", error))
 }
 
-/// Direct virtual+B4, as called by selector77 at00407CD2. This deliberately
+/// Direct virtual+B4, as called by eye at00407CD2. This deliberately
 /// omits the statistics/task wrapper 0047C6E0, which is absent at that call site.
 pub(crate) fn react_world_actor_damage(
     arena: &mut ObjectArena,
@@ -450,7 +450,7 @@ impl ProcessActorDamageServices for DamageServices<'_, '_> {
         // Actual final-table bindings, not actor+B4 classification or scene.
         match &arena.actor(actor)?.extension {
             ActorExtension::Derived(derived) => match &derived.class {
-                DerivedActorClass::Family428650(_) => arena
+                DerivedActorClass::AiUnit(_) => arena
                     .react_family_actor_damage(actor, callback, self.rng, &mut host)
                     .map_err(|error| owner("00428040 family reaction", error)),
                 DerivedActorClass::Base
@@ -464,7 +464,7 @@ impl ProcessActorDamageServices for DamageServices<'_, '_> {
                 // 00527DE8+B4 = 00480C80 gates 004283E0 on its spawn list.
                 DerivedActorClass::Objectives(_) => {
                     if arena
-                        .selector60_reacts_to_damage(actor)
+                        .objectives_reacts_to_damage(actor)
                         .map_err(|error| owner("00480C80 selector 60 reaction", error))?
                     {
                         arena

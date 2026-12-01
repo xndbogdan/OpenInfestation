@@ -1,4 +1,4 @@
-//! Production virtual+B4 dispatch for the owned selector11 vtable0051F080.
+//! Production virtual+B4 dispatch for the owned turret vtable0051F080.
 //! Its 004283E0 prefix is shared across worlds. Reached live-health services
 //! remain errors, preserving preceding arena writes. Source component+108
 //! follows the actual final tables, as every damage host does.
@@ -76,7 +76,7 @@ impl ProcessActorDamageServices for NativeProcessActorDamageServices<'_> {
     ) -> Result<(), Self::Error> {
         // This class check admits only the recovered0051F080/+B4 policy.
         // Other derived classes may have additional virtual reaction suffixes.
-        arena.selector11_actor(actor)?;
+        arena.turret_actor(actor)?;
         arena.react_derived_actor_damage(
             actor,
             callback,

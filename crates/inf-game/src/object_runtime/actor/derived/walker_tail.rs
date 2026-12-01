@@ -119,7 +119,7 @@ impl ObjectArena {
                 let (world, distance) = self.walker_geometry::<H::Error>(actor, fresh, 0x424a04)?;
                 self.derived_actor_mut(actor)?.target_distance = Some(distance);
                 let local = self.actor(actor)?.rotating.basis.inverse_words(world);
-                let spacing = self.family428650_actor(actor)?.words_204_208[1].ok_or(
+                let spacing = self.ai_unit_actor(actor)?.words_204_208[1].ok_or(
                     WalkerTailPrefixError::RequiredField {
                         actor,
                         offset: 0x208,
@@ -249,7 +249,7 @@ impl ObjectArena {
             return Ok(None);
         };
         if distance as i32 >= self.derived_actor(actor)?.radius
-            || self.family428650_actor(actor)?.byte_22c == 0
+            || self.ai_unit_actor(actor)?.byte_22c == 0
             || self.derived_actor(actor)?.target_status != Some(3)
         {
             return Ok(None);

@@ -343,7 +343,7 @@ fn selector6_rejects_foreign_or_opaque_owned_command_backing_and_cleans_new_acto
                 .runtime_allocation()
                 .set_runtime_pointer(
                     20,
-                    RuntimePointer::Selector60Row(Selector60RowId { arena: 0, index: 0 }),
+                    RuntimePointer::ObjectivesRow(ObjectivesRowId { arena: 0, index: 0 }),
                 )
                 .unwrap();
         }

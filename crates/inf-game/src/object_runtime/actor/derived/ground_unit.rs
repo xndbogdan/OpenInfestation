@@ -19,7 +19,7 @@ use super::{
     terrain_probe::{TerrainProbeAllocation, TerrainProbeCache},
     tracked_tank::TrackedTankState,
     walker::WalkerState,
-    DerivedActorConstructionRequest, DerivedActorError, FamilyHelper482ff0,
+    DerivedActorConstructionRequest, DerivedActorError, UnitHelper482ff0,
 };
 use crate::{
     object_runtime::{
@@ -240,7 +240,7 @@ impl ObjectArena {
         }
         self.ground_unit_actor(object)?;
         match command.code.value {
-            ..=22 => self.apply_family428650_command(object, command, context),
+            ..=22 => self.apply_ai_unit_command(object, command, context),
             23 => Ok(true),
             24 => Err(ActorCommandError::Payload(24)),
             _ => Ok(false),
@@ -265,7 +265,7 @@ impl ObjectArena {
                 .checked_add(0x0e)
                 .ok_or(DerivedActorError::MissingGroundUnitPayload)?;
             let numerator = u32::from(retained.allocation.word(at)?) << 10;
-            self.family428650_actor_mut(object)?.word_214 = numerator / u32::from(denominator);
+            self.ai_unit_actor_mut(object)?.word_214 = numerator / u32::from(denominator);
         }
         let selector = self.actor(object)?.team;
         let behavior_present = self.derived_actor(object)?.behavior.is_some();
@@ -281,22 +281,22 @@ impl ObjectArena {
         };
         // 00425AB0's mode; 00425A40 changes only a differing one.
         if self.ground_unit_actor(object)?.word_266 != mode {
-            if self.family428650_actor(object)?.word_184 != -1 {
+            if self.ai_unit_actor(object)?.word_184 != -1 {
                 return Err(DerivedActorError::FamilyBehaviorBoundary(object));
             }
-            self.family428650_actor_mut(object)?.word_22e |= 0x0c;
+            self.ai_unit_actor_mut(object)?.word_22e |= 0x0c;
             self.ground_unit_actor_mut(object)?.word_266 = mode;
         }
         self.finish_actor_initialization(object)?;
         // This exact family's +7C is 004027A0: return +140. It is not the
         // similarly located field in the probe or movement allocations.
-        if self.family428650_actor(object)?.helper_218.is_none() && behavior_present {
+        if self.ai_unit_actor(object)?.helper_218.is_none() && behavior_present {
             // Only the reached fresh allocation receives modeled +00 backing.
             let initial_handle = self
                 .actor_allocation
                 .initial_dword(ActorAllocationDwordCarry::FamilyHelper00);
-            self.family428650_actor_mut(object)?.helper_218 =
-                Some(Box::new(FamilyHelper482ff0::new(initial_handle)));
+            self.ai_unit_actor_mut(object)?.helper_218 =
+                Some(Box::new(UnitHelper482ff0::new(initial_handle)));
         }
         Ok(())
     }

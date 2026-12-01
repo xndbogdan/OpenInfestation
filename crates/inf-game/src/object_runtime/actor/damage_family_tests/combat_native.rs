@@ -1,5 +1,5 @@
 use super::*;
-use crate::object_runtime::actor::derived::FamilyHelper482ff0;
+use crate::object_runtime::actor::derived::UnitHelper482ff0;
 use crate::object_runtime::{
     ActorStateChangeEffect, ActorStateChangeHost, ActorStateChangeQuery, FamilyHelperHistoryRecord,
     FixedPositionTarget, NativeTarget,
@@ -45,8 +45,8 @@ fn combat_source_notification_matches_all_native_429c70_guards() {
             arena.derived_actor_mut(source).unwrap().target = Some(reference);
         }
         if input["behavior"].as_bool().unwrap() {
-            arena.family428650_actor_mut(source).unwrap().helper_218 =
-                Some(Box::new(FamilyHelper482ff0 {
+            arena.ai_unit_actor_mut(source).unwrap().helper_218 =
+                Some(Box::new(UnitHelper482ff0 {
                     words_00_04: [None, Some(word(&input["behavior_word"]))],
                     word_08: 0,
                     records: [FamilyHelperHistoryRecord::UNKNOWN; 4],
@@ -58,12 +58,7 @@ fn combat_source_notification_matches_all_native_429c70_guards() {
             word(&case["output"]["timer"]) as u16,
             "case{index}"
         );
-        if let Some(helper) = arena
-            .family428650_actor(source)
-            .unwrap()
-            .helper_218
-            .as_ref()
-        {
+        if let Some(helper) = arena.ai_unit_actor(source).unwrap().helper_218.as_ref() {
             assert_eq!(
                 helper.words_00_04[1],
                 Some(word(&case["output"]["behavior_word"])),
@@ -74,7 +69,7 @@ fn combat_source_notification_matches_all_native_429c70_guards() {
 }
 
 /// 0047C6E0's +108 dispatch is one binding for every damage host:
-/// ProbeUnit runs 00429C70, while the Base, Selector34 and Selector35
+/// ProbeUnit runs 00429C70, while the Base, Pership and AlienShip
 /// tables bind RET4 00466D40 and leave a matching helper untouched.
 #[test]
 fn source_component_108_follows_the_final_family_tables() {
@@ -89,23 +84,22 @@ fn source_component_108_follows_the_final_family_tables() {
     let probe_unit = arena
         .allocate_probe_unit_actor(construction([0; 3]), &mut 1)
         .unwrap();
-    let selector34 = arena
-        .allocate_selector34_actor(construction([0; 3]), &mut 1)
+    let pership = arena
+        .allocate_pership_actor(construction([0; 3]), &mut 1)
         .unwrap();
-    let selector35 = arena
-        .allocate_selector35_actor(construction([0; 3]), &mut 1)
+    let alien_ship = arena
+        .allocate_alien_ship_actor(construction([0; 3]), &mut 1)
         .unwrap();
-    for source in [base, probe_unit, selector34, selector35] {
+    for source in [base, probe_unit, pership, alien_ship] {
         arena.derived_actor_mut(source).unwrap().target = Some(tracked);
-        arena.family428650_actor_mut(source).unwrap().helper_218 =
-            Some(Box::new(FamilyHelper482ff0 {
-                words_00_04: [None, Some(7)],
-                word_08: 0,
-                records: [FamilyHelperHistoryRecord::UNKNOWN; 4],
-            }));
+        arena.ai_unit_actor_mut(source).unwrap().helper_218 = Some(Box::new(UnitHelper482ff0 {
+            words_00_04: [None, Some(7)],
+            word_08: 0,
+            records: [FamilyHelperHistoryRecord::UNKNOWN; 4],
+        }));
         arena.source_component_108(source, target).unwrap();
         let helper = arena
-            .family428650_actor(source)
+            .ai_unit_actor(source)
             .unwrap()
             .helper_218
             .as_ref()
@@ -159,7 +153,7 @@ impl ActorStateChangeHost for DeathHost {
             index,
             base.flags,
             base.dirty_word,
-            arena.family428650_actor(self.neighbor).unwrap().count_1a0,
+            arena.ai_unit_actor(self.neighbor).unwrap().count_1a0,
         ));
         if self.fail {
             Err("placement death")
@@ -226,7 +220,7 @@ fn combat_family_death_matches_native_gates_and_retains_broadcast_on_placement_f
             )],
             "case{index}"
         );
-        let targets = arena.family428650_actor(neighbor).unwrap();
+        let targets = arena.ai_unit_actor(neighbor).unwrap();
         if let Some(event) = broadcast {
             assert_eq!(targets.entries_1a4[0].handle, source);
             assert_eq!(targets.entries_1a4[0].word_08, word(&event["args"][1]));

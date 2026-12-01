@@ -74,7 +74,7 @@ fn snapshot(
     );
     for value in result["objects"].as_array_mut().unwrap() {
         let object = objects[&word(&value["id"])];
-        let family = arena.family428650_actor(object).unwrap();
+        let family = arena.ai_unit_actor(object).unwrap();
         value["helper_218"] = json!(family.helper_218.as_ref().map(|h| {
             assert_eq!(h.words_00_04, [None; 2]);
             assert_eq!(
@@ -331,7 +331,7 @@ fn walker_matches_native_heap_boundary_receipts() {
                     sources.payload = Some(allocation);
                 }
                 "guard" => assert_eq!(
-                    arena.admit_family428650_actor(objects[&id]).unwrap(),
+                    arena.admit_ai_unit_actor(objects[&id]).unwrap(),
                     step["accepted"].as_bool().unwrap()
                 ),
                 "terrain" => {

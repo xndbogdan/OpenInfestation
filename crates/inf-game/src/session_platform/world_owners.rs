@@ -70,7 +70,7 @@ fn run_cleanup_dormant_exit(
         }),
         map: None,
     };
-    super::world_actor_behavior::run_selector35_dormant_exit(
+    super::world_actor_behavior::run_alien_ship_dormant_exit(
         &mut world.arena,
         actor,
         &mut damage,

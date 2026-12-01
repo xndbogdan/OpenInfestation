@@ -493,9 +493,9 @@ impl ObjectArena {
             self.initialize_selector84_after_load(object)?;
             return Ok(self.set_after_load_flag(object)?);
         }
-        if self.selector79(object).is_ok() {
+        if self.linked_eye(object).is_ok() {
             // 004088C0 in place of selector 77's shared +34.
-            self.initialize_selector79_after_load(object)?;
+            self.initialize_linked_eye_after_load(object)?;
             return Ok(self.set_after_load_flag(object)?);
         }
         match (self.selector88(object).is_ok(), camera.as_deref_mut()) {

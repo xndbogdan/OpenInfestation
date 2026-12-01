@@ -65,7 +65,7 @@ fn actual_descriptor_tables_select_all_exact_score_wrappers() {
         FamilyBehaviorProfile::GroundUnit { mode: 0 },
         FamilyBehaviorProfile::GroundUnit { mode: 1 },
         FamilyBehaviorProfile::GroundUnit { mode: 2 },
-        FamilyBehaviorProfile::Selector35,
+        FamilyBehaviorProfile::AlienShip,
         FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
@@ -83,7 +83,7 @@ fn actual_descriptor_tables_select_all_exact_score_wrappers() {
         }
     }
     assert_eq!(callbacks.len(), 19);
-    let mut unknown = FamilyBehaviorProfile::Selector35.descriptor(0).unwrap();
+    let mut unknown = FamilyBehaviorProfile::AlienShip.descriptor(0).unwrap();
     unknown.score_address = 0x1234_5678;
     assert_eq!(
         FamilyDescriptorScoreRequest::from_descriptor(unknown, false, 0),
@@ -97,7 +97,7 @@ fn required_sources_read_coefficient_before_reached_typed_boundary() {
     let profile = FamilyBehaviorProfile::GroundUnit { mode: 1 };
     let (mut arena, actor, owner) = retained_fixture(profile);
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
-    arena.family428650_actor_mut(actor).unwrap().position_222 = None;
+    arena.ai_unit_actor_mut(actor).unwrap().position_222 = None;
     for (kind, virtual_slot, direct) in [
         (K::VirtualFc, Some(0xfc), None),
         (K::Virtual134Scientist, Some(0x134), None),
@@ -196,10 +196,10 @@ fn f0_unsigned_max_uses_distinct_coefficients_and_live_shared_bytes() {
         FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
-        FamilyBehaviorProfile::Selector35,
+        FamilyBehaviorProfile::AlienShip,
     ] {
         let (mut arena, actor, owner) = retained_fixture(profile);
-        let family = arena.family428650_actor_mut(actor).unwrap();
+        let family = arena.ai_unit_actor_mut(actor).unwrap();
         family.words_1d8_200[0] = 0x8000_0000;
         family.words_1d8_200[4] = 0x7fff_ffff;
         let released =
@@ -212,7 +212,7 @@ fn f0_unsigned_max_uses_distinct_coefficients_and_live_shared_bytes() {
             ));
         arena.release_actor_service(released).unwrap();
         arena
-            .family428650_actor_mut(actor)
+            .ai_unit_actor_mut(actor)
             .unwrap()
             .targets_1d4_1fc
             .fill(Some(released));
@@ -249,11 +249,11 @@ fn f0_unsigned_max_uses_distinct_coefficients_and_live_shared_bytes() {
         }
     }
     let mut arena = arena();
-    let actor = arena.allocate_selector34_actor(request(), &mut 0).unwrap();
+    let actor = arena.allocate_pership_actor(request(), &mut 0).unwrap();
     let owner = allocation(vec![0; 4]);
-    arena.set_selector34_retained(actor, &owner, 0).unwrap();
+    arena.set_pership_retained(actor, &owner, 0).unwrap();
     owner.write_word(0, 1).unwrap();
-    arena.family428650_actor_mut(actor).unwrap().words_1d8_200[4] = 9;
+    arena.ai_unit_actor_mut(actor).unwrap().words_1d8_200[4] = 9;
     assert_eq!(
         arena.score_family_descriptor(
             actor,
@@ -360,7 +360,7 @@ fn home_wrappers_preserve_word_wrap_bit31_repair_and_signed_radius_clamp() {
             ([0x8000; 3], [0; 3], 50_000, 25_000),
         ] {
             arena.owned_mut(actor).unwrap().state.base.position_words = Some(position);
-            arena.family428650_actor_mut(actor).unwrap().position_222 = Some(home);
+            arena.ai_unit_actor_mut(actor).unwrap().position_222 = Some(home);
             arena.derived_actor_mut(actor).unwrap().radius = radius;
             let before = format!("{arena:?}");
             assert_eq!(
@@ -706,13 +706,13 @@ fn false_current_fc_reads_actual_score200_without_target_or_rng_work() {
         FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
-        FamilyBehaviorProfile::Selector35,
+        FamilyBehaviorProfile::AlienShip,
     ] {
         let (mut arena, actor, owner) = retained_fixture(profile);
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
         assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
         for source in [0, 1, 0x8000_0000, u32::MAX] {
-            arena.family428650_actor_mut(actor).unwrap().words_1d8_200[5] = source;
+            arena.ai_unit_actor_mut(actor).unwrap().words_1d8_200[5] = source;
             for factor in [0, 1, 1000, u16::MAX] {
                 coefficient(&owner, kind, factor);
                 for bias in [i32::MIN, -1, 0, i32::MAX] {
@@ -777,10 +777,7 @@ fn scientist_virtual140_new_candidate_uses_unsigned_scores_without_unknown_carry
     };
     let (mut arena, actor, owner) = retained_fixture(profile);
     let kind = FamilyDescriptorScoreKind::Virtual140Scientist;
-    assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_188_19c[2],
-        None
-    );
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().words_188_19c[2], None);
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
     for (left, right, factor, bias) in [
         (0u32, 0u32, 1u16, 0i32),
@@ -856,14 +853,14 @@ fn scientist_virtual140_current_reads_unknown190_only_after_all_rawnull_gates() 
             },
         )
         .unwrap();
-    let target = arena.family428650_actor(actor).unwrap().targets_1d4_1fc[0].unwrap();
+    let target = arena.ai_unit_actor(actor).unwrap().targets_1d4_1fc[0].unwrap();
     arena.release_actor_service(target).unwrap();
     arena.scientist_actor_mut(actor).unwrap().word_280 = 0x4000_0001;
     arena.scientist_actor_mut(actor).unwrap().word_288 = 7;
     //Explicit raw-pointer fixture placements keep the sameReleased ref; only
     //one field is present per case, and this getter never clones/frees it.
     for index in [0usize, 1, 4, 3] {
-        let family = arena.family428650_actor_mut(actor).unwrap();
+        let family = arena.ai_unit_actor_mut(actor).unwrap();
         family.targets_1d4_1fc = [None; 6];
         family.targets_1d4_1fc[index] = Some(target);
         assert_eq!(family.words_188_19c[2], None);
@@ -878,10 +875,10 @@ fn scientist_virtual140_current_reads_unknown190_only_after_all_rawnull_gates() 
         );
         assert_eq!(format!("{arena:?}"), before);
     }
-    arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc = [None; 6];
+    arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc = [None; 6];
     coefficient(&owner, kind, 0xffff);
     for carry in [0u32, 1, u32::MAX] {
-        arena.family428650_actor_mut(actor).unwrap().words_188_19c[2] = Some(carry);
+        arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[2] = Some(carry);
         let source = if carry == 0 { 0x4000_0001u32 } else { 4 };
         let before = format!("{arena:?}");
         assert_eq!(
@@ -902,11 +899,11 @@ mod fc_tests;
 #[path = "fc_native_guards.rs"]
 mod fc_native_guards;
 
-/// 0043FC60 over Selector35's 0043E360, against the original bodies: byte
+/// 0043FC60 over class 35 (alien ship)'s 0043E360, against the original bodies: byte
 /// +26C, the current flag (else +164 halves toward zero), the coefficient
 /// WORD and the bias, with DWORD wrapping.
 #[test]
-fn selector35_radius_score_matches_the_native_cases() {
+fn alien_ship_radius_score_matches_the_native_cases() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/tests/fixtures/selector35_landing_native.json"
@@ -919,10 +916,10 @@ fn selector35_radius_score_matches_the_native_cases() {
         if i["mode"] != "score" {
             continue;
         }
-        let (mut arena, actor, owner) = retained_fixture(FamilyBehaviorProfile::Selector35);
+        let (mut arena, actor, owner) = retained_fixture(FamilyBehaviorProfile::AlienShip);
         coefficient(&owner, kind, i["coefficient"].as_u64().unwrap() as u16);
         arena.derived_actor_mut(actor).unwrap().radius = i["radius"].as_u64().unwrap() as i32;
-        arena.selector35_actor_mut(actor).unwrap().byte_26c = i["byte26c"].as_u64().unwrap() as u8;
+        arena.alien_ship_actor_mut(actor).unwrap().byte_26c = i["byte26c"].as_u64().unwrap() as u8;
         let request = FamilyDescriptorScoreRequest {
             kind,
             current: i["entering"].as_bool().unwrap(),

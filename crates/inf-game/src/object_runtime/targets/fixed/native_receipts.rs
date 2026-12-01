@@ -144,9 +144,7 @@ fn compare_receipts(pass: ConstructorPass) -> usize {
             null_handle: registry_null,
         })
         .unwrap();
-        let first = arena
-            .allocate_family428650_actor(request(), &mut 0)
-            .unwrap();
+        let first = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
         let allocated = arena.actor(first).unwrap().handle;
         arena.actor_handles.as_mut().unwrap().release(allocated);
         let handle = ActorHandle::from_raw(0x0801_0001);

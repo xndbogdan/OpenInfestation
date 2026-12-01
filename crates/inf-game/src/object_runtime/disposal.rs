@@ -212,7 +212,7 @@ impl ObjectArena {
                 }
                 if !resumed
                     && phase == ObjectDisposalPhase::DeletingDestructor
-                    && self.selector35_exit_needs_world_effects(object)
+                    && self.alien_ship_exit_needs_world_effects(object)
                 {
                     self.cleanup_exit_pending = Some(object);
                     report.exit_pending = Some(object);

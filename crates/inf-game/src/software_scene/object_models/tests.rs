@@ -850,7 +850,7 @@ fn original_class11_source(
     let ObjectConstructionOutcome::Constructed(source) = result else {
         panic!("canonical original class11 resource accepted");
     };
-    assert!(arena.selector11_actor(source).is_ok());
+    assert!(arena.turret_actor(source).is_ok());
     let behavior = arena
         .derived_actor(source)
         .unwrap()
@@ -1860,7 +1860,7 @@ fn special11_service_source(arena: &mut ObjectArena) -> ObjectId {
 
 fn special11_service_custody_except_capture(arena: &ObjectArena, source: ObjectId) -> String {
     use crate::object_runtime::{
-        ActorExtension, DerivedActorClass, Family428650Class, GroundUnitClass, ObjectClass,
+        ActorExtension, AiUnitClass, DerivedActorClass, GroundUnitClass, ObjectClass,
         ProbeUnitClass,
     };
     let current = arena.object(source).unwrap();
@@ -1872,10 +1872,10 @@ fn special11_service_custody_except_capture(arena: &ObjectArena, source: ObjectI
     let ActorExtension::Derived(derived) = &mut actor.extension else {
         panic!("actual derived");
     };
-    let DerivedActorClass::Family428650(family) = &mut derived.class else {
+    let DerivedActorClass::AiUnit(family) = &mut derived.class else {
         panic!("actual family");
     };
-    let Family428650Class::ProbeUnit(family) = &mut family.class else {
+    let AiUnitClass::ProbeUnit(family) = &mut family.class else {
         panic!("actual family");
     };
     let ProbeUnitClass::GroundUnit(family) = &mut family.class else {

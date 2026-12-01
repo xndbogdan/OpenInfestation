@@ -1,5 +1,5 @@
 use super::*;
-use crate::object_runtime::{ActorInteractionError, ScientistState, Selector35State};
+use crate::object_runtime::{ActorInteractionError, AlienShipState, ScientistState};
 
 const SLOTS: [FamilyTargetSlot; 4] = [
     FamilyTargetSlot::Target1ec,
@@ -101,8 +101,8 @@ fn empty_and_flags_bypass_keep_null_locals_without_common_inputs() {
     f.host.tasks.release().unwrap();
     f.process.process_null_handle = None;
     f.arena.derived_actor_mut(owner).unwrap().behavior = None;
-    f.arena.family428650_actor_mut(owner).unwrap().word_20c = 0xdead_beef;
-    f.arena.family428650_actor_mut(owner).unwrap().words_1d8_200[4] = 901;
+    f.arena.ai_unit_actor_mut(owner).unwrap().word_20c = 0xdead_beef;
+    f.arena.ai_unit_actor_mut(owner).unwrap().words_1d8_200[4] = 901;
     scientist_mut(&mut f, owner).word_278 = 902;
     assert_eq!(f.run(owner), Ok(false));
     assert_eq!(f.score(owner, FamilyTargetSlot::Target1f4), 901);
@@ -110,10 +110,7 @@ fn empty_and_flags_bypass_keep_null_locals_without_common_inputs() {
     assert!(SLOTS
         .into_iter()
         .all(|slot| selected(&f, owner, slot).is_none()));
-    assert_eq!(
-        f.arena.family428650_actor(owner).unwrap().word_20c,
-        0xdead_beef
-    );
+    assert_eq!(f.arena.ai_unit_actor(owner).unwrap().word_20c, 0xdead_beef);
     assert_eq!(f.host.creates, 0);
     assert!(f.allocations.calls.is_empty());
 }
@@ -253,10 +250,8 @@ fn interaction_self54_uses_zero_distance_and_strict_close_boundary() {
     }
 }
 
-fn selector35_mut(f: &mut Fixture, actor: ObjectId) -> &mut Selector35State {
-    let Family428650Class::Selector35(state) =
-        &mut f.arena.family428650_actor_mut(actor).unwrap().class
-    else {
+fn alien_ship_mut(f: &mut Fixture, actor: ObjectId) -> &mut AlienShipState {
+    let AiUnitClass::AlienShip(state) = &mut f.arena.ai_unit_actor_mut(actor).unwrap().class else {
         unreachable!()
     };
     state
@@ -269,12 +264,12 @@ fn notification_clock_is_lazy_and_fresh_after_a_mutable_gate() {
         let owner = vehicle(&mut f, Some([0; 3]), 3, 1000);
         let candidate = f
             .arena
-            .allocate_selector35_actor(request(Some([0; 3])), &mut f.rng)
+            .allocate_alien_ship_actor(request(Some([0; 3])), &mut f.rng)
             .unwrap();
         classify(&mut f.arena, candidate, 3);
         f.arena.owned_mut(candidate).unwrap().state.base.flags |= 0x1000_0000;
-        selector35_mut(&mut f, candidate).bytes_240[2] = byte;
-        selector35_mut(&mut f, candidate).word_244 = 999;
+        alien_ship_mut(&mut f, candidate).bytes_240[2] = byte;
+        alien_ship_mut(&mut f, candidate).word_244 = 999;
         let expected = match byte {
             None => Err(FamilyActorListSelectionError::Interaction(
                 ActorInteractionError::Uninitialized {
@@ -288,18 +283,18 @@ fn notification_clock_is_lazy_and_fresh_after_a_mutable_gate() {
             )),
         };
         assert_eq!(f.run(owner), expected);
-        assert_eq!(selector35_mut(&mut f, candidate).word_244, 999);
+        assert_eq!(alien_ship_mut(&mut f, candidate).word_244, 999);
     }
     let mut f = Fixture::new();
     let owner = vehicle(&mut f, Some([0; 3]), 2, 1000);
     let first = enemy(&mut f, [100, 0, 0], 3, true);
     let later = f
         .arena
-        .allocate_selector35_actor(request(Some([0; 3])), &mut f.rng)
+        .allocate_alien_ship_actor(request(Some([0; 3])), &mut f.rng)
         .unwrap();
     classify(&mut f.arena, later, 2);
     f.arena.owned_mut(later).unwrap().state.base.flags |= 0x1000_0000;
-    selector35_mut(&mut f, later).bytes_240[2] = Some(1);
+    alien_ship_mut(&mut f, later).bytes_240[2] = Some(1);
     let mut clock = AnimationClock::default();
     clock.advance(7 * 20_000);
     f.host.clock = Some(clock);
@@ -312,7 +307,7 @@ fn notification_clock_is_lazy_and_fresh_after_a_mutable_gate() {
     }));
     assert_eq!(f.run(owner), Ok(true));
     assert_eq!(f.host.clock.as_ref().unwrap().value(), 10);
-    assert_eq!(selector35_mut(&mut f, later).word_244, 210);
+    assert_eq!(alien_ship_mut(&mut f, later).word_244, 210);
     assert_eq!(f.score(owner, FamilyTargetSlot::Target1ec), 900);
     assert_eq!(f.score(owner, FamilyTargetSlot::Target1f4), 650);
     assert_eq!(f.score(owner, FamilyTargetSlot::Target274), 225);

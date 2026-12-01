@@ -3,11 +3,11 @@ use super::WorldFamilyBehaviorError;
 use crate::{
     frontend_camera::AnimationClockSource,
     object_runtime::{
-        ActorExtension, BehaviorActorResourceRequest, BehaviorComponentPacketSourceRequest,
-        BehaviorComponentQuery, BehaviorPacketCopy, BehaviorParticleEffectRequest,
-        BehaviorParticleServiceContext, BehaviorParticleServices, BehaviorPredicateContext,
-        DerivedActorClass, Family428650Class, FamilySelectionServices, ObjectArena, ObjectClass,
-        ObjectId, ProbeUnitClass,
+        ActorExtension, AiUnitClass, BehaviorActorResourceRequest,
+        BehaviorComponentPacketSourceRequest, BehaviorComponentQuery, BehaviorPacketCopy,
+        BehaviorParticleEffectRequest, BehaviorParticleServiceContext, BehaviorParticleServices,
+        BehaviorPredicateContext, DerivedActorClass, FamilySelectionServices, ObjectArena,
+        ObjectClass, ObjectId, ProbeUnitClass,
     },
     process_tasks::ProcessTaskRuntime,
     session_platform::world_actor_factory::BehaviorResourceFactory,
@@ -155,11 +155,11 @@ impl BehaviorParticleServices for WorldSelectionServices<'_> {
                         | DerivedActorClass::Turret(_)
                         | DerivedActorClass::Objectives(_)
                         | DerivedActorClass::Eye(_) => {}
-                        DerivedActorClass::Family428650(state) => match &state.class {
-                            Family428650Class::Base
-                            | Family428650Class::Selector34(_)
-                            | Family428650Class::Selector35(_) => {}
-                            Family428650Class::ProbeUnit(state) => match &state.class {
+                        DerivedActorClass::AiUnit(state) => match &state.class {
+                            AiUnitClass::Base
+                            | AiUnitClass::Pership(_)
+                            | AiUnitClass::AlienShip(_) => {}
+                            AiUnitClass::ProbeUnit(state) => match &state.class {
                                 ProbeUnitClass::Base
                                 | ProbeUnitClass::GroundUnit(_)
                                 | ProbeUnitClass::Scientist(_) => {}

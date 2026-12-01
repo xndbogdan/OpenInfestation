@@ -1160,7 +1160,7 @@ fn custody(arena: &ObjectArena) -> String {
             (
                 &arena.actor_payloads,
                 &arena.constructor_allocations,
-                &arena.selector60_rows,
+                &arena.objectives_rows,
                 &arena.players,
                 &arena.world_load
             ),

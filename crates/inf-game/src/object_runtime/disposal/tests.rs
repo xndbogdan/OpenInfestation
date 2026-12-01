@@ -15,7 +15,7 @@ fn descriptor(arena: &mut ObjectArena, actor: ObjectId, index: i32) {
             else {
                 panic!("derived constructor")
             };
-            let crate::object_runtime::DerivedActorClass::Family428650(family) = &mut derived.class
+            let crate::object_runtime::DerivedActorClass::AiUnit(family) = &mut derived.class
             else {
                 panic!("family constructor")
             };
@@ -162,7 +162,7 @@ fn destructor_release_failure_is_latched_after_real_prefix_and_healthy_disposal_
         report.newly_stopped[0].phase,
         ObjectDisposalPhase::DeletingDestructor
     );
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_184, -1);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, -1);
     assert_eq!(arena.scientist_actor(actor).unwrap().byte_29c, 0);
     assert_eq!(arena.owned(actor).unwrap().memberships, memberships);
     assert_eq!(
@@ -463,7 +463,7 @@ fn post_release_failure_never_marks_the_new_generation_in_the_reused_slot() {
 
 /// The burst and radius a Dormant ship's exit reaches, in order.
 #[derive(Default)]
-struct ExitEffects(Vec<crate::object_runtime::Selector35LifecycleEffect>);
+struct ExitEffects(Vec<crate::object_runtime::AlienShipLifecycleEffect>);
 
 impl crate::object_runtime::TargetNullHandleSource for ExitEffects {
     fn target_null_handle(&self) -> Option<ActorHandle> {
@@ -471,7 +471,7 @@ impl crate::object_runtime::TargetNullHandleSource for ExitEffects {
     }
 }
 
-impl crate::object_runtime::Selector35LifecycleHost for ExitEffects {
+impl crate::object_runtime::AlienShipLifecycleHost for ExitEffects {
     type Error = std::convert::Infallible;
     fn particle_load_factor(&mut self) -> Result<u32, Self::Error> {
         unreachable!("0043E120 reads no load factor")
@@ -480,7 +480,7 @@ impl crate::object_runtime::Selector35LifecycleHost for ExitEffects {
         &mut self,
         _: &mut ObjectArena,
         _: ObjectId,
-        effect: crate::object_runtime::Selector35LifecycleEffect,
+        effect: crate::object_runtime::AlienShipLifecycleEffect,
         _: &mut u32,
     ) -> Result<(), Self::Error> {
         self.0.push(effect);
@@ -496,7 +496,7 @@ fn dormant_ship() -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let ship = arena
-        .allocate_selector35_actor(
+        .allocate_alien_ship_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
@@ -535,7 +535,7 @@ fn a_dormant_ship_pauses_the_drain_for_its_exit() {
     assert!(report.destroyed.is_empty() && report.newly_stopped.is_empty());
     let mut effects = ExitEffects::default();
     arena
-        .exit_selector35_dormant_for_destruction(ship, &mut effects, &mut 0)
+        .exit_alien_ship_dormant_for_destruction(ship, &mut effects, &mut 0)
         .unwrap();
     assert_eq!(effects.0.len(), 2);
     let report = drain(&mut arena, &mut mission, &mut state, policy).unwrap();

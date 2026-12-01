@@ -56,7 +56,7 @@ const FAMILY: [FamilyBehaviorDescriptor; 10] = [
 ];
 
 // Original initializer leaves 0043CC90..0043D010 and table00533D38.
-const SELECTOR35: [FamilyBehaviorDescriptor; 12] = [
+const ALIEN_SHIP: [FamilyBehaviorDescriptor; 12] = [
     ordinary(0x547644, 0x52264c, [0x469370, 0x469380, 0x4693a0], 0x43fa00),
     ordinary(0x547650, 0x522660, [0x469370, 0x43fe40, 0x435240], 0x43fa00),
     ordinary(0x547634, 0x522674, [0x43fac0, 0x43fb00, 0x435130], 0x43fa00),
@@ -72,8 +72,8 @@ const SELECTOR35: [FamilyBehaviorDescriptor; 12] = [
 ];
 
 // Original initializer leaves 00433880..00433AE0 and table005329F8. Indices
-// 0-6 share Selector35's callbacks; index7 scores through 004351E0 (+23C+0E).
-const SELECTOR34: [FamilyBehaviorDescriptor; 8] = [
+// 0-6 share class 35 (alien ship)'s callbacks; index7 scores through 004351E0 (+23C+0E).
+const PERSHIP: [FamilyBehaviorDescriptor; 8] = [
     ordinary(0x546b38, 0x521e0c, [0x469370, 0x469380, 0x4693a0], 0x43fa00),
     ordinary(0x546b40, 0x521e20, [0x469370, 0x43fe40, 0x435240], 0x43fa00),
     ordinary(0x546b2c, 0x521e34, [0x43fac0, 0x43fb00, 0x435130], 0x43fa00),
@@ -110,8 +110,8 @@ impl FamilyBehaviorProfile {
         Some(match self {
             Self::GroundUnit { mode: 0 } if index == 2 => FAMILY[9],
             Self::GroundUnit { .. } => FAMILY[index],
-            Self::Selector35 => SELECTOR35[index],
-            Self::Selector34 => SELECTOR34[index],
+            Self::AlienShip => ALIEN_SHIP[index],
+            Self::Pership => PERSHIP[index],
             Self::Scientist {
                 behavior_present: false,
             } => SCIENTIST[index],

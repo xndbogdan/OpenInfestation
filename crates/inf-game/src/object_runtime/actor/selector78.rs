@@ -509,7 +509,7 @@ impl ObjectArena {
             // families alone; every other table returns null (00401300).
             if matches!(
                 self.derived_actor(view)?.class,
-                DerivedActorClass::Family428650(_)
+                DerivedActorClass::AiUnit(_)
             ) {
                 self.dispose(actor)?;
                 continue;

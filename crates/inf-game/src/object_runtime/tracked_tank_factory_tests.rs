@@ -2,7 +2,7 @@
 
 use super::{
     actor_factory_tests::{arena, inputs, math},
-    selector34_factory_tests::OwnedCommands,
+    pership_factory_tests::OwnedCommands,
     tests::{constructed, lists, request, resource_with_selector, retail_runtime, Commands},
     *,
 };
@@ -26,7 +26,7 @@ impl CreationListenerEffects for Listener {
         assert_eq!(arena.object(object)?.base.flags & INITIALIZED_FLAG, 0);
         assert!(arena.probe_unit_actor(object)?.probe_234.is_some());
         assert_eq!(
-            arena.family428650_actor(object)?.helper_218.is_some(),
+            arena.ai_unit_actor(object)?.helper_218.is_some(),
             arena.derived_actor(object)?.behavior.is_some()
         );
         self.failed = Some((object, arena.actor(object)?.handle));
@@ -89,11 +89,11 @@ pub(super) fn assert_retired_helpers_released(retired: ObjectState) {
         panic!("derived")
     };
     assert!(derived.behavior.is_none());
-    let DerivedActorClass::Family428650(family) = derived.class else {
+    let DerivedActorClass::AiUnit(family) = derived.class else {
         panic!("family")
     };
     assert!(family.helper_218.is_none());
-    let Family428650Class::ProbeUnit(probe) = family.class else {
+    let AiUnitClass::ProbeUnit(probe) = family.class else {
         panic!("probe owner")
     };
     assert!(probe.probe_234.is_none());
@@ -183,7 +183,7 @@ fn retail_tracked_tank_placements_share_h13_addresses_and_own_cleared_probe_stor
         assert_eq!((probe.word_04(), probe.word_06()), (0, 0));
         assert_eq!((probe.byte_08(), probe.byte_0b()), (None, None));
         assert_eq!(probe.words(), &[0; 32]);
-        let family = factory.arena.family428650_actor(object).unwrap();
+        let family = factory.arena.ai_unit_actor(object).unwrap();
         let behavior = factory
             .arena
             .derived_actor(object)
@@ -250,7 +250,7 @@ fn tracked_tank_command_modes_and_shared_h14_ratio_reads_remain_live() {
             behavior,
             "selected retail tracked_tank has an allocating admission mode"
         );
-        let family = factory.arena.family428650_actor(object).unwrap();
+        let family = factory.arena.ai_unit_actor(object).unwrap();
         assert_eq!(family.word_214, 1536);
         assert!(family.helper_218.is_some());
         assert_eq!(
@@ -293,10 +293,7 @@ fn tracked_tank_command_modes_and_shared_h14_ratio_reads_remain_live() {
             .arena
             .finish_tracked_tank_initialization(object)
             .unwrap();
-        assert_eq!(
-            factory.arena.family428650_actor(object).unwrap().word_214,
-            2560
-        );
+        assert_eq!(factory.arena.ai_unit_actor(object).unwrap().word_214, 2560);
         assert_eq!(commands.allocation.source().as_ref(), original);
         assert_retired_helpers_released(
             factory

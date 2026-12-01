@@ -14,7 +14,7 @@ impl ObjectArena {
         self.scientist_actor(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?;
         let family = self
-            .family428650_actor(actor)
+            .ai_unit_actor(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?;
         let index = family.word_184;
         if index < 0 {
@@ -56,7 +56,7 @@ impl ObjectArena {
             _ => return Err(ObjectError::FamilyBehaviorDestructionBoundary(actor)),
         }
         // 00467239 is reached only after the selected callback returns.
-        self.family428650_actor_mut(actor)
+        self.ai_unit_actor_mut(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?
             .word_184 = -1;
         Ok(())

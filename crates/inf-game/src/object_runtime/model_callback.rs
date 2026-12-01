@@ -14,8 +14,8 @@ use inf_formats::{native_basis::isqrt_48efc0, FrontendExecutable, FrontendExecut
 use thiserror::Error;
 
 use super::{
-    AcamVehicleState, ActorExtension, ActorState, DerivedActorClass, DerivedActorState,
-    Family428650Class, GroundUnitClass, ObjectArena, ObjectClass, ObjectError, ObjectId,
+    AcamVehicleState, ActorExtension, ActorState, AiUnitClass, DerivedActorClass,
+    DerivedActorState, GroundUnitClass, ObjectArena, ObjectClass, ObjectError, ObjectId,
     ProbeUnitClass, Selector30State, Selector39State,
 };
 use crate::frontend_camera::AnimationClockSource;
@@ -270,11 +270,11 @@ impl ObjectModelCallbacks<'_> {
             } else {
                 0
             }),
-            DerivedActorClass::Family428650(family) => match &family.class {
-                Family428650Class::Base
-                | Family428650Class::Selector34(_)
-                | Family428650Class::Selector35(_) => Ok(derived_value(derived, selector)),
-                Family428650Class::ProbeUnit(family) => match &family.class {
+            DerivedActorClass::AiUnit(family) => match &family.class {
+                AiUnitClass::Base | AiUnitClass::Pership(_) | AiUnitClass::AlienShip(_) => {
+                    Ok(derived_value(derived, selector))
+                }
+                AiUnitClass::ProbeUnit(family) => match &family.class {
                     ProbeUnitClass::Base => Ok(derived_value(derived, selector)),
                     ProbeUnitClass::Scientist(state) => {
                         // 00468920 reads WORD90,92,8E and computes the wrapped

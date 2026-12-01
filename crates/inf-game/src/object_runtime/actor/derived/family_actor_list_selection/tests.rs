@@ -189,7 +189,7 @@ impl Fixture {
     fn family(&mut self, position: Option<[u16; 3]>, classification: u32) -> ObjectId {
         let actor = self
             .arena
-            .allocate_family428650_actor(request(position), &mut self.rng)
+            .allocate_ai_unit_actor(request(position), &mut self.rng)
             .unwrap();
         classify(&mut self.arena, actor, classification);
         behavior(&mut self.arena, actor);
@@ -281,14 +281,14 @@ fn task_source_precedes_null_position_and_failed_reference_keeps_reset_prefix() 
             sound: crate::object_runtime::SoundTeardownService::RequiredAtReach,
         })
         .unwrap();
-    let state = f.arena.family428650_actor_mut(owner).unwrap();
+    let state = f.arena.ai_unit_actor_mut(owner).unwrap();
     state.word_20c = handle.raw();
     state.word_210 = 77;
     assert_eq!(
         f.run(owner),
         Err(FamilyActorListSelectionError::MissingPosition(owner))
     );
-    let state = f.arena.family428650_actor(owner).unwrap();
+    let state = f.arena.ai_unit_actor(owner).unwrap();
     assert_eq!(state.word_20c, NULL.raw());
     assert_eq!(state.word_210, 0);
     assert!(f.allocations.calls.is_empty());
@@ -336,7 +336,7 @@ fn self_and_inactive_cc_null_friend_contribute_signed_truncated_group_velocity()
     assert!(!f.arena.intro_active_component(friend).unwrap());
     let live_null = ActorHandle::from_raw(0x7654_0000);
     f.process.process_null_handle = Some(live_null);
-    f.arena.family428650_actor_mut(owner).unwrap().word_20c = live_null.raw();
+    f.arena.ai_unit_actor_mut(owner).unwrap().word_20c = live_null.raw();
     assert!(f.run(owner).unwrap());
     assert_eq!(f.allocations.calls, [NativeTargetClass::FixedPosition]);
     assert_eq!(f.host.creates, 0);
@@ -463,7 +463,7 @@ fn mutable_gate_keeps_captures_but_fresh_network_group_position_null_and_boost()
         behavior(arena, enemy); // captured candidate absence remains in effect.
         arena.derived_actor_mut(owner).unwrap().behavior = None;
         arena.derived_actor_mut(owner).unwrap().radius = 8;
-        arena.family428650_actor_mut(owner).unwrap().word_214 = 1024;
+        arena.ai_unit_actor_mut(owner).unwrap().word_214 = 1024;
         arena.owned_mut(owner).unwrap().state.base.position_words = Some([50, 0, 0]);
         context.process.network_flag = 0;
         context.process.process_null_handle = Some(changed_null);
@@ -572,10 +572,7 @@ fn three_publishers_continue_after_true_and_keep_crossed_third_failure_prefix() 
     let old = f
         .arena
         .import_fixture_target(NativeTarget::ActorFollow(old));
-    f.arena
-        .family428650_actor_mut(owner)
-        .unwrap()
-        .targets_1d4_1fc[2] = Some(old);
+    f.arena.ai_unit_actor_mut(owner).unwrap().targets_1d4_1fc[2] = Some(old);
     f.allocations.outcomes = VecDeque::from([
         Ok(false), // real allocation NULL still returns true to the publisher.
         Ok(true),

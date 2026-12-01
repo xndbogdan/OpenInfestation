@@ -58,14 +58,14 @@ fn construct_actor(
     let mut constructor_rng = 0;
     match binding {
         "derived" => arena.allocate_derived_actor(request, &mut constructor_rng),
-        "family" => arena.allocate_family428650_actor(request, &mut constructor_rng),
+        "family" => arena.allocate_ai_unit_actor(request, &mut constructor_rng),
         "probe_base" => arena.allocate_probe_unit_actor(request, &mut constructor_rng),
         "family4236" => arena.allocate_ground_unit_actor(request, &mut constructor_rng),
         "selector10" => arena.allocate_walker_actor(request, &mut constructor_rng),
-        "selector34" => arena.allocate_selector34_actor(request, &mut constructor_rng),
-        "selector35" => arena.allocate_selector35_actor(request, &mut constructor_rng),
+        "selector34" => arena.allocate_pership_actor(request, &mut constructor_rng),
+        "selector35" => arena.allocate_alien_ship_actor(request, &mut constructor_rng),
         "selector36" => arena.allocate_tracked_tank_actor(request, &mut constructor_rng),
-        "selector11" => arena.allocate_selector11_actor(request, &mut constructor_rng),
+        "selector11" => arena.allocate_turret_actor(request, &mut constructor_rng),
         "selector2" => {
             // Selector2 really requires supplied H12/origin. This complete
             // construction carrier is not a broadcast XYZ/default input.
@@ -108,8 +108,8 @@ fn construct_actor(
                 &mut constructor_rng,
             )
         }
-        "selector60" => arena.allocate_selector60_actor(request, &mut constructor_rng),
-        "selector77" => arena.allocate_selector77_actor(request, &mut constructor_rng),
+        "selector60" => arena.allocate_objectives_actor(request, &mut constructor_rng),
+        "selector77" => arena.allocate_eye_actor(request, &mut constructor_rng),
         "selector12" => {
             assert!(arena.first_player().is_none());
             let grants = parse_grant_table(executable).unwrap();
@@ -145,10 +145,10 @@ fn scientist_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ActorExtension::Derived(derived) = &mut actor.extension else {
         panic!("derived")
     };
-    let DerivedActorClass::Family428650(family) = &mut derived.class else {
+    let DerivedActorClass::AiUnit(family) = &mut derived.class else {
         panic!("family")
     };
-    let Family428650Class::ProbeUnit(probe) = &mut family.class else {
+    let AiUnitClass::ProbeUnit(probe) = &mut family.class else {
         panic!("probe")
     };
     let ProbeUnitClass::Scientist(selector) = &mut probe.class else {
@@ -188,7 +188,7 @@ fn custody_snapshot(arena: &ObjectArena) -> String {
             (
                 &arena.actor_payloads,
                 &arena.constructor_allocations,
-                &arena.selector60_rows,
+                &arena.objectives_rows,
                 &arena.players,
                 &arena.world_load,
                 allocations,

@@ -1,5 +1,5 @@
 use super::*;
-use crate::object_runtime::{ActorRegistryConfig, FamilyHelper482ff0, FamilyHelperHistoryRecord};
+use crate::object_runtime::{ActorRegistryConfig, FamilyHelperHistoryRecord, UnitHelper482ff0};
 
 fn arena() -> (ObjectArena, ObjectId) {
     let mut arena = ObjectArena::with_actor_registry(ActorRegistryConfig {
@@ -9,10 +9,10 @@ fn arena() -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let actor = arena
-        .allocate_family428650_actor(super::super::tests::construction(), &mut 0)
+        .allocate_ai_unit_actor(super::super::tests::construction(), &mut 0)
         .unwrap();
-    arena.family428650_actor_mut(actor).unwrap().helper_218 =
-        Some(Box::new(FamilyHelper482ff0::new(None)));
+    arena.ai_unit_actor_mut(actor).unwrap().helper_218 =
+        Some(Box::new(UnitHelper482ff0::new(None)));
     arena.actor_handles = None; // Query never resolves handles.
     (arena, actor)
 }

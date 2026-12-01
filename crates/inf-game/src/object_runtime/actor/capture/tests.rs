@@ -144,10 +144,7 @@ fn constructor_holes_are_unknown_across_shared_and_derived_prefixes() {
         world_mask_limits: [3, 3],
     };
     let derived = f.arena.allocate_derived_actor(request, &mut 0).unwrap();
-    let family = f
-        .arena
-        .allocate_family428650_actor(request, &mut 0)
-        .unwrap();
+    let family = f.arena.allocate_ai_unit_actor(request, &mut 0).unwrap();
     let grants = inf_formats::GrantTable {
         virtual_address: inf_formats::GRANT_TABLE_ADDRESS,
         records: Vec::new(),

@@ -2881,7 +2881,7 @@ mod tests {
                 note("factory", x, z, [255, 128, 0], false);
             } else if session.arena.scientist_actor(*slot).is_ok() {
                 note("scientist", x, z, [0, 255, 255], false);
-            } else if session.arena.selector34_actor(*slot).is_ok() {
+            } else if session.arena.pership_actor(*slot).is_ok() {
                 note("pership", x, z, [255, 0, 255], false);
             } else if let Ok(pickup) = session.arena.timed_pickup(*slot) {
                 let color = match pickup.kind_44 {

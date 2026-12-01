@@ -14,20 +14,19 @@ use super::particles::damage::{
 use super::particles::radius::{apply_radius_effect, WorldRadiusOrigin};
 mod simple;
 pub(crate) use simple::tick_simple_object_callback;
-mod selector11;
-pub(crate) use selector11::WorldSelector11Host;
+mod turret;
+pub(crate) use turret::WorldTurretHost;
 mod selector30;
 pub(crate) use selector30::{gate_actor_player, gate_grant, GateCamera, WorldSelector30Host};
 mod selector86;
 pub(crate) use selector86::WorldSelector86Host;
 mod selector66;
 pub(crate) use selector66::WorldSelector66Host;
-mod selector60;
-pub(crate) use selector60::WorldSelector60Host;
-mod selector34;
-pub(crate) use selector34::{
-    tick_world_selector34_tail, WorldRibbonHost, WorldSelector34TailContext,
-    WorldSelector34TailError,
+mod objectives;
+pub(crate) use objectives::WorldObjectivesHost;
+mod pership;
+pub(crate) use pership::{
+    tick_world_pership_tail, WorldPershipTailContext, WorldPershipTailError, WorldRibbonHost,
 };
 mod vehicle;
 pub(crate) use vehicle::{CarryEffects, DroppedTargetSearch, WorldVehicleHost};
@@ -90,10 +89,10 @@ pub(crate) use selector15::{
 };
 pub(crate) use splash::WorldSplashHost;
 pub(crate) use zone::WorldZoneHost;
-mod selector35;
-pub(crate) use selector35::{
-    tick_world_selector35_tail, WorldSelector35ClearanceHost, WorldSelector35TailContext,
-    WorldSelector35TailError,
+mod alien_ship;
+pub(crate) use alien_ship::{
+    tick_world_alien_ship_tail, WorldAlienShipClearanceHost, WorldAlienShipTailContext,
+    WorldAlienShipTailError,
 };
 
 pub(crate) struct WorldFamilyUpdateHost<'a, 'exe> {
@@ -486,7 +485,7 @@ impl crate::object_runtime::VehicleDyingHost for WorldWreckHost<'_, '_, '_> {
     }
 }
 
-impl crate::object_runtime::Selector77UpdateHost for WorldFamilyUpdateHost<'_, '_> {
+impl crate::object_runtime::EyeUpdateHost for WorldFamilyUpdateHost<'_, '_> {
     fn behavior_tables(&self) -> Option<&crate::object_runtime::ProcessActorBehaviorTables> {
         Some(self.owners.behavior_tables)
     }
@@ -505,7 +504,7 @@ impl crate::object_runtime::Selector77UpdateHost for WorldFamilyUpdateHost<'_, '
         arena: &mut ObjectArena,
         actor: ObjectId,
         callback: crate::object_runtime::ActorDamageCallback,
-    ) -> Result<(), crate::object_runtime::Selector77UpdateError<Self::Error>> {
+    ) -> Result<(), crate::object_runtime::EyeUpdateError<Self::Error>> {
         super::particles::damage::react_world_actor_damage(
             arena,
             actor,
@@ -513,12 +512,10 @@ impl crate::object_runtime::Selector77UpdateHost for WorldFamilyUpdateHost<'_, '
             &mut self.owners,
             self.rng,
         )
-        .map_err(
-            |error| crate::object_runtime::Selector77UpdateError::Service {
-                address: 0x0040_7cd2,
-                error: live_error("00407CD2 direct damage reaction", error),
-            },
-        )
+        .map_err(|error| crate::object_runtime::EyeUpdateError::Service {
+            address: 0x0040_7cd2,
+            error: live_error("00407CD2 direct damage reaction", error),
+        })
     }
 
     fn apply_damage(
@@ -527,7 +524,7 @@ impl crate::object_runtime::Selector77UpdateHost for WorldFamilyUpdateHost<'_, '
         actor: ObjectId,
         packet: crate::object_runtime::ActorDamagePacket,
         source: crate::object_runtime::ActorHandle,
-    ) -> Result<(), crate::object_runtime::Selector77UpdateError<Self::Error>> {
+    ) -> Result<(), crate::object_runtime::EyeUpdateError<Self::Error>> {
         super::particles::damage::apply_world_actor_damage(
             arena,
             actor,
@@ -536,20 +533,18 @@ impl crate::object_runtime::Selector77UpdateHost for WorldFamilyUpdateHost<'_, '
             &mut self.owners,
             self.rng,
         )
-        .map_err(
-            |error| crate::object_runtime::Selector77UpdateError::Service {
-                address: 0x0040_8faf,
-                error: live_error("00408FAF eye strike damage", error),
-            },
-        )
+        .map_err(|error| crate::object_runtime::EyeUpdateError::Service {
+            address: 0x0040_8faf,
+            error: live_error("00408FAF eye strike damage", error),
+        })
     }
 
     fn queue_direction(
         &mut self,
         arena: &mut ObjectArena,
         actor: ObjectId,
-        shot: crate::object_runtime::Selector77Shot,
-    ) -> Result<(), crate::object_runtime::Selector77UpdateError<Self::Error>> {
+        shot: crate::object_runtime::EyeShot,
+    ) -> Result<(), crate::object_runtime::EyeUpdateError<Self::Error>> {
         arena
             .queue_actor_weapon_direction(
                 actor,

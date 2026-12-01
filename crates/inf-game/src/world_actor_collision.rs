@@ -241,8 +241,8 @@ impl<'a> FurnitureCollisionPrefixHost for ResidentCollisionHost<'a> {
             .map_err(ResidentFurnitureCollisionError::BasisClass)?;
         if matches!(
             class,
-            crate::object_runtime::FamilyUpdateClass::Selector35
-                | crate::object_runtime::FamilyUpdateClass::Selector34
+            crate::object_runtime::FamilyUpdateClass::AlienShip
+                | crate::object_runtime::FamilyUpdateClass::Pership
         ) {
             return Err(ResidentFurnitureCollisionError::RequiredContactResponse {
                 state,

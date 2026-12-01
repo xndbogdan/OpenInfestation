@@ -226,7 +226,7 @@ fn literal_periodic_producers_match_original_native_wrapper_factory_and_lifecycl
     for case in cases {
         let mut arena = arena();
         let player = arena
-            .allocate_family428650_actor(request(position(case, "player_position")), &mut 0)
+            .allocate_ai_unit_actor(request(position(case, "player_position")), &mut 0)
             .unwrap();
         let allocated = arena.actor(player).unwrap().handle;
         arena.actor_handles.as_mut().unwrap().release(allocated);
@@ -316,7 +316,7 @@ fn literal_periodic_producers_match_original_native_wrapper_factory_and_lifecycl
             state.targets_26c_284[0] = old;
             state.word_270 = case["old_score"].as_u64().unwrap() as u32;
         } else {
-            let state = arena.family428650_actor_mut(actor).unwrap();
+            let state = arena.ai_unit_actor_mut(actor).unwrap();
             state.targets_1d4_1fc[5] = old;
             state.words_1d8_200[5] = case["old_score"].as_u64().unwrap() as u32;
         }
@@ -438,7 +438,7 @@ fn request_validation_and_missing_position_stop_before_rng_or_input_dereference(
     let mut arena = arena();
     let actor = scientist(&mut arena, [0, 0, 0]);
     let candidate = arena
-        .allocate_family428650_actor(request([1, 0, 0]), &mut 0)
+        .allocate_ai_unit_actor(request([1, 0, 0]), &mut 0)
         .unwrap();
     let handle = arena.actor(candidate).unwrap().handle;
     arena.add_world_player([0; 6]);

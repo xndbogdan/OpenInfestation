@@ -97,9 +97,7 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>, ObjectId) {
     let mut actors = vec![
         arena.allocate_actor(allocation()).unwrap(),
         arena.allocate_derived_actor(derived(), &mut rng).unwrap(),
-        arena
-            .allocate_family428650_actor(derived(), &mut rng)
-            .unwrap(),
+        arena.allocate_ai_unit_actor(derived(), &mut rng).unwrap(),
         arena
             .allocate_probe_unit_actor(derived(), &mut rng)
             .unwrap(),
@@ -107,24 +105,18 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>, ObjectId) {
             .allocate_ground_unit_actor(derived(), &mut rng)
             .unwrap(),
         arena.allocate_walker_actor(derived(), &mut rng).unwrap(),
+        arena.allocate_pership_actor(derived(), &mut rng).unwrap(),
         arena
-            .allocate_selector34_actor(derived(), &mut rng)
-            .unwrap(),
-        arena
-            .allocate_selector35_actor(derived(), &mut rng)
+            .allocate_alien_ship_actor(derived(), &mut rng)
             .unwrap(),
         arena
             .allocate_tracked_tank_actor(derived(), &mut rng)
             .unwrap(),
+        arena.allocate_turret_actor(derived(), &mut rng).unwrap(),
         arena
-            .allocate_selector11_actor(derived(), &mut rng)
+            .allocate_objectives_actor(derived(), &mut rng)
             .unwrap(),
-        arena
-            .allocate_selector60_actor(derived(), &mut rng)
-            .unwrap(),
-        arena
-            .allocate_selector77_actor(derived(), &mut rng)
-            .unwrap(),
+        arena.allocate_eye_actor(derived(), &mut rng).unwrap(),
         arena
             .allocate_selector16(
                 allocation(),

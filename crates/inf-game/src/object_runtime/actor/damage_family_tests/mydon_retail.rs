@@ -31,7 +31,7 @@ fn a_shot_mydon_tells_only_mydons_within_625_of_it() {
         assert_eq!(arena.actor(mydon).unwrap().team, 1);
         assert_eq!(arena.derived_actor(mydon).unwrap().radius, 2500);
         assert_eq!(arena.object(mydon).unwrap().base.flags & 0xa0, 0x20);
-        assert_eq!(arena.family428650_actor(mydon).unwrap().count_1a0, 0);
+        assert_eq!(arena.ai_unit_actor(mydon).unwrap().count_1a0, 0);
     }
     let [shot, other] = [mydons[0], mydons[1]];
     let place = |arena: &mut ObjectArena, actor: ObjectId, position: [u16; 3]| {
@@ -44,14 +44,14 @@ fn a_shot_mydon_tells_only_mydons_within_625_of_it() {
     arena
         .broadcast_family_damage_target(shot, attacker)
         .unwrap();
-    assert_eq!(arena.family428650_actor(other).unwrap().count_1a0, 0);
+    assert_eq!(arena.ai_unit_actor(other).unwrap().count_1a0, 0);
 
     place(&mut arena, other, [31734, 0xfa4f, 23143]);
     arena
         .broadcast_family_damage_target(shot, attacker)
         .unwrap();
-    let state = arena.family428650_actor(other).unwrap();
+    let state = arena.ai_unit_actor(other).unwrap();
     assert_eq!(state.count_1a0, 1);
     assert_eq!(state.entries_1a4[0].handle, attacker.source);
-    assert_eq!(arena.family428650_actor(shot).unwrap().count_1a0, 0);
+    assert_eq!(arena.ai_unit_actor(shot).unwrap().count_1a0, 0);
 }

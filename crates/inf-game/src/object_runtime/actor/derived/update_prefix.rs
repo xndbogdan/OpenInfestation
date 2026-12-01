@@ -5,7 +5,7 @@
 
 use thiserror::Error;
 
-use super::{Family428650Class, GroundUnitClass, ProbeUnitClass};
+use super::{AiUnitClass, GroundUnitClass, ProbeUnitClass};
 use crate::object_runtime::{ActorHandle, ObjectArena, ObjectError, ObjectId};
 
 mod status_visual;
@@ -18,10 +18,10 @@ pub enum FamilyUpdateClass {
     Walker,
     Scientist,
     TrackedTank,
-    Selector35,
-    /// 00434210: Selector35's prefix shape (no 00429D60 water tick); its
+    AlienShip,
+    /// 00434210: class 35 (alien ship)'s prefix shape (no 00429D60 water tick); its
     /// class tail is controls 0043429C, motion +118 00434C10 and audio.
-    Selector34,
+    Pership,
 }
 
 /// Resolved H12 DWORD +00 and process 005483BC. The native consumer shifts
@@ -157,8 +157,8 @@ impl ObjectArena {
         &self,
         actor: ObjectId,
     ) -> Result<FamilyUpdateClass, FamilyUpdateError<std::convert::Infallible>> {
-        let class = match &self.family428650_actor(actor)?.class {
-            Family428650Class::ProbeUnit(state) => match &state.class {
+        let class = match &self.ai_unit_actor(actor)?.class {
+            AiUnitClass::ProbeUnit(state) => match &state.class {
                 ProbeUnitClass::GroundUnit(state) => match state.class {
                     GroundUnitClass::Base => FamilyUpdateClass::GroundUnit,
                     GroundUnitClass::Walker(_) => FamilyUpdateClass::Walker,
@@ -167,8 +167,8 @@ impl ObjectArena {
                 ProbeUnitClass::Scientist(_) => FamilyUpdateClass::Scientist,
                 _ => return Err(FamilyUpdateError::UnsupportedClass(actor)),
             },
-            Family428650Class::Selector35(_) => FamilyUpdateClass::Selector35,
-            Family428650Class::Selector34(_) => FamilyUpdateClass::Selector34,
+            AiUnitClass::AlienShip(_) => FamilyUpdateClass::AlienShip,
+            AiUnitClass::Pership(_) => FamilyUpdateClass::Pership,
             _ => return Err(FamilyUpdateError::UnsupportedClass(actor)),
         };
         Ok(class)
@@ -314,10 +314,10 @@ impl ObjectArena {
                 _ => FamilyUpdateError::UnsupportedClass(actor),
             })?;
         let microseconds = request.microseconds;
-        // 00434210 (selector34) also begins directly at the +144 delay test.
+        // 00434210 (class 34 (pership)) also begins directly at the +144 delay test.
         if !matches!(
             class,
-            FamilyUpdateClass::Selector35 | FamilyUpdateClass::Selector34
+            FamilyUpdateClass::AlienShip | FamilyUpdateClass::Pership
         ) {
             let plane = request
                 .water_plane

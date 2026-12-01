@@ -396,10 +396,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
         Some([51664, 95, 31420])
     );
     assert_eq!(arena.actor(first).unwrap().velocity, [37, 0xffff, 0xffd1]);
-    assert_eq!(
-        arena.family428650_actor(first).unwrap().word_22e & 0x0d,
-        0x0d
-    );
+    assert_eq!(arena.ai_unit_actor(first).unwrap().word_22e & 0x0d, 0x0d);
     assert!(!recorded(&host));
     // The bridge takes it.
     let reference = target(arena, bridge);
@@ -415,12 +412,9 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
     // The full bridge refuses the next.
     let reference = target(arena, bridge);
     arena.set_target_148_for_tests(second, reference);
-    let before = arena.family428650_actor(second).unwrap().word_22e;
+    let before = arena.ai_unit_actor(second).unwrap().word_22e;
     assert!(!host.accept_pair(arena, second, bridge).unwrap());
-    assert_eq!(
-        arena.family428650_actor(second).unwrap().word_22e,
-        before | 1
-    );
+    assert_eq!(arena.ai_unit_actor(second).unwrap().word_22e, before | 1);
     let before = arena.actor_list().to_vec();
     let state = super::family_prefix_tests::gameplay_state();
     let mut policy = crate::terrain_runtime::ProcessTerrainPolicy::supplied(

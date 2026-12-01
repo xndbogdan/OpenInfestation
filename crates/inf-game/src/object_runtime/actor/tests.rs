@@ -68,7 +68,7 @@ fn canonical_58_and_7c_queries_are_pure_with_distinct_behavior_presence() {
         .allocate_derived_actor(construction, &mut rng)
         .unwrap();
     let family = arena
-        .allocate_family428650_actor(construction, &mut rng)
+        .allocate_ai_unit_actor(construction, &mut rng)
         .unwrap();
     for actor in [base, family] {
         // The base's +CC is null, and the family's separate +22C is zero.
@@ -87,7 +87,7 @@ fn canonical_58_and_7c_queries_are_pure_with_distinct_behavior_presence() {
         assert!(arena.actor_behavior_presence_7c(actor).unwrap());
         assert_eq!(arena.object(actor).unwrap(), &before);
     }
-    arena.family428650_actor_mut(family).unwrap().byte_22c = u8::MAX;
+    arena.ai_unit_actor_mut(family).unwrap().byte_22c = u8::MAX;
     assert!(arena.intro_active_component(family).unwrap());
     let before = arena.object(family).unwrap().clone();
     assert_eq!(arena.actor_derived_component(family).unwrap(), Some(family));

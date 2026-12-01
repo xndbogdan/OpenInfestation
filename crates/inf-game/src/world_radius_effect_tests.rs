@@ -168,7 +168,7 @@ fn mission22_sequential_actors_keep_unwritten_byte_1a3_without_command20() {
             u32::from(world.arena.object(actor).unwrap().base.placement_word),
             input.placement_index
         );
-        let state = world.arena.selector11_actor(actor).unwrap();
+        let state = world.arena.turret_actor(actor).unwrap();
         assert_eq!(state.byte_1a3, None);
         assert_eq!(
             (

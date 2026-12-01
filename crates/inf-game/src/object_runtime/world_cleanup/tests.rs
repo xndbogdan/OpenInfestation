@@ -5,9 +5,9 @@ use crate::{
     input::InputRuntime,
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-        ActorTerrainSurface, DerivedActorConstructionRequest, ObjectClassKind,
+        ActorTerrainSurface, AlienShipState, DerivedActorConstructionRequest, ObjectClassKind,
         PlayerActorLookupError, PlayerInputDescriptor, PlayerInputDescriptorKind,
-        PlayerInputDescriptorRequest, PlayerInputDescriptorSource, Selector35State,
+        PlayerInputDescriptorRequest, PlayerInputDescriptorSource,
     },
     player_input_source::{PlayerAnalogDescriptors, PlayerInputSource},
     process_particles::factories::ParticleFactoryProcessState,
@@ -58,21 +58,21 @@ fn family_allocation() -> DerivedActorConstructionRequest<'static> {
     }
 }
 
-fn selector35(arena: &mut ObjectArena) -> ObjectId {
+fn alien_ship(arena: &mut ObjectArena) -> ObjectId {
     arena
-        .allocate_selector35_actor(family_allocation(), &mut 9)
+        .allocate_alien_ship_actor(family_allocation(), &mut 9)
         .unwrap()
 }
 
-fn selector35_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut Selector35State {
+fn alien_ship_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut AlienShipState {
     let ActorExtension::Derived(derived) = &mut arena.actor_mut(actor).unwrap().extension else {
         panic!("actual derived constructor");
     };
-    let DerivedActorClass::Family428650(family) = &mut derived.class else {
+    let DerivedActorClass::AiUnit(family) = &mut derived.class else {
         panic!("actual family constructor");
     };
-    let Family428650Class::Selector35(state) = &mut family.class else {
-        panic!("actual selector35 constructor");
+    let AiUnitClass::AlienShip(state) = &mut family.class else {
+        panic!("actual alien_ship constructor");
     };
     state
 }
@@ -288,7 +288,7 @@ fn remote_or_unsigned_lifecycle_gate_skips_unowned_network_report() {
 }
 
 #[test]
-fn selector35_source_bytes_are_lazy_before_common_process_read() {
+fn alien_ship_source_bytes_are_lazy_before_common_process_read() {
     for (first, second, offset) in [
         (Some(0), None, None),
         (None, None, Some(0x242)),
@@ -297,8 +297,8 @@ fn selector35_source_bytes_are_lazy_before_common_process_read() {
         (Some(1), Some(1), None), // Constructor WORD7A0 skips player/grant data.
     ] {
         let mut arena = arena();
-        let actor = selector35(&mut arena);
-        let state = selector35_mut(&mut arena, actor);
+        let actor = alien_ship(&mut arena);
+        let state = alien_ship_mut(&mut arena, actor);
         // Declared partial current scalar backing, not a native writer claim.
         state.bytes_240[2] = first;
         state.bytes_240[3] = second;
@@ -307,7 +307,7 @@ fn selector35_source_bytes_are_lazy_before_common_process_read() {
         let error = run(&mut arena, &mut mission, &context(None)).unwrap_err();
         match offset {
             Some(offset) => assert!(matches!(error,
-                WorldCleanupError::UnknownSelector35Byte { actor: id, offset: actual }
+                WorldCleanupError::UnknownAlienShipByte { actor: id, offset: actual }
                     if id == actor && actual == offset)),
             None => assert!(matches!(error, WorldCleanupError::MissingProcess(id) if id == actor)),
         }
@@ -317,15 +317,15 @@ fn selector35_source_bytes_are_lazy_before_common_process_read() {
 }
 
 #[test]
-fn selector35_actual_player_setter_prefix_precedes_common_and_destructor() {
+fn alien_ship_actual_player_setter_prefix_precedes_common_and_destructor() {
     for network in [None, Some(0)] {
         let mut arena = arena();
         let first = arena.add_world_player([2, 0, 0, 0, 0, 0]);
         let second = arena.add_world_player([0; 6]);
         let mut expected_players = arena.world_players().to_vec();
         expected_players[1].grants_9c[0] = 2;
-        let actor = selector35(&mut arena);
-        selector35_mut(&mut arena, actor).bytes_240[2..4].fill(Some(1));
+        let actor = alien_ship(&mut arena);
+        alien_ship_mut(&mut arena, actor).bytes_240[2..4].fill(Some(1));
         arena.actor_mut(actor).unwrap().grant_id = 1;
         let object = arena.object(actor).unwrap().clone();
         let registry = format!("{:?}", arena.actor_handles());
@@ -357,7 +357,7 @@ fn selector35_actual_player_setter_prefix_precedes_common_and_destructor() {
 
 /// The burst and radius a Dormant ship's exit reaches, in order.
 #[derive(Default)]
-struct ExitEffects(Vec<crate::object_runtime::Selector35LifecycleEffect>);
+struct ExitEffects(Vec<crate::object_runtime::AlienShipLifecycleEffect>);
 
 impl crate::object_runtime::TargetNullHandleSource for ExitEffects {
     fn target_null_handle(&self) -> Option<ActorHandle> {
@@ -365,7 +365,7 @@ impl crate::object_runtime::TargetNullHandleSource for ExitEffects {
     }
 }
 
-impl crate::object_runtime::Selector35LifecycleHost for ExitEffects {
+impl crate::object_runtime::AlienShipLifecycleHost for ExitEffects {
     type Error = std::convert::Infallible;
     fn particle_load_factor(&mut self) -> Result<u32, Self::Error> {
         unreachable!("0043E120 reads no load factor")
@@ -374,7 +374,7 @@ impl crate::object_runtime::Selector35LifecycleHost for ExitEffects {
         &mut self,
         _: &mut ObjectArena,
         _: ObjectId,
-        effect: crate::object_runtime::Selector35LifecycleEffect,
+        effect: crate::object_runtime::AlienShipLifecycleEffect,
         _: &mut u32,
     ) -> Result<(), Self::Error> {
         self.0.push(effect);
@@ -391,12 +391,12 @@ fn a_dormant_ship_pauses_the_walk_for_its_exit_and_the_walk_resumes() {
     let mut arena = arena();
     let first = arena.allocate_actor(allocation()).unwrap();
     let first_handle = arena.actor(first).unwrap().handle;
-    let blocked = selector35(&mut arena);
+    let blocked = alien_ship(&mut arena);
     arena.place_for_tests(blocked, [100, 200, 300]);
     let ActorExtension::Derived(derived) = &mut arena.actor_mut(blocked).unwrap().extension else {
         panic!("actual derived");
     };
-    let DerivedActorClass::Family428650(family) = &mut derived.class else {
+    let DerivedActorClass::AiUnit(family) = &mut derived.class else {
         panic!("actual family");
     };
     family.word_184 = 0;
@@ -422,9 +422,9 @@ fn a_dormant_ship_pauses_the_walk_for_its_exit_and_the_walk_resumes() {
     let mut effects = ExitEffects::default();
     let handle = arena.actor(blocked).unwrap().handle;
     arena
-        .exit_selector35_dormant_for_destruction(blocked, &mut effects, &mut 0)
+        .exit_alien_ship_dormant_for_destruction(blocked, &mut effects, &mut 0)
         .unwrap();
-    let [crate::object_runtime::Selector35LifecycleEffect::Burst(burst), crate::object_runtime::Selector35LifecycleEffect::Radius {
+    let [crate::object_runtime::AlienShipLifecycleEffect::Burst(burst), crate::object_runtime::AlienShipLifecycleEffect::Radius {
         block_address: 0x0053_1250,
         source,
     }] = effects.0[..]
@@ -438,10 +438,10 @@ fn a_dormant_ship_pauses_the_walk_for_its_exit_and_the_walk_resumes() {
     );
     // A false exit leaves the status; the destructor stores -1 after it.
     assert_eq!(
-        arena.family428650_actor(blocked).unwrap().word_228,
+        arena.ai_unit_actor(blocked).unwrap().word_228,
         expected_actor_word_228(&expected_actor)
     );
-    assert_eq!(arena.family428650_actor(blocked).unwrap().word_184, -1);
+    assert_eq!(arena.ai_unit_actor(blocked).unwrap().word_184, -1);
 
     run(&mut arena, &mut mission, &context(Some(&process))).unwrap();
     assert!(arena.object(blocked).is_err());
@@ -456,7 +456,7 @@ fn expected_actor_word_228(object: &crate::object_runtime::ObjectState) -> u32 {
     let ActorExtension::Derived(derived) = &actor.extension else {
         panic!("actual derived");
     };
-    let DerivedActorClass::Family428650(family) = &derived.class else {
+    let DerivedActorClass::AiUnit(family) = &derived.class else {
         panic!("actual family");
     };
     family.word_228
@@ -467,11 +467,11 @@ fn expected_actor_word_228(object: &crate::object_runtime::ObjectState) -> u32 {
 #[test]
 fn a_dormant_exit_needs_its_ship_paused_at_the_head() {
     let mut arena = arena();
-    let ship = selector35(&mut arena);
+    let ship = alien_ship(&mut arena);
     let other = arena.allocate_actor(allocation()).unwrap();
     assert!(matches!(
-        arena.exit_selector35_dormant_for_destruction(ship, &mut ExitEffects::default(), &mut 0),
-        Err(crate::object_runtime::Selector35LifecycleError::Object(
+        arena.exit_alien_ship_dormant_for_destruction(ship, &mut ExitEffects::default(), &mut 0),
+        Err(crate::object_runtime::AlienShipLifecycleError::Object(
             ObjectError::FamilyBehaviorDestructionBoundary(id)
         )) if id == ship
     ));
@@ -651,7 +651,7 @@ fn actual_prepared_player_input_message_and_registry_survive_successful_drain() 
 }
 
 #[test]
-fn selector35_offline_fanout_preserves_both_constructed_players_and_input_references() {
+fn alien_ship_offline_fanout_preserves_both_constructed_players_and_input_references() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail");
     let assets = FrontendAssets::open(&root).unwrap();
     let executable = FrontendExecutable::parse(assets.executable_bytes()).unwrap();
@@ -735,8 +735,8 @@ fn selector35_offline_fanout_preserves_both_constructed_players_and_input_refere
     for player in &mut expected_players {
         player.grants_9c = expected_mask;
     }
-    let actor = selector35(&mut arena);
-    selector35_mut(&mut arena, actor).bytes_240[2..4].fill(Some(1));
+    let actor = alien_ship(&mut arena);
+    alien_ship_mut(&mut arena, actor).bytes_240[2..4].fill(Some(1));
     arena.actor_mut(actor).unwrap().grant_id = 2;
     let mut registry = arena.actor_handles().unwrap().clone();
     registry.release(arena.actor(actor).unwrap().handle);

@@ -2,7 +2,7 @@
 
 use super::{
     actor_factory_tests::inputs,
-    selector34_factory_tests::OwnedCommands,
+    pership_factory_tests::OwnedCommands,
     tests::{constructed, lists, request, resource_with_selector, Commands},
     tracked_tank_factory_tests::{assert_retired_helpers_released, Factory, Listener},
     *,
@@ -42,10 +42,10 @@ fn assert_walker_retirement(retired: ObjectState) {
     let ActorExtension::Derived(derived) = &actor.extension else {
         panic!("derived")
     };
-    let DerivedActorClass::Family428650(family) = &derived.class else {
+    let DerivedActorClass::AiUnit(family) = &derived.class else {
         panic!("family")
     };
-    let Family428650Class::ProbeUnit(probe) = &family.class else {
+    let AiUnitClass::ProbeUnit(probe) = &family.class else {
         panic!("probe")
     };
     let ProbeUnitClass::GroundUnit(family) = &probe.class else {
@@ -252,10 +252,7 @@ fn walker_owned_h14_ratio_is_live_without_reacquiring_helper26c() {
         retained.allocation(),
         commands.allocation.runtime_allocation()
     ));
-    assert_eq!(
-        factory.arena.family428650_actor(object).unwrap().word_214,
-        1536
-    );
+    assert_eq!(factory.arena.ai_unit_actor(object).unwrap().word_214, 1536);
     let helper_before = factory
         .arena
         .walker_actor(object)
@@ -275,10 +272,7 @@ fn walker_owned_h14_ratio_is_live_without_reacquiring_helper26c() {
         .arena
         .finish_ground_unit_initialization(object)
         .unwrap();
-    assert_eq!(
-        factory.arena.family428650_actor(object).unwrap().word_214,
-        3584
-    );
+    assert_eq!(factory.arena.ai_unit_actor(object).unwrap().word_214, 3584);
     assert_eq!(
         factory.arena.walker_actor(object).unwrap().helper_26c,
         helper_before

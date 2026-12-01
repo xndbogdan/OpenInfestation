@@ -75,7 +75,7 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<(), FamilyObstacleScanError<H::Error>> {
         self.probe_unit_actor(actor)?;
-        self.family428650_actor_mut(actor)?.word_22e &= 0x1f;
+        self.ai_unit_actor_mut(actor)?.word_22e &= 0x1f;
         let basis = self.actor(actor)?.rotating.basis;
         let forward = forward_offset(
             f32::from_bits(basis.words[7]),
@@ -104,7 +104,7 @@ impl ObjectArena {
             self.family_obstacle_probe(actor, point, flag, ordinal, host)?;
             ordinal += 1;
         }
-        let near = self.family428650_actor(actor)?.word_22e & 0xfc0;
+        let near = self.ai_unit_actor(actor)?.word_22e & 0xfc0;
         if near == 0 {
             return Ok(());
         }
@@ -112,7 +112,7 @@ impl ObjectArena {
             self.family_obstacle_probe(actor, add(ahead, forward), 0x1000, ordinal, host)?;
             ordinal += 1;
         }
-        let flags = self.family428650_actor(actor)?.word_22e;
+        let flags = self.ai_unit_actor(actor)?.word_22e;
         if flags & 0x40 != 0 || flags & 0x1c0 == 0x1c0 || flags & 0xe00 == 0xe00 {
             // Unlike the near row, the native rear row reads current XYZ after
             // all callbacks. A probe may have moved the actor in the meantime.
@@ -159,7 +159,7 @@ impl ObjectArena {
             .probe(self, actor, point)
             .map_err(|error| FamilyObstacleScanError::Host { ordinal, error })?;
         if blocked != 0 {
-            self.family428650_actor_mut(actor)?.word_22e |= flag;
+            self.ai_unit_actor_mut(actor)?.word_22e |= flag;
         }
         Ok(())
     }

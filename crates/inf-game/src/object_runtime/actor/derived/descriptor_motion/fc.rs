@@ -13,7 +13,7 @@ impl ObjectArena {
         rng: &mut FamilyDescriptorScoreRng<'_>,
     ) -> Result<i32, Error> {
         let common = self.ground_unit_actor(actor).is_ok();
-        if !common && self.scientist_actor(actor).is_err() && self.selector35_actor(actor).is_err()
+        if !common && self.scientist_actor(actor).is_err() && self.alien_ship_actor(actor).is_err()
         {
             return Err(Error::RequiredActorVirtual {
                 actor,
@@ -114,7 +114,7 @@ impl ObjectArena {
     ///returns the actual dispatcher-supplied fullDWORD1, not an invented score.
     fn descriptor_shared_fc(&self, actor: ObjectId, current: bool) -> Result<i32, Error> {
         if !current {
-            return Ok(self.family428650_actor(actor)?.words_1d8_200[5] as i32);
+            return Ok(self.ai_unit_actor(actor)?.words_1d8_200[5] as i32);
         }
         let Some(reference) = self.derived_actor(actor)?.target else {
             return Ok(1);

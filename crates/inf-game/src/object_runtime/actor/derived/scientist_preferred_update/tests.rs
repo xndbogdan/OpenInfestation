@@ -92,7 +92,7 @@ fn fixed(arena: &mut ObjectArena, actor: ObjectId, point: Option<[u16; 3]>) -> N
 fn carries(arena: &mut ObjectArena, actor: ObjectId, distance: u32, threshold: u32, timer: u32) {
     //Declared supplied backing for arithmetic tests, not constructor/native writer claims.
     arena.derived_actor_mut(actor).unwrap().target_distance = Some(distance);
-    let state = arena.family428650_actor_mut(actor).unwrap();
+    let state = arena.ai_unit_actor_mut(actor).unwrap();
     state.words_188_19c[4] = Some(threshold);
     state.words_188_19c[2] = Some(timer);
 }
@@ -254,15 +254,12 @@ fn actor_zero_grant_and_null_referent_bypass_all_unknown_carries() {
             }
             arena.write_native_target(reference, target).unwrap();
         }
-        arena.family428650_actor_mut(actor).unwrap().word_22e = 0xab80;
-        let timers = arena.family428650_actor(actor).unwrap().words_188_19c;
+        arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0xab80;
+        let timers = arena.ai_unit_actor(actor).unwrap().words_188_19c;
         let mut host = Host::empty();
         update(&mut arena, actor, u32::MAX, &absent(), &mut host).unwrap();
-        assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0xab8c);
-        assert_eq!(
-            arena.family428650_actor(actor).unwrap().words_188_19c,
-            timers
-        );
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0xab8c);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().words_188_19c, timers);
         assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
         assert!(host.events.is_empty());
     }
@@ -314,7 +311,7 @@ fn terrain_lookup_keeps_capture_and_reads_carries_fresh_after_callback() {
     update(&mut arena, actor, 1, &absent(), &mut host).unwrap();
     assert_eq!(host.events, ["h12", "mask", "h12", "h11", "grant"]);
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_188_19c[2],
+        arena.ai_unit_actor(actor).unwrap().words_188_19c[2],
         Some(9)
     );
     assert_eq!(
@@ -341,7 +338,7 @@ fn nonzero_grant_requires14c_then198_then190_without_seeding() {
             arena.derived_actor_mut(actor).unwrap().target_distance = Some(0);
         }
         if offset == 0x198 {
-            arena.family428650_actor_mut(actor).unwrap().words_188_19c[4] = Some(0);
+            arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[4] = Some(0);
         }
     }
     assert!(host.events.is_empty());
@@ -359,11 +356,11 @@ fn signed_wrapping_countdown_and920_cap_leave_flags_masks_notification_unchanged
         let (mut arena, actor) = fixture();
         follow(&mut arena, actor, 1);
         carries(&mut arena, actor, distance, threshold, timer);
-        arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa500;
+        arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0xa500;
         arena.scientist_actor_mut(actor).unwrap().lacks_grant = 0x55;
         let mut host = Host::empty();
         update(&mut arena, actor, delta, &absent(), &mut host).unwrap();
-        let state = arena.family428650_actor(actor).unwrap();
+        let state = arena.ai_unit_actor(actor).unwrap();
         assert_eq!(state.words_188_19c[2], Some(expected));
         assert_eq!(state.word_22e, 0xa500);
         assert_eq!(
@@ -381,14 +378,14 @@ fn expiry_flags_timers_and_mask_bit_survive_missing_process_before_notification(
     carries(&mut arena, actor, 0, 0, 1);
     arena.add_world_player([0; 6]);
     arena.scientist_actor_mut(actor).unwrap().lacks_grant = 0x55;
-    arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa500;
+    arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0xa500;
     let mut host = Host::empty();
     assert!(matches!(update(&mut arena, actor, 1, &absent(), &mut host),
         Err(ScientistPreferredUpdateError::Grant(LiveGrantError::MissingProcess {
             owner: GrantOwner::ScientistActor24c(actual) })) if actual == actor));
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0xa50c);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0xa50c);
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_188_19c[2..4],
+        arena.ai_unit_actor(actor).unwrap().words_188_19c[2..4],
         [Some(0), Some(1)]
     );
     assert_eq!(
@@ -428,7 +425,7 @@ fn new_grant_requires_dependency_exe_even_with_real_null_notification_binding() 
         2
     );
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_188_19c[2..4],
+        arena.ai_unit_actor(actor).unwrap().words_188_19c[2..4],
         [Some(0), Some(1)]
     );
 }
@@ -530,7 +527,7 @@ fn preferred_change_then_immediate_nonzero_update_retains_real14c_absence() {
     ));
     assert_eq!(format!("{arena:?}"), before);
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_188_19c[2..5],
+        arena.ai_unit_actor(actor).unwrap().words_188_19c[2..5],
         [
             Some(4_000_000),
             Some(0),

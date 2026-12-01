@@ -22,12 +22,12 @@ pub enum ActorAllocationPolicy {
     /// +144/+146/+148, plus family DWORDs +18C (the descriptor period that
     /// Herding 00427AA0 reads first) and +19C (004294A0's descriptor
     /// reselection countdown). Infest01 shows both zero for two intro
-    /// Selector35 allocations and heap string residue for a third, so zero
+    /// AlienShip allocations and heap string residue for a third, so zero
     /// here is not native parity. Its two spawned Scientists read +150 zero
     /// at their first Attack update read 004298CE, before any tail store.
-    /// Selector11's own +19C aim timer, Selector30's held handle +158 and
-    /// Selector35's route distance +260 follow the same zero, as does the
-    /// +08 point of Selector34's Attack entry clone, Selector74's zone
+    /// Turret's own +19C aim timer, Selector30's held handle +158 and
+    /// AlienShip's route distance +260 follow the same zero, as does the
+    /// +08 point of Pership's Attack entry clone, Selector74's zone
     /// timer +13C, the Pursuit Ship's bank direction +13C and the eyes'
     /// (selector 79) side WORD +1BC and aim timer +1C0, the spawner's
     /// (selector 81) member list +58, the mode-4 walker helper's stride
@@ -53,22 +53,22 @@ pub(in crate::object_runtime) enum ActorAllocationDwordCarry {
     Family18c,
     /// 00428650 never writes +19C; 004294A0 first reads it as a signed timer.
     Family19c,
-    /// 004014F0 never writes Selector11 +19C; 004019E0's aim adds the delta
-    /// to it first. Infest01's eight intro Selector11s (refs 1Dh..24h) read
+    /// 004014F0 never writes Turret +19C; 004019E0's aim adds the delta
+    /// to it first. Infest01's eight intro Turrets (refs 1Dh..24h) read
     /// zero there; three later in the trace read residue (0B8Ch, 21h,
     /// 003B003Ch).
-    Selector11Aim19c,
+    TurretAim19c,
     /// 0040D800 never writes Selector30 +158; 0048B3F0 resolves it as a
     /// handle every update. Infest01's three gates hold residue (3F4B0000h,
     /// 3ECA0000h, 12h) that never resolves; zero never resolves either.
     Selector30Handle158,
-    /// Selector35 construction never writes +260. Tail 0043EC7E writes it
+    /// AlienShip construction never writes +260. Tail 0043EC7E writes it
     /// only while clearance byte +250 is clear, so route update 0043F617 can
     /// read it first: the port's ref60 does at 33 ms steps, and a spawned
     /// ship too at 16 ms, while at 125 ms the tail writes first as in
     /// Infest01. There ref60's +260 stayed zero, never written, until its
     /// first tail write at clock 2331; ref61 held string residue 726F4D00.
-    Selector35Route260,
+    AlienShipRoute260,
     /// 004128C0 never writes the Pursuit Ship's BYTE +13C; 00412A10 first
     /// reads it to choose the bank's direction (its low byte is the carry).
     Selector61Bank13c,
@@ -78,7 +78,7 @@ pub(in crate::object_runtime) enum ActorAllocationDwordCarry {
     Selector74Timer13c,
     /// 00408740 never writes the eye's +1C0; 00408AB0 resets it with +1BC
     /// when its target changes, and adds the delta to it while aimed.
-    Selector79Aimed1c0,
+    LinkedEyeAimed1c0,
     /// 00409360 allocates the spawner's member list (+44 DWORDs) and never
     /// writes it; 00409390 resolves each entry as a handle.
     Selector81Members58,
@@ -111,12 +111,12 @@ impl ActorAllocationService {
             _ => [None; 3],
         }
     }
-    /// Selector34 Attack entry 00433FB0 stores a new type-2 clone in +148.
+    /// Pership Attack entry 00433FB0 stores a new type-2 clone in +148.
     /// Its explicit-point constructor 004828D0 never writes +08..+0D, and the
     /// same tick's update reads that Y at 00433F42 before the tail's refresh.
     /// Infest01's four entry clones held Y 0 three times and weapon-node
     /// residue BEB6 once; their X and Z were nonzero residue.
-    pub(super) fn selector34_entry_clone_focus(self) -> Option<[u16; 3]> {
+    pub(super) fn pership_entry_clone_focus(self) -> Option<[u16; 3]> {
         match self.policy() {
             ActorAllocationPolicy::FreshHeapZeroExtendedCarryApproximation => Some([0; 3]),
             _ => None,

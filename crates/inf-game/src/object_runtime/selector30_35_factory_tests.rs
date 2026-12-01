@@ -30,7 +30,7 @@ impl CreationListenerEffects for ObserveListeners {
         let base = &arena.object(object)?.base;
         assert_eq!(base.flags & INITIALIZED_FLAG, 0);
         assert_eq!(base.dirty_word, 0);
-        if arena.selector35_actor(object).is_ok() {
+        if arena.alien_ship_actor(object).is_ok() {
             assert_eq!(arena.actor(object)?.size_eighth, base.size >> 3);
         }
         self.seen.push((object, arena.actor(object)?.handle));
@@ -105,7 +105,7 @@ impl OwnedCommands {
 }
 
 #[test]
-fn retail_selector35_placements_share_h13_custody_and_run_terrain_commands() {
+fn retail_alien_ship_placements_share_h13_custody_and_run_terrain_commands() {
     let runtime = retail_runtime();
     let placements = WorldPlacements::new(&runtime, TerrainSpacing::Units256).unwrap();
     let allocation = Arc::new(
@@ -146,7 +146,7 @@ fn retail_selector35_placements_share_h13_custody_and_run_terrain_commands() {
                 actor: Some(actor),
             },
         ));
-        let family = arena.family428650_actor(object).unwrap();
+        let family = arena.ai_unit_actor(object).unwrap();
         let expected_home = if index == 80 {
             [
                 14000,
@@ -159,7 +159,7 @@ fn retail_selector35_placements_share_h13_custody_and_run_terrain_commands() {
         };
         assert_eq!(family.position_222, Some(expected_home));
         assert_eq!(family.word_214, if index == 80 { 0 } else { 0x100 });
-        let state = arena.selector35_actor(object).unwrap();
+        let state = arena.alien_ship_actor(object).unwrap();
         assert_eq!(state.byte_251, Some(u8::from(index != 80)));
         assert_eq!(state.word_258, Some(if index == 80 { 1952 } else { 1334 }));
         assert_ne!(
@@ -172,7 +172,7 @@ fn retail_selector35_placements_share_h13_custody_and_run_terrain_commands() {
         .iter()
         .map(|&object| {
             arena
-                .selector35_actor(object)
+                .alien_ship_actor(object)
                 .unwrap()
                 .retained_23c
                 .clone()
@@ -199,7 +199,7 @@ fn retail_selector35_placements_share_h13_custody_and_run_terrain_commands() {
         arena
             .initialize_after_load(object, Default::default())
             .unwrap();
-        assert_eq!(arena.family428650_actor(object).unwrap().word_20c, 0);
+        assert_eq!(arena.ai_unit_actor(object).unwrap().word_20c, 0);
         arena
             .destroy(crate::object_runtime::ObjectDestructionRequest {
                 object: object,
@@ -214,7 +214,7 @@ fn retail_selector35_placements_share_h13_custody_and_run_terrain_commands() {
 }
 
 #[test]
-fn selector35_retained_h14_alias_is_fresh_through_post_listeners_network_and_after_load() {
+fn alien_ship_retained_h14_alias_is_fresh_through_post_listeners_network_and_after_load() {
     let runtime = retail_runtime();
     let placements = WorldPlacements::new(&runtime, TerrainSpacing::Units256).unwrap();
     let resource = resource_with_selector(&runtime, 35);
@@ -261,7 +261,7 @@ fn selector35_retained_h14_alias_is_fresh_through_post_listeners_network_and_aft
                 ..request(resource)
             },
         ));
-        let state = arena.selector35_actor(object).unwrap();
+        let state = arena.alien_ship_actor(object).unwrap();
         let retained = state.retained_23c.as_ref().unwrap();
         assert!(Arc::ptr_eq(
             retained.allocation(),
@@ -275,7 +275,7 @@ fn selector35_retained_h14_alias_is_fresh_through_post_listeners_network_and_aft
             state.bytes_240,
             [Some(0x98), Some(0xba), Some(0xdc), Some(0)]
         );
-        let family = arena.family428650_actor(object).unwrap();
+        let family = arena.ai_unit_actor(object).unwrap();
         assert_eq!(family.word_214, 0x0100_0000);
         assert_eq!(
             family.position_222,
@@ -299,14 +299,14 @@ fn selector35_retained_h14_alias_is_fresh_through_post_listeners_network_and_aft
         .initialize_after_load(objects[1], Default::default())
         .unwrap();
     assert_eq!(
-        arena.family428650_actor(objects[1]).unwrap().word_20c,
+        arena.ai_unit_actor(objects[1]).unwrap().word_20c,
         first_handle.raw()
     );
     // A second invocation interprets the resulting handle as a placement number.
     arena
         .initialize_after_load(objects[1], Default::default())
         .unwrap();
-    assert_eq!(arena.family428650_actor(objects[1]).unwrap().word_20c, 0);
+    assert_eq!(arena.ai_unit_actor(objects[1]).unwrap().word_20c, 0);
     let source = commands.allocation.source().to_vec();
     commands
         .allocation
@@ -314,8 +314,8 @@ fn selector35_retained_h14_alias_is_fresh_through_post_listeners_network_and_aft
         .write_word(commands.placement.commands[2].payload_offset + 16, 3)
         .unwrap();
     for object in objects {
-        arena.finish_selector35_initialization(object).unwrap();
-        assert_eq!(arena.family428650_actor(object).unwrap().word_214, 1536);
+        arena.finish_alien_ship_initialization(object).unwrap();
+        assert_eq!(arena.ai_unit_actor(object).unwrap().word_214, 1536);
         arena
             .destroy(crate::object_runtime::ObjectDestructionRequest {
                 object: object,
@@ -328,7 +328,7 @@ fn selector35_retained_h14_alias_is_fresh_through_post_listeners_network_and_aft
 }
 
 #[test]
-fn selector35_missing_terrain_or_retained_owner_fails_before_completion_and_cleans_up() {
+fn alien_ship_missing_terrain_or_retained_owner_fails_before_completion_and_cleans_up() {
     let runtime = retail_runtime();
     let resource = resource_with_selector(&runtime, 35);
     let math = math();
@@ -362,7 +362,7 @@ fn selector35_missing_terrain_or_retained_owner_fails_before_completion_and_clea
             )),
             23 => assert!(matches!(
                 result,
-                Err(ObjectConstructionError::MissingSelector35CommandOwner)
+                Err(ObjectConstructionError::MissingAlienShipCommandOwner)
             )),
             25 => assert_eq!(
                 result.unwrap(),

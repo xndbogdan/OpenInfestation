@@ -41,7 +41,7 @@ impl ObjectArena {
             state.helper_26c = None;
         }
         let index = self
-            .family428650_actor(actor)
+            .ai_unit_actor(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?
             .word_184;
         if index < 0 {
@@ -59,7 +59,7 @@ impl ObjectArena {
             return Err(ObjectError::FamilyBehaviorDestructionBoundary(actor));
         }
         //423820 follows the descriptor's normal return, before429E70.
-        self.family428650_actor_mut(actor)
+        self.ai_unit_actor_mut(actor)
             .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?
             .word_184 = -1;
         Ok(())

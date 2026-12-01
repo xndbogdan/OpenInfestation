@@ -7,8 +7,7 @@ use inf_game::{
     frontend_assets::FrontendAssets,
     object_runtime::{
         ActorDamageRequest, ActorHandle, ActorStateChangeEffect, ActorStateChangeHost,
-        ActorStateChangeQuery, ObjectArena, ObjectId, Selector11RadiusBlock,
-        Selector11RadiusOrigin,
+        ActorStateChangeQuery, ObjectArena, ObjectId, TurretRadiusBlock, TurretRadiusOrigin,
     },
     process_particles::factories::ParticleFactoryProcessState,
     process_tasks::{
@@ -116,7 +115,7 @@ impl ActorStateChangeHost for StopAtAc<'_> {
         query: ActorStateChangeQuery,
     ) -> Result<bool, Self::Error> {
         arena
-            .selector11_actor(actor)
+            .turret_actor(actor)
             .map_err(|error| error.to_string())?;
         match query {
             //0051F080/+68 is the original 00401300 null-returning method.
@@ -176,7 +175,7 @@ fn retired_prefix(
     process: &ParticleFactoryProcessState,
 ) -> ObjectId {
     let actor = world.arena.find_actor_by_placement(reference).unwrap();
-    world.arena.selector11_actor(actor).unwrap();
+    world.arena.turret_actor(actor).unwrap();
     let error = world
         .arena
         .retire_actor(
@@ -205,7 +204,7 @@ struct FurnitureHost<'a> {
 
 impl TerrainFurnitureEffectHost for FurnitureHost<'_> {
     type Error = String;
-    type Source = Selector11RadiusOrigin;
+    type Source = TurretRadiusOrigin;
 
     fn source_block(&mut self, source: Self::Source) -> Result<RadiusEffectBlock, String> {
         source
@@ -257,7 +256,7 @@ struct ActorHost<'a> {
 
 impl ActorRadiusEffectHost for ActorHost<'_> {
     type Error = String;
-    type Source = Selector11RadiusOrigin;
+    type Source = TurretRadiusOrigin;
 
     fn source_block(
         &mut self,
@@ -333,10 +332,10 @@ fn mission22_both_retirement_blocks_complete_real_damage_and_furniture_scans() {
         );
         let categories = world.arena.retirement_attribution(actor, null).unwrap();
         for (block, strength, byte_03, adjusted) in [
-            (Selector11RadiusBlock::Actor1A0, 2000, None, 1000),
-            (Selector11RadiusBlock::Executable531250, 1000, Some(0), 0),
+            (TurretRadiusBlock::Actor1A0, 2000, None, 1000),
+            (TurretRadiusBlock::Executable531250, 1000, Some(0), 0),
         ] {
-            let origin = Selector11RadiusOrigin { actor, block };
+            let origin = TurretRadiusOrigin { actor, block };
             let mut furniture = FurnitureHost {
                 arena: &world.arena,
                 resident: &resident,
@@ -405,8 +404,8 @@ fn mission18_both_initial_radius_blocks_retain_reached_service_census() {
     let executable = FrontendExecutable::parse(assets.executable_bytes()).unwrap();
     for reference in [5, 6, 7, 8, 93, 105, 106] {
         for block in [
-            Selector11RadiusBlock::Actor1A0,
-            Selector11RadiusBlock::Executable531250,
+            TurretRadiusBlock::Actor1A0,
+            TurretRadiusBlock::Executable531250,
         ] {
             // Each case starts at initial custody. Failure of the first block
             // does not imply that 00402250 reaches its second call in production.
@@ -417,7 +416,7 @@ fn mission18_both_initial_radius_blocks_retain_reached_service_census() {
             let mut tasks = ProcessTaskRuntime::default();
             tasks.retain(null).unwrap();
             let mut queue = FurnitureEffectQueue::default();
-            let origin = Selector11RadiusOrigin { actor, block };
+            let origin = TurretRadiusOrigin { actor, block };
             let mut furniture = FurnitureHost {
                 arena: &world.arena,
                 resident: &resident,
@@ -467,8 +466,8 @@ fn mission18_both_initial_radius_blocks_retain_reached_service_census() {
             assert!(queue.records().is_empty(), "{label}");
             assert_eq!(actors.unwrap().alternate_hits, 0, "{label}");
             let expected_strength = match block {
-                Selector11RadiusBlock::Actor1A0 => 2000,
-                Selector11RadiusBlock::Executable531250 => 1000,
+                TurretRadiusBlock::Actor1A0 => 2000,
+                TurretRadiusBlock::Executable531250 => 1000,
             };
             assert_eq!(hits, [(reference as u16 - 1, expected_strength)], "{label}");
             assert!(host.hits.iter().all(|hit| hit.source == null), "{label}");

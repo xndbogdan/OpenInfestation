@@ -34,10 +34,10 @@ fn arena() -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let actor = arena
-        .allocate_family428650_actor(construction(), &mut 0)
+        .allocate_ai_unit_actor(construction(), &mut 0)
         .unwrap();
-    arena.family428650_actor_mut(actor).unwrap().helper_218 =
-        Some(Box::new(FamilyHelper482ff0::new(None)));
+    arena.ai_unit_actor_mut(actor).unwrap().helper_218 =
+        Some(Box::new(UnitHelper482ff0::new(None)));
     (arena, actor)
 }
 
@@ -171,7 +171,7 @@ fn concrete_attack_services_append_to_existing_helper_and_publish_flags_after_su
     state.target = Some(current);
     state.target_distance = Some(1);
     state.target_status = Some(3);
-    let family = arena.family428650_actor_mut(actor).unwrap();
+    let family = arena.ai_unit_actor_mut(actor).unwrap();
     family.words_188_19c[1] = Some(100);
     family.word_22e = 0x10;
     let helper = family.helper_218.as_mut().unwrap();
@@ -195,7 +195,7 @@ fn concrete_attack_services_append_to_existing_helper_and_publish_flags_after_su
         )
         .unwrap();
     assert_eq!(rng, 123);
-    let family = arena.family428650_actor(actor).unwrap();
+    let family = arena.ai_unit_actor(actor).unwrap();
     assert_eq!(family.word_22e, 0x1c);
     let helper = family.helper_218.as_ref().unwrap();
     assert_eq!(helper.words_00_04, [None, Some(8_000_001)]);
@@ -213,7 +213,7 @@ fn concrete_attack_services_append_to_existing_helper_and_publish_flags_after_su
     let helper = arena.family_helper_history_mut(actor).unwrap();
     helper.word_08 = 4;
     helper.records[0].handle = None;
-    arena.family428650_actor_mut(actor).unwrap().word_22e = 0x10;
+    arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0x10;
     let result = arena.update_family_attack(
         actor,
         FamilyAttackUpdateRequest {
@@ -229,7 +229,7 @@ fn concrete_attack_services_append_to_existing_helper_and_publish_flags_after_su
             FamilyHelperHistoryError::Uninitialized { offset: 0x0c, .. }
         ))
     ));
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0x10);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0x10);
     assert_eq!(
         arena.family_helper_history(actor).unwrap().words_00_04[1],
         Some(8_000_002)

@@ -92,10 +92,10 @@ impl ActorStateChangeHost for StopAtStateOne<'_> {
         actor: ObjectId,
         query: ActorStateChangeQuery,
     ) -> Result<bool, String> {
-        // This fixture admits only the actual selector11 vtable. It executes
+        // This fixture admits only the actual turret vtable. It executes
         // reached bookkeeping and fails at the still-required +AC callback.
         arena
-            .selector11_actor(actor)
+            .turret_actor(actor)
             .map_err(|error| error.to_string())?;
         Ok(match query {
             ActorStateChangeQuery::ExcludesAttribution68 => false,
@@ -159,7 +159,7 @@ fn retired(world: &mut WorldSession, reference: i32) -> ObjectId {
 }
 
 /// These services are required errors, not successful defaults. Initial
-/// selector11/C4=1 skips them through the actual derived response owner.
+/// turret/C4=1 skips them through the actual derived response owner.
 struct RequiredReaction;
 impl ActorDamageReactionHost for RequiredReaction {
     type Error = String;
@@ -247,7 +247,7 @@ impl ProcessActorDamageServices for DerivedServices<'_> {
         context: ProcessDamageContext<'_>,
     ) -> Result<(), String> {
         arena
-            .selector11_actor(actor)
+            .turret_actor(actor)
             .map_err(|error| error.to_string())?;
         self.calls.push((actor, callback));
         arena
@@ -302,7 +302,7 @@ impl ActorRadiusEffectHost for RadiusHost<'_> {
         source: ObjectId,
     ) -> Result<RadiusEffectBlock, String> {
         let state = arena
-            .selector11_actor(source)
+            .turret_actor(source)
             .map_err(|error| error.to_string())?;
         Ok(RadiusEffectBlock {
             strength: state.word_1a0 as i16,

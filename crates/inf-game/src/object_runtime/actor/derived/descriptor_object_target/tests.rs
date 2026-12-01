@@ -15,7 +15,7 @@ enum FixtureClass {
     Walker,
     TrackedTank,
     Scientist,
-    Selector35,
+    AlienShip,
 }
 fn request() -> DerivedActorConstructionRequest<'static> {
     DerivedActorConstructionRequest {
@@ -58,11 +58,11 @@ fn fixture(class: FixtureClass) -> (ObjectArena, ObjectId, u32) {
                 first_player_grants: None,
             },
         ),
-        FixtureClass::Selector35 => arena.allocate_selector35_actor(request(), &mut rng),
+        FixtureClass::AlienShip => arena.allocate_alien_ship_actor(request(), &mut rng),
     }
     .unwrap();
     arena.derived_actor_mut(actor).unwrap().target_distance = Some(0x1122);
-    arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(0x3344);
+    arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(0x3344);
     (arena, actor, rng)
 }
 struct Process {
@@ -96,7 +96,7 @@ fn object_source(
         .object_position_target_resource(source, WeightedTargetConstructorNull::ActorRegistry)
         .unwrap()
         .unwrap();
-    arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc[5] = Some(target);
+    arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[5] = Some(target);
     (source, target)
 }
 fn prior_current(arena: &mut ObjectArena, actor: ObjectId) -> crate::object_runtime::NativeHeapRef {
@@ -162,12 +162,12 @@ fn null_and_non_object_virtual14_keep_only_status_without_clone_or_registry_read
                 }
                 _ => unreachable!(),
             };
-            arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc[5] = pointer;
+            arena.ai_unit_actor_mut(actor).unwrap().targets_1d4_1fc[5] = pointer;
             arena.owned_mut(actor).unwrap().state.base.position_words = None;
             arena.actor_handles = None;
             let attempts = arena.actor_service_heap().attempts().len();
             let process = Process::new(None);
-            let mut expected = arena.family428650_actor(actor).unwrap().clone();
+            let mut expected = arena.ai_unit_actor(actor).unwrap().clone();
             expected.word_228 = 0x0053_11f0;
             assert_eq!(
                 arena.change_family_object_target(
@@ -177,7 +177,7 @@ fn null_and_non_object_virtual14_keep_only_status_without_clone_or_registry_read
                 ),
                 Ok(())
             );
-            assert_eq!(arena.family428650_actor(actor).unwrap(), &expected);
+            assert_eq!(arena.ai_unit_actor(actor).unwrap(), &expected);
             assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
             assert_eq!(
                 arena.derived_actor(actor).unwrap().target_distance,
@@ -194,7 +194,7 @@ fn null_and_non_object_virtual14_keep_only_status_without_clone_or_registry_read
 }
 
 #[test]
-fn released_source_is_checked_after_status_and_distinct_selector35_stops_before_common_mutation() {
+fn released_source_is_checked_after_status_and_distinct_alien_ship_stops_before_common_mutation() {
     let (mut arena, actor, _) = fixture(FixtureClass::Walker);
     let (_, source_ref) = object_source(&mut arena, actor);
     let old = prior_current(&mut arena, actor);
@@ -211,22 +211,19 @@ fn released_source_is_checked_after_status_and_distinct_selector35_stops_before_
             ObjectError::ActorServiceHeap(ActorServiceHeapError::Released(source_ref))
         ))
     );
-    assert_eq!(
-        arena.family428650_actor(actor).unwrap().word_228,
-        0x0053_11f0
-    );
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x0053_11f0);
     assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
     assert_eq!(
         arena.derived_actor(actor).unwrap().target_distance,
         Some(0x1122)
     );
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_204_208[1],
+        arena.ai_unit_actor(actor).unwrap().words_204_208[1],
         Some(0x3344)
     );
     assert_eq!(arena.actor_service_heap().attempts().len(), attempts);
     assert_eq!(process.reads.get(), 0);
-    let (mut arena, actor, _) = fixture(FixtureClass::Selector35);
+    let (mut arena, actor, _) = fixture(FixtureClass::AlienShip);
     let before = format!("{arena:?}");
     assert_eq!(
         arena.change_family_object_target(
@@ -264,17 +261,14 @@ fn clone_failure_keeps_old_current_and_real_pending_allocation_without_process_f
             _ => unreachable!(),
         };
         assert_eq!(result, Err(FamilyObjectTargetChangeError::Target(expected)));
-        assert_eq!(
-            arena.family428650_actor(actor).unwrap().word_228,
-            0x0053_11f0
-        );
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x0053_11f0);
         assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
         assert_eq!(
             arena.derived_actor(actor).unwrap().target_distance,
             Some(0x1122)
         );
         assert_eq!(
-            arena.family428650_actor(actor).unwrap().words_204_208[1],
+            arena.ai_unit_actor(actor).unwrap().words_204_208[1],
             Some(0x3344)
         );
         assert_eq!(
@@ -340,7 +334,7 @@ fn null_clone_is_published_and_continues_suffix_before_reached_xyz_failure() {
             Some(if missing.is_none() { 5 } else { 0x1122 })
         );
         assert_eq!(
-            arena.family428650_actor(actor).unwrap().words_204_208[1],
+            arena.ai_unit_actor(actor).unwrap().words_204_208[1],
             Some(if missing.is_none() {
                 0xfffc_0004
             } else {
@@ -388,7 +382,7 @@ fn clone_publication_precedes_actor_xyz_fault_and_keeps_actual_object_identity()
         Some(0x1122)
     );
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_204_208[1],
+        arena.ai_unit_actor(actor).unwrap().words_204_208[1],
         Some(0x3344)
     );
     assert!(matches!(
@@ -413,7 +407,7 @@ fn signed_word_wrap_bit31_recovery_and_unsigned_size_preserve_all_other_actor_fi
         arena.owned_mut(source).unwrap().state.base.position_words = Some(position);
         let actor_before = arena.object(actor).unwrap().clone();
         let source_before = arena.object(source).unwrap().clone();
-        let mut expected = arena.family428650_actor(actor).unwrap().clone();
+        let mut expected = arena.ai_unit_actor(actor).unwrap().clone();
         expected.word_228 = 0x0053_11f0;
         expected.words_204_208[1] = Some(extension);
         let process = Process::new(Some(ActorHandle::from_raw(0x2345_6789)));
@@ -425,7 +419,7 @@ fn signed_word_wrap_bit31_recovery_and_unsigned_size_preserve_all_other_actor_fi
             ),
             Ok(())
         );
-        assert_eq!(arena.family428650_actor(actor).unwrap(), &expected);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap(), &expected);
         assert_eq!(arena.object(source).unwrap(), &source_before);
         let mut actor_after = arena.object(actor).unwrap().clone();
         let clone = arena.derived_actor(actor).unwrap().target.unwrap();
@@ -442,7 +436,7 @@ fn signed_word_wrap_bit31_recovery_and_unsigned_size_preserve_all_other_actor_fi
         };
         state.target = None;
         state.target_distance = Some(0x1122);
-        let crate::object_runtime::DerivedActorClass::Family428650(state) = &mut state.class else {
+        let crate::object_runtime::DerivedActorClass::AiUnit(state) = &mut state.class else {
             panic!()
         };
         state.word_228 = 0;
@@ -506,7 +500,7 @@ fn update_null_current_pending_and_released_resources_stop_without_flag_or_heap_
     for state in 0..3 {
         let (mut arena, actor, _) = fixture(FixtureClass::Walker);
         arena.derived_actor_mut(actor).unwrap().target_distance = None;
-        arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa500;
+        arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0xa500;
         let reference = match state {
             0 => None,
             1 => Some(
@@ -586,12 +580,12 @@ fn update_virtual14_null_sets_only_low_flag_bit_before_distance_position_or_regi
             arena.derived_actor_mut(actor).unwrap().target = Some(reference);
             arena.derived_actor_mut(actor).unwrap().target_distance = None;
             arena.owned_mut(actor).unwrap().state.base.position_words = None;
-            arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa5c0;
+            arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0xa5c0;
             arena.actor_handles = None;
             let before = format!("{arena:?}");
             assert_eq!(arena.update_family_object_target(actor), Ok(()));
-            assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0xa5c4);
-            arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa5c0;
+            assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0xa5c4);
+            arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0xa5c0;
             assert_eq!(format!("{arena:?}"), before);
         }
     }
@@ -634,17 +628,14 @@ fn update_endpoint_sets_mask_04_only_in_near_branch_and_preserves_far_null_and_z
         let reference = update_current_route(&mut arena, actor, source);
         arena.route_mut(source).unwrap().distance_squared = segment;
         arena.derived_actor_mut(actor).unwrap().target_distance = Some(distance);
-        arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa5c0;
+        arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0xa5c0;
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
         let target = arena.native_target(reference).unwrap();
         let before = format!("{arena:?}");
         assert_eq!(arena.update_family_object_target(actor), Ok(()));
         assert_eq!(arena.native_target(reference).unwrap(), target);
-        assert_eq!(
-            arena.family428650_actor(actor).unwrap().word_22e,
-            expected_flags
-        );
-        arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa5c0;
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, expected_flags);
+        arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0xa5c0;
         assert_eq!(format!("{arena:?}"), before);
     }
 }
@@ -774,7 +765,7 @@ fn update_unknown_distance_precedes_route_and_position_reads_and_nonroute_keeps_
 }
 
 #[test]
-fn update_keeps_null_clone_change_prefix_and_selector35_distinct_policy_without_callbacks() {
+fn update_keeps_null_clone_change_prefix_and_alien_ship_distinct_policy_without_callbacks() {
     let (mut arena, actor, _) = fixture(FixtureClass::Walker);
     object_source(&mut arena, actor);
     arena
@@ -796,7 +787,7 @@ fn update_keeps_null_clone_change_prefix_and_selector35_distinct_policy_without_
     );
     assert_eq!(format!("{arena:?}"), before);
 
-    let (mut other, actor, _) = fixture(FixtureClass::Selector35);
+    let (mut other, actor, _) = fixture(FixtureClass::AlienShip);
     let before = format!("{other:?}");
     assert_eq!(
         other.update_family_object_target(actor),

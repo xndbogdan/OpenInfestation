@@ -135,7 +135,7 @@ const BODIES: &[(usize, usize, &str)] = &[
         0x00428650,
         0x00428729,
         "42f4992c11ffd8b87ab75bee34edd89b920c3182a2c8ba1e936abe574351b1cf",
-    ), //family428650_constructor
+    ), //ai_unit_constructor
     (
         0x00429E20,
         0x00429E41,

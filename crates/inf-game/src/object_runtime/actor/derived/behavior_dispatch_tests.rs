@@ -15,7 +15,7 @@ fn fixture() -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let actor = arena
-        .allocate_family428650_actor(
+        .allocate_ai_unit_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -73,10 +73,7 @@ impl FamilyBehaviorHost for Host {
     ) -> Result<u32, Self::Error> {
         assert!(input.is_none());
         let index = request.index;
-        assert_eq!(
-            arena.family428650_actor(actor).unwrap().word_220,
-            Some(index)
-        );
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, Some(index));
         self.events.push(format!("probe {index}"));
         Ok(0)
     }
@@ -125,9 +122,9 @@ impl FamilyBehaviorHost for Host {
     ) -> Result<(), Self::Error> {
         self.events.push(format!("change {index} {entering}"));
         if entering {
-            assert_eq!(arena.family428650_actor(actor).unwrap().word_184, -1);
+            assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, -1);
             assert_eq!(
-                arena.family428650_actor(actor).unwrap().words_204_208[0],
+                arena.ai_unit_actor(actor).unwrap().words_204_208[0],
                 Some(self.bias as u32)
             );
         }
@@ -144,9 +141,9 @@ impl FamilyBehaviorHost for Host {
         index: i32,
         microseconds: u32,
     ) -> Result<(), Self::Error> {
-        assert_eq!(arena.family428650_actor(actor).unwrap().word_184, index);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, index);
         if let Some(expected) = self.expected_process_null {
-            let state = arena.family428650_actor(actor).unwrap();
+            let state = arena.ai_unit_actor(actor).unwrap();
             assert_eq!(state.word_210, 0);
             assert_eq!(state.word_20c, expected.raw());
         }
@@ -167,7 +164,7 @@ impl FamilyBehaviorHost for Host {
 #[test]
 fn first_scan_preserves_unknown_cursor_after_reached_rng_timer_and_target_decay() {
     let (mut arena, actor) = fixture();
-    let state = arena.family428650_actor_mut(actor).unwrap();
+    let state = arena.ai_unit_actor_mut(actor).unwrap();
     state.word_22e = 0x0c;
     state.count_1a0 = 2;
     state.entries_1a4[0].word_04 = 0;
@@ -185,7 +182,7 @@ fn first_scan_preserves_unknown_cursor_after_reached_rng_timer_and_target_decay(
             offset: 0x220
         })
     );
-    let state = arena.family428650_actor(actor).unwrap();
+    let state = arena.ai_unit_actor(actor).unwrap();
     assert_eq!(state.word_21c, 1_000_028);
     assert_eq!(state.word_22e, 0x0d);
     assert_eq!(state.word_220, None);
@@ -204,7 +201,7 @@ fn first_scan_preserves_unknown_cursor_after_reached_rng_timer_and_target_decay(
 #[test]
 fn full_scan_wraps_word_before_modulo_and_selects_first_strict_positive_tie() {
     let (mut arena, actor) = fixture();
-    let state = arena.family428650_actor_mut(actor).unwrap();
+    let state = arena.ai_unit_actor_mut(actor).unwrap();
     state.word_22e = 8;
     state.word_220 = Some(u16::MAX);
     let mut host = Host {
@@ -224,7 +221,7 @@ fn full_scan_wraps_word_before_modulo_and_selects_first_strict_positive_tie() {
         &host.events[host.events.len() - 3..],
         ["change 2 true", "random", "update 2 40000"]
     );
-    let state = arena.family428650_actor(actor).unwrap();
+    let state = arena.ai_unit_actor(actor).unwrap();
     assert_eq!(state.word_184, 2);
     assert_eq!(state.word_220, Some(2));
     assert_eq!(state.word_21c, 1_000_036);
@@ -237,7 +234,7 @@ fn full_scan_wraps_word_before_modulo_and_selects_first_strict_positive_tie() {
 #[test]
 fn failing_entry_keeps_selected_bias_but_does_not_publish_index_or_elapsed() {
     let (mut arena, actor) = fixture();
-    let state = arena.family428650_actor_mut(actor).unwrap();
+    let state = arena.ai_unit_actor_mut(actor).unwrap();
     state.word_22e = 1;
     state.word_21c = 1_000_000;
     // Bit 1 resets +21C before scanning, so this fixture must supply a
@@ -257,7 +254,7 @@ fn failing_entry_keeps_selected_bias_but_does_not_publish_index_or_elapsed() {
             ..
         })
     ));
-    let state = arena.family428650_actor(actor).unwrap();
+    let state = arena.ai_unit_actor(actor).unwrap();
     assert_eq!(state.word_184, -1);
     assert_eq!(state.words_188_19c[0], None);
     assert_eq!(state.words_188_19c[5], None);
@@ -269,7 +266,7 @@ fn failing_entry_keeps_selected_bias_but_does_not_publish_index_or_elapsed() {
 #[test]
 fn lock_skips_scans_and_selection_but_runs_update_and_wrapping_elapsed_tail() {
     let (mut arena, actor) = fixture();
-    let state = arena.family428650_actor_mut(actor).unwrap();
+    let state = arena.ai_unit_actor_mut(actor).unwrap();
     state.word_184 = 3;
     state.word_22e = 0x87;
     state.words_188_19c[0] = Some(u32::MAX - 5);
@@ -278,7 +275,7 @@ fn lock_skips_scans_and_selection_but_runs_update_and_wrapping_elapsed_tail() {
     arena
         .dispatch_family_behavior(actor, request(10), &mut host)
         .unwrap();
-    let state = arena.family428650_actor(actor).unwrap();
+    let state = arena.ai_unit_actor(actor).unwrap();
     assert_eq!(state.word_22e, 0x80);
     assert_eq!(state.word_21c, 1000);
     assert_eq!(state.words_188_19c[0], Some(4));
@@ -288,7 +285,7 @@ fn lock_skips_scans_and_selection_but_runs_update_and_wrapping_elapsed_tail() {
 #[test]
 fn forced_exit_failure_keeps_native_preceding_index_and_flags() {
     let (mut arena, actor) = fixture();
-    let state = arena.family428650_actor_mut(actor).unwrap();
+    let state = arena.ai_unit_actor_mut(actor).unwrap();
     state.word_184 = 3;
     state.word_22e = 4;
     let mut host = Host {
@@ -302,15 +299,15 @@ fn forced_exit_failure_keeps_native_preceding_index_and_flags() {
             ..
         })
     ));
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_184, 3);
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 4);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, 3);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 4);
     assert_eq!(host.events, ["change 3 false"]);
 }
 
 #[test]
 fn signed_decision_timer_and_current_bias_keep_native_asymmetries() {
     let (mut arena, actor) = fixture();
-    let state = arena.family428650_actor_mut(actor).unwrap();
+    let state = arena.ai_unit_actor_mut(actor).unwrap();
     state.word_184 = 2;
     state.word_21c = 1_000_000;
     state.words_188_19c[0] = Some(468_750);
@@ -327,19 +324,16 @@ fn signed_decision_timer_and_current_bias_keep_native_asymmetries() {
     assert!(host.events.iter().any(|event| event == "score 2 true 60"));
     assert_eq!(host.events[1], "random");
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_188_19c[0],
+        arena.ai_unit_actor(actor).unwrap().words_188_19c[0],
         Some(468_760)
     );
-    assert_eq!(
-        arena.family428650_actor(actor).unwrap().words_204_208[1],
-        None
-    );
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().words_204_208[1], None);
 }
 
 #[test]
 fn null_descriptor_wrapper_returns_before_any_allocation_read_on_live_actor() {
     let (mut arena, actor) = fixture();
-    let before = arena.family428650_actor(actor).unwrap().clone();
+    let before = arena.ai_unit_actor(actor).unwrap().clone();
     let mut host = Host::default();
     arena
         .dispatch_family_behavior(
@@ -352,16 +346,16 @@ fn null_descriptor_wrapper_returns_before_any_allocation_read_on_live_actor() {
             &mut host,
         )
         .unwrap();
-    assert_eq!(arena.family428650_actor(actor).unwrap(), &before);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap(), &before);
     assert!(host.events.is_empty());
 }
 
 #[test]
 fn negative_embedded_count_is_native_empty_but_positive_overflow_fails_at_feature() {
     let (mut arena, actor) = fixture();
-    arena.family428650_actor_mut(actor).unwrap().count_1a0 = u32::MAX;
+    arena.ai_unit_actor_mut(actor).unwrap().count_1a0 = u32::MAX;
     arena.decay_family_target_entries::<()>(actor, 100).unwrap();
-    arena.family428650_actor_mut(actor).unwrap().count_1a0 = 5;
+    arena.ai_unit_actor_mut(actor).unwrap().count_1a0 = 5;
     assert_eq!(
         arena.decay_family_target_entries::<()>(actor, 100),
         Err(FamilyBehaviorError::TargetCount { actor, count: 5 })
@@ -401,9 +395,9 @@ fn executable_profile_tables_and_update_callbacks_are_pinned_to_retail_data() {
     assert_eq!(executable.word(0x0052_0e14).unwrap(), 0x0042_5c60);
 }
 
-/// Explicit wrapper fixture: actual selector35 construction, locked descriptor
+/// Explicit wrapper fixture: actual class 35 (alien ship) construction, locked descriptor
 /// index3 and known elapsed storage avoid unrelated periodic/score owners.
-fn selector35_expiry_fixture() -> (ObjectArena, ObjectId) {
+fn alien_ship_expiry_fixture() -> (ObjectArena, ObjectId) {
     let mut arena = ObjectArena::with_actor_registry(ActorRegistryConfig {
         owner_count: 3,
         initial_capacity: 8,
@@ -411,7 +405,7 @@ fn selector35_expiry_fixture() -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let actor = arena
-        .allocate_selector35_actor(
+        .allocate_alien_ship_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -431,7 +425,7 @@ fn selector35_expiry_fixture() -> (ObjectArena, ObjectId) {
             &mut 0,
         )
         .unwrap();
-    let state = arena.family428650_actor_mut(actor).unwrap();
+    let state = arena.ai_unit_actor_mut(actor).unwrap();
     state.word_184 = 3;
     state.word_22e = 2;
     state.words_188_19c[0] = Some(17);
@@ -440,7 +434,7 @@ fn selector35_expiry_fixture() -> (ObjectArena, ObjectId) {
 }
 
 #[test]
-fn selector35_d8_expiry_reads_process_null_before_the_first_descriptor_callback() {
+fn alien_ship_d8_expiry_reads_process_null_before_the_first_descriptor_callback() {
     let process_null = ActorHandle::from_raw(0xabcd_9876);
     for (timer, supplied_null, expected_timer, expected_handle) in [
         (37, Some(process_null), 0, process_null.raw()),
@@ -448,8 +442,8 @@ fn selector35_d8_expiry_reads_process_null_before_the_first_descriptor_callback(
         (38, None, 1, 0x7654_3210),
         (0, None, 0, 0x7654_3210),
     ] {
-        let (mut arena, actor) = selector35_expiry_fixture();
-        arena.family428650_actor_mut(actor).unwrap().word_210 = timer;
+        let (mut arena, actor) = alien_ship_expiry_fixture();
+        arena.ai_unit_actor_mut(actor).unwrap().word_210 = timer;
         let registry_before = format!("{:?}", arena.actor_handles());
         assert_ne!(arena.actor_handles().unwrap().null_handle(), process_null);
         let mut host = Host {
@@ -466,7 +460,7 @@ fn selector35_d8_expiry_reads_process_null_before_the_first_descriptor_callback(
                 &mut host,
             )
             .unwrap();
-        let state = arena.family428650_actor(actor).unwrap();
+        let state = arena.ai_unit_actor(actor).unwrap();
         assert_eq!(
             (state.word_210, state.word_20c),
             (expected_timer, expected_handle)
@@ -480,10 +474,10 @@ fn selector35_d8_expiry_reads_process_null_before_the_first_descriptor_callback(
 }
 
 #[test]
-fn selector35_d8_missing_process_null_keeps_timer_clear_and_old_handle_before_host() {
+fn alien_ship_d8_missing_process_null_keeps_timer_clear_and_old_handle_before_host() {
     for timer in [37, 0x8000_0000] {
-        let (mut arena, actor) = selector35_expiry_fixture();
-        arena.family428650_actor_mut(actor).unwrap().word_210 = timer;
+        let (mut arena, actor) = alien_ship_expiry_fixture();
+        arena.ai_unit_actor_mut(actor).unwrap().word_210 = timer;
         let before = format!("{arena:?}");
         let marker = format!("word_210: {timer},");
         assert_eq!(before.matches(&marker).count(), 1);
@@ -500,17 +494,14 @@ fn selector35_d8_missing_process_null_keeps_timer_clear_and_old_handle_before_ho
             ),
             Err(FamilyBehaviorError::MissingProcessNullHandle { actor })
         );
-        assert_eq!(
-            arena.family428650_actor(actor).unwrap().word_20c,
-            0x7654_3210
-        );
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_20c, 0x7654_3210);
         assert_eq!(format!("{arena:?}"), expected);
         assert!(host.events.is_empty());
     }
 }
 
 #[test]
-fn complete_selector35_d8_and_process_null_writer_are_guarded() {
+fn complete_alien_ship_d8_and_process_null_writer_are_guarded() {
     use sha2::{Digest, Sha256};
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail");
     let assets = crate::frontend_assets::FrontendAssets::open(&root).unwrap();

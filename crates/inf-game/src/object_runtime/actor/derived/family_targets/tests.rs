@@ -50,9 +50,7 @@ fn scientist_four_slots_are_independent_and_destroy_before_lower_owners() {
             },
         )
         .unwrap();
-    let referent = arena
-        .allocate_family428650_actor(request(), &mut 0)
-        .unwrap();
+    let referent = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
     let constructor = arena.scientist_actor(actor).unwrap();
     assert_eq!(constructor.targets_26c_284, [None; 4]);
     assert_eq!(
@@ -97,8 +95,8 @@ fn scientist_four_slots_are_independent_and_destroy_before_lower_owners() {
     let references = arena.scientist_actor(actor).unwrap().targets_26c_284;
     let middle = references[1].unwrap();
     arena.release_actor_service(middle).unwrap();
-    arena.family428650_actor_mut(actor).unwrap().helper_218 =
-        Some(Box::new(super::super::FamilyHelper482ff0::new(None)));
+    arena.ai_unit_actor_mut(actor).unwrap().helper_218 =
+        Some(Box::new(super::super::UnitHelper482ff0::new(None)));
     let probe_before = arena.probe_unit_actor(actor).unwrap().probe_234.clone();
     let handle = arena.actor(actor).unwrap().handle;
     assert_eq!(
@@ -126,11 +124,7 @@ fn scientist_four_slots_are_independent_and_destroy_before_lower_owners() {
         arena.probe_unit_actor(actor).unwrap().probe_234,
         probe_before
     );
-    assert!(arena
-        .family428650_actor(actor)
-        .unwrap()
-        .helper_218
-        .is_some());
+    assert!(arena.ai_unit_actor(actor).unwrap().helper_218.is_some());
     assert_eq!(arena.resolve_actor_handle(handle).unwrap(), Some(actor));
     assert!(arena.object(referent).is_ok());
 }
@@ -152,9 +146,7 @@ fn scientist_completed_retirement_relinquishes_all_resource_custody() {
             },
         )
         .unwrap();
-    let referent = arena
-        .allocate_family428650_actor(request(), &mut 0)
-        .unwrap();
+    let referent = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
     for slot in FamilyTargetSlot::SCIENTIST
         .into_iter()
         .chain(FamilyTargetSlot::COMMON)
@@ -171,7 +163,7 @@ fn scientist_completed_retirement_relinquishes_all_resource_custody() {
             )
             .unwrap();
     }
-    let common_references = arena.family428650_actor(actor).unwrap().targets_1d4_1fc;
+    let common_references = arena.ai_unit_actor(actor).unwrap().targets_1d4_1fc;
     let selector_references = arena.scientist_actor(actor).unwrap().targets_26c_284;
     let retired = arena
         .destroy(crate::object_runtime::ObjectDestructionRequest {
@@ -185,7 +177,7 @@ fn scientist_completed_retirement_relinquishes_all_resource_custody() {
     let crate::object_runtime::ActorExtension::Derived(derived) = actor_state.extension else {
         panic!()
     };
-    let super::super::DerivedActorClass::Family428650(family) = derived.class else {
+    let super::super::DerivedActorClass::AiUnit(family) = derived.class else {
         panic!()
     };
     assert_eq!(family.targets_1d4_1fc, common_references);
@@ -199,7 +191,7 @@ fn scientist_completed_retirement_relinquishes_all_resource_custody() {
             Ok(ActorServiceResourceState::Released)
         );
     }
-    let Family428650Class::ProbeUnit(probe) = family.class else {
+    let AiUnitClass::ProbeUnit(probe) = family.class else {
         panic!()
     };
     assert!(probe.probe_234.is_none());
@@ -223,12 +215,8 @@ fn scientist_completed_retirement_relinquishes_all_resource_custody() {
 #[test]
 fn every_native_pair_uses_one_shared_publication_owner_and_real_constructor_nulls() {
     let mut arena = arena();
-    let owner = arena
-        .allocate_family428650_actor(request(), &mut 0)
-        .unwrap();
-    let referent = arena
-        .allocate_family428650_actor(request(), &mut 0)
-        .unwrap();
+    let owner = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
+    let referent = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
     assert_eq!(arena.derived_actor(owner).unwrap().target, None);
     assert_eq!(arena.derived_actor(owner).unwrap().secondary_target, None);
     for (index, slot) in FamilyTargetSlot::COMMON.into_iter().enumerate() {
@@ -265,7 +253,7 @@ fn every_native_pair_uses_one_shared_publication_owner_and_real_constructor_null
         ));
     }
     assert_eq!(
-        arena.family428650_actor(owner).unwrap().words_1d8_200,
+        arena.ai_unit_actor(owner).unwrap().words_1d8_200,
         [
             0x8000_0000,
             0x8000_0001,
@@ -282,7 +270,7 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
     let mut arena = arena();
     let mut actors = vec![];
     actors.push(arena.allocate_ground_unit_actor(request(), &mut 0).unwrap());
-    actors.push(arena.allocate_selector35_actor(request(), &mut 0).unwrap());
+    actors.push(arena.allocate_alien_ship_actor(request(), &mut 0).unwrap());
     let table = inf_formats::GrantTable {
         virtual_address: 0,
         records: vec![],
@@ -334,8 +322,8 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
         assert_ne!(Some(secondary), source.target);
         arena.derived_actor_mut(actor).unwrap().target = Some(current);
         arena.derived_actor_mut(actor).unwrap().secondary_target = Some(secondary);
-        arena.family428650_actor_mut(actor).unwrap().byte_22c = 1;
-        arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(100);
+        arena.ai_unit_actor_mut(actor).unwrap().byte_22c = 1;
+        arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(100);
         arena.owned_mut(actor).unwrap().state.base.flags |= 0x0400_0000;
         let old_dirty = arena.object(actor).unwrap().base.dirty_word;
         arena.clear_family_behavior_targets(actor).unwrap();
@@ -353,9 +341,9 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
             arena.actor_service_heap().state(source.target.unwrap()),
             Ok(ActorServiceResourceState::Target(_))
         ));
-        assert_eq!(arena.family428650_actor(actor).unwrap().byte_22c, 0);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().byte_22c, 0);
         assert_eq!(
-            arena.family428650_actor(actor).unwrap().words_204_208[1],
+            arena.ai_unit_actor(actor).unwrap().words_204_208[1],
             Some(0)
         );
         assert_eq!(
@@ -364,9 +352,7 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
                 .unwrap(),
             source
         );
-        if let Family428650Class::Selector35(state) =
-            &arena.family428650_actor(actor).unwrap().class
-        {
+        if let AiUnitClass::AlienShip(state) = &arena.ai_unit_actor(actor).unwrap().class {
             assert_eq!(
                 (state.word_230, state.word_234, state.byte_238),
                 (150, 200, 1)
@@ -383,9 +369,7 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
 fn destruction_releases_owned_resources_but_invalid_exit_boundary_retains_them() {
     let mut arena = arena();
     let owner = arena.allocate_ground_unit_actor(request(), &mut 0).unwrap();
-    let referent = arena
-        .allocate_family428650_actor(request(), &mut 0)
-        .unwrap();
+    let referent = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
     arena
         .publish_family_target(
             owner,
@@ -419,7 +403,7 @@ fn destruction_releases_owned_resources_but_invalid_exit_boundary_retains_them()
     assert_ne!(Some(secondary), source.target);
     arena.derived_actor_mut(owner).unwrap().target = Some(current);
     arena.derived_actor_mut(owner).unwrap().secondary_target = Some(secondary);
-    arena.family428650_actor_mut(owner).unwrap().word_184 = 99;
+    arena.ai_unit_actor_mut(owner).unwrap().word_184 = 99;
     let handle = arena.actor(owner).unwrap().handle;
     assert_eq!(
         arena.destroy(crate::object_runtime::ObjectDestructionRequest {
@@ -436,7 +420,7 @@ fn destruction_releases_owned_resources_but_invalid_exit_boundary_retains_them()
     );
     assert_eq!(arena.derived_actor(owner).unwrap().target, Some(current));
     assert_eq!(arena.resolve_actor_handle(handle).unwrap(), Some(owner));
-    arena.family428650_actor_mut(owner).unwrap().word_184 = -1;
+    arena.ai_unit_actor_mut(owner).unwrap().word_184 = -1;
     let retired = arena
         .destroy(crate::object_runtime::ObjectDestructionRequest {
             object: owner,
@@ -451,7 +435,7 @@ fn destruction_releases_owned_resources_but_invalid_exit_boundary_retains_them()
     };
     assert_eq!(state.target, None);
     assert_eq!(state.secondary_target, None);
-    let crate::object_runtime::DerivedActorClass::Family428650(family) = state.class else {
+    let crate::object_runtime::DerivedActorClass::AiUnit(family) = state.class else {
         panic!()
     };
     assert_eq!(
@@ -472,12 +456,8 @@ fn destruction_releases_owned_resources_but_invalid_exit_boundary_retains_them()
 #[test]
 fn released_source_preserves_publication_order_current_clear_and_reverse_destruction_prefix() {
     let mut arena = arena();
-    let owner = arena
-        .allocate_family428650_actor(request(), &mut 0)
-        .unwrap();
-    let other = arena
-        .allocate_family428650_actor(request(), &mut 0)
-        .unwrap();
+    let owner = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
+    let other = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
     for slot in [
         FamilyTargetSlot::Target1dc,
         FamilyTargetSlot::Target1f4,
@@ -495,7 +475,7 @@ fn released_source_preserves_publication_order_current_clear_and_reverse_destruc
             )
             .unwrap();
     }
-    let references = arena.family428650_actor(owner).unwrap().targets_1d4_1fc;
+    let references = arena.ai_unit_actor(owner).unwrap().targets_1d4_1fc;
     let crossed = references[1].unwrap();
     arena
         .actor_service_heap_mut()
@@ -578,8 +558,8 @@ fn released_source_preserves_publication_order_current_clear_and_reverse_destruc
         arena.actor_service_heap().state(crossed),
         Ok(ActorServiceResourceState::Released)
     );
-    arena.family428650_actor_mut(owner).unwrap().helper_218 = Some(Box::new(
-        crate::object_runtime::actor::derived::FamilyHelper482ff0::new(None),
+    arena.ai_unit_actor_mut(owner).unwrap().helper_218 = Some(Box::new(
+        crate::object_runtime::actor::derived::UnitHelper482ff0::new(None),
     ));
     let handle = arena.actor(owner).unwrap().handle;
     assert_eq!(
@@ -591,7 +571,7 @@ fn released_source_preserves_publication_order_current_clear_and_reverse_destruc
             ActorServiceHeapError::Released(crossed)
         ))
     );
-    let family = arena.family428650_actor(owner).unwrap();
+    let family = arena.ai_unit_actor(owner).unwrap();
     assert!(family.helper_218.is_none());
     assert_eq!(family.targets_1d4_1fc, references);
     for index in [1, 4, 5] {
@@ -629,9 +609,7 @@ fn clear_wrappers_match_eight_original_native_instruction_receipts() {
         };
         let method = case["method"].as_u64().unwrap();
         let actor = match method {
-            0x429460 => arena
-                .allocate_family428650_actor(request(), &mut 0)
-                .unwrap(),
+            0x429460 => arena.allocate_ai_unit_actor(request(), &mut 0).unwrap(),
             0x425b70 => arena.allocate_ground_unit_actor(request(), &mut 0).unwrap(),
             0x468de0 => arena
                 .allocate_scientist_actor(
@@ -643,7 +621,7 @@ fn clear_wrappers_match_eight_original_native_instruction_receipts() {
                     },
                 )
                 .unwrap(),
-            0x43f910 => arena.allocate_selector35_actor(request(), &mut 0).unwrap(),
+            0x43f910 => arena.allocate_alien_ship_actor(request(), &mut 0).unwrap(),
             _ => panic!(),
         };
         arena
@@ -684,8 +662,8 @@ fn clear_wrappers_match_eight_original_native_instruction_receipts() {
         };
         arena.derived_actor_mut(actor).unwrap().target = Some(current);
         arena.derived_actor_mut(actor).unwrap().secondary_target = secondary;
-        arena.family428650_actor_mut(actor).unwrap().byte_22c = 1;
-        arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(0x1234_5678);
+        arena.ai_unit_actor_mut(actor).unwrap().byte_22c = 1;
+        arena.ai_unit_actor_mut(actor).unwrap().words_204_208[1] = Some(0x1234_5678);
         arena.owned_mut(actor).unwrap().state.base.flags = 0x0400_0100;
         arena.owned_mut(actor).unwrap().state.base.dirty_word = 0x40;
         if method == 0x429460 {
@@ -706,11 +684,11 @@ fn clear_wrappers_match_eight_original_native_instruction_receipts() {
             Ok(ActorServiceResourceState::Target(_))
         ));
         assert_eq!(
-            arena.family428650_actor(actor).unwrap().byte_22c,
+            arena.ai_unit_actor(actor).unwrap().byte_22c,
             u8::try_from(case["byte_22c"].as_u64().unwrap()).unwrap()
         );
         assert_eq!(
-            arena.family428650_actor(actor).unwrap().words_204_208[1],
+            arena.ai_unit_actor(actor).unwrap().words_204_208[1],
             Some(case["word_208"].as_u64().unwrap() as u32)
         );
         assert_eq!(
@@ -728,7 +706,7 @@ fn clear_wrappers_match_eight_original_native_instruction_receipts() {
             case["dirty_word"].as_u64().unwrap() as u16
         );
         if method == 0x43f910 {
-            let state = arena.selector35_actor(actor).unwrap();
+            let state = arena.alien_ship_actor(actor).unwrap();
             assert_eq!(
                 (state.word_230, state.word_234, state.byte_238),
                 (
@@ -759,9 +737,7 @@ fn clear_wrappers_match_eight_original_native_instruction_receipts() {
 #[test]
 fn base_clear_preserves_source_pairs_and_family_adapter_keeps_partial_writes() {
     let mut arena = arena();
-    let actor = arena
-        .allocate_family428650_actor(request(), &mut 0)
-        .unwrap();
+    let actor = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
     arena
         .publish_family_target(
             actor,
@@ -801,9 +777,7 @@ fn base_clear_preserves_source_pairs_and_family_adapter_keeps_partial_writes() {
             .unwrap(),
         source
     );
-    let other = arena
-        .allocate_family428650_actor(request(), &mut 0)
-        .unwrap();
+    let other = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
     arena.owned_mut(other).unwrap().state.base.position_words = None;
     assert_eq!(
         arena.publish_family_target(
@@ -835,9 +809,7 @@ fn base_clear_preserves_source_pairs_and_family_adapter_keeps_partial_writes() {
 #[test]
 fn family_publication_keeps_released_custody_when_reached_process_null_is_missing() {
     let mut arena = arena();
-    let actor = arena
-        .allocate_family428650_actor(request(), &mut 0)
-        .unwrap();
+    let actor = arena.allocate_ai_unit_actor(request(), &mut 0).unwrap();
     let slot = FamilyTargetSlot::Target1e4;
     arena
         .publish_family_target(

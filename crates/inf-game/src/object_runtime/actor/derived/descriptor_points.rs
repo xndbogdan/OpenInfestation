@@ -84,9 +84,9 @@ impl ObjectArena {
         if !request.entering {
             return Ok(());
         }
-        self.family428650_actor_mut(actor)?.word_228 = request.kind.status_address();
+        self.ai_unit_actor_mut(actor)?.word_228 = request.kind.status_address();
         if request.kind == FamilyPointTargetChangeKind::Roam {
-            self.family428650_actor_mut(actor)?.words_188_19c[1] = Some(0);
+            self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(0);
         }
         let target = if let Some(reference) = self
             .allocate_actor_service(ActorServiceAllocationRequest {
@@ -97,11 +97,10 @@ impl ObjectArena {
             //0054E894 is read after allocation, before the actual point span.
             let handle = constructor_null.resolve(self)?;
             let point = match request.kind {
-                FamilyPointTargetChangeKind::Home => {
-                    self.family428650_actor(actor)?
-                        .position_222
-                        .ok_or(FamilyPointTargetChangeError::UninitializedHome(actor))?
-                }
+                FamilyPointTargetChangeKind::Home => self
+                    .ai_unit_actor(actor)?
+                    .position_222
+                    .ok_or(FamilyPointTargetChangeError::UninitializedHome(actor))?,
                 FamilyPointTargetChangeKind::Roam | FamilyPointTargetChangeKind::StayStill => self
                     .object(actor)?
                     .base

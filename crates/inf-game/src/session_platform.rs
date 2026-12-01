@@ -793,7 +793,7 @@ pub struct PortSession<P> {
     /// display replacement. Reached cache writers borrow this one process owner.
     actor_behavior_tables: crate::object_runtime::ProcessActorBehaviorTables,
     /// 43F590 lazily initializes this altitude policy once for the process.
-    selector35_process: crate::object_runtime::Selector35RouteProcessState,
+    alien_ship_process: crate::object_runtime::AlienShipRouteProcessState,
     actor_motion: crate::object_runtime::ProcessActorMotionState,
     text_process: TextEntryProcessState,
     loading_process: crate::loading_runtime::LoadingProcessState,
@@ -1043,7 +1043,7 @@ impl<P> PortSession<P> {
             pelagia_models: None,
             model_process,
             actor_behavior_tables,
-            selector35_process: crate::object_runtime::Selector35RouteProcessState::default(),
+            alien_ship_process: crate::object_runtime::AlienShipRouteProcessState::default(),
             actor_motion,
             text_process: TextEntryProcessState::default(),
             loading_process,

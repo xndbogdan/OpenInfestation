@@ -3,7 +3,7 @@
 
 use serde_json::{json, Value};
 
-use super::super::{build_actor_behavior, FamilyHelper482ff0};
+use super::super::{build_actor_behavior, UnitHelper482ff0};
 use super::*;
 use crate::{
     name_entry::name_entry_rng_next,
@@ -39,7 +39,7 @@ fn fixture(profile: Option<FamilyBehaviorProfile>) -> (ObjectArena, ObjectId) {
         world_mask_limits: [3, 3],
     };
     let actor = match profile {
-        None => arena.allocate_family428650_actor(request, &mut 0).unwrap(),
+        None => arena.allocate_ai_unit_actor(request, &mut 0).unwrap(),
         Some(FamilyBehaviorProfile::GroundUnit { mode }) => {
             let actor = arena.allocate_ground_unit_actor(request, &mut 0).unwrap();
             arena.ground_unit_actor_mut(actor).unwrap().word_266 = mode;
@@ -64,11 +64,11 @@ fn fixture(profile: Option<FamilyBehaviorProfile>) -> (ObjectArena, ObjectId) {
             }
             actor
         }
-        Some(FamilyBehaviorProfile::Selector35) => {
-            arena.allocate_selector35_actor(request, &mut 0).unwrap()
+        Some(FamilyBehaviorProfile::AlienShip) => {
+            arena.allocate_alien_ship_actor(request, &mut 0).unwrap()
         }
-        Some(FamilyBehaviorProfile::Selector34) => {
-            arena.allocate_selector34_actor(request, &mut 0).unwrap()
+        Some(FamilyBehaviorProfile::Pership) => {
+            arena.allocate_pership_actor(request, &mut 0).unwrap()
         }
     };
     (arena, actor)
@@ -173,8 +173,8 @@ fn profile(name: &str) -> FamilyBehaviorProfile {
         "selector12-present" => FamilyBehaviorProfile::Scientist {
             behavior_present: true,
         },
-        "selector35" => FamilyBehaviorProfile::Selector35,
-        "selector34" => FamilyBehaviorProfile::Selector34,
+        "selector35" => FamilyBehaviorProfile::AlienShip,
+        "selector34" => FamilyBehaviorProfile::Pership,
         _ => panic!("unknown native profile"),
     }
 }
@@ -271,7 +271,7 @@ fn authenticated_duration_wrappers_match_all_indices_kernels_and_rng_boundaries(
 #[test]
 fn unsupported_positive_duration_index_fails_before_rng_and_preserves_actor() {
     let (mut arena, actor) = fixture(None);
-    let before = arena.family428650_actor(actor).unwrap().clone();
+    let before = arena.ai_unit_actor(actor).unwrap().clone();
     let profile = FamilyBehaviorProfile::GroundUnit { mode: 0 };
     let mut host = Host::new(123);
     assert_eq!(
@@ -284,7 +284,7 @@ fn unsupported_positive_duration_index_fails_before_rng_and_preserves_actor() {
     );
     assert_eq!(host.rng, 123);
     assert!(host.events.is_empty());
-    assert_eq!(arena.family428650_actor(actor).unwrap(), &before);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap(), &before);
 }
 
 #[test]
@@ -295,14 +295,14 @@ fn authenticated_concrete_d8_profiles_and_signed_timer_prefixes_match() {
         let profile = profile(case["profile"].as_str().unwrap());
         let (mut arena, actor) = fixture(Some(profile));
         arena.actor_mut(actor).unwrap().life_state = 3;
-        let state = arena.family428650_actor_mut(actor).unwrap();
+        let state = arena.ai_unit_actor_mut(actor).unwrap();
         state.word_184 = 2;
         state.word_22e = 2; // Owned lock avoids unowned later selection effects.
         state.words_188_19c[0] = Some(0);
         state.word_210 = word(&case["timer"]);
         state.word_20c = 0x8765_4321;
         state.helper_218 = case["helper"].as_u64().map(|count| {
-            let mut helper = FamilyHelper482ff0::new(None);
+            let mut helper = UnitHelper482ff0::new(None);
             helper.word_08 = count as u32;
             Box::new(helper)
         });
@@ -326,7 +326,7 @@ fn authenticated_concrete_d8_profiles_and_signed_timer_prefixes_match() {
             })
         );
         let boundary = &case["boundary"];
-        let state = arena.family428650_actor(actor).unwrap();
+        let state = arena.ai_unit_actor(actor).unwrap();
         assert_eq!(state.word_210, word(&boundary["timer"]), "{case}");
         assert_eq!(state.word_20c, word(&boundary["target"]), "{case}");
         assert_eq!(
@@ -342,10 +342,10 @@ fn authenticated_concrete_d8_profiles_and_signed_timer_prefixes_match() {
         assert_eq!(host.rng, 123);
         assert_eq!(state.word_220, None);
         assert_eq!(state.words_188_19c[5], None);
-        // Selector34/35 derive directly from 428650, without 429E20's +230.
+        // class 34 (pership)/35 derive directly from 428650, without 429E20's +230.
         if !matches!(
             profile,
-            FamilyBehaviorProfile::Selector35 | FamilyBehaviorProfile::Selector34
+            FamilyBehaviorProfile::AlienShip | FamilyBehaviorProfile::Pership
         ) {
             assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         }
@@ -365,11 +365,11 @@ fn positive_helper_entries_read_unwritten_weight_only_on_wrappers_that_fade() {
     ] {
         let (mut arena, actor) = fixture(Some(profile));
         arena.actor_mut(actor).unwrap().life_state = 3;
-        let state = arena.family428650_actor_mut(actor).unwrap();
+        let state = arena.ai_unit_actor_mut(actor).unwrap();
         state.word_184 = 2;
         state.word_22e = 2;
         state.words_188_19c[0] = Some(0);
-        let mut helper = FamilyHelper482ff0::new(None);
+        let mut helper = UnitHelper482ff0::new(None);
         helper.word_08 = 1;
         state.helper_218 = Some(Box::new(helper));
         let before = state.clone();
@@ -407,7 +407,7 @@ fn positive_helper_entries_read_unwritten_weight_only_on_wrappers_that_fade() {
                 ))
             );
             assert!(host.events.is_empty());
-            assert_eq!(arena.family428650_actor(actor).unwrap(), &before);
+            assert_eq!(arena.ai_unit_actor(actor).unwrap(), &before);
         }
         assert_eq!(host.rng, 123);
     }
@@ -423,15 +423,15 @@ fn actual_wrapper_fades_positive_history_before_descriptor_update() {
         FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
-        FamilyBehaviorProfile::Selector35,
+        FamilyBehaviorProfile::AlienShip,
     ] {
         let (mut arena, actor) = fixture(Some(profile));
         arena.actor_mut(actor).unwrap().life_state = 3;
-        let state = arena.family428650_actor_mut(actor).unwrap();
+        let state = arena.ai_unit_actor_mut(actor).unwrap();
         state.word_184 = 2;
         state.word_22e = 2;
         state.words_188_19c[0] = Some(0);
-        let mut helper = FamilyHelper482ff0::new(None);
+        let mut helper = UnitHelper482ff0::new(None);
         helper.word_08 = 2;
         helper.records[0].weight = Some(50);
         helper.records[1].weight = Some(0);
@@ -456,7 +456,7 @@ fn actual_wrapper_fades_positive_history_before_descriptor_update() {
         );
         assert_eq!(host.events.len(), 1);
         let helper = arena
-            .family428650_actor(actor)
+            .ai_unit_actor(actor)
             .unwrap()
             .helper_218
             .as_ref()
@@ -465,7 +465,7 @@ fn actual_wrapper_fades_positive_history_before_descriptor_update() {
             profile,
             FamilyBehaviorProfile::Scientist {
                 behavior_present: false
-            } | FamilyBehaviorProfile::Selector35
+            } | FamilyBehaviorProfile::AlienShip
         ) {
             assert_eq!(Some(helper.clone()), before);
         } else {

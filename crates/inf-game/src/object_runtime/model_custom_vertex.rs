@@ -1,6 +1,6 @@
 //! Reached captured-object virtual+10, family2/10, exact class30/36/60 captures,
 //! the class60 exact7 trail, walker's legs, the vehicle's exact3 wheels,
-//! selector77 LOWBYTE2/10 and the shared actor table's 0047A240.
+//! eye LOWBYTE2/10 and the shared actor table's 0047A240.
 //!
 //! Class policy comes from the final native table, never a model, placement,
 //! level, or actor+B4 value. Other source classes/selector arms stay explicit.
@@ -10,7 +10,7 @@
 use thiserror::Error;
 
 use super::{
-    walker_custom_425870, ActorExtension, DerivedActorClass, DerivedActorError, Family428650Class,
+    walker_custom_425870, ActorExtension, AiUnitClass, DerivedActorClass, DerivedActorError,
     GroundUnitClass, ObjectArena, ObjectClass, ObjectError, ObjectId, ProbeUnitClass,
     WalkerCustomInputs, WalkerCustomServices, WalkerLegError,
 };
@@ -19,7 +19,7 @@ use crate::model_vertices::{
 };
 
 mod acam_vehicle;
-mod selector77;
+mod eye;
 
 /// Source+10 phase, before 00478950's enclosing caller-origin rebasing.
 pub struct ObjectCustomVertexRequest<'a> {
@@ -96,8 +96,8 @@ pub enum ObjectCustomVertexError {
 
 impl ObjectArena {
     /// Actual table policy selects familyLOWBYTE2/10, walker legs
-    /// LOWBYTE0/1/5, selector30 full8, tracked tank full11, selector60 full7
-    /// trail or cached9, selector77LOWBYTE2/10, or the shared actor's full10
+    /// LOWBYTE0/1/5, selector30 full8, tracked tank full11, objectives full7
+    /// trail or cached9, eyeLOWBYTE2/10, or the shared actor's full10
     /// capture and ground.
     /// Unsigned439E10 uses current caller slot bytes for each reached capture.
     /// Earlier flags and successful captures stay in the real source state.
@@ -166,8 +166,8 @@ impl ObjectArena {
             Some(ObjectCustomCallbackOrigin::Selector30Capture48b290) => {
                 return self.ground_model_vertex(request);
             }
-            Some(ObjectCustomCallbackOrigin::Selector77Capture4074e0) => {
-                return self.capture_selector77_model_vertex(request);
+            Some(ObjectCustomCallbackOrigin::EyeCapture4074e0) => {
+                return self.capture_eye_model_vertex(request);
             }
             Some(ObjectCustomCallbackOrigin::Selector15Factory42e3d0) => {
                 return self.factory_model_vertex(request);
@@ -203,18 +203,18 @@ impl ObjectArena {
             }
             Some(ObjectCustomCallbackOrigin::AcamVehicleWheels415d30) => {}
             //480CFF takes exact fullDWORD7 before the cached9 test at480D08.
-            Some(ObjectCustomCallbackOrigin::Selector60Cached480cf0)
+            Some(ObjectCustomCallbackOrigin::ObjectivesCached480cf0)
                 if request.compute.selector == 7 =>
             {
-                return selector60_trail_model_vertex(request);
+                return objectives_trail_model_vertex(request);
             }
-            Some(ObjectCustomCallbackOrigin::Selector60Cached480cf0)
+            Some(ObjectCustomCallbackOrigin::ObjectivesCached480cf0)
                 if request.compute.selector == 9 =>
             {
-                return self.cached_selector60_model_vertex(request);
+                return self.cached_objectives_model_vertex(request);
             }
             //480CFF..: every other selector, the ground under the actor.
-            Some(ObjectCustomCallbackOrigin::Selector60Cached480cf0) => {
+            Some(ObjectCustomCallbackOrigin::ObjectivesCached480cf0) => {
                 return self.ground_model_vertex(request);
             }
             _ => {
@@ -407,7 +407,7 @@ impl ObjectArena {
         let actor = self.actor(object)?;
         let basis = std::array::from_fn(|i| f32::from_bits(actor.rotating.basis.words[i + 1]));
         let lifecycle = actor.life_state as i32;
-        let word_188 = self.family428650_actor(object)?.words_188_19c[0];
+        let word_188 = self.ai_unit_actor(object)?.words_188_19c[0];
         let family = self.ground_unit_actor(object)?;
         let (word_240, table_244) = (family.word_240, family.table_244);
         let inputs = WalkerCustomInputs {
@@ -433,7 +433,7 @@ impl ObjectArena {
 
     /// Exact fullDWORD9 of 00480CF0. The constructor leaves198 unknown;
     /// nonzero184 never retries extras/439E10, even after an earlier failure.
-    fn cached_selector60_model_vertex(
+    fn cached_objectives_model_vertex(
         &mut self,
         request: ObjectCustomVertexRequest<'_>,
     ) -> Result<(), ObjectCustomVertexError> {
@@ -544,7 +544,7 @@ impl ObjectArena {
 /// (extra1 1) at that row. Any other extra1 passes the output pointer as the
 /// type, which 00489D90 rejects before using the RNG; the velocity draw before
 /// that call still happens. No object field is read or written.
-fn selector60_trail_model_vertex(
+fn objectives_trail_model_vertex(
     request: ObjectCustomVertexRequest<'_>,
 ) -> Result<(), ObjectCustomVertexError> {
     let object = request.source;
@@ -656,21 +656,21 @@ enum ObjectCustomCallbackOrigin {
     WalkerLegs425870,
     Selector30Capture48b290,
     TrackedTankWrapper4823f0,
-    Selector60Cached480cf0,
-    Selector77Capture4074e0,
+    ObjectivesCached480cf0,
+    EyeCapture4074e0,
 }
 
 fn object_custom_callback_origin(class: &DerivedActorClass) -> Option<ObjectCustomCallbackOrigin> {
     use ObjectCustomCallbackOrigin::{
-        Direct4260c0, Selector60Cached480cf0, TrackedTankWrapper4823f0,
+        Direct4260c0, ObjectivesCached480cf0, TrackedTankWrapper4823f0,
     };
     match class {
         DerivedActorClass::Base | DerivedActorClass::Turret(_) => Some(Direct4260c0),
-        DerivedActorClass::Family428650(family) => match &family.class {
-            Family428650Class::Base
-            | Family428650Class::Selector34(_)
-            | Family428650Class::Selector35(_) => Some(Direct4260c0),
-            Family428650Class::ProbeUnit(family) => match &family.class {
+        DerivedActorClass::AiUnit(family) => match &family.class {
+            AiUnitClass::Base | AiUnitClass::Pership(_) | AiUnitClass::AlienShip(_) => {
+                Some(Direct4260c0)
+            }
+            AiUnitClass::ProbeUnit(family) => match &family.class {
                 ProbeUnitClass::Base | ProbeUnitClass::Scientist(_) => Some(Direct4260c0),
                 ProbeUnitClass::GroundUnit(family) => match &family.class {
                     GroundUnitClass::Base => Some(Direct4260c0),
@@ -681,8 +681,8 @@ fn object_custom_callback_origin(class: &DerivedActorClass) -> Option<ObjectCust
                 },
             },
         },
-        DerivedActorClass::Objectives(_) => Some(Selector60Cached480cf0),
-        DerivedActorClass::Eye(_) => Some(ObjectCustomCallbackOrigin::Selector77Capture4074e0),
+        DerivedActorClass::Objectives(_) => Some(ObjectivesCached480cf0),
+        DerivedActorClass::Eye(_) => Some(ObjectCustomCallbackOrigin::EyeCapture4074e0),
         DerivedActorClass::AcamVehicle(_) => {
             Some(ObjectCustomCallbackOrigin::AcamVehicleWheels415d30)
         }

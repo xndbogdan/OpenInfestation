@@ -20,8 +20,8 @@ const PROFILES: [FamilyBehaviorProfile; 7] = [
     FamilyBehaviorProfile::Scientist {
         behavior_present: true,
     },
-    FamilyBehaviorProfile::Selector35,
-    FamilyBehaviorProfile::Selector34,
+    FamilyBehaviorProfile::AlienShip,
+    FamilyBehaviorProfile::Pership,
 ];
 
 fn fixture() -> (ObjectArena, ObjectId) {
@@ -32,7 +32,7 @@ fn fixture() -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let actor = arena
-        .allocate_family428650_actor(
+        .allocate_ai_unit_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -52,7 +52,7 @@ fn fixture() -> (ObjectArena, ObjectId) {
             &mut 0,
         )
         .unwrap();
-    arena.family428650_actor_mut(actor).unwrap().word_21c = 100;
+    arena.ai_unit_actor_mut(actor).unwrap().word_21c = 100;
     (arena, actor)
 }
 
@@ -73,7 +73,7 @@ impl Host {
         mut event: Value,
         increment: u32,
     ) -> Result<(), &'static str> {
-        let state = arena.family428650_actor_mut(actor).unwrap();
+        let state = arena.ai_unit_actor_mut(actor).unwrap();
         let before = state.word_21c;
         state.word_21c = before.wrapping_add(increment);
         event["before"] = json!(before);
@@ -272,7 +272,7 @@ fn original_periodic_wrapper_matches_mutable_services_and_failed_prefixes() {
         }
         assert_eq!(host.events, *case["events"].as_array().unwrap(), "{case}");
         assert_eq!(
-            u64::from(arena.family428650_actor(actor).unwrap().word_21c),
+            u64::from(arena.ai_unit_actor(actor).unwrap().word_21c),
             case["final_timer"].as_u64().unwrap()
         );
     }
@@ -281,7 +281,7 @@ fn original_periodic_wrapper_matches_mutable_services_and_failed_prefixes() {
 #[test]
 fn dispatcher_publishes_rng_timer_and_cursor_before_required_periodic_failure() {
     let (mut arena, actor) = fixture();
-    let state = arena.family428650_actor_mut(actor).unwrap();
+    let state = arena.ai_unit_actor_mut(actor).unwrap();
     state.word_21c = 0;
     state.word_220 = Some(0);
     state.word_22e = 0;
@@ -312,7 +312,7 @@ fn dispatcher_publishes_rng_timer_and_cursor_before_required_periodic_failure() 
         host.retained_input,
         "failed callback has not reached release"
     );
-    let state = arena.family428650_actor(actor).unwrap();
+    let state = arena.ai_unit_actor(actor).unwrap();
     assert_eq!(state.word_21c, 250025);
     assert_eq!(state.word_220, Some(1));
 }
@@ -331,5 +331,5 @@ fn invalid_periodic_index_fails_before_any_service_or_actor_write() {
         })
     );
     assert!(host.events.is_empty());
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_21c, 100);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_21c, 100);
 }

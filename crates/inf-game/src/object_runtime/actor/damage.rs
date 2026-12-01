@@ -154,7 +154,7 @@ impl ObjectArena {
     ) -> Result<Option<ObjectId>, ObjectError> {
         Ok(match &self.actor(actor)?.extension {
             ActorExtension::Derived(state)
-                if matches!(state.class, DerivedActorClass::Family428650(_)) =>
+                if matches!(state.class, DerivedActorClass::AiUnit(_)) =>
             {
                 Some(actor)
             }

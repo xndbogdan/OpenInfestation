@@ -9,9 +9,9 @@ use super::*;
 use crate::object_runtime::{
     ActorConstructionError, ActorConstructionRequest, ActorExtension, ActorHandle,
     ActorHandleError, ActorRegistryConfig, ActorTerrainError, ActorTerrainInputs,
-    ActorTerrainSurface, ActorWaterPlane, DerivedActorClass, DerivedActorConstructionRequest,
-    Family428650Class, FamilyUpdateEffect, FamilyUpdateHost, ObjectClassKind, ObjectId,
-    ScientistGrantContext,
+    ActorTerrainSurface, ActorWaterPlane, AiUnitClass, DerivedActorClass,
+    DerivedActorConstructionRequest, FamilyUpdateEffect, FamilyUpdateHost, ObjectClassKind,
+    ObjectId, ScientistGrantContext,
 };
 
 // H12 is genuinely absent in these supplied-constructor fixtures. Its native
@@ -54,16 +54,16 @@ fn executable() -> Vec<u8> {
 enum Constructor {
     Shared,
     Derived,
-    Family428650,
+    AiUnit,
     ProbeUnit,
     GroundUnit,
     Walker,
-    Selector11,
+    Turret,
     Scientist,
-    Selector34,
-    Selector35,
+    Pership,
+    AlienShip,
     TrackedTank,
-    Selector77,
+    Eye,
     Selector30,
 }
 
@@ -77,11 +77,11 @@ fn construct(
     match class {
         Constructor::Shared => arena.allocate_actor(request.actor),
         Constructor::Derived => arena.allocate_derived_actor(request, rng),
-        Constructor::Family428650 => arena.allocate_family428650_actor(request, rng),
+        Constructor::AiUnit => arena.allocate_ai_unit_actor(request, rng),
         Constructor::ProbeUnit => arena.allocate_probe_unit_actor(request, rng),
         Constructor::GroundUnit => arena.allocate_ground_unit_actor(request, rng),
         Constructor::Walker => arena.allocate_walker_actor(request, rng),
-        Constructor::Selector11 => arena.allocate_selector11_actor(request, rng),
+        Constructor::Turret => arena.allocate_turret_actor(request, rng),
         Constructor::Scientist => arena.allocate_scientist_actor(
             request,
             rng,
@@ -90,10 +90,10 @@ fn construct(
                 first_player_grants: None,
             },
         ),
-        Constructor::Selector34 => arena.allocate_selector34_actor(request, rng),
-        Constructor::Selector35 => arena.allocate_selector35_actor(request, rng),
+        Constructor::Pership => arena.allocate_pership_actor(request, rng),
+        Constructor::AlienShip => arena.allocate_alien_ship_actor(request, rng),
         Constructor::TrackedTank => arena.allocate_tracked_tank_actor(request, rng),
-        Constructor::Selector77 => arena.allocate_selector77_actor(request, rng),
+        Constructor::Eye => arena.allocate_eye_actor(request, rng),
         Constructor::Selector30 => arena.allocate_selector30_actor(request.actor),
     }
     .unwrap()
@@ -144,32 +144,32 @@ fn registry_shape(arena: &ObjectArena) -> String {
 // unknown field, target, behavior and constructor store.
 fn normalize_expected_carries(arena: &mut ObjectArena, object: ObjectId, class: Constructor) {
     match class {
-        Constructor::Family428650 | Constructor::Selector34 | Constructor::Selector35 => {
-            arena.family428650_actor_mut(object).unwrap().word_220 = Some(0);
+        Constructor::AiUnit | Constructor::Pership | Constructor::AlienShip => {
+            arena.ai_unit_actor_mut(object).unwrap().word_220 = Some(0);
         }
         Constructor::ProbeUnit
         | Constructor::GroundUnit
         | Constructor::Walker
         | Constructor::Scientist
         | Constructor::TrackedTank => {
-            let state = arena.family428650_actor_mut(object).unwrap();
+            let state = arena.ai_unit_actor_mut(object).unwrap();
             state.word_220 = Some(0);
-            let Family428650Class::ProbeUnit(state) = &mut state.class else {
+            let AiUnitClass::ProbeUnit(state) = &mut state.class else {
                 panic!("real inherited constructor")
             };
             state.word_230 = Some(0);
         }
-        Constructor::Selector77 => {
+        Constructor::Eye => {
             let DerivedActorClass::Eye(state) = &mut arena.derived_actor_mut(object).unwrap().class
             else {
-                panic!("real selector77 constructor")
+                panic!("real eye constructor")
             };
             state.word_19c = Some(0);
             state.word_1a0 = Some(0);
         }
         Constructor::Shared
         | Constructor::Derived
-        | Constructor::Selector11
+        | Constructor::Turret
         | Constructor::Selector30 => {}
     }
 }
@@ -181,16 +181,16 @@ fn explicit_policy_changes_only_the_four_inherited_constructor_carries() {
     for class in [
         Constructor::Shared,
         Constructor::Derived,
-        Constructor::Family428650,
+        Constructor::AiUnit,
         Constructor::ProbeUnit,
         Constructor::GroundUnit,
         Constructor::Walker,
-        Constructor::Selector11,
+        Constructor::Turret,
         Constructor::Scientist,
-        Constructor::Selector34,
-        Constructor::Selector35,
+        Constructor::Pership,
+        Constructor::AlienShip,
         Constructor::TrackedTank,
-        Constructor::Selector77,
+        Constructor::Eye,
         Constructor::Selector30,
     ] {
         let mut strict = arena();
@@ -238,11 +238,11 @@ fn explicit_policy_changes_only_the_four_inherited_constructor_carries() {
         };
         assert_eq!(lists(&strict), lists(&approximated), "{class:?}");
         // Constructor-owned DWORD +230 is not the water-timer WORD.
-        if matches!(class, Constructor::Selector34) {
-            assert_eq!(approximated.selector34_actor(actual).unwrap().word_230, 500);
+        if matches!(class, Constructor::Pership) {
+            assert_eq!(approximated.pership_actor(actual).unwrap().word_230, 500);
         }
-        if matches!(class, Constructor::Selector35) {
-            assert_eq!(approximated.selector35_actor(actual).unwrap().word_230, 500);
+        if matches!(class, Constructor::AlienShip) {
+            assert_eq!(approximated.alien_ship_actor(actual).unwrap().word_230, 500);
         }
     }
 }
@@ -254,8 +254,8 @@ fn strict_default_and_explicit_unowned_selection_keep_eye_holes_unknown() {
         if let Some(policy) = policy {
             arena.select_actor_allocation_policy(policy).unwrap();
         }
-        let object = arena.allocate_selector77_actor(request(), &mut 0).unwrap();
-        let state = arena.selector77_actor(object).unwrap();
+        let object = arena.allocate_eye_actor(request(), &mut 0).unwrap();
+        let state = arena.eye_actor(object).unwrap();
         assert_eq!(state.words_184_190, [0; 7]);
         assert_eq!((state.word_19c, state.word_19e), (None, None));
         assert_eq!((state.word_1a0, state.word_1ac), (None, None));
@@ -300,7 +300,7 @@ fn selection_is_once_and_survives_an_empty_arena_after_actual_actor_retirement()
     );
     assert_eq!(format!("{arena:?}"), before);
     let later = arena.allocate_probe_unit_actor(request(), &mut 0).unwrap();
-    assert_eq!(arena.family428650_actor(later).unwrap().word_220, Some(0));
+    assert_eq!(arena.ai_unit_actor(later).unwrap().word_220, Some(0));
     assert_eq!(arena.probe_unit_actor(later).unwrap().word_230, Some(0));
 }
 
@@ -401,12 +401,12 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
         .select_actor_allocation_policy(ActorAllocationPolicy::FreshHeapZeroCarryApproximation)
         .unwrap();
     let family = arena.allocate_probe_unit_actor(request(), &mut 0).unwrap();
-    let eye = arena.allocate_selector77_actor(request(), &mut 0).unwrap();
+    let eye = arena.allocate_eye_actor(request(), &mut 0).unwrap();
     // Explicit supplied post-construction history. These stores do not stand
     // in for an unimplemented Eye update or captured original heap values.
-    let state = arena.family428650_actor_mut(family).unwrap();
+    let state = arena.ai_unit_actor_mut(family).unwrap();
     state.word_220 = Some(0x1234);
-    let Family428650Class::ProbeUnit(state) = &mut state.class else {
+    let AiUnitClass::ProbeUnit(state) = &mut state.class else {
         unreachable!()
     };
     state.word_230 = Some(0x5678);
@@ -418,18 +418,15 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
     let before_family = arena.object(family).unwrap().clone();
     let before_eye = arena.object(eye).unwrap().clone();
     let later_family = arena.allocate_probe_unit_actor(request(), &mut 0).unwrap();
-    let later_eye = arena.allocate_selector77_actor(request(), &mut 0).unwrap();
+    let later_eye = arena.allocate_eye_actor(request(), &mut 0).unwrap();
     assert_eq!(arena.object(family).unwrap(), &before_family);
     assert_eq!(arena.object(eye).unwrap(), &before_eye);
-    assert_eq!(
-        arena.family428650_actor(later_family).unwrap().word_220,
-        Some(0)
-    );
+    assert_eq!(arena.ai_unit_actor(later_family).unwrap().word_220, Some(0));
     assert_eq!(
         arena.probe_unit_actor(later_family).unwrap().word_230,
         Some(0)
     );
-    let later = arena.selector77_actor(later_eye).unwrap();
+    let later = arena.eye_actor(later_eye).unwrap();
     assert_eq!((later.word_19c, later.word_1a0), (Some(0), Some(0)));
     assert_eq!(
         (later.word_19e, later.word_1ac, later.position_192),
@@ -437,7 +434,7 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
     );
     assert_eq!(arena.probe_unit_actor(later_family).unwrap().word_23a, None);
     assert_eq!(
-        arena.family428650_actor(later_family).unwrap().position_222,
+        arena.ai_unit_actor(later_family).unwrap().position_222,
         None
     );
 }
@@ -502,17 +499,9 @@ fn production_world_owner_selects_before_its_first_actor_and_retains_the_same_ar
     );
     // Move the actual arena, not a save projection or simulated transition.
     let mut actual_arena = owner.arena;
-    let object = actual_arena
-        .allocate_selector77_actor(request(), &mut 0)
-        .unwrap();
-    assert_eq!(
-        actual_arena.selector77_actor(object).unwrap().word_19c,
-        Some(0)
-    );
-    assert_eq!(
-        actual_arena.selector77_actor(object).unwrap().word_1a0,
-        Some(0)
-    );
+    let object = actual_arena.allocate_eye_actor(request(), &mut 0).unwrap();
+    assert_eq!(actual_arena.eye_actor(object).unwrap().word_19c, Some(0));
+    assert_eq!(actual_arena.eye_actor(object).unwrap().word_1a0, Some(0));
     owner.arena = actual_arena;
     assert_eq!(
         owner.arena.actor_allocation,

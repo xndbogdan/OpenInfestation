@@ -61,8 +61,8 @@ const SCIENTIST_RECORDS: [FamilyPeriodicRecord; 5] = [
 ];
 
 // 00532A20: the two common records, then Scientist's +1FC record with
-// input factory 00427640 (Selector35 keeps that factory DWORD null).
-const SELECTOR34_RECORDS: [FamilyPeriodicRecord; 3] =
+// input factory 00427640 (class 35 (alien ship) keeps that factory DWORD null).
+const PERSHIP_RECORDS: [FamilyPeriodicRecord; 3] =
     [COMMON_RECORDS[0], COMMON_RECORDS[1], SCIENTIST_RECORDS[1]];
 
 impl FamilyBehaviorProfile {
@@ -71,8 +71,8 @@ impl FamilyBehaviorProfile {
     pub fn periodic_record(self, index: u16) -> Option<FamilyPeriodicRecord> {
         let records = match self {
             Self::Scientist { .. } => SCIENTIST_RECORDS.as_slice(),
-            Self::GroundUnit { .. } | Self::Selector35 => COMMON_RECORDS.as_slice(),
-            Self::Selector34 => SELECTOR34_RECORDS.as_slice(),
+            Self::GroundUnit { .. } | Self::AlienShip => COMMON_RECORDS.as_slice(),
+            Self::Pership => PERSHIP_RECORDS.as_slice(),
         };
         records.get(usize::from(index)).copied()
     }

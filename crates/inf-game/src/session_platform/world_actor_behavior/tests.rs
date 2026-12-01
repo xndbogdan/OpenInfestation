@@ -80,7 +80,7 @@ fn with_host<T>(
     let mut session = crate::session::SessionState::default();
     let mut furniture = crate::world_furniture_effect::FurnitureEffectQueue::default();
     let mut voices = crate::process_sound::RequiredProcessSoundVoiceTeardown;
-    let mut selector35_process = crate::object_runtime::Selector35RouteProcessState::default();
+    let mut alien_ship_process = crate::object_runtime::AlienShipRouteProcessState::default();
     let mut host = WorldFamilyBehaviorHost {
         grant_text: None,
         residency: &residency,
@@ -89,7 +89,7 @@ fn with_host<T>(
         factory_process: &mut factory_process,
         session: &mut session,
         behavior_tables: &mut behavior_tables,
-        selector35_process: &mut selector35_process,
+        alien_ship_process: &mut alien_ship_process,
         tasks: &mut tasks,
         particles: &mut particles,
         sounds: &mut sounds,
@@ -250,10 +250,7 @@ fn point_change_reads_actual_process_after_allocation_and_retains_reached_status
         };
         assert_eq!(target.handle_04.raw(), 0x1020_3040);
         assert_eq!(target.focus_08, expected);
-        assert_eq!(
-            arena.family428650_actor(actor).unwrap().word_228,
-            0x0053_11e4
-        );
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x0053_11e4);
         assert_eq!(*host.process_rng, rng);
 
         let other = constructor_actor(arena, host);
@@ -267,10 +264,7 @@ fn point_change_reads_actual_process_after_allocation_and_retains_reached_status
             })
         ));
         assert_eq!(arena.actor_service_heap().attempts().len(), attempts + 1);
-        assert_eq!(
-            arena.family428650_actor(other).unwrap().word_228,
-            0x0053_11e4
-        );
+        assert_eq!(arena.ai_unit_actor(other).unwrap().word_228, 0x0053_11e4);
         assert_eq!(arena.derived_actor(other).unwrap().target, None);
         assert_eq!(*host.process_rng, rng);
         // Native allocationNULL precedes even the absent process read.
@@ -427,8 +421,8 @@ fn selected_family_particle_adapter_reads_actual_current_session_not_requested_p
 #[path = "tests/scientist_empty_update.rs"]
 mod scientist_empty_update;
 
-#[path = "tests/selector35_lifecycle.rs"]
-mod selector35_lifecycle;
+#[path = "tests/alien_ship_lifecycle.rs"]
+mod alien_ship_lifecycle;
 
 #[test]
 fn family_dying_state_zero_preserves_native_corpses_instead_of_scientist_disposal() {

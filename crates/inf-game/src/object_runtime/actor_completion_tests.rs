@@ -18,7 +18,7 @@ fn completion_classes_match_every_final_tables_plus_40() {
         let completion = executable.word(dispatch.vtable + 0x40).unwrap();
         let expected = match completion {
             0x0047_e2e0 => ActorCompletionClass::Shared,
-            0x0040_25b0 => ActorCompletionClass::Selector11,
+            0x0040_25b0 => ActorCompletionClass::Turret,
             0x0041_3120 => ActorCompletionClass::Selector59,
             0x0048_63c0 => ActorCompletionClass::Shot,
             // Not the actor path's completion: 0047E320 (the visual base's

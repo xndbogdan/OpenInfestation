@@ -83,7 +83,7 @@ fn retained_current(arena: &mut ObjectArena, actor: ObjectId, index: i32, elapse
             let ActorExtension::Derived(derived) = &mut actor.extension else {
                 panic!("derived")
             };
-            let DerivedActorClass::Family428650(state) = &mut derived.class else {
+            let DerivedActorClass::AiUnit(state) = &mut derived.class else {
                 panic!("family")
             };
             state.word_184 = index;
@@ -94,18 +94,18 @@ fn retained_current(arena: &mut ObjectArena, actor: ObjectId, index: i32, elapse
 }
 
 #[test]
-fn family_evade_selector35_production_entry_reaches_its_distinct_update() {
+fn family_evade_alien_ship_production_entry_reaches_its_distinct_update() {
     with_host(|arena, host| {
         let actor = arena
-            .allocate_selector35_actor(construction(host), &mut 7)
+            .allocate_alien_ship_actor(construction(host), &mut 7)
             .unwrap();
-        let profile = FamilyBehaviorProfile::Selector35;
+        let profile = FamilyBehaviorProfile::AlienShip;
         assert_eq!(profile.descriptor(3).unwrap().change_address, 0x0043_5150);
         let null = crate::object_runtime::ActorHandle::from_raw(0x7654_3210);
         host.factory_process.process_null_handle = Some(null);
         assert_ne!(arena.actor_handles().unwrap().null_handle(), null);
         //Nondefault fixture values make the class-specific suffix observable.
-        let state = arena.selector35_actor_mut(actor).unwrap();
+        let state = arena.alien_ship_actor_mut(actor).unwrap();
         state.word_230 = 17;
         state.word_234 = 23;
         let mut expected_rng = *host.process_rng;
@@ -113,7 +113,7 @@ fn family_evade_selector35_production_entry_reaches_its_distinct_update() {
         FamilyBehaviorHost::change(host, arena, actor, profile, 3, true).unwrap();
         let current = arena.derived_actor(actor).unwrap().target.unwrap();
         assert_eq!(arena.native_target(current).unwrap().handle_04(), null);
-        let state = arena.selector35_actor(actor).unwrap();
+        let state = arena.alien_ship_actor(actor).unwrap();
         assert_eq!((state.word_234, state.word_230), (500, 500));
         assert_eq!(*host.process_rng, expected_rng);
         supplied_derived(arena, actor, |state| state.target_status = None);
@@ -131,7 +131,7 @@ fn family_evade_selector35_production_entry_reaches_its_distinct_update() {
             )
             .unwrap();
         assert_eq!(*host.process_rng, expected_rng);
-        let family = arena.family428650_actor(actor).unwrap();
+        let family = arena.ai_unit_actor(actor).unwrap();
         assert_eq!(family.words_188_19c[0], Some(28));
         assert_eq!(
             family.words_188_19c[1],
@@ -163,7 +163,7 @@ fn family_evade_production_change_uses_live_null_and_continues_the_real_timed_up
             target.raw_focus_08_words(),
             arena.object(actor).unwrap().base.position_words
         );
-        let family = arena.family428650_actor(actor).unwrap();
+        let family = arena.ai_unit_actor(actor).unwrap();
         assert_eq!(family.word_228, 0x0053_0d30);
         assert_eq!(family.words_188_19c[1], Some(0));
         assert_eq!(family.words_188_19c[2], Some(0));
@@ -190,7 +190,7 @@ fn family_evade_production_change_uses_live_null_and_continues_the_real_timed_up
             )
             .unwrap();
         assert_eq!(*host.process_rng, expected_rng);
-        let family = arena.family428650_actor(actor).unwrap();
+        let family = arena.ai_unit_actor(actor).unwrap();
         assert_eq!(family.words_188_19c[0], Some(28));
         assert_eq!(
             family.words_188_19c[1],
@@ -255,20 +255,20 @@ fn matching_descriptor_does_not_admit_wrong_class_or_invalid_index() {
 }
 
 #[test]
-fn common_parent10_36_and_selector35_wrappers_reach_their_distinct_timer_owners() {
+fn common_parent10_36_and_alien_ship_wrappers_reach_their_distinct_timer_owners() {
     #[derive(Clone, Copy)]
     enum Class {
         Parent,
         Walker,
         TrackedTank,
-        Selector35,
+        AlienShip,
     }
     with_host(|arena, host| {
         for class in [
             Class::Parent,
             Class::Walker,
             Class::TrackedTank,
-            Class::Selector35,
+            Class::AlienShip,
         ] {
             let mut constructor_rng = 0x8765_4321;
             let actor = match class {
@@ -281,16 +281,16 @@ fn common_parent10_36_and_selector35_wrappers_reach_their_distinct_timer_owners(
                 Class::TrackedTank => {
                     arena.allocate_tracked_tank_actor(construction(host), &mut constructor_rng)
                 }
-                Class::Selector35 => {
-                    arena.allocate_selector35_actor(construction(host), &mut constructor_rng)
+                Class::AlienShip => {
+                    arena.allocate_alien_ship_actor(construction(host), &mut constructor_rng)
                 }
             }
             .unwrap();
             // Drop the extended +18C carry so each owner's first required
             // read identifies it.
             arena.forget_family_period_18c(actor).unwrap();
-            let profile = if matches!(class, Class::Selector35) {
-                FamilyBehaviorProfile::Selector35
+            let profile = if matches!(class, Class::AlienShip) {
+                FamilyBehaviorProfile::AlienShip
             } else {
                 FamilyBehaviorProfile::GroundUnit { mode: 1 }
             };
@@ -302,11 +302,11 @@ fn common_parent10_36_and_selector35_wrappers_reach_their_distinct_timer_owners(
             let WorldFamilyBehaviorError::Owner { phase, source } = error else {
                 panic!("wrapper must reach its owned virtual");
             };
-            if matches!(class, Class::Selector35) {
+            if matches!(class, Class::AlienShip) {
                 assert_eq!(phase, "Selector35 descriptor");
                 assert!(
-                    matches!(source.downcast_ref::<crate::object_runtime::Selector35DescriptorError<WorldActorTerrainError>>(),
-                    Some(crate::object_runtime::Selector35DescriptorError::RequiredField {
+                    matches!(source.downcast_ref::<crate::object_runtime::AlienShipDescriptorError<WorldActorTerrainError>>(),
+                    Some(crate::object_runtime::AlienShipDescriptorError::RequiredField {
                         actor: failed, offset: 0x18c, address: 0x0043_db9a,
                     }) if *failed == actor)
                 );
@@ -338,19 +338,16 @@ fn captured26c_change_then_retained_dispatch_only_adds_elapsed_after_ret4() {
         );
         supplied_derived(arena, actor, |state| state.target_distance = None);
         FamilyBehaviorHost::change(host, arena, actor, profile, 2, true).unwrap();
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_228, 0x0053_a12c);
         assert_eq!(
-            arena.family428650_actor(actor).unwrap().word_228,
-            0x0053_a12c
-        );
-        assert_eq!(
-            arena.family428650_actor(actor).unwrap().words_204_208[1],
+            arena.ai_unit_actor(actor).unwrap().words_204_208[1],
             Some(256)
         );
         assert_eq!(arena.derived_actor(actor).unwrap().target, None);
         retained_current(arena, actor, 2, Some(u32::MAX - 2));
         let base = arena.object(actor).unwrap().base.clone();
         let mut expected = arena.derived_actor(actor).unwrap().clone();
-        let DerivedActorClass::Family428650(state) = &mut expected.class else {
+        let DerivedActorClass::AiUnit(state) = &mut expected.class else {
             panic!("family")
         };
         state.word_22e = 0;
@@ -384,7 +381,7 @@ fn normal_ret4_does_not_supply_unknown_following_elapsed_word() {
         retained_current(arena, actor, 2, None);
         supplied_derived(arena, actor, |state| state.target_distance = None);
         let mut expected = arena.derived_actor(actor).unwrap().clone();
-        let DerivedActorClass::Family428650(state) = &mut expected.class else {
+        let DerivedActorClass::AiUnit(state) = &mut expected.class else {
             panic!("family")
         };
         state.word_22e = 0;
@@ -409,7 +406,7 @@ fn other_class_update_error_retains_prefix_and_blocks_elapsed_suffix() {
         let profile = FamilyBehaviorProfile::GroundUnit { mode: 1 };
         retained_current(arena, actor, 3, Some(21));
         let mut expected = arena.derived_actor(actor).unwrap().clone();
-        let DerivedActorClass::Family428650(state) = &mut expected.class else {
+        let DerivedActorClass::AiUnit(state) = &mut expected.class else {
             panic!("family")
         };
         state.word_22e = 0;
@@ -441,7 +438,7 @@ fn other_class_update_error_retains_prefix_and_blocks_elapsed_suffix() {
         );
         assert_eq!(arena.derived_actor(actor).unwrap(), &expected);
         assert_eq!(
-            arena.family428650_actor(actor).unwrap().words_188_19c[0],
+            arena.ai_unit_actor(actor).unwrap().words_188_19c[0],
             Some(21)
         );
         assert_eq!(process_snapshot(host), process);

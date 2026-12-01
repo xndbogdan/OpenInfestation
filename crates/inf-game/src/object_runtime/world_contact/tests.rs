@@ -16,7 +16,7 @@ fn ship() -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let actor = arena
-        .allocate_selector35_actor(
+        .allocate_alien_ship_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
@@ -717,7 +717,7 @@ impl ActorPairHost for PairHost {
 fn pair_actors() -> (ObjectArena, ObjectId, ObjectId) {
     let (mut arena, a) = ship();
     let b = arena
-        .allocate_selector35_actor(
+        .allocate_alien_ship_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
@@ -864,8 +864,8 @@ fn actor_pair_response_matches_native_0047b610_arms_effect_and_damage() {
 
 #[derive(Clone, Copy)]
 enum CrashClass {
-    Selector34,
-    Selector35,
+    Pership,
+    AlienShip,
 }
 
 fn crash_ship(class: CrashClass, position: [u16; 3]) -> (ObjectArena, ObjectId) {
@@ -891,8 +891,8 @@ fn crash_ship(class: CrashClass, position: [u16; 3]) -> (ObjectArena, ObjectId) 
         world_mask_limits: [3, 3],
     };
     let actor = match class {
-        CrashClass::Selector34 => arena.allocate_selector34_actor(request, &mut 0),
-        CrashClass::Selector35 => arena.allocate_selector35_actor(request, &mut 0),
+        CrashClass::Pership => arena.allocate_pership_actor(request, &mut 0),
+        CrashClass::AlienShip => arena.allocate_alien_ship_actor(request, &mut 0),
     }
     .unwrap();
     (arena, actor)
@@ -965,20 +965,20 @@ fn assert_crash_receipt(fixture: &str, class: CrashClass) {
 /// 00434ED0 over 13 supplied ships: every +C4 but 3 runs the burst, the
 /// flag-gated radius effect, the pickup and state 0 before 0047D2F0.
 #[test]
-fn selector34_crash_matches_native_00434ed0() {
+fn pership_crash_matches_native_00434ed0() {
     assert_crash_receipt(
         include_str!("../../../tests/fixtures/selector34_crash_native.json"),
-        CrashClass::Selector34,
+        CrashClass::Pership,
     );
 }
 
 /// 0043F3E0 over 13 supplied ships: only +C4 == 1 runs the flag-gated
 /// radius effect, the burst and state 0 before 0047D2F0.
 #[test]
-fn selector35_crash_matches_native_0043f3e0() {
+fn alien_ship_crash_matches_native_0043f3e0() {
     assert_crash_receipt(
         include_str!("../../../tests/fixtures/selector35_crash_native.json"),
-        CrashClass::Selector35,
+        CrashClass::AlienShip,
     );
 }
 

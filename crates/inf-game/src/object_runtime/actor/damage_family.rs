@@ -7,7 +7,7 @@
 use thiserror::Error;
 
 use super::{
-    ActorDamageCallback, ActorDamageReactionError, ActorDamageReactionHost, Family428650Class,
+    ActorDamageCallback, ActorDamageReactionError, ActorDamageReactionHost, AiUnitClass,
     ProbeUnitClass,
 };
 use crate::{
@@ -86,18 +86,16 @@ pub enum ActorFamilyDamageError<E> {
 
 impl ObjectArena {
     ///0047C6E0's source component virtual+108 under the actual final tables:
-    ///ProbeUnit binds 00429C70; Base, Selector34 and Selector35 bind RET4
+    ///ProbeUnit binds 00429C70; Base, Pership and AlienShip bind RET4
     ///00466D40. Every damage host reaches this one binding.
     pub fn source_component_108(
         &mut self,
         component: ObjectId,
         target: ObjectId,
     ) -> Result<(), ObjectError> {
-        match &self.family428650_actor(component)?.class {
-            Family428650Class::ProbeUnit(_) => self.notify_family_projectile_hit(component, target),
-            Family428650Class::Base
-            | Family428650Class::Selector34(_)
-            | Family428650Class::Selector35(_) => Ok(()),
+        match &self.ai_unit_actor(component)?.class {
+            AiUnitClass::ProbeUnit(_) => self.notify_family_projectile_hit(component, target),
+            AiUnitClass::Base | AiUnitClass::Pership(_) | AiUnitClass::AlienShip(_) => Ok(()),
         }
     }
 
@@ -108,7 +106,7 @@ impl ObjectArena {
         source: ObjectId,
         target: ObjectId,
     ) -> Result<(), ObjectError> {
-        if self.family428650_actor(source)?.helper_218.is_none() {
+        if self.ai_unit_actor(source)?.helper_218.is_none() {
             return Ok(());
         }
         let Some(reference) = self.derived_actor(source)?.target else {
@@ -119,7 +117,7 @@ impl ObjectArena {
             return Ok(());
         }
         self.probe_unit_actor_mut(source)?.word_238 = 3000;
-        self.family428650_actor_mut(source)?
+        self.ai_unit_actor_mut(source)?
             .helper_218
             .as_mut()
             .expect("the callback has no intervening helper mutation")
@@ -136,7 +134,7 @@ impl ObjectArena {
         source: ActorHandle,
         host: &mut H,
     ) -> Result<(), ActorFamilyDamageError<H::Error>> {
-        self.family428650_actor(actor)?;
+        self.ai_unit_actor(actor)?;
         let base = &mut self.owned_mut(actor)?.state.base;
         mark_flag_change(base, base.flags & !0x1000_0000);
         if let Some(resolved) = self.resolve_actor_handle(source)? {
@@ -171,11 +169,11 @@ impl ObjectArena {
         rng: &mut u32,
         host: &mut H,
     ) -> Result<(), ActorFamilyDamageError<H::Error>> {
-        self.family428650_actor_mut(actor)?.word_22e |= 1;
+        self.ai_unit_actor_mut(actor)?.word_22e |= 1;
         self.react_derived_actor_damage(actor, callback, rng, host)
             .map_err(ActorFamilyDamageError::Reaction)?;
         self.activate_family_damage_prefix(actor)?;
-        self.family428650_actor_mut(actor)?.word_22e |= 1;
+        self.ai_unit_actor_mut(actor)?.word_22e |= 1;
 
         if (callback.adjusted_damage != 0
             || host
@@ -252,7 +250,7 @@ impl ObjectArena {
         actor: ObjectId,
         request: ActorFamilyTargetRequest,
     ) -> Result<bool, ActorFamilyTargetError> {
-        let state = self.family428650_actor_mut(actor)?;
+        let state = self.ai_unit_actor_mut(actor)?;
         let count = state.count_1a0;
         let mut index = 0usize;
         while (index as i32) < count as i32 {
@@ -376,12 +374,12 @@ impl ObjectArena {
     }
 
     fn family_damage_select_target_100(&self, actor: ObjectId) -> Result<bool, ObjectError> {
-        Ok(match &self.family428650_actor(actor)?.class {
-            Family428650Class::Base => false,
-            Family428650Class::ProbeUnit(state) => {
+        Ok(match &self.ai_unit_actor(actor)?.class {
+            AiUnitClass::Base => false,
+            AiUnitClass::ProbeUnit(state) => {
                 matches!(state.class, ProbeUnitClass::GroundUnit(_))
             }
-            Family428650Class::Selector34(_) | Family428650Class::Selector35(_) => true,
+            AiUnitClass::Pership(_) | AiUnitClass::AlienShip(_) => true,
         })
     }
 }

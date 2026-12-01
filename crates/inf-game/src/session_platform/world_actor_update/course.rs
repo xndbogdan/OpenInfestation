@@ -14,8 +14,8 @@ use crate::{
         BridgeTerrain, CameraSettings, CreationListenerEffects, FamilyLinkChange, GrantOwner,
         LiveGrantContext, LiveGrantOperation, LiveGrantRequest, ObjectArena, ObjectId,
         PlayerCommandContext, PlayerCommandOperation, PlayerCommandRequest, PlayerId,
-        Selector11RetirementHost, Selector37Host, Selector39DeathHost, Selector39Host,
-        Selector39LinkDelivery, Selector39MissionWrite, Selector39UpdateHost, BRIDGE_SOUND,
+        Selector37Host, Selector39DeathHost, Selector39Host, Selector39LinkDelivery,
+        Selector39MissionWrite, Selector39UpdateHost, TurretRetirementHost, BRIDGE_SOUND,
         FUSE_SOUND,
     },
     process_particles::{

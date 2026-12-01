@@ -29,7 +29,7 @@ fn isolated_family(session: &mut PortSession<Recording>, alternate: bool) -> (Ob
     let (actor, packet, damage) = world.arena.actor_list().iter().find_map(|&id| {
         let actor = world.arena.actor(id).unwrap();
         if actor.life_state != 3 || !matches!(&actor.extension,
-            ActorExtension::Derived(derived) if matches!(derived.class, DerivedActorClass::Family428650(_))) {
+            ActorExtension::Derived(derived) if matches!(derived.class, DerivedActorClass::AiUnit(_))) {
             return None;
         }
         let multiplier = if world.arena.object(id).unwrap().base.flags & 0x4000 != 0 {

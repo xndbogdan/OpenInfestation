@@ -225,7 +225,7 @@ fn a_launcher_lends_its_own_basis_to_the_shot_it_builds() {
         let turret = actors
             .iter()
             .copied()
-            .find(|&actor| arena.selector11_actor(actor).is_ok())
+            .find(|&actor| arena.turret_actor(actor).is_ok())
             .expect("the world builds selector-11 turrets");
         let basis = arena.actor(turret).unwrap().rotating.basis;
         assert_eq!(host.child_source_basis(arena, turret).unwrap(), Some(basis));
@@ -235,9 +235,9 @@ fn a_launcher_lends_its_own_basis_to_the_shot_it_builds() {
             .find(|&actor| {
                 arena.acam_vehicle_actor(actor).is_err()
                     && arena.walker_actor(actor).is_err()
-                    && arena.selector11_actor(actor).is_err()
+                    && arena.turret_actor(actor).is_err()
                     && arena.scientist_actor(actor).is_err()
-                    && arena.selector35_actor(actor).is_err()
+                    && arena.alien_ship_actor(actor).is_err()
                     && arena.tracked_tank_actor(actor).is_err()
             })
             .expect("the world builds other actors");

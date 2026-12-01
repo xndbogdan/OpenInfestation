@@ -34,7 +34,7 @@ pub enum ActorCommandError {
     #[error(transparent)]
     Derived(#[from] super::DerivedActorError),
     #[error(transparent)]
-    Selector60(#[from] super::Selector60Error),
+    Objectives(#[from] super::ObjectivesError),
     #[error("actor command decoder target does not match its implemented dispatch")]
     WrongTarget,
     #[error("command {0} has an incompatible decoded payload")]

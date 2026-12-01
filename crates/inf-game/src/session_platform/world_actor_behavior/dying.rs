@@ -139,8 +139,8 @@ pub(in crate::session_platform) enum DyingStateZeroError {
     },
     #[error("dying actor {0:?} requires lifecycle attribution")]
     Attribution(ObjectId),
-    #[error("selector35 {0:?} requires +251 at 0043E250")]
-    Selector35Alternate(ObjectId),
+    #[error("alien_ship {0:?} requires +251 at 0043E250")]
+    AlienShipAlternate(ObjectId),
     #[error("dying actor requires lifecycle effect {0:?}")]
     Effect(ActorStateChangeEffect<()>),
 }
@@ -174,17 +174,17 @@ impl ActorStateChangeHost for DyingStateZero {
     ) -> Result<(), Self::Error> {
         match effect {
             ActorStateChangeEffect::StateZero { actor, .. } => {
-                if arena.scientist_actor(actor).is_ok() || arena.selector34_actor(actor).is_ok() {
+                if arena.scientist_actor(actor).is_ok() || arena.pership_actor(actor).is_ok() {
                     // Finals 527058 and 521EAC share +B0=4026E0→479FA0, which
                     // queues disposal. The next 478F4B manager pass destroys.
                     arena.dispose(actor)?;
                     Ok(())
-                } else if let Ok(state) = arena.selector35_actor(actor) {
+                } else if let Ok(state) = arena.alien_ship_actor(actor) {
                     // Actual 43E250 skips disposal only for a nonzero +251.
                     // The unknown constructor carry is not equivalent to zero.
                     let alternate = state
                         .byte_251
-                        .ok_or(DyingStateZeroError::Selector35Alternate(actor))?;
+                        .ok_or(DyingStateZeroError::AlienShipAlternate(actor))?;
                     if alternate == 0 {
                         arena.dispose(actor)?;
                     }

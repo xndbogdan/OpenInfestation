@@ -61,7 +61,7 @@ impl Flag0ObjectDrawHost for ActualPacketObserver<'_, '_, '_> {
             .map(|actor| actor.rotating.visual.model_word);
         let before_cache = request
             .arena
-            .selector60_actor(packet.source)
+            .objectives_actor(packet.source)
             .ok()
             .map(|state| (state.byte_184, state.position_198));
         let before_position16c = request
@@ -79,7 +79,7 @@ impl Flag0ObjectDrawHost for ActualPacketObserver<'_, '_, '_> {
         });
         let after_cache = request
             .arena
-            .selector60_actor(packet.source)
+            .objectives_actor(packet.source)
             .ok()
             .map(|state| (state.byte_184, state.position_198));
         let after_position16c = request

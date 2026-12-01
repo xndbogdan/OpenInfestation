@@ -387,7 +387,7 @@ fn mission22_retained_references_pin_selector_and_virtual_cc_policy() {
         );
         assert!(!world.arena.intro_active_component(actor).unwrap());
         if cc_self {
-            let DerivedActorClass::Family428650(state) =
+            let DerivedActorClass::AiUnit(state) =
                 &mut world.arena.derived_actor_mut(actor).unwrap().class
             else {
                 panic!("native self-returning +CC must read owned +22C");

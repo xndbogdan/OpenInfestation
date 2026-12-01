@@ -66,8 +66,8 @@ pub(in crate::object_runtime::actor) fn payload(
         let offset = 0x50 + index * 2;
         bytes[offset..offset + 2].copy_from_slice(&(word(value) as u16).to_le_bytes());
     }
-    // Selector60 exposes exactly the proven 00426BF0 / 00426C10 payload.
-    // This test constructs the intermediate class, not selector60's extension.
+    // class 60 (objectives) exposes exactly the proven 00426BF0 / 00426C10 payload.
+    // This test constructs the intermediate class, not class 60 (objectives)'s extension.
     let mut source = vec![0xa5; 9];
     source.extend_from_slice(&59_u16.to_le_bytes());
     source.extend_from_slice(&u16::MAX.to_le_bytes());
@@ -91,7 +91,7 @@ pub(in crate::object_runtime::actor) fn payload(
     )
     .unwrap();
     let ConstructorPayloadView::SharedActor(payload) = &bank.assets[0].payload else {
-        panic!("selector60 must expose its proven shared-derived schema")
+        panic!("class 60 (objectives) must expose its proven shared-derived schema")
     };
     assert!(payload.derived.is_some());
     Arc::new(payload.clone())

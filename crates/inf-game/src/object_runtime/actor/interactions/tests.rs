@@ -3,8 +3,8 @@ use crate::frontend_camera::AnimationClock;
 use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-        ActorTerrainSurface, CameraSettings, DerivedActorConstructionRequest, ObjectClassKind,
-        ScientistGrantContext, Selector30State, Selector35State,
+        ActorTerrainSurface, AlienShipState, CameraSettings, DerivedActorConstructionRequest,
+        ObjectClassKind, ScientistGrantContext, Selector30State,
     },
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
 };
@@ -49,9 +49,7 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>) {
     let mut actors = vec![
         arena.allocate_actor(request().actor).unwrap(),
         arena.allocate_derived_actor(request(), &mut rng).unwrap(),
-        arena
-            .allocate_family428650_actor(request(), &mut rng)
-            .unwrap(),
+        arena.allocate_ai_unit_actor(request(), &mut rng).unwrap(),
         arena
             .allocate_probe_unit_actor(request(), &mut rng)
             .unwrap(),
@@ -59,24 +57,18 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>) {
             .allocate_ground_unit_actor(request(), &mut rng)
             .unwrap(),
         arena.allocate_walker_actor(request(), &mut rng).unwrap(),
+        arena.allocate_pership_actor(request(), &mut rng).unwrap(),
         arena
-            .allocate_selector34_actor(request(), &mut rng)
-            .unwrap(),
-        arena
-            .allocate_selector35_actor(request(), &mut rng)
+            .allocate_alien_ship_actor(request(), &mut rng)
             .unwrap(),
         arena
             .allocate_tracked_tank_actor(request(), &mut rng)
             .unwrap(),
+        arena.allocate_turret_actor(request(), &mut rng).unwrap(),
         arena
-            .allocate_selector11_actor(request(), &mut rng)
+            .allocate_objectives_actor(request(), &mut rng)
             .unwrap(),
-        arena
-            .allocate_selector60_actor(request(), &mut rng)
-            .unwrap(),
-        arena
-            .allocate_selector77_actor(request(), &mut rng)
-            .unwrap(),
+        arena.allocate_eye_actor(request(), &mut rng).unwrap(),
         arena
             .allocate_selector16(
                 request().actor,
@@ -163,11 +155,9 @@ fn selector30_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut Selector30St
     state
 }
 
-fn selector35_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut Selector35State {
-    let Family428650Class::Selector35(state) =
-        &mut arena.family428650_actor_mut(actor).unwrap().class
-    else {
-        panic!("actual selector35 constructor");
+fn alien_ship_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut AlienShipState {
+    let AiUnitClass::AlienShip(state) = &mut arena.ai_unit_actor_mut(actor).unwrap().class else {
+        panic!("actual alien_ship constructor");
     };
     state
 }
@@ -433,10 +423,10 @@ fn pelagias_locked_gate_answers_the_players_scientists() {
 }
 
 #[test]
-fn selector35_notification_preserves_lazy_unknown_and_clock_error_prefixes() {
+fn alien_ship_notification_preserves_lazy_unknown_and_clock_error_prefixes() {
     let mut arena = arena();
-    let candidate = arena.allocate_selector35_actor(request(), &mut 0).unwrap();
-    let state = selector35_mut(&mut arena, candidate);
+    let candidate = arena.allocate_alien_ship_actor(request(), &mut 0).unwrap();
+    let state = alien_ship_mut(&mut arena, candidate);
     state.bytes_240 = [None, None, Some(0), None];
     state.word_244 = 0x8765_4321;
     let before = arena.object(candidate).unwrap().clone();
@@ -450,7 +440,7 @@ fn selector35_notification_preserves_lazy_unknown_and_clock_error_prefixes() {
         .unwrap();
     assert_eq!(arena.object(candidate).unwrap(), &before);
 
-    selector35_mut(&mut arena, candidate).bytes_240[2] = None;
+    alien_ship_mut(&mut arena, candidate).bytes_240[2] = None;
     let before = arena.object(candidate).unwrap().clone();
     assert_eq!(
         arena.notify_actor_interaction(
@@ -466,7 +456,7 @@ fn selector35_notification_preserves_lazy_unknown_and_clock_error_prefixes() {
     );
     assert_eq!(arena.object(candidate).unwrap(), &before);
 
-    selector35_mut(&mut arena, candidate).bytes_240[2] = Some(0x80);
+    alien_ship_mut(&mut arena, candidate).bytes_240[2] = Some(0x80);
     let before = arena.object(candidate).unwrap().clone();
     assert_eq!(
         arena.notify_actor_interaction(
@@ -481,9 +471,9 @@ fn selector35_notification_preserves_lazy_unknown_and_clock_error_prefixes() {
 }
 
 #[test]
-fn selector35_notification_uses_real_clock_wrap_and_repeated_ticks() {
+fn alien_ship_notification_uses_real_clock_wrap_and_repeated_ticks() {
     let mut arena = arena();
-    let candidate = arena.allocate_selector35_actor(request(), &mut 0).unwrap();
+    let candidate = arena.allocate_alien_ship_actor(request(), &mut 0).unwrap();
     let retired_source = arena.allocate_actor(request().actor).unwrap();
     arena
         .destroy(crate::object_runtime::ObjectDestructionRequest {
@@ -491,7 +481,7 @@ fn selector35_notification_uses_real_clock_wrap_and_repeated_ticks() {
             sound: crate::object_runtime::SoundTeardownService::RequiredAtReach,
         })
         .unwrap();
-    selector35_mut(&mut arena, candidate).bytes_240 = [None, None, Some(0xff), None];
+    alien_ship_mut(&mut arena, candidate).bytes_240 = [None, None, Some(0xff), None];
     let mut clock = clock_at(u32::MAX - 100);
     let before = arena.object(candidate).unwrap().clone();
     let before_clock = clock;
@@ -503,7 +493,7 @@ fn selector35_notification_uses_real_clock_wrap_and_repeated_ticks() {
             },
         )
         .unwrap();
-    assert_eq!(arena.selector35_actor(candidate).unwrap().word_244, 99);
+    assert_eq!(arena.alien_ship_actor(candidate).unwrap().word_244, 99);
     assert_eq!(clock, before_clock);
     // Only the deadline changed; every other owned and unknown span survived.
     let mut expected = before.clone();
@@ -513,10 +503,10 @@ fn selector35_notification_uses_real_clock_wrap_and_repeated_ticks() {
     let ActorExtension::Derived(expected_derived) = &mut expected_actor.extension else {
         unreachable!();
     };
-    let DerivedActorClass::Family428650(expected_family) = &mut expected_derived.class else {
+    let DerivedActorClass::AiUnit(expected_family) = &mut expected_derived.class else {
         unreachable!();
     };
-    let Family428650Class::Selector35(expected_state) = &mut expected_family.class else {
+    let AiUnitClass::AlienShip(expected_state) = &mut expected_family.class else {
         unreachable!();
     };
     expected_state.word_244 = 99;
@@ -531,8 +521,8 @@ fn selector35_notification_uses_real_clock_wrap_and_repeated_ticks() {
             },
         )
         .unwrap();
-    assert_eq!(arena.selector35_actor(candidate).unwrap().word_244, 100);
-    selector35_mut(&mut arena, candidate).bytes_240[2] = Some(0);
+    assert_eq!(arena.alien_ship_actor(candidate).unwrap().word_244, 100);
+    alien_ship_mut(&mut arena, candidate).bytes_240[2] = Some(0);
     clock.advance(20_000);
     arena
         .notify_actor_interaction(
@@ -542,11 +532,11 @@ fn selector35_notification_uses_real_clock_wrap_and_repeated_ticks() {
             },
         )
         .unwrap();
-    assert_eq!(arena.selector35_actor(candidate).unwrap().word_244, 100);
+    assert_eq!(arena.alien_ship_actor(candidate).unwrap().word_244, 100);
 }
 
 #[test]
-fn selector35_notification_borrows_the_actual_cell_clock_without_eager_reads() {
+fn alien_ship_notification_borrows_the_actual_cell_clock_without_eager_reads() {
     use crate::frontend_screen::FrontendProcessState;
     use std::cell::Cell;
 
@@ -562,7 +552,7 @@ fn selector35_notification_borrows_the_actual_cell_clock_without_eager_reads() {
     }
 
     let mut arena = arena();
-    let candidate = arena.allocate_selector35_actor(request(), &mut 0).unwrap();
+    let candidate = arena.allocate_alien_ship_actor(request(), &mut 0).unwrap();
     let process = FrontendProcessState::default();
     let observed = ObservedProcess {
         process: &process,
@@ -575,7 +565,7 @@ fn selector35_notification_borrows_the_actual_cell_clock_without_eager_reads() {
     assert_eq!(observed.reads.get(), 0);
 
     for byte in [Some(0), None] {
-        selector35_mut(&mut arena, candidate).bytes_240[2] = byte;
+        alien_ship_mut(&mut arena, candidate).bytes_240[2] = byte;
         let before = arena.object(candidate).unwrap().clone();
         let result = arena.notify_actor_interaction(notice(candidate, None), context);
         assert_eq!(
@@ -593,7 +583,7 @@ fn selector35_notification_borrows_the_actual_cell_clock_without_eager_reads() {
         assert_eq!(observed.reads.get(), 0);
     }
 
-    selector35_mut(&mut arena, candidate).bytes_240[2] = Some(0x80);
+    alien_ship_mut(&mut arena, candidate).bytes_240[2] = Some(0x80);
     let mut expected = arena.object(candidate).unwrap().clone();
     let actor_list = arena.actor_list().to_vec();
     let cache = arena.actor_handles().unwrap().cache();
@@ -617,10 +607,10 @@ fn selector35_notification_borrows_the_actual_cell_clock_without_eager_reads() {
         let ActorExtension::Derived(derived) = &mut actor.extension else {
             unreachable!();
         };
-        let DerivedActorClass::Family428650(family) = &mut derived.class else {
+        let DerivedActorClass::AiUnit(family) = &mut derived.class else {
             unreachable!();
         };
-        let Family428650Class::Selector35(state) = &mut family.class else {
+        let AiUnitClass::AlienShip(state) = &mut family.class else {
             unreachable!();
         };
         state.word_244 = deadline;

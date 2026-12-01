@@ -111,7 +111,7 @@ pub enum ModelCustomVertexError<E> {
     Host(E),
 }
 
-/// Actual 00489D90 arguments captured by 004358A0 or selector60's 00480CF0. The
+/// Actual 00489D90 arguments captured by 004358A0 or objectives's 00480CF0. The
 /// scoped service supplies phase/network/source-handle custody and reuses the
 /// real trail producer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -19,7 +19,7 @@ const FAMILY_INITIALIZERS: [(u32, u32, u32); 10] = [
     (0x0042_3680, 0x0042_3690, 0x0042_36c0),
 ];
 
-const SELECTOR35_INITIALIZERS: [(u32, u32, u32); 12] = [
+const ALIEN_SHIP_INITIALIZERS: [(u32, u32, u32); 12] = [
     (0x0043_cc80, 0x0043_cc90, 0x0043_ccc0),
     (0x0043_ccd0, 0x0043_cce0, 0x0043_cd10),
     (0x0043_cd20, 0x0043_cd30, 0x0043_cd60),
@@ -34,7 +34,7 @@ const SELECTOR35_INITIALIZERS: [(u32, u32, u32); 12] = [
     (0x0043_d000, 0x0043_d010, 0x0043_d040),
 ];
 
-const SELECTOR34_INITIALIZERS: [(u32, u32, u32); 8] = [
+const PERSHIP_INITIALIZERS: [(u32, u32, u32); 8] = [
     (0x0043_3870, 0x0043_3880, 0x0043_38b0),
     (0x0043_38e0, 0x0043_38f0, 0x0043_3920),
     (0x0043_3930, 0x0043_3940, 0x0043_3970),
@@ -75,8 +75,8 @@ fn descriptor_tables_are_what_the_initializers_construct() {
     .unwrap();
     for (table, initializers) in [
         (&FAMILY[..], &FAMILY_INITIALIZERS[..]),
-        (&SELECTOR35[..], &SELECTOR35_INITIALIZERS[..]),
-        (&SELECTOR34[..], &SELECTOR34_INITIALIZERS[..]),
+        (&ALIEN_SHIP[..], &ALIEN_SHIP_INITIALIZERS[..]),
+        (&PERSHIP[..], &PERSHIP_INITIALIZERS[..]),
         (&SCIENTIST[..], &SCIENTIST_INITIALIZERS[..]),
     ] {
         assert_eq!(table.len(), initializers.len());

@@ -27,7 +27,7 @@ struct EyeState {
 }
 fn eye_state(arena: &ObjectArena, source: ObjectId) -> EyeState {
     EyeState {
-        captured: arena.selector77_actor(source).unwrap().position_192,
+        captured: arena.eye_actor(source).unwrap().position_192,
         height: arena.actor(source).unwrap().size_eighth,
         group_words: arena
             .derived_actor(source)
@@ -82,10 +82,7 @@ impl Flag0ObjectDrawHost for EyeObserver<'_, '_, '_> {
         }
         // Actual typed identity selected from the loader, then independently
         // inspect packet model/root. The request is forwarded without mutation.
-        assert!(request
-            .arena
-            .selector77_actor(request.packet.source)
-            .is_ok());
+        assert!(request.arena.eye_actor(request.packet.source).is_ok());
         let before = eye_state(request.arena, self.source);
         let commands_before = self.actual.scene.stats.model_commands;
         let packet = request.packet;
@@ -170,7 +167,7 @@ fn loaded_eye_renders_original_chain_in_both_common_modes() {
                     .iter()
                     .flatten()
                     .copied()
-                    .filter(|&id| world.arena.selector77_actor(id).is_ok())
+                    .filter(|&id| world.arena.eye_actor(id).is_ok())
                     .collect();
                 assert_eq!(
                     eyes.len(),
@@ -185,7 +182,7 @@ fn loaded_eye_renders_original_chain_in_both_common_modes() {
                     .base
                     .position_words
                     .unwrap();
-                let state = world.arena.selector77_actor(source).unwrap();
+                let state = world.arena.eye_actor(source).unwrap();
                 assert_eq!(
                     state.position_192,
                     Some(actual_position),
@@ -219,7 +216,7 @@ fn loaded_eye_renders_original_chain_in_both_common_modes() {
                 if pose == EyePoseFixture::MiddleQuarterSpan {
                     world
                         .arena
-                        .supply_selector77_middle_pose_fixture(source, 0x4000)
+                        .supply_eye_middle_pose_fixture(source, 0x4000)
                         .unwrap();
                 }
                 let mut expected_pose_words = [0; 7];
@@ -227,7 +224,7 @@ fn loaded_eye_renders_original_chain_in_both_common_modes() {
                     expected_pose_words[6] = 0x4000;
                 }
                 assert_eq!(
-                    world.arena.selector77_actor(source).unwrap().words_184_190,
+                    world.arena.eye_actor(source).unwrap().words_184_190,
                     expected_pose_words
                 );
                 let captured = entity_submission(&world.arena, source).unwrap();
@@ -425,7 +422,7 @@ fn loaded_eye_renders_original_chain_in_both_common_modes() {
                     captured,
                     "custom capture74/192 and real140 do not pose the actor"
                 );
-                let state = world.arena.selector77_actor(source).unwrap();
+                let state = world.arena.eye_actor(source).unwrap();
                 assert_eq!(
                     (
                         state.word_19c,

@@ -307,7 +307,7 @@ impl ObjectArena {
             ClassSync::Shared => 0,
             ClassSync::Turret => {
                 let turret = self
-                    .selector11_actor(actor)
+                    .turret_actor(actor)
                     .map_err(|_| ObjectError::NotDerivedActor(actor))?;
                 sync::turret_out(out, room, [turret.word_188, turret.word_18c])
             }
@@ -425,7 +425,7 @@ impl ObjectArena {
             }
             ClassSync::Turret => {
                 let turret = self
-                    .selector11_mut(actor)
+                    .turret_mut(actor)
                     .map_err(|_| ObjectError::NotDerivedActor(actor))?;
                 let mut fields = [turret.word_188, turret.word_18c];
                 sync::turret_in(payload, &mut fields)?;

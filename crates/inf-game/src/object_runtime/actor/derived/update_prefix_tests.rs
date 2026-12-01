@@ -50,8 +50,8 @@ fn fixture(class: FamilyUpdateClass) -> (ObjectArena, ObjectId) {
             },
         ),
         FamilyUpdateClass::TrackedTank => arena.allocate_tracked_tank_actor(request, &mut rng),
-        FamilyUpdateClass::Selector35 => arena.allocate_selector35_actor(request, &mut rng),
-        FamilyUpdateClass::Selector34 => arena.allocate_selector34_actor(request, &mut rng),
+        FamilyUpdateClass::AlienShip => arena.allocate_alien_ship_actor(request, &mut rng),
+        FamilyUpdateClass::Pership => arena.allocate_pership_actor(request, &mut rng),
     }
     .unwrap();
     arena.actor_mut(actor).unwrap().maximum_health = Some(1000);
@@ -334,10 +334,10 @@ fn negative_activation_delays_preserve_each_class_status_order() {
         FamilyUpdateClass::Walker,
         FamilyUpdateClass::Scientist,
         FamilyUpdateClass::TrackedTank,
-        FamilyUpdateClass::Selector35,
+        FamilyUpdateClass::AlienShip,
     ] {
         let (mut arena, actor) = fixture(class);
-        if class != FamilyUpdateClass::Selector35 {
+        if class != FamilyUpdateClass::AlienShip {
             arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(0);
         }
         arena.derived_actor_mut(actor).unwrap().delay = -1000;
@@ -348,7 +348,7 @@ fn negative_activation_delays_preserve_each_class_status_order() {
                 actor,
                 FamilyUpdateRequest {
                     microseconds: 1600,
-                    water_plane: (class != FamilyUpdateClass::Selector35).then_some(PLANE),
+                    water_plane: (class != FamilyUpdateClass::AlienShip).then_some(PLANE),
                     status_load_factor: Some(0),
                 },
                 &mut host,
@@ -374,7 +374,7 @@ fn negative_activation_delays_preserve_each_class_status_order() {
 
 #[test]
 fn delayed_physics_failure_retains_signed_delay_write_before_callback() {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector35);
+    let (mut arena, actor) = fixture(FamilyUpdateClass::AlienShip);
     arena.derived_actor_mut(actor).unwrap().delay = 5;
     arena.actor_mut(actor).unwrap().word_c8 = 100;
     let effect = FamilyUpdateEffect::DelayedPhysics {
@@ -427,10 +427,10 @@ fn walker_rereads_delay_after_status_but_other_classes_already_passed_guard() {
         FamilyUpdateClass::Walker,
         FamilyUpdateClass::Scientist,
         FamilyUpdateClass::TrackedTank,
-        FamilyUpdateClass::Selector35,
+        FamilyUpdateClass::AlienShip,
     ] {
         let (mut arena, actor) = fixture(class);
-        if class != FamilyUpdateClass::Selector35 {
+        if class != FamilyUpdateClass::AlienShip {
             arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(0);
         }
         arena.actor_mut(actor).unwrap().word_cc = 100;
@@ -461,10 +461,10 @@ fn weapon_and_word17a_prefixes_stop_at_actual_class_dispatch_boundary() {
         FamilyUpdateClass::Walker,
         FamilyUpdateClass::Scientist,
         FamilyUpdateClass::TrackedTank,
-        FamilyUpdateClass::Selector35,
+        FamilyUpdateClass::AlienShip,
     ] {
         let (mut arena, actor) = fixture(class);
-        if class != FamilyUpdateClass::Selector35 {
+        if class != FamilyUpdateClass::AlienShip {
             arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(0);
         }
         arena.actor_mut(actor).unwrap().word_cc = 100;
@@ -500,14 +500,14 @@ fn weapon_and_word17a_prefixes_stop_at_actual_class_dispatch_boundary() {
             );
             assert_eq!(host.snapshots[1].2, 96);
         }
-        assert_eq!(arena.family428650_actor(actor).unwrap().word_184, -1);
-        assert_eq!(arena.family428650_actor(actor).unwrap().word_220, None);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, -1);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
     }
 }
 
 #[test]
 fn status_visual_failure_keeps_prior_c8_decay_and_no_later_damage() {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector35);
+    let (mut arena, actor) = fixture(FamilyUpdateClass::AlienShip);
     let state = arena.actor_mut(actor).unwrap();
     state.word_c8 = 100;
     state.word_cc = 100;
@@ -533,7 +533,7 @@ fn status_visual_failure_keeps_prior_c8_decay_and_no_later_damage() {
 
 #[test]
 fn status_rereads_visual_callback_fields_and_preserves_signed_product_surprise() {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector35);
+    let (mut arena, actor) = fixture(FamilyUpdateClass::AlienShip);
     arena.actor_mut(actor).unwrap().word_ce = 1;
     let mut host = Host {
         visual_replacement: Some((20, 0)),
@@ -559,7 +559,7 @@ fn status_rereads_visual_callback_fields_and_preserves_signed_product_surprise()
 
 #[test]
 fn status_expiry_writes_before_retirement_or_unknown_maximum_health() {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector35);
+    let (mut arena, actor) = fixture(FamilyUpdateClass::AlienShip);
     let state = arena.actor_mut(actor).unwrap();
     state.word_cc = 1000;
     state.word_ce = 1;

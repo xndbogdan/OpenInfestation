@@ -686,7 +686,7 @@ fn family_actors_take_their_homes_at_admission() {
     let arena = &world.arena;
     let mut nemians = 0;
     for &actor in arena.actor_list() {
-        if let Ok(family) = arena.family428650_actor(actor) {
+        if let Ok(family) = arena.ai_unit_actor(actor) {
             assert!(family.position_222.is_some(), "world 15 {actor:?}");
             if matches!(
                 arena.ground_unit_actor(actor).map(|state| &state.class),
@@ -704,7 +704,7 @@ fn family_actors_take_their_homes_at_admission() {
     let mut truck = None;
     let mut homes = 0;
     for &actor in arena.actor_list() {
-        let Ok(family) = arena.family428650_actor(actor) else {
+        let Ok(family) = arena.ai_unit_actor(actor) else {
             continue;
         };
         let position = arena.object(actor).unwrap().base.position_words;
@@ -716,7 +716,7 @@ fn family_actors_take_their_homes_at_admission() {
     }
     let truck = truck.expect("Oolbryte's supply truck");
     assert_eq!(
-        arena.family428650_actor(truck).unwrap().position_222,
+        arena.ai_unit_actor(truck).unwrap().position_222,
         arena.object(truck).unwrap().base.position_words
     );
     assert!(homes > 1, "{homes}");

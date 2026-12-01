@@ -236,7 +236,7 @@ fn derived_factory_runs_allocating_guard_even_without_suffix_and_owns_each_resul
             assert_eq!(behavior.entries_18.len(), 2);
             if selector == 77 {
                 assert_eq!(
-                    arena.selector77_actor(object).unwrap().position_192,
+                    arena.eye_actor(object).unwrap().position_192,
                     Some([11, 22, 33])
                 );
             }
@@ -280,7 +280,7 @@ fn retained(arena: &ObjectArena, object: ObjectId) -> &Arc<ActorConstructorPaylo
 }
 
 #[test]
-fn central_guard_precedes_commands_and_only_selector77_postinit_reselects_behavior() {
+fn central_guard_precedes_commands_and_only_eye_postinit_reselects_behavior() {
     let command = super::super::tests::Commands::new(1, &[(6, &2_i32.to_le_bytes())]);
     for selector in [7, 33, 77] {
         let fixture = Fixture::with_selector(selector);

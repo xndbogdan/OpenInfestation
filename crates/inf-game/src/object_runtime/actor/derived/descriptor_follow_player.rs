@@ -8,7 +8,7 @@
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
-use super::{Family428650Class, ProbeUnitClass};
+use super::{AiUnitClass, ProbeUnitClass};
 use crate::object_runtime::{FollowTargetRequest, ObjectArena, ObjectError, ObjectId};
 
 /// The status `00423AA5` publishes at `+228`: "Follow Player".
@@ -29,8 +29,8 @@ impl ObjectArena {
         actor: ObjectId,
     ) -> Result<bool, ObjectError> {
         Ok(matches!(
-            &self.family428650_actor(actor)?.class,
-            Family428650Class::ProbeUnit(state)
+            &self.ai_unit_actor(actor)?.class,
+            AiUnitClass::ProbeUnit(state)
                 if matches!(&state.class, ProbeUnitClass::GroundUnit(_))
         ))
     }
@@ -43,7 +43,7 @@ impl ObjectArena {
     /// unsigned, and `00427620` returns `+164` less its root (`0048EFC0`).
     /// The current flag the wrapper passes is ignored (`RET 4`).
     pub(super) fn follow_player_source(&mut self, actor: ObjectId) -> Result<i32, ObjectError> {
-        let targets = self.family428650_actor(actor)?.targets_1d4_1fc;
+        let targets = self.ai_unit_actor(actor)?.targets_1d4_1fc;
         if targets[4].is_some() || targets[0].is_some() {
             return Ok(0);
         }
@@ -92,9 +92,9 @@ impl ObjectArena {
         if !self.follows_player_as_ground_unit(actor)? {
             return Err(FamilyFollowPlayerError::RequiredActorVirtual(actor));
         }
-        self.family428650_actor_mut(actor)?.word_228 = FOLLOW_PLAYER_STATUS;
+        self.ai_unit_actor_mut(actor)?.word_228 = FOLLOW_PLAYER_STATUS;
         let player = self.first_player_primary_actor()?;
-        let targets = self.family428650_actor(actor)?.targets_1d4_1fc;
+        let targets = self.ai_unit_actor(actor)?.targets_1d4_1fc;
         match player {
             Some(player) if targets[4].is_none() && targets[0].is_none() => {
                 let handle = self.actor(player)?.handle;
@@ -102,9 +102,9 @@ impl ObjectArena {
                     self.follow_target_resource(FollowTargetRequest::resolve_actor(handle))?;
                 self.derived_actor_mut(actor)?.target = target;
                 let size = u32::from(self.object(player)?.base.size);
-                self.family428650_actor_mut(actor)?.words_204_208[1] = Some(size + 0x100);
+                self.ai_unit_actor_mut(actor)?.words_204_208[1] = Some(size + 0x100);
             }
-            _ => self.family428650_actor_mut(actor)?.word_22e |= 4,
+            _ => self.ai_unit_actor_mut(actor)?.word_22e |= 4,
         }
         Ok(())
     }

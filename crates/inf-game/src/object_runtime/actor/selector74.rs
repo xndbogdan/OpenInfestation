@@ -275,7 +275,7 @@ impl ObjectArena {
             ActorExtension::BehaviorResource(state) => state.component_68(),
             ActorExtension::Derived(state) => match &state.class {
                 DerivedActorClass::Base
-                | DerivedActorClass::Family428650(_)
+                | DerivedActorClass::AiUnit(_)
                 | DerivedActorClass::AcamVehicle(_)
                 | DerivedActorClass::Turret(_)
                 | DerivedActorClass::Objectives(_)

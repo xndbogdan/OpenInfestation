@@ -88,7 +88,7 @@ fn direct_fc_null_and_signed_distance_gates_bypass_unreached_heap_rng_and_positi
         FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
-        FamilyBehaviorProfile::Selector35,
+        FamilyBehaviorProfile::AlienShip,
     ] {
         let (mut arena, actor, owner) = retained_fixture(profile);
         coefficient(&owner, current(0).kind, 1);

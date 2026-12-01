@@ -90,7 +90,7 @@ fn fixture(input: &Value, stop_refresh: bool) -> (ObjectArena, ObjectId, [Native
     let derived = arena.derived_actor_mut(actor).unwrap();
     derived.target_status = Some(n(&input["state"]));
     derived.target = current_index.map(|index| targets[index]);
-    let family = arena.family428650_actor_mut(actor).unwrap();
+    let family = arena.ai_unit_actor_mut(actor).unwrap();
     family.words_188_19c[1] = Some(n(&input["timer"]));
     family.words_188_19c[2] = Some(n(&input["distance"]));
     family.word_22e = n(&input["flags"]) as u16;
@@ -105,7 +105,7 @@ fn fixture(input: &Value, stop_refresh: bool) -> (ObjectArena, ObjectId, [Native
 }
 
 fn snapshot(arena: &ObjectArena, actor: ObjectId, targets: [NativeHeapRef; 3], rng: u32) -> Value {
-    let family = arena.family428650_actor(actor).unwrap();
+    let family = arena.ai_unit_actor(actor).unwrap();
     json!({
         "timer":family.words_188_19c[1].unwrap(),
         "state":arena.derived_actor(actor).unwrap().target_status.unwrap(),

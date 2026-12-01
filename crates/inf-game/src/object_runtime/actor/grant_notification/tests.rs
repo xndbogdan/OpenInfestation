@@ -81,9 +81,7 @@ fn scientist(arena: &mut ObjectArena, ids: &[u16], byte: u8) -> ObjectId {
 }
 
 fn scientist_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut ScientistState {
-    let Family428650Class::ProbeUnit(probe) =
-        &mut arena.family428650_actor_mut(actor).unwrap().class
-    else {
+    let AiUnitClass::ProbeUnit(probe) = &mut arena.ai_unit_actor_mut(actor).unwrap().class else {
         panic!("actual probe family")
     };
     let ProbeUnitClass::Scientist(state) = &mut probe.class else {
@@ -150,9 +148,7 @@ fn canonical_actors() -> (ObjectArena, Vec<(&'static str, ObjectId)>) {
         ),
         (
             "family",
-            arena
-                .allocate_family428650_actor(request(), &mut rng)
-                .unwrap(),
+            arena.allocate_ai_unit_actor(request(), &mut rng).unwrap(),
         ),
         (
             "probe",
@@ -172,14 +168,12 @@ fn canonical_actors() -> (ObjectArena, Vec<(&'static str, ObjectId)>) {
         ),
         (
             "selector34",
-            arena
-                .allocate_selector34_actor(request(), &mut rng)
-                .unwrap(),
+            arena.allocate_pership_actor(request(), &mut rng).unwrap(),
         ),
         (
             "selector35",
             arena
-                .allocate_selector35_actor(request(), &mut rng)
+                .allocate_alien_ship_actor(request(), &mut rng)
                 .unwrap(),
         ),
         (
@@ -190,21 +184,17 @@ fn canonical_actors() -> (ObjectArena, Vec<(&'static str, ObjectId)>) {
         ),
         (
             "selector11",
-            arena
-                .allocate_selector11_actor(request(), &mut rng)
-                .unwrap(),
+            arena.allocate_turret_actor(request(), &mut rng).unwrap(),
         ),
         (
             "selector60",
             arena
-                .allocate_selector60_actor(request(), &mut rng)
+                .allocate_objectives_actor(request(), &mut rng)
                 .unwrap(),
         ),
         (
             "selector77",
-            arena
-                .allocate_selector77_actor(request(), &mut rng)
-                .unwrap(),
+            arena.allocate_eye_actor(request(), &mut rng).unwrap(),
         ),
         (
             "selector16",
@@ -244,10 +234,10 @@ fn scientist_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ActorExtension::Derived(derived) = &mut actor.extension else {
         panic!("derived")
     };
-    let DerivedActorClass::Family428650(family) = &mut derived.class else {
+    let DerivedActorClass::AiUnit(family) = &mut derived.class else {
         panic!("family")
     };
-    let Family428650Class::ProbeUnit(probe) = &mut family.class else {
+    let AiUnitClass::ProbeUnit(probe) = &mut family.class else {
         panic!("probe")
     };
     let ProbeUnitClass::Scientist(state) = &mut probe.class else {
@@ -299,7 +289,7 @@ fn snapshot(arena: &ObjectArena, writes: &[(ObjectId, u8)]) -> (Vec<ObjectState>
             (
                 &arena.actor_payloads,
                 &arena.constructor_allocations,
-                &arena.selector60_rows,
+                &arena.objectives_rows,
                 &arena.players,
                 &arena.world_load,
                 allocations

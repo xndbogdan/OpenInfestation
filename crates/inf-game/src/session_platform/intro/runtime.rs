@@ -10,9 +10,9 @@ use crate::{
     frontend_assets::FrontendAssets,
     object_runtime::{
         ActorWaterPlane, ArenaIntroInputs, ArenaIntroRequest, ArenaIntroServices,
-        CreationListenerEffects, CreationListeners, FamilyUpdateClass, FamilyUpdateProgress,
-        FamilyUpdateRequest, IntroAdmissionInputs, ObjectArena, ObjectId, ScientistTailRequest,
-        Selector77TickRequest, Selector90MotionMode, Selector93TickRequest,
+        CreationListenerEffects, CreationListeners, EyeTickRequest, FamilyUpdateClass,
+        FamilyUpdateProgress, FamilyUpdateRequest, IntroAdmissionInputs, ObjectArena, ObjectId,
+        ScientistTailRequest, Selector90MotionMode, Selector93TickRequest,
         TrackedTankTailPrefixRequest,
     },
     process_particles::{factories::ParticleFactoryProcessState, ProcessParticleRuntime},
@@ -154,7 +154,7 @@ struct WorldActorTickContext<'a> {
     surface_snap_53a128: &'a u8,
     factory_process: &'a mut ParticleFactoryProcessState,
     behavior_tables: &'a mut crate::object_runtime::ProcessActorBehaviorTables,
-    selector35_process: &'a mut crate::object_runtime::Selector35RouteProcessState,
+    alien_ship_process: &'a mut crate::object_runtime::AlienShipRouteProcessState,
     actor_motion: &'a crate::object_runtime::ProcessActorMotionState,
     model_process: &'a crate::model_process::ModelProcessOwners,
     actor_shared_basis: &'a inf_formats::native_basis::NativeBasis,
@@ -336,7 +336,7 @@ impl<P: PortPlatform> PortSession<P> {
                 surface_snap_53a128: &self.surface_snap_53a128,
                 factory_process: &mut self.factory_process,
                 behavior_tables: &mut self.actor_behavior_tables,
-                selector35_process: &mut self.selector35_process,
+                alien_ship_process: &mut self.alien_ship_process,
                 actor_motion: &self.actor_motion,
                 model_process: &self.model_process,
                 actor_shared_basis: &self.object_draw_process.shared_basis,
@@ -1438,9 +1438,9 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             }
             return;
         }
-        if !alternate_3c && arena.selector60_actor(actor).is_ok() {
+        if !alternate_3c && arena.objectives_actor(actor).is_ok() {
             if arena
-                .selector60_actor(actor)
+                .objectives_actor(actor)
                 .is_ok_and(|state| state.update_stopped)
             {
                 return;
@@ -1449,11 +1449,11 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 match inf_formats::FrontendExecutable::parse(context.assets.executable_bytes()) {
                     Ok(executable) => executable,
                     Err(error) => {
-                        eprintln!("World selector60 source unavailable: {error}");
+                        eprintln!("World objectives source unavailable: {error}");
                         return;
                     }
                 };
-            let mut host = crate::session_platform::world_actor_update::WorldSelector60Host {
+            let mut host = crate::session_platform::world_actor_update::WorldObjectivesHost {
                 factory: crate::session_platform::world_actor_factory::WorldActorChildHost {
                     residency: context.residency,
                     executable,
@@ -1473,9 +1473,9 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 mission: &world.mission,
             };
             if let Err(error) =
-                arena.run_selector60_update(actor, context.microseconds, &mut host, &mut world.rng)
+                arena.run_objectives_update(actor, context.microseconds, &mut host, &mut world.rng)
             {
-                eprintln!("World selector60 stopped after reached writes: {actor:?} {error}");
+                eprintln!("World objectives stopped after reached writes: {actor:?} {error}");
             }
             return;
         }
@@ -2899,15 +2899,15 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
         // 00478F20 transfers the node before this callback. Concrete class
         // admission selects 00424830/004679F0/00481710/0043E6D0, never a
         // mission/ref whitelist. Bit80000000 selects virtual+3C instead.
-        if !alternate_3c && arena.selector77_actor(actor).is_ok() {
-            if callbacks.selector77_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if !alternate_3c && arena.eye_actor(actor).is_ok() {
+            if callbacks.eye_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable = match inf_formats::FrontendExecutable::parse(context.assets.executable_bytes()) {
                 Ok(executable) => executable,
                 Err(error) => {
                     eprintln!("World actor update source stopped: {actor:?} constructor77: {error}");
-                    callbacks.selector77_stops.push((actor, error.to_string()));
+                    callbacks.eye_stops.push((actor, error.to_string()));
                     return;
                 }
             };
@@ -2940,7 +2940,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 rng: &mut world.rng,
                 sine_quarter: sine,
             };
-            let request = Selector77TickRequest {
+            let request = EyeTickRequest {
                 microseconds: context.microseconds,
                 process_null_handle,
                 status_load_factor: Some(status_load_factor),
@@ -2951,33 +2951,33 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             };
             // 00408AB0, the eyes' own +24 (selector 79), and 00409070, the
             // members' (selector 80).
-            let result = if arena.selector79(actor).is_ok() {
-                arena.tick_selector79(actor, request, &mut host)
-            } else if arena.selector80(actor).is_ok() {
-                arena.tick_selector80(actor, request, &mut host)
+            let result = if arena.linked_eye(actor).is_ok() {
+                arena.tick_linked_eye(actor, request, &mut host)
+            } else if arena.spawner_member(actor).is_ok() {
+                arena.tick_spawner_member(actor, request, &mut host)
             } else {
-                arena.tick_selector77(actor, request, &mut host)
+                arena.tick_eye(actor, request, &mut host)
             };
             if let Err(error) = result {
                 eprintln!("World actor feature stopped after reached writes: {actor:?} constructor77 virtual+24: {error}");
-                callbacks.selector77_stops.push((actor, error.to_string()));
+                callbacks.eye_stops.push((actor, error.to_string()));
             }
             return;
         }
         // 004019E0, or (another machine's turret) 00402630.
-        if arena.selector11_actor(actor).is_ok() {
-            if callbacks.selector11_stops.iter().any(|(stopped, _)| *stopped == actor) {
+        if arena.turret_actor(actor).is_ok() {
+            if callbacks.turret_stops.iter().any(|(stopped, _)| *stopped == actor) {
                 return;
             }
             let executable = match inf_formats::FrontendExecutable::parse(context.assets.executable_bytes()) {
                 Ok(executable) => executable,
                 Err(error) => {
                     eprintln!("World actor update source stopped: {actor:?} constructor11: {error}");
-                    callbacks.selector11_stops.push((actor, error.to_string()));
+                    callbacks.turret_stops.push((actor, error.to_string()));
                     return;
                 }
             };
-            let mut host = crate::session_platform::world_actor_update::WorldSelector11Host {
+            let mut host = crate::session_platform::world_actor_update::WorldTurretHost {
                 family: WorldFamilyUpdateHost {
                     owners: WorldDamageOwners {
                         grant_text: context.grant_text,
@@ -3008,7 +3008,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 world_flags: world.world_flags,
                 camera_settings: context.inputs.camera_settings,
             };
-            let request = crate::object_runtime::Selector11TickRequest {
+            let request = crate::object_runtime::TurretTickRequest {
                 microseconds: context.microseconds,
                 status_load_factor: Some(status_load_factor),
                 water_plane,
@@ -3018,7 +3018,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 process_velocity: Some(crate::object_runtime::PROCESS_VELOCITY_0055F0F8),
             };
             let result = if alternate_3c {
-                arena.tick_remote_selector11(
+                arena.tick_remote_turret(
                     actor,
                     context.microseconds,
                     sine,
@@ -3026,14 +3026,14 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     &mut host,
                 )
             } else {
-                arena.tick_selector11(actor, &request, &mut host)
+                arena.tick_turret(actor, &request, &mut host)
             };
             if let Err(error) = result {
                 eprintln!(
                     "World actor feature stopped after reached writes: {actor:?} constructor11 virtual+{}: {error}",
                     if alternate_3c { "3C" } else { "24" }
                 );
-                callbacks.selector11_stops.push((actor, error.to_string()));
+                callbacks.turret_stops.push((actor, error.to_string()));
             }
             return;
         }
@@ -3114,7 +3114,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 // (`PortFixes::paced_actors`).
                 let microseconds = match class {
                     FamilyUpdateClass::Scientist
-                    | FamilyUpdateClass::Selector35
+                    | FamilyUpdateClass::AlienShip
                     | FamilyUpdateClass::Walker
                     | FamilyUpdateClass::TrackedTank => {
                         match context.paced_microseconds {
@@ -3149,7 +3149,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 };
                 if class == FamilyUpdateClass::Scientist {
                     crate::event_log::scientist(arena, actor);
-                } else if class == FamilyUpdateClass::Selector35 {
+                } else if class == FamilyUpdateClass::AlienShip {
                     crate::event_log::small_ship(arena, actor);
                 }
                 if callbacks.family_prefix_stops.iter().any(|stop| stop.actor == actor) {
@@ -3219,7 +3219,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                 return;
                             }
                         };
-                        // Wrapper helper fades and Selector35 timer expiry
+                        // Wrapper helper fades and AlienShip timer expiry
                         // precede host callbacks. Reached clears receive the
                         // actual process NULL, separate from registry lookup.
                         let helper_inputs = crate::object_runtime::FamilyHelperHistoryInputs {
@@ -3233,7 +3233,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                             factory_process: &mut *context.factory_process,
                             session: &mut *context.state,
                             behavior_tables: &mut *context.behavior_tables,
-                            selector35_process: &mut *context.selector35_process,
+                            alien_ship_process: &mut *context.alien_ship_process,
                             tasks: &mut *context.tasks,
                             particles: &mut *context.particles,
                             sounds: &mut *context.sounds,
@@ -3393,10 +3393,10 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                     }
                                 }
                             }
-                            Ok(()) if class == FamilyUpdateClass::Selector35 => {
+                            Ok(()) if class == FamilyUpdateClass::AlienShip => {
                                 use crate::session_platform::world_actor_update::{
-                                    tick_world_selector35_tail, WorldSelector35ClearanceHost,
-                                    WorldSelector35TailContext,
+                                    tick_world_alien_ship_tail, WorldAlienShipClearanceHost,
+                                    WorldAlienShipTailContext,
                                 };
                                 let mut camera_context = crate::session_platform::world_actor_factory::WorldCameraFactoryContext::new(
                                     crate::session_platform::world_actor_factory::WorldCameraInputs {
@@ -3405,11 +3405,11 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                         process: Some(&*context.factory_process), animation_clock: context.clock,
                                     });
                                 let mut camera = camera_context.factory(&world.terrain, world.world_flags, listeners);
-                                match tick_world_selector35_tail(arena, actor, WorldSelector35TailContext {
+                                match tick_world_alien_ship_tail(arena, actor, WorldAlienShipTailContext {
                                     microseconds: microseconds,
                                     settings_7c: context.inputs.settings_7c,
                                     executable, sine,
-                                    clearance: WorldSelector35ClearanceHost {
+                                    clearance: WorldAlienShipClearanceHost {
                                         residency: context.residency, source: &world.terrain_source,
                                         terrain: &world.terrain, furniture: context.furniture_query,
                                     },
@@ -3422,15 +3422,15 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                 }) {
                                     Ok(()) => return,
                                     Err(error) => {
-                                        eprintln!("World selector35 tail stopped after reached writes: {actor:?} {error}");
-                                        FamilyPrefixStopReason::Selector35TailFailed(error)
+                                        eprintln!("World alien_ship tail stopped after reached writes: {actor:?} {error}");
+                                        FamilyPrefixStopReason::AlienShipTailFailed(error)
                                     }
                                 }
                             }
-                            Ok(()) if class == FamilyUpdateClass::Selector34 => {
+                            Ok(()) if class == FamilyUpdateClass::Pership => {
                                 use crate::session_platform::world_actor_update::{
-                                    tick_world_selector34_tail, WorldSelector34TailContext,
-                                    WorldSelector35ClearanceHost,
+                                    tick_world_pership_tail, WorldPershipTailContext,
+                                    WorldAlienShipClearanceHost,
                                 };
                                 let mut camera_context = crate::session_platform::world_actor_factory::WorldCameraFactoryContext::new(
                                     crate::session_platform::world_actor_factory::WorldCameraInputs {
@@ -3439,12 +3439,12 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                         process: Some(&*context.factory_process), animation_clock: context.clock,
                                     });
                                 let mut camera = camera_context.factory(&world.terrain, world.world_flags, listeners);
-                                match tick_world_selector34_tail(arena, actor, WorldSelector34TailContext {
+                                match tick_world_pership_tail(arena, actor, WorldPershipTailContext {
                                     microseconds: microseconds,
                                     settings_7c: context.inputs.settings_7c,
                                     executable, sine,
                                     inverse_sine: context.inverse_sine,
-                                    clearance: WorldSelector35ClearanceHost {
+                                    clearance: WorldAlienShipClearanceHost {
                                         residency: context.residency, source: &world.terrain_source,
                                         terrain: &world.terrain, furniture: context.furniture_query,
                                     },
@@ -3462,8 +3462,8 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                 }) {
                                     Ok(()) => return,
                                     Err(error) => {
-                                        eprintln!("World selector34 tail stopped after reached writes: {actor:?} {error}");
-                                        FamilyPrefixStopReason::Selector34TailFailed(error)
+                                        eprintln!("World pership tail stopped after reached writes: {actor:?} {error}");
+                                        FamilyPrefixStopReason::PershipTailFailed(error)
                                     }
                                 }
                             }

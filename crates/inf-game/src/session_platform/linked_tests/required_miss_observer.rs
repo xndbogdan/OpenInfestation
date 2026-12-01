@@ -630,11 +630,11 @@ fn actual_linked_first_miss_stages_publish_source_identity_without_mutating_the_
             ),
         ),
         (
-            "object_runtime/actor/derived/family428650.rs",
+            "object_runtime/actor/derived/ai_unit.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/family428650.rs"
+                    "../../object_runtime/actor/derived/ai_unit.rs"
                 ))
             ),
         ),
@@ -648,12 +648,10 @@ fn actual_linked_first_miss_stages_publish_source_identity_without_mutating_the_
             ),
         ),
         (
-            "object_runtime/actor/derived/selector77.rs",
+            "object_runtime/actor/derived/eye.rs",
             format!(
                 "{:x}",
-                Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/selector77.rs"
-                ))
+                Sha256::digest(include_bytes!("../../object_runtime/actor/derived/eye.rs"))
             ),
         ),
         (

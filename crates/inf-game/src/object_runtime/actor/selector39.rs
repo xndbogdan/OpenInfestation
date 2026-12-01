@@ -324,14 +324,14 @@ impl ObjectArena {
             | ActorExtension::BannerBase
             | ActorExtension::AttractDemoActor(_) => FamilyLinkChange::None,
             ActorExtension::Derived(derived) => match &derived.class {
-                DerivedActorClass::Turret(_) => self.selector11_link_message(target, code)?,
-                DerivedActorClass::Objectives(_) => self.selector60_link_message(target, code)?,
+                DerivedActorClass::Turret(_) => self.turret_link_message(target, code)?,
+                DerivedActorClass::Objectives(_) => self.objectives_link_message(target, code)?,
                 // 004270B0 (central derived, the family/probe/4236 bases and
                 // selectors 10/34/35/36/77) and scientist's 00468BE0 act
                 // only on codes 0xD and 0x16.
                 DerivedActorClass::Base
                 | DerivedActorClass::Eye(_)
-                | DerivedActorClass::Family428650(_) => FamilyLinkChange::None,
+                | DerivedActorClass::AiUnit(_) => FamilyLinkChange::None,
                 DerivedActorClass::AcamVehicle(_) => {
                     return Err(ObjectError::LinkMessageBoundary(target).into())
                 }

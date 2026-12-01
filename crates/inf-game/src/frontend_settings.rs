@@ -351,7 +351,7 @@ pub struct PortFixes {
     /// player's unit to come within the transport's reach `+240` after its
     /// last touch, so the message can come late or not at all. Applies on
     /// every renderer; off in a network game. See
-    /// [`crate::object_runtime::ObjectArena::selector35_grant_rescue`].
+    /// [`crate::object_runtime::ObjectArena::alien_ship_grant_rescue`].
     #[serde(default = "fix_enabled")]
     pub mission_completion: bool,
     /// Release the pad's held buttons and deflected axes when a player message

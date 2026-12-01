@@ -34,7 +34,7 @@
 
 use thiserror::Error;
 
-use super::{ActorExtension, DerivedActorClass, Family428650Class, ProbeUnitClass};
+use super::{ActorExtension, AiUnitClass, DerivedActorClass, ProbeUnitClass};
 use crate::object_runtime::{
     ActorMessage, DerivedActorError, ObjectArena, ObjectError, ObjectId, PlayerActorLookupContext,
     PlayerId, VehicleMessageEffect, VehicleMessageError,
@@ -90,11 +90,11 @@ pub enum ActorMessageError {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Receiver {
     Family4270b0,
-    Selector79,
-    Selector11,
+    LinkedEye,
+    Turret,
     Selector2,
     Scientist,
-    Selector60,
+    Objectives,
     Shared4045f0,
     Selector53,
     Selector52,
@@ -145,20 +145,20 @@ impl ObjectArena {
         Ok(match &self.actor(actor)?.extension {
             ActorExtension::Derived(derived) => match &derived.class {
                 DerivedActorClass::AcamVehicle(_) => Some(Receiver::Selector2),
-                DerivedActorClass::Turret(_) => Some(Receiver::Selector11),
-                DerivedActorClass::Objectives(_) => Some(Receiver::Selector60),
-                DerivedActorClass::Eye(eye) if eye.pair.is_some() => Some(Receiver::Selector79),
+                DerivedActorClass::Turret(_) => Some(Receiver::Turret),
+                DerivedActorClass::Objectives(_) => Some(Receiver::Objectives),
+                DerivedActorClass::Eye(eye) if eye.pair.is_some() => Some(Receiver::LinkedEye),
                 DerivedActorClass::Base | DerivedActorClass::Eye(_) => Some(Receiver::Family4270b0),
-                DerivedActorClass::Family428650(family) => match &family.class {
-                    Family428650Class::ProbeUnit(probe) => match &probe.class {
+                DerivedActorClass::AiUnit(family) => match &family.class {
+                    AiUnitClass::ProbeUnit(probe) => match &probe.class {
                         ProbeUnitClass::Scientist(_) => Some(Receiver::Scientist),
                         ProbeUnitClass::Base | ProbeUnitClass::GroundUnit(_) => {
                             Some(Receiver::Family4270b0)
                         }
                     },
-                    Family428650Class::Base
-                    | Family428650Class::Selector34(_)
-                    | Family428650Class::Selector35(_) => Some(Receiver::Family4270b0),
+                    AiUnitClass::Base | AiUnitClass::Pership(_) | AiUnitClass::AlienShip(_) => {
+                        Some(Receiver::Family4270b0)
+                    }
                 },
             },
             ActorExtension::Shared
@@ -242,9 +242,9 @@ impl ObjectArena {
             ))),
             // 00408A70: message 3 makes the eye a follower; message 2's
             // strike (00408DA0) runs in the eyes' own update.
-            Receiver::Selector79 => match self.selector79_message(actor, message.sender, code)? {
-                super::Selector79Message::Done => Ok(ActorMessageReply::Done(0)),
-                super::Selector79Message::Strike => Err(unported(0x0040_8a70)),
+            Receiver::LinkedEye => match self.linked_eye_message(actor, message.sender, code)? {
+                super::LinkedEyeMessage::Done => Ok(ActorMessageReply::Done(0)),
+                super::LinkedEyeMessage::Strike => Err(unported(0x0040_8a70)),
             },
             Receiver::Family4270b0 => {
                 if code == 0xd {
@@ -252,13 +252,13 @@ impl ObjectArena {
                 }
                 Ok(ActorMessageReply::Done(0))
             }
-            Receiver::Selector11 => match code {
+            Receiver::Turret => match code {
                 0xb => {
-                    raise(&mut self.selector11_mut(actor)?.word_1b0);
+                    raise(&mut self.turret_mut(actor)?.word_1b0);
                     Ok(ActorMessageReply::Done(0))
                 }
                 0xc => {
-                    self.selector11_mut(actor)?.word_1b0 = TIMER_LONG;
+                    self.turret_mut(actor)?.word_1b0 = TIMER_LONG;
                     Ok(ActorMessageReply::Done(0))
                 }
                 0xd => {
@@ -274,7 +274,7 @@ impl ObjectArena {
                 0x16 => Err(unported(0x0046_8be0)),
                 _ => Ok(ActorMessageReply::Done(0)),
             },
-            Receiver::Selector60 => match code {
+            Receiver::Objectives => match code {
                 7 | 8 => Err(unported(0x0048_0f40)),
                 _ => Ok(ActorMessageReply::Done(0)),
             },

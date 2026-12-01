@@ -5,7 +5,7 @@
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
-use super::{Family428650Class, FamilyTargetSlot, ProbeUnitClass};
+use super::{AiUnitClass, FamilyTargetSlot, ProbeUnitClass};
 use crate::object_runtime::{
     ActorConstructionError, ActorExtension, ActorHandle, ActorInteractionError,
     BehaviorPredicateContext, DerivedActorClass, FamilyCandidateGateError,
@@ -71,14 +71,12 @@ impl TaskRelationHost for CanonicalTaskQueries<'_> {
         // All other represented final tables have the pure null 00401300.
         Ok(match &context.arena.actor(actor)?.extension {
             ActorExtension::Derived(state) => match &state.class {
-                DerivedActorClass::Family428650(state) => match &state.class {
-                    Family428650Class::ProbeUnit(state) => match &state.class {
+                DerivedActorClass::AiUnit(state) => match &state.class {
+                    AiUnitClass::ProbeUnit(state) => match &state.class {
                         ProbeUnitClass::Scientist(_) => Some(actor),
                         ProbeUnitClass::Base | ProbeUnitClass::GroundUnit(_) => None,
                     },
-                    Family428650Class::Base
-                    | Family428650Class::Selector34(_)
-                    | Family428650Class::Selector35(_) => None,
+                    AiUnitClass::Base | AiUnitClass::Pership(_) | AiUnitClass::AlienShip(_) => None,
                 },
                 DerivedActorClass::Base
                 | DerivedActorClass::AcamVehicle(_)
@@ -175,7 +173,7 @@ impl ObjectArena {
     ) -> Result<bool, FamilyActorListSelectionError<H::Error>> {
         let actor = request.actor;
         // Actual class custody selects the body independently of mutable B4.
-        if matches!(&self.family428650_actor(actor)?.class, Family428650Class::ProbeUnit(state) if matches!(state.class, ProbeUnitClass::Scientist(_)))
+        if matches!(&self.ai_unit_actor(actor)?.class, AiUnitClass::ProbeUnit(state) if matches!(state.class, ProbeUnitClass::Scientist(_)))
         {
             return self.select_scientist_actor_list_targets(request, context, host);
         }
@@ -264,8 +262,8 @@ impl ObjectArena {
                 address: 0x0042_92ab,
             },
         )?;
-        if self.family428650_actor(actor)?.word_20c != null.raw() {
-            let boost = self.family428650_actor(actor)?.word_214;
+        if self.ai_unit_actor(actor)?.word_20c != null.raw() {
+            let boost = self.ai_unit_actor(actor)?.word_214;
             selection.primary.score = selection
                 .primary
                 .score
@@ -318,7 +316,7 @@ impl ObjectArena {
         actor: ObjectId,
         context: &BehaviorPredicateContext<'_>,
     ) -> Result<[u16; 3], FamilyActorListSelectionError<E>> {
-        let source = ActorHandle::from_raw(self.family428650_actor(actor)?.word_20c);
+        let source = ActorHandle::from_raw(self.ai_unit_actor(actor)?.word_20c);
         let null = context.process.process_null_handle.ok_or(
             FamilyActorListSelectionError::MissingProcessNull {
                 address: 0x0042_8fc6,
@@ -342,8 +340,8 @@ impl ObjectArena {
             },
         )?;
         // Preserve the distinct +104 order: +20C before +210, then XYZ.
-        self.family428650_actor_mut(actor)?.word_20c = null.raw();
-        self.family428650_actor_mut(actor)?.word_210 = 0;
+        self.ai_unit_actor_mut(actor)?.word_20c = null.raw();
+        self.ai_unit_actor_mut(actor)?.word_210 = 0;
         self.family_actor_list_position(actor)
     }
 

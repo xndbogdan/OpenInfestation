@@ -36,7 +36,7 @@ fn with_behavior<R>(
         factory_process: &mut owners.factory_process,
         session: &mut owners.state,
         behavior_tables: &mut owners.behavior_tables,
-        selector35_process: &mut owners.selector35_process,
+        alien_ship_process: &mut owners.alien_ship_process,
         tasks: &mut owners.tasks,
         particles: &mut owners.particles,
         sounds: &mut owners.sounds,
@@ -75,7 +75,7 @@ fn supply_dying_schedule(world: &mut WorldSession, actor: ObjectId, entered: boo
                 panic!("derived actor")
             };
             derived.delay = 0;
-            let DerivedActorClass::Family428650(family) = &mut derived.class else {
+            let DerivedActorClass::AiUnit(family) = &mut derived.class else {
                 panic!("family actor")
             };
             family.word_184 = if entered { 1 } else { -1 };
@@ -277,7 +277,7 @@ fn production_scientist_dying_failure_keeps_the_effect_prefix_without_replay() {
         world.arena.derived_actor(actor).unwrap().engine_scale_a,
         Some(0x8000)
     );
-    assert_eq!(world.arena.family428650_actor(actor).unwrap().word_184, -1);
+    assert_eq!(world.arena.ai_unit_actor(actor).unwrap().word_184, -1);
     assert_eq!(world.rng, expected_rng);
     // The first real debris allocation precedes its required process source.
     assert_eq!(owners.particles.free_count(), 399);

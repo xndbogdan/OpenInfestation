@@ -499,11 +499,11 @@ impl ActorChildHost for WorldActorChildHost<'_, '_> {
         let admitted = arena.acam_vehicle_actor(parent).is_ok()
             || arena.selector15(parent).is_ok()
             || arena.walker_actor(parent).is_ok()
-            || arena.selector11_actor(parent).is_ok()
+            || arena.turret_actor(parent).is_ok()
             || arena.scientist_actor(parent).is_ok()
-            || arena.selector35_actor(parent).is_ok()
+            || arena.alien_ship_actor(parent).is_ok()
             || arena.tracked_tank_actor(parent).is_ok()
-            || arena.selector77_actor(parent).is_ok();
+            || arena.eye_actor(parent).is_ok();
         if !admitted {
             return Err(
                 format!("parent {parent:?}'s final table has no admitted virtual +48").into(),

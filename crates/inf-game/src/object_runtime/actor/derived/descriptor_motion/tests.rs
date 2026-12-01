@@ -66,12 +66,10 @@ fn fixture(profile: FamilyBehaviorProfile) -> (ObjectArena, ObjectId) {
                 },
             )
             .unwrap(),
-        FamilyBehaviorProfile::Selector35 => {
-            arena.allocate_selector35_actor(request(), &mut 0).unwrap()
+        FamilyBehaviorProfile::AlienShip => {
+            arena.allocate_alien_ship_actor(request(), &mut 0).unwrap()
         }
-        FamilyBehaviorProfile::Selector34 => {
-            arena.allocate_selector34_actor(request(), &mut 0).unwrap()
-        }
+        FamilyBehaviorProfile::Pership => arena.allocate_pership_actor(request(), &mut 0).unwrap(),
     };
     (arena, actor)
 }
@@ -90,12 +88,10 @@ fn retain(
         FamilyBehaviorProfile::Scientist { .. } => {
             arena.set_scientist_retained(actor, owner, offset).unwrap()
         }
-        FamilyBehaviorProfile::Selector35 => {
-            arena.set_selector35_retained(actor, owner, offset).unwrap()
+        FamilyBehaviorProfile::AlienShip => {
+            arena.set_alien_ship_retained(actor, owner, offset).unwrap()
         }
-        FamilyBehaviorProfile::Selector34 => {
-            arena.set_selector34_retained(actor, owner, offset).unwrap()
-        }
+        FamilyBehaviorProfile::Pership => arena.set_pership_retained(actor, owner, offset).unwrap(),
     }
 }
 
@@ -103,7 +99,7 @@ fn profile(name: &str) -> FamilyBehaviorProfile {
     match name {
         "family-mode1" => FamilyBehaviorProfile::GroundUnit { mode: 1 },
         "family-mode2" => FamilyBehaviorProfile::GroundUnit { mode: 2 },
-        "selector35" => FamilyBehaviorProfile::Selector35,
+        "selector35" => FamilyBehaviorProfile::AlienShip,
         "selector12-absent" => FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
@@ -154,7 +150,7 @@ fn descriptor_motion_scores_match_312_original_wrapper_receipts_without_writes()
             )
             .unwrap();
         retain(&mut arena, actor, profile, &owner, retained_base);
-        let scores = &mut arena.family428650_actor_mut(actor).unwrap().words_1d8_200;
+        let scores = &mut arena.ai_unit_actor_mut(actor).unwrap().words_1d8_200;
         scores[1] = word(&case["first"]);
         scores[3] = word(&case["second"]);
         scores[2] = word(&case["third"]);
@@ -168,8 +164,8 @@ fn descriptor_motion_scores_match_312_original_wrapper_receipts_without_writes()
             "{case}"
         );
         assert_eq!(arena.derived_actor(actor).unwrap(), &before, "{case}");
-        assert_eq!(arena.family428650_actor(actor).unwrap().word_220, None);
-        if !matches!(profile, FamilyBehaviorProfile::Selector35) {
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_220, None);
+        if !matches!(profile, FamilyBehaviorProfile::AlienShip) {
             assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         }
     }
@@ -182,7 +178,7 @@ fn descriptor_motion_zero_is_lazy_and_repeated_reads_use_shared_live_bytes() {
     let owner = allocation(vec![0; 14]);
     retain(&mut arena, actor, profile, &owner, 0);
     arena.derived_actor_mut(actor).unwrap().radius = -3;
-    let state = arena.family428650_actor_mut(actor).unwrap();
+    let state = arena.ai_unit_actor_mut(actor).unwrap();
     state.words_1d8_200[1] = 0x8000_0000;
     state.words_1d8_200[2] = 0x8000_0001;
     state.words_1d8_200[3] = 0x7fff_ffff;
@@ -196,7 +192,7 @@ fn descriptor_motion_zero_is_lazy_and_repeated_reads_use_shared_live_bytes() {
     ));
     arena.release_actor_service(released).unwrap();
     arena
-        .family428650_actor_mut(actor)
+        .ai_unit_actor_mut(actor)
         .unwrap()
         .targets_1d4_1fc
         .fill(Some(released));
@@ -235,7 +231,7 @@ fn descriptor_motion_zero_is_lazy_and_repeated_reads_use_shared_live_bytes() {
             .unwrap();
     }
     assert!(arena
-        .family428650_actor(actor)
+        .ai_unit_actor(actor)
         .unwrap()
         .targets_1d4_1fc
         .iter()
@@ -283,8 +279,8 @@ fn descriptor_motion_preserves_missing_owners_and_class_admission_boundaries() {
             DerivedActorError::MissingScientistPayload,
         ),
         (
-            FamilyBehaviorProfile::Selector35,
-            DerivedActorError::MissingSelector35Payload,
+            FamilyBehaviorProfile::AlienShip,
+            DerivedActorError::MissingAlienShipPayload,
         ),
     ] {
         let (mut arena, actor) = fixture(profile);
@@ -299,23 +295,23 @@ fn descriptor_motion_preserves_missing_owners_and_class_admission_boundaries() {
     }
     let mut arena = arena();
     let base = arena
-        .allocate_family428650_actor(self::request(), &mut 0)
+        .allocate_ai_unit_actor(self::request(), &mut 0)
         .unwrap();
     assert_eq!(
         arena.score_family_descriptor(base, request, FamilyDescriptorScoreRng::RequiredAtReach),
         Err(FamilyDescriptorScoreError::UnsupportedRetainedBinding(base))
     );
     let actor = arena
-        .allocate_selector34_actor(self::request(), &mut 0)
+        .allocate_pership_actor(self::request(), &mut 0)
         .unwrap();
     assert_eq!(
         arena.score_family_descriptor(actor, request, FamilyDescriptorScoreRng::RequiredAtReach),
         Err(FamilyDescriptorScoreError::Derived(
-            DerivedActorError::MissingSelector34Payload
+            DerivedActorError::MissingPershipPayload
         ))
     );
     let owner = allocation(vec![0; 10]);
-    arena.set_selector34_retained(actor, &owner, 0).unwrap();
+    arena.set_pership_retained(actor, &owner, 0).unwrap();
     assert_eq!(
         arena.score_family_descriptor(actor, request, FamilyDescriptorScoreRng::RequiredAtReach),
         Ok(0)

@@ -16,7 +16,7 @@ fn ships() -> (ObjectArena, ObjectId, ObjectId) {
     .unwrap();
     let allocate = |arena: &mut ObjectArena| {
         arena
-            .allocate_selector35_actor(
+            .allocate_alien_ship_actor(
                 DerivedActorConstructionRequest {
                     actor: ActorConstructionRequest {
                         constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
@@ -65,7 +65,7 @@ fn set(arena: &mut ObjectArena, actor: ObjectId, spec: &Value) {
     let derived = arena.derived_actor_mut(actor).unwrap();
     derived.delay = word(&spec["word_144"]) as i32;
     derived.target_distance = Some(word(&spec["word_14c"]));
-    arena.family428650_actor_mut(actor).unwrap().word_22e = word(&spec["byte_22e"]) as u16;
+    arena.ai_unit_actor_mut(actor).unwrap().word_22e = word(&spec["byte_22e"]) as u16;
 }
 
 #[test]
@@ -123,7 +123,7 @@ fn family_pair_reaction_matches_native_00427c20() {
             word(&case["final_flags"])
         );
         assert_eq!(
-            arena.family428650_actor(a).unwrap().word_22e as u8,
+            arena.ai_unit_actor(a).unwrap().word_22e as u8,
             word(&case["final_22e"]) as u8,
             "case {index}"
         );
@@ -258,7 +258,7 @@ fn family_rescue_accept_matches_native_00425b90() {
                 "{name}"
             );
             assert_eq!(
-                arena.family428650_actor(ship).unwrap().count_1a0,
+                arena.ai_unit_actor(ship).unwrap().count_1a0,
                 word(&after["word_1a0"]),
                 "{name}"
             );

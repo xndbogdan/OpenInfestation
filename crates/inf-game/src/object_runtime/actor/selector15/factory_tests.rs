@@ -1986,10 +1986,7 @@ fn a_course_target_that_a_scientist_fills_grants_its_7a() {
         .unwrap());
     assert!(host.events.is_empty());
     assert!(!disposed(arena, scientists[1]));
-    assert_eq!(
-        arena.family428650_actor(scientists[1]).unwrap().word_22e & 1,
-        1
-    );
+    assert_eq!(arena.ai_unit_actor(scientists[1]).unwrap().word_22e & 1, 1);
     assert!(!owned(arena));
 }
 

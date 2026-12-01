@@ -48,7 +48,7 @@ pub trait WorldContactHost {
     ) -> Result<(), Self::Error>;
     /// Process 0054E894, read by the crash arms at 00434F75 and 0043F470.
     fn process_null_handle(&self) -> Option<ActorHandle>;
-    /// One service of a Selector34/35 +94 crash arm, in native order.
+    /// One service of a Pership/35 +94 crash arm, in native order.
     fn destruction_effect(
         &mut self,
         arena: &mut ObjectArena,
@@ -94,7 +94,7 @@ impl<H: WorldContactHost> Selector59ContactHost for BoulderContact<'_, H> {
     }
 }
 
-/// Services the Selector34 (00434ED0, +C4 not 3) and Selector35 (0043F3E0,
+/// Services the Pership (00434ED0, +C4 not 3) and AlienShip (0043F3E0,
 /// +C4 1) crash arms reach before 0047D2F0. The radius effect and the pickup
 /// read the actor's live +32 position.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -250,8 +250,8 @@ impl ObjectArena {
 
     /// Actor virtual +94. Final 10/12/36 tables, the vehicle's 00520860, the
     /// Powerball's 00526464, the ECM Unit's 005262CC and the Remote Beamer's
-    /// and its receiver's 005274C4/00526530 hold 0047D2F0 itself; Selector35 0043F3E0
-    /// and Selector34 00434ED0 reach it after the crash arm their +C4
+    /// and its receiver's 005274C4/00526530 hold 0047D2F0 itself; AlienShip 0043F3E0
+    /// and Pership 00434ED0 reach it after the crash arm their +C4
     /// selects, and the Boulders' 00405A00 throws up its dust after it. The
     /// rock's 00458C30 retires it (0047CE90) without the shared response.
     fn respond_world_terrain<H: WorldContactHost>(
@@ -263,12 +263,12 @@ impl ObjectArena {
         let state = self.actor(actor)?.life_state;
         match self.family_update_class(actor) {
             // 0043F3EB: only +C4 == 1 crashes before the shared response.
-            Ok(FamilyUpdateClass::Selector35) if state == 1 => {
-                self.crash_selector35(actor, host)?;
+            Ok(FamilyUpdateClass::AlienShip) if state == 1 => {
+                self.crash_alien_ship(actor, host)?;
             }
             // 00434ED6: every +C4 but 3 crashes before the shared response.
-            Ok(FamilyUpdateClass::Selector34) if state != 3 => {
-                self.crash_selector34(actor, host)?;
+            Ok(FamilyUpdateClass::Pership) if state != 3 => {
+                self.crash_pership(actor, host)?;
             }
             Ok(_) => {}
             Err(_)
@@ -300,7 +300,7 @@ impl ObjectArena {
 
     /// 00434EE3..F81: burst, radius effect, pickup and state 0, each a host
     /// service that sees the preceding ones' writes.
-    fn crash_selector34<H: WorldContactHost>(
+    fn crash_pership<H: WorldContactHost>(
         &mut self,
         actor: ObjectId,
         host: &mut H,
@@ -318,7 +318,7 @@ impl ObjectArena {
 
     /// 0043F3F7..47D: radius effect, burst and state 0. The burst block copies
     /// +32 before the radius effect runs.
-    fn crash_selector35<H: WorldContactHost>(
+    fn crash_alien_ship<H: WorldContactHost>(
         &mut self,
         actor: ObjectId,
         host: &mut H,

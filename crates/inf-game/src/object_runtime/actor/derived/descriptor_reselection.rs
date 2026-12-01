@@ -1,5 +1,5 @@
 //! Common final+128 (00423E50), +124 (00423BD0) and +130 (00423A20),
-//! reached through435150/435170/425D90. Selector35's +128=43DE00 shares
+//! reached through435150/435170/425D90. class 35 (alien ship)'s +128=43DE00 shares
 //! the entry prefix and adds its own two writes; its update bodies differ.
 use crate::{
     name_entry::name_entry_rng_next,
@@ -29,11 +29,11 @@ pub struct FamilyTimedDescriptorRequest {
 pub enum FamilyEvadeEntryKind {
     /// Parent/walker/tracked_tank final+128=423E50.
     Common128,
-    /// Selector35 final+128=43DE00, with the late +234/+230 suffix.
-    Selector35128,
-    /// Selector34 final+128=434080: the shared suffix without the +208 store,
+    /// class 35 (alien ship) final+128=43DE00, with the late +234/+230 suffix.
+    AlienShip128,
+    /// class 34 (pership) final+128=434080: the shared suffix without the +208 store,
     /// then +230/+234 = 500.
-    Selector34128,
+    Pership128,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -87,14 +87,14 @@ impl ObjectArena {
             FamilyEvadeEntryKind::Common128 => {
                 self.ground_unit_actor(actor)?;
             }
-            FamilyEvadeEntryKind::Selector35128 => {
-                self.selector35_actor(actor)?;
+            FamilyEvadeEntryKind::AlienShip128 => {
+                self.alien_ship_actor(actor)?;
             }
-            FamilyEvadeEntryKind::Selector34128 => {
-                self.selector34_actor(actor)?;
+            FamilyEvadeEntryKind::Pership128 => {
+                self.pership_actor(actor)?;
             }
         }
-        self.family428650_actor_mut(actor)?.word_228 = 0x0053_0d30;
+        self.ai_unit_actor_mut(actor)?.word_228 = 0x0053_0d30;
         let target = if let Some(reference) = self
             .allocate_actor_service(ActorServiceAllocationRequest {
                 kind: ActorServiceResourceKind::Target(NativeTargetClass::FixedPosition),
@@ -117,24 +117,24 @@ impl ObjectArena {
             None
         };
         self.derived_actor_mut(actor)?.target = target;
-        let family = self.family428650_actor_mut(actor)?;
+        let family = self.ai_unit_actor_mut(actor)?;
         family.words_188_19c[1] = Some(0);
         family.words_188_19c[2] = Some(0);
         let random = name_entry_rng_next(rng) & 0xffff;
-        let family = self.family428650_actor_mut(actor)?;
+        let family = self.ai_unit_actor_mut(actor)?;
         family.byte_22c = 0;
-        if request.kind != FamilyEvadeEntryKind::Selector34128 {
+        if request.kind != FamilyEvadeEntryKind::Pership128 {
             family.words_204_208[1] = Some(0);
         }
         family.words_188_19c[3] = Some((random >> 5).wrapping_add(2000));
-        if request.kind == FamilyEvadeEntryKind::Selector35128 {
+        if request.kind == FamilyEvadeEntryKind::AlienShip128 {
             //43DE93/43DE99: these stores follow the complete shared suffix.
-            let state = self.selector35_actor_mut(actor)?;
+            let state = self.alien_ship_actor_mut(actor)?;
             state.word_234 = 500;
             state.word_230 = 500;
         }
-        if request.kind == FamilyEvadeEntryKind::Selector34128 {
-            let state = self.selector34_actor_mut(actor)?;
+        if request.kind == FamilyEvadeEntryKind::Pership128 {
+            let state = self.pership_actor_mut(actor)?;
             state.word_234 = 500;
             state.word_230 = 500;
         }
@@ -149,15 +149,14 @@ impl ObjectArena {
     ) -> Result<(), FamilyTimedDescriptorError> {
         self.ground_unit_actor(actor)?;
         let missing = |offset| FamilyTimedDescriptorError::MissingField { actor, offset };
-        let timer =
-            self.family428650_actor(actor)?.words_188_19c[1].ok_or_else(|| missing(0x18c))?;
+        let timer = self.ai_unit_actor(actor)?.words_188_19c[1].ok_or_else(|| missing(0x18c))?;
         if (timer as i32) > (request.microseconds as i32) {
             let state = self
                 .derived_actor(actor)?
                 .target_status
                 .ok_or_else(|| missing(0x150))?;
             if (state as i32) >= 3 {
-                let family = self.family428650_actor_mut(actor)?;
+                let family = self.ai_unit_actor_mut(actor)?;
                 if request.kind == FamilyTimedDescriptorKind::Point124 {
                     family.words_188_19c[2] = Some(20_000);
                 }
@@ -170,9 +169,9 @@ impl ObjectArena {
         } else {
             500_000u32
         };
-        self.family428650_actor_mut(actor)?.words_188_19c[1] = Some(period);
+        self.ai_unit_actor_mut(actor)?.words_188_19c[1] = Some(period);
         let increment = (name_entry_rng_next(rng) & 0xffff) << 4;
-        let family = self.family428650_actor_mut(actor)?;
+        let family = self.ai_unit_actor_mut(actor)?;
         if request.kind == FamilyTimedDescriptorKind::Retry130 {
             //423A5B ORs the low byte, preserving its unrelated high byte.
             family.word_22e |= 0x10;
@@ -186,7 +185,7 @@ impl ObjectArena {
         }
         family.words_188_19c[1] = Some(1_000_000);
         let increment = (name_entry_rng_next(rng) & 0xffff) << 4;
-        let family = self.family428650_actor_mut(actor)?;
+        let family = self.ai_unit_actor_mut(actor)?;
         family.words_188_19c[1] = Some(1_000_000 + increment);
         let selected = match (family.targets_1d4_1fc[3], family.targets_1d4_1fc[1]) {
             (Some(a), Some(b)) => {
@@ -238,7 +237,7 @@ impl ObjectArena {
             x = x.wrapping_shl(shift);
             z = z.wrapping_shl(shift);
         }
-        self.family428650_actor_mut(actor)?.words_188_19c[2] = Some(length);
+        self.ai_unit_actor_mut(actor)?.words_188_19c[2] = Some(length);
         let current = self
             .derived_actor(actor)?
             .target

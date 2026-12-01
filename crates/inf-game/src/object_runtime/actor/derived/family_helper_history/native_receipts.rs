@@ -18,7 +18,7 @@ pub(super) fn record(value: &Value) -> FamilyHelperHistoryRecord {
         padding: word(&value["padding"]).map(|v| v as u16),
     }
 }
-pub(super) fn snapshot(helper: &FamilyHelper482ff0) -> Value {
+pub(super) fn snapshot(helper: &UnitHelper482ff0) -> Value {
     json!({"header00_04":helper.words_00_04,"count08":helper.word_08,
         "records":helper.records.map(|r|json!({"handle":r.handle.map(ActorHandle::raw),
             "normal_bits":r.normal_bits,"weight":r.weight,"padding":r.padding}))})
@@ -68,7 +68,7 @@ fn unchanged_native_constructor_record_fade_clear_match_every_portable_history()
         })
         .unwrap();
         let actor = arena
-            .allocate_family428650_actor(tests::construction(), &mut 0)
+            .allocate_ai_unit_actor(tests::construction(), &mut 0)
             .unwrap();
         let mut referents = BTreeMap::new();
         for spec in input["referents"].as_array().unwrap() {
@@ -104,7 +104,7 @@ fn unchanged_native_constructor_record_fade_clear_match_every_portable_history()
         if input["registry_available"] == false {
             arena.actor_handles = None;
         }
-        let mut helper = FamilyHelper482ff0 {
+        let mut helper = UnitHelper482ff0 {
             words_00_04: std::array::from_fn(|i| word(&input["header00_04"][i])),
             word_08: word(&input["count08"]).unwrap(),
             records: std::array::from_fn(|i| record(&input["records"][i])),
@@ -117,7 +117,7 @@ fn unchanged_native_constructor_record_fade_clear_match_every_portable_history()
                 "{name}: constructor"
             );
         }
-        arena.family428650_actor_mut(actor).unwrap().helper_218 = Some(Box::new(helper));
+        arena.ai_unit_actor_mut(actor).unwrap().helper_218 = Some(Box::new(helper));
         let inputs = FamilyHelperHistoryInputs {
             process_null_handle: word(&input["process_null_handle"]).map(ActorHandle::from_raw),
         };

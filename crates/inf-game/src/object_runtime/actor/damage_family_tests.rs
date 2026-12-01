@@ -37,7 +37,7 @@ fn setup() -> (ObjectArena, ObjectId, Host, u32) {
     })
     .unwrap();
     let actor = arena
-        .allocate_family428650_actor(construction([0; 3]), &mut 1)
+        .allocate_ai_unit_actor(construction([0; 3]), &mut 1)
         .unwrap();
     arena.owned_mut(actor).unwrap().state.base.flags = 0x4000;
     arena.owned_mut(actor).unwrap().state.base.dirty_word = 0;
@@ -136,7 +136,7 @@ impl ActorDamageReactionHost for Host {
         self.events.push("reaction");
         if self.reaction_mutation {
             arena.derived_actor_mut(actor).unwrap().delay = -3;
-            arena.family428650_actor_mut(actor).unwrap().word_22e = 0x8000;
+            arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0x8000;
             arena.owned_mut(actor).unwrap().state.base.flags = 0x8460_4000;
         }
         if self.fail_effect {
@@ -200,7 +200,7 @@ fn target_admission_updates_both_unsigned_maxima_but_matching_returns_false() {
     assert!(!arena
         .record_family_damage_target(actor, request(9, 0, u32::MAX))
         .unwrap());
-    let state = arena.family428650_actor(actor).unwrap();
+    let state = arena.ai_unit_actor(actor).unwrap();
     assert_eq!(state.count_1a0, 2);
     assert_eq!(
         state.entries_1a4[0],
@@ -234,7 +234,7 @@ fn target_replacement_uses_quantized_unsigned_priority_and_first_minimum_tie() {
         .record_family_damage_target(actor, request(5, 1, 0))
         .unwrap());
     assert_eq!(
-        arena.family428650_actor(actor).unwrap().entries_1a4[0]
+        arena.ai_unit_actor(actor).unwrap().entries_1a4[0]
             .handle
             .raw(),
         5
@@ -246,7 +246,7 @@ fn target_replacement_uses_quantized_unsigned_priority_and_first_minimum_tie() {
     assert!(arena
         .record_family_damage_target(actor, request(6, 0x1_0000, 0x1_0000))
         .unwrap());
-    let state = arena.family428650_actor(actor).unwrap();
+    let state = arena.ai_unit_actor(actor).unwrap();
     assert_eq!(
         state.entries_1a4.map(|entry| entry.handle.raw()),
         [6, 2, 3, 4]
@@ -257,12 +257,12 @@ fn target_replacement_uses_quantized_unsigned_priority_and_first_minimum_tie() {
 #[test]
 fn signed_nonpositive_counts_increment_original_bits_and_excess_count_fails_at_read() {
     let (mut arena, actor, _, _) = setup();
-    arena.family428650_actor_mut(actor).unwrap().count_1a0 = u32::MAX;
+    arena.ai_unit_actor_mut(actor).unwrap().count_1a0 = u32::MAX;
     assert!(arena
         .record_family_damage_target(actor, request(9, 1, 2))
         .unwrap());
-    assert_eq!(arena.family428650_actor(actor).unwrap().count_1a0, 0);
-    let state = arena.family428650_actor_mut(actor).unwrap();
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().count_1a0, 0);
+    let state = arena.ai_unit_actor_mut(actor).unwrap();
     state.count_1a0 = 5;
     // A match before the fifth read is still native-supported.
     assert!(!arena
@@ -278,8 +278,8 @@ fn signed_nonpositive_counts_increment_original_bits_and_excess_count_fails_at_r
 fn d4_preserves_activation_prefix_before_reached_invalid_table_read() {
     let (mut arena, actor, _, _) = setup();
     arena.derived_actor_mut(actor).unwrap().delay = -5;
-    arena.family428650_actor_mut(actor).unwrap().count_1a0 = 5;
-    arena.family428650_actor_mut(actor).unwrap().word_22e = 0x28;
+    arena.ai_unit_actor_mut(actor).unwrap().count_1a0 = 5;
+    arena.ai_unit_actor_mut(actor).unwrap().word_22e = 0x28;
     arena.owned_mut(actor).unwrap().state.base.flags = 0x0460_0020;
     assert_eq!(
         arena.notify_family_damage_target(actor, request(11, 1, 2)),
@@ -288,7 +288,7 @@ fn d4_preserves_activation_prefix_before_reached_invalid_table_read() {
     assert_eq!(arena.derived_actor(actor).unwrap().delay, 5000);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0x20);
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0);
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0x28);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0x28);
 }
 
 #[test]
@@ -310,7 +310,7 @@ fn reaction_failure_keeps_first_22e_write_and_does_not_execute_suffix() {
         ActorFamilyDamageError::Reaction(ActorDamageReactionError::Host("reaction effect"))
     ));
     assert_eq!(arena.derived_actor(actor).unwrap().delay, -3);
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0x8000);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0x8000);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0x8460_4000);
     assert_eq!(host.events, ["reaction"]);
 }
@@ -325,7 +325,7 @@ fn suffix_rereads_reaction_mutations_and_zero_channel_one_still_owns_final_read(
         .react_family_actor_damage(actor, callback(1, 8, own), &mut rng, &mut host)
         .unwrap();
     assert_eq!(arena.derived_actor(actor).unwrap().delay, 3000);
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0x8001);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 0x8001);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0x8000_4000);
     assert_eq!(arena.derived_actor(actor).unwrap().word_17a, 5000);
     assert_eq!(host.events, ["reaction", "packet"]);
@@ -339,7 +339,7 @@ fn suffix_rereads_reaction_mutations_and_zero_channel_one_still_owns_final_read(
         )
         .unwrap();
     assert_eq!(host.events, ["packet", "packet"]);
-    assert_eq!(arena.family428650_actor(actor).unwrap().count_1a0, 0);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().count_1a0, 0);
 }
 
 #[test]
@@ -375,8 +375,8 @@ fn both_reached_packet_reads_use_retained_context_and_preserve_failure_prefixes(
         })
     ));
     assert_eq!(arena.derived_actor(actor).unwrap().delay, 2000);
-    assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 1);
-    assert_eq!(arena.family428650_actor(actor).unwrap().count_1a0, 0);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().word_22e, 1);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().count_1a0, 0);
     host.channels = VecDeque::from([Ok(0), Ok(8)]);
     // Initial copied packet says1; actual first read0 admits, final read8 writes.
     arena
@@ -387,7 +387,7 @@ fn both_reached_packet_reads_use_retained_context_and_preserve_failure_prefixes(
             &mut host,
         )
         .unwrap();
-    assert_eq!(arena.family428650_actor(actor).unwrap().count_1a0, 1);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().count_1a0, 1);
     assert_eq!(arena.derived_actor(actor).unwrap().word_17a, 5000);
     host.channels = VecDeque::from([Err("suffix packet read")]);
     assert!(matches!(
@@ -403,7 +403,7 @@ fn both_reached_packet_reads_use_retained_context_and_preserve_failure_prefixes(
         })
     ));
     assert_eq!(arena.actor(actor).unwrap().health, 999);
-    assert_eq!(arena.family428650_actor(actor).unwrap().count_1a0, 2);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().count_1a0, 2);
 }
 
 /// A family neighbor whose resource WORD +30 is `resource`. Each neighbor
@@ -416,7 +416,7 @@ fn add_neighbor(
     flags: u32,
 ) -> ObjectId {
     let actor = arena
-        .allocate_family428650_actor(construction(position), &mut 1)
+        .allocate_ai_unit_actor(construction(position), &mut 1)
         .unwrap();
     arena.actor_mut(actor).unwrap().team = class;
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
@@ -454,7 +454,7 @@ fn broadcast_uses_strict_wrapped_distance_and_component_existence_without_active
     let target = request(999, 0x03c0_0000, 0);
     arena.broadcast_family_damage_target(actor, target).unwrap();
     for receiver in [accepted, wrapped] {
-        let state = arena.family428650_actor(receiver).unwrap();
+        let state = arena.ai_unit_actor(receiver).unwrap();
         assert_eq!(state.count_1a0, 1);
         assert_eq!(state.byte_22c, 0);
         assert_eq!(state.entries_1a4[0].handle, target.source);
@@ -467,7 +467,7 @@ fn broadcast_uses_strict_wrapped_distance_and_component_existence_without_active
         blocked_resource,
         same_placement,
     ] {
-        assert_eq!(arena.family428650_actor(receiver).unwrap().count_1a0, 0);
+        assert_eq!(arena.ai_unit_actor(receiver).unwrap().count_1a0, 0);
     }
 }
 
@@ -486,7 +486,7 @@ fn stopped_construction_damage_broadcast_receiver_keeps_native_state_and_later_r
 
     arena.broadcast_family_damage_target(actor, target).unwrap();
 
-    let state = arena.family428650_actor(healthy).unwrap();
+    let state = arena.ai_unit_actor(healthy).unwrap();
     assert_eq!(state.count_1a0, 1);
     assert_eq!(state.entries_1a4[0].handle, target.source);
     assert_eq!(arena.object(stopped).unwrap(), &before);
@@ -515,7 +515,7 @@ fn new_target_keeps_writes_on_selection_failure_and_broadcast_reads_current_fiel
         })
     ));
     assert_eq!(arena.actor(actor).unwrap().health, 999);
-    assert_eq!(arena.family428650_actor(actor).unwrap().count_1a0, 1);
+    assert_eq!(arena.ai_unit_actor(actor).unwrap().count_1a0, 1);
     assert_eq!(arena.derived_actor(actor).unwrap().word_17a, 0);
     assert_eq!(host.events, ["select"]);
     host.fail_selection = false;
@@ -531,7 +531,7 @@ fn new_target_keeps_writes_on_selection_failure_and_broadcast_reads_current_fiel
         .unwrap();
     for receiver in [receiver, host.appended.unwrap()] {
         assert_eq!(
-            arena.family428650_actor(receiver).unwrap().entries_1a4[0]
+            arena.ai_unit_actor(receiver).unwrap().entries_1a4[0]
                 .handle
                 .raw(),
             11
@@ -563,7 +563,7 @@ fn existing_target_uses_one_shared_rng_draw_and_signed_channel_eight_floor() {
             .unwrap();
         assert_eq!(rng, expected);
         assert_eq!(
-            arena.family428650_actor(neighbor).unwrap().count_1a0,
+            arena.ai_unit_actor(neighbor).unwrap().count_1a0,
             u32::from(draw & 3 == 0)
         );
         assert_eq!(arena.derived_actor(actor).unwrap().word_17a, 5000);
@@ -583,8 +583,8 @@ fn retail_vtables_pin_family_d4_and_actual_114_dispatch() {
         (0x0052_0cc8, 0x0043_f3d0),    //walker
         (0x0052_7058, 0x0040_1310),    //scientist
         (0x0052_7ee0, 0x0043_f3d0),    //tracked_tank
-        (0x0052_273c, 0x0043_f3d0),    //selector35
-        (0x0052_1eac, 0x0043_f3d0),    //selector34
+        (0x0052_273c, 0x0043_f3d0),    //alien_ship
+        (0x0052_1eac, 0x0043_f3d0),    //pership
     ] {
         assert_eq!(image.word(vtable + 0x58).unwrap(), 0x0040_4610);
         assert_eq!(image.word(vtable + 0xcc).unwrap(), 0x0040_4610);

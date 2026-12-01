@@ -799,7 +799,7 @@ impl ObjectArena {
                 )?;
             }
         }
-        self.family428650_actor_mut(actor)?.word_228 = CAPTURED_STATUS_TEXT;
+        self.ai_unit_actor_mut(actor)?.word_228 = CAPTURED_STATUS_TEXT;
         // The shared body reads only the process NULL handle; it borrows a
         // scratch copy of the immutable owner.
         let mut process = *context.process;
@@ -1047,8 +1047,8 @@ impl ObjectArena {
         if self.scientist_actor(actor).is_err() {
             return Err(VehicleCarryError::CaptureBoundary(actor));
         }
-        let helper = self.family428650_actor(actor)?.helper_218.is_some();
-        self.family428650_actor_mut(actor)?.word_22e |= 0xc;
+        let helper = self.ai_unit_actor(actor)?.helper_218.is_some();
+        self.ai_unit_actor_mut(actor)?.word_22e |= 0xc;
         if helper {
             self.clear_family_helper_history(
                 actor,
@@ -1253,7 +1253,7 @@ impl ObjectArena {
         }
         self.owned_mut(view)?.state.base.dirty_word |= 2;
         self.actor_mut(view)?.team = team;
-        let family = self.family428650_actor_mut(view)?;
+        let family = self.ai_unit_actor_mut(view)?;
         family.count_1a0 = 0;
         family.word_22e |= 1;
         for slot in [
@@ -1284,7 +1284,7 @@ impl ObjectArena {
             };
             if !matches!(
                 self.derived_actor(component)?.class,
-                crate::object_runtime::DerivedActorClass::Family428650(_)
+                crate::object_runtime::DerivedActorClass::AiUnit(_)
             ) {
                 continue;
             }

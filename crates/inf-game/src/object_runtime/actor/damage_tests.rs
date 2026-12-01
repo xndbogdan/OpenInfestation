@@ -424,7 +424,7 @@ fn invalid_channel_fails_at_retained_table_read_even_for_negative_strength() {
 fn component_exists_with_inactive_byte_and_notification_precedes_capture_and_fresh_categories() {
     let (mut arena, target, mut host) = fixture();
     let source = arena
-        .allocate_family428650_actor(
+        .allocate_ai_unit_actor(
             DerivedActorConstructionRequest {
                 actor: construction(),
                 world_mask_limits: [3, 3],
@@ -432,7 +432,7 @@ fn component_exists_with_inactive_byte_and_notification_precedes_capture_and_fre
             &mut 0,
         )
         .unwrap();
-    assert_eq!(arena.family428650_actor(source).unwrap().byte_22c, 0);
+    assert_eq!(arena.ai_unit_actor(source).unwrap().byte_22c, 0);
     assert_eq!(
         arena.actor_damage_source_component(source).unwrap(),
         Some(source)
@@ -475,7 +475,7 @@ fn component_exists_with_inactive_byte_and_notification_precedes_capture_and_fre
 fn source_notification_failure_retains_prior_task_clear_and_skips_statistics() {
     let (mut arena, target, mut host) = fixture();
     let source = arena
-        .allocate_family428650_actor(
+        .allocate_ai_unit_actor(
             DerivedActorConstructionRequest {
                 actor: construction(),
                 world_mask_limits: [3, 3],

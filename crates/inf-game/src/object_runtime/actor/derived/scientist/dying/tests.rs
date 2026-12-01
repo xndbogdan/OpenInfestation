@@ -44,7 +44,7 @@ pub(super) fn fixture() -> (ObjectArena, ObjectId) {
     base.size = 400;
     base.flags = 0x64;
     base.dirty_word = 0;
-    arena.family428650_actor_mut(actor).unwrap().words_188_19c[0] = Some(0);
+    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[0] = Some(0);
     (arena, actor)
 }
 
@@ -277,7 +277,7 @@ fn update_reads_null_only_after_signed_timer_and_flag_gates() {
         (10_000_001, 0x0200_0000),
     ] {
         let (mut arena, actor) = fixture();
-        arena.family428650_actor_mut(actor).unwrap().words_188_19c[0] = Some(elapsed);
+        arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[0] = Some(elapsed);
         arena.owned_mut(actor).unwrap().state.base.flags = flags;
         let mut host = Host::default();
         let mut rng = 7;
@@ -291,7 +291,7 @@ fn update_reads_null_only_after_signed_timer_and_flag_gates() {
         assert_eq!(rng, 7);
     }
     let (mut arena, actor) = fixture();
-    arena.family428650_actor_mut(actor).unwrap().words_188_19c[0] = Some(10_000_001);
+    arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[0] = Some(10_000_001);
     let mut host = Host::default();
     assert_eq!(
         arena.run_scientist_dying(actor, ScientistDyingRequest::Update, &mut host, &mut 0),

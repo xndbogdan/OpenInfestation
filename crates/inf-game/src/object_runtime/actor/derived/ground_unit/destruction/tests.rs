@@ -39,7 +39,7 @@ fn fixture(class: &str, mode: u16, index: i32, helper: bool) -> (ObjectArena, Ob
     }
     .unwrap();
     arena.ground_unit_actor_mut(actor).unwrap().word_266 = mode;
-    arena.family428650_actor_mut(actor).unwrap().word_184 = index;
+    arena.ai_unit_actor_mut(actor).unwrap().word_184 = index;
     if let GroundUnitClass::Walker(state) = &mut arena.ground_unit_actor_mut(actor).unwrap().class {
         state.helper_26c = helper.then(|| WalkerHelper::for_selector(1).unwrap());
     }
@@ -76,7 +76,7 @@ fn shared_destruction_matches_original_modes_and_actual_subclass_wrappers() {
         arena.destroy_ground_unit_behavior_prefix(actor).unwrap();
         let expected_index = case["index_184"].as_u64().unwrap() as u32;
         assert_eq!(
-            arena.family428650_actor(actor).unwrap().word_184 as u32,
+            arena.ai_unit_actor(actor).unwrap().word_184 as u32,
             expected_index
         );
         if let Ok(state) = arena.walker_actor(actor) {
@@ -94,7 +94,7 @@ fn shared_destruction_matches_original_modes_and_actual_subclass_wrappers() {
         }
         // The exit leaves all other actor backing untouched. In particular it
         // must not execute the live class's entry or update virtuals.
-        arena.family428650_actor_mut(actor).unwrap().word_184 = index;
+        arena.ai_unit_actor_mut(actor).unwrap().word_184 = index;
         if let GroundUnitClass::Walker(state) =
             &mut arena.ground_unit_actor_mut(actor).unwrap().class
         {
@@ -115,7 +115,7 @@ fn shared_destruction_matches_original_modes_and_actual_subclass_wrappers() {
         let crate::object_runtime::ActorExtension::Derived(state) = state.extension else {
             panic!()
         };
-        let crate::object_runtime::DerivedActorClass::Family428650(family) = state.class else {
+        let crate::object_runtime::DerivedActorClass::AiUnit(family) = state.class else {
             panic!()
         };
         assert_eq!(family.word_184 as u32, expected_index);
@@ -141,7 +141,7 @@ fn invalid_descriptor_retains_actor_and_lower_owners_after_walker_helper_prefix(
                 }),
                 Err(ObjectError::FamilyBehaviorDestructionBoundary(actor))
             );
-            assert_eq!(arena.family428650_actor(actor).unwrap().word_184, index);
+            assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, index);
             assert_eq!(arena.probe_unit_actor(actor).unwrap().probe_234, probe);
             assert_eq!(arena.resolve_actor_handle(handle).unwrap(), Some(actor));
             if let GroundUnitClass::Walker(state) =
@@ -172,7 +172,7 @@ fn lower_target_failure_retains_normal_exit_and_completed_probe_cleanup() {
                 )
                 .unwrap();
         }
-        let targets = arena.family428650_actor(actor).unwrap().targets_1d4_1fc;
+        let targets = arena.ai_unit_actor(actor).unwrap().targets_1d4_1fc;
         let middle = targets[3].unwrap();
         arena.release_actor_service(middle).unwrap();
         let handle = arena.actor(actor).unwrap().handle;
@@ -185,7 +185,7 @@ fn lower_target_failure_retains_normal_exit_and_completed_probe_cleanup() {
                 ActorServiceHeapError::Released(middle)
             ))
         );
-        assert_eq!(arena.family428650_actor(actor).unwrap().word_184, -1);
+        assert_eq!(arena.ai_unit_actor(actor).unwrap().word_184, -1);
         assert!(arena.probe_unit_actor(actor).unwrap().probe_234.is_none());
         if let Ok(state) = arena.walker_actor(actor) {
             assert!(state.helper_26c.is_none());

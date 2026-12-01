@@ -7,7 +7,7 @@
 use thiserror::Error;
 
 use super::{
-    DerivedActorError, Family428650Class, FamilyHelperHistoryError, FamilyHelperHistoryInputs,
+    AiUnitClass, DerivedActorError, FamilyHelperHistoryError, FamilyHelperHistoryInputs,
     ProbeUnitClass,
 };
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
@@ -29,9 +29,9 @@ pub enum FamilyBehaviorProfile {
     /// 00468D10: virtual +7C is the admitted +140 behavior owner.
     Scientist { behavior_present: bool },
     /// 0043F880, following its separate +210/+20C timer prefix.
-    Selector35,
-    /// 00435050: Selector35's +210/+20C prefix over its own tables.
-    Selector34,
+    AlienShip,
+    /// 00435050: class 35 (alien ship)'s +210/+20C prefix over its own tables.
+    Pership,
 }
 
 impl FamilyBehaviorProfile {
@@ -47,8 +47,8 @@ impl FamilyBehaviorProfile {
             Self::Scientist {
                 behavior_present: true,
             } => Some((0x0053_a0b8, 9)),
-            Self::Selector35 => Some((0x0053_3d38, 12)),
-            Self::Selector34 => Some((0x0053_29f8, 8)),
+            Self::AlienShip => Some((0x0053_3d38, 12)),
+            Self::Pership => Some((0x0053_29f8, 8)),
         }
     }
 
@@ -56,8 +56,8 @@ impl FamilyBehaviorProfile {
         match self {
             Self::GroundUnit { .. } => (0x0053_07b0, 3),
             Self::Scientist { .. } => (0x0053_a0e0, 5),
-            Self::Selector35 => (0x0053_3d80, 3),
-            Self::Selector34 => (0x0053_2a20, 3),
+            Self::AlienShip => (0x0053_3d80, 3),
+            Self::Pership => (0x0053_2a20, 3),
         }
     }
 }
@@ -116,7 +116,7 @@ pub trait FamilyBehaviorHost {
         bias: i32,
     ) -> Result<i32, Self::Error>;
     /// Unowned actor virtual +110, used only for a noncurrent candidate.
-    /// The dispatcher executes recovered ground unit/scientist/selector35
+    /// The dispatcher executes recovered ground unit/scientist/class 35 (alien ship)
     /// methods through random and their live retained allocations instead.
     fn candidate_bias(
         &mut self,
@@ -208,8 +208,8 @@ impl ObjectArena {
         &self,
         actor: ObjectId,
     ) -> Result<FamilyBehaviorProfile, FamilyBehaviorError<E>> {
-        match &self.family428650_actor(actor)?.class {
-            Family428650Class::ProbeUnit(state) => match &state.class {
+        match &self.ai_unit_actor(actor)?.class {
+            AiUnitClass::ProbeUnit(state) => match &state.class {
                 ProbeUnitClass::GroundUnit(state) => {
                     let profile = FamilyBehaviorProfile::GroundUnit {
                         mode: state.word_266,
@@ -224,8 +224,8 @@ impl ObjectArena {
                 }),
                 _ => Err(FamilyBehaviorError::UnsupportedProfile(actor)),
             },
-            Family428650Class::Selector35(_) => Ok(FamilyBehaviorProfile::Selector35),
-            Family428650Class::Selector34(_) => Ok(FamilyBehaviorProfile::Selector34),
+            AiUnitClass::AlienShip(_) => Ok(FamilyBehaviorProfile::AlienShip),
+            AiUnitClass::Pership(_) => Ok(FamilyBehaviorProfile::Pership),
             _ => Err(FamilyBehaviorError::UnsupportedProfile(actor)),
         }
     }
@@ -244,21 +244,20 @@ impl ObjectArena {
         let profile = self.family_behavior_profile_inner(actor)?;
         match profile {
             // 0043F880 and 00435050 share this prefix byte for byte.
-            FamilyBehaviorProfile::Selector35 | FamilyBehaviorProfile::Selector34 => {
-                let timer = self.family428650_actor(actor)?.word_210;
+            FamilyBehaviorProfile::AlienShip | FamilyBehaviorProfile::Pership => {
+                let timer = self.ai_unit_actor(actor)?.word_210;
                 if timer != 0 {
                     if (timer as i32) > (microseconds as i32) {
-                        self.family428650_actor_mut(actor)?.word_210 =
-                            timer.wrapping_sub(microseconds);
+                        self.ai_unit_actor_mut(actor)?.word_210 = timer.wrapping_sub(microseconds);
                     } else {
-                        self.family428650_actor_mut(actor)?.word_210 = 0;
+                        self.ai_unit_actor_mut(actor)?.word_210 = 0;
                         // 0043F8D7 clears +210 before 0043F8E1 reads the
                         // actual process 0054E894. Registry lookup has a
                         // separate NULL identity and cannot supply this store.
                         let null = helper_inputs
                             .process_null_handle
                             .ok_or(FamilyBehaviorError::MissingProcessNullHandle { actor })?;
-                        self.family428650_actor_mut(actor)?.word_20c = null.raw();
+                        self.ai_unit_actor_mut(actor)?.word_20c = null.raw();
                     }
                 }
             }
@@ -266,7 +265,7 @@ impl ObjectArena {
             | FamilyBehaviorProfile::Scientist {
                 behavior_present: true,
             } => {
-                if self.family428650_actor(actor)?.helper_218.is_some() {
+                if self.ai_unit_actor(actor)?.helper_218.is_some() {
                     self.fade_family_helper_history(actor, microseconds, helper_inputs)?;
                 }
             }
@@ -294,7 +293,7 @@ impl ObjectArena {
         request: FamilyBehaviorDispatchRequest,
         host: &mut H,
     ) -> Result<(), FamilyBehaviorError<H::Error>> {
-        self.family428650_actor(actor)?;
+        self.ai_unit_actor(actor)?;
         let time = request.microseconds;
         let lifecycle = self.actor(actor)?.life_state;
         let mut selected_bias = None;
@@ -302,10 +301,10 @@ impl ObjectArena {
             0
         } else if lifecycle == 1 {
             1
-        } else if self.family428650_actor(actor)?.word_22e & 2 != 0
-            && self.family428650_actor(actor)?.word_184 > 1
+        } else if self.ai_unit_actor(actor)?.word_22e & 2 != 0
+            && self.ai_unit_actor(actor)?.word_184 > 1
         {
-            self.family428650_actor(actor)?.word_184
+            self.ai_unit_actor(actor)?.word_184
         } else {
             let Some(profile) = request.profile else {
                 return Ok(());
@@ -313,32 +312,32 @@ impl ObjectArena {
             let (_, descriptor_count) = profile
                 .descriptor_table()
                 .ok_or(FamilyBehaviorError::UnsupportedProfile(actor))?;
-            if self.family428650_actor(actor)?.word_22e & 4 != 0 {
-                let index = self.family428650_actor(actor)?.word_184;
+            if self.ai_unit_actor(actor)?.word_22e & 4 != 0 {
+                let index = self.ai_unit_actor(actor)?.word_184;
                 if index >= 0 {
                     host.change(self, actor, profile, index, false)
                         .map_err(|error| FamilyBehaviorError::Host {
                             effect: "forced behavior exit",
                             error,
                         })?;
-                    self.family428650_actor_mut(actor)?.word_184 = -1;
+                    self.ai_unit_actor_mut(actor)?.word_184 = -1;
                 }
             }
-            if self.family428650_actor(actor)?.word_22e & 0x0d != 0 {
-                self.family428650_actor_mut(actor)?.word_21c = 0;
+            if self.ai_unit_actor(actor)?.word_22e & 0x0d != 0 {
+                self.ai_unit_actor_mut(actor)?.word_21c = 0;
             }
             self.decay_family_target_entries(actor, time)?;
-            let timer = self.family428650_actor(actor)?.word_21c;
+            let timer = self.ai_unit_actor(actor)?.word_21c;
             if timer > time {
-                self.family428650_actor_mut(actor)?.word_21c = timer.wrapping_sub(time);
+                self.ai_unit_actor_mut(actor)?.word_21c = timer.wrapping_sub(time);
             } else if request.periodic_scan {
                 let (_, count) = profile.periodic_table();
-                let full_scan = self.family428650_actor(actor)?.word_22e & 8 != 0;
+                let full_scan = self.ai_unit_actor(actor)?.word_22e & 8 != 0;
                 let random = host.random().map_err(|error| FamilyBehaviorError::Host {
                     effect: "periodic RNG",
                     error,
                 })?;
-                let state = self.family428650_actor_mut(actor)?;
+                let state = self.ai_unit_actor_mut(actor)?;
                 if full_scan {
                     state.word_22e |= 1;
                 }
@@ -346,7 +345,7 @@ impl ObjectArena {
                     .wrapping_mul(4)
                     .wrapping_add(if full_scan { 1_000_000 } else { 250_000 });
                 for _ in 0..if full_scan { count } else { 1 } {
-                    let previous = self.family428650_actor(actor)?.word_220.ok_or(
+                    let previous = self.ai_unit_actor(actor)?.word_220.ok_or(
                         FamilyBehaviorError::Uninitialized {
                             actor,
                             offset: 0x220,
@@ -354,21 +353,21 @@ impl ObjectArena {
                     )?;
                     // 004295B3 increments a WORD before zero extension and IDIV.
                     let index = (i32::from(previous.wrapping_add(1)) % count) as u16;
-                    self.family428650_actor_mut(actor)?.word_220 = Some(index);
+                    self.ai_unit_actor_mut(actor)?.word_220 = Some(index);
                     if self.family_behavior_periodic_probe(actor, profile, index, host)? {
-                        self.family428650_actor_mut(actor)?.word_22e |= 1;
+                        self.ai_unit_actor_mut(actor)?.word_22e |= 1;
                     }
                 }
             }
-            let timer = if self.family428650_actor(actor)?.word_22e & 1 == 0 {
+            let timer = if self.ai_unit_actor(actor)?.word_22e & 1 == 0 {
                 Some(self.family_behavior_word(actor, 0x19c)? as i32)
             } else {
                 None
             };
             if timer.is_some_and(|timer| timer > time as i32) {
-                self.family428650_actor_mut(actor)?.words_188_19c[5] =
+                self.ai_unit_actor_mut(actor)?.words_188_19c[5] =
                     Some((timer.unwrap() as u32).wrapping_sub(time));
-                self.family428650_actor(actor)?.word_184
+                self.ai_unit_actor(actor)?.word_184
             } else {
                 let random = host.random().map_err(|error| FamilyBehaviorError::Host {
                     effect: "occasional sound RNG",
@@ -396,8 +395,8 @@ impl ObjectArena {
                         })?;
                     }
                 }
-                self.family428650_actor_mut(actor)?.word_22e &= 0xfffe;
-                let current = self.family428650_actor(actor)?.word_184;
+                self.ai_unit_actor_mut(actor)?.word_22e &= 0xfffe;
+                let current = self.ai_unit_actor(actor)?.word_184;
                 if current >= 0 {
                     let duration = self.family_behavior_duration(
                         actor,
@@ -406,12 +405,12 @@ impl ObjectArena {
                         "current duration",
                         host,
                     )?;
-                    self.family428650_actor_mut(actor)?.words_188_19c[5] = Some(duration);
+                    self.ai_unit_actor_mut(actor)?.words_188_19c[5] = Some(duration);
                 }
                 let mut selected = -1;
                 let mut best = 0;
                 for index in 2..descriptor_count {
-                    let current = index == self.family428650_actor(actor)?.word_184;
+                    let current = index == self.ai_unit_actor(actor)?.word_184;
                     let bias = if current {
                         let elapsed = self.family_behavior_word(actor, 0x188)? as i32;
                         if elapsed < 7_500_000 {
@@ -440,8 +439,8 @@ impl ObjectArena {
                 selected
             }
         };
-        self.family428650_actor_mut(actor)?.word_22e &= 0xffe0;
-        let current = self.family428650_actor(actor)?.word_184;
+        self.ai_unit_actor_mut(actor)?.word_22e &= 0xffe0;
+        let current = self.ai_unit_actor(actor)?.word_184;
         if selected != current {
             let profile = request
                 .profile
@@ -453,27 +452,27 @@ impl ObjectArena {
                         error,
                     })?;
             }
-            self.family428650_actor_mut(actor)?.word_228 = if selected < 0 {
+            self.ai_unit_actor_mut(actor)?.word_228 = if selected < 0 {
                 0x0053_1220
             } else {
                 0x0053_1230
             };
             self.clear_family_behavior_targets(actor)?;
             if selected < 0 {
-                let state = self.family428650_actor_mut(actor)?;
+                let state = self.ai_unit_actor_mut(actor)?;
                 state.words_204_208[0] = Some(0);
                 state.word_184 = -1;
                 state.words_188_19c[5] = Some(1_000_000);
             } else {
                 // Forced lifecycle 0/1 carries an opaque stack-wrapper pointer
                 // at native +204. It is not an invented portable address.
-                self.family428650_actor_mut(actor)?.words_204_208[0] = selected_bias;
+                self.ai_unit_actor_mut(actor)?.words_204_208[0] = selected_bias;
                 host.change(self, actor, profile, selected, true)
                     .map_err(|error| FamilyBehaviorError::Host {
                         effect: "behavior entry",
                         error,
                     })?;
-                self.family428650_actor_mut(actor)?.word_184 = selected;
+                self.ai_unit_actor_mut(actor)?.word_184 = selected;
                 let duration = self.family_behavior_duration(
                     actor,
                     profile,
@@ -481,11 +480,11 @@ impl ObjectArena {
                     "entered duration",
                     host,
                 )?;
-                self.family428650_actor_mut(actor)?.words_188_19c[5] = Some(duration);
+                self.ai_unit_actor_mut(actor)?.words_188_19c[5] = Some(duration);
             }
-            self.family428650_actor_mut(actor)?.words_188_19c[0] = Some(0);
+            self.ai_unit_actor_mut(actor)?.words_188_19c[0] = Some(0);
         }
-        let current = self.family428650_actor(actor)?.word_184;
+        let current = self.ai_unit_actor(actor)?.word_184;
         if current >= 0 {
             let profile = request
                 .profile
@@ -497,7 +496,7 @@ impl ObjectArena {
                 })?;
         }
         let elapsed = self.family_behavior_word(actor, 0x188)?;
-        self.family428650_actor_mut(actor)?.words_188_19c[0] = Some(elapsed.wrapping_add(time));
+        self.ai_unit_actor_mut(actor)?.words_188_19c[0] = Some(elapsed.wrapping_add(time));
         Ok(())
     }
 
@@ -535,12 +534,12 @@ impl ObjectArena {
         actor: ObjectId,
         host: &mut H,
     ) -> Result<i32, FamilyBehaviorError<H::Error>> {
-        let recovered = match &self.family428650_actor(actor)?.class {
-            Family428650Class::ProbeUnit(state) => matches!(
+        let recovered = match &self.ai_unit_actor(actor)?.class {
+            AiUnitClass::ProbeUnit(state) => matches!(
                 state.class,
                 ProbeUnitClass::Scientist(_) | ProbeUnitClass::GroundUnit(_)
             ),
-            Family428650Class::Selector35(_) | Family428650Class::Selector34(_) => true,
+            AiUnitClass::AlienShip(_) | AiUnitClass::Pership(_) => true,
             _ => false,
         };
         if !recovered {
@@ -558,8 +557,8 @@ impl ObjectArena {
         // Reread +23C after random returns: shared allocation bytes may have
         // changed, and missing custody must preserve the preceding draw.
         let (allocation, retained_offset, word_offset, missing) =
-            match &self.family428650_actor(actor)?.class {
-                Family428650Class::ProbeUnit(state) => match &state.class {
+            match &self.ai_unit_actor(actor)?.class {
+                AiUnitClass::ProbeUnit(state) => match &state.class {
                     ProbeUnitClass::Scientist(state) => {
                         let retained = state
                             .retained_23c
@@ -586,29 +585,29 @@ impl ObjectArena {
                     }
                     _ => unreachable!("recovered class selected before RNG"),
                 },
-                Family428650Class::Selector35(state) => {
+                AiUnitClass::AlienShip(state) => {
                     let retained = state
                         .retained_23c
                         .as_ref()
-                        .ok_or(DerivedActorError::MissingSelector35Payload)?;
+                        .ok_or(DerivedActorError::MissingAlienShipPayload)?;
                     (
                         retained.allocation(),
                         retained.allocation_offset,
                         0x0e,
-                        DerivedActorError::MissingSelector35Payload,
+                        DerivedActorError::MissingAlienShipPayload,
                     )
                 }
                 // 004350E0 is 0043F960's twin over retained WORD +0C.
-                Family428650Class::Selector34(state) => {
+                AiUnitClass::Pership(state) => {
                     let retained = state
                         .retained_23c
                         .as_ref()
-                        .ok_or(DerivedActorError::MissingSelector34Payload)?;
+                        .ok_or(DerivedActorError::MissingPershipPayload)?;
                     (
                         retained.allocation(),
                         retained.allocation_offset,
                         0x0c,
-                        DerivedActorError::MissingSelector34Payload,
+                        DerivedActorError::MissingPershipPayload,
                     )
                 }
                 _ => unreachable!("recovered class selected before RNG"),
@@ -623,7 +622,7 @@ impl ObjectArena {
         actor: ObjectId,
         offset: u16,
     ) -> Result<u32, FamilyBehaviorError<E>> {
-        let state = self.family428650_actor(actor)?;
+        let state = self.ai_unit_actor(actor)?;
         let value = match offset {
             0x188..=0x19c => state.words_188_19c[usize::from((offset - 0x188) / 4)],
             0x204 => state.words_204_208[0],
@@ -637,7 +636,7 @@ impl ObjectArena {
         actor: ObjectId,
         time: u32,
     ) -> Result<(), FamilyBehaviorError<E>> {
-        let state = self.family428650_actor_mut(actor)?;
+        let state = self.ai_unit_actor_mut(actor)?;
         // 00482DE0 admits signed-positive count only; the fixed embedded
         // allocation holds four twelve-byte entries.
         if state.count_1a0 as i32 <= 0 {

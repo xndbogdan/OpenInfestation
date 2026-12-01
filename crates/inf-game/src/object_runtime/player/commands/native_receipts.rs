@@ -503,7 +503,7 @@ impl ArenaSnapshot {
                     &arena.actor_handles,
                     &arena.actor_payloads,
                     &arena.constructor_allocations,
-                    &arena.selector60_rows,
+                    &arena.objectives_rows,
                     arena.world_load
                 ),
                 (arena.identity, arena.players.next_id, arena.camera_handle())

@@ -1,4 +1,4 @@
-//! 0047BFD0, the shared furniture contact response. Selector34/35 tables
+//! 0047BFD0, the shared furniture contact response. Pership/35 tables
 //! hold it at virtual +A8; the 00429E20 family reaches it through guard
 //! 0042A760. 0047C1D0 passes the contact, the H11 entry behind the cell's
 //! placement lookup and its stack cell position. It always returns AL 0.

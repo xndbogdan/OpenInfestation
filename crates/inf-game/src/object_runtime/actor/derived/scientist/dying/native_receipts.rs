@@ -26,7 +26,7 @@ fn snapshot(arena: &ObjectArena, actor: ObjectId) -> Value {
         "model":shared.rotating.visual.model_word, "velocity":shared.velocity,
         "angular_y":shared.spin[1], "state":shared.life_state,
         "scales":[derived.engine_scale_a.unwrap(),derived.engine_scale_b.unwrap()],
-        "elapsed":arena.family428650_actor(actor).unwrap().words_188_19c[0].unwrap()
+        "elapsed":arena.ai_unit_actor(actor).unwrap().words_188_19c[0].unwrap()
     })
 }
 
@@ -57,7 +57,7 @@ fn supply(
                 derived.engine_scale_b = Some(number(&value[1]));
             }
             "elapsed" => {
-                arena.family428650_actor_mut(actor).unwrap().words_188_19c[0] = Some(number(value))
+                arena.ai_unit_actor_mut(actor).unwrap().words_188_19c[0] = Some(number(value))
             }
             "rng" => *rng = number(value),
             "process_null" => process_null.set(number(value)),

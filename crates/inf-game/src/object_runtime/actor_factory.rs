@@ -12,10 +12,10 @@ use super::{
 };
 use crate::object_runtime::{
     ActorCommandContext, ActorConstructionRequest, ActorInitializationRequest,
-    CreationListenerEffects, CreationListeners, GroundUnitInitializationRequest, ObjectArena,
-    ObjectId, RotatingVisualContext, RuntimeAllocation, ScientistGrantContext,
-    ScientistInitializationRequest, Selector34InitializationRequest,
-    Selector35InitializationRequest,
+    AlienShipInitializationRequest, CreationListenerEffects, CreationListeners,
+    GroundUnitInitializationRequest, ObjectArena, ObjectId, PershipInitializationRequest,
+    RotatingVisualContext, RuntimeAllocation, ScientistGrantContext,
+    ScientistInitializationRequest,
 };
 use crate::process_particles::factories::ParticleFactoryProcessState;
 use crate::{LoadedOverlay, ResidentRuntime};
@@ -82,7 +82,7 @@ pub struct DerivedActorFactoryInputs<'a> {
 pub(in crate::object_runtime) enum ActorCompletionClass {
     Shared,
     /// 004025B0 adds dirty WORD bit 0200 after returning from 0047E2E0.
-    Selector11,
+    Turret,
     /// 00413120, the Boulders', adds dirty bit 0010 after it.
     Selector59,
     /// 00403CF0, the ball's: 00413120, then its own (`start_network_ball`).
@@ -98,7 +98,7 @@ pub(in crate::object_runtime) enum ActorCompletionClass {
 /// 0047E2E0.
 pub(in crate::object_runtime) fn actor_completion_class(selector: u16) -> ActorCompletionClass {
     match selector {
-        11 => ActorCompletionClass::Selector11,
+        11 => ActorCompletionClass::Turret,
         25 | 28 | 59 | 61 | 68 | 82 => ActorCompletionClass::Selector59,
         91 => ActorCompletionClass::Ball,
         31 | 32 | 40 => ActorCompletionClass::Shot,
@@ -157,7 +157,7 @@ pub(in crate::object_runtime) fn complete_actor_initialization(
     if let Some((world_active, class)) = network {
         initialize_network_actor(arena, object, world_active)?;
         match class {
-            ActorCompletionClass::Selector11 => {
+            ActorCompletionClass::Turret => {
                 arena.owned_mut(object)?.state.base.dirty_word |= 0x0200;
             }
             ActorCompletionClass::Selector59 => {
@@ -333,9 +333,9 @@ pub(super) fn initialize_actor(
             inputs.math,
         )?;
     } else if selector == 34 {
-        arena.initialize_selector34_actor(
+        arena.initialize_pership_actor(
             object,
-            Selector34InitializationRequest {
+            PershipInitializationRequest {
                 actor: initialization,
                 allocation: &plan.allocation,
                 payload_offset: plan.payload_offset,
@@ -344,9 +344,9 @@ pub(super) fn initialize_actor(
             inputs.math,
         )?;
     } else if selector == 35 {
-        arena.initialize_selector35_actor(
+        arena.initialize_alien_ship_actor(
             object,
-            Selector35InitializationRequest {
+            AlienShipInitializationRequest {
                 actor: initialization,
                 allocation: &plan.allocation,
                 payload_offset: plan.payload_offset,
@@ -474,7 +474,7 @@ pub(super) fn initialize_actor(
         // The family's own +1C.
         9 => arena.finish_ground_unit_initialization(object)?,
         10 | 21 => arena.finish_walker_initialization(object)?,
-        11 => arena.finish_selector11_initialization(object)?,
+        11 => arena.finish_turret_initialization(object)?,
         12 => arena.finish_scientist_initialization(
             object,
             inputs.terrain,
@@ -506,8 +506,8 @@ pub(super) fn initialize_actor(
         )?,
         // Both final tables keep the family +1C = 0040E000.
         37 | 39 | 47 => arena.finish_family40d800_initialization(object)?,
-        34 => arena.finish_selector34_initialization(object, inputs.terrain)?,
-        35 => arena.finish_selector35_initialization(object)?,
+        34 => arena.finish_pership_initialization(object, inputs.terrain)?,
+        35 => arena.finish_alien_ship_initialization(object)?,
         36 => arena.finish_tracked_tank_initialization(object)?,
         // 00405DC0 in place of the shared 0047AAD0.
         // Selectors 82's and 91's tables keep the Boulders' +1C.
@@ -517,7 +517,7 @@ pub(super) fn initialize_actor(
         // 0043C110, then the shared 0047AAD0.
         84 => arena.finish_selector84_initialization(object)?,
         // 00408090 for all three tables.
-        77 | 79 | 80 => arena.finish_selector77_initialization(object)?,
+        77 | 79 | 80 => arena.finish_eye_initialization(object)?,
         // 00411150 replaces the shared +1C; a zero length or bolt count
         // disposes the barrier, and the factory's tail still runs.
         69 => {

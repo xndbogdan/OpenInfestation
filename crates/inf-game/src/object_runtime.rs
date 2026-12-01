@@ -164,80 +164,78 @@ pub use actor::{
     ActorPhysicsRequest, ActorRegistryConfig, ActorRetaliationError, ActorState,
     ActorStateChangeEffect, ActorStateChangeError, ActorStateChangeHost, ActorStateChangeQuery,
     ActorStateChangeRequest, ActorTerrainHost, ActorTimedDamageError, ActorTimedDamageHost,
-    ActorTimedDamageRequest, ActorWaterDamage, ActorWaterPlane, ArenaIntroError, ArenaIntroHost,
+    ActorTimedDamageRequest, ActorWaterDamage, ActorWaterPlane, AiUnitClass, AiUnitState,
+    AlienShipClearanceHost, AlienShipDescriptorContext, AlienShipDescriptorError,
+    AlienShipDescriptorRequest, AlienShipInitializationRequest, AlienShipLifecycleEffect,
+    AlienShipLifecycleError, AlienShipLifecycleHost, AlienShipLifecycleRequest,
+    AlienShipMotionControls, AlienShipMotionError, AlienShipMotionRequest,
+    AlienShipPersistentAudioError, AlienShipPickupError, AlienShipRouteProcessState,
+    AlienShipState, AlienShipTailError, AlienShipTailRequest, ArenaIntroError, ArenaIntroHost,
     ArenaIntroInputs, ArenaIntroRequest, ArenaIntroServices, ArenaIntroTickError, BannerError,
     BannerHost, BannerRequest, BehaviorResourceClass, BehaviorResourceState, BoulderParticle,
     CameraDerivedComponent, CameraDerivedTargetMode, CameraDerivedTargetRequest, CameraDrawRequest,
     CameraGlobalState, CameraHeightRequest, CameraParameterBlock, CameraParameterState, CameraPose,
     CameraPoseError, CameraPoseHost, CameraPoseTickRequest, CameraSettings, CameraSlewError,
     CameraSlewRequest, DerivedActorClass, DerivedActorConstructionRequest, DerivedActorError,
-    DerivedActorState, DomePoint, DomeQuad, Family428650Class, Family428650State,
-    Family455560State, Family455560Tail, Family485f50State, FamilyAttackError, FamilyAttackHost,
-    FamilyAvoidanceError, FamilyAvoidanceHost, FamilyBehaviorDescriptor,
-    FamilyBehaviorDispatchRequest, FamilyBehaviorError, FamilyBehaviorHost, FamilyBehaviorProfile,
-    FamilyCollisionGuardError, FamilyCollisionGuardHost, FamilyCollisionGuardRequest,
-    FamilyHandleEntry, FamilyHelper482ff0, FamilyIntentError, FamilyObstacleProbeHost,
-    FamilyObstacleScanError, FamilyPeriodicProbeRequest, FamilyPeriodicRecord,
-    FamilyPlayerWeaponError, FamilyRadiusScoreInput, FamilyTargetProducerError,
-    FamilyTargetProducerHost, FamilyTargetProducerMode, FamilyTargetProducerRequest,
-    FamilyTargetSlot, FamilyTerrainProbeError, FamilyTerrainProbeMissError,
-    FamilyTerrainProbeMissHost, FamilyUpdateClass, FamilyUpdateEffect, FamilyUpdateError,
-    FamilyUpdateHost, FamilyUpdateProgress, FamilyUpdateRequest, ForceFieldBits, ForceFieldDome,
-    ForceFieldDrawError, GateEntry, GateRecord, Grenade26Error, Grenade26Host, Grenade26Light,
-    GroundUnitClass, GroundUnitInitializationRequest, GroundUnitState, HeldCameraError,
-    HeldCameraHost, ImplantTakeHost, InstanceCommandAllocation, InstanceCommandAllocationError,
-    IntroAdmissionError, IntroAdmissionInputs, IntroCallbackHost, Laser31Beam, Laser31DrawError,
-    MissileError, MissileHost, MissileLifecycleHost, MissileLight, MissileSteerHost,
-    NativeCameraHost, NativeCameraInputs, NativeCameraServices, NativeFamilyUpdateError,
-    NativeFamilyUpdateHost, NativeIntroServices, NativeIntroServicesError, PrisonHost,
-    ProbeUnitClass, ProbeUnitState, RetainedActorAllocation, RetainedInstanceCommand,
-    RetainedSelector34Data, RetainedSelector35Data, RetainedSpawnList, ScientistGrantContext,
-    ScientistGrantDifferenceError, ScientistGrantDifferenceRequest, ScientistInitializationRequest,
-    ScientistMotionError, ScientistMotionRequest, ScientistState, ScientistTerrainHost,
-    Selector11RadiusBlock, Selector11RadiusError, Selector11RadiusOrigin,
-    Selector11RetirementError, Selector11RetirementHost, Selector11ScanHost, Selector11State,
-    Selector11TickRequest, Selector11UpdateError, Selector11UpdateHost, Selector16State,
-    Selector17Error, Selector17State, Selector18Error, Selector18Host, Selector18State,
-    Selector30Error, Selector30PassError, Selector30PassHost, Selector30State,
-    Selector30TickRequest, Selector30UpdateError, Selector30UpdateHost, Selector34AttackContext,
-    Selector34AttackError, Selector34ControlsError, Selector34ControlsRequest,
-    Selector34DyingEffect, Selector34DyingError, Selector34DyingHost, Selector34DyingRequest,
-    Selector34InitializationRequest, Selector34MotionControls, Selector34MotionError,
-    Selector34MotionHost, Selector34MotionRequest, Selector34PersistentAudioError, Selector34State,
-    Selector35ClearanceHost, Selector35DescriptorContext, Selector35DescriptorError,
-    Selector35DescriptorRequest, Selector35InitializationRequest, Selector35LifecycleEffect,
-    Selector35LifecycleError, Selector35LifecycleHost, Selector35LifecycleRequest,
-    Selector35MotionControls, Selector35MotionError, Selector35MotionRequest,
-    Selector35PersistentAudioError, Selector35PickupError, Selector35RouteProcessState,
-    Selector35State, Selector35TailError, Selector35TailRequest, Selector40State,
-    Selector44DeathHost, Selector44Error, Selector44Host, Selector44State, Selector47Error,
-    Selector47Host, Selector47State, Selector49DeathHost, Selector49Error, Selector49State,
-    Selector49UpdateHost, Selector52Error, Selector52Host, Selector52State, Selector53Error,
-    Selector53State, Selector55State, Selector57DeathHost, Selector57Error, Selector59ContactError,
-    Selector59ContactHost, Selector59Error, Selector59State, Selector60Error, Selector60Row,
-    Selector60State, Selector69Bolt, Selector69DrawError, Selector69Error, Selector69Fit,
-    Selector69Geometry, Selector69Host, Selector69Message, Selector69Projected, Selector69Quad,
-    Selector69State, Selector69UnwrittenFog, Selector73State, Selector77State, Selector79Message,
-    Selector79State, Selector80State, Selector82Host, Selector88IntroError, Selector88IntroScript,
-    Selector88State, Selector90Byte, Selector90Error, Selector90MotionMode, Selector90State,
-    Selector90TickRequest, Selector90Word, Selector93State, Shot32Error, Shot32Host,
-    TerrainProbeAllocation, TerrainProbeCache, TerrainProbeError, TrackedTankState,
-    VehicleCarryContext, VehicleCarryEffect, VehicleCarryError, VehicleCarryHost,
-    VehicleDamageError, VehicleDamageHost, VehicleDeathError, VehicleDriveError, VehicleDriveHost,
-    VehicleDriveRequest, VehicleDriveState, VehicleDropHost, VehicleDyingHost, VehicleDyingRequest,
-    VehicleGround, VehicleHandleArray, VehicleMessageEffect, VehicleMessageError, VehicleNetwork,
-    VehiclePositionStep, VehicleUpdateHost, VehicleUpdateReport, VehicleUpdateRequest,
-    VehicleUpdateState, VehicleWreckPending, WakeParticle, WalkerHelper, WalkerHelperChild,
-    WalkerHelperChildClass, WalkerHelperClass, WalkerState, BARRIER_AGE_RESIDUE_APPROXIMATION,
-    BARRIER_MODE_0052F628, BARRIER_TRACE_RESOURCE, CAPTURED_STATUS_TEXT, ECM_FLAG,
-    ECM_GLOW_PHASE_APPROXIMATION, FORCE_FIELD_BAND_SPRITE, FORCE_FIELD_BOTTOM_SPRITE,
-    FORCE_FIELD_BOUNCE_CODE, FORCE_FIELD_DECAL_SPRITE, FORCE_FIELD_FADE, FORCE_FIELD_LIGHT_GREY,
-    FORCE_FIELD_LIGHT_RGB, FORCE_FIELD_MODE, FORCE_FIELD_NOT_SECURED_HINT,
-    FORCE_FIELD_NOT_SECURED_TEXT, FORCE_FIELD_SECURED_TEXT, LASER_MODE,
-    LASER_NEGATIVE_TEXTURE_SLOT, LASER_TEXTURE_SLOT, LASER_WIDTH_RESIDUE_APPROXIMATION,
-    POWERBALL_PARTNER_RESOURCE, POWERBALL_RETIRE_MESSAGE, ROCK_BLASTS, ROCK_GLOW,
-    ROCK_RETIRE_MESSAGE, ROCK_VISUALS, SELECTOR52_MINE_CALL, SHOT32_LIFE_MICROS, SIREN_SOUND,
-    VEHICLE_COLLISION_PITCH, VEHICLE_COLLISION_SOUND, VEHICLE_HIT_FLASH_RADIUS,
+    DerivedActorState, DomePoint, DomeQuad, EyeState, Family455560State, Family455560Tail,
+    Family485f50State, FamilyAttackError, FamilyAttackHost, FamilyAvoidanceError,
+    FamilyAvoidanceHost, FamilyBehaviorDescriptor, FamilyBehaviorDispatchRequest,
+    FamilyBehaviorError, FamilyBehaviorHost, FamilyBehaviorProfile, FamilyCollisionGuardError,
+    FamilyCollisionGuardHost, FamilyCollisionGuardRequest, FamilyHandleEntry, FamilyIntentError,
+    FamilyObstacleProbeHost, FamilyObstacleScanError, FamilyPeriodicProbeRequest,
+    FamilyPeriodicRecord, FamilyPlayerWeaponError, FamilyRadiusScoreInput,
+    FamilyTargetProducerError, FamilyTargetProducerHost, FamilyTargetProducerMode,
+    FamilyTargetProducerRequest, FamilyTargetSlot, FamilyTerrainProbeError,
+    FamilyTerrainProbeMissError, FamilyTerrainProbeMissHost, FamilyUpdateClass, FamilyUpdateEffect,
+    FamilyUpdateError, FamilyUpdateHost, FamilyUpdateProgress, FamilyUpdateRequest, ForceFieldBits,
+    ForceFieldDome, ForceFieldDrawError, GateEntry, GateRecord, Grenade26Error, Grenade26Host,
+    Grenade26Light, GroundUnitClass, GroundUnitInitializationRequest, GroundUnitState,
+    HeldCameraError, HeldCameraHost, ImplantTakeHost, InstanceCommandAllocation,
+    InstanceCommandAllocationError, IntroAdmissionError, IntroAdmissionInputs, IntroCallbackHost,
+    Laser31Beam, Laser31DrawError, LinkedEyeMessage, LinkedEyeState, MissileError, MissileHost,
+    MissileLifecycleHost, MissileLight, MissileSteerHost, NativeCameraHost, NativeCameraInputs,
+    NativeCameraServices, NativeFamilyUpdateError, NativeFamilyUpdateHost, NativeIntroServices,
+    NativeIntroServicesError, ObjectivesError, ObjectivesRow, ObjectivesState,
+    PershipAttackContext, PershipAttackError, PershipControlsError, PershipControlsRequest,
+    PershipDyingEffect, PershipDyingError, PershipDyingHost, PershipDyingRequest,
+    PershipInitializationRequest, PershipMotionControls, PershipMotionError, PershipMotionHost,
+    PershipMotionRequest, PershipPersistentAudioError, PershipState, PrisonHost, ProbeUnitClass,
+    ProbeUnitState, RetainedActorAllocation, RetainedAlienShipData, RetainedInstanceCommand,
+    RetainedPershipData, RetainedSpawnList, ScientistGrantContext, ScientistGrantDifferenceError,
+    ScientistGrantDifferenceRequest, ScientistInitializationRequest, ScientistMotionError,
+    ScientistMotionRequest, ScientistState, ScientistTerrainHost, Selector16State, Selector17Error,
+    Selector17State, Selector18Error, Selector18Host, Selector18State, Selector30Error,
+    Selector30PassError, Selector30PassHost, Selector30State, Selector30TickRequest,
+    Selector30UpdateError, Selector30UpdateHost, Selector40State, Selector44DeathHost,
+    Selector44Error, Selector44Host, Selector44State, Selector47Error, Selector47Host,
+    Selector47State, Selector49DeathHost, Selector49Error, Selector49State, Selector49UpdateHost,
+    Selector52Error, Selector52Host, Selector52State, Selector53Error, Selector53State,
+    Selector55State, Selector57DeathHost, Selector57Error, Selector59ContactError,
+    Selector59ContactHost, Selector59Error, Selector59State, Selector69Bolt, Selector69DrawError,
+    Selector69Error, Selector69Fit, Selector69Geometry, Selector69Host, Selector69Message,
+    Selector69Projected, Selector69Quad, Selector69State, Selector69UnwrittenFog, Selector73State,
+    Selector82Host, Selector88IntroError, Selector88IntroScript, Selector88State, Selector90Byte,
+    Selector90Error, Selector90MotionMode, Selector90State, Selector90TickRequest, Selector90Word,
+    Selector93State, Shot32Error, Shot32Host, SpawnerMemberState, TerrainProbeAllocation,
+    TerrainProbeCache, TerrainProbeError, TrackedTankState, TurretRadiusBlock, TurretRadiusError,
+    TurretRadiusOrigin, TurretRetirementError, TurretRetirementHost, TurretScanHost, TurretState,
+    TurretTickRequest, TurretUpdateError, TurretUpdateHost, UnitHelper482ff0, VehicleCarryContext,
+    VehicleCarryEffect, VehicleCarryError, VehicleCarryHost, VehicleDamageError, VehicleDamageHost,
+    VehicleDeathError, VehicleDriveError, VehicleDriveHost, VehicleDriveRequest, VehicleDriveState,
+    VehicleDropHost, VehicleDyingHost, VehicleDyingRequest, VehicleGround, VehicleHandleArray,
+    VehicleMessageEffect, VehicleMessageError, VehicleNetwork, VehiclePositionStep,
+    VehicleUpdateHost, VehicleUpdateReport, VehicleUpdateRequest, VehicleUpdateState,
+    VehicleWreckPending, WakeParticle, WalkerHelper, WalkerHelperChild, WalkerHelperChildClass,
+    WalkerHelperClass, WalkerState, BARRIER_AGE_RESIDUE_APPROXIMATION, BARRIER_MODE_0052F628,
+    BARRIER_TRACE_RESOURCE, CAPTURED_STATUS_TEXT, ECM_FLAG, ECM_GLOW_PHASE_APPROXIMATION,
+    FORCE_FIELD_BAND_SPRITE, FORCE_FIELD_BOTTOM_SPRITE, FORCE_FIELD_BOUNCE_CODE,
+    FORCE_FIELD_DECAL_SPRITE, FORCE_FIELD_FADE, FORCE_FIELD_LIGHT_GREY, FORCE_FIELD_LIGHT_RGB,
+    FORCE_FIELD_MODE, FORCE_FIELD_NOT_SECURED_HINT, FORCE_FIELD_NOT_SECURED_TEXT,
+    FORCE_FIELD_SECURED_TEXT, LASER_MODE, LASER_NEGATIVE_TEXTURE_SLOT, LASER_TEXTURE_SLOT,
+    LASER_WIDTH_RESIDUE_APPROXIMATION, POWERBALL_PARTNER_RESOURCE, POWERBALL_RETIRE_MESSAGE,
+    ROCK_BLASTS, ROCK_GLOW, ROCK_RETIRE_MESSAGE, ROCK_VISUALS, SELECTOR52_MINE_CALL,
+    SHOT32_LIFE_MICROS, SIREN_SOUND, VEHICLE_COLLISION_PITCH, VEHICLE_COLLISION_SOUND,
+    VEHICLE_HIT_FLASH_RADIUS,
 };
 pub use actor::{
     segment_probe_43a380, walker_custom_425870, SegmentProbe, WalkerCustomInputs,
@@ -288,9 +286,8 @@ pub use actor::{
     FUSE_SOUND,
 };
 pub use actor::{
-    EyeDeathError, EyeDeathHost, Selector77Shot, Selector77TickRequest, Selector77UpdateError,
-    Selector77UpdateHost, Selector93TickRequest, Selector93UpdateError, EYE_DEATH_CHILD,
-    EYE_STALK_MODEL,
+    EyeDeathError, EyeDeathHost, EyeShot, EyeTickRequest, EyeUpdateError, EyeUpdateHost,
+    Selector93TickRequest, Selector93UpdateError, EYE_DEATH_CHILD, EYE_STALK_MODEL,
 };
 pub use actor::{
     FamilyActorListSelectionError, FamilySelectionCandidate, FamilySelectionError,
@@ -352,7 +349,7 @@ pub use world_load_attract::WorldLoadAttractRequest;
 // `pub(crate)` re-export, hence the targeted allow.
 pub(crate) use actor::BEHAVIOR_RESOURCE_SELECTORS;
 pub use actor::{
-    Selector60SpawnResult, Selector60SpawnRow, Selector60UpdateError, Selector60UpdateHost,
+    ObjectivesSpawnResult, ObjectivesSpawnRow, ObjectivesUpdateError, ObjectivesUpdateHost,
 };
 #[allow(unused_imports)]
 pub(crate) use actor_terrain::plane_height_at;
@@ -361,7 +358,7 @@ pub use actor_terrain::{
     ActorTerrainInputs, ActorTerrainSurface,
 };
 pub(crate) use allocation::refusing_writes;
-pub use allocation::{RuntimeAllocation, RuntimeAllocationError, RuntimePointer, Selector60RowId};
+pub use allocation::{ObjectivesRowId, RuntimeAllocation, RuntimeAllocationError, RuntimePointer};
 pub(crate) use construction::{
     construct_behavior_resource, construct_world_object_from_source, resident_constructor_selector,
     ConstructionFailurePolicy, ConstructionPositionSource,
@@ -498,7 +495,7 @@ pub enum ObjectError {
     #[error(transparent)]
     Selector30(#[from] Selector30Error),
     #[error("object {0:?} is not in the 00428650 actor family")]
-    NotFamily428650(ObjectId),
+    NotAiUnit(ObjectId),
     #[error("object {0:?} is not in the 00429E20 actor family")]
     NotProbeUnit(ObjectId),
     #[error("object {0:?} is not in the 004236D0 actor family")]
@@ -506,7 +503,7 @@ pub enum ObjectError {
     #[error("actor {0:?} requires the selected world's four completion words (an arena world's are game fields past the mission)")]
     MissingWorldCompletion(ObjectId),
     #[error(transparent)]
-    Selector60(#[from] Selector60Error),
+    Objectives(#[from] ObjectivesError),
     #[error("unknown or expired object {0:?}")]
     UnknownObject(ObjectId),
     #[error("object {0:?} has no visual state")]
@@ -914,7 +911,7 @@ pub enum ObjectClass {
     /// Class 64 (constructor 004407C0, table 00522A28): the course gate.
     CourseGate(Selector64State),
     /// Class 67 (constructor 00486570, table 005286D8): the engine trail ribbon.
-    /// 005286D8, the Selector34 ribbon: the base class with its own
+    /// 005286D8, the Pership ribbon: the base class with its own
     /// destructor, +24 and +2C.
     EngineTrail(Selector67State),
 }
@@ -991,7 +988,7 @@ pub struct ObjectArena {
     actor_payloads: construction::ActorPayloadCache,
     constructor_allocations: allocation::ConstructorAllocations,
     actor_services: ActorServiceHeap,
-    selector60_rows: actor::Selector60Rows,
+    objectives_rows: actor::ObjectivesRows,
     players: player::WorldPlayers,
     world_load: world_load::WorldLoadState,
     /// Gameplay G+5B4: each kind-7 pickup the shared destructor 0046E0A0
@@ -1060,7 +1057,7 @@ impl ObjectArena {
                 identity,
                 ActorServiceAllocationPolicy::PortableFallibleActorHeapApproximation,
             ),
-            selector60_rows: actor::Selector60Rows::default(),
+            objectives_rows: actor::ObjectivesRows::default(),
             players: player::WorldPlayers::default(),
             world_load: world_load::WorldLoadState::default(),
             pickup_kind7_5b4: 0,
@@ -1355,8 +1352,8 @@ impl ObjectArena {
         if self.selector16(object).is_ok() {
             self.destroy_selector16_targets(object)?;
         }
-        if self.selector60_actor(object).is_ok() {
-            self.destroy_selector60_rows(object)?;
+        if self.objectives_actor(object).is_ok() {
+            self.destroy_objectives_rows(object)?;
         }
         if self.acam_vehicle_actor(object).is_ok() {
             self.destroy_acam_vehicle_owners(object, &mut request.sound)?;
@@ -1444,14 +1441,14 @@ impl ObjectArena {
             // class target, probe or common resource. This owner needs no
             // update/entry services: the native argument is false.
             self.exit_scientist_behavior_for_destruction(object)?;
-        } else if self.selector34_actor(object).is_ok() {
+        } else if self.pership_actor(object).is_ok() {
             // 00433B90 exits the selected 005329F8 descriptor (argument
             // false) before delegating to the shared 00428750 destructor.
-            self.exit_selector34_behavior_for_destruction(object)?;
-        } else if self.selector35_actor(object).is_ok() {
+            self.exit_pership_behavior_for_destruction(object)?;
+        } else if self.alien_ship_actor(object).is_ok() {
             // 0043D0F0 exits the selected 00533D38 descriptor (argument
             // false) before delegating to the shared 00428750 destructor.
-            self.exit_selector35_behavior_for_destruction(object)?;
+            self.exit_alien_ship_behavior_for_destruction(object)?;
         }
         if let ObjectClass::Actor(actor) = &mut self.slots[object.slot]
             .value
@@ -1516,8 +1513,8 @@ impl ObjectArena {
                 }
             }
             if let ActorExtension::Derived(derived) = &mut actor.extension {
-                if let DerivedActorClass::Family428650(family) = &mut derived.class {
-                    if let Family428650Class::ProbeUnit(probe_family) = &mut family.class {
+                if let DerivedActorClass::AiUnit(family) = &mut derived.class {
+                    if let AiUnitClass::ProbeUnit(probe_family) = &mut family.class {
                         if let ProbeUnitClass::GroundUnit(_) = &mut probe_family.class {
                             // The helper/004237D0 descriptor prefix completed
                             // before this loan of the lower probe owners.
@@ -1538,7 +1535,7 @@ impl ObjectArena {
                         probe_family.probe_234 = None;
                     } else if matches!(
                         family.class,
-                        Family428650Class::Selector34(_) | Family428650Class::Selector35(_)
+                        AiUnitClass::Pership(_) | AiUnitClass::AlienShip(_)
                     ) {
                         // The 00433B90/0043D0F0 descriptor exit above completed
                         // before 00428750 releases the family resources.
@@ -1766,14 +1763,14 @@ impl ObjectArena {
         object: ObjectId,
         inputs: ObjectAfterLoadInputs<'_>,
     ) -> Result<(), ObjectError> {
-        if self.selector60_actor(object).is_ok() {
-            self.initialize_selector60_after_load(object)?;
+        if self.objectives_actor(object).is_ok() {
+            self.initialize_objectives_after_load(object)?;
         }
         if self.selector64(object).is_ok() {
             self.initialize_selector64_after_load(object)?;
         }
-        if self.family428650_actor(object).is_ok() {
-            self.initialize_family428650_after_load(object)?;
+        if self.ai_unit_actor(object).is_ok() {
+            self.initialize_ai_unit_after_load(object)?;
         }
         if self.selector30_actor(object).is_ok() {
             let completion = inputs

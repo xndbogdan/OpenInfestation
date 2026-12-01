@@ -474,7 +474,7 @@ impl MissileHost for WorldGrenadeHost<'_, '_> {
         point: [u16; 3],
     ) -> Result<(), String> {
         let executable = self.owners.executable;
-        let mut host = super::selector34::WorldRibbonHost {
+        let mut host = super::pership::WorldRibbonHost {
             factory: self.ribbon_factory(),
             executable,
         };

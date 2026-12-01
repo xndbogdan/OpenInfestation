@@ -133,12 +133,9 @@ fn bumped_mydon_when(
         let mut peek = carry;
         let runs = peek.paced_delta(pacing, TICK).is_some();
         if when(runs) {
-            let was = world.arena.family428650_actor(mydon).unwrap().word_22e & 1 != 0;
+            let was = world.arena.ai_unit_actor(mydon).unwrap().word_22e & 1 != 0;
             bump(&mut world, &mut owners, &runtime, &assets, mydon, source);
-            assert_ne!(
-                world.arena.family428650_actor(mydon).unwrap().word_22e & 1,
-                0
-            );
+            assert_ne!(world.arena.ai_unit_actor(mydon).unwrap().word_22e & 1, 0);
             if sampled && !runs {
                 world.arena.keep_choice_request(mydon, was).unwrap();
             }
@@ -146,7 +143,7 @@ fn bumped_mydon_when(
         let before = call_records(&owners);
         let paced = carry.paced_delta(pacing, TICK);
         owners.tick_paced(&mut world, &runtime, &assets, TICK, paced);
-        let kept = world.arena.family428650_actor(mydon).unwrap().word_22e & 1 != 0;
+        let kept = world.arena.ai_unit_actor(mydon).unwrap().word_22e & 1 != 0;
         ticked.push((kept, call_records(&owners) - before));
     }
     assert!(

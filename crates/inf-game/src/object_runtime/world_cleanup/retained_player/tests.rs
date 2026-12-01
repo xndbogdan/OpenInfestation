@@ -221,7 +221,7 @@ fn custody(arena: &ObjectArena, player: PlayerId) -> [String; 3] {
         actor_services,
         actor_payloads,
         constructor_allocations,
-        selector60_rows,
+        objectives_rows,
         players,
         world_load,
         pickup_kind7_5b4,
@@ -262,7 +262,7 @@ fn custody(arena: &ObjectArena, player: PlayerId) -> [String; 3] {
                 actor_services,
                 actor_payloads,
                 constructor_allocations,
-                selector60_rows,
+                objectives_rows,
                 world_load,
                 (
                     pickup_kind7_5b4,
