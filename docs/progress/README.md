@@ -12,7 +12,7 @@ OpenV2K's report does for V2000.
 |---|---:|---:|
 | Game functions in retail `Infest.exe` | 3,781 | |
 | Marked not needed (excluded below) | 865 | |
-| Validated against retail (not skipped) | 2,699 | |
+| Validated against retail (not skipped) | 2,705 | |
 | **Referenced by port code** | **2,916** | **100.0%** |
 | Referenced by code or RE notes | 2,916 | 100.0% |
 | Library functions (CRT, SEH funclets; not counted) | 799 | |
