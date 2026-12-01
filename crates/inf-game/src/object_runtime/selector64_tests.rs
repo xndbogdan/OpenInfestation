@@ -44,8 +44,8 @@ fn player_vehicle(arena: &mut ObjectArena, position: [u16; 3]) -> (PlayerId, Obj
     let player = arena.add_world_player([0; 6]);
     let handle = arena.actor(vehicle).unwrap().handle;
     let state = arena.world_player_mut(player).unwrap();
-    state.handle_d4 = handle;
-    state.handle_d8 = ActorHandle::from_raw(NULL);
+    state.primary_actor_handle = handle;
+    state.remote_unit_handle = ActorHandle::from_raw(NULL);
     (player, vehicle)
 }
 

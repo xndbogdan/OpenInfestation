@@ -91,11 +91,14 @@ pub struct VehicleHandleArray {
 pub struct AcamVehicleState {
     /// Written by postinit 004217F0 from WORD +8C.
     pub word_184: Option<u32>,
-    pub words_188_194: [u32; 4],
-    pub handles_1a4: VehicleHandleArray,
+    /// +188..+194 (retail): sideways speed limit and skid.
+    pub drive_limits: [u32; 4],
+    /// +1A4 (retail): the hold, the three slots that carry other actors.
+    pub hold_slots: VehicleHandleArray,
     /// 004959E0 zeroes +1B4..+1BF before +1BC = 1.
     pub bytes_1b4_1bf: [u8; 12],
-    pub byte_1c0: u8,
+    /// +1C0 (retail): special-view toggle.
+    pub special_view: u8,
     pub words_1c2_1c8: [u16; 4],
     /// 004156E0 leaves +1CA..+1E7 unwritten. The free look's first tick
     /// (00421F45) reads the eye position +1CA..+1CE before any write; the
@@ -104,22 +107,29 @@ pub struct AcamVehicleState {
     special_position_1ca: [Option<u16>; 3],
     special_forward_1d0: [Option<u32>; 3],
     special_up_1dc: [Option<u32>; 3],
-    pub dwords_1e8_1f4: [u32; 4],
+    /// +1E8..+1F4 (retail): +1E8 current mode, +1EC morph progress, +1F0 requested mode.
+    pub mode_words: [u32; 4],
     pub dwords_200_204: [u32; 2],
-    pub byte_208: u8,
+    /// +208 (retail): headlights.
+    pub headlights_on: u8,
     /// |pre-context Y - wave height| < 64 (static 0053014C).
-    pub byte_209: u8,
+    pub near_water_surface: u8,
     pub bytes_20a_20c: [u8; 3],
     pub word_20e: u16,
     pub dwords_210_218: [u32; 3],
-    pub dwords_220_224: [u32; 2],
+    /// +220/+224 (retail): turn rate.
+    pub turn_rate: [u32; 2],
     /// Constructor4156E0 leaves +228 unwritten; normal draw420A13 writes0.
     /// Reset/update writers4184B0/4195F0 remain separate owners.
-    pub(in crate::object_runtime) dword_228: Option<u32>,
-    pub dword_238: u32,
-    pub dword_244: u32,
+    /// +228 (retail): written by the normal draw.
+    pub(in crate::object_runtime) draw_flag: Option<u32>,
+    /// +238 (retail): gear (a shown message forces 1).
+    pub gear: u32,
+    /// +244 (retail): smoothed turn rate.
+    pub turn_rate_smoothed: u32,
     pub words_24c_24e: [u16; 2],
-    pub dwords_250_25c: [u32; 4],
+    /// +250..+25C (retail): pitch accumulator at +250, rate at +258.
+    pub pitch_state: [u32; 4],
     /// +260: the constructor leaves it unwritten; the skimmer's entry
     /// `00422380(1)` clears it and its drive keeps it.
     pub dword_260: Option<u32>,
@@ -134,25 +144,29 @@ pub struct AcamVehicleState {
     /// Byte custody beside the actual DWORD values, not a second cache.
     /// The original 704-byte admission copy establishes every byte as known.
     pub table_26c_known: Option<Box<[bool; 704]>>,
-    pub dwords_52c_530: [u32; 2],
+    /// +52C/+530 (retail): open-panel timer and slide.
+    pub panel_timers: [u32; 2],
     pub bytes_534_535: [u8; 2],
-    pub dwords_538_554: [u32; 8],
+    /// +538..+554 (retail): key timers.
+    pub key_timers: [u32; 8],
     pub dword_558: u32,
     pub dword_564: u32,
     pub dword_568: u32,
     pub words_56c_570: [u16; 3],
-    pub dwords_580_584: [u32; 2],
+    /// +580/+584 (retail): burn timer at +580.
+    pub burn_state: [u32; 2],
     /// +588, the ECM pulse's phase (`0042041C`), which the constructor
     /// leaves unwritten ([`VEHICLE_PULSE_PHASE_APPROXIMATION`]).
     pub pulse_588: Option<u32>,
     pub dword_590: u32,
     pub dwords_59c_5a0: [u32; 2],
     /// +5A4: the last marked attacker's handle (004212F0's network arm).
-    pub attacker_5a4: u32,
+    pub last_attacker: u32,
     /// +5A8: the clock of the attacker's last hit; the constructor leaves it
     /// to the allocator (None until written).
-    pub attacked_5a8: Option<u32>,
-    pub dwords_5ac_5b0: [u32; 2],
+    pub last_attacked_at: Option<u32>,
+    /// +5AC/+5B0 (retail): boost countdown at +5AC.
+    pub boost_timer_pair: [u32; 2],
     /// The reticle's corners +5B4..+5BF (an X and Y WORD each), which the
     /// HUD's box and sight ease; the constructor never writes them
     /// ([`crate::vehicle_hud::RETICLE_CORNER_RESIDUE_APPROXIMATION`]).
@@ -166,8 +180,8 @@ pub struct AcamVehicleState {
 
 impl AcamVehicleState {
     /// Actual +228 custody. Unknown allocator bytes are not a zero initializer.
-    pub fn dword_228(&self) -> Option<u32> {
-        self.dword_228
+    pub fn draw_flag(&self) -> Option<u32> {
+        self.draw_flag
     }
 }
 
@@ -214,8 +228,8 @@ impl ObjectArena {
         self.derived_actor_mut(object)?.class =
             DerivedActorClass::AcamVehicle(Box::new(AcamVehicleState {
                 word_184: None,
-                words_188_194: [0; 4],
-                handles_1a4: VehicleHandleArray {
+                drive_limits: [0; 4],
+                hold_slots: VehicleHandleArray {
                     handles: vec![null; 3],
                     saved_flags: vec![
                         ActorCaptureSavedFlags {
@@ -231,47 +245,47 @@ impl ObjectArena {
                     bytes[8] = 1;
                     bytes
                 },
-                byte_1c0: 0,
+                special_view: 0,
                 words_1c2_1c8: [0; 4],
                 special_position_1ca: [eye_carry; 3],
                 special_forward_1d0: [None; 3],
                 special_up_1dc: [None; 3],
-                dwords_1e8_1f4: [0, 0, 1, 0],
+                mode_words: [0, 0, 1, 0],
                 dwords_200_204: [0; 2],
-                byte_208: 0,
-                byte_209: u8::from(distance < WAVE_PROXIMITY),
+                headlights_on: 0,
+                near_water_surface: u8::from(distance < WAVE_PROXIMITY),
                 bytes_20a_20c: [0; 3],
                 word_20e: 0,
                 dwords_210_218: [0; 3],
-                dwords_220_224: [0; 2],
-                dword_228: None,
-                dword_238: 1,
-                dword_244: 0,
+                turn_rate: [0; 2],
+                draw_flag: None,
+                gear: 1,
+                turn_rate_smoothed: 0,
                 words_24c_24e: [0; 2],
-                dwords_250_25c: [0; 4],
+                pitch_state: [0; 4],
                 dword_260: None,
                 ribbon_264: None,
                 dword_268: None,
                 table_26c: None,
                 table_26c_known: None,
-                dwords_52c_530: [0; 2],
+                panel_timers: [0; 2],
                 bytes_534_535: [0; 2],
-                dwords_538_554: [0; 8],
+                key_timers: [0; 8],
                 dword_558: 0x1_0000,
                 dword_564: 0x4000,
                 dword_568: 0x1_0000,
                 words_56c_570: [0; 3],
-                dwords_580_584: [0; 2],
+                burn_state: [0; 2],
                 pulse_588: None,
                 dword_590: 0xffff,
                 dwords_59c_5a0: [0; 2],
-                attacker_5a4: 0,
-                attacked_5a8: None,
-                dwords_5ac_5b0: [0; 2],
+                last_attacker: 0,
+                last_attacked_at: None,
+                boost_timer_pair: [0; 2],
                 corners_5b4: crate::vehicle_hud::RETICLE_CORNER_RESIDUE_APPROXIMATION,
                 dword_5c0: 0,
                 drive: VehicleDriveState {
-                    dword_1fc: Some(drive::VEHICLE_TRACK_PHASE_APPROXIMATION),
+                    track_phase: Some(drive::VEHICLE_TRACK_PHASE_APPROXIMATION),
                     dword_55c: Some(drive::VEHICLE_ENGINE_LOAD_APPROXIMATION),
                     dword_560: Some(drive::VEHICLE_ENGINE_LOAD_APPROXIMATION),
                     dword_240: Some(drive::VEHICLE_TURN_HOLD_APPROXIMATION),
@@ -304,7 +318,7 @@ impl ObjectArena {
         &mut self,
         vehicle: ObjectId,
     ) -> Result<(), DerivedActorError> {
-        self.acam_vehicle_actor_mut(vehicle)?.drive.dword_1fc = None;
+        self.acam_vehicle_actor_mut(vehicle)?.drive.track_phase = None;
         Ok(())
     }
 
@@ -325,7 +339,7 @@ impl ObjectArena {
         globals: &crate::object_runtime::CameraGlobalState,
     ) -> Result<(), DerivedActorError> {
         let state = self.acam_vehicle_actor_mut(vehicle)?;
-        state.byte_208 = globals.step_lamps(state.byte_208);
+        state.headlights_on = globals.step_lamps(state.headlights_on);
         Ok(())
     }
 
@@ -353,7 +367,7 @@ impl ObjectArena {
             (2..=4, _) => crate::network_menu::arena_at(settings[0x1c / 4]).word_08,
             _ => return Ok(()),
         };
-        self.acam_vehicle_actor_mut(object)?.dwords_1e8_1f4[2] = form;
+        self.acam_vehicle_actor_mut(object)?.mode_words[2] = form;
         Ok(())
     }
 
@@ -408,7 +422,7 @@ impl ObjectArena {
             .maximum_health
             .ok_or(DerivedActorError::MissingAcamVehicleHealth(object))?;
         if let Some(mode) = network_mode {
-            let form = self.acam_vehicle_actor(object)?.dwords_1e8_1f4[2];
+            let form = self.acam_vehicle_actor(object)?.mode_words[2];
             maximum = match (mode, form) {
                 (0, 2) => (u32::from(maximum) * 3 / 2) as u16,
                 (0, 4) => maximum >> 1,
@@ -522,12 +536,12 @@ impl ObjectArena {
         {
             sound.delete(reference)?;
         }
-        if self.vehicle_destruction_state(vehicle)?.dwords_538_554[5] != 0 {
+        if self.vehicle_destruction_state(vehicle)?.key_timers[5] != 0 {
             return Err(ObjectError::VehicleSound54c(vehicle));
         }
         let handles = self
             .vehicle_destruction_state(vehicle)?
-            .handles_1a4
+            .hold_slots
             .handles
             .clone();
         for handle in handles {

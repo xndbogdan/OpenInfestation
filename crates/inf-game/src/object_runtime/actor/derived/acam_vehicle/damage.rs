@@ -118,7 +118,7 @@ impl ObjectArena {
     pub fn vehicle_attacked_clock(&self, vehicle: ObjectId) -> Result<u32, DerivedActorError> {
         Ok(self
             .acam_vehicle_actor(vehicle)?
-            .attacked_5a8
+            .last_attacked_at
             .unwrap_or_else(|| {
                 log_attacker_approximation();
                 0
@@ -128,7 +128,7 @@ impl ObjectArena {
     /// `0047CE62`: within 200 ticks of that hit, +5A6, the attacker handle's
     /// high WORD.
     pub fn vehicle_attacker_word(&self, vehicle: ObjectId) -> Result<u16, DerivedActorError> {
-        Ok((self.acam_vehicle_actor(vehicle)?.attacker_5a4 >> 16) as u16)
+        Ok((self.acam_vehicle_actor(vehicle)?.last_attacker >> 16) as u16)
     }
 
     /// `004212F0(damage, packet, source)` on the vehicle.
@@ -168,14 +168,14 @@ impl ObjectArena {
             if local && self.actor(vehicle)?.life_state == 3 {
                 let state = self.acam_vehicle_actor_mut(vehicle)?;
                 if callback.source.marked() {
-                    state.attacked_5a8 = Some(clock);
-                    state.attacker_5a4 = callback.source.raw();
-                } else if clock.wrapping_sub(state.attacked_5a8.unwrap_or_else(|| {
+                    state.last_attacked_at = Some(clock);
+                    state.last_attacker = callback.source.raw();
+                } else if clock.wrapping_sub(state.last_attacked_at.unwrap_or_else(|| {
                     log_attacker_approximation();
                     0
                 })) < 200
                 {
-                    state.attacked_5a8 = Some(clock);
+                    state.last_attacked_at = Some(clock);
                 }
             }
             match host.player_process().settings[0x10 / 4] {
@@ -191,7 +191,7 @@ impl ObjectArena {
         }
         let mut damage = callback.adjusted_damage;
         if packet.channel == COLLISION_CHANNEL {
-            match self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4[0] {
+            match self.acam_vehicle_actor(vehicle)?.mode_words[0] {
                 2 => {
                     damage = (damage / 3).wrapping_sub(250);
                     if damage < 1 {

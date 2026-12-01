@@ -77,23 +77,23 @@ fn hover_entry_sets_its_tables_and_clears_the_drive() {
     {
         let state = world.arena.acam_vehicle_actor_mut(vehicle).unwrap();
         state.drive.dword_21c = Some(0x1234);
-        state.drive.dword_57c = Some(0x4321);
-        state.dwords_220_224 = [7, 9];
+        state.drive.traction = Some(0x4321);
+        state.turn_rate = [7, 9];
     }
     world.arena.reset_vehicle_hover(vehicle, None).unwrap();
     let state = world.arena.acam_vehicle_actor(vehicle).unwrap();
     assert_eq!(
-        state.words_188_194,
+        state.drive_limits,
         [0x0053_0510, 0x0053_0518, 0x0053_0508, 0x0053_0560]
     );
     assert_eq!(state.drive.dword_21c, Some(0));
-    assert_eq!(state.drive.dword_57c, Some(0));
-    assert_eq!(state.dwords_220_224, [7, 0]);
+    assert_eq!(state.drive.traction, Some(0));
+    assert_eq!(state.turn_rate, [7, 0]);
     assert_eq!(world.arena.derived_actor(vehicle).unwrap().byte_160, 1);
     // In Powerball (network mode 4) its own power and grip tables.
     world.arena.reset_vehicle_hover(vehicle, Some(4)).unwrap();
     assert_eq!(
-        world.arena.acam_vehicle_actor(vehicle).unwrap().words_188_194,
+        world.arena.acam_vehicle_actor(vehicle).unwrap().drive_limits,
         [0x0053_0558, 0x0053_0548, 0x0053_0508, 0x0053_0560]
     );
 }

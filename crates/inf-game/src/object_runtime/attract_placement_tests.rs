@@ -101,7 +101,7 @@ fn setup() -> (ObjectArena, ObjectId, ObjectId, AttractActorSetupState) {
     let camera = arena.allocate_selector16(allocation(), SETTINGS).unwrap();
     let publication = AttractActorSetupState {
         object_5e0: Some(keeper),
-        handle_5dc: Some(ActorHandle::from_raw(0x1234_5678)),
+        attract_demo_handle: Some(ActorHandle::from_raw(0x1234_5678)),
     };
     (arena, keeper, camera, publication)
 }
@@ -476,7 +476,7 @@ fn retail_current_sources_complete_setup_preserves_placement_and_camera_custody(
         before.custody
     );
     assert_eq!(publication.object_5e0, Some(object));
-    assert_eq!(publication.handle_5dc, Some(before.cache.handle));
+    assert_eq!(publication.attract_demo_handle, Some(before.cache.handle));
     assert_eq!(arena.actor_list(), [keeper, camera, object]);
     assert_eq!(arena.object(keeper).unwrap(), &keeper_before);
     assert_eq!(runtime.revision(), revision);
@@ -794,7 +794,7 @@ fn current_missing_h12_retains_completed_publication_resolver_and_whole_arena() 
     ));
     let before = &host.calls[0];
     assert_eq!(publication.object_5e0, Some(before.object));
-    assert_eq!(publication.handle_5dc, Some(before.cache.handle));
+    assert_eq!(publication.attract_demo_handle, Some(before.cache.handle));
     assert_eq!(arena.object(before.object).unwrap(), &before.state);
     assert_eq!(custody(&arena, Some(before.object)), before.custody);
     assert_eq!(arena.object(keeper).unwrap(), &keeper_before);
@@ -932,7 +932,7 @@ fn resolver_error_retains_both_game_stores_and_no_late_terrain() {
     let object = effects.called.unwrap();
     assert_eq!(publication.object_5e0, Some(object));
     assert_eq!(
-        publication.handle_5dc,
+        publication.attract_demo_handle,
         Some(arena.actor(object).unwrap().handle)
     );
     assert_ne!(
@@ -984,13 +984,13 @@ fn terrain_actor_destruction_retains_publication_and_reports_late_copy_error() {
         AttractActorSetupError::Object(ObjectError::UnknownObject(id)) if id == object
     ));
     assert_eq!(publication.object_5e0, Some(object));
-    assert_eq!(publication.handle_5dc, Some(host.calls[0].cache.handle));
+    assert_eq!(publication.attract_demo_handle, Some(host.calls[0].cache.handle));
     assert!(arena.object(object).is_err());
     assert_eq!(arena.actor_list(), [keeper, camera]);
     assert_eq!(arena.object(keeper).unwrap(), &keeper_before);
     assert_eq!(
         arena
-            .resolve_actor_handle(publication.handle_5dc.unwrap())
+            .resolve_actor_handle(publication.attract_demo_handle.unwrap())
             .unwrap(),
         None
     );
@@ -1127,7 +1127,7 @@ fn complete_setup_constructs_raised_follow_without_refresh_or_other_camera_write
         );
         assert_eq!(process, ParticleFactoryProcessState::native_startup());
         assert_eq!(publication.object_5e0, Some(object));
-        assert_eq!(publication.handle_5dc, Some(actor.handle));
+        assert_eq!(publication.attract_demo_handle, Some(actor.handle));
     }
 }
 
@@ -1182,7 +1182,7 @@ fn allocation_and_invalid_camera_errors_retain_whole_completed_placement() {
         assert_eq!(custody(&arena, Some(before.object)), before.custody);
         assert_eq!(arena.object(camera).unwrap(), &camera_before);
         assert_eq!(publication.object_5e0, Some(before.object));
-        assert_eq!(publication.handle_5dc, Some(before.cache.handle));
+        assert_eq!(publication.attract_demo_handle, Some(before.cache.handle));
     }
 }
 
@@ -1194,7 +1194,7 @@ fn null_allocation_skips_publication_and_new_registry_reads_but_uses_settings_lo
         arena.actor_handles = None; // declared absent registry, no old primary
         let publication = AttractActorSetupState {
             object_5e0: None,
-            handle_5dc: Some(ActorHandle::from_raw(0xffffffff)),
+            attract_demo_handle: Some(ActorHandle::from_raw(0xffffffff)),
         };
         let initial = custody(&arena, None);
         let camera_before = arena.object(camera).unwrap().clone();
@@ -1224,7 +1224,7 @@ fn null_allocation_skips_publication_and_new_registry_reads_but_uses_settings_lo
             initial
         );
         assert_eq!(publication.object_5e0, None);
-        assert_eq!(publication.handle_5dc.unwrap().raw(), 0xffffffff);
+        assert_eq!(publication.attract_demo_handle.unwrap().raw(), 0xffffffff);
     }
 }
 
@@ -1255,7 +1255,7 @@ fn true_allocation_reads_fresh_actor_handle_and_preserves_constructor_unknowns()
         }
         publication.object_5e0 = Some(actor);
         // A distinct real handle makes substitution of game+5DC observable.
-        publication.handle_5dc = Some(arena.actor(camera).unwrap().handle);
+        publication.attract_demo_handle = Some(arena.actor(camera).unwrap().handle);
         let handle = arena.actor(actor).unwrap().handle;
         let camera_before = arena.object(camera).unwrap().clone();
         let actor_before = arena.object(actor).unwrap().clone();

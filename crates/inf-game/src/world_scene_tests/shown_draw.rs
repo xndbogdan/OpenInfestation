@@ -349,7 +349,7 @@ fn the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it() {
             for world in [&mut world_a, &mut world_b] {
                 let craft = world.arena.first_player_drive().unwrap().0;
                 let state = world.arena.acam_vehicle_actor_mut_for_tests(craft).unwrap();
-                state.dwords_1e8_1f4[0] = 1;
+                state.mode_words[0] = 1;
             }
             let at = craft_at(&world_a);
             eye = [0, 1, 2].map(|axis| (at[axis] - 500.0 * forward[axis]).round() as i32 as u16);

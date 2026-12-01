@@ -865,10 +865,10 @@ impl ObjectArena {
             return None;
         }
         self.players.list.iter().position(|player| {
-            let unit = if player.handle_d8.raw() != null {
-                player.handle_d8
+            let unit = if player.remote_unit_handle.raw() != null {
+                player.remote_unit_handle
             } else {
-                player.handle_d4
+                player.primary_actor_handle
             };
             unit.raw() == handle
         })

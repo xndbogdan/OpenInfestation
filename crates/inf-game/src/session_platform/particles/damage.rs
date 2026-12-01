@@ -658,7 +658,7 @@ impl ActorDamageReactionHost for ReactionHost<'_, '_, '_> {
         let state = arena
             .acam_vehicle_actor(vehicle)
             .map_err(|error| owner("vehicle+5A4", error))?;
-        Ok((state.attacker_5a4 >> 16) as u16)
+        Ok((state.last_attacker >> 16) as u16)
     }
     fn effect(
         &mut self,

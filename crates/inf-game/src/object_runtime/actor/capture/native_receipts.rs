@@ -205,8 +205,8 @@ impl Fixture {
                 .iter_mut()
                 .find(|player| player.id == id)
                 .unwrap();
-            player.handle_d4 = ActorHandle::from_raw(number(&supplied["handle_d4"]));
-            player.handle_d8 = ActorHandle::from_raw(number(&supplied["handle_d8"]));
+            player.primary_actor_handle = ActorHandle::from_raw(number(&supplied["handle_d4"]));
+            player.remote_unit_handle = ActorHandle::from_raw(number(&supplied["handle_d8"]));
             assert!(players.insert(identity.to_owned(), id).is_none());
         }
         arena.actor_handles.as_mut().unwrap().cache = ActorHandleCache {
@@ -576,8 +576,8 @@ fn compare_state(fixture: &Fixture, state: &Value, initial_native: &Value) {
                 .iter()
                 .find(|player| player.id == id)
                 .unwrap();
-            assert_eq!(player.handle_d4.raw(), scalar(raw, 0xd4));
-            assert_eq!(player.handle_d8.raw(), scalar(raw, 0xd8));
+            assert_eq!(player.primary_actor_handle.raw(), scalar(raw, 0xd4));
+            assert_eq!(player.remote_unit_handle.raw(), scalar(raw, 0xd8));
             for (offset, byte) in bytes(raw).iter().enumerate() {
                 assert!(
                     (0xc8..0xdc).contains(&offset) || byte.is_none(),

@@ -174,7 +174,7 @@ impl Owners {
         let keeper = arena.allocate_actor(allocation()).unwrap();
         let camera = arena.allocate_selector16(allocation(), SETTINGS).unwrap();
         let mut state = AttractCycleState::from_native_constructor_fields();
-        state.publication.handle_5dc = Some(arena.actor(keeper).unwrap().handle);
+        state.publication.attract_demo_handle = Some(arena.actor(keeper).unwrap().handle);
         Self {
             arena,
             keeper,
@@ -241,7 +241,7 @@ impl Owners {
 
     fn expected_resolution(&self) -> ActorHandles {
         let mut expected = self.arena.actor_handles().unwrap().clone();
-        let _ = expected.resolve(self.state.publication.handle_5dc.unwrap());
+        let _ = expected.resolve(self.state.publication.attract_demo_handle.unwrap());
         expected
     }
 }
@@ -293,7 +293,7 @@ fn constructor_fields_and_both_outer_bypasses_do_not_invent_unknown_backing() {
         assert_eq!(owner.state.selection_index_04, 0);
         assert_eq!(owner.state.armed_5d8, 0);
         assert_eq!(owner.state.timer_micros_5d4, None);
-        assert_eq!(owner.state.publication.handle_5dc, None);
+        assert_eq!(owner.state.publication.attract_demo_handle, None);
         assert_eq!(owner.state.publication.object_5e0, None);
         // A dead captured camera is harmless on attract=false; NULL is the
         // second guard. Neither reads process, publication, timer or sources.
@@ -360,11 +360,11 @@ fn first_arm_commits_before_unknown_handle_and_unknown_timer_is_late() {
     ));
     assert_eq!(owner.state.armed_5d8, 1);
     assert_eq!(owner.state.timer_micros_5d4, Some(0));
-    assert_eq!(owner.state.publication.handle_5dc, None);
+    assert_eq!(owner.state.publication.attract_demo_handle, None);
     assert_eq!((owner.surrounding(), format!("{:?}", owner.arena)), before);
     assert_eq!(sound.pending_len(), 2);
 
-    owner.state.publication.handle_5dc = Some(owner.arena.actor(owner.keeper).unwrap().handle);
+    owner.state.publication.attract_demo_handle = Some(owner.arena.actor(owner.keeper).unwrap().handle);
     owner.state.timer_micros_5d4 = None;
     owner.state.armed_5d8 = 0xff;
     let expected = owner.expected_resolution();
@@ -498,7 +498,7 @@ fn late_setup_terrain_error_retains_published_actor_and_unticked_arm() {
         ActorExtension::AttractDemoActor(_)
     ));
     assert_eq!(
-        owner.state.publication.handle_5dc,
+        owner.state.publication.attract_demo_handle,
         Some(owner.arena.actor(published).unwrap().handle)
     );
     assert_eq!(
@@ -599,7 +599,7 @@ fn actual_current_banks_setup_sound_cleanup_and_real_player_complete_the_cycle()
         Some([xz[0], y, xz[1]])
     );
     assert_eq!(
-        owner.state.publication.handle_5dc,
+        owner.state.publication.attract_demo_handle,
         Some(owner.arena.actor(published).unwrap().handle)
     );
     assert_eq!(

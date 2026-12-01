@@ -2113,8 +2113,8 @@ fn vehicle_speed(world: &crate::world_backend::WorldSession) -> f32 {
         let state = world.arena.world_player(player).ok()?;
         let handles = world.arena.actor_handles()?;
         let unit = handles
-            .peek(state.handle_d8)
-            .or_else(|| handles.peek(state.handle_d4))?;
+            .peek(state.remote_unit_handle)
+            .or_else(|| handles.peek(state.primary_actor_handle))?;
         let velocity = world.arena.actor(unit).ok()?.velocity;
         Some(
             velocity

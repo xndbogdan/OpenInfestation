@@ -92,8 +92,8 @@ fn players_append_in_order_with_null_handles_and_first_is_the_list_head() {
         [first, second]
     );
     let player = arena.world_player(second).unwrap();
-    assert_eq!(player.handle_d4, ActorHandle::from_raw(0));
-    assert_eq!(player.handle_d8, ActorHandle::from_raw(0));
+    assert_eq!(player.primary_actor_handle, ActorHandle::from_raw(0));
+    assert_eq!(player.remote_unit_handle, ActorHandle::from_raw(0));
     assert_eq!(arena.camera_handle(), None);
 }
 
@@ -104,10 +104,10 @@ fn player_actor_prefers_d8_then_falls_back_to_d4() {
     let actor = arena.allocate_actor(request()).unwrap();
     let handle = arena.actor(actor).unwrap().handle;
     assert_eq!(arena.player_actor(player).unwrap(), None);
-    arena.world_player_mut(player).unwrap().handle_d4 = handle;
+    arena.world_player_mut(player).unwrap().primary_actor_handle = handle;
     assert_eq!(arena.player_actor(player).unwrap(), Some(actor));
     let other = arena.allocate_actor(request()).unwrap();
-    arena.world_player_mut(player).unwrap().handle_d8 = arena.actor(other).unwrap().handle;
+    arena.world_player_mut(player).unwrap().remote_unit_handle = arena.actor(other).unwrap().handle;
     assert_eq!(arena.player_actor(player).unwrap(), Some(other));
 }
 
@@ -117,10 +117,10 @@ fn completion_lookup_uses_nonnull_d8_even_when_it_does_not_resolve() {
     let player = arena.add_world_player([0; 6]);
     let actor = arena.allocate_actor(request()).unwrap();
     let handle = arena.actor(actor).unwrap().handle;
-    arena.world_player_mut(player).unwrap().handle_d4 = handle;
+    arena.world_player_mut(player).unwrap().primary_actor_handle = handle;
     assert_eq!(lookup(&arena, handle, Some(&PROCESS)), Ok(Some(player)));
     let other = ActorHandle::from_raw(0x1234);
-    arena.world_player_mut(player).unwrap().handle_d8 = other;
+    arena.world_player_mut(player).unwrap().remote_unit_handle = other;
     assert_eq!(lookup(&arena, handle, Some(&PROCESS)), Ok(None));
     assert_eq!(lookup(&arena, other, Some(&PROCESS)), Ok(Some(player)));
     assert_eq!(
@@ -166,12 +166,12 @@ fn lookup_uses_full_live_null_identity_and_authoritative_unresolved_d8() {
         process_null_handle: Some(ActorHandle::from_raw(0x8000_0000)),
         ..PROCESS
     };
-    arena.world_player_mut(first).unwrap().handle_d4 = fallback;
+    arena.world_player_mut(first).unwrap().primary_actor_handle = fallback;
     // Registry NULL/raw zero is an authoritative D8 when it differs from the
     // captured process NULL, even though no actor can resolve from it.
-    arena.world_player_mut(first).unwrap().handle_d8 = ActorHandle::from_raw(0);
-    arena.world_player_mut(second).unwrap().handle_d4 = fallback;
-    arena.world_player_mut(second).unwrap().handle_d8 = process.process_null_handle.unwrap();
+    arena.world_player_mut(first).unwrap().remote_unit_handle = ActorHandle::from_raw(0);
+    arena.world_player_mut(second).unwrap().primary_actor_handle = fallback;
+    arena.world_player_mut(second).unwrap().remote_unit_handle = process.process_null_handle.unwrap();
     let players = arena.world_players().to_vec();
     let cache = arena.actor_handles.as_ref().unwrap().cache();
     let owners = arena.actor_handles.as_ref().unwrap().owners().to_vec();
@@ -204,8 +204,8 @@ fn lookup_needs_no_actor_registry_and_returns_first_matching_raw_player() {
     let first = arena.add_world_player([0; 6]);
     let second = arena.add_world_player([0; 6]);
     let raw = ActorHandle::from_raw(0xffff_ffff);
-    arena.world_player_mut(first).unwrap().handle_d8 = raw;
-    arena.world_player_mut(second).unwrap().handle_d8 = raw;
+    arena.world_player_mut(first).unwrap().remote_unit_handle = raw;
+    arena.world_player_mut(second).unwrap().remote_unit_handle = raw;
     arena.actor_handles = None;
     let players = arena.world_players().to_vec();
     assert_eq!(lookup(&arena, raw, Some(&PROCESS)), Ok(Some(first)));
@@ -242,8 +242,8 @@ fn complete_save_prefix_restore_preserves_handles_and_checkpoint_fields() {
     let actor = arena.allocate_actor(request()).unwrap();
     let handle = arena.actor(actor).unwrap().handle;
     let live = arena.world_player_mut(player).unwrap();
-    live.handle_d4 = handle;
-    live.handle_d8 = ActorHandle::from_raw(0x7654_3210);
+    live.primary_actor_handle = handle;
+    live.remote_unit_handle = ActorHandle::from_raw(0x7654_3210);
     live.byte_ed = 1;
     live.byte_ee = 2;
     live.dword_f0 = 123;
@@ -291,7 +291,7 @@ fn complete_save_prefix_restore_preserves_handles_and_checkpoint_fields() {
     assert_eq!(format!("{:?}", arena.slots), objects_before);
     assert_eq!(format!("{:?}", arena.actor_handles), registry_before);
     let live = arena.world_player(player).unwrap();
-    assert_eq!(live.handle_d4, handle);
+    assert_eq!(live.primary_actor_handle, handle);
     assert_eq!(live.byte_ed, 1);
     assert_eq!(live.dword_f0, 123);
     assert_eq!(live.bits_100, saved.owner_100);
@@ -334,7 +334,7 @@ fn player_save_export_uses_genuine_constructor_fields_and_selected_player() {
     let second = arena.add_world_player(second_grants);
     let actor = arena.allocate_actor(request()).unwrap();
     let handle = arena.actor(actor).unwrap().handle;
-    arena.world_player_mut(second).unwrap().handle_d4 = handle;
+    arena.world_player_mut(second).unwrap().primary_actor_handle = handle;
     let before = format!("{arena:?}");
     assert_eq!(
         arena.export_player_save_state(first).unwrap(),
@@ -354,7 +354,7 @@ fn player_save_copy_retains_raw_high_bytes_and_nuls_for_the_actual_second_player
     let second = arena.add_world_player([0; 6]);
     let actor = arena.allocate_actor(request()).unwrap();
     let handle = arena.actor(actor).unwrap().handle;
-    arena.world_player_mut(second).unwrap().handle_d8 = handle;
+    arena.world_player_mut(second).unwrap().remote_unit_handle = handle;
     let recipient = arena.player_message(second).unwrap().identity();
     arena
         .apply_player_message(PlayerMessageRequest {
@@ -387,7 +387,7 @@ fn player_save_copy_retains_raw_high_bytes_and_nuls_for_the_actual_second_player
         live.bytes_13c_143,
         [0, 0xff, 0x80, b'A', b'B', 0, 0xfe, 0x81]
     );
-    assert_eq!(live.handle_d8, handle);
+    assert_eq!(live.remote_unit_handle, handle);
     assert_eq!(arena.player_message(second).unwrap().identity(), recipient);
     assert_eq!(arena.player_message(second).unwrap().suppression_byte(), 0);
     let after_restore = format!("{arena:?}");
@@ -403,7 +403,7 @@ fn player_save_export_is_pure_without_actor_registry_and_errors_for_unknown_play
     let mut arena = arena();
     let player = arena.add_world_player([0x1234_5678; 6]);
     // The save-copy consumer reads raw player values and never resolves D4/D8.
-    arena.world_player_mut(player).unwrap().handle_d8 = ActorHandle::from_raw(u32::MAX);
+    arena.world_player_mut(player).unwrap().remote_unit_handle = ActorHandle::from_raw(u32::MAX);
     arena.actor_handles = None;
     let before = format!("{arena:?}");
     assert_eq!(
@@ -515,7 +515,7 @@ fn a_network_boost_pickup_drives_two_seconds_flat_out() {
     assert!(boost.accepted && boost.message.is_none());
     let state = arena.acam_vehicle_actor(vehicle).unwrap();
     assert_eq!(
-        (state.dwords_5ac_5b0[0], state.dwords_220_224[1]),
+        (state.boost_timer_pair[0], state.turn_rate[1]),
         (2_000_000, 2_000_000)
     );
     let again = arena

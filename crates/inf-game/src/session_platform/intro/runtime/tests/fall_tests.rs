@@ -127,7 +127,7 @@ fn fall(delta: u32, step: VehiclePositionStep, height: u16) -> Fall {
         .arena
         .acam_vehicle_actor_mut_for_tests(vehicle)
         .unwrap()
-        .dwords_1e8_1f4 = [1, 0xffff, 1, 0];
+        .mode_words = [1, 0xffff, 1, 0];
     world
         .arena
         .reset_vehicle_ground_drive(vehicle, None)

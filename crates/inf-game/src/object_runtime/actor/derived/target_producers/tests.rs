@@ -249,12 +249,12 @@ fn literal_periodic_producers_match_original_native_wrapper_factory_and_lifecycl
         if case["empty_players"] != true {
             arena.add_world_player([0; 6]);
             let null = arena.actor_handles().unwrap().null_handle();
-            arena.players.list[0].handle_d4 = if case["has_player"] == false {
+            arena.players.list[0].primary_actor_handle = if case["has_player"] == false {
                 null
             } else {
                 handle
             };
-            arena.players.list[0].handle_d8 = if case["secondary_live"] == true {
+            arena.players.list[0].remote_unit_handle = if case["secondary_live"] == true {
                 handle
             } else {
                 null
@@ -442,7 +442,7 @@ fn request_validation_and_missing_position_stop_before_rng_or_input_dereference(
         .unwrap();
     let handle = arena.actor(candidate).unwrap().handle;
     arena.add_world_player([0; 6]);
-    arena.players.list[0].handle_d4 = handle;
+    arena.players.list[0].primary_actor_handle = handle;
     let producer = FamilyTargetProducerRequest::from_periodic(periodic("player", true)).unwrap();
     let mut host = Host {
         rng: 7,

@@ -444,8 +444,8 @@ fn acam_vehicle_found_no_match_and_stale_authoritative_d8_never_resolve_registry
         (source, stale, None),
         (null, null, None),
     ] {
-        arena.players.list[0].handle_d4 = d4;
-        arena.players.list[0].handle_d8 = d8;
+        arena.players.list[0].primary_actor_handle = d4;
+        arena.players.list[0].remote_unit_handle = d8;
         let context = PlayerActorLookupContext {
             process: Some(&process),
         };
@@ -834,8 +834,8 @@ fn vehicle_cleanup_player_lookup_uses_current_authoritative_d8_without_registry_
         (handle, stale, None),
         (null, null, None),
     ] {
-        arena.players.list[0].handle_d4 = d4;
-        arena.players.list[0].handle_d8 = d8;
+        arena.players.list[0].primary_actor_handle = d4;
+        arena.players.list[0].remote_unit_handle = d8;
         let context = PlayerActorLookupContext {
             process: Some(&process),
         };

@@ -109,7 +109,7 @@ fn vehicle_messages_follow_each_native_arm() {
         VehicleMessageEffect::None
     );
     // A vehicle no player drives has no text or jam; the rest still act.
-    arena.world_player_mut(player).unwrap().handle_d4 = null;
+    arena.world_player_mut(player).unwrap().primary_actor_handle = null;
     assert_eq!(send(arena, message(4, 0x16d)), VehicleMessageEffect::None);
     assert_eq!(send(arena, message(0xb, 2000)), VehicleMessageEffect::None);
     expected.bytes_20a_20c[1] = 0;

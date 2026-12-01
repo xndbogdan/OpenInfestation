@@ -220,7 +220,7 @@ fn wrong_way_markers(world: &crate::world_backend::WorldSession) -> Vec<ObjectId
 
 fn null(world: &crate::world_backend::WorldSession) -> u32 {
     let unit = world.arena.first_player().unwrap();
-    world.arena.world_player(unit).unwrap().handle_d8.raw()
+    world.arena.world_player(unit).unwrap().remote_unit_handle.raw()
 }
 
 fn lend(world: &mut crate::world_backend::WorldSession) {

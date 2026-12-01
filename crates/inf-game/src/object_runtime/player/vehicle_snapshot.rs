@@ -21,7 +21,7 @@ impl ObjectArena {
         player: PlayerId,
         vehicle: ObjectId,
     ) -> Result<(), PlayerAttachError> {
-        let value = self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4[0];
+        let value = self.acam_vehicle_actor(vehicle)?.mode_words[0];
         self.world_player_mut(player)?.dword_144 = value;
 
         // 0046CBCA/CD/D1: fresh query, signed BYTE+10, immediate DWORD store.
@@ -62,7 +62,7 @@ impl ObjectArena {
         for index in 0..3 {
             let handle = self
                 .acam_vehicle_actor(vehicle)?
-                .handles_1a4
+                .hold_slots
                 .handles
                 .get(index)
                 .copied()

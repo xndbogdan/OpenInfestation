@@ -222,10 +222,10 @@ impl ObjectArena {
             .list
             .iter()
             .find(|player| {
-                if player.handle_d8 != null {
-                    player.handle_d8 == handle
+                if player.remote_unit_handle != null {
+                    player.remote_unit_handle == handle
                 } else {
-                    player.handle_d4 == handle
+                    player.primary_actor_handle == handle
                 }
             })
             .map(|player| player.id))

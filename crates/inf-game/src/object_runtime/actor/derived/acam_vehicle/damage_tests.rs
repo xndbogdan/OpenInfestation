@@ -25,7 +25,7 @@ fn level1() -> Level1 {
     let null = arena.actor_handles().unwrap().null_handle();
     arena.actor_mut(vehicle).unwrap().health = 5000;
     let state = arena.acam_vehicle_actor_mut(vehicle).unwrap();
-    state.dwords_1e8_1f4[0] = 1;
+    state.mode_words[0] = 1;
     state.drive.dword_578 = Some(59);
     arena.world_player_mut(player).unwrap().bytes_13c_143[6] = 3;
     Level1 {
@@ -68,7 +68,7 @@ impl Level1 {
 
     fn set(&mut self, mode: u32, change: u32) {
         let state = self.arena.acam_vehicle_actor_mut(self.vehicle).unwrap();
-        state.dwords_1e8_1f4[0] = mode;
+        state.mode_words[0] = mode;
         state.drive.dword_578 = Some(change);
     }
 }
@@ -119,7 +119,7 @@ fn a_collision_before_the_first_update_sounds_silent() {
     let mut level = level1();
     let position = level.position();
     let state = level.arena.acam_vehicle_actor_mut(level.vehicle).unwrap();
-    state.dwords_1e8_1f4[0] = 2;
+    state.mode_words[0] = 2;
     state.drive.dword_578 = None;
     // (1200 / 3 - 250) * 100 / 103 = 145.
     level.hit(1200, 1172, 1, 0x08d6_0001);
@@ -240,7 +240,7 @@ fn a_network_vehicle_keeps_its_attacker_and_buggy_madness_takes_no_damage() {
         .unwrap();
     let state = level.arena.acam_vehicle_actor(level.vehicle).unwrap();
     assert_eq!(
-        (state.attacker_5a4, state.attacked_5a8),
+        (state.last_attacker, state.last_attacked_at),
         (source.raw(), Some(0x500))
     );
     // A death reads the clock (+5A8) and the handle's high WORD (+5A6).

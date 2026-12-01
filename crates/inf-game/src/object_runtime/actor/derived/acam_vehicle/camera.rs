@@ -58,7 +58,7 @@ impl ObjectArena {
         let DerivedActorClass::AcamVehicle(vehicle) = &self.derived_actor(actor)?.class else {
             return Err(CameraPoseError::NotAcamVehicleCameraTarget(actor));
         };
-        let mode = vehicle.dwords_1e8_1f4[0];
+        let mode = vehicle.mode_words[0];
         if matches!(mode, 1 | 2) {
             let quarter = (self.actor(actor)?.spin[1] as i32) / 4;
             if quarter != 0 {

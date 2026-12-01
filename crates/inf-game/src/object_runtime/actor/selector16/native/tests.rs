@@ -190,7 +190,7 @@ fn derived_query_uses_the_concrete_vehicle_view_and_its_live_special_byte() {
     else {
         unreachable!()
     };
-    vehicle_state.byte_1c0 = 1;
+    vehicle_state.special_view = 1;
     assert!(
         arena
             .camera_derived_component(vehicle)
@@ -283,8 +283,8 @@ fn lost_target_transfers_matching_owner_but_tests_first_players_d8_only() {
     let first = arena.add_world_player([0; inf_formats::GRANT_MASK_WORDS]);
     let owner = arena.add_world_player([0; inf_formats::GRANT_MASK_WORDS]);
     let previous = arena.actor(original).unwrap().handle;
-    arena.players.list[0].handle_d4 = arena.actor(current).unwrap().handle;
-    arena.players.list[1].handle_d8 = previous;
+    arena.players.list[0].primary_actor_handle = arena.actor(current).unwrap().handle;
+    arena.players.list[1].remote_unit_handle = previous;
     let terrain = terrain(TerrainHeightScale::Units32);
     let mut services = Services {
         fail_transfer: true,
@@ -306,7 +306,7 @@ fn lost_target_transfers_matching_owner_but_tests_first_players_d8_only() {
     assert_eq!(host.services.transfers, [(owner, camera, 3)]);
     // +D4 is alive but was not the +D8-only 0046B060 query.
     assert_ne!(owner, first);
-    arena.players.list[0].handle_d8 = arena.actor(current).unwrap().handle;
+    arena.players.list[0].remote_unit_handle = arena.actor(current).unwrap().handle;
     host.camera_target_lost(&mut arena, camera, previous)
         .unwrap();
     assert_eq!(host.services.transfers.len(), 1);
@@ -365,7 +365,7 @@ fn process_null_source_bypass_precedes_fresh_first_player_fallback() {
     let first = arena.add_world_player([0; inf_formats::GRANT_MASK_WORDS]);
     let owner = arena.add_world_player([0; inf_formats::GRANT_MASK_WORDS]);
     let previous = arena.actor(original).unwrap().handle;
-    arena.players.list[1].handle_d8 = previous;
+    arena.players.list[1].remote_unit_handle = previous;
     let terrain = terrain(TerrainHeightScale::Units32);
     let process = ParticleFactoryProcessState {
         process_null_handle: Some(previous),

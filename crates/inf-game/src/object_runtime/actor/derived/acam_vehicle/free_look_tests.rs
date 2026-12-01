@@ -36,7 +36,7 @@ fn free_look_toggles_swings_zooms_and_ends() {
     controls.pitch_18 = 7;
     look(arena, &mut controls);
     let state = vehicle_state(arena, vehicle);
-    assert_eq!(state.byte_1c0, 1);
+    assert_eq!(state.special_view, 1);
     assert_eq!(zoom.get(), 0x3fff);
     assert_eq!(state.special_position_1ca, position.map(Some));
     assert_eq!(
@@ -59,7 +59,7 @@ fn free_look_toggles_swings_zooms_and_ends() {
     };
     look(arena, &mut controls);
     let state = vehicle_state(arena, vehicle);
-    assert_eq!(state.byte_1c0, 1);
+    assert_eq!(state.special_view, 1);
     assert_eq!(
         state.words_1c2_1c8,
         [(-2500i16) as u16, 0, (-96i16) as u16, 0]
@@ -87,7 +87,7 @@ fn free_look_toggles_swings_zooms_and_ends() {
     };
     look(arena, &mut controls);
     assert_eq!(zoom.get(), 0);
-    assert_eq!(vehicle_state(arena, vehicle).byte_1c0, 1);
+    assert_eq!(vehicle_state(arena, vehicle).special_view, 1);
 
     // Thrust ends the look; the zoom stays.
     let mut controls = PlayerControlBlock {
@@ -96,7 +96,7 @@ fn free_look_toggles_swings_zooms_and_ends() {
     };
     look(arena, &mut controls);
     let state = vehicle_state(arena, vehicle);
-    assert_eq!(state.byte_1c0, 0);
+    assert_eq!(state.special_view, 0);
     assert_eq!(state.words_1c2_1c8, [0; 4]);
     assert_eq!(zoom.get(), 0);
     assert_eq!(controls, spent);

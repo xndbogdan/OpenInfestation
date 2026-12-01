@@ -48,7 +48,7 @@ impl<P: PortPlatform> PortSession<P> {
             prepared: &world.terrain,
         };
         let cycle = &mut self.player_cycle;
-        cycle.publication.handle_5dc.get_or_insert(FRESH_HEAP_HANDLE);
+        cycle.publication.attract_demo_handle.get_or_insert(FRESH_HEAP_HANDLE);
         let result = tick_attract_cycle(
             &mut world.arena,
             AttractCycleRequest {

@@ -213,9 +213,9 @@ impl ObjectArena {
             return Ok(None);
         };
         let (headlights, mode, gear, pulse) = (
-            vehicle.byte_208 != 0,
-            vehicle.dwords_1e8_1f4[0],
-            vehicle.dword_238,
+            vehicle.headlights_on != 0,
+            vehicle.mode_words[0],
+            vehicle.gear,
             vehicle.pulse_588,
         );
         let basis = self.actor(object)?.rotating.basis.words;

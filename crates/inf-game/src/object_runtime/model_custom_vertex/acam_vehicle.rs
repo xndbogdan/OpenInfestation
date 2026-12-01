@@ -44,13 +44,13 @@ impl ObjectArena {
         let mut point = request.vertices.row_words_439e10(extra(0)?)?;
         let mut reach = i32::from(extra(1)?);
         let state = self.acam_vehicle_actor(source)?;
-        let lift = if state.dwords_1e8_1f4[0] == 2 {
+        let lift = if state.mode_words[0] == 2 {
             reach = reach.wrapping_mul(300) / 182;
             50
         } else {
             20
         };
-        let intensity = state.dword_228();
+        let intensity = state.draw_flag();
         let dust = state.drive.words_22c_236;
         let flags = self.object(source)?.base.flags;
         let basis = self.actor(source)?.rotating.basis;

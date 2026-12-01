@@ -113,14 +113,14 @@ fn set_handles(arena: &mut ObjectArena, vehicle: ObjectId, handles: Vec<ActorHan
     let DerivedActorClass::AcamVehicle(state) = &mut derived_mut(arena, vehicle).class else {
         panic!("genuine selector2 constructor")
     };
-    state.handles_1a4.handles = handles;
+    state.hold_slots.handles = handles;
 }
 
 fn set_mode(arena: &mut ObjectArena, vehicle: ObjectId, mode: u32) {
     let DerivedActorClass::AcamVehicle(state) = &mut derived_mut(arena, vehicle).class else {
         panic!("genuine selector2 constructor")
     };
-    state.dwords_1e8_1f4[0] = mode;
+    state.mode_words[0] = mode;
 }
 
 fn fields(arena: &ObjectArena, player: PlayerId) -> (u32, u32, u32, [i32; 16], [u16; 3]) {
@@ -500,7 +500,7 @@ fn actual_pickup_and_leaf_keep_first_item_and_invalid_referent_cache_on_late_err
             .allocate(1, nonactor)
             .unwrap();
         let vehicle_handle = arena.actor(vehicle).unwrap().handle;
-        arena.world_player_mut(selected).unwrap().handle_d4 = vehicle_handle;
+        arena.world_player_mut(selected).unwrap().primary_actor_handle = vehicle_handle;
         set_handles(
             &mut arena,
             vehicle,
@@ -564,7 +564,7 @@ fn pickup_keeps_derived_rejection_shared_false_and_reached_copy_prefix_policies(
     let limits = [0; 16];
     for object in [shared, derived] {
         let handle = arena.actor(object).unwrap().handle;
-        arena.world_player_mut(selected).unwrap().handle_d4 = handle;
+        arena.world_player_mut(selected).unwrap().primary_actor_handle = handle;
         let before = custody(&arena, selected);
         let before_fields = fields(&arena, selected);
         assert_eq!(arena.actor_vehicle_component(object).unwrap(), None);
@@ -603,7 +603,7 @@ fn pickup_keeps_derived_rejection_shared_false_and_reached_copy_prefix_policies(
         );
     }
     let handle = arena.actor(vehicle).unwrap().handle;
-    arena.world_player_mut(selected).unwrap().handle_d4 = handle;
+    arena.world_player_mut(selected).unwrap().primary_actor_handle = handle;
     derived_mut(&mut arena, vehicle).behavior = None;
     set_mode(&mut arena, vehicle, 0xffff_8000);
     let before = custody(&arena, selected);

@@ -349,7 +349,7 @@ fn the_vehicles_row_seven_implant_takes_the_player_and_then_a_creature() {
         .find(|&missile| world.arena.is_implant(missile))
         .expect("row 7 builds the implant");
     let handle = world.arena.actor(implant).unwrap().handle;
-    assert_eq!(world.arena.world_player(player).unwrap().handle_d8, handle);
+    assert_eq!(world.arena.world_player(player).unwrap().remote_unit_handle, handle);
     assert_eq!(world.arena.missile(implant).unwrap().word_13a, 30_000);
     assert_eq!(world.arena.actor(implant).unwrap().mode_byte, 2);
     assert_eq!(camera_follows(&world), handle);
@@ -443,7 +443,7 @@ fn the_vehicles_row_seven_implant_takes_the_player_and_then_a_creature() {
     };
     assert!(taken);
     assert_eq!(
-        world.arena.world_player(player).unwrap().handle_d8,
+        world.arena.world_player(player).unwrap().remote_unit_handle,
         creature_handle
     );
     assert_eq!(camera_follows(&world), creature_handle);
@@ -506,7 +506,7 @@ fn a_pilot_guided_rocket_flies_under_the_players_hand_and_explodes() {
     assert_eq!(world.arena.behavior_resource(rocket).unwrap().selector, 28);
     assert_ne!(world.arena.object(rocket).unwrap().base.flags & 0x200, 0);
     let handle = world.arena.actor(rocket).unwrap().handle;
-    assert_eq!(world.arena.world_player(player).unwrap().handle_d8, handle);
+    assert_eq!(world.arena.world_player(player).unwrap().remote_unit_handle, handle);
     assert_eq!(world.arena.actor(rocket).unwrap().mode_byte, 2);
     // Dive it into the ground.
     let block = crate::object_runtime::PlayerControlBlock {

@@ -43,8 +43,8 @@ impl ObjectArena {
         if enter {
             let state = self.acam_vehicle_actor_mut(vehicle)?;
             state.words_24c_24e = [0, 0x7fff];
-            state.dwords_250_25c = [0; 4];
-            state.drive.dword_57c = Some(0);
+            state.pitch_state = [0; 4];
+            state.drive.traction = Some(0);
         }
         host.play_sound(
             self,
@@ -141,13 +141,13 @@ impl ObjectArena {
         let state = self.acam_vehicle_actor_mut(vehicle)?;
         let phase = state
             .drive
-            .dword_1fc
+            .track_phase
             .ok_or(VehicleDriveError::UnknownField {
                 vehicle,
                 offset: 0x1fc,
                 address: 0x0041_8817,
             })?;
-        state.drive.dword_1fc = Some(phase.wrapping_add(delta >> 3));
+        state.drive.track_phase = Some(phase.wrapping_add(delta >> 3));
         let mut pitch = pitch_key;
         let mut held = true;
         if pitch_key == 0 {
@@ -158,7 +158,7 @@ impl ObjectArena {
             } else {
                 // Rested: a nose more than 9 degrees off level is pitched
                 // back as if held.
-                state.dwords_250_25c[0] = 0;
+                state.pitch_state[0] = 0;
                 if nose > 0x666 {
                     pitch = (delta as i32).wrapping_neg();
                 } else if nose < -0x666 {
@@ -172,60 +172,60 @@ impl ObjectArena {
         }
         if held && pitch != 0 {
             let target: i32 = if pitch > 0 { -0x8000 } else { 0x8000 };
-            let accumulated = state.dwords_250_25c[0] as i32;
-            state.dwords_250_25c[2] = target as u32;
+            let accumulated = state.pitch_state[0] as i32;
+            state.pitch_state[2] = target as u32;
             if accumulated < 0x2ab9 {
                 let accumulated = (pitch.wrapping_abs() >> 5).wrapping_add(accumulated);
-                state.dwords_250_25c[0] = accumulated as u32;
+                state.pitch_state[0] = accumulated as u32;
                 if accumulated < 0x2ab9 {
-                    state.dwords_250_25c[2] = divide_2ab9(accumulated.wrapping_mul(target)) as u32;
+                    state.pitch_state[2] = divide_2ab9(accumulated.wrapping_mul(target)) as u32;
                 }
             }
         } else {
-            let rate = state.dwords_250_25c[2] as i32;
-            state.dwords_250_25c[0] = 0;
-            state.dwords_250_25c[2] =
+            let rate = state.pitch_state[2] as i32;
+            state.pitch_state[0] = 0;
+            state.pitch_state[2] =
                 rate.wrapping_sub(rate.wrapping_mul(step as i32) >> 13) as u32;
         }
         // 0041886F..00418976: past 30 degrees the rate yields to leveling.
-        let rate = state.dwords_250_25c[2] as i32;
+        let rate = state.pitch_state[2] as i32;
         if rate > 0 {
             if nose < -0x1555 {
-                state.dwords_250_25c[2] = divide_8192(nose.wrapping_add(0x1555).wrapping_mul(rate))
+                state.pitch_state[2] = divide_8192(nose.wrapping_add(0x1555).wrapping_mul(rate))
                     .wrapping_add(rate) as u32;
             }
         } else if nose > 0x1555 {
             let next = rate.wrapping_sub(divide_8192(nose.wrapping_sub(0x1555).wrapping_mul(rate)));
-            state.dwords_250_25c[2] = if next > 0 { next - 1 } else { next } as u32;
+            state.pitch_state[2] = if next > 0 { next - 1 } else { next } as u32;
         }
 
         // 0041897C..00418A1B: turn about world Y at +25C, then the yaw rate.
-        let yaw_rate = state.dwords_250_25c[3] as i32;
+        let yaw_rate = state.pitch_state[3] as i32;
         let angle = (yaw_rate.wrapping_mul(step as i32) >> 15) as i16 as i32;
         self.rotate_visual(vehicle, RotationPlane::WorldY, angle, &math)?;
         let state = self.acam_vehicle_actor_mut(vehicle)?;
         if turn != 0 {
             let rate = divide(turn.wrapping_mul(682), step as i32, 0x0041_89b2)?;
-            let accumulated = state.dwords_250_25c[1] as i32;
-            state.dwords_250_25c[3] = rate as u32;
+            let accumulated = state.pitch_state[1] as i32;
+            state.pitch_state[3] = rate as u32;
             if accumulated < 0x186a {
                 let accumulated = (turn.wrapping_abs() >> 5).wrapping_add(accumulated);
-                state.dwords_250_25c[1] = accumulated as u32;
+                state.pitch_state[1] = accumulated as u32;
                 if accumulated < 0x186a {
-                    state.dwords_250_25c[3] = divide_186a(accumulated.wrapping_mul(rate)) as u32;
+                    state.pitch_state[3] = divide_186a(accumulated.wrapping_mul(rate)) as u32;
                 }
             }
         } else {
-            let rate = state.dwords_250_25c[3] as i32;
-            state.dwords_250_25c[1] = 0;
-            state.dwords_250_25c[3] =
+            let rate = state.pitch_state[3] as i32;
+            state.pitch_state[1] = 0;
+            state.pitch_state[3] =
                 rate.wrapping_sub(rate.wrapping_mul(step as i32) >> 12) as u32;
         }
 
         // 00418A1B..00418A7E: pitch at +258, then bank into the yaw while
         // leveling the roll (the X row's Y).
-        let pitch_rate = state.dwords_250_25c[2] as i32;
-        let yaw_rate = state.dwords_250_25c[3] as i32;
+        let pitch_rate = state.pitch_state[2] as i32;
+        let yaw_rate = state.pitch_state[3] as i32;
         let angle = (pitch_rate.wrapping_mul(step as i32) >> 15) as i16 as i32;
         self.rotate_visual(vehicle, RotationPlane::Yz, angle, &math)?;
         let tilt = f64::from(f32::from_bits(self.actor(vehicle)?.rotating.basis.words[2]));

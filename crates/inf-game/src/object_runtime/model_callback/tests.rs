@@ -514,11 +514,11 @@ fn vehicle_mode_reads_actual_mapped_word_and_native_wrapping_address() {
     raw[0x0013_057a..0x0013_057c].copy_from_slice(&0xbeef_u16.to_le_bytes());
     let mut arena = arena();
     let object = vehicle(&mut arena);
-    vehicle_mut(&mut arena, object).dwords_1e8_1f4[0] = 1;
+    vehicle_mut(&mut arena, object).mode_words[0] = 1;
     values(&arena, object, &raw, &[(1, 0xbeef)]);
-    vehicle_mut(&mut arena, object).dwords_1e8_1f4[0] = 0x8000_0001;
+    vehicle_mut(&mut arena, object).mode_words[0] = 0x8000_0001;
     values(&arena, object, &raw, &[(1, 0xbeef)]);
-    vehicle_mut(&mut arena, object).dwords_1e8_1f4[0] = 0x10_0000;
+    vehicle_mut(&mut arena, object).mode_words[0] = 0x10_0000;
     let before = format!("{arena:?}");
     assert!(matches!(
         query(&arena, object, &raw, 1),
@@ -546,12 +546,12 @@ fn vehicle_sqrt_sign_minimum_and_signed_division_keep_native_dword_rules() {
         (1, i32::MIN, 0),
         (1, 0, 0),
     ] {
-        vehicle_mut(&mut arena, object).dwords_1e8_1f4[0] = mode;
-        vehicle_mut(&mut arena, object).dword_244 = value as u32;
+        vehicle_mut(&mut arena, object).mode_words[0] = mode;
+        vehicle_mut(&mut arena, object).turn_rate_smoothed = value as u32;
         values(&arena, object, &raw, &[(4, expected)]);
     }
-    vehicle_mut(&mut arena, object).dwords_1e8_1f4[0] = 3;
-    vehicle_mut(&mut arena, object).dwords_220_224[0] = (-19_i32) as u32;
+    vehicle_mut(&mut arena, object).mode_words[0] = 3;
+    vehicle_mut(&mut arena, object).turn_rate[0] = (-19_i32) as u32;
     values(&arena, object, &raw, &[(4, 0xffff)]);
 }
 
@@ -562,7 +562,7 @@ fn vehicle_scalar_and_missing_1fc_branches_do_not_preflight_other_fields() {
     let object = vehicle(&mut arena);
     derived_mut(&mut arena, object).behavior = None;
     let state = vehicle_mut(&mut arena, object);
-    state.dwords_1e8_1f4[1] = 0x1234_abcd;
+    state.mode_words[1] = 0x1234_abcd;
     state.word_20e = 0x5678;
     state.dwords_210_218[0] = 0x9876_5432;
     values(
@@ -574,9 +574,9 @@ fn vehicle_scalar_and_missing_1fc_branches_do_not_preflight_other_fields() {
     // 00415BF3: the track phase's low WORD, which construction starts at
     // VehicleTrackPhaseApproximation's zero; an unknown phase stays required.
     values(&arena, object, &raw, &[(3, 0)]);
-    vehicle_mut(&mut arena, object).drive.dword_1fc = Some(0x2074_6f20);
+    vehicle_mut(&mut arena, object).drive.track_phase = Some(0x2074_6f20);
     values(&arena, object, &raw, &[(3, 0x6f20)]);
-    vehicle_mut(&mut arena, object).drive.dword_1fc = None;
+    vehicle_mut(&mut arena, object).drive.track_phase = None;
     let before = format!("{arena:?}");
     assert_eq!(
         query(&arena, object, &raw, 3),
@@ -587,7 +587,7 @@ fn vehicle_scalar_and_missing_1fc_branches_do_not_preflight_other_fields() {
     );
     assert_eq!(format!("{arena:?}"), before);
     for (flag, expected) in [(0, 0x8001), (1, 0x1000), (2, 0), (0x10001, 0)] {
-        vehicle_mut(&mut arena, object).dword_238 = flag;
+        vehicle_mut(&mut arena, object).gear = flag;
         values(&arena, object, &raw, &[(8, expected)]);
     }
     for (word, byte, expected) in [
@@ -597,7 +597,7 @@ fn vehicle_scalar_and_missing_1fc_branches_do_not_preflight_other_fields() {
         (1, 1, 0),
         (0x10000, 0, 0xffff),
     ] {
-        vehicle_mut(&mut arena, object).dwords_220_224[1] = word;
+        vehicle_mut(&mut arena, object).turn_rate[1] = word;
         vehicle_mut(&mut arena, object).bytes_20a_20c[2] = byte;
         values(&arena, object, &raw, &[(10, expected)]);
     }
@@ -827,7 +827,7 @@ fn guided_mounts_fold_and_unfold_through_a_crossing_mode_change() {
     let deploy = |arena: &mut ObjectArena, model: u16, modes: [u32; 4], progress210: u32| {
         let state = vehicle_mut(arena, object);
         state.word_20e = model;
-        state.dwords_1e8_1f4 = modes;
+        state.mode_words = modes;
         state.dwords_210_218[0] = progress210;
         super::guided_mount_deploy(state)
     };

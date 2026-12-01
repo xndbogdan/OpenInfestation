@@ -210,12 +210,12 @@ fn set_state(arena: &mut ObjectArena, vehicle: ObjectId, state: &Value, null: Ac
     selector.dwords_200_204 = array(&state["timers_200"]);
     selector.dwords_210_218[2] = number(&state["dword_218"]);
     selector.dword_268 = Some(number(&state["dword_268"]));
-    selector.dwords_580_584[0] = number(&state["dword_580"]);
+    selector.burn_state[0] = number(&state["dword_580"]);
     selector.update.byte_594 = Some(number(&state["byte_594"]) as u8);
     assert_eq!(number(&state["handle_598"]), 0);
-    selector.update.handle_598 = Some(null);
+    selector.update.banner_handle = Some(null);
     selector.dwords_59c_5a0 = array(&state["timers_59c"]);
-    selector.byte_1c0 = number(&state["byte_1c0"]) as u8;
+    selector.special_view = number(&state["byte_1c0"]) as u8;
 }
 
 fn assert_state(arena: &ObjectArena, vehicle: ObjectId, state: &Value, rng: u32, tick: usize) {
@@ -278,7 +278,7 @@ fn assert_state(arena: &ObjectArena, vehicle: ObjectId, state: &Value, rng: u32,
         "tick {tick} +268"
     );
     assert_eq!(
-        selector.dwords_580_584[0],
+        selector.burn_state[0],
         number(&state["dword_580"]),
         "tick {tick}"
     );
@@ -293,7 +293,7 @@ fn assert_state(arena: &ObjectArena, vehicle: ObjectId, state: &Value, rng: u32,
         "tick {tick} +59C"
     );
     assert_eq!(
-        u32::from(selector.byte_1c0),
+        u32::from(selector.special_view),
         number(&state["byte_1c0"]),
         "tick {tick}"
     );
@@ -437,7 +437,7 @@ fn the_vehicle_retires_into_a_wreck() {
     let lost = arena.world_player(player).unwrap().word_11c;
     assert!(!command_owned(arena, player));
     assert_eq!(arena.actor(vehicle).unwrap().life_state, 3);
-    arena.acam_vehicle_actor_mut(vehicle).unwrap().dwords_1e8_1f4[0] = 1;
+    arena.acam_vehicle_actor_mut(vehicle).unwrap().mode_words[0] = 1;
     let mut host = Lifecycle {
         context: PlayerCommandContext {
             process: Some(&process),
@@ -502,7 +502,7 @@ fn destroying_the_wreck_disposes_its_hold() {
     arena
         .acam_vehicle_actor_mut(vehicle)
         .unwrap()
-        .handles_1a4
+        .hold_slots
         .handles[1] = handle;
     arena.dispose(vehicle).unwrap();
     arena
@@ -651,7 +651,7 @@ fn the_death_camera_holds_the_player_until_the_respawn() {
                 "update {index}"
             );
             assert_eq!(follows(arena, camera), wreck);
-            assert_eq!(arena.world_player(player).unwrap().handle_d8, handle);
+            assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, handle);
             let mut controls = arena.world_player(player).unwrap().controls;
             controls.thrust_1c = if input { 125_000 } else { 0 };
             assert_eq!(
@@ -675,7 +675,7 @@ fn the_death_camera_holds_the_player_until_the_respawn() {
         assert_eq!(state.dword_180, Some((last + 1) * 125_000));
         assert_eq!(state.byte_187, 1);
         assert_eq!(arena.actor(camera).unwrap().velocity, [0; 3]);
-        assert_eq!(arena.world_player(player).unwrap().handle_d8, null);
+        assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, null);
         assert_eq!(follows(arena, camera), wreck);
         // The player block takes the vehicle again.
         assert_eq!(
@@ -748,14 +748,14 @@ fn a_held_camera_that_loses_its_target_follows_the_nearest_actor() {
         .unwrap();
     assert_eq!(controls, Default::default());
     assert_eq!(follows(arena, camera), arena.actor(near).unwrap().handle);
-    assert_eq!(arena.world_player(player).unwrap().handle_d8, handle);
+    assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, handle);
     // 0.625 s held: Fire hands the player back, and the camera follows the
     // vehicle.
     controls.fire_20 = 1;
     arena
         .tick_held_camera(camera, 500_000, &mut controls, &mut factory, &mut host)
         .unwrap();
-    assert_eq!(arena.world_player(player).unwrap().handle_d8, null);
+    assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, null);
     assert_eq!(follows(arena, camera), arena.actor(vehicle).unwrap().handle);
     assert_eq!(host.calls, 0);
 }
@@ -913,7 +913,7 @@ fn a_mode_request_returns_the_player_to_a_live_vehicle() {
         arena.player_pre_update(player, null, &mut factory).unwrap(),
         Some(camera)
     );
-    assert_eq!(arena.world_player(player).unwrap().handle_d8, handle);
+    assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, handle);
     assert_eq!(arena.selector16(camera).unwrap().target_18c, target);
     arena.world_player_mut(player).unwrap().controls.dword_34 = 2;
     assert_eq!(
@@ -921,7 +921,7 @@ fn a_mode_request_returns_the_player_to_a_live_vehicle() {
         Some(camera)
     );
     let state = arena.world_player(player).unwrap();
-    assert_eq!((state.handle_d8, state.controls.dword_34), (null, 0));
+    assert_eq!((state.remote_unit_handle, state.controls.dword_34), (null, 0));
     assert_eq!(follows(arena, camera), arena.actor(vehicle).unwrap().handle);
     assert_eq!(
         arena.player_pre_update(player, null, &mut factory).unwrap(),
@@ -952,7 +952,7 @@ fn the_pad_saves_the_vehicles_spawn_as_retail_does() {
         0xc, 0xbf7a659f, 0xbce2fe82, 0xbe52d4a6, 0xbb59b702, 0x3f7e3113, 0xbdf18ce1, 0x3e54cc92,
         0xbdeaf714, 0xbf78a822,
     ];
-    arena.acam_vehicle_actor_mut(vehicle).unwrap().dwords_1e8_1f4[0] = 1;
+    arena.acam_vehicle_actor_mut(vehicle).unwrap().mode_words[0] = 1;
     arena
         .save_player_spawn(player, 0x6c6, &math, &inverse)
         .unwrap();

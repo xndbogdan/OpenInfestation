@@ -159,7 +159,7 @@ fn input_failure_retains_pre_input_fields_and_never_constructs_message_or_reads_
     assert_eq!(carrier.byte_58, Some(1));
     assert!(carrier.unpublished_message().is_none());
     assert!(carrier.unpublished_grants().is_none());
-    assert!(carrier.handle_d8.is_none());
+    assert!(carrier.remote_unit_handle.is_none());
     assert!(arena.world_players().is_empty());
     assert_eq!(carrier.phase(), PlayerConstructionPhase::Stopped);
     carrier.release_input_references(&mut input).unwrap();
@@ -258,7 +258,7 @@ fn offline_crt_error_precedes_missing_null_even_with_suppressed_message() {
         )))
     ));
     assert!(arena.world_players().is_empty());
-    assert!(carrier.handle_d8.is_none());
+    assert!(carrier.remote_unit_handle.is_none());
     assert_eq!(carrier.unpublished_grants(), Some(&[2, 0, 0, 0, 0, 0]));
     carrier.release_input_references(&mut input).unwrap();
 }
@@ -349,8 +349,8 @@ fn complete_offline_constructor_publishes_actual_components_and_current_null_in_
         live.grants_9c,
         grant_closure(&parse_grant_table(exe).unwrap(), &PLAYER_INITIAL_GRANTS).unwrap()
     );
-    assert_eq!(live.handle_d4, ActorHandle::from_raw(0xabc00123));
-    assert_eq!(live.handle_d8, live.handle_d4);
+    assert_eq!(live.primary_actor_handle, ActorHandle::from_raw(0xabc00123));
+    assert_eq!(live.remote_unit_handle, live.primary_actor_handle);
     // 00469F8E zeroes the +04..+47 control block.
     assert_eq!(
         live.controls,
@@ -369,8 +369,8 @@ fn complete_offline_constructor_publishes_actual_components_and_current_null_in_
     );
     assert!(carrier.unpublished_grants().is_none());
     assert!(carrier.unpublished_message().is_none());
-    assert_eq!(carrier.handle_dc, Some(live.handle_d4));
-    assert_eq!(live.handle_dc, live.handle_d4);
+    assert_eq!(carrier.handle_dc, Some(live.primary_actor_handle));
+    assert_eq!(live.handle_dc, live.primary_actor_handle);
     assert_eq!(carrier.phase(), PlayerConstructionPhase::Published);
     assert_eq!(carrier.callback_context(), 0x9600);
     assert_eq!(current, before_process);

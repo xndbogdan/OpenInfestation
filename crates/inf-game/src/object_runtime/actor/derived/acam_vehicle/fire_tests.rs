@@ -241,7 +241,7 @@ fn the_vehicle_fires_as_retail_does() {
             arena.owned_mut(vehicle).unwrap().state.base.position_words =
                 Some(triple(&words(position)));
         }
-        arena.acam_vehicle_actor_mut(vehicle).unwrap().dwords_1e8_1f4[0] =
+        arena.acam_vehicle_actor_mut(vehicle).unwrap().mode_words[0] =
             case["mode"].as_u64().unwrap() as u32;
         let (selected, entry_index) = if primary {
             let b10 = case["b10"].as_u64().unwrap() as u8;

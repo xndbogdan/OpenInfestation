@@ -408,7 +408,7 @@ fn the_update_matches_00405fc0() {
         };
         if let (Some(player), Some(unit)) = (player, unit) {
             let handle = arena.actor(unit).unwrap().handle;
-            arena.world_player_mut(player).unwrap().handle_d4 = handle;
+            arena.world_player_mut(player).unwrap().primary_actor_handle = handle;
         }
         if let (Some(unit), Some(lock)) = (unit, input["lock"].as_u64()) {
             let target = if lock as u32 == HANDLE {

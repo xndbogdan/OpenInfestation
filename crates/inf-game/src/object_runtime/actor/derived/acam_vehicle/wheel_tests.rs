@@ -142,8 +142,8 @@ fn wheel_vertex_matches_every_infest01_level1_wheel() {
             world.arena.actor_mut(vehicle).unwrap().rotating.basis.words[4 + axis] = word(6 + axis);
         }
         let state = world.arena.acam_vehicle_actor_mut(vehicle).unwrap();
-        state.dwords_1e8_1f4[0] = word(9);
-        state.dword_228 = Some(word(10));
+        state.mode_words[0] = word(9);
+        state.draw_flag = Some(word(10));
         state.drive.words_22c_236 = Some(std::array::from_fn(|i| word(11 + i) as u16));
         truck += usize::from(word(9) == 2);
         let mut vertices = ModelVertices::new_invocation(extras[0] + 1);

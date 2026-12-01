@@ -44,21 +44,21 @@ impl ObjectArena {
         self.derived_actor_mut(vehicle).unwrap().byte_160 = bytes[0x160];
         let state = self.acam_vehicle_actor_mut(vehicle).unwrap();
         state.word_184 = Some(dword(0x184));
-        state.words_188_194 = [0x188, 0x18c, 0x190, 0x194].map(dword);
+        state.drive_limits = [0x188, 0x18c, 0x190, 0x194].map(dword);
         state.drive.normal_198 = Some([0x198, 0x19c, 0x1a0].map(dword));
-        state.byte_1c0 = bytes[0x1c0];
+        state.special_view = bytes[0x1c0];
         state.words_1c2_1c8 = [high(0x1c0), low(0x1c4), high(0x1c4), low(0x1c8)];
-        state.dwords_1e8_1f4 = [0x1e8, 0x1ec, 0x1f0, 0x1f4].map(dword);
-        state.drive.dword_1fc = Some(dword(0x1fc));
+        state.mode_words = [0x1e8, 0x1ec, 0x1f0, 0x1f4].map(dword);
+        state.drive.track_phase = Some(dword(0x1fc));
         state.dwords_200_204 = [dword(0x200), dword(0x204)];
-        state.byte_208 = bytes[0x208];
-        state.byte_209 = bytes[0x209];
+        state.headlights_on = bytes[0x208];
+        state.near_water_surface = bytes[0x209];
         state.bytes_20a_20c = [bytes[0x20a], bytes[0x20b], bytes[0x20c]];
         state.word_20e = high(0x20c);
         state.dwords_210_218 = [dword(0x210), dword(0x214), dword(0x218)];
         state.drive.dword_21c = Some(dword(0x21c));
-        state.dwords_220_224 = [dword(0x220), dword(0x224)];
-        state.dword_228 = Some(dword(0x228));
+        state.turn_rate = [dword(0x220), dword(0x224)];
+        state.draw_flag = Some(dword(0x228));
         state.drive.words_22c_236 = Some([
             low(0x22c),
             high(0x22c),
@@ -67,19 +67,19 @@ impl ObjectArena {
             low(0x234),
             high(0x234),
         ]);
-        state.dword_238 = dword(0x238);
+        state.gear = dword(0x238);
         state.drive.dword_23c = Some(dword(0x23c));
         state.drive.dword_240 = Some(dword(0x240));
-        state.dword_244 = dword(0x244);
+        state.turn_rate_smoothed = dword(0x244);
         state.words_24c_24e = [low(0x24c), high(0x24c)];
-        state.dwords_250_25c = [0x250, 0x254, 0x258, 0x25c].map(dword);
+        state.pitch_state = [0x250, 0x254, 0x258, 0x25c].map(dword);
         state.dword_260 = Some(dword(0x260));
         assert_eq!(dword(0x264), 0, "a native wake ribbon has no port object");
         state.ribbon_264 = None;
-        state.dwords_52c_530 = [dword(0x52c), dword(0x530)];
+        state.panel_timers = [dword(0x52c), dword(0x530)];
         state.bytes_534_535 = [bytes[0x534], bytes[0x535]];
         for index in 0..8 {
-            state.dwords_538_554[index] = dword(0x538 + index * 4);
+            state.key_timers[index] = dword(0x538 + index * 4);
         }
         state.dword_558 = dword(0x558);
         state.drive.dword_55c = Some(dword(0x55c));
@@ -89,20 +89,20 @@ impl ObjectArena {
         state.words_56c_570 = [low(0x56c), high(0x56c), low(0x570)];
         state.drive.dword_574 = Some(dword(0x574));
         state.drive.dword_578 = Some(dword(0x578));
-        state.drive.dword_57c = Some(dword(0x57c));
-        state.dwords_580_584 = [dword(0x580), dword(0x584)];
+        state.drive.traction = Some(dword(0x57c));
+        state.burn_state = [dword(0x580), dword(0x584)];
         state.drive.word_58c = Some(low(0x58c));
         state.dword_590 = dword(0x590);
         state.update.byte_594 = Some(bytes[0x594]);
-        state.update.handle_598 = Some(ActorHandle::from_raw(dword(0x598)));
+        state.update.banner_handle = Some(ActorHandle::from_raw(dword(0x598)));
         state.dwords_59c_5a0 = [dword(0x59c), dword(0x5a0)];
-        state.dwords_5ac_5b0 = [dword(0x5ac), dword(0x5b0)];
+        state.boost_timer_pair = [dword(0x5ac), dword(0x5b0)];
     }
 
     /// Tests: the unit the player holds, `+D8`, which the player lookup
     /// `0046B090` matches before the vehicle `+D4`.
     pub(crate) fn set_player_held_unit_for_tests(&mut self, player: PlayerId, unit: ActorHandle) {
-        self.world_player_mut(player).unwrap().handle_d8 = unit;
+        self.world_player_mut(player).unwrap().remote_unit_handle = unit;
     }
 
     /// Tests: the vehicle's target `+148` (what `00402790` answers) on
@@ -277,7 +277,7 @@ impl ObjectArena {
         if let Some(word) = state.word_184 {
             image.dword(0x184, word);
         }
-        for (index, word) in state.words_188_194.iter().enumerate() {
+        for (index, word) in state.drive_limits.iter().enumerate() {
             image.dword(0x188 + index * 4, *word);
         }
         if let Some(normal) = state.drive.normal_198 {
@@ -285,20 +285,20 @@ impl ObjectArena {
                 image.dword(0x198 + index * 4, *word);
             }
         }
-        image.byte(0x1c0, state.byte_1c0);
+        image.byte(0x1c0, state.special_view);
         for (index, word) in state.words_1c2_1c8.iter().enumerate() {
             image.word(0x1c2 + index * 2, *word);
         }
-        for (index, word) in state.dwords_1e8_1f4.iter().enumerate() {
+        for (index, word) in state.mode_words.iter().enumerate() {
             image.dword(0x1e8 + index * 4, *word);
         }
-        if let Some(word) = state.drive.dword_1fc {
+        if let Some(word) = state.drive.track_phase {
             image.dword(0x1fc, word);
         }
         image.dword(0x200, state.dwords_200_204[0]);
         image.dword(0x204, state.dwords_200_204[1]);
-        image.byte(0x208, state.byte_208);
-        image.byte(0x209, state.byte_209);
+        image.byte(0x208, state.headlights_on);
+        image.byte(0x209, state.near_water_surface);
         image.put(0x20a, &state.bytes_20a_20c);
         image.word(0x20e, state.word_20e);
         for (index, word) in state.dwords_210_218.iter().enumerate() {
@@ -307,9 +307,9 @@ impl ObjectArena {
         if let Some(word) = state.drive.dword_21c {
             image.dword(0x21c, word);
         }
-        image.dword(0x220, state.dwords_220_224[0]);
-        image.dword(0x224, state.dwords_220_224[1]);
-        if let Some(word) = state.dword_228 {
+        image.dword(0x220, state.turn_rate[0]);
+        image.dword(0x224, state.turn_rate[1]);
+        if let Some(word) = state.draw_flag {
             image.dword(0x228, word);
         }
         if let Some(words) = state.drive.words_22c_236 {
@@ -317,27 +317,27 @@ impl ObjectArena {
                 image.word(0x22c + index * 2, *word);
             }
         }
-        image.dword(0x238, state.dword_238);
+        image.dword(0x238, state.gear);
         if let Some(word) = state.drive.dword_23c {
             image.dword(0x23c, word);
         }
         if let Some(word) = state.drive.dword_240 {
             image.dword(0x240, word);
         }
-        image.dword(0x244, state.dword_244);
+        image.dword(0x244, state.turn_rate_smoothed);
         image.word(0x24c, state.words_24c_24e[0]);
         image.word(0x24e, state.words_24c_24e[1]);
-        for (index, word) in state.dwords_250_25c.iter().enumerate() {
+        for (index, word) in state.pitch_state.iter().enumerate() {
             image.dword(0x250 + index * 4, *word);
         }
         if let Some(word) = state.dword_260 {
             image.dword(0x260, word);
         }
         image.dword(0x264, u32::from(state.ribbon_264.is_some()));
-        image.dword(0x52c, state.dwords_52c_530[0]);
-        image.dword(0x530, state.dwords_52c_530[1]);
+        image.dword(0x52c, state.panel_timers[0]);
+        image.dword(0x530, state.panel_timers[1]);
         image.put(0x534, &state.bytes_534_535);
-        for (index, word) in state.dwords_538_554.iter().enumerate() {
+        for (index, word) in state.key_timers.iter().enumerate() {
             // +548 is the skid sound's record, not a value.
             if index != 4 {
                 image.dword(0x538 + index * 4, *word);
@@ -358,14 +358,14 @@ impl ObjectArena {
         for (offset, word) in [
             (0x574, state.drive.dword_574),
             (0x578, state.drive.dword_578),
-            (0x57c, state.drive.dword_57c),
+            (0x57c, state.drive.traction),
         ] {
             if let Some(word) = word {
                 image.dword(offset, word);
             }
         }
-        image.dword(0x580, state.dwords_580_584[0]);
-        image.dword(0x584, state.dwords_580_584[1]);
+        image.dword(0x580, state.burn_state[0]);
+        image.dword(0x584, state.burn_state[1]);
         if let Some(word) = state.drive.word_58c {
             image.word(0x58c, word);
         }
@@ -373,13 +373,13 @@ impl ObjectArena {
         if let Some(byte) = state.update.byte_594 {
             image.byte(0x594, byte);
         }
-        if let Some(handle) = state.update.handle_598 {
+        if let Some(handle) = state.update.banner_handle {
             image.dword(0x598, handle.raw());
         }
         image.dword(0x59c, state.dwords_59c_5a0[0]);
         image.dword(0x5a0, state.dwords_59c_5a0[1]);
-        image.dword(0x5ac, state.dwords_5ac_5b0[0]);
-        image.dword(0x5b0, state.dwords_5ac_5b0[1]);
+        image.dword(0x5ac, state.boost_timer_pair[0]);
+        image.dword(0x5b0, state.boost_timer_pair[1]);
         let mut out = Vec::new();
         for offset in (0..0x600).step_by(4) {
             let mask = (0..4).fold(0u32, |mask, byte| {

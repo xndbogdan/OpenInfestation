@@ -40,15 +40,15 @@ impl ObjectArena {
         let state = self
             .acam_vehicle_actor_mut(vehicle)
             .map_err(|error| error.to_string())?;
-        state.words_188_194 = [0x188, 0x18c, 0x190, 0x194].map(&dword);
+        state.drive_limits = [0x188, 0x18c, 0x190, 0x194].map(&dword);
         state.drive.normal_198 = Some([0x198, 0x19c, 0x1a0].map(&dword));
-        state.byte_1c0 = dword(0x1c0) as u8;
-        state.dwords_1e8_1f4 = [0x1e8, 0x1ec, 0x1f0, 0x1f4].map(&dword);
-        state.drive.dword_1fc = Some(dword(0x1fc));
+        state.special_view = dword(0x1c0) as u8;
+        state.mode_words = [0x1e8, 0x1ec, 0x1f0, 0x1f4].map(&dword);
+        state.drive.track_phase = Some(dword(0x1fc));
         state.bytes_20a_20c[2] = dword(0x20c) as u8;
         state.drive.dword_21c = Some(dword(0x21c));
-        state.dwords_220_224 = [dword(0x220), dword(0x224)];
-        state.dword_228 = Some(dword(0x228));
+        state.turn_rate = [dword(0x220), dword(0x224)];
+        state.draw_flag = Some(dword(0x228));
         state.drive.words_22c_236 = Some([
             low(0x22c),
             high(0x22c),
@@ -57,23 +57,23 @@ impl ObjectArena {
             low(0x234),
             high(0x234),
         ]);
-        state.dword_238 = dword(0x238);
+        state.gear = dword(0x238);
         state.drive.dword_23c = Some(dword(0x23c));
         state.drive.dword_240 = Some(dword(0x240));
-        state.dword_244 = dword(0x244);
+        state.turn_rate_smoothed = dword(0x244);
         state.words_24c_24e = [low(0x24c), high(0x24c)];
-        state.dwords_250_25c = [0x250, 0x254, 0x258, 0x25c].map(&dword);
+        state.pitch_state = [0x250, 0x254, 0x258, 0x25c].map(&dword);
         state.dword_260 = Some(dword(0x260));
-        state.dwords_538_554[6] = dword(0x550);
+        state.key_timers[6] = dword(0x550);
         state.drive.dword_55c = Some(dword(0x55c));
         state.drive.dword_560 = Some(dword(0x560));
         state.dword_564 = dword(0x564);
         state.dword_568 = dword(0x568);
         state.drive.dword_574 = Some(dword(0x574));
         state.drive.dword_578 = Some(dword(0x578));
-        state.drive.dword_57c = Some(dword(0x57c));
+        state.drive.traction = Some(dword(0x57c));
         state.drive.word_58c = Some(low(0x58c));
-        state.dwords_5ac_5b0[0] = dword(0x5ac);
+        state.boost_timer_pair[0] = dword(0x5ac);
         Ok(())
     }
 }

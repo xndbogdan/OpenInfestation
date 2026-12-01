@@ -57,7 +57,7 @@ pub struct VehicleUpdateState {
     /// `0045B9E0`) and 00422300 validates. The constructor never writes it:
     /// `None` is that allocator residue, which the first 00422300 always
     /// turns into the null handle, since nothing yet holds a fresh vehicle.
-    pub handle_598: Option<ActorHandle>,
+    pub banner_handle: Option<ActorHandle>,
 }
 
 #[derive(Clone, Copy)]
@@ -390,7 +390,7 @@ impl ObjectArena {
             return Ok(report);
         }
         self.vehicle_weapon_panels(vehicle, delta, host)?;
-        if (self.acam_vehicle_actor(vehicle)?.dwords_580_584[0] as i32) > delta as i32 {
+        if (self.acam_vehicle_actor(vehicle)?.burn_state[0] as i32) > delta as i32 {
             // 0041647C: the lava's burn runs down +580, each update 1000 on
             // channel 2 (2000 online, 0055F448) from the process NULL, timed
             // over 6 s (0047C7C0); the packet's byte +3 is never written.
@@ -419,9 +419,9 @@ impl ObjectArena {
             )
             .map_err(VehicleDriveError::Host)?;
             let state = self.acam_vehicle_actor_mut(vehicle)?;
-            state.dwords_580_584[0] = state.dwords_580_584[0].wrapping_sub(delta);
+            state.burn_state[0] = state.burn_state[0].wrapping_sub(delta);
         } else {
-            self.acam_vehicle_actor_mut(vehicle)?.dwords_580_584[0] = 0;
+            self.acam_vehicle_actor_mut(vehicle)?.burn_state[0] = 0;
         }
         self.vehicle_mode_request(vehicle, controls, player, request, host)?;
         let clock = request.drive.ground.clock;
@@ -486,13 +486,13 @@ impl ObjectArena {
                     .process
                     .is_some_and(|process| process.network_flag != 0);
                 let banner =
-                    network && self.acam_vehicle_actor(vehicle)?.update.handle_598 != Some(null);
+                    network && self.acam_vehicle_actor(vehicle)?.update.banner_handle != Some(null);
                 let pickup = controls.byte(0x3b) != 0;
                 if controls.byte(0x3c) != 0 && !pickup {
                     if banner {
                         let state = self.acam_vehicle_actor_mut(vehicle)?;
                         state.dwords_59c_5a0[0] = 1_000_000;
-                        state.update.handle_598 = Some(null);
+                        state.update.banner_handle = Some(null);
                     } else {
                         self.vehicle_drop(vehicle, null, host)?;
                     }
@@ -500,7 +500,7 @@ impl ObjectArena {
                     controls.set_byte(0x3c, 0);
                 }
                 let banner =
-                    network && self.acam_vehicle_actor(vehicle)?.update.handle_598 != Some(null);
+                    network && self.acam_vehicle_actor(vehicle)?.update.banner_handle != Some(null);
                 if pickup && banner {
                     let state = self.acam_vehicle_actor_mut(vehicle)?;
                     state.dwords_59c_5a0[0] = 0;
@@ -541,7 +541,7 @@ impl ObjectArena {
                     report.toggles_infrared = true;
                 } else if headlights {
                     let state = self.acam_vehicle_actor_mut(vehicle)?;
-                    state.byte_208 = u8::from(state.byte_208 == 0);
+                    state.headlights_on = u8::from(state.headlights_on == 0);
                 }
                 controls.set_byte(0x3d, 0);
             }
@@ -567,11 +567,11 @@ impl ObjectArena {
     ) -> Result<(), VehicleDriveError<E>> {
         let shift = if network.mode != 0 { 12 } else { 14 };
         let state = self.acam_vehicle_actor_mut(vehicle)?;
-        let gathered = state.dwords_5ac_5b0[1].wrapping_add(delta);
-        state.dwords_5ac_5b0[1] = gathered;
+        let gathered = state.boost_timer_pair[1].wrapping_add(delta);
+        state.boost_timer_pair[1] = gathered;
         let gain = (gathered as i32) >> shift;
         if gain != 0 {
-            state.dwords_5ac_5b0[1] = gathered.wrapping_sub((gain << shift) as u32);
+            state.boost_timer_pair[1] = gathered.wrapping_sub((gain << shift) as u32);
             let actor = self.actor_mut(vehicle)?;
             actor.health = actor.health.wrapping_add(gain as u16);
             let most = actor
@@ -675,7 +675,7 @@ impl ObjectArena {
         } else {
             0
         };
-        let held = match state.update.handle_598 {
+        let held = match state.update.banner_handle {
             Some(handle) => handle,
             None => {
                 // The residue survives 00422300 only if it names a live actor
@@ -683,7 +683,7 @@ impl ObjectArena {
                 // item the vehicle carries, which a vehicle has not yet
                 // picked up at its first update. Every other value, the null
                 // handle included, leaves the null handle (Infest01 too).
-                state.update.handle_598 = Some(null);
+                state.update.banner_handle = Some(null);
                 return Ok(());
             }
         };
@@ -702,7 +702,7 @@ impl ObjectArena {
             None => false,
         };
         if !kept {
-            self.acam_vehicle_actor_mut(vehicle)?.update.handle_598 = Some(null);
+            self.acam_vehicle_actor_mut(vehicle)?.update.banner_handle = Some(null);
         }
         Ok(())
     }
@@ -740,31 +740,31 @@ impl ObjectArena {
             !online
                 && self
                     .acam_vehicle_actor(vehicle)
-                    .is_ok_and(|state| state.byte_1c0 == 0)
+                    .is_ok_and(|state| state.special_view == 0)
         }) {
             let state = self.acam_vehicle_actor_mut(vehicle)?;
             if requested < 0 {
-                state.dwords_1e8_1f4[2] = state.dwords_1e8_1f4[2].wrapping_add(1);
+                state.mode_words[2] = state.mode_words[2].wrapping_add(1);
             } else if requested < 6 {
-                state.dwords_1e8_1f4[2] = requested as u32;
+                state.mode_words[2] = requested as u32;
             }
-            let mut mode = state.dwords_1e8_1f4[2];
+            let mut mode = state.mode_words[2];
             if !owned(self, player, mode_bit(mode)?)? {
                 while (mode as i32) < 6 {
                     mode = mode.wrapping_add(1);
-                    self.acam_vehicle_actor_mut(vehicle)?.dwords_1e8_1f4[2] = mode;
+                    self.acam_vehicle_actor_mut(vehicle)?.mode_words[2] = mode;
                     if owned(self, player, mode_bit(mode)?)? {
                         break;
                     }
                 }
             }
-            if self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4[2] == 6 {
-                self.acam_vehicle_actor_mut(vehicle)?.dwords_1e8_1f4[2] = 1;
+            if self.acam_vehicle_actor(vehicle)?.mode_words[2] == 6 {
+                self.acam_vehicle_actor_mut(vehicle)?.mode_words[2] = 1;
             } else {
                 // 0041657E/004165FB: two reads of upgrade 29h; world 13h
                 // refuses modes 3..5, else world flag 400h modes 4 and 5,
                 // back to mode 1 with the player's message (004135D0).
-                let mode = self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4[2];
+                let mode = self.acam_vehicle_actor(vehicle)?.mode_words[2];
                 let refusal = if !owned(self, player, 0x29)?
                     && request.current_world == 0x13
                     && matches!(mode, 3..=5)
@@ -779,16 +779,16 @@ impl ObjectArena {
                     None
                 };
                 if let Some(text) = refusal {
-                    self.acam_vehicle_actor_mut(vehicle)?.dwords_1e8_1f4[2] = 1;
+                    self.acam_vehicle_actor_mut(vehicle)?.mode_words[2] = 1;
                     host.player_text(self, player, text)
                         .map_err(VehicleDriveError::Host)?;
                 }
             }
         }
         let state = self.acam_vehicle_actor_mut(vehicle)?;
-        state.byte_1c0 = 0;
+        state.special_view = 0;
         controls.dword_34 = 0;
-        if state.dwords_1e8_1f4[2] != state.dwords_1e8_1f4[0] && state.dwords_1e8_1f4[0] != 0 {
+        if state.mode_words[2] != state.mode_words[0] && state.mode_words[0] != 0 {
             host.play_sound(self, vehicle, 0x17, 0x4000, 0x10000)
                 .map_err(VehicleDriveError::Sound)?;
         }
@@ -806,11 +806,11 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<(), VehicleDriveError<H::Error>> {
         let state = self.acam_vehicle_actor(vehicle)?;
-        let [current, progress, requested, _] = state.dwords_1e8_1f4;
+        let [current, progress, requested, _] = state.mode_words;
         if requested == current {
             if progress != 0xffff {
                 let next = (progress as i32).wrapping_add((delta / 12) as i32);
-                self.acam_vehicle_actor_mut(vehicle)?.dwords_1e8_1f4[1] =
+                self.acam_vehicle_actor_mut(vehicle)?.mode_words[1] =
                     if next > 0xffff { 0xffff } else { next as u32 };
             }
             return Ok(());
@@ -820,10 +820,10 @@ impl ObjectArena {
         if (progress as i32) > step && current != 0 {
             let progress = (progress as i32) - step;
             let state = self.acam_vehicle_actor_mut(vehicle)?;
-            state.dwords_1e8_1f4[1] = progress as u32;
+            state.mode_words[1] = progress as u32;
             if progress < 0xc000 && matches!((current, requested), (1, 2) | (2, 1)) {
-                state.dwords_1e8_1f4[3] = current;
-                state.dwords_1e8_1f4[0] = requested;
+                state.mode_words[3] = current;
+                state.mode_words[0] = requested;
                 self.restore_vehicle_hull_height(vehicle)?;
                 self.reset_vehicle_ground_drive(vehicle, network_mode)?;
             }
@@ -837,7 +837,7 @@ impl ObjectArena {
             host.release_sound(reference)
                 .map_err(VehicleDriveError::Sound)?;
         }
-        if self.acam_vehicle_actor(vehicle)?.dwords_538_554[5] != 0 {
+        if self.acam_vehicle_actor(vehicle)?.key_timers[5] != 0 {
             // No writer but the constructor's zero stores +54C, so its
             // release (0041693F) never runs.
             return Err(VehicleDriveError::Unported {
@@ -858,8 +858,8 @@ impl ObjectArena {
         self.derived_actor_mut(vehicle)?.byte_160 = 0;
         {
             let state = self.acam_vehicle_actor_mut(vehicle)?;
-            state.dwords_1e8_1f4[3] = current;
-            state.dwords_1e8_1f4[0] = requested;
+            state.mode_words[3] = current;
+            state.mode_words[0] = requested;
         }
         controls.set_byte(0x3a, 0);
         {
@@ -879,8 +879,8 @@ impl ObjectArena {
             5 => self.switch_vehicle_skimmer(vehicle, true, camera, null)?,
             _ => {}
         }
-        let previous = self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4[3];
-        self.acam_vehicle_actor_mut(vehicle)?.dwords_1e8_1f4[1] =
+        let previous = self.acam_vehicle_actor(vehicle)?.mode_words[3];
+        self.acam_vehicle_actor_mut(vehicle)?.mode_words[1] =
             if previous != 0 { 0 } else { 0xffff };
         Ok(())
     }
@@ -952,7 +952,7 @@ impl ObjectArena {
         request: &VehicleDriveRequest<'_>,
         host: &mut H,
     ) -> Result<(), VehicleDriveError<H::Error>> {
-        let [mode, progress, _, _] = self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4;
+        let [mode, progress, _, _] = self.acam_vehicle_actor(vehicle)?.mode_words;
         if progress == 0xffff {
             match mode {
                 1 | 2 => return self.tick_vehicle_ground_drive(vehicle, controls, request, host),
@@ -984,7 +984,7 @@ impl ObjectArena {
         request: &VehicleDriveRequest<'_>,
         terrain: &TerrainRuntime,
     ) -> Result<(), VehicleDriveError<E>> {
-        let table = self.acam_vehicle_actor(vehicle)?.words_188_194[3];
+        let table = self.acam_vehicle_actor(vehicle)?.drive_limits[3];
         if table != 0 {
             self.vehicle_suspension(vehicle, table, request.delta >> 5, request, terrain)?;
             self.tick_actor_physics(
@@ -1033,7 +1033,7 @@ impl ObjectArena {
         if y >= plane + 0x200 {
             return Ok(());
         }
-        let deep = match self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4[0] {
+        let deep = match self.acam_vehicle_actor(vehicle)?.mode_words[0] {
             // 00416CBB..00416CC5: the buggy compares both as DWORDs, the
             // plane without the word cut the other tests make (the cell's
             // height, a signed byte shifted by 4 or 5, fits a word).
@@ -1064,14 +1064,14 @@ impl ObjectArena {
             // before the (10000, channel 5) packet, whose byte +3 is never
             // written. 0047C7C0 times it over 3 s from the process NULL.
             let packet = if request.drive.ground.world_flags & 0x200 != 0 {
-                self.acam_vehicle_actor_mut(vehicle)?.dwords_580_584[0] = 2_000_000;
+                self.acam_vehicle_actor_mut(vehicle)?.burn_state[0] = 2_000_000;
                 ActorDamagePacket {
                     strength: 32000,
                     channel: 3,
                     byte_03: None,
                 }
             } else {
-                self.acam_vehicle_actor_mut(vehicle)?.dwords_580_584[0] = 0;
+                self.acam_vehicle_actor_mut(vehicle)?.burn_state[0] = 0;
                 self.reduce_channel_two_status(vehicle, 1000)?;
                 ActorDamagePacket {
                     strength: 10000,
@@ -1194,7 +1194,7 @@ impl ObjectArena {
                     }
                 }
                 let changed = self.vehicle_behavior(vehicle)?.byte_11 != start;
-                if changed || self.acam_vehicle_actor(vehicle)?.dwords_52c_530[1] != 0 {
+                if changed || self.acam_vehicle_actor(vehicle)?.panel_timers[1] != 0 {
                     self.slide_weapon_panel(vehicle, moved, true, host)?;
                 }
             } else {
@@ -1300,20 +1300,20 @@ impl ObjectArena {
         for (panel, slide) in [(0, 2), (1, 3)] {
             let state = self.acam_vehicle_actor_mut(vehicle)?;
             if state.bytes_534_535[panel] != 0 {
-                if state.dwords_52c_530[panel] > milliseconds {
-                    state.dwords_52c_530[panel] -= milliseconds;
+                if state.panel_timers[panel] > milliseconds {
+                    state.panel_timers[panel] -= milliseconds;
                 } else {
                     host.play_sound(self, vehicle, PANEL_SOUND, 0x5555, 0x10000)
                         .map_err(VehicleDriveError::Sound)?;
                     let state = self.acam_vehicle_actor_mut(vehicle)?;
-                    state.dwords_52c_530[panel] = 0;
+                    state.panel_timers[panel] = 0;
                     state.bytes_534_535[panel] = 0;
                 }
             }
             let state = self.acam_vehicle_actor_mut(vehicle)?;
-            let value = state.dwords_538_554[slide] as i32;
+            let value = state.key_timers[slide] as i32;
             if value != 0 {
-                state.dwords_538_554[slide] = (value / 2) as u32;
+                state.key_timers[slide] = (value / 2) as u32;
             }
         }
         Ok(())
@@ -1352,10 +1352,10 @@ impl ObjectArena {
                 _ => false,
             };
             if !held || shown || powerball {
-                self.acam_vehicle_actor_mut(vehicle)?.dwords_538_554[timer] = clock;
+                self.acam_vehicle_actor_mut(vehicle)?.key_timers[timer] = clock;
                 continue;
             }
-            let due = self.acam_vehicle_actor(vehicle)?.dwords_538_554[timer];
+            let due = self.acam_vehicle_actor(vehicle)?.key_timers[timer];
             let turn = controls.turn_14;
             if (due as i32) < clock as i32 {
                 if turn != 0 {
@@ -1365,7 +1365,7 @@ impl ObjectArena {
                     } else {
                         controls.dword_28 = select;
                     }
-                    self.acam_vehicle_actor_mut(vehicle)?.dwords_538_554[timer] =
+                    self.acam_vehicle_actor_mut(vehicle)?.key_timers[timer] =
                         clock.wrapping_add(CYCLE_TICKS);
                 } else {
                     self.slide_weapon_panel(vehicle, 0, secondary, host)?;
@@ -1373,7 +1373,7 @@ impl ObjectArena {
             } else {
                 self.slide_weapon_panel(vehicle, 0, secondary, host)?;
                 if turn == 0 {
-                    self.acam_vehicle_actor_mut(vehicle)?.dwords_538_554[timer] = clock;
+                    self.acam_vehicle_actor_mut(vehicle)?.key_timers[timer] = clock;
                 }
             }
             controls.turn_14 = 0;
@@ -1398,21 +1398,21 @@ impl ObjectArena {
             (2, 0, 1, 0)
         };
         let shift = if secondary { 8 } else { 16 };
-        state.dwords_538_554[slide] =
-            (state.dwords_538_554[slide] as i32).wrapping_add(scaled / shift) as u32;
+        state.key_timers[slide] =
+            (state.key_timers[slide] as i32).wrapping_add(scaled / shift) as u32;
         if state.bytes_534_535[flag] == 0 {
-            state.dwords_52c_530[own] = 1000;
+            state.panel_timers[own] = 1000;
             state.bytes_534_535[flag] = 1;
-            state.dwords_52c_530[other] = 0xfa;
+            state.panel_timers[other] = 0xfa;
             host.play_sound(self, vehicle, PANEL_SOUND, 0x5555, 0x10000)
                 .map_err(VehicleDriveError::Sound)?;
             return Ok(());
         }
-        let timer = state.dwords_52c_530[own];
+        let timer = state.panel_timers[own];
         if timer < 0xfa {
-            state.dwords_52c_530[own] = 1000 - timer;
+            state.panel_timers[own] = 1000 - timer;
         } else if timer < 0x2ee {
-            state.dwords_52c_530[own] = 0x2ee;
+            state.panel_timers[own] = 0x2ee;
         }
         Ok(())
     }
@@ -1448,7 +1448,7 @@ impl ObjectArena {
         let band = read_dword(executable, 0x0053_014c)? as i32;
         let y = i16_of(position[1]);
         let near = (y - surface).wrapping_abs() < band;
-        let was = self.acam_vehicle_actor(vehicle)?.byte_209 != 0;
+        let was = self.acam_vehicle_actor(vehicle)?.near_water_surface != 0;
         if was != near {
             let draw = host.random().map_err(VehicleDriveError::Sound)? & 0xffff & 0x7f;
             if draw < request.drive.delta / 1000 / 1000 {
@@ -1482,7 +1482,7 @@ impl ObjectArena {
                     .map_err(VehicleDriveError::Sound)?;
             }
         }
-        self.acam_vehicle_actor_mut(vehicle)?.byte_209 = u8::from(near);
+        self.acam_vehicle_actor_mut(vehicle)?.near_water_surface = u8::from(near);
         Ok(())
     }
 
@@ -1495,7 +1495,7 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<(), VehicleDriveError<H::Error>> {
         let executable = request.drive.executable;
-        let mode = self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4[0];
+        let mode = self.acam_vehicle_actor(vehicle)?.mode_words[0];
         let row = ENGINE_ROWS.wrapping_add(mode.wrapping_mul(20));
         let floor = read_dword(executable, 0x0053_0138)? as i32;
         let unknown = |offset, address| VehicleDriveError::UnknownField {
@@ -1508,7 +1508,7 @@ impl ObjectArena {
             state.drive.dword_55c.ok_or(unknown(0x55c, 0x0041_7bfd))? as i32,
             state.drive.dword_560.ok_or(unknown(0x560, 0x0041_7c40))? as i32,
         ];
-        let current = [state.dwords_538_554[7] as i32, state.dword_558 as i32];
+        let current = [state.key_timers[7] as i32, state.dword_558 as i32];
         let mut next = [0i32; 2];
         for channel in 0..2 {
             let low = read_dword(executable, row + 4 + channel as u32 * 8)? as i32;
@@ -1521,7 +1521,7 @@ impl ObjectArena {
         }
         {
             let state = self.acam_vehicle_actor_mut(vehicle)?;
-            state.dwords_538_554[7] = next[0] as u32;
+            state.key_timers[7] = next[0] as u32;
             state.dword_558 = next[1] as u32;
         }
         match self.derived_actor(vehicle)?.engine_sound {

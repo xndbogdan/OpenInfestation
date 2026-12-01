@@ -2686,8 +2686,8 @@ fn results_retirement_uses_the_loaded_vehicle_and_retains_stopped_prefixes() {
             let DerivedActorClass::AcamVehicle(component) = &derived.class else {
                 panic!("loaded selector2");
             };
-            let mode = component.dwords_1e8_1f4[0];
-            assert_eq!(component.handles_1a4.handles, vec![null; 3]);
+            let mode = component.mode_words[0];
+            assert_eq!(component.hold_slots.handles, vec![null; 3]);
             let behavior = derived.behavior.as_ref().unwrap();
             let signed = [behavior.byte_10, behavior.byte_11].map(|b| i32::from(b as i8) as u32);
             let values = std::array::from_fn::<_, 16, _>(|i| behavior.entries_18[i][0]);
@@ -3371,7 +3371,7 @@ fn load_game_resumes_a_retail_save_with_its_carried_units() {
         .arena
         .acam_vehicle_actor(vehicle)
         .unwrap()
-        .handles_1a4
+        .hold_slots
         .clone();
     assert_eq!(slots.states, [Some(2); 3]);
     for handle in slots.handles {

@@ -71,7 +71,7 @@ fn primary(arena: &mut ObjectArena, position: Option<[u16; 3]>) -> ObjectId {
     let player = arena.add_world_player([0; 6]);
     let handle = arena.actor(actor).unwrap().handle;
     // Explicit actual player storage input: this native lookup reads only+D4.
-    arena.world_player_mut(player).unwrap().handle_d4 = handle;
+    arena.world_player_mut(player).unwrap().primary_actor_handle = handle;
     actor
 }
 
@@ -295,10 +295,10 @@ fn reacquisition_uses_only_first_primary_d4_without_secondary_or_next_player_fal
     let first = arena.first_player().unwrap();
     let handle = arena.actor(other).unwrap().handle;
     let player = arena.world_player_mut(first).unwrap();
-    player.handle_d4 = NULL;
-    player.handle_d8 = handle;
+    player.primary_actor_handle = NULL;
+    player.remote_unit_handle = handle;
     let second = arena.add_world_player([0; 6]);
-    arena.world_player_mut(second).unwrap().handle_d4 = handle;
+    arena.world_player_mut(second).unwrap().primary_actor_handle = handle;
     arena.selector77_update_state_mut(actor).unwrap().word_198 = 0;
     let before = arena.object(other).unwrap().clone();
     let mut host = Host::default();

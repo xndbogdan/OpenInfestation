@@ -190,7 +190,7 @@ fn fresh_actual_special_selection_retains_mode_snap_and_global_before_unknown_xy
         .unwrap();
     // Supplied active byte only: the unowned input writer has not made the
     // constructor's position/forward/up holes known.
-    arena.acam_vehicle_actor_mut(vehicle).unwrap().byte_1c0 = 1;
+    arena.acam_vehicle_actor_mut(vehicle).unwrap().special_view = 1;
     let target = arena
         .follow_target_resource(FollowTargetRequest::resolve_actor(
             arena.actor(vehicle).unwrap().handle,

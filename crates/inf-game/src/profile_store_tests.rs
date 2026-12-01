@@ -664,8 +664,8 @@ fn live_restore_name31_restores_full_mask_only_to_the_actual_first_player() {
     assert_eq!(arena.world_player(second).unwrap(), &second_before);
     let actual = arena.world_player(first).unwrap();
     assert_eq!(actual.id, first_before.id);
-    assert_eq!(actual.handle_d4, first_before.handle_d4);
-    assert_eq!(actual.handle_d8, first_before.handle_d8);
+    assert_eq!(actual.primary_actor_handle, first_before.primary_actor_handle);
+    assert_eq!(actual.remote_unit_handle, first_before.remote_unit_handle);
     assert_eq!(actual.byte_ed, first_before.byte_ed);
     assert_eq!(actual.dword_f0, first_before.dword_f0);
     assert_eq!(arena.first_player(), Some(first));

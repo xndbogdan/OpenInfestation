@@ -26,7 +26,7 @@ pub struct AttractActorSetupState {
     pub object_5e0: Option<ObjectId>,
     /// Actual packed actor handle publication at game +5DC. None represents
     /// unwritten backing, distinct from a supplied actual NULL handle.
-    pub handle_5dc: Option<ActorHandle>,
+    pub attract_demo_handle: Option<ActorHandle>,
 }
 
 pub struct AttractActorSetupRequest<'a> {
@@ -90,7 +90,7 @@ fn place_actor<T: ActorTerrainHost>(
     // 004879EE stores the object before the fresh actor+84 read004879F4.
     publication.object_5e0 = Some(object);
     let handle = arena.actor(object)?.handle;
-    publication.handle_5dc = Some(handle); // 004879FB
+    publication.attract_demo_handle = Some(handle); // 004879FB
 
     // 00487A01 ignores the returned object, but retains real cache effects.
     let _ = arena.resolve_actor_handle(handle)?;

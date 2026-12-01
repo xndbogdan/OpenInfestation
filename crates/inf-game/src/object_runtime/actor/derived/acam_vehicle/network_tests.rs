@@ -32,7 +32,7 @@ fn the_guard_scales_a_network_vehicles_health_by_mode_and_form() {
             .set_acam_vehicle_network_form(vehicle, &settings)
             .unwrap();
         assert_eq!(
-            arena.acam_vehicle_actor(vehicle).unwrap().dwords_1e8_1f4[2],
+            arena.acam_vehicle_actor(vehicle).unwrap().mode_words[2],
             form
         );
         arena

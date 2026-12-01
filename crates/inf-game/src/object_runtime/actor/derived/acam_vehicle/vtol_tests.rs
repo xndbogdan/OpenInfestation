@@ -69,8 +69,8 @@ fn vtol_entry_clears_the_flight_state_and_the_exit_only_sounds() {
     {
         let state = world.arena.acam_vehicle_actor_mut(vehicle).unwrap();
         state.words_24c_24e = [5, 6];
-        state.dwords_250_25c = [1, 2, 3, 4];
-        state.drive.dword_57c = Some(9);
+        state.pitch_state = [1, 2, 3, 4];
+        state.drive.traction = Some(9);
     }
     let mut sounds = Sounds::default();
     world
@@ -79,19 +79,19 @@ fn vtol_entry_clears_the_flight_state_and_the_exit_only_sounds() {
         .unwrap();
     let state = world.arena.acam_vehicle_actor(vehicle).unwrap();
     assert_eq!(state.words_24c_24e, [0, 0x7fff]);
-    assert_eq!(state.dwords_250_25c, [0; 4]);
-    assert_eq!(state.drive.dword_57c, Some(0));
+    assert_eq!(state.pitch_state, [0; 4]);
+    assert_eq!(state.drive.traction, Some(0));
     world
         .arena
         .acam_vehicle_actor_mut(vehicle)
         .unwrap()
-        .dwords_250_25c = [1, 2, 3, 4];
+        .pitch_state = [1, 2, 3, 4];
     world
         .arena
         .switch_vehicle_vtol(vehicle, false, &mut sounds)
         .unwrap();
     assert_eq!(
-        world.arena.acam_vehicle_actor(vehicle).unwrap().dwords_250_25c,
+        world.arena.acam_vehicle_actor(vehicle).unwrap().pitch_state,
         [1, 2, 3, 4]
     );
     assert_eq!(sounds.0, [(0x11, 0x4000, 0x10000), (0x12, 0x4000, 0x10000)]);

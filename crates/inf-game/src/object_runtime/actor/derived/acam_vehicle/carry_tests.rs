@@ -77,7 +77,7 @@ fn level1() -> Level1 {
         actor.team = 2;
     }
     let handles = [kept, dropped].map(|actor| arena.actor(actor).unwrap().handle);
-    let slots = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().handles_1a4;
+    let slots = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().hold_slots;
     for (index, handle) in handles.into_iter().enumerate() {
         slots.handles[index] = handle;
         slots.saved_flags[index] = saved(SAVED_FLAGS);
@@ -299,7 +299,7 @@ fn the_drop_lands_infest01s_scientist_beside_the_vehicle() {
         Some(SAVED_FLAGS)
     );
 
-    let slots = &arena.acam_vehicle_actor(level.vehicle).unwrap().handles_1a4;
+    let slots = &arena.acam_vehicle_actor(level.vehicle).unwrap().hold_slots;
     let kept = arena.actor(level.kept).unwrap().handle;
     assert_eq!(slots.handles, [kept, host.null, host.null]);
     assert_eq!(slots.states, [Some(2), Some(0), None]);
@@ -327,7 +327,7 @@ fn the_drop_keeps_remote_actors_in_their_slots() {
     assert_eq!(base.flags, remote);
     assert_eq!(base.position_words, Some([47224, 0, 27886]));
     assert!(matches!(host.events.as_slice(), [Event::Effect(_)]));
-    let slots = &arena.acam_vehicle_actor(level.vehicle).unwrap().handles_1a4;
+    let slots = &arena.acam_vehicle_actor(level.vehicle).unwrap().hold_slots;
     assert_eq!(slots.states, [Some(3), Some(2), None]);
 
     // The next drop from slot 0 passes the remote slot and takes slot 1.
@@ -338,7 +338,7 @@ fn the_drop_keeps_remote_actors_in_their_slots() {
         .arena
         .acam_vehicle_actor(level.vehicle)
         .unwrap()
-        .handles_1a4;
+        .hold_slots;
     assert_eq!(slots.states, [Some(3), Some(0), None]);
 
     let (_, result) = drop_slot(&mut level, 2);
@@ -550,7 +550,7 @@ fn a_scientist_boards_the_vehicle_it_touches() {
     assert!(player_holds_grants(&level, scientist));
     let arena = &level.world.arena;
     assert_eq!(arena.actor(scientist).unwrap().team, 2);
-    let slots = &arena.acam_vehicle_actor(level.vehicle).unwrap().handles_1a4;
+    let slots = &arena.acam_vehicle_actor(level.vehicle).unwrap().hold_slots;
     assert_eq!(slots.handles[0], arena.actor(scientist).unwrap().handle);
     assert_eq!(slots.states[0], Some(2));
     let [Event::Effect(VehicleCarryEffect::Particle { selector: 2, .. }), Event::Effect(VehicleCarryEffect::Sound(_)), Event::Effect(VehicleCarryEffect::Sound(_)), Event::Effect(VehicleCarryEffect::Sound(_))] =
@@ -576,7 +576,7 @@ fn a_full_hold_refuses_a_boarding_scientist() {
         .arena
         .acam_vehicle_actor_mut(level.vehicle)
         .unwrap()
-        .handles_1a4;
+        .hold_slots;
     for (index, handle) in handles.into_iter().enumerate() {
         slots.handles[index] = handle;
         slots.states[index] = Some(2);
@@ -613,7 +613,7 @@ fn the_hold_turns_as_00411e70_does() {
     };
     for case in fixture["cases"].as_array().unwrap() {
         let slots: Vec<[u32; 3]> = serde_json::from_value(case["input"]["slots"].clone()).unwrap();
-        let hold = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().handles_1a4;
+        let hold = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().hold_slots;
         hold.handles = slots.iter().map(|slot| handle(slot[0])).collect();
         hold.saved_flags = slots
             .iter()
@@ -627,7 +627,7 @@ fn the_hold_turns_as_00411e70_does() {
             .rotate_vehicle_slots::<DerivedActorError>(vehicle, forward, null)
             .unwrap();
         let expected: Vec<[u32; 3]> = serde_json::from_value(case["output"].clone()).unwrap();
-        let hold = &arena.acam_vehicle_actor(vehicle).unwrap().handles_1a4;
+        let hold = &arena.acam_vehicle_actor(vehicle).unwrap().hold_slots;
         let actual: Vec<[u32; 3]> = (0..hold.handles.len())
             .map(|index| {
                 let raw = hold.handles[index];

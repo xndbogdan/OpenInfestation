@@ -243,9 +243,9 @@ impl SprayCraft {
         let state = arena.world_player(player).ok()?;
         let handles = arena.actor_handles()?;
         let unit = handles
-            .peek(state.handle_d8)
-            .or_else(|| handles.peek(state.handle_d4))?;
-        let form = arena.acam_vehicle_actor(unit).ok()?.dwords_1e8_1f4[0];
+            .peek(state.remote_unit_handle)
+            .or_else(|| handles.peek(state.primary_actor_handle))?;
+        let form = arena.acam_vehicle_actor(unit).ok()?.mode_words[0];
         if !matches!(form, 1 | 2 | 3 | 5) {
             return None;
         }

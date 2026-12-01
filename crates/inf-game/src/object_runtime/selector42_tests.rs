@@ -168,8 +168,8 @@ fn the_update_fires_strictly_inside_the_trigger_radius() {
     let null = ActorHandle::from_raw(0x1234);
     {
         let state = arena.world_player_mut(player).unwrap();
-        state.handle_d4 = handle;
-        state.handle_d8 = null;
+        state.primary_actor_handle = handle;
+        state.remote_unit_handle = null;
     }
     let object = trigger(&mut arena, [0; 3]);
     // Exactly on the radius (50 squared) does not fire.

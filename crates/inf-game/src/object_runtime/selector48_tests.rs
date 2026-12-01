@@ -108,7 +108,7 @@ fn ceiling_update_matches_the_original() {
                     words(&case["unit"]["velocity"]),
                 );
                 let handle = arena.actor(unit).unwrap().handle;
-                arena.world_player_mut(id).unwrap().handle_d4 = handle;
+                arena.world_player_mut(id).unwrap().primary_actor_handle = handle;
             }
             player = Some(id);
         }

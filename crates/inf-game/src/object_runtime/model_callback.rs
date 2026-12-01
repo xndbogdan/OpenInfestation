@@ -80,7 +80,7 @@ pub fn guided_mount_deploy(state: &AcamVehicleState) -> u16 {
     if state.word_20e != GUIDED_MISSILE_MODEL {
         return deploy;
     }
-    let [current, progress, requested, previous] = state.dwords_1e8_1f4;
+    let [current, progress, requested, previous] = state.mode_words;
     let ground = |mode: u32| matches!(mode, 1 | 2);
     let crossing = if requested != current {
         // Morphing out toward the requested form.
@@ -341,23 +341,23 @@ impl ObjectModelCallbacks<'_> {
     ) -> Result<u16, ObjectModelCallbackError> {
         Ok(match selector {
             1 => {
-                let address = 0x0053_0578_u32.wrapping_add(state.dwords_1e8_1f4[0].wrapping_shl(1));
+                let address = 0x0053_0578_u32.wrapping_add(state.mode_words[0].wrapping_shl(1));
                 let bytes = self.executable.mapped(address, 2)?.bytes;
                 u16::from_le_bytes([bytes[0], bytes[1]])
             }
-            2 => state.dwords_1e8_1f4[1] as u16,
+            2 => state.mode_words[1] as u16,
             // 00415BF3: the track phase's low WORD.
             3 => state
                 .drive
-                .dword_1fc
+                .track_phase
                 .ok_or(ObjectModelCallbackError::RequiredField {
                     object: self.source,
                     offset: 0x1fc,
                 })? as u16,
             4 => {
-                let mode = state.dwords_1e8_1f4[0];
+                let mode = state.mode_words[0];
                 if matches!(mode, 1 | 2) {
-                    let value = state.dword_244 as i32;
+                    let value = state.turn_rate_smoothed as i32;
                     let factor = if mode == 1 { 47 } else { 28 };
                     if value > 0 {
                         isqrt_48efc0(value).wrapping_mul(factor) as u16
@@ -367,17 +367,17 @@ impl ObjectModelCallbacks<'_> {
                             .wrapping_neg() as u16
                     }
                 } else {
-                    ((state.dwords_220_224[0] as i32) / 10) as u16
+                    ((state.turn_rate[0] as i32) / 10) as u16
                 }
             }
             6 => state.word_20e,
             7 => state.dwords_210_218[0] as u16,
-            8 => match state.dword_238 {
+            8 => match state.gear {
                 1 => 0x1000,
                 0 => 0x8001,
                 _ => 0,
             },
-            10 if state.dwords_220_224[1] != 0 && state.bytes_20a_20c[2] == 0 => 0xffff,
+            10 if state.turn_rate[1] != 0 && state.bytes_20a_20c[2] == 0 => 0xffff,
             11 | 12 => {
                 let behavior = derived.behavior.as_ref().ok_or(
                     ObjectModelCallbackError::RequiredVehicleBehavior {

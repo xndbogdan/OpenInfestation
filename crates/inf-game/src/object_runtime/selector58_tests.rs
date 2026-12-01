@@ -62,7 +62,7 @@ fn pad() -> Pad {
     arena.actor_mut(vehicle).unwrap().life_state = 3;
     arena.owned_mut(vehicle).unwrap().state.base.position_words = Some(VISIT);
     let handle = arena.actor(vehicle).unwrap().handle;
-    arena.world_player_mut(player).unwrap().handle_d4 = handle;
+    arena.world_player_mut(player).unwrap().primary_actor_handle = handle;
     let pad = arena.allocate(ObjectClassKind::SavePad);
     arena.owned_mut(pad).unwrap().state.base.position_words = Some(PAD);
     Pad {

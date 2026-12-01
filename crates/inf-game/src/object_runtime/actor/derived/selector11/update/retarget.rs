@@ -270,7 +270,7 @@ impl ObjectArena {
                 return Ok(0);
             }
             if let Some(vehicle) = vehicle {
-                let state = self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4[0];
+                let state = self.acam_vehicle_actor(vehicle)?.mode_words[0];
                 if state != 4 && state != 5 {
                     return Ok(0);
                 }

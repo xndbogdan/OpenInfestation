@@ -90,7 +90,7 @@ impl ObjectArena {
             .actor_vehicle_component(actor)?
             .map(|vehicle| CameraDerivedComponent {
                 object: actor,
-                special_view_active: vehicle.byte_1c0 != 0,
+                special_view_active: vehicle.special_view != 0,
             }))
     }
 
@@ -284,7 +284,7 @@ impl<S: NativeCameraServices> CameraPoseHost for NativeCameraHost<'_, S> {
         let handle = arena
             .world_player(first)
             .map_err(|error| CameraPoseError::Host(error.to_string()))?
-            .handle_d8;
+            .remote_unit_handle;
         let attached = arena
             .resolve_actor_handle(handle)
             .map_err(|error| CameraPoseError::Host(error.to_string()))?;

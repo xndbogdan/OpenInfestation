@@ -848,8 +848,8 @@ fn vehicle_inactive_arm_is_lazy_and_active_branch_priority_is_current_data() {
         let mut arena = arena();
         let object = vehicle(&mut arena);
         let state = vehicle_mut(&mut arena, object);
-        state.byte_208 = headlamp;
-        state.dwords_1e8_1f4[0] = camera;
+        state.headlights_on = headlamp;
+        state.mode_words[0] = camera;
         if timer {
             arena.owned_mut(object).unwrap().state.base.flags |= 0x40000;
         }
@@ -905,8 +905,8 @@ fn the_rear_glow_waits_for_a_third_person_camera() {
         let mut arena = arena();
         let object = vehicle(&mut arena);
         let state = vehicle_mut(&mut arena, object);
-        state.dwords_1e8_1f4[0] = 1;
-        state.dword_238 = gear;
+        state.mode_words[0] = 1;
+        state.gear = gear;
         if let Some(first_person) = camera {
             let camera = arena
                 .allocate_selector16(
@@ -953,8 +953,8 @@ fn a_traced_frame_keeps_the_rear_lamps_and_skips_the_glow() {
             let mut arena = arena();
             let object = vehicle(&mut arena);
             let state = vehicle_mut(&mut arena, object);
-            state.dwords_1e8_1f4[0] = 1;
-            state.dword_238 = gear;
+            state.mode_words[0] = 1;
+            state.gear = gear;
             let camera = arena
                 .allocate_selector16(
                     allocation(),
@@ -1006,7 +1006,7 @@ fn approximation_omits_only_current_callback_then_drains_and_exchanges_headers()
     let mut arena = arena();
     let unknown = arena.allocate(ObjectClassKind::TerrainLight);
     let actor = vehicle(&mut arena);
-    vehicle_mut(&mut arena, actor).byte_208 = 1;
+    vehicle_mut(&mut arena, actor).headlights_on = 1;
     let clamped = arena.allocate_selector30_actor(allocation()).unwrap();
     selector30_mut(&mut arena, clamped).word_178 = u32::MAX;
     let later = arena.allocate(ObjectClassKind::Base);
@@ -1474,7 +1474,7 @@ fn the_ecm_pulse_matches_the_native_segment() {
         let object = vehicle(&mut arena);
         // The hovercraft lights neither headlamp nor rear glow.
         let state = vehicle_mut(&mut arena, object);
-        state.dwords_1e8_1f4[0] = 3;
+        state.mode_words[0] = 3;
         state.pulse_588 = Some(case.input.phase);
         let base = &mut arena.owned_mut(object).unwrap().state.base;
         base.flags = case.input.flags;
@@ -1533,9 +1533,9 @@ fn a_traced_frame_keeps_the_lamp_and_skips_the_pool() {
         let mut arena = arena();
         let object = vehicle(&mut arena);
         let state = vehicle_mut(&mut arena, object);
-        state.byte_208 = 1;
+        state.headlights_on = 1;
         // The hovercraft lights no rear glow.
-        state.dwords_1e8_1f4[0] = 3;
+        state.mode_words[0] = 3;
         let mut source = SuppliedPolicy::new(true, if traced { &[] } else { &[true] });
         let mut grid = WorldLightGrid::default();
         let mut lamps = Vec::new();

@@ -1193,9 +1193,9 @@ fn drive(arena: &ObjectArena) -> Option<Drive> {
     let velocity = actor.velocity.map(|word| f32::from(word as i16));
     Some(Drive {
         forward: dot(velocity, row(actor.rotating.basis, 2)),
-        boost: craft.dwords_220_224[1] != 0 && craft.bytes_20a_20c[2] == 0,
+        boost: craft.turn_rate[1] != 0 && craft.bytes_20a_20c[2] == 0,
         pushed: controls.thrust_1c > 0 || controls.pitch_18 < 0 || controls.analog_forward(),
-        form: craft.dwords_1e8_1f4[0],
+        form: craft.mode_words[0],
     })
 }
 

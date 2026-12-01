@@ -401,7 +401,7 @@ fn firing_acam_vehicle_direct_consumer_drains_with_or_without_manager_pending() 
         );
         assert!(!pending(&arena, object));
         assert_eq!(head(&arena, object), None);
-        assert_eq!(arena.acam_vehicle_actor(object).unwrap().dword_228(), Some(0));
+        assert_eq!(arena.acam_vehicle_actor(object).unwrap().draw_flag(), Some(0));
         for node in chain {
             assert_eq!(
                 arena.actor_service_heap().state(node),
@@ -458,7 +458,7 @@ fn firing_acam_vehicle_failed_emission_precedes_outer_flag_clear_and_normal_tail
         pending(&arena, object),
         "failure cannot fabricate outer4797EC flag clear"
     );
-    assert_eq!(arena.acam_vehicle_actor(object).unwrap().dword_228(), None);
+    assert_eq!(arena.acam_vehicle_actor(object).unwrap().draw_flag(), None);
     assert_eq!(head(&arena, object), Some(chain[0]));
     assert!(trace
         .borrow()
@@ -470,7 +470,7 @@ fn firing_acam_vehicle_failed_emission_precedes_outer_flag_clear_and_normal_tail
     assert_eq!(retry.omissions.len(), 1);
     assert_eq!(host.firing.as_ref().unwrap().emitter.calls, 1);
     assert_eq!(head(&arena, object), Some(chain[0]));
-    assert_eq!(arena.acam_vehicle_actor(object).unwrap().dword_228(), None);
+    assert_eq!(arena.acam_vehicle_actor(object).unwrap().draw_flag(), None);
 }
 
 #[test]

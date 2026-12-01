@@ -311,7 +311,7 @@ impl ObjectArena {
         let handle = self
             .world_player(player)
             .map_err(|error| TerritoryError::Player(object, error.to_string()))?
-            .handle_d4;
+            .primary_actor_handle;
         let unit = self
             .resolve_actor_handle(handle)
             .map_err(|error| TerritoryError::Player(object, error.to_string()))?;

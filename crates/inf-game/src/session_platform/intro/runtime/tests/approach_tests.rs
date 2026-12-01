@@ -147,7 +147,7 @@ fn motion(arena: &ObjectArena, vehicle: ObjectId) -> Motion {
         velocity: actor.velocity,
         health: actor.health,
         basis: actor.rotating.basis.words,
-        modes: state.dwords_1e8_1f4,
+        modes: state.mode_words,
     }
 }
 

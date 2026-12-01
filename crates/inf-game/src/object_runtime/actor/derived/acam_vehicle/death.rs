@@ -299,14 +299,14 @@ impl ObjectArena {
             // high byte.
             let byte_03 = Some((delta >> 24) as u8);
             let packet = if request.world_flags & 0x200 != 0 {
-                self.acam_vehicle_actor_mut(vehicle)?.dwords_580_584[0] = 2_000_000;
+                self.acam_vehicle_actor_mut(vehicle)?.burn_state[0] = 2_000_000;
                 ActorDamagePacket {
                     strength: 32000,
                     channel: 3,
                     byte_03,
                 }
             } else {
-                self.acam_vehicle_actor_mut(vehicle)?.dwords_580_584[0] = 0;
+                self.acam_vehicle_actor_mut(vehicle)?.burn_state[0] = 0;
                 self.reduce_channel_two_status(vehicle, 1000)?;
                 ActorDamagePacket {
                     strength: 10000,
@@ -344,7 +344,7 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<(), VehicleDriveError<H::Error>> {
         let delta = request.delta;
-        self.acam_vehicle_actor_mut(vehicle)?.byte_1c0 = 0;
+        self.acam_vehicle_actor_mut(vehicle)?.special_view = 0;
         self.tick_actor_physics(
             vehicle,
             ActorPhysicsRequest {

@@ -261,7 +261,7 @@ fn ignored_owner_headers_and_unavailable_actor_inputs_are_not_consumed() {
     let player = arena.add_world_player(mask(&[65, 174, 190]));
     assert_eq!(arena.first_player(), Some(player));
     // Unresolved player handles are ignored: this event reads only +9C masks.
-    arena.players.list[0].handle_d4 = ActorHandle::from_raw(0xffff_ffff);
-    arena.players.list[0].handle_d8 = ActorHandle::from_raw(0x1234_5678);
+    arena.players.list[0].primary_actor_handle = ActorHandle::from_raw(0xffff_ffff);
+    arena.players.list[0].remote_unit_handle = ActorHandle::from_raw(0x1234_5678);
     notify(&mut arena, actor, 0);
 }

@@ -44,7 +44,7 @@ impl AttractCycleState {
         Self {
             publication: AttractActorSetupState {
                 object_5e0: None,
-                handle_5dc: None,
+                attract_demo_handle: None,
             },
             selection_index_04: 0,
             timer_micros_5d4: None,
@@ -114,7 +114,7 @@ pub fn tick_attract_cycle<T: ActorTerrainHost, C: WorldCompletionHost>(
     let handle = request
         .state
         .publication
-        .handle_5dc
+        .attract_demo_handle
         .ok_or(AttractCycleError::HandleUnavailable)?;
     // The process reference is borrowed now; its network DWORD is consumed
     // only at the later wrapper. Setup owns any reached NULL preflight.

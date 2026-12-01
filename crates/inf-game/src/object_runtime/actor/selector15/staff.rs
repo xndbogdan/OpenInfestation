@@ -239,7 +239,7 @@ impl ObjectArena {
                     .release_null()
                     .ok_or(FactoryError::MissingProcessNull(factory))?;
                 self.acam_vehicle_actor(vehicle)?
-                    .handles_1a4
+                    .hold_slots
                     .handles
                     .contains(&null)
             }

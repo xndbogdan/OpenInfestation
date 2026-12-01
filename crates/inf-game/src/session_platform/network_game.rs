@@ -228,7 +228,7 @@ impl<P: PortPlatform> PortSession<P> {
                     .arena
                     .world_player(player)
                     .map_err(|error| error.to_string())?
-                    .handle_d4;
+                    .primary_actor_handle;
                 world
                     .arena
                     .resolve_actor_handle(handle)

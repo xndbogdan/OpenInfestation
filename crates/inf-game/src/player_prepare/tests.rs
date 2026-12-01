@@ -157,7 +157,7 @@ impl Owners {
         cycle.armed_5d8 = 0x80;
         cycle.selection_index_04 = 7;
         cycle.timer_micros_5d4 = Some(0x89abcdef);
-        cycle.publication.handle_5dc = Some(ActorHandle::from_raw(0x8001ffff));
+        cycle.publication.attract_demo_handle = Some(ActorHandle::from_raw(0x8001ffff));
         let mut input = InputRuntime::new(0x123456789);
         let selected = input.create_context().unwrap();
         input.select_context(Some(selected)).unwrap();
@@ -522,7 +522,7 @@ fn complete_offline_prepare_resets_actual_mission_and_keeps_first_player_authori
         )
         .unwrap()
     );
-    assert_eq!(actual.handle_d4, ActorHandle::from_raw(0));
+    assert_eq!(actual.primary_actor_handle, ActorHandle::from_raw(0));
     assert_eq!(actual.dword_50, Some(0));
     assert_eq!(
         owners

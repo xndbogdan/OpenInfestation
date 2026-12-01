@@ -95,8 +95,8 @@ impl Fixture {
         for (name, d4, d8) in players {
             let id = arena.add_world_player([0; 6]);
             let player = arena.world_player_mut(id).unwrap();
-            player.handle_d4 = ActorHandle::from_raw(*d4);
-            player.handle_d8 = ActorHandle::from_raw(*d8);
+            player.primary_actor_handle = ActorHandle::from_raw(*d4);
+            player.remote_unit_handle = ActorHandle::from_raw(*d8);
             assert!(identities.insert(name.clone(), id).is_none());
         }
         Self {
@@ -157,8 +157,8 @@ impl Fixture {
             let value = ActorHandle::from_raw(dword(&supplied).expect("complete supplied handle"));
             let player = self.arena.world_player_mut(self.players[region]).unwrap();
             match offset {
-                0xd4 => player.handle_d4 = value,
-                0xd8 => player.handle_d8 = value,
+                0xd4 => player.primary_actor_handle = value,
+                0xd8 => player.remote_unit_handle = value,
                 _ => unreachable!("admitted player handle field"),
             }
         }
@@ -209,11 +209,11 @@ impl Fixture {
             ));
             reads.push(native_read(name, 0xd0, 0x0046_b0b5, true));
             reads.push(native_read(name, 0xd8, 0x0046_b0b8, true));
-            let selected = if player.handle_d8 == null {
+            let selected = if player.remote_unit_handle == null {
                 reads.push(native_read(name, 0xd4, 0x0046_b0c8, true));
-                player.handle_d4
+                player.primary_actor_handle
             } else {
-                player.handle_d8
+                player.remote_unit_handle
             };
             if selected.raw() == request {
                 break;
@@ -320,11 +320,11 @@ fn compare_state(actual: &Fixture, native: &Value, expected_native: &Value) {
             let player = actual.arena.world_player(*id).unwrap();
             assert_eq!(
                 dword(&field(&raw[name], 0xd4, 4)),
-                Some(player.handle_d4.raw())
+                Some(player.primary_actor_handle.raw())
             );
             assert_eq!(
                 dword(&field(&raw[name], 0xd8, 4)),
-                Some(player.handle_d8.raw())
+                Some(player.remote_unit_handle.raw())
             );
             let index = actual
                 .arena

@@ -375,7 +375,7 @@ pub fn vehicle_fields(
     };
     let position = arena.object(vehicle).ok()?.base.position_words?;
     let velocity = arena.actor(vehicle).ok()?.velocity;
-    let mode = arena.acam_vehicle_actor(vehicle).ok()?.dwords_1e8_1f4[0];
+    let mode = arena.acam_vehicle_actor(vehicle).ok()?.mode_words[0];
     let held = [
         controls.turn_14,
         controls.pitch_18,

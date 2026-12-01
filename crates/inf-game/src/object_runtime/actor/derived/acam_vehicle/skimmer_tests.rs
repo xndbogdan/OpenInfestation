@@ -30,8 +30,8 @@ fn skimmer_entry_sets_its_table_and_camera_and_the_exit_releases_no_ribbon() {
     {
         let state = world.arena.acam_vehicle_actor_mut(vehicle).unwrap();
         state.words_24c_24e = [5, 6];
-        state.dwords_250_25c = [1, 2, 3, 4];
-        state.drive.dword_57c = Some(9);
+        state.pitch_state = [1, 2, 3, 4];
+        state.drive.traction = Some(9);
     }
     world
         .arena
@@ -43,11 +43,11 @@ fn skimmer_entry_sets_its_table_and_camera_and_the_exit_releases_no_ribbon() {
         )
         .unwrap();
     let state = world.arena.acam_vehicle_actor(vehicle).unwrap();
-    assert_eq!(state.words_188_194[3], 0x0053_05d8);
+    assert_eq!(state.drive_limits[3], 0x0053_05d8);
     assert_eq!(state.words_24c_24e, [0, 6]);
-    assert_eq!(state.dwords_250_25c, [0; 4]);
+    assert_eq!(state.pitch_state, [0; 4]);
     assert_eq!(state.dword_260, Some(0));
-    assert_eq!(state.drive.dword_57c, Some(0));
+    assert_eq!(state.drive.traction, Some(0));
     assert_eq!(world.arena.derived_actor(vehicle).unwrap().byte_160, 1);
     world
         .arena

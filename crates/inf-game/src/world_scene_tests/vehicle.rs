@@ -42,7 +42,7 @@ fn exercise_loaded_vehicle(scratch_fixture: ScratchFixture) {
             // authenticates class. H8/model/arena index never select the class.
             let source = world.respawn.as_ref().unwrap().vehicle.unwrap();
             let state = world.arena.acam_vehicle_actor(source).unwrap();
-            assert_eq!(state.dword_228(), None);
+            assert_eq!(state.draw_flag(), None);
             let pose = world
                 .arena
                 .object(source)
@@ -74,7 +74,7 @@ fn exercise_loaded_vehicle(scratch_fixture: ScratchFixture) {
             // original 00530578 table. Its wrapper's equipment branches skip
             // visible child packets. Zero queue commands is this finite domain,
             // not evidence of a full vehicle render or an outer frustum cull.
-            assert_eq!(state.dwords_1e8_1f4[0], 0);
+            assert_eq!(state.mode_words[0], 0);
             assert_eq!(
                 ObjectModelCallbacks {
                     arena: &world.arena,
@@ -211,7 +211,7 @@ fn exercise_loaded_vehicle(scratch_fixture: ScratchFixture) {
                 },
                 ObjectPass::Manager(crate::object_runtime::ObjectDrawCone::Retail),
             );
-            let after228 = world.arena.acam_vehicle_actor(source).unwrap().dword_228();
+            let after228 = world.arena.acam_vehicle_actor(source).unwrap().draw_flag();
             assert_eq!(
                 scene.process_rng(),
                 Some(world.rng),

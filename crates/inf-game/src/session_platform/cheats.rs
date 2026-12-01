@@ -757,7 +757,7 @@ impl<P: PortPlatform> PortSession<P> {
             .arena
             .world_player(first)
             .map_err(|error| error.to_string())?
-            .handle_d4;
+            .primary_actor_handle;
         let unit = world
             .arena
             .resolve_actor_handle(handle)
@@ -776,7 +776,7 @@ impl<P: PortPlatform> PortSession<P> {
                 Ok(arena
                     .acam_vehicle_actor(unit)
                     .map_err(|error| error.to_string())?
-                    .handles_1a4
+                    .hold_slots
                     .handles
                     .iter()
                     .filter(|&&handle| handle == null)

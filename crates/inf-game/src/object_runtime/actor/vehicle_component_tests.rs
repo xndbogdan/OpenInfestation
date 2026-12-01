@@ -204,7 +204,7 @@ fn query_and_camera_adapter_keep_class_identity_distinct_from_live_special_byte(
         else {
             unreachable!()
         };
-        state.byte_1c0 = byte;
+        state.special_view = byte;
         let before = format!("{arena:?}");
         assert!(arena.actor_vehicle_component(vehicle).unwrap().is_some());
         assert_eq!(arena.actor_vehicle_component(helper).unwrap(), None);

@@ -197,7 +197,7 @@ impl ObjectArena {
     ) -> Result<(), VehicleDriveError<H::Error>> {
         let ball = self.powerball();
         let handle = self.actor(vehicle)?.handle;
-        let hover = self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4[0] == 3;
+        let hover = self.acam_vehicle_actor(vehicle)?.mode_words[0] == 3;
         let basis = self.actor(vehicle)?.rotating.basis;
         let velocity = self.actor(vehicle)?.velocity;
         let play = |kind| ball_play(kind, &basis, velocity, hover);
@@ -436,7 +436,7 @@ impl ObjectArena {
         let mut direction: [i16; 3] = std::array::from_fn(|axis| {
             ftol(f64::from(f32::from_bits(basis.words[7 + axis])) * DIRECTION_SCALE) as i16
         });
-        if self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4[0] != 4 {
+        if self.acam_vehicle_actor(vehicle)?.mode_words[0] != 4 {
             direction[1] = direction[1].wrapping_add(LOB_RISE);
         }
         let normal = normalize_words(direction, NativeLengthPrecision::Retained);

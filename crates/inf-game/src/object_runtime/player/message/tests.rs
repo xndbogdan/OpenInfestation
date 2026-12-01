@@ -93,7 +93,7 @@ fn actual_player_constructor_retains_distinct_message_identities_and_live_byte()
         [1, 2, 3, 4, 5, 6]
     );
     assert_eq!(
-        arena.world_player(second).unwrap().handle_d8,
+        arena.world_player(second).unwrap().remote_unit_handle,
         ActorHandle::from_raw(0x1234)
     );
     assert_eq!(format!("{arena:?}"), before, "state readers are pure");

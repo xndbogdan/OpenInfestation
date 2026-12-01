@@ -1453,7 +1453,7 @@ fn attaching_the_offline_player_to_selector88_builds_the_recorded_camera_target(
         rng: None,
     };
     assert!(arena.attach_player(player, handle, &mut factory).unwrap());
-    assert_eq!(arena.world_player(player).unwrap().handle_d8, handle);
+    assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, handle);
     let camera_handle = arena.camera_handle().unwrap();
     assert_eq!(camera_handle, ActorHandle::from_raw(0x08e1_0001));
     let camera = arena.resolve_actor_handle(camera_handle).unwrap().unwrap();
@@ -1544,7 +1544,7 @@ fn attach_branches_store_null_refuse_unknown_and_default_actors_and_take_creatur
     // An unregistered handle fails without storing it.
     let stale = ActorHandle::from_raw(0x0800_0001);
     assert!(!arena.attach_player(player, stale, &mut factory).unwrap());
-    assert_eq!(arena.world_player(player).unwrap().handle_d8, null);
+    assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, null);
     // Every actor table but the acceptors binds 00402720, which refuses:
     // the first such actor of the world is not taken.
     const REFUSING: [u16; 52] = [
@@ -1559,7 +1559,7 @@ fn attach_branches_store_null_refuse_unknown_and_default_actors_and_take_creatur
         .1;
     let handle = arena.actor(refusing).unwrap().handle;
     assert!(!arena.attach_player(player, handle, &mut factory).unwrap());
-    assert_eq!(arena.world_player(player).unwrap().handle_d8, null);
+    assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, null);
     // Selector 12's 00405750 accepts: the player takes it, and the camera
     // follows it.
     let selector12 = objects
@@ -1569,7 +1569,7 @@ fn attach_branches_store_null_refuse_unknown_and_default_actors_and_take_creatur
         .1;
     let handle = arena.actor(selector12).unwrap().handle;
     assert!(arena.attach_player(player, handle, &mut factory).unwrap());
-    assert_eq!(arena.world_player(player).unwrap().handle_d8, handle);
+    assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, handle);
     let target = arena.selector16(camera).unwrap().target_18c.unwrap();
     assert_eq!(arena.actor_follow_target(target).unwrap().handle_04, handle);
 }
@@ -1650,7 +1650,7 @@ fn offline_first_world_after_load_binds_the_player_and_rewrites_selector88_like_
         .unwrap()
         .1;
     assert_eq!(
-        arena.world_player(player).unwrap().handle_d8,
+        arena.world_player(player).unwrap().remote_unit_handle,
         ActorHandle::from_raw(0x08e2_0001)
     );
     assert!(!arena.world_load_state().flag_54ece4);
@@ -1748,7 +1748,7 @@ fn selector88_without_retained_commands_disposes_itself_without_binding() {
     // Disposal precedes the 0054ECE4 clear and the player binding.
     assert!(arena.world_load_state().flag_54ece4);
     assert_eq!(
-        arena.world_player(player).unwrap().handle_d8,
+        arena.world_player(player).unwrap().remote_unit_handle,
         ActorHandle::from_raw(0)
     );
     assert_eq!(arena.camera_handle(), None);
@@ -1832,14 +1832,14 @@ fn loader_player_branch_requests_offline_respawn_or_attaches_network_players_to_
         assert_eq!((state.word_11c, state.byte_58), (0, Some(1)));
         if expect_camera {
             assert_eq!(setup, LoaderPlayerSetup::AttachedToCamera(player));
-            assert_eq!(state.handle_d8, arena.actor(camera).unwrap().handle);
+            assert_eq!(state.remote_unit_handle, arena.actor(camera).unwrap().handle);
             let after = arena.selector16(camera).unwrap();
             assert_eq!(after.dword_180, Some(0));
             // 0046AE90 returns before retargeting when the camera is the actor.
             assert_eq!(after.target_18c, camera_before.target_18c);
         } else {
             assert_eq!(setup, LoaderPlayerSetup::Respawn(player));
-            assert_eq!(state.handle_d8, handle88);
+            assert_eq!(state.remote_unit_handle, handle88);
             assert_eq!(*arena.selector16(camera).unwrap(), camera_before);
         }
     }
@@ -1934,7 +1934,7 @@ fn offline_player_spawn_setup_matches_the_recorded_factory_inputs() {
     assert_eq!(request.position, [0x724e, 0xfffc, 0xb559]);
     assert_eq!(request.rotation, Some([0, 0xc000, 0]));
     let state = arena.world_player(player).unwrap();
-    assert_eq!(state.handle_d8, ActorHandle::from_raw(0));
+    assert_eq!(state.remote_unit_handle, ActorHandle::from_raw(0));
     assert_eq!(
         (
             state.controls.dword_28,
@@ -2083,10 +2083,10 @@ fn offline_vehicle_spawn_constructs_acam_vehicle_like_the_recording() {
     assert_eq!(actor.team, 2);
     let state = arena.acam_vehicle_actor(vehicle).unwrap();
     assert_eq!(state.word_184, Some(0xc8));
-    assert_eq!(state.byte_209, 0);
-    assert_eq!(state.handles_1a4.handles, [ActorHandle::from_raw(0); 3]);
+    assert_eq!(state.near_water_surface, 0);
+    assert_eq!(state.hold_slots.handles, [ActorHandle::from_raw(0); 3]);
     assert_eq!(state.bytes_1b4_1bf[8], 1);
-    assert_eq!(state.dwords_1e8_1f4, [0, 0, 1, 0]);
+    assert_eq!(state.mode_words, [0, 0, 1, 0]);
     let behavior = arena
         .derived_actor(vehicle)
         .unwrap()
@@ -2152,7 +2152,7 @@ fn offline_vehicle_spawn_constructs_acam_vehicle_like_the_recording() {
         )
         .unwrap();
     let handle = arena.actor(vehicle).unwrap().handle;
-    assert_eq!(arena.world_player(player).unwrap().handle_d4, handle);
+    assert_eq!(arena.world_player(player).unwrap().primary_actor_handle, handle);
     let base = &arena.object(vehicle).unwrap().base;
     assert_eq!((base.flags, base.dirty_word), (0x4810_6937, 2));
     assert_eq!(arena.actor(vehicle).unwrap().team, 2);
@@ -3272,7 +3272,7 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
     assert_eq!(handle, ActorHandle::from_raw(0x0ce0_0001));
     assert_eq!(arena.object(vehicle).unwrap().base.flags, 0x4810_6937);
     let state = arena.world_player(player).unwrap();
-    assert_eq!(state.handle_d4, handle);
+    assert_eq!(state.primary_actor_handle, handle);
     assert_eq!(state.byte_ee, 1);
     assert_eq!(
         state.grants_9c,
@@ -3304,7 +3304,7 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
     assert!(arena.respawn_loss_limit_reached(player, 1).unwrap());
     assert!(!arena.respawn_loss_limit_reached(player, 2).unwrap());
     assert!(!arena.respawn_loss_limit_reached(player, 0).unwrap());
-    assert_eq!(arena.world_player(player).unwrap().handle_d4, handle);
+    assert_eq!(arena.world_player(player).unwrap().primary_actor_handle, handle);
     {
         let result = arena.respawn_player(
             player,
@@ -3352,7 +3352,7 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
         let fresh = result.unwrap().vehicle.unwrap();
         let fresh_handle = arena.actor(fresh).unwrap().handle;
         assert_ne!(fresh, vehicle);
-        assert_eq!(arena.world_player(player).unwrap().handle_d4, fresh_handle);
+        assert_eq!(arena.world_player(player).unwrap().primary_actor_handle, fresh_handle);
         assert_eq!(arena.object(vehicle).unwrap().base.flags & 0x10, 0);
         assert_eq!(arena.object(fresh).unwrap().base.flags & 0x10, 0x10);
         assert_eq!(arena.actor(fresh).unwrap().life_state, 3);

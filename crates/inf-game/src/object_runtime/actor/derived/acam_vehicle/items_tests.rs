@@ -290,7 +290,7 @@ fn carrying(count: usize, health: u16) -> Hold {
         arena.owned_mut(scientist).unwrap().state.base.flags = 0x4810_08e0;
         arena.actor_mut(scientist).unwrap().capture_source = Some(source);
         let handle = arena.actor(scientist).unwrap().handle;
-        let slots = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().handles_1a4;
+        let slots = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().hold_slots;
         slots.handles[index] = handle;
         slots.states[index] = Some(2);
     }
@@ -366,7 +366,7 @@ fn carried_actors_take_the_vehicles_position() {
         .arena
         .acam_vehicle_actor(hold.vehicle)
         .unwrap()
-        .handles_1a4;
+        .hold_slots;
     assert_eq!(slots.states, [Some(2), Some(2), None]);
 }
 
@@ -384,7 +384,7 @@ fn the_hold_releases_what_the_vehicle_no_longer_carries() {
         .arena
         .acam_vehicle_actor(hold.vehicle)
         .unwrap()
-        .handles_1a4;
+        .hold_slots;
     assert_eq!(slots.handles, [second_handle, NULL, NULL]);
     assert_eq!(slots.states, [Some(2), Some(2), None]);
     // Only the kept scientist repaired.
@@ -396,13 +396,13 @@ fn the_hold_releases_what_the_vehicle_no_longer_carries() {
     hold.arena
         .acam_vehicle_actor_mut(hold.vehicle)
         .unwrap()
-        .handles_1a4
+        .hold_slots
         .states[0] = Some(1);
     let source = hold.arena.actor(hold.vehicle).unwrap().handle;
     hold.arena
         .acam_vehicle_actor_mut(hold.vehicle)
         .unwrap()
-        .handles_1a4
+        .hold_slots
         .states[1] = Some(3);
     hold.arena
         .actor_mut(hold.scientists[1])
@@ -413,7 +413,7 @@ fn the_hold_releases_what_the_vehicle_no_longer_carries() {
         .arena
         .acam_vehicle_actor(hold.vehicle)
         .unwrap()
-        .handles_1a4;
+        .hold_slots;
     let first_handle = hold.arena.actor(hold.scientists[0]).unwrap().handle;
     assert_eq!(slots.handles, [first_handle, NULL, NULL]);
     assert_eq!(slots.states, [Some(2), Some(0), None]);
@@ -429,7 +429,7 @@ fn the_hold_releases_what_the_vehicle_no_longer_carries() {
     hold.arena
         .acam_vehicle_actor_mut(hold.vehicle)
         .unwrap()
-        .handles_1a4
+        .hold_slots
         .states[0] = Some(1);
     hold.arena
         .actor_mut(hold.scientists[0])
@@ -570,7 +570,7 @@ fn the_vehicle_carries_helniazines_ecm_unit() {
     assert_eq!(arena.object(vehicle).unwrap().base.flags, 0x4a10_6937);
     assert_eq!(carrier.attached, [ecm]);
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().handles_1a4.handles[0],
+        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
         null
     );
 }
@@ -645,7 +645,7 @@ fn the_vehicle_carries_foldrak_noirs_attack() {
         .unwrap();
     assert_eq!(arena.actor(attack).unwrap().capture_source, Some(null));
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().handles_1a4.handles[0],
+        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
         null
     );
 }
@@ -706,7 +706,7 @@ fn the_vehicle_carries_a_mining_rig() {
         .unwrap());
     assert!(owned(&arena, 0x18) && !owned(&arena, 0x1f));
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().handles_1a4.handles[0],
+        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
         null
     );
     arena.selector52_mut(rig).unwrap().level_140 = 0;
@@ -717,7 +717,7 @@ fn the_vehicle_carries_a_mining_rig() {
     assert!(owned(&arena, 0x1f) && knows_rig(&arena));
     let handle = arena.actor(rig).unwrap().handle;
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().handles_1a4.handles[0],
+        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
         handle
     );
     // Dropped where no mine answers, it stays empty; where one does, it
@@ -783,7 +783,7 @@ fn the_hold_keeps_carried_items_with_the_shared_90() {
         arena.actor_mut(item).unwrap().capture_source = Some(source);
         arena.actor(item).unwrap().handle
     });
-    let slots = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().handles_1a4;
+    let slots = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().hold_slots;
     for (index, handle) in handles.iter().enumerate() {
         slots.handles[index] = *handle;
         slots.states[index] = Some(2);
@@ -796,7 +796,7 @@ fn the_hold_keeps_carried_items_with_the_shared_90() {
     };
     tick(&mut hold, 125_000).unwrap();
     let position = hold.arena.object(vehicle).unwrap().base.position_words;
-    let slots = &hold.arena.acam_vehicle_actor(vehicle).unwrap().handles_1a4;
+    let slots = &hold.arena.acam_vehicle_actor(vehicle).unwrap().hold_slots;
     for (index, item) in items.iter().enumerate() {
         assert_eq!(
             hold.arena.object(*item).unwrap().base.position_words,
@@ -835,7 +835,7 @@ fn another_machines_actor_in_the_hold_tells_its_owner() {
     arena.owned_mut(scientist).unwrap().state.base.flags = 0xc810_0860;
     arena.actor_mut(scientist).unwrap().capture_source = Some(NULL);
     {
-        let slots = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().handles_1a4;
+        let slots = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().hold_slots;
         slots.handles[0] = handle;
         slots.states[0] = Some(1);
     }
@@ -869,7 +869,7 @@ fn another_machines_actor_in_the_hold_tells_its_owner() {
     };
     let pair = GameSend::Pair([source.raw(), handle.raw()]);
     assert_eq!(tick(&mut arena), [(8, pair.clone())]);
-    let slots = &arena.acam_vehicle_actor(vehicle).unwrap().handles_1a4;
+    let slots = &arena.acam_vehicle_actor(vehicle).unwrap().hold_slots;
     assert_eq!(
         slots.saved_flags[0].bytes,
         Some(0xc810_0860_u32.to_le_bytes().map(Some))
@@ -881,25 +881,25 @@ fn another_machines_actor_in_the_hold_tells_its_owner() {
     arena.actor_mut(scientist).unwrap().capture_source = Some(source);
     assert_eq!(tick(&mut arena), []);
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().handles_1a4.states[0],
+        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.states[0],
         Some(2)
     );
 
     arena
         .acam_vehicle_actor_mut(vehicle)
         .unwrap()
-        .handles_1a4
+        .hold_slots
         .states[0] = Some(3);
     assert_eq!(tick(&mut arena), [(9, pair)]);
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().handles_1a4.handles[0],
+        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
         handle
     );
 
     arena.actor_mut(scientist).unwrap().capture_source = Some(NULL);
     assert_eq!(tick(&mut arena), []);
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().handles_1a4.handles[0],
+        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
         NULL
     );
 }

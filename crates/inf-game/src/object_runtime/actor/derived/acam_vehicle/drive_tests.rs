@@ -105,15 +105,15 @@ fn inject(arena: &mut ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>, hos
         (None, false) => None,
     };
     let state = arena.acam_vehicle_actor_mut(vehicle).unwrap();
-    state.words_188_194 = [0x188, 0x18c, 0x190, 0x194].map(|offset| receipt.dword(offset));
+    state.drive_limits = [0x188, 0x18c, 0x190, 0x194].map(|offset| receipt.dword(offset));
     state.drive.normal_198 = Some([0x198, 0x19c, 0x1a0].map(|offset| receipt.dword(offset)));
-    state.byte_1c0 = receipt.dword(0x1c0) as u8;
-    state.dwords_1e8_1f4 = [0x1e8, 0x1ec, 0x1f0, 0x1f4].map(|offset| receipt.dword(offset));
-    state.drive.dword_1fc = Some(receipt.dword(0x1fc));
+    state.special_view = receipt.dword(0x1c0) as u8;
+    state.mode_words = [0x1e8, 0x1ec, 0x1f0, 0x1f4].map(|offset| receipt.dword(offset));
+    state.drive.track_phase = Some(receipt.dword(0x1fc));
     state.bytes_20a_20c[2] = receipt.dword(0x20c) as u8;
     state.drive.dword_21c = Some(receipt.dword(0x21c));
-    state.dwords_220_224 = [receipt.dword(0x220), receipt.dword(0x224)];
-    state.dword_228 = Some(receipt.dword(0x228));
+    state.turn_rate = [receipt.dword(0x220), receipt.dword(0x224)];
+    state.draw_flag = Some(receipt.dword(0x228));
     state.drive.words_22c_236 = Some([
         receipt.low(0x22c),
         receipt.high(0x22c),
@@ -122,21 +122,21 @@ fn inject(arena: &mut ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>, hos
         receipt.low(0x234),
         receipt.high(0x234),
     ]);
-    state.dword_238 = receipt.dword(0x238);
+    state.gear = receipt.dword(0x238);
     state.drive.dword_23c = Some(receipt.dword(0x23c));
     state.drive.dword_240 = Some(receipt.dword(0x240));
-    state.dword_244 = receipt.dword(0x244);
+    state.turn_rate_smoothed = receipt.dword(0x244);
     state.drive.sound_548 = sound;
-    state.dwords_538_554[6] = receipt.dword(0x550);
+    state.key_timers[6] = receipt.dword(0x550);
     state.drive.dword_55c = Some(receipt.dword(0x55c));
     state.drive.dword_560 = Some(receipt.dword(0x560));
     state.dword_564 = receipt.dword(0x564);
     state.dword_568 = receipt.dword(0x568);
     state.drive.dword_574 = Some(receipt.dword(0x574));
     state.drive.dword_578 = Some(receipt.dword(0x578));
-    state.drive.dword_57c = Some(receipt.dword(0x57c));
+    state.drive.traction = Some(receipt.dword(0x57c));
     state.drive.word_58c = Some(receipt.low(0x58c));
-    state.dwords_5ac_5b0[0] = receipt.dword(0x5ac);
+    state.boost_timer_pair[0] = receipt.dword(0x5ac);
 }
 
 /// Every field the drive writes, against the captured return state.
@@ -188,7 +188,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     for (index, offset) in [0x188, 0x18c, 0x190, 0x194].into_iter().enumerate() {
         check(
             &format!("+{offset:x}"),
-            state.words_188_194[index].into(),
+            state.drive_limits[index].into(),
             receipt.dword(offset).into(),
         );
     }
@@ -202,7 +202,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     }
     check(
         "+1fc",
-        state.drive.dword_1fc.unwrap().into(),
+        state.drive.track_phase.unwrap().into(),
         receipt.dword(0x1fc).into(),
     );
     check(
@@ -217,17 +217,17 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     );
     check(
         "+220",
-        state.dwords_220_224[0].into(),
+        state.turn_rate[0].into(),
         receipt.dword(0x220).into(),
     );
     check(
         "+224",
-        state.dwords_220_224[1].into(),
+        state.turn_rate[1].into(),
         receipt.dword(0x224).into(),
     );
     check(
         "+228",
-        state.dword_228.unwrap().into(),
+        state.draw_flag.unwrap().into(),
         receipt.dword(0x228).into(),
     );
     let dust = state.drive.words_22c_236.unwrap();
@@ -248,7 +248,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
             native.into(),
         );
     }
-    check("+238", state.dword_238.into(), receipt.dword(0x238).into());
+    check("+238", state.gear.into(), receipt.dword(0x238).into());
     check(
         "+23c",
         state.drive.dword_23c.unwrap().into(),
@@ -259,7 +259,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
         state.drive.dword_240.unwrap().into(),
         receipt.dword(0x240).into(),
     );
-    check("+244", state.dword_244.into(), receipt.dword(0x244).into());
+    check("+244", state.turn_rate_smoothed.into(), receipt.dword(0x244).into());
     check(
         "+548 live",
         u64::from(state.drive.sound_548.is_some()),
@@ -267,7 +267,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     );
     check(
         "+550",
-        state.dwords_538_554[6].into(),
+        state.key_timers[6].into(),
         receipt.dword(0x550).into(),
     );
     check(
@@ -284,7 +284,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     check("+568", state.dword_568.into(), receipt.dword(0x568).into());
     check(
         "+57c",
-        state.drive.dword_57c.unwrap().into(),
+        state.drive.traction.unwrap().into(),
         receipt.dword(0x57c).into(),
     );
     check(
@@ -294,7 +294,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     );
     check(
         "+5ac",
-        state.dwords_5ac_5b0[0].into(),
+        state.boost_timer_pair[0].into(),
         receipt.dword(0x5ac).into(),
     );
     out
@@ -529,10 +529,10 @@ fn an_analogue_stick_turns_the_buggy() {
     let base = state.drive.dword_21c.unwrap() as i32;
     assert_eq!(state.drive.dword_248, Some(500));
     assert_eq!(
-        state.dwords_220_224[0] as i32,
+        state.turn_rate[0] as i32,
         analog_turn(125_000, -60_000, 0, base).0
     );
-    assert_eq!(state.dwords_220_224[0] as i32, base - 77_475);
+    assert_eq!(state.turn_rate[0] as i32, base - 77_475);
 }
 
 /// The recorded case: RT held, the stick hard right and drifted back past a

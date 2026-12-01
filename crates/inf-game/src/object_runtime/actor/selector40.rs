@@ -245,12 +245,12 @@ impl ObjectArena {
         }
         let held = state
             .update
-            .handle_598
+            .banner_handle
             .ok_or(BannerError::Unwritten(vehicle, "vehicle +598"))?;
         if held != null {
             return Ok(false);
         }
-        state.update.handle_598 = Some(handle);
+        state.update.banner_handle = Some(handle);
         Ok(true)
     }
 
@@ -288,7 +288,7 @@ impl ObjectArena {
             .acam_vehicle_actor(view)
             .map_err(|_| ObjectError::NotDerivedActor(view))?
             .update
-            .handle_598
+            .banner_handle
             .ok_or(BannerError::Unwritten(view, "vehicle +598"))?;
         if held == request.null {
             return Ok(());
@@ -396,7 +396,7 @@ impl ObjectArena {
                         .acam_vehicle_actor(held)
                         .map_err(|_| ObjectError::NotDerivedActor(held))?
                         .update
-                        .handle_598
+                        .banner_handle
                         == Some(handle);
                     actor.life_state > 2
                         && (self.object(held)?.base.flags & 0x8000_0000 != 0 || holds)

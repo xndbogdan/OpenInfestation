@@ -96,7 +96,7 @@ fn case(input: &Value) -> Case {
         arena.actor_mut(unit).unwrap().life_state = u(&input["player_state"]);
         let player = arena.add_world_player([0; 6]);
         let handle = arena.actor(unit).unwrap().handle;
-        arena.world_player_mut(player).unwrap().handle_d4 = handle;
+        arena.world_player_mut(player).unwrap().primary_actor_handle = handle;
         unit
     });
     if !input["allocation"].as_bool().unwrap() {

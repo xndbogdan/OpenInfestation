@@ -159,7 +159,7 @@ impl<P: PortPlatform> PortSession<P> {
                         .arena
                         .world_player(first)
                         .map_err(|e| e.to_string())?
-                        .handle_d4,
+                        .primary_actor_handle,
                 ) == self.factory_process.process_null_handle
             }
             None => false,

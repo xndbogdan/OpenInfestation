@@ -249,8 +249,8 @@ fn the_aim_matches_every_infest01_receipt() {
         }
         {
             let state = arena.acam_vehicle_actor_mut(vehicle).unwrap();
-            state.byte_1c0 = case["free"].as_u64().unwrap() as u8;
-            state.dwords_1e8_1f4[0] = case["mode"].as_u64().unwrap() as u32;
+            state.special_view = case["free"].as_u64().unwrap() as u8;
+            state.mode_words[0] = case["mode"].as_u64().unwrap() as u32;
             state.dwords_200_204[0] = case["w200"].as_u64().unwrap() as u32;
         }
         let weapon = words(&case["weapon"]);
@@ -428,7 +428,7 @@ fn the_aim_scorer_matches_its_receipts() {
                 .unwrap()
                 .byte_10 = weapon as u8;
             let state = arena.acam_vehicle_actor_mut(vehicle).unwrap();
-            state.dwords_1e8_1f4[0] = car["mode"].as_u64().unwrap() as u32;
+            state.mode_words[0] = car["mode"].as_u64().unwrap() as u32;
             state.dwords_200_204[0] = car["w200"].as_u64().unwrap() as u32;
             state.table_26c.as_mut().unwrap()[weapon as usize * 11 + 6] =
                 car["accuracy"].as_u64().unwrap() as u32;

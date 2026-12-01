@@ -32,7 +32,7 @@ fn driving_player() -> (ObjectArena, PlayerId) {
         })
         .unwrap();
     let handle = arena.actor(vehicle).unwrap().handle;
-    arena.world_player_mut(player).unwrap().handle_d4 = handle;
+    arena.world_player_mut(player).unwrap().primary_actor_handle = handle;
     (arena, player)
 }
 
@@ -335,7 +335,7 @@ fn tab_and_escape_act_offline_only() {
     assert!(arena.take_unit_broadcasts().is_empty());
     // Without a unit to broadcast from, Escape does nothing.
     let mut bare = driving_player();
-    bare.0.world_player_mut(bare.1).unwrap().handle_d4 = ActorHandle::from_raw(0);
+    bare.0.world_player_mut(bare.1).unwrap().primary_actor_handle = ActorHandle::from_raw(0);
     assert!(bare
         .0
         .player_key_callback(bare.1, event(0x0046_9480, 1), INPUTS)

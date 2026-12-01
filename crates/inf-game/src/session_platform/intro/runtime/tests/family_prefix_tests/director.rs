@@ -157,7 +157,7 @@ fn the_director_takes_the_player_and_shows_the_aliens_dying() {
     assert!(ending.world.arena.selector90(bug).is_ok());
     let player = ending.world.arena.first_player().unwrap();
     assert_eq!(
-        ending.world.arena.world_player(player).unwrap().handle_d8,
+        ending.world.arena.world_player(player).unwrap().remote_unit_handle,
         handle(&ending.world, ending.director)
     );
     assert_eq!(followed(&ending.world, false), handle(&ending.world, guide));

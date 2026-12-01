@@ -51,7 +51,7 @@ fn actor(arena: &mut ObjectArena, selector: u16, position: [u16; 3], flags: u32)
 fn holder(arena: &mut ObjectArena, unit: ObjectId) -> PlayerId {
     let player = arena.add_world_player([0; 6]);
     let handle = arena.actor(unit).unwrap().handle;
-    arena.world_player_mut(player).unwrap().handle_d8 = handle;
+    arena.world_player_mut(player).unwrap().remote_unit_handle = handle;
     player
 }
 

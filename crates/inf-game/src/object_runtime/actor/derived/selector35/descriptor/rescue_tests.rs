@@ -262,7 +262,7 @@ fn selector35_rescue_matches_the_original() {
             arena.owned_mut(unit).unwrap().state.base.position_words =
                 Some(std::array::from_fn(|n| u(&position[n]) as u16));
             let handle = arena.actor(unit).unwrap().handle;
-            arena.world_player_mut(*first).unwrap().handle_d4 = handle;
+            arena.world_player_mut(*first).unwrap().primary_actor_handle = handle;
         }
         let partner = if i["partner"] == "scientist" {
             arena.allocate_selector12_actor(

@@ -62,7 +62,7 @@ fn unit(arena: &mut ObjectArena) -> ObjectId {
     arena.place_for_tests(unit, UNIT);
     let player = arena.add_world_player([0; 6]);
     let handle = arena.actor(unit).unwrap().handle;
-    arena.world_player_mut(player).unwrap().handle_d4 = handle;
+    arena.world_player_mut(player).unwrap().primary_actor_handle = handle;
     unit
 }
 

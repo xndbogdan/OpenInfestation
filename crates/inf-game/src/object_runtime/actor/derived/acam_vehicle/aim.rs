@@ -64,7 +64,7 @@ impl ObjectArena {
         let null = request.drive.process_null;
         let evaluator = self.aim_evaluator(vehicle, null)?;
         self.set_vehicle_flag4(vehicle, false)?;
-        if self.acam_vehicle_actor(vehicle)?.byte_1c0 != 0 {
+        if self.acam_vehicle_actor(vehicle)?.special_view != 0 {
             // 0041FCE8..0041FD6B: the free look aims from 00421D50's eye along
             // its forward row, through the look-ahead's sight test and tail.
             let math =
@@ -266,7 +266,7 @@ impl ObjectArena {
         if projection <= 0 {
             return Ok(0);
         }
-        let mode = self.acam_vehicle_actor(vehicle)?.dwords_1e8_1f4[0];
+        let mode = self.acam_vehicle_actor(vehicle)?.mode_words[0];
         let wheeled = matches!(mode, 1..=3);
         if wheeled {
             delta = self.actor(vehicle)?.rotating.basis.inverse_words(delta);

@@ -71,7 +71,7 @@ fn the_mode_reset_clears_the_carried_fractions() {
         .arena
         .acam_vehicle_actor_mut(vehicle)
         .unwrap()
-        .dwords_1e8_1f4 = [1, 0xffff, 1, 0];
+        .mode_words = [1, 0xffff, 1, 0];
     world
         .arena
         .reset_vehicle_ground_drive(vehicle, None)
@@ -102,13 +102,13 @@ fn the_mode_reset_picks_the_network_tables() {
             .arena
             .acam_vehicle_actor_mut(vehicle)
             .unwrap()
-            .dwords_1e8_1f4 = [mode, 0xffff, 1, 0];
+            .mode_words = [mode, 0xffff, 1, 0];
         world
             .arena
             .reset_vehicle_ground_drive(vehicle, network)
             .unwrap();
         assert_eq!(
-            world.arena.acam_vehicle_actor(vehicle).unwrap().words_188_194,
+            world.arena.acam_vehicle_actor(vehicle).unwrap().drive_limits,
             expected
         );
     }
@@ -207,7 +207,7 @@ fn drive(delta: u32, seconds: u32, turn_every: Option<u32>, step: VehiclePositio
     };
     let vehicle = world.respawn.as_ref().unwrap().vehicle.unwrap();
     let arena = &mut world.arena;
-    arena.acam_vehicle_actor_mut(vehicle).unwrap().dwords_1e8_1f4 = [1, 0xffff, 1, 0];
+    arena.acam_vehicle_actor_mut(vehicle).unwrap().mode_words = [1, 0xffff, 1, 0];
     arena.reset_vehicle_ground_drive(vehicle, None).unwrap();
     let mut elapsed = 0u64;
     let mut last = arena.object(vehicle).unwrap().base.position_words.unwrap();
@@ -259,7 +259,7 @@ fn drive(delta: u32, seconds: u32, turn_every: Option<u32>, step: VehiclePositio
             .acam_vehicle_actor(vehicle)
             .unwrap()
             .drive
-            .dword_57c
+            .traction
             .unwrap() as i32;
         if position[1] == last[1] && velocity_y != 0 && traction < 0x8000 {
             hang += 1;

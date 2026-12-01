@@ -285,7 +285,7 @@ fn prepare(case: &Value) -> (ObjectArena, ObjectId) {
             .unwrap();
         let player = arena.add_world_player([0; 6]);
         let handle = arena.actor(primary).unwrap().handle;
-        arena.world_player_mut(player).unwrap().handle_d4 = handle;
+        arena.world_player_mut(player).unwrap().primary_actor_handle = handle;
     }
     (arena, actor)
 }

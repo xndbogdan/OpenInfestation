@@ -73,7 +73,7 @@ fn vehicle(arena: &mut ObjectArena, side: u32, position: [u16; 3]) -> ObjectId {
     arena.actor_mut(vehicle).unwrap().team = side;
     let player = arena.add_world_player([0; 6]);
     let handle = arena.actor(vehicle).unwrap().handle;
-    arena.world_player_mut(player).unwrap().handle_d4 = handle;
+    arena.world_player_mut(player).unwrap().primary_actor_handle = handle;
     vehicle
 }
 

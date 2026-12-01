@@ -365,7 +365,7 @@ fn special_signed_word_yaw_then_pitch_is_independent_of_chase_mode_and_quarter()
     )
     .unwrap();
     let math = NativeBasisMath::new(assets.sine_table().values);
-    arena.acam_vehicle_actor_mut(actor).unwrap().dwords_1e8_1f4[0] = 0xffff_ffff;
+    arena.acam_vehicle_actor_mut(actor).unwrap().mode_words[0] = 0xffff_ffff;
     arena.actor_mut(actor).unwrap().spin[1] = 0x7fff_ffff;
     for (pitch, direction, look_y) in [(0x4000, -1.0, 1500), (0xc000, 1.0, 2500)] {
         arena.acam_vehicle_actor_mut(actor).unwrap().words_1c2_1c8[2..4]
@@ -582,7 +582,7 @@ fn exact_modes_signed_quarter_and_local_rotation_preserve_actor_basis() {
         (1, 16384, true),
         (2, -16384, true),
     ] {
-        arena.acam_vehicle_actor_mut(actor).unwrap().dwords_1e8_1f4[0] = mode;
+        arena.acam_vehicle_actor_mut(actor).unwrap().mode_words[0] = mode;
         arena.actor_mut(actor).unwrap().spin[1] = angle as u32;
         let mut parameters = Parameters::new();
         parameters

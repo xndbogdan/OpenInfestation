@@ -232,7 +232,7 @@ impl<P: PortPlatform> PortSession<P> {
                         .ok()
                         .and_then(|derived| derived.behavior.as_ref())
                         .map_or((0, 0), |behavior| (behavior.byte_10, behavior.byte_11));
-                    (vehicle.dwords_1e8_1f4[0], rows.0, rows.1)
+                    (vehicle.mode_words[0], rows.0, rows.1)
                 });
                 Some(crate::crash_log::UnitState {
                     position: arena.object(unit).ok()?.base.position_words,

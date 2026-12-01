@@ -84,8 +84,8 @@ impl ObjectArena {
                 },
             )
         };
-        state.dwords_220_224[1] = boosting;
-        state.dword_228 = Some(intensity);
+        state.turn_rate[1] = boosting;
+        state.draw_flag = Some(intensity);
         if intensity as i32 > 100 {
             self.remote_vehicle_engine(vehicle, intensity as i32, bits, velocity, delta)?;
         }
@@ -131,7 +131,7 @@ impl ObjectArena {
             }
         }
         let state = self.acam_vehicle_actor(vehicle)?;
-        let mode = state.dwords_1e8_1f4[0];
+        let mode = state.mode_words[0];
         // 00421189..00421267: a skimmer leaves a wake ribbon. A new one
         // (00486600 with its handle) starts with three points, a quarter
         // and an eighth of its velocity behind it and where it is; one it
@@ -217,7 +217,7 @@ impl ObjectArena {
         for (axis, word) in words.iter_mut().take(3).enumerate() {
             *word = ftol(rise * m(4 + axis)) as u16;
         }
-        let boosting = self.acam_vehicle_actor(vehicle)?.dwords_220_224[1] != 0;
+        let boosting = self.acam_vehicle_actor(vehicle)?.turn_rate[1] != 0;
         let push = if boosting || (bits & 4 != 0 && bits & 8 != 0) {
             Some(base / 4)
         } else if bits & 4 != 0 {

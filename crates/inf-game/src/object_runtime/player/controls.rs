@@ -192,7 +192,7 @@ impl ObjectArena {
         factory: &mut CameraFactoryInputs<'_>,
     ) -> Result<Option<ObjectId>, PlayerUpdateError> {
         let state = self.world_player(player)?;
-        let (d4, d8) = (state.handle_d4, state.handle_d8);
+        let (d4, d8) = (state.primary_actor_handle, state.remote_unit_handle);
         let vehicle = self.resolve_handle(d4)?;
         let mut unit = vehicle;
         if d8 != process_null {
@@ -231,7 +231,7 @@ impl ObjectArena {
                         process_null
                     };
                     self.attach_player(player, handle, factory)?;
-                    let d4 = self.world_player(player)?.handle_d4;
+                    let d4 = self.world_player(player)?.primary_actor_handle;
                     let target =
                         self.follow_target_resource(FollowTargetRequest::resolve_actor(d4))?;
                     self.replace_camera_target(camera, target, factory.settings)?;
@@ -560,7 +560,7 @@ impl ObjectArena {
             Err(_) if self.selector16(unit).is_ok() => return Ok(0),
             Err(_) => return Err(PlayerUpdateError::MessageBrakeView(unit)),
         };
-        if !matches!(vehicle.dwords_1e8_1f4[0], 1 | 2) {
+        if !matches!(vehicle.mode_words[0], 1 | 2) {
             return Ok(0);
         }
         let actor = self.actor(unit)?;

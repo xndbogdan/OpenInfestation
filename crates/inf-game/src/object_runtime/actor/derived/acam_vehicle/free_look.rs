@@ -49,8 +49,8 @@ impl ObjectArena {
             state.words_1c2_1c8 = [0; 4];
             state.special_forward_1d0 = [7, 8, 9].map(|word| Some(basis.words[word]));
             state.special_up_1dc = [4, 5, 6].map(|word| Some(basis.words[word]));
-            state.byte_1c0 = u8::from(state.byte_1c0 == 0);
-            if state.byte_1c0 != 0 {
+            state.special_view = u8::from(state.special_view == 0);
+            if state.special_view != 0 {
                 zoom.set(0x3fff);
             }
         }
@@ -67,7 +67,7 @@ impl ObjectArena {
         } else if controls.dword_2c != 0 {
             zoom.set(0);
         }
-        if state.byte_1c0 != 0 {
+        if state.special_view != 0 {
             let eighth = delta >> 3;
             let step = (delta >> 5) as i32;
             let least = ((eighth << 13) as i32 >> 15) as i16;

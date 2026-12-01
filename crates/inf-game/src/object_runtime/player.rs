@@ -120,8 +120,10 @@ pub struct WorldPlayer {
     /// Newly granted IDs with record text can reach 004750C0 messages.
     pub grants_9c: [u32; GRANT_MASK_WORDS],
     /// 00469D60 initializes both to the global null handle.
-    pub handle_d4: ActorHandle,
-    pub handle_d8: ActorHandle,
+    /// +D4 (retail): the primary actor of the player.
+    pub primary_actor_handle: ActorHandle,
+    /// +D8 (retail): the remote unit of the player.
+    pub remote_unit_handle: ActorHandle,
     /// The docked factory's handle (0046C860): the process NULL from
     /// 00469E8B until a factory docks the player's vehicle.
     pub handle_dc: ActorHandle,
@@ -617,8 +619,8 @@ impl ObjectArena {
             id,
             message_88: PlayerMessageState::new(arena, id),
             grants_9c: grants,
-            handle_d4: null,
-            handle_d8: null,
+            primary_actor_handle: null,
+            remote_unit_handle: null,
             handle_dc: null,
             word_11c: 0,
             byte_58: Some(1),
@@ -676,10 +678,10 @@ impl ObjectArena {
             .list
             .iter()
             .filter_map(|player| {
-                let vehicle = handles.peek(player.handle_d4)?;
+                let vehicle = handles.peek(player.primary_actor_handle)?;
                 let actor = self.acam_vehicle_actor(vehicle).ok()?;
-                let boosting = actor.dwords_220_224[1] != 0;
-                let thrust = match actor.dwords_1e8_1f4[0] {
+                let boosting = actor.turn_rate[1] != 0;
+                let thrust = match actor.mode_words[0] {
                     3 | 4 => player.controls.thrust_1c > 0,
                     5 => actor.drive.dword_55c.is_some_and(|load| load as i32 > 0),
                     _ => false,
@@ -703,7 +705,7 @@ impl ObjectArena {
             .list
             .iter()
             .filter_map(|player| {
-                let vehicle = handles.peek(player.handle_d4)?;
+                let vehicle = handles.peek(player.primary_actor_handle)?;
                 let load = self.acam_vehicle_actor(vehicle).ok()?.drive.dword_55c? as i32;
                 Some((self.object(vehicle).ok()?.base.position_words?, load))
             })
@@ -714,7 +716,7 @@ impl ObjectArena {
     /// Like [`Self::thrusting_vehicles`], it changes nothing.
     pub fn first_player_drive(&self) -> Option<(ObjectId, super::PlayerControlBlock)> {
         let player = self.players.list.first()?;
-        let vehicle = self.actor_handles()?.peek(player.handle_d4)?;
+        let vehicle = self.actor_handles()?.peek(player.primary_actor_handle)?;
         Some((vehicle, player.controls))
     }
 
@@ -723,7 +725,7 @@ impl ObjectArena {
     /// [`Self::thrusting_vehicles`], it changes nothing.
     pub fn first_player_steers_remote(&self) -> bool {
         match (self.players.list.first(), self.actor_handles()) {
-            (Some(player), Some(handles)) => handles.peek(player.handle_d8).is_some(),
+            (Some(player), Some(handles)) => handles.peek(player.remote_unit_handle).is_some(),
             _ => false,
         }
     }
@@ -738,7 +740,7 @@ impl ObjectArena {
         let Some(player) = self.players.list.first() else {
             return Ok(None);
         };
-        self.resolve_handle(player.handle_d8)
+        self.resolve_handle(player.remote_unit_handle)
     }
 
     /// 0046B030 resolves only the first player's primary +D4 handle. It never
@@ -747,7 +749,7 @@ impl ObjectArena {
         let Some(player) = self.players.list.first() else {
             return Ok(None);
         };
-        self.resolve_handle(player.handle_d4)
+        self.resolve_handle(player.primary_actor_handle)
     }
 
     /// 0046B090 captures current 0054E894 before the manager/list read. A raw
@@ -772,10 +774,10 @@ impl ObjectArena {
             .list
             .iter()
             .find(|player| {
-                if player.handle_d8 != null {
-                    player.handle_d8 == request.handle
+                if player.remote_unit_handle != null {
+                    player.remote_unit_handle == request.handle
                 } else {
-                    player.handle_d4 == request.handle
+                    player.primary_actor_handle == request.handle
                 }
             })
             .map(|player| player.id))
@@ -811,7 +813,7 @@ impl ObjectArena {
             // The vehicle's +64 (00404610) is itself.
             ActorExtension::Derived(derived) => match &derived.class {
                 crate::object_runtime::DerivedActorClass::AcamVehicle(vehicle) => {
-                    vehicle.dwords_1e8_1f4[0] as u8
+                    vehicle.mode_words[0] as u8
                 }
                 _ => return Err(PlayerAttachError::VehicleViewBoundary(unit)),
             },
@@ -946,7 +948,7 @@ impl ObjectArena {
         player: PlayerId,
     ) -> Result<Option<ObjectId>, PlayerAttachError> {
         let state = self.world_player(player)?;
-        let (d8, d4) = (state.handle_d8, state.handle_d4);
+        let (d8, d4) = (state.remote_unit_handle, state.primary_actor_handle);
         match self.resolve_handle(d8)? {
             Some(actor) => Ok(Some(actor)),
             None => Ok(self.resolve_handle(d4)?),
@@ -1126,8 +1128,8 @@ impl ObjectArena {
             .actor_handles()
             .ok_or(ObjectError::MissingActorRegistry)?
             .null_handle();
-        if handle == self.world_player(player)?.handle_d8 || handle == null {
-            self.world_player_mut(player)?.handle_d8 = handle;
+        if handle == self.world_player(player)?.remote_unit_handle || handle == null {
+            self.world_player_mut(player)?.remote_unit_handle = handle;
             return Ok(true);
         }
         let Some(actor) = self.resolve_handle(handle)? else {
@@ -1152,7 +1154,7 @@ impl ObjectArena {
                     || self.selector12_actor(actor).is_ok() => {}
             _ => return Ok(false),
         }
-        self.world_player_mut(player)?.handle_d8 = handle;
+        self.world_player_mut(player)?.remote_unit_handle = handle;
         let camera = self
             .world_camera(factory)?
             .ok_or(PlayerAttachError::MissingCamera)?;
@@ -1340,13 +1342,13 @@ impl ObjectArena {
         player: PlayerId,
         handle: ActorHandle,
     ) -> Result<(), PlayerAttachError> {
-        let old = self.world_player(player)?.handle_d4;
+        let old = self.world_player(player)?.primary_actor_handle;
         if let Some(actor) = self.resolve_handle(old)? {
             let base = &mut self.owned_mut(actor)?.state.base;
             let flags = base.flags & !0x10;
             super::mark_flag_change(base, flags);
         }
-        self.world_player_mut(player)?.handle_d4 = handle;
+        self.world_player_mut(player)?.primary_actor_handle = handle;
         if let Some(actor) = self.resolve_handle(handle)? {
             let base = &mut self.owned_mut(actor)?.state.base;
             let flags = base.flags | 0x10;
@@ -1421,7 +1423,7 @@ impl ObjectArena {
         // 0041A600 -> 0046B110 on the first player, whose +D4 names the
         // behavior owner through its +7C.
         if let Some(first) = self.first_player() {
-            let owner = self.resolve_handle(self.world_player(first)?.handle_d4)?;
+            let owner = self.resolve_handle(self.world_player(first)?.primary_actor_handle)?;
             let state = self.world_player(first)?;
             let bits = state.bits_100;
             let mut values = state.values_150;
@@ -1706,10 +1708,10 @@ impl ObjectArena {
             // 0046B9C8: a network game's vehicle with a clear +5AC takes the
             // boost (004231C0); otherwise, as offline, nothing is needed.
             0x77 => {
-                if tables.network_active && self.acam_vehicle_actor(vehicle)?.dwords_5ac_5b0[0] == 0 {
+                if tables.network_active && self.acam_vehicle_actor(vehicle)?.boost_timer_pair[0] == 0 {
                     let state = self.acam_vehicle_actor_mut(vehicle)?;
-                    state.dwords_5ac_5b0[0] = BOOST_MICROS;
-                    state.dwords_220_224[1] = BOOST_MICROS;
+                    state.boost_timer_pair[0] = BOOST_MICROS;
+                    state.turn_rate[1] = BOOST_MICROS;
                     let position = self
                         .object(vehicle)?
                         .base
@@ -1790,7 +1792,7 @@ impl ObjectArena {
         self.world_player_mut(player)?.bits_100[word] |= bit;
         // 0041A600 on the vehicle: 0046B110 through the first player.
         if let Some(first) = self.first_player() {
-            let owner = self.resolve_handle(self.world_player(first)?.handle_d4)?;
+            let owner = self.resolve_handle(self.world_player(first)?.primary_actor_handle)?;
             let state = self.world_player(first)?;
             let bits = state.bits_100;
             let mut values = state.values_150;

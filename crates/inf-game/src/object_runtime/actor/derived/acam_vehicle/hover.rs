@@ -46,16 +46,16 @@ impl ObjectArena {
         {
             let state = self.acam_vehicle_actor_mut(vehicle)?;
             state.drive.dword_21c = Some(0);
-            state.words_188_194 = [0x0053_0510, 0x0053_0518, 0x0053_0508, 0x0053_0560];
+            state.drive_limits = [0x0053_0510, 0x0053_0518, 0x0053_0508, 0x0053_0560];
             if network_mode == Some(4) {
-                state.words_188_194[1] = POWERBALL_POWER;
-                state.words_188_194[0] = POWERBALL_GRIP;
+                state.drive_limits[1] = POWERBALL_POWER;
+                state.drive_limits[0] = POWERBALL_GRIP;
             }
         }
         self.derived_actor_mut(vehicle)?.byte_160 = 1;
         let state = self.acam_vehicle_actor_mut(vehicle)?;
-        state.drive.dword_57c = Some(0);
-        state.dwords_220_224[1] = 0;
+        state.drive.traction = Some(0);
+        state.turn_rate[1] = 0;
         Ok(())
     }
 
@@ -84,7 +84,7 @@ impl ObjectArena {
 
         // 00419315..00419395: the power, from thrust or a boost, then the
         // pitch keys, then the analog throttle on the +18C table.
-        let boost = self.acam_vehicle_actor(vehicle)?.dwords_220_224[1];
+        let boost = self.acam_vehicle_actor(vehicle)?.turn_rate[1];
         let power: i32 = if controls.thrust_1c != 0 || boost != 0 {
             0x7ffff
         } else if controls.pitch_18 != 0 {
@@ -95,7 +95,7 @@ impl ObjectArena {
             }
         } else if controls.analog_04 != 0 {
             let throttle = analog_throttle(controls);
-            let table = self.acam_vehicle_actor(vehicle)?.words_188_194[1];
+            let table = self.acam_vehicle_actor(vehicle)?.drive_limits[1];
             let radius = u32::from(self.object(vehicle)?.base.size);
             let raw = if throttle > 0 {
                 self.hover_power_dword(request, table)?.wrapping_mul(radius) as i32
@@ -111,9 +111,9 @@ impl ObjectArena {
         };
         // 0041939E: 00419050 with no speed: the turn rate at the step.
         self.vehicle_turn_rate(vehicle, step, controls, -1)?;
-        let turn = self.acam_vehicle_actor(vehicle)?.dwords_220_224[0] as i32;
+        let turn = self.acam_vehicle_actor(vehicle)?.turn_rate[0] as i32;
         // 004193C1: 0041F3F0 on the +194 table holds the hull up.
-        let suspension_table = self.acam_vehicle_actor(vehicle)?.words_188_194[3];
+        let suspension_table = self.acam_vehicle_actor(vehicle)?.drive_limits[3];
         let contact =
             self.vehicle_suspension(vehicle, suspension_table, step, request, host.terrain())?;
         // 004193CC: 0047AD10(delta), unhalved even under water.
@@ -129,7 +129,7 @@ impl ObjectArena {
                 .drive
                 .normal_198
                 .ok_or(unknown(0x198, 0x0041_93d8))?;
-            let table = self.acam_vehicle_actor(vehicle)?.words_188_194[0];
+            let table = self.acam_vehicle_actor(vehicle)?.drive_limits[0];
             self.vehicle_grip(vehicle, contact.traction, step, table, false, request)?;
             normal.map(f32::from_bits)
         } else {
@@ -160,7 +160,7 @@ impl ObjectArena {
             if pitch > 0x800 {
                 units = (0x1000_i32.wrapping_sub(pitch)).wrapping_mul(units as i32) as u32 >> 11;
             }
-            let table = self.acam_vehicle_actor(vehicle)?.words_188_194[1];
+            let table = self.acam_vehicle_actor(vehicle)?.drive_limits[1];
             self.apply_actor_forward_motion(
                 vehicle,
                 ActorForwardMotionRequest {
@@ -176,7 +176,7 @@ impl ObjectArena {
             )?;
         }
         // 00419520: 00426AE0 about the hull's own Y on the +190 table.
-        let table = self.acam_vehicle_actor(vehicle)?.words_188_194[2];
+        let table = self.acam_vehicle_actor(vehicle)?.drive_limits[2];
         self.apply_actor_angular_motion(
             vehicle,
             ActorAngularMotionRequest {
@@ -239,19 +239,19 @@ impl ObjectArena {
             let state = self.world_player(player)?;
             if state.message_byte_00() == 0
                 && state.bits_100[0] & 1 << 3 != 0
-                && self.acam_vehicle_actor(vehicle)?.dwords_220_224[1] == 0
+                && self.acam_vehicle_actor(vehicle)?.turn_rate[1] == 0
                 && (state.dword_12c as i32) > 0
             {
                 let charges = state.dword_12c;
                 self.world_player_mut(player)?.dword_12c = charges.wrapping_sub(1);
                 let boosted = self.acam_vehicle_actor_mut(vehicle)?;
-                boosted.words_188_194[1] = POWERBALL_BOOST;
-                boosted.dwords_220_224[1] = delta.wrapping_add(POWERBALL_BOOST_MICROS);
+                boosted.drive_limits[1] = POWERBALL_BOOST;
+                boosted.turn_rate[1] = delta.wrapping_add(POWERBALL_BOOST_MICROS);
                 host.play_sound(self, vehicle, 0x19, 0x10000, 0x10000)
                     .map_err(VehicleDriveError::Sound)?;
             }
         }
-        let left = self.acam_vehicle_actor(vehicle)?.dwords_220_224[1];
+        let left = self.acam_vehicle_actor(vehicle)?.turn_rate[1];
         if left == 0 {
             return Ok(());
         }
@@ -259,15 +259,15 @@ impl ObjectArena {
         if (left as i32) > delta as i32 {
             let left = left - delta;
             let state = self.acam_vehicle_actor_mut(vehicle)?;
-            state.dwords_220_224[1] = left;
-            state.words_188_194[1] = POWERBALL_FADE;
+            state.turn_rate[1] = left;
+            state.drive_limits[1] = POWERBALL_FADE;
             let boost = read_dword(request.executable, POWERBALL_BOOST)? as i32;
             let own = read_dword(request.executable, POWERBALL_POWER)? as i32;
             self.powerball_fade_maximum = fade_maximum(boost, own, left);
         } else {
             let state = self.acam_vehicle_actor_mut(vehicle)?;
-            state.dwords_220_224[1] = 0;
-            state.words_188_194[1] = POWERBALL_POWER;
+            state.turn_rate[1] = 0;
+            state.drive_limits[1] = POWERBALL_POWER;
         }
         Ok(())
     }

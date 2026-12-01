@@ -314,8 +314,8 @@ impl Actual {
             .iter_mut()
             .find(|entry| entry.id == player)
             .unwrap();
-        state.handle_d4 = ActorHandle::from_raw(number(&input["handle_d4"]));
-        state.handle_d8 = ActorHandle::from_raw(number(&input["handle_d8"]));
+        state.primary_actor_handle = ActorHandle::from_raw(number(&input["handle_d4"]));
+        state.remote_unit_handle = ActorHandle::from_raw(number(&input["handle_d8"]));
     }
 
     fn patch(&mut self, patch: &Value) {
@@ -393,8 +393,8 @@ impl Actual {
                     known_word(&data[4 * index..4 * index + 4]).unwrap()
                 });
             }
-            (0xd4, 4) => player.handle_d4 = ActorHandle::from_raw(known_word(&data).unwrap()),
-            (0xd8, 4) => player.handle_d8 = ActorHandle::from_raw(known_word(&data).unwrap()),
+            (0xd4, 4) => player.primary_actor_handle = ActorHandle::from_raw(known_word(&data).unwrap()),
+            (0xd8, 4) => player.remote_unit_handle = ActorHandle::from_raw(known_word(&data).unwrap()),
             _ => panic!("unadmitted player patch {region}+{offset:x}"),
         }
     }
@@ -544,8 +544,8 @@ impl Actual {
             for (i, &word) in player.grants_9c.iter().enumerate() {
                 assert_eq!(known_word(&raw[0xa0 + 4 * i..0xa4 + 4 * i]), Some(word));
             }
-            assert_eq!(known_word(&raw[0xd4..0xd8]), Some(player.handle_d4.raw()));
-            assert_eq!(known_word(&raw[0xd8..0xdc]), Some(player.handle_d8.raw()));
+            assert_eq!(known_word(&raw[0xd4..0xd8]), Some(player.primary_actor_handle.raw()));
+            assert_eq!(known_word(&raw[0xd8..0xdc]), Some(player.remote_unit_handle.raw()));
         }
         assert_eq!(state["process_owner_present"], self.process_owner_present);
         assert_eq!(

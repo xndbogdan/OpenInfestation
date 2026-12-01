@@ -995,7 +995,7 @@ impl ObjectArena {
     ) -> Result<usize, FactoryError<E>> {
         let state = self.acam_vehicle_actor(vehicle)?;
         Ok(state
-            .handles_1a4
+            .hold_slots
             .handles
             .iter()
             .filter(|&&handle| handle == null)

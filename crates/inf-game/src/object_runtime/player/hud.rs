@@ -271,7 +271,7 @@ impl ObjectArena {
             };
             let entry = match self.acam_vehicle_actor(unit) {
                 Ok(vehicle) => {
-                    let alternate_hud = vehicle.byte_1c0 != 0;
+                    let alternate_hud = vehicle.special_view != 0;
                     let handle = self.actor(unit)?.handle;
                     let owner = self.find_player_for_actor_handle(
                         PlayerActorLookupRequest { handle },
@@ -396,7 +396,7 @@ impl ObjectArena {
                 timer / 60_000
             }
         };
-        let handles = state.handles_1a4.handles.clone();
+        let handles = state.hold_slots.handles.clone();
         // 0041AA38: the switch panels count each weapon's entry +0.
         let mut ammo = [0; 16];
         for (count, entry) in ammo.iter_mut().zip(&behavior.entries_18) {
@@ -407,7 +407,7 @@ impl ObjectArena {
             drawn,
             health,
             maximum_health,
-            mode: state.dwords_1e8_1f4[0] as u16,
+            mode: state.mode_words[0] as u16,
             target,
             corners: state.corners_5b4,
             position,
@@ -419,8 +419,8 @@ impl ObjectArena {
             carried: [None; 3],
             dword_218: state.dwords_210_218[2],
             switching: state.bytes_534_535,
-            switch_timers: state.dwords_52c_530,
-            switch_slides: [state.dwords_538_554[2], state.dwords_538_554[3]],
+            switch_timers: state.panel_timers,
+            switch_slides: [state.key_timers[2], state.key_timers[3]],
             weapons: HudWeapons {
                 primary,
                 secondary,
@@ -565,8 +565,8 @@ impl ObjectArena {
     ) -> Result<bool, PlayerHudError> {
         let state = self.acam_vehicle_actor_mut(vehicle)?;
         let (frames, draws) =
-            crate::vehicle_hud::cockpit_dark_step(state.dwords_580_584[1] as i32, dark);
-        state.dwords_580_584[1] = frames as u32;
+            crate::vehicle_hud::cockpit_dark_step(state.burn_state[1] as i32, dark);
+        state.burn_state[1] = frames as u32;
         Ok(draws)
     }
 

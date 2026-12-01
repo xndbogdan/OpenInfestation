@@ -52,7 +52,7 @@ pub struct WorldPlayerConstruction {
     dword_4c: Option<u32>,
     dword_50: Option<u32>,
     byte_58: Option<u8>,
-    handle_d8: Option<ActorHandle>,
+    remote_unit_handle: Option<ActorHandle>,
     handle_dc: Option<ActorHandle>,
     input_release_attempted: bool,
     destruction_phase: Option<PlayerDestructionPhase>,
@@ -152,7 +152,7 @@ impl ObjectArena {
             dword_4c: None,
             dword_50: None,
             byte_58: None,
-            handle_d8: None,
+            remote_unit_handle: None,
             handle_dc: None,
             input_release_attempted: false,
             destruction_phase: None,
@@ -230,7 +230,7 @@ impl ObjectArena {
             .process
             .filter(|process| process.process_null_handle.is_some())
             .ok_or(PlayerConstructionError::MissingProcessNull)?;
-        construction.handle_d8 = process.process_null_handle;
+        construction.remote_unit_handle = process.process_null_handle;
         construction.handle_dc = process.process_null_handle; // 00469E8B
 
         let player = construction.player;
@@ -243,8 +243,8 @@ impl ObjectArena {
             id: player,
             message_88: construction.message.take().expect("constructed message"),
             grants_9c: construction.grants.take().expect("constructed grant mask"),
-            handle_d4: process.process_null_handle.expect("immutable known NULL"),
-            handle_d8: construction.handle_d8.take().expect("00469E80 completed"),
+            primary_actor_handle: process.process_null_handle.expect("immutable known NULL"),
+            remote_unit_handle: construction.remote_unit_handle.take().expect("00469E80 completed"),
             // The carrier keeps its +DC copy after publication.
             handle_dc: construction.handle_dc.expect("00469E8B completed"),
             word_11c: 0,
@@ -286,7 +286,7 @@ impl ObjectArena {
         // existing players, never making them temporarily public during grants.
         self.players.list.push(live);
         let live = self.players.list.last_mut().expect("appended player");
-        live.handle_d4 = process.process_null_handle.expect("immutable known NULL"); // 00469F7E
+        live.primary_actor_handle = process.process_null_handle.expect("immutable known NULL"); // 00469F7E
                                                                                      // 00469F8E zeroes +04..+47; retain its named projection fields.
         live.controls = PlayerControlBlock::default();
         live.command_mask_130 = [0; 3]; // 00469F97..00469FA4

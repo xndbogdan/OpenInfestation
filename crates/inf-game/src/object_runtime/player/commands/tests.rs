@@ -652,8 +652,8 @@ fn real_save_restore_message_and_checkpoint_operations_preserve_command_owner() 
     arena.restore_player_save_prefix(second, &saved).unwrap();
     let live = arena.world_player(second).unwrap();
     assert_eq!(live.command_mask_130, saved.owner_130);
-    assert_eq!(live.handle_d4, before.handle_d4);
-    assert_eq!(live.handle_d8, before.handle_d8);
+    assert_eq!(live.primary_actor_handle, before.primary_actor_handle);
+    assert_eq!(live.remote_unit_handle, before.remote_unit_handle);
     assert_eq!(live.byte_58, Some(1));
     let mut expected = before;
     expected.bits_100 = saved.owner_100;

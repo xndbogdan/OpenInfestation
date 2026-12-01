@@ -856,7 +856,7 @@ impl ObjectArena {
             let mode = self
                 .acam_vehicle_actor(candidate)
                 .ok()
-                .map(|vehicle| vehicle.dwords_1e8_1f4[0]);
+                .map(|vehicle| vehicle.mode_words[0]);
             if !matches!(mode, Some(4 | 5)) {
                 return Ok(0);
             }

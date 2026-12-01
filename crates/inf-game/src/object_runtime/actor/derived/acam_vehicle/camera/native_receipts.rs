@@ -1077,7 +1077,7 @@ fn supply_fields(arena: &mut ObjectArena, vehicle: ObjectId, referent: ObjectId,
                 .copy_from_slice(&number(value).to_le_bytes());
         }
         if let Some(value) = v.get("mode_1e8").and_then(optional) {
-            arena.acam_vehicle_actor_mut(vehicle).unwrap().dwords_1e8_1f4[0] = value;
+            arena.acam_vehicle_actor_mut(vehicle).unwrap().mode_words[0] = value;
         }
     }
     if let Some(v) = patch.get("referent") {
@@ -1222,7 +1222,7 @@ fn compare_declared_fields(
         v.complete(0x1b4, 4)
     );
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().dwords_1e8_1f4[0].to_le_bytes(),
+        arena.acam_vehicle_actor(vehicle).unwrap().mode_words[0].to_le_bytes(),
         v.complete(0x1e8, 4)
     );
     if v.known[0x98..0x9c].iter().all(|x| *x) {

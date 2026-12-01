@@ -386,7 +386,7 @@ impl ObjectArena {
         if let Ok(prison) = self.selector17(owner) {
             return Ok(&prison.hold_144);
         }
-        Ok(&self.acam_vehicle_actor(owner)?.handles_1a4)
+        Ok(&self.acam_vehicle_actor(owner)?.hold_slots)
     }
 
     pub(in crate::object_runtime) fn carry_slots_mut(
@@ -396,7 +396,7 @@ impl ObjectArena {
         if self.selector17(owner).is_ok() {
             return Ok(&mut self.selector17_mut(owner)?.hold_144);
         }
-        Ok(&mut self.acam_vehicle_actor_mut(owner)?.handles_1a4)
+        Ok(&mut self.acam_vehicle_actor_mut(owner)?.hold_slots)
     }
 
     /// 004122C0 on `owner`'s hold with its own handle as source: whether a

@@ -269,15 +269,15 @@ impl ObjectArena {
         };
         let unwritten = |field| ActorRecordError::Unwritten { actor, field };
         Ok(VehicleSync {
-            mode_1e8: vehicle.dwords_1e8_1f4[0],
-            dword_1ec: vehicle.dwords_1e8_1f4[1],
-            dword_1fc: vehicle.drive.dword_1fc.ok_or_else(|| unwritten("+1FC"))?,
-            byte_208: vehicle.byte_208,
+            mode_1e8: vehicle.mode_words[0],
+            dword_1ec: vehicle.mode_words[1],
+            dword_1fc: vehicle.drive.track_phase.ok_or_else(|| unwritten("+1FC"))?,
+            byte_208: vehicle.headlights_on,
             word_20e: vehicle.word_20e,
             dword_210: vehicle.dwords_210_218[0],
-            dword_220: vehicle.dwords_220_224[0],
-            dword_238: vehicle.dword_238,
-            dword_244: vehicle.dword_244,
+            dword_220: vehicle.turn_rate[0],
+            dword_238: vehicle.gear,
+            dword_244: vehicle.turn_rate_smoothed,
             // Only the ground drive writes +58C (0041A086): a vehicle that has
             // only been a skimmer, VTOL or hovercraft sends allocator residue.
             word_58c: vehicle.drive.word_58c.unwrap_or_else(|| {
@@ -292,7 +292,7 @@ impl ObjectArena {
                 0
             }),
             hold: vehicle
-                .handles_1a4
+                .hold_slots
                 .handles
                 .iter()
                 .map(|h| h.raw())
@@ -513,7 +513,7 @@ impl ObjectArena {
                 let hold = match &self.actor(actor)?.extension {
                     ActorExtension::Derived(state) => match &state.class {
                         DerivedActorClass::AcamVehicle(vehicle) => vehicle
-                            .handles_1a4
+                            .hold_slots
                             .handles
                             .iter()
                             .map(|handle| handle.raw())
@@ -542,17 +542,17 @@ impl ObjectArena {
                         super::DerivedActorError::Object(error) => error,
                         _ => ObjectError::NotDerivedActor(actor),
                     })?;
-                state.dwords_1e8_1f4[0] = fields.mode_1e8;
-                state.dwords_1e8_1f4[1] = fields.dword_1ec;
-                state.drive.dword_1fc = Some(fields.dword_1fc);
-                state.byte_208 = fields.byte_208;
+                state.mode_words[0] = fields.mode_1e8;
+                state.mode_words[1] = fields.dword_1ec;
+                state.drive.track_phase = Some(fields.dword_1fc);
+                state.headlights_on = fields.byte_208;
                 state.word_20e = fields.word_20e;
                 state.dwords_210_218[0] = fields.dword_210;
-                state.dwords_220_224[0] = fields.dword_220;
-                state.dword_238 = fields.dword_238;
-                state.dword_244 = fields.dword_244;
+                state.turn_rate[0] = fields.dword_220;
+                state.gear = fields.dword_238;
+                state.turn_rate_smoothed = fields.dword_244;
                 state.drive.word_58c = Some(fields.word_58c);
-                for (slot, handle) in state.handles_1a4.handles.iter_mut().zip(fields.hold) {
+                for (slot, handle) in state.hold_slots.handles.iter_mut().zip(fields.hold) {
                     *slot = ActorHandle::from_raw(handle);
                 }
             }

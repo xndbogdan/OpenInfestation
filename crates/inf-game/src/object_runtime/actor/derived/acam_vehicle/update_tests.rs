@@ -324,15 +324,15 @@ fn inject(
     sync_sound(&mut skid, receipt.dword(0x548) != 0, sounds, resident);
     let state = arena.acam_vehicle_actor_mut(vehicle).unwrap();
     state.word_184 = Some(receipt.dword(0x184));
-    state.words_188_194 = [0x188, 0x18c, 0x190, 0x194].map(|offset| receipt.dword(offset));
+    state.drive_limits = [0x188, 0x18c, 0x190, 0x194].map(|offset| receipt.dword(offset));
     state.drive.normal_198 = Some([0x198, 0x19c, 0x1a0].map(|offset| receipt.dword(offset)));
-    state.byte_1c0 = receipt.dword(0x1c0) as u8;
-    state.dwords_1e8_1f4 = [0x1e8, 0x1ec, 0x1f0, 0x1f4].map(|offset| receipt.dword(offset));
-    state.drive.dword_1fc = Some(receipt.dword(0x1fc));
+    state.special_view = receipt.dword(0x1c0) as u8;
+    state.mode_words = [0x1e8, 0x1ec, 0x1f0, 0x1f4].map(|offset| receipt.dword(offset));
+    state.drive.track_phase = Some(receipt.dword(0x1fc));
     state.dwords_200_204 = [receipt.dword(0x200), receipt.dword(0x204)];
     let bytes_208 = receipt.dword(0x208).to_le_bytes();
-    state.byte_208 = bytes_208[0];
-    state.byte_209 = bytes_208[1];
+    state.headlights_on = bytes_208[0];
+    state.near_water_surface = bytes_208[1];
     state.bytes_20a_20c[0] = bytes_208[2];
     state.bytes_20a_20c[1] = bytes_208[3];
     state.bytes_20a_20c[2] = receipt.dword(0x20c) as u8;
@@ -343,8 +343,8 @@ fn inject(
         receipt.dword(0x218),
     ];
     state.drive.dword_21c = Some(receipt.dword(0x21c));
-    state.dwords_220_224 = [receipt.dword(0x220), receipt.dword(0x224)];
-    state.dword_228 = Some(receipt.dword(0x228));
+    state.turn_rate = [receipt.dword(0x220), receipt.dword(0x224)];
+    state.draw_flag = Some(receipt.dword(0x228));
     state.drive.words_22c_236 = Some([
         receipt.low(0x22c),
         receipt.high(0x22c),
@@ -353,15 +353,15 @@ fn inject(
         receipt.low(0x234),
         receipt.high(0x234),
     ]);
-    state.dword_238 = receipt.dword(0x238);
+    state.gear = receipt.dword(0x238);
     state.drive.dword_23c = Some(receipt.dword(0x23c));
     state.drive.dword_240 = Some(receipt.dword(0x240));
-    state.dword_244 = receipt.dword(0x244);
-    state.dwords_52c_530 = [receipt.dword(0x52c), receipt.dword(0x530)];
+    state.turn_rate_smoothed = receipt.dword(0x244);
+    state.panel_timers = [receipt.dword(0x52c), receipt.dword(0x530)];
     let bytes_534 = receipt.dword(0x534).to_le_bytes();
     state.bytes_534_535 = [bytes_534[0], bytes_534[1]];
     for index in 0..8 {
-        state.dwords_538_554[index] = receipt.dword(0x538 + index as u32 * 4);
+        state.key_timers[index] = receipt.dword(0x538 + index as u32 * 4);
     }
     state.drive.sound_548 = skid;
     state.dword_558 = receipt.dword(0x558);
@@ -372,14 +372,14 @@ fn inject(
     state.words_56c_570 = [receipt.low(0x56c), receipt.high(0x56c), receipt.low(0x570)];
     state.drive.dword_574 = Some(receipt.dword(0x574));
     state.drive.dword_578 = Some(receipt.dword(0x578));
-    state.drive.dword_57c = Some(receipt.dword(0x57c));
-    state.dwords_580_584[0] = receipt.dword(0x580);
+    state.drive.traction = Some(receipt.dword(0x57c));
+    state.burn_state[0] = receipt.dword(0x580);
     state.drive.word_58c = Some(receipt.low(0x58c));
-    state.update.handle_598 = Some(crate::object_runtime::ActorHandle::from_raw(
+    state.update.banner_handle = Some(crate::object_runtime::ActorHandle::from_raw(
         receipt.dword(0x598),
     ));
     state.dwords_59c_5a0 = [receipt.dword(0x59c), receipt.dword(0x5a0)];
-    state.dwords_5ac_5b0[0] = receipt.dword(0x5ac);
+    state.boost_timer_pair[0] = receipt.dword(0x5ac);
 }
 
 /// Every field the update writes, against the captured return state. The
@@ -454,7 +454,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     for (index, offset) in [0x188, 0x18c, 0x190, 0x194].into_iter().enumerate() {
         check(
             &format!("+{offset:x}"),
-            state.words_188_194[index].into(),
+            state.drive_limits[index].into(),
             receipt.dword(offset).into(),
         );
     }
@@ -468,19 +468,19 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     }
     check(
         "+1c0",
-        state.byte_1c0.into(),
+        state.special_view.into(),
         (receipt.dword(0x1c0) & 0xff).into(),
     );
     for (index, offset) in [0x1e8, 0x1ec, 0x1f0, 0x1f4].into_iter().enumerate() {
         check(
             &format!("+{offset:x}"),
-            state.dwords_1e8_1f4[index].into(),
+            state.mode_words[index].into(),
             receipt.dword(offset).into(),
         );
     }
     check(
         "+1fc",
-        state.drive.dword_1fc.unwrap().into(),
+        state.drive.track_phase.unwrap().into(),
         receipt.dword(0x1fc).into(),
     );
     check(
@@ -494,7 +494,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
         receipt.dword(0x204).into(),
     );
     let bytes_208 = receipt.dword(0x208).to_le_bytes();
-    check("+209", state.byte_209.into(), bytes_208[1].into());
+    check("+209", state.near_water_surface.into(), bytes_208[1].into());
     check("+20a", state.bytes_20a_20c[0].into(), bytes_208[2].into());
     check(
         "+20c",
@@ -516,20 +516,20 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     );
     check(
         "+220",
-        state.dwords_220_224[0].into(),
+        state.turn_rate[0].into(),
         receipt.dword(0x220).into(),
     );
     check(
         "+224",
-        state.dwords_220_224[1].into(),
+        state.turn_rate[1].into(),
         receipt.dword(0x224).into(),
     );
     check(
         "+228",
-        state.dword_228.unwrap().into(),
+        state.draw_flag.unwrap().into(),
         receipt.dword(0x228).into(),
     );
-    check("+238", state.dword_238.into(), receipt.dword(0x238).into());
+    check("+238", state.gear.into(), receipt.dword(0x238).into());
     check(
         "+23c",
         state.drive.dword_23c.unwrap().into(),
@@ -540,15 +540,15 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
         state.drive.dword_240.unwrap().into(),
         receipt.dword(0x240).into(),
     );
-    check("+244", state.dword_244.into(), receipt.dword(0x244).into());
+    check("+244", state.turn_rate_smoothed.into(), receipt.dword(0x244).into());
     check(
         "+52c",
-        state.dwords_52c_530[0].into(),
+        state.panel_timers[0].into(),
         receipt.dword(0x52c).into(),
     );
     check(
         "+530",
-        state.dwords_52c_530[1].into(),
+        state.panel_timers[1].into(),
         receipt.dword(0x530).into(),
     );
     let bytes_534 = receipt.dword(0x534).to_le_bytes();
@@ -558,7 +558,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
         let offset = 0x538 + index as u32 * 4;
         check(
             &format!("+{offset:x}"),
-            state.dwords_538_554[index].into(),
+            state.key_timers[index].into(),
             receipt.dword(offset).into(),
         );
     }
@@ -607,12 +607,12 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     );
     check(
         "+57c",
-        state.drive.dword_57c.unwrap().into(),
+        state.drive.traction.unwrap().into(),
         receipt.dword(0x57c).into(),
     );
     check(
         "+580",
-        state.dwords_580_584[0].into(),
+        state.burn_state[0].into(),
         receipt.dword(0x580).into(),
     );
     check(
@@ -627,7 +627,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     );
     check(
         "+598",
-        state.update.handle_598.unwrap().raw().into(),
+        state.update.banner_handle.unwrap().raw().into(),
         receipt.dword(0x598).into(),
     );
     check(
@@ -642,7 +642,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     );
     check(
         "+5ac",
-        state.dwords_5ac_5b0[0].into(),
+        state.boost_timer_pair[0].into(),
         receipt.dword(0x5ac).into(),
     );
     out
@@ -834,9 +834,9 @@ fn l_switches_the_headlights_or_infrared_vision() {
     };
     let mut press = |world: &mut crate::world_backend::WorldSession, upgrades: &[u32]| {
         // The entry state, keeping the headlights the last press left.
-        let lights = world.arena.acam_vehicle_actor(vehicle).unwrap().byte_208;
+        let lights = world.arena.acam_vehicle_actor(vehicle).unwrap().headlights_on;
         inject(&mut world.arena, vehicle, &entry, &mut sounds, &resident);
-        world.arena.acam_vehicle_actor_mut(vehicle).unwrap().byte_208 = lights;
+        world.arena.acam_vehicle_actor_mut(vehicle).unwrap().headlights_on = lights;
         {
             // The grant table's "Headlights" and "Infrared vision".
             let state = world.arena.world_player_mut(player).unwrap();
@@ -892,7 +892,7 @@ fn l_switches_the_headlights_or_infrared_vision() {
         report
     };
     let headlights = |world: &crate::world_backend::WorldSession| {
-        world.arena.acam_vehicle_actor(vehicle).unwrap().byte_208
+        world.arena.acam_vehicle_actor(vehicle).unwrap().headlights_on
     };
     let report = press(&mut world, &[0x14]);
     assert!(!report.toggles_infrared);
@@ -1009,7 +1009,7 @@ fn a_refused_mode_says_why() {
         let result = world
             .arena
             .tick_vehicle_update(vehicle, &mut controls, &request, &mut host);
-        let mode = world.arena.acam_vehicle_actor(vehicle).unwrap().dwords_1e8_1f4[2];
+        let mode = world.arena.acam_vehicle_actor(vehicle).unwrap().mode_words[2];
         if mode == 1 {
             result.unwrap();
         }
@@ -1090,13 +1090,13 @@ fn weapon_cycling_matches_the_recorded_holds() {
         {
             let state = world.arena.acam_vehicle_actor_mut(vehicle).unwrap();
             let timers = pair(&entry["timers"]);
-            state.dwords_538_554[0] = timers[0];
-            state.dwords_538_554[1] = timers[1];
-            state.dwords_52c_530 = pair(&entry["panels"]);
+            state.key_timers[0] = timers[0];
+            state.key_timers[1] = timers[1];
+            state.panel_timers = pair(&entry["panels"]);
             state.bytes_534_535 = pair(&entry["open"]).map(|byte| byte as u8);
             let slides = pair(&entry["slides"]);
-            state.dwords_538_554[2] = slides[0];
-            state.dwords_538_554[3] = slides[1];
+            state.key_timers[2] = slides[0];
+            state.key_timers[3] = slides[1];
         }
         let mut controls = controls_from(&words(&entry["controls"]));
         let mut host = Host {
@@ -1126,12 +1126,12 @@ fn weapon_cycling_matches_the_recorded_holds() {
             .unwrap();
         let state = world.arena.acam_vehicle_actor(vehicle).unwrap();
         assert_eq!(
-            [state.dwords_538_554[0], state.dwords_538_554[1]],
+            [state.key_timers[0], state.key_timers[1]],
             pair(&cycled["timers"]),
             "case {index} timers"
         );
         assert_eq!(
-            state.dwords_52c_530,
+            state.panel_timers,
             pair(&cycled["panels"]),
             "case {index} panels"
         );
@@ -1141,7 +1141,7 @@ fn weapon_cycling_matches_the_recorded_holds() {
             "case {index} open"
         );
         assert_eq!(
-            [state.dwords_538_554[2], state.dwords_538_554[3]],
+            [state.key_timers[2], state.key_timers[3]],
             pair(&cycled["slides"]),
             "case {index} slides"
         );
@@ -1199,7 +1199,7 @@ fn a_vehicle_left_for_a_held_unit_runs_its_update_on_the_braked_block() {
         {
             let state = world.arena.acam_vehicle_actor_mut(vehicle).unwrap();
             state.dwords_210_218[2] = 0x1234;
-            state.dword_238 = 2;
+            state.gear = 2;
         }
         let mut host = Host {
             sounds: &mut sounds,
@@ -1249,7 +1249,7 @@ fn a_vehicle_left_for_a_held_unit_runs_its_update_on_the_braked_block() {
                 .unwrap();
         }
         let state = world.arena.acam_vehicle_actor(vehicle).unwrap();
-        (state.dwords_210_218[2], state.dword_238)
+        (state.dwords_210_218[2], state.gear)
     };
     assert_eq!(run(&mut world, true), (0, 1));
     assert_eq!(run(&mut world, false), (0x1234, 2));
@@ -1286,7 +1286,7 @@ fn a_carried_attack_runs_in_the_holds_place_in_the_update() {
     let source = arena.actor(vehicle).unwrap().handle;
     arena.actor_mut(attack).unwrap().capture_source = Some(source);
     let handle = arena.actor(attack).unwrap().handle;
-    let slots = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().handles_1a4;
+    let slots = &mut arena.acam_vehicle_actor_mut(vehicle).unwrap().hold_slots;
     slots.handles[0] = handle;
     slots.states[0] = Some(2);
     // The primary weapon is settled and ready, so the fire control shoots.

@@ -2708,7 +2708,7 @@ fn raster_wakes(
     let hover = world
         .arena
         .acam_vehicle_actor(wake.unit)
-        .is_ok_and(|actor| actor.dwords_1e8_1f4[0] == 3);
+        .is_ok_and(|actor| actor.mode_words[0] == 3);
     let Some(points) = world
         .arena
         .vehicle_hull_points(wake.unit, executable)
@@ -2769,8 +2769,8 @@ fn player_wake(world: &crate::world_backend::WorldSession, eye: [i32; 3]) -> Opt
     let state = world.arena.world_player(player).ok()?;
     let handles = world.arena.actor_handles()?;
     let unit = handles
-        .peek(state.handle_d8)
-        .or_else(|| handles.peek(state.handle_d4))?;
+        .peek(state.remote_unit_handle)
+        .or_else(|| handles.peek(state.primary_actor_handle))?;
     let actor = world.arena.actor(unit).ok()?;
     let velocity = actor.velocity.map(|word| f32::from(word as i16));
     let speed = velocity.iter().map(|axis| axis * axis).sum::<f32>().sqrt();

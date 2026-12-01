@@ -49,13 +49,13 @@ impl ObjectArena {
         }
         {
             let state = self.acam_vehicle_actor_mut(vehicle)?;
-            state.words_188_194[3] = 0x0053_05d8;
+            state.drive_limits[3] = 0x0053_05d8;
         }
         self.derived_actor_mut(vehicle)?.byte_160 = 1;
         {
             let state = self.acam_vehicle_actor_mut(vehicle)?;
             state.words_24c_24e[0] = 0;
-            state.dwords_250_25c = [0; 4];
+            state.pitch_state = [0; 4];
             state.dword_260 = Some(0);
         }
         // 004223D5 calls 00410EE0 on the camera unchecked.
@@ -64,7 +64,7 @@ impl ObjectArena {
             address: 0x0042_23d5,
         })?;
         self.set_camera_parameter_mode(camera, 1)?;
-        self.acam_vehicle_actor_mut(vehicle)?.drive.dword_57c = Some(0);
+        self.acam_vehicle_actor_mut(vehicle)?.drive.traction = Some(0);
         Ok(())
     }
 
@@ -109,7 +109,7 @@ impl ObjectArena {
         // 0042242B..00422542: while the boost +5AC lasts, push the forward
         // speed toward 0x1194 along the forward row; in a race less for
         // the places ahead.
-        let boost = self.acam_vehicle_actor(vehicle)?.dwords_5ac_5b0[0];
+        let boost = self.acam_vehicle_actor(vehicle)?.boost_timer_pair[0];
         if (boost as i32) >= delta as i32 {
             let mut speed = BOOST_SPEED;
             if let Some((rank, _)) = race {
@@ -130,9 +130,9 @@ impl ObjectArena {
                 let impulse = [7, 8, 9].map(|index| ftol(push * m(index)) as u16);
                 self.add_actor_linear_velocity(vehicle, impulse)?;
             }
-            self.acam_vehicle_actor_mut(vehicle)?.dwords_5ac_5b0[0] = boost.wrapping_sub(delta);
+            self.acam_vehicle_actor_mut(vehicle)?.boost_timer_pair[0] = boost.wrapping_sub(delta);
         } else {
-            self.acam_vehicle_actor_mut(vehicle)?.dwords_5ac_5b0[0] = 0;
+            self.acam_vehicle_actor_mut(vehicle)?.boost_timer_pair[0] = 0;
         }
 
         // 00422542..00422574: the turn, from the keys or the stick past 2500.
@@ -211,7 +211,7 @@ impl ObjectArena {
 
         // 004226B4..004226DD: 0041F3F0 on the +194 table; its clearance
         // ratio less 0x555 is the depth.
-        let table = self.acam_vehicle_actor(vehicle)?.words_188_194[3];
+        let table = self.acam_vehicle_actor(vehicle)?.drive_limits[3];
         let contact = self.vehicle_suspension(vehicle, table, step, request, host.terrain())?;
         let depth = contact.ratio.wrapping_sub(0x555);
         let lift;
@@ -262,19 +262,19 @@ impl ObjectArena {
         let state = self.acam_vehicle_actor_mut(vehicle)?;
         if turn != 0 {
             let rate = divide(turn.wrapping_mul(682), steps, 0x0042_2b25)?;
-            let accumulated = state.dwords_250_25c[1] as i32;
-            state.dwords_250_25c[3] = rate as u32;
+            let accumulated = state.pitch_state[1] as i32;
+            state.pitch_state[3] = rate as u32;
             if accumulated < 0x186a {
                 let accumulated = (turn.wrapping_abs() >> 5).wrapping_add(accumulated);
-                state.dwords_250_25c[1] = accumulated as u32;
+                state.pitch_state[1] = accumulated as u32;
                 if accumulated < 0x186a {
-                    state.dwords_250_25c[3] = divide_186a(accumulated.wrapping_mul(rate)) as u32;
+                    state.pitch_state[3] = divide_186a(accumulated.wrapping_mul(rate)) as u32;
                 }
             }
         } else {
-            let rate = state.dwords_250_25c[3] as i32;
-            state.dwords_250_25c[1] = 0;
-            state.dwords_250_25c[3] = rate.wrapping_sub(rate.wrapping_mul(steps) >> 12) as u32;
+            let rate = state.pitch_state[3] as i32;
+            state.pitch_state[1] = 0;
+            state.pitch_state[3] = rate.wrapping_sub(rate.wrapping_mul(steps) >> 12) as u32;
         }
 
         // 00422B9E..00422CE5: yaw about the leaned normal, scaled by the
@@ -282,7 +282,7 @@ impl ObjectArena {
         // the normal times the support with 0x1000 added to its Y.
         let traction = contact.traction;
         let scale = divide_3(traction.wrapping_mul(2).wrapping_add(0x10000));
-        let yaw_rate = self.acam_vehicle_actor(vehicle)?.dwords_250_25c[3] as i32;
+        let yaw_rate = self.acam_vehicle_actor(vehicle)?.pitch_state[3] as i32;
         let yaw = ((scale.wrapping_mul(yaw_rate) >> 16).wrapping_mul(steps) >> 15) as i16 as i32;
         let words = self.skimmer_normal_words(vehicle, contact.support)?;
         let [x, y, z] = [words[0], words[1].wrapping_add(0x1000), words[2]].map(f64::from);
@@ -323,14 +323,14 @@ impl ObjectArena {
             (ftol(f64::from(share as i16) * f64::from(pitch_slope)) as i16 as i32).wrapping_abs();
         let drive = share.wrapping_sub(pull);
         let state = self.acam_vehicle_actor_mut(vehicle)?;
-        let mut pitch_rate = state.dwords_250_25c[2] as i32;
+        let mut pitch_rate = state.pitch_state[2] as i32;
         pitch_rate =
             pitch_rate.wrapping_sub(((pitch_rate.wrapping_mul(steps)) >> 15) as i16 as i32);
         let torque = ftol(f64::from(pitch_slope) * PITCH_TORQUE) as i16 as i32;
         let torque = (torque.wrapping_mul(steps) >> 15) as i16 as i32;
         let torque = torque.wrapping_mul(lift) >> 12;
         pitch_rate = pitch_rate.wrapping_add(reinforce(pitch_rate, torque, traction));
-        state.dwords_250_25c[2] = pitch_rate as u32;
+        state.pitch_state[2] = pitch_rate as u32;
         let mut roll_rate = state.dword_260.ok_or(unknown(0x260, 0x0042_2dab))? as i32;
         roll_rate = roll_rate.wrapping_sub(((roll_rate.wrapping_mul(steps)) >> 15) as i16 as i32);
         let torque = ftol(roll_slope * ROLL_TORQUE) as i16 as i32;
@@ -403,7 +403,7 @@ impl ObjectArena {
             Ok((host.random().map_err(VehicleDriveError::Host)? & 0xffff) as i32)
         };
         let wake = divide_power(random(host)?.wrapping_mul(0x3000 - depth), 12);
-        self.acam_vehicle_actor_mut(vehicle)?.dword_228 = Some(wake as u32);
+        self.acam_vehicle_actor_mut(vehicle)?.draw_flag = Some(wake as u32);
         let radius = i32::from(self.object(vehicle)?.base.size);
         let spread = divide_power(radius.wrapping_mul(depth.wrapping_add(0x1000)), 13);
         let half = divide_power(spread, 1);
@@ -414,12 +414,12 @@ impl ObjectArena {
         loop {
             let remaining = self
                 .acam_vehicle_actor(vehicle)?
-                .dword_228
+                .draw_flag
                 .expect("written above") as i32;
             if remaining <= 0 {
                 return Ok(());
             }
-            self.acam_vehicle_actor_mut(vehicle)?.dword_228 =
+            self.acam_vehicle_actor_mut(vehicle)?.draw_flag =
                 Some(remaining.wrapping_sub(0x2000) as u32);
             let position = self
                 .object(vehicle)?

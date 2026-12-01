@@ -171,8 +171,8 @@ fn vehicle_fields(
     let DerivedActorClass::AcamVehicle(state) = &mut derived.class else {
         panic!("actual selector2 constructor");
     };
-    state.dwords_1e8_1f4[0] = mode;
-    state.handles_1a4.handles = handles;
+    state.mode_words[0] = mode;
+    state.hold_slots.handles = handles;
 }
 
 fn expect_copy(
@@ -365,8 +365,8 @@ fn live_nonvehicle_d8_bypasses_short_d4_copy_before_late_common_failure() {
     let d8 = arena.actor(shared).unwrap().handle;
     let d4 = arena.actor(vehicle).unwrap().handle;
     let player = arena.world_player_mut(first).unwrap();
-    player.handle_d8 = d8;
-    player.handle_d4 = d4;
+    player.remote_unit_handle = d8;
+    player.primary_actor_handle = d4;
     enable(&mut arena, first);
     let before = custody(&arena, first);
     let original = arena.world_player(first).unwrap().clone();
@@ -414,8 +414,8 @@ fn stale_d8_falls_back_and_copies_only_first_player_before_real_vehicle_destruct
     let second = arena.add_world_player([2; 6]);
     seed_player(&mut arena, second);
     let player = arena.world_player_mut(first).unwrap();
-    player.handle_d8 = stale;
-    player.handle_d4 = handle;
+    player.remote_unit_handle = stale;
+    player.primary_actor_handle = handle;
     enable(&mut arena, first);
     let mut expected_players = arena.world_players().to_vec();
     expect_copy(
@@ -457,7 +457,7 @@ fn complete_copy_survives_reached_event10_error_before_common_or_deletion() {
     vehicle_fields(&mut arena, vehicle, 0xfeed_beef, vec![null; 3]);
     let first = arena.add_world_player([1; 6]);
     seed_player(&mut arena, first);
-    arena.world_player_mut(first).unwrap().handle_d4 = handle;
+    arena.world_player_mut(first).unwrap().primary_actor_handle = handle;
     enable(&mut arena, first);
     let original = arena.world_player(first).unwrap().clone();
     let mut expected = original.clone();
@@ -533,7 +533,7 @@ fn short_behavior_and_item_backing_preserve_reached_copy_before_manager() {
         }
         let first = arena.add_world_player([1; 6]);
         seed_player(&mut arena, first);
-        arena.world_player_mut(first).unwrap().handle_d4 = handle;
+        arena.world_player_mut(first).unwrap().primary_actor_handle = handle;
         enable(&mut arena, first);
         let original = arena.world_player(first).unwrap().clone();
         let mut expected = original.clone();
@@ -617,7 +617,7 @@ fn constructed_player_input_and_message_survive_real_nonvehicle_manager_drain() 
         .unwrap();
     let shared = arena.allocate_actor(allocation()).unwrap();
     let handle = arena.actor(shared).unwrap().handle;
-    arena.world_player_mut(player).unwrap().handle_d4 = handle;
+    arena.world_player_mut(player).unwrap().primary_actor_handle = handle;
     enable(&mut arena, player);
     let players = arena.world_players().to_vec();
     let message = arena.player_message(player).unwrap().clone();
