@@ -468,3 +468,40 @@ fn family_dying_state_zero_preserves_native_corpses_instead_of_scientist_disposa
         }
     });
 }
+
+/// 004243EE: a dying unit's blast (the radius block at 00531250) reaches the
+/// player's vehicle. With the vehicle's view byte (+D0) set, the hit flashes
+/// its nose (00487D70) before it takes the damage; the dying owners lend the
+/// world flash and camera for that.
+#[test]
+fn a_dying_units_blast_damages_the_vehicle_viewed_from_inside() {
+    with_host(|arena, host| {
+        let vehicle = arena
+            .actor_list()
+            .iter()
+            .copied()
+            .find(|&actor| arena.acam_vehicle_actor(actor).is_ok())
+            .expect("the world's vehicle");
+        let unit = arena
+            .actor_list()
+            .iter()
+            .copied()
+            .find(|&actor| arena.ground_unit_actor(actor).is_ok())
+            .expect("a ground unit");
+        let position = arena.object(unit).unwrap().base.position_words.unwrap();
+        arena.place_for_tests(vehicle, position);
+        arena
+            .with_supplied_family_dispatch_actor(vehicle, |state| state.mode_byte = 1)
+            .unwrap();
+        let before = arena.actor(vehicle).unwrap().health;
+        host.run_dying_descriptor(
+            arena,
+            unit,
+            family_dying::DyingDescriptor::Family(
+                crate::object_runtime::FamilyDyingRequest::Change { entering: 1 },
+            ),
+        )
+        .unwrap();
+        assert!(arena.actor(vehicle).unwrap().health < before);
+    });
+}

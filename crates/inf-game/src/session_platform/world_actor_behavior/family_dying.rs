@@ -14,7 +14,7 @@ use crate::{
     process_sound::{ProcessParticleSoundQueue, ProcessSoundVoiceTeardown},
     session_platform::{
         particles::{
-            damage::WorldDamageOwners,
+            damage::{BehaviorFactoryLoan, WorldDamageOwners},
             radius::{apply_radius_effect, WorldRadiusOrigin},
         },
         world_actor_factory::{
@@ -60,8 +60,9 @@ impl WorldFamilyBehaviorHost<'_, '_> {
         let mut host = DyingServices {
             owners: WorldDamageOwners {
                 grant_text: self.grant_text,
-                camera_settings: None,
-                flash: None,
+                camera_settings: Some(self.dying.camera_settings),
+                // 00487D70: a dying blast on a vehicle viewed from inside flashes its nose.
+                flash: Some(&mut *self.dying.flash),
                 mission: self.dying.mission,
                 tasks: self.tasks,
                 terrain: self.terrain,
@@ -75,19 +76,21 @@ impl WorldFamilyBehaviorHost<'_, '_> {
                 animation_clock: self.animation_clock,
                 session: self.session,
                 particle_load_factor: self.particle_load_factor,
-                // The dying arms reach no target selection.
-                behavior_factory: None,
+                // The dying arms reach no target selection; the loan is the flash camera's
+                // and the child factory's listeners.
+                behavior_factory: Some(BehaviorFactoryLoan {
+                    listeners: &mut *self.dying.listeners,
+                    sine: self.sine_quarter,
+                    world_flags: self.dying.world_flags,
+                }),
                 map: self.dying.map.as_deref_mut(),
             },
             terrain_source: self.terrain_source,
             sine: self.sine_quarter,
             world_start: self.dying.world_start,
-            listeners: self.dying.listeners,
             voices: self.dying.voices,
-            world_flags: self.dying.world_flags,
             camera_settings: self.dying.camera_settings,
             up: self.dying.up,
-            flash: self.dying.flash,
         };
         let entered = match request {
             DyingDescriptor::Family(request) => {
@@ -303,12 +306,9 @@ struct DyingServices<'a, 'exe> {
     terrain_source: &'a WorldTerrainSource,
     sine: &'a [u16; 4096],
     world_start: &'a mut WorldStartState,
-    listeners: &'a mut CreationListeners,
     voices: &'a mut dyn ProcessSoundVoiceTeardown,
-    world_flags: u32,
     camera_settings: CameraSettings,
     up: &'a [f32; 3],
-    flash: &'a mut crate::world_flash::WorldFlashState,
 }
 
 impl DyingServices<'_, '_> {
@@ -317,18 +317,24 @@ impl DyingServices<'_, '_> {
         math: &'a NativeBasisMath,
         effects: &'a mut RequiredListenerEffects,
     ) -> WorldActorChildHost<'a, 'a> {
+        // The loan is always lent at the one construction site.
+        let loan = self
+            .owners
+            .behavior_factory
+            .as_mut()
+            .expect("dying services lend the factory loan");
         WorldActorChildHost {
             residency: self.owners.residency,
             executable: self.owners.executable,
             process: self.owners.factory_process,
             terrain: self.owners.terrain,
-            world_flags: self.world_flags,
+            world_flags: loan.world_flags,
             clock: self.owners.animation_clock.animation_value(),
             sine: self.sine,
             math,
             camera_settings: Some(self.camera_settings),
             world_start: Some(&mut *self.world_start),
-            listeners: self.listeners,
+            listeners: &mut *loan.listeners,
             listener_effects: effects,
         }
     }
@@ -483,11 +489,23 @@ impl FamilyDyingHost for DyingServices<'_, '_> {
                             animation_clock: self.owners.animation_clock.animation_value(),
                         },
                     );
+                let loan = self
+                    .owners
+                    .behavior_factory
+                    .as_mut()
+                    .expect("dying services lend the factory loan");
                 let mut host = crate::session_platform::world_flash_host::WorldFlashCameraHost {
-                    camera: camera.factory(self.owners.terrain, self.world_flags, self.listeners),
+                    camera: camera.factory(
+                        self.owners.terrain,
+                        loan.world_flags,
+                        &mut *loan.listeners,
+                    ),
                     residency: self.owners.residency,
                 };
-                self.flash
+                self.owners
+                    .flash
+                    .as_deref_mut()
+                    .expect("dying services lend the world flash")
                     .trigger(
                         arena,
                         crate::world_flash::WorldFlashRequest {
