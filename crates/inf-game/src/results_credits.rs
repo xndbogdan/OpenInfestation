@@ -1,3 +1,5 @@
+//! The credits that roll on the results page after the final world.
+//!
 //! The final world's results page rolls the credits (`0042AED0`): the
 //! lines of `005313F0..00531AA4` scroll up the surface, one row (5/100 of
 //! its height) apart, faded in over four rows above the middle and out over

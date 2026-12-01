@@ -1,3 +1,6 @@
+//! How resources are read from disk during loading, following retail's read
+//! routine.
+//!
 //! Complete canonical resource-read policy from 004F3DE0.
 //!
 //! The callback/chunk/clock/progress owner persists across calls. Applying this

@@ -1,3 +1,5 @@
+//! Prepares saved data for standalone offline use and for import fixtures.
+//!
 //! Saved-data preparation for standalone offline/import fixtures.
 //!
 //! The offline 00487410 branch pushes selection 0x16 (22) and `true` into

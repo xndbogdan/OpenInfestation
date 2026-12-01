@@ -1,3 +1,6 @@
+//! Checks every world's placements and their object records resolve through the
+//! current residency, and reload correctly.
+
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},

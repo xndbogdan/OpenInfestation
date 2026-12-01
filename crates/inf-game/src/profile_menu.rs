@@ -1,3 +1,6 @@
+//! The profile menu: choosing, creating and deleting saved profiles. Drawing
+//! glyphs is left to the renderer.
+//!
 //! Derived profile menu 00448220, vtable 00524F28. Store operations and the
 //! draw/tick handshake are owned here; glyph rendering and phase effects have
 //! explicit hosts. Native media-change callback 00449C80 is RET 0 on this port.

@@ -1,3 +1,7 @@
+//! Checks the resource residency rules against retail: which leaves are loaded
+//! or released as the game moves from startup through the frontend, loading and
+//! worlds.
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 

@@ -1,3 +1,5 @@
+//! The saved profiles: reading and writing the save file in retail's own format.
+//!
 //! The native save owner at 00449A70..0044A9F0, in retail's own file.
 //!
 //! The port keeps retail's save, `Infest.sav` beside the game's data, and

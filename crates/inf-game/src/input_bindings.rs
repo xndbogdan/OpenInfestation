@@ -1,3 +1,6 @@
+//! The ordered sets of digital bindings: which button or key triggers which game
+//! action.
+//!
 //! Ordered digital binding sets at 004F0470, 004F06D0, and 004F08A0.
 
 use super::{

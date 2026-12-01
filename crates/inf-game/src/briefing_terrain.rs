@@ -1,3 +1,6 @@
+//! The terrain pane of the briefing: its backdrop, its camera and the context
+//! that stays between frames.
+//!
 //! Briefing terrain-pane context, backdrop and camera static, 0040BB40.
 //! The retained context is separate from the fade globals changed for H8/278.
 

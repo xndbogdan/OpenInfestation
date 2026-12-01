@@ -1,3 +1,6 @@
+//! Draws the loading screen (title, equalizer and the attract loading's fading
+//! sprites).
+//!
 //! Reached loading Tick 0040E6B0 renderer/title/equalizer policy, with the
 //! attract loading's four-sprite fade 0040E140. The native
 //! flush/title/counter phases remain ordered. This does not claim the

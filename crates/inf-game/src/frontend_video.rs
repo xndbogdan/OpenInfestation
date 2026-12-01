@@ -1,3 +1,6 @@
+//! The Video menu: which display device is chosen, and how Direct3D presentation
+//! is configured.
+//!
 //! Video-menu device state and portable Direct3D presentation policy.
 //!
 //! 00462DE0/00462EE0 enumerate at most four DirectDraw adapters. SDL output

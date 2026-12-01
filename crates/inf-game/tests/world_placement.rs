@@ -1,3 +1,6 @@
+//! Checks that every world keeps its placements' constructor inputs in order,
+//! with the original resource bytes.
+
 use std::path::{Path, PathBuf};
 
 use inf_game::{

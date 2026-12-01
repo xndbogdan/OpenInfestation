@@ -1,3 +1,6 @@
+//! Checks that the retail frontend's definitions keep their original bytes, and
+//! that the shared tables reopen from the retail installation.
+
 use std::{fs, path::Path};
 
 use inf_game::frontend_assets::{FrontendAssetError, FrontendAssets, FrontendMenuCatalog};

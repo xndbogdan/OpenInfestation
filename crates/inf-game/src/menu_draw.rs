@@ -1,3 +1,6 @@
+//! Draws a menu's authored rows. The host performs the actual drawing for each
+//! row.
+//!
 //! 00452570 authored row execution and the base-controller 00453610 boundary.
 //! Callback addresses remain dispatch identifiers. A host performs each actual
 //! callback; its mutated descriptor Y supplies the native shared height result.

@@ -1,3 +1,6 @@
+//! Analog input (sticks and similar axes): who owns an axis, and how its value
+//! reaches the game. Frontend axes have no timer.
+//!
 //! Untimed analog ownership at 004EFE90, 004F0A40, and 004F0C00.
 //! Frontend descriptors have period zero. A nonzero period requires the native
 //! timer lifecycle and is rejected before acquiring a reference.

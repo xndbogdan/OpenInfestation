@@ -1,3 +1,6 @@
+//! Menu text: the label callbacks, multi-line and single-line text drawing, and
+//! text measuring.
+//!
 //! Authored label callbacks 004834F0/00453A80 and text 00453810,
 //! 004A3B20/004A3E30, single-line 004A3AB0/004A3BA0 and measure 004A4240.
 //! Layout is concrete; actual sprite submission remains a required backend

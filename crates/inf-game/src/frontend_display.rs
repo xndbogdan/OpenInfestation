@@ -1,3 +1,5 @@
+//! The display inputs of the frontend scene and the CPU device it draws with.
+//!
 //! Fresh frontend display inputs and explicit CPU device policy.
 //!
 //! Resource selectors are display tiers here, not campaign difficulty. Source

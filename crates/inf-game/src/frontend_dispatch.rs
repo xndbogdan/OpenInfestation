@@ -1,3 +1,6 @@
+//! Connects screen input to the frontend's menus, so a key press reaches the
+//! menu that should handle it.
+//!
 //! Concrete screen-input/menu integration for the frontend virtual callbacks.
 //!
 //! This resolves shared authored menus and executes native basis arithmetic.

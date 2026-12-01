@@ -1,3 +1,5 @@
+//! Draws the frontend scene: the camera wrapper and the authored rows.
+//!
 //! Concrete camera wrapper + authored row execution at 004849DC..00484A05.
 
 use super::{

@@ -1,3 +1,6 @@
+//! The flash that lights the whole world for a moment, drawn as a deferred quad
+//! over the scene.
+//!
 //! World flash 00487D70 and the deferred quad suffix004881B8..00488326.
 //! The world owns sequence/color; camera acquisition, resources and renderer
 //! allocation remain live services. Packet+20 is native allocation carry.

@@ -1,3 +1,6 @@
+//! The attract cycle: the outer loop that plays the game's demos while nobody is
+//! playing.
+//!
 //! Complete attract outer cycle 00487982..00487B2E against current owners.
 //!
 //! The camera was captured by an earlier caller; neither bypass nor live-handle

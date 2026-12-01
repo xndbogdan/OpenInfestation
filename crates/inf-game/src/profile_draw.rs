@@ -1,3 +1,5 @@
+//! Draws the profile menu's rows and callbacks.
+//!
 //! Profile callbacks 004483B0/00448990/00448C60/00448D10/00448E60/00449320.
 //! Byte strings retain their H0/save custody. Camera selection belongs to the
 //! frontend adapter; all text, clip and draw-time menu mutations occur here.

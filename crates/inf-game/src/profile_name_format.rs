@@ -1,3 +1,6 @@
+//! Formatting a profile name for display, the way retail's string formatting
+//! does.
+//!
 //! Completed zero-vararg profile-name formatting from 00511B56/00514598.
 //!
 //! Retail (`00449B80`) hands the saved name to `sprintf` as the format

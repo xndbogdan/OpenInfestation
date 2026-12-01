@@ -1,3 +1,6 @@
+//! Menus built from authored data: the rows, their callbacks, and how input
+//! moves between them.
+//!
 //! Generic authored menu ownership at 00452310..004537E0.
 //!
 //! The controller dispatches the base vtable 00525608 and profile vtable

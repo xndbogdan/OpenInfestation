@@ -1,3 +1,6 @@
+//! The actor markers drawn on the briefing and the map screen: a dot per actor
+//! on the current map tile.
+//!
 //! The actor markers of 00472D30 → 004736E0, for the phase-3 briefing and
 //! the phase-7 map. A pass belongs to ONE wrapped map tile. The separate
 //! mission annotation list is not fabricated here.

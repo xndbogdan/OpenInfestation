@@ -1,3 +1,6 @@
+//! Keyboard and pad events from SDL, translated into the game's own device and
+//! button numbering.
+//!
 //! SDL physical keyboard and pad notifications in the native source-device
 //! domain.
 //!

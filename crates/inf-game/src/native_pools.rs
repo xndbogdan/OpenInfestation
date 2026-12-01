@@ -1,3 +1,7 @@
+//! The sixteen resource pools, one per overlay handler, that retail's startup
+//! builds. Each pool knows its handler and how to load and free an overlay's
+//! resources.
+//!
 //! The sixteen resource handler pools of the dispatch table at 0053AA14, as
 //! retail's CRT initializers build them: each initializer calls a thunk that
 //! loads the pool into ECX and jumps to its constructor, which installs an

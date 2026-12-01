@@ -1,3 +1,5 @@
+//! Draws one row of the briefing's menu with the game's own font renderer.
+//!
 //! Briefing's custom row `0040A350` on the native font renderer.
 //!
 //! The authored menus own position, extent, clipping, reveal age, selection

@@ -1,3 +1,6 @@
+//! Checks that every retail scene prepares from the installation in every
+//! difficulty and language, and that its resources keep their exact ownership.
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 

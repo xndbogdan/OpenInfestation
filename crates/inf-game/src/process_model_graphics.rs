@@ -1,3 +1,6 @@
+//! The model graphics state that lives for the whole process: the current
+//! projection settings and the globals the model code publishes.
+//!
 //! Retained current default/copy projection aliases and published model globals.
 //! Required lifetime/publication hooks preserve one actual process history.
 //! Native544740 slots1C/20 begin NULL.4386FC copies their CURRENT values into

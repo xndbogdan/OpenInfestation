@@ -1,3 +1,6 @@
+//! Checks the terrain map planes against receipts recorded from retail (plane
+//! edges, signed values and shade clamping).
+
 use std::path::Path;
 
 use inf_formats::{

@@ -1,3 +1,5 @@
+//! The outer frontend frame: prepares the screen, draws it and presents it.
+//!
 //! Outer frontend presentation at 00484940, including 00439270 and its narrow
 //! native 0x301 catch. Required effects execute on explicitly selected renderer
 //! identities; this owner does not implement or claim a pixel backend.
