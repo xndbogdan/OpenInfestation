@@ -36,8 +36,8 @@ impl ObjectArena {
     ) -> Result<(), ActorRetaliationError> {
         let state = self.actor(victim)?;
         let classification = state.team;
-        let target_radius_squared = (u32::from(state.byte_7c).pow(2)) << 16;
-        let reaction_radius_squared = (u32::from(state.byte_7d).pow(2)) << 16;
+        let target_radius_squared = (u32::from(state.retaliation_7c).pow(2)) << 16;
+        let reaction_radius_squared = (u32::from(state.retaliation_7d).pow(2)) << 16;
         let maximum_squared = target_radius_squared.max(reaction_radius_squared);
 
         let mut index = 0;

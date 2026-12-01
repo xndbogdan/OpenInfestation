@@ -372,7 +372,7 @@ fn excluded_positive_status_requires_retirement_before_any_status_write() {
 #[test]
 fn retaliation_commits_rng_and_reread_clock_before_required_effect() {
     let (mut arena, actor, mut host, mut rng) = setup();
-    arena.actor_mut(actor).unwrap().byte_7c = 1;
+    arena.actor_mut(actor).unwrap().retaliation_7c = 1;
     host.clocks = VecDeque::from([5, 17]);
     host.fail_effect = true;
     let mut expected_rng = rng;
@@ -386,7 +386,10 @@ fn retaliation_commits_rng_and_reread_clock_before_required_effect() {
         )
         .is_err());
     assert_eq!(rng, expected_rng);
-    assert_eq!(arena.actor(actor).unwrap().word_80, 17 + (draw & 127) + 150);
+    assert_eq!(
+        arena.actor(actor).unwrap().cooldown_until,
+        17 + (draw & 127) + 150
+    );
     assert_eq!(arena.actor(actor).unwrap().health, 1000);
     assert_eq!(
         host.events,
@@ -425,7 +428,7 @@ fn retaliation_reads_current_process_null_after_status_and_state_guards() {
     let process_null = ActorHandle::from_raw(0x0800_0011);
     assert_ne!(process_null, arena.actor_handles().unwrap().null_handle());
     host.process_null = Some(process_null);
-    arena.actor_mut(actor).unwrap().byte_7c = 1;
+    arena.actor_mut(actor).unwrap().retaliation_7c = 1;
     let before = rng;
     arena
         .react_actor_damage(actor, callback(20, 0, process_null), &mut rng, &mut host)
@@ -458,8 +461,8 @@ fn retaliation_reads_current_process_null_after_status_and_state_guards() {
 #[test]
 fn signed_cooldown_and_mutable_retaliation_use_reached_health() {
     let (mut arena, actor, mut host, mut rng) = setup();
-    arena.actor_mut(actor).unwrap().byte_7d = 1;
-    arena.actor_mut(actor).unwrap().word_80 = u32::MAX;
+    arena.actor_mut(actor).unwrap().retaliation_7d = 1;
+    arena.actor_mut(actor).unwrap().cooldown_until = u32::MAX;
     host.clocks = VecDeque::from([0, 0]);
     host.retaliation_health = Some(50);
     arena

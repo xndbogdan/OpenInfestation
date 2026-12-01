@@ -230,7 +230,7 @@ impl ObjectArena {
                 .ok_or(VehicleDamageError::ShieldingDivision(vehicle))?;
         }
         if damage != 0 {
-            if self.actor(vehicle)?.byte_d0 != 0 {
+            if self.actor(vehicle)?.mode_byte != 0 {
                 let basis = self.actor(vehicle)?.rotating.basis;
                 let nose: [u16; 3] = std::array::from_fn(|axis| {
                     let offset = (f32::from_bits(basis.words[7 + axis]) * NOSE) as i32;

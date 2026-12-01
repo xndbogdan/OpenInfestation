@@ -1000,7 +1000,7 @@ impl ObjectArena {
         host: &mut H,
     ) -> MissileResult<(), H::Error> {
         self.missile(missile)?;
-        if self.actor(missile)?.byte_d0 != 0 {
+        if self.actor(missile)?.mode_byte != 0 {
             let position = self.missile_position::<H::Error>(missile)?;
             host.flash(self, position, FLASH_RADIUS, rng)
                 .map_err(MissileError::Host)?;

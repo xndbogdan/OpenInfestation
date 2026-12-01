@@ -420,9 +420,12 @@ pub struct ActorState {
     pub death_index: u8,
     /// +7A (retail): the grant this actor gives (values above 174 are zeroed).
     pub grant_id: u16,
-    pub byte_7c: u8,
-    pub byte_7d: u8,
-    pub word_80: u32,
+    /// +7C (retail): first byte of the retaliation pair set by the nearby scan.
+    pub retaliation_7c: u8,
+    /// +7D (retail): second byte of the retaliation pair set by the nearby scan.
+    pub retaliation_7d: u8,
+    /// +80 (retail): signed clock for the retaliation cooldown.
+    pub cooldown_until: u32,
     /// Native +84. Registration is released by ObjectArena::destroy.
     pub handle: ActorHandle,
     /// Native +88, initialized from the explicit null handle.
@@ -454,7 +457,8 @@ pub struct ActorState {
     pub word_ca: Option<u16>,
     pub word_cc: u16,
     pub word_ce: u16,
-    pub byte_d0: u8,
+    /// +D0 (retail): stored by the mode command `00427670`.
+    pub mode_byte: u8,
     /// Native+D4, unwritten by 0047A7A0.0047D821 saves pre-capture flags here.
     /// This is distinct from derived target storage at+1D4.
     pub capture_flags_d4: Option<u32>,
@@ -476,9 +480,9 @@ impl ActorState {
             word_76: None,
             death_index: 0xff,
             grant_id: 0,
-            byte_7c: 0,
-            byte_7d: 0,
-            word_80: 0,
+            retaliation_7c: 0,
+            retaliation_7d: 0,
+            cooldown_until: 0,
             handle,
             owner_handle: null_handle,
             mass: 1,
@@ -496,7 +500,7 @@ impl ActorState {
             word_ca: None,
             word_cc: 0,
             word_ce: 0,
-            byte_d0: 0,
+            mode_byte: 0,
             capture_flags_d4: None,
             word_d8: 100_000,
             word_dc: 0,

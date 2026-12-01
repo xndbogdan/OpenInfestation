@@ -188,11 +188,11 @@ fn a_missiles_view_mode_follows_its_hold() {
     let implant = actor(&mut arena, 68, [0, 0, 0], 0);
     assert!(!arena.missile_view_mode(implant, 2).unwrap());
     assert!(arena.missile_view_mode(implant, 0).unwrap());
-    assert_eq!(arena.actor(implant).unwrap().byte_d0, 0);
+    assert_eq!(arena.actor(implant).unwrap().mode_byte, 0);
     holder(&mut arena, implant);
     assert!(!arena.missile_view_mode(implant, 0).unwrap());
     assert!(arena.missile_view_mode(implant, 2).unwrap());
-    assert_eq!(arena.actor(implant).unwrap().byte_d0, 2);
+    assert_eq!(arena.actor(implant).unwrap().mode_byte, 2);
 }
 
 /// A held implant is its player's unit: the HUD pass draws the guided view
@@ -546,7 +546,7 @@ fn seed_flight(
         state.velocity = entry.velocity;
         state.spin = entry.angular;
         state.life_state = entry.state;
-        state.byte_d0 = entry.byte_d0;
+        state.mode_byte = entry.byte_d0;
     }
     let ribbon = (entry.ribbon != 0).then(|| arena.allocate_selector67(ActorHandle::from_raw(0)));
     let sound = (entry.sound != 0).then(|| {
@@ -618,7 +618,7 @@ fn flight_fields(
         velocity: state.velocity,
         angular: state.spin,
         state: state.life_state,
-        byte_d0: state.byte_d0,
+        byte_d0: state.mode_byte,
         byte_138: missile.byte_138,
         fuse: missile.word_13a,
         age: missile.word_13c,

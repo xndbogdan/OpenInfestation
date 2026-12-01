@@ -109,13 +109,13 @@ pub(in crate::object_runtime) fn snapshot(
                 "model_word":actor.rotating.visual.model_word,"basis_words":actor.rotating.basis.words,
                 "word_6c":actor.word_6c,"word_74":actor.size_eighth,"word_76":actor.word_76,
                 "byte_78":actor.death_index,"word_7a":actor.grant_id,
-                "byte_7c":actor.byte_7c,"byte_7d":actor.byte_7d,"word_80":actor.word_80,
+                "byte_7c":actor.retaliation_7c,"byte_7d":actor.retaliation_7d,"word_80":actor.cooldown_until,
                 "handle":actor.handle.raw(),"owner_handle":actor.owner_handle.raw(),
                 "word_8c":actor.mass,"words_8e_92":actor.velocity,"words_94_9c":actor.spin,
                 "health":actor.health,"maximum_health":actor.maximum_health,
                 "damage_responses":actor.damage_responses(),"word_b4":actor.team,
                 "word_c4":actor.life_state,"word_c8":actor.word_c8,"word_cc":actor.word_cc,
-                "word_ce":actor.word_ce,"byte_d0":actor.byte_d0,"word_d8":actor.word_d8,
+                "word_ce":actor.word_ce,"byte_d0":actor.mode_byte,"word_d8":actor.word_d8,
                 "word_dc":actor.word_dc,"word_e0":actor.word_e0,"word_e4":actor.word_e4,
             }))
         })

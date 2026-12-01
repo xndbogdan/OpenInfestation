@@ -72,7 +72,7 @@ fn seed_for_next(draw: u16) -> u32 {
 fn nearby_target_uses_byte_radius_times_256_and_strict_word_distance() {
     for (distance, admitted) in [(255, true), (256, false)] {
         let (mut arena, victim, candidate, source) = setup();
-        arena.actor_mut(victim).unwrap().byte_7c = 1;
+        arena.actor_mut(victim).unwrap().retaliation_7c = 1;
         position(&mut arena, candidate, [distance, 0, 0]);
         let mut rng = 1;
         arena
@@ -93,7 +93,7 @@ fn nearby_target_uses_byte_radius_times_256_and_strict_word_distance() {
 #[test]
 fn stopped_construction_retaliation_receiver_is_unchanged_and_healthy_receiver_continues() {
     let (mut arena, victim, stopped, source) = setup();
-    arena.actor_mut(victim).unwrap().byte_7c = 1;
+    arena.actor_mut(victim).unwrap().retaliation_7c = 1;
     arena.owned_mut(stopped).unwrap().state.base.position_words = None;
     arena.stop_object_construction(stopped).unwrap();
     let healthy = arena.resolve_actor_handle(source).unwrap().unwrap();
@@ -115,7 +115,7 @@ fn stopped_construction_retaliation_receiver_is_unchanged_and_healthy_receiver_c
 #[test]
 fn word_subtraction_and_unsigned_three_axis_square_match_native_comparisons() {
     let (mut arena, victim, candidate, source) = setup();
-    arena.actor_mut(victim).unwrap().byte_7c = 1;
+    arena.actor_mut(victim).unwrap().retaliation_7c = 1;
     position(&mut arena, victim, [65530, 0, 0]);
     position(&mut arena, candidate, [4, 0, 0]);
     arena
@@ -124,7 +124,7 @@ fn word_subtraction_and_unsigned_three_axis_square_match_native_comparisons() {
     assert_eq!(arena.family428650_actor(candidate).unwrap().count_1a0, 1);
 
     let (mut arena, victim, candidate, source) = setup();
-    arena.actor_mut(victim).unwrap().byte_7c = 255;
+    arena.actor_mut(victim).unwrap().retaliation_7c = 255;
     position(&mut arena, candidate, [0x8000; 3]);
     arena
         .propagate_actor_retaliation(victim, source, Some(ActorHandle::from_raw(0)), &mut 1)
@@ -143,7 +143,7 @@ fn classification_flags_and_signed_lifecycle_skip_before_position_reads() {
         (7, 0x20, u32::MAX),
     ] {
         let (mut arena, victim, candidate, source) = setup();
-        arena.actor_mut(victim).unwrap().byte_7c = 1;
+        arena.actor_mut(victim).unwrap().retaliation_7c = 1;
         arena.actor_mut(candidate).unwrap().team = classification;
         arena.actor_mut(candidate).unwrap().life_state = lifecycle;
         let base = &mut arena.owned_mut(candidate).unwrap().state.base;
@@ -187,8 +187,8 @@ fn null_component_has_no_family_target_or_reaction_and_reads_no_rng() {
     arena.owned_mut(shared).unwrap().state.base.flags = 0x1020;
     arena.actor_mut(shared).unwrap().team = 7;
     let victim_state = arena.actor_mut(victim).unwrap();
-    victim_state.byte_7c = 1;
-    victim_state.byte_7d = 1;
+    victim_state.retaliation_7c = 1;
+    victim_state.retaliation_7d = 1;
     let mut rng = 1;
     arena
         .propagate_actor_retaliation(victim, source, Some(ActorHandle::from_raw(0)), &mut rng)
@@ -206,8 +206,8 @@ fn reaction_radius_and_flag_are_independent_of_target_radius_and_active_componen
     ] {
         let (mut arena, victim, candidate, source) = setup();
         let victim_state = arena.actor_mut(victim).unwrap();
-        victim_state.byte_7c = target_radius;
-        victim_state.byte_7d = reaction_radius;
+        victim_state.retaliation_7c = target_radius;
+        victim_state.retaliation_7d = reaction_radius;
         arena.owned_mut(candidate).unwrap().state.base.flags = flags;
         assert_eq!(arena.family428650_actor(candidate).unwrap().byte_22c, 0);
         let mut rng = 1;
@@ -231,8 +231,8 @@ fn reaction_radius_and_flag_are_independent_of_target_radius_and_active_componen
 fn target_admission_error_keeps_activation_prefix_and_skips_later_reaction_draw() {
     let (mut arena, victim, candidate, source) = setup();
     let victim_state = arena.actor_mut(victim).unwrap();
-    victim_state.byte_7c = 1;
-    victim_state.byte_7d = 1;
+    victim_state.retaliation_7c = 1;
+    victim_state.retaliation_7d = 1;
     arena.owned_mut(candidate).unwrap().state.base.flags = 0x0460_1020;
     arena.derived_actor_mut(candidate).unwrap().word_144 = -3;
     arena.family428650_actor_mut(candidate).unwrap().count_1a0 = 5;
@@ -346,8 +346,8 @@ fn family_retaliation_compares_retained_target_to_current_process_null() {
 #[test]
 fn missing_process_null_is_required_only_at_the_reached_family_reaction() {
     let (mut arena, victim, candidate, source) = setup();
-    arena.actor_mut(victim).unwrap().byte_7c = 1;
-    arena.actor_mut(victim).unwrap().byte_7d = 0;
+    arena.actor_mut(victim).unwrap().retaliation_7c = 1;
+    arena.actor_mut(victim).unwrap().retaliation_7d = 0;
     arena.owned_mut(candidate).unwrap().state.base.flags = 0x1020;
     let mut rng = 1;
     arena
@@ -356,7 +356,7 @@ fn missing_process_null_is_required_only_at_the_reached_family_reaction() {
     assert_eq!(arena.family428650_actor(candidate).unwrap().count_1a0, 1);
     assert_eq!(rng, 1);
 
-    arena.actor_mut(victim).unwrap().byte_7d = 1;
+    arena.actor_mut(victim).unwrap().retaliation_7d = 1;
     assert_eq!(
         arena.propagate_actor_retaliation(victim, source, None, &mut rng),
         Err(ActorRetaliationError::MissingProcessNullHandle(candidate))

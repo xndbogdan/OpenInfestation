@@ -1349,7 +1349,7 @@ fn old_family_reset_releases_only_target_and_preserves_camera_vectors_and_refere
         )
         .unwrap();
     seed_camera(&mut arena, camera, keeper);
-    arena.actor_mut(family).unwrap().byte_d0 = 0x55; // supplied current view byte
+    arena.actor_mut(family).unwrap().mode_byte = 0x55; // supplied current view byte
     let camera_before = arena.object(camera).unwrap().clone();
     let mut family_expected = arena.object(family).unwrap().clone();
     family_expected.base.flags |= 1;
@@ -1357,7 +1357,7 @@ fn old_family_reset_releases_only_target_and_preserves_camera_vectors_and_refere
     let ObjectClass::Actor(actor) = &mut family_expected.class else {
         panic!("family")
     };
-    actor.byte_d0 = 0;
+    actor.mode_byte = 0;
     let keeper_before = arena.object(keeper).unwrap().clone();
     let roster = arena.actor_list().to_vec();
     let allocation_start = allocation_fixture(&mut arena, Ok(false));

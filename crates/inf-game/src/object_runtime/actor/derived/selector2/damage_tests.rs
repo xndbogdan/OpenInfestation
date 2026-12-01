@@ -164,7 +164,7 @@ fn modes_scale_collisions() {
 #[test]
 fn upgrade_0x29_and_the_hit_flash() {
     let mut level = level1();
-    level.arena.actor_mut(level.vehicle).unwrap().byte_d0 = 1;
+    level.arena.actor_mut(level.vehicle).unwrap().mode_byte = 1;
     let basis = level.arena.actor(level.vehicle).unwrap().rotating.basis;
     let position = level.position();
     let nose: [u16; 3] = std::array::from_fn(|axis| {

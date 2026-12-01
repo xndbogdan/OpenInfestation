@@ -222,7 +222,7 @@ fn missile(arena: &mut ObjectArena, entry: &Fields) -> ObjectId {
     actor.health = entry.health;
     actor.team = entry.team;
     actor.life_state = entry.state;
-    actor.byte_d0 = entry.byte_d0;
+    actor.mode_byte = entry.byte_d0;
     let state = arena.missile_mut(missile).unwrap();
     state.byte_138 = entry.byte_138;
     state.word_13a = entry.fuse;
@@ -299,7 +299,7 @@ fn read(arena: &ObjectArena, missile: ObjectId, recorded: &Fields) -> Fields {
         health: actor.health,
         team: actor.team,
         state: actor.life_state,
-        byte_d0: actor.byte_d0,
+        byte_d0: actor.mode_byte,
         byte_138: state.byte_138,
         fuse: state.word_13a,
         age: state.word_13c,

@@ -227,14 +227,14 @@ impl ObjectArena {
         match policy {
             ActorViewModePolicy::ModeZeroOnly => Ok(mode == 0),
             ActorViewModePolicy::StoreByte => {
-                self.actor_mut(object)?.byte_d0 = mode;
+                self.actor_mut(object)?.mode_byte = mode;
                 Ok(true)
             }
             ActorViewModePolicy::Flag0ThenStoreByte => {
                 // TEST BL; JLE includes128..255 as negative signed bytes.
                 //00479E90 always reappends its node, including unchanged flags.
                 self.set_flag0(object, (mode as i8) <= 0)?;
-                self.actor_mut(object)?.byte_d0 = mode;
+                self.actor_mut(object)?.mode_byte = mode;
                 Ok(true)
             }
         }

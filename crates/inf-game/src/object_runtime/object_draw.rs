@@ -673,7 +673,7 @@ impl ObjectArena {
     /// hull). It changes nothing.
     pub fn first_person_craft(&self) -> Option<ObjectId> {
         let (vehicle, _) = self.first_player_drive()?;
-        (self.actor(vehicle).ok()?.byte_d0 as i8 > 0).then_some(vehicle)
+        (self.actor(vehicle).ok()?.mode_byte as i8 > 0).then_some(vehicle)
     }
 
     /// Port option, not retail: [`Self::first_person_craft`] with its view
@@ -682,7 +682,7 @@ impl ObjectArena {
     /// takes the hull, which the eye's rays skip.
     pub fn show_first_person_hull(&mut self) -> Option<ObjectId> {
         let vehicle = self.first_person_craft()?;
-        self.actor_mut(vehicle).ok()?.byte_d0 = 0;
+        self.actor_mut(vehicle).ok()?.mode_byte = 0;
         Some(vehicle)
     }
 

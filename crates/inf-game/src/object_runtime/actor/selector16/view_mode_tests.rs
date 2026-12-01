@@ -76,7 +76,7 @@ fn prepare(arena: &mut ObjectArena, actors: &[ObjectId]) {
         let base = &mut arena.owned_mut(actor).unwrap().state.base;
         base.flags = 0x125;
         base.dirty_word = 0x80;
-        arena.actor_mut(actor).unwrap().byte_d0 = 0x42;
+        arena.actor_mut(actor).unwrap().mode_byte = 0x42;
     }
 }
 fn snapshot(arena: &ObjectArena, actors: &[ObjectId]) -> Value {
@@ -94,7 +94,7 @@ fn snapshot(arena: &ObjectArena, actors: &[ObjectId]) -> Value {
             .collect::<Vec<_>>()
     };
     json!({"states":actors.iter().map(|actor|json!({"flags":arena.object(*actor).unwrap().base.flags,
-        "dirty":arena.object(*actor).unwrap().base.dirty_word,"mode":arena.actor(*actor).unwrap().byte_d0})).collect::<Vec<_>>(),
+        "dirty":arena.object(*actor).unwrap().base.dirty_word,"mode":arena.actor(*actor).unwrap().mode_byte})).collect::<Vec<_>>(),
         "primary":order(ObjectList::Flag0Primary),"parking":order(ObjectList::Parking)})
 }
 
@@ -177,11 +177,11 @@ fn authored_derived_class_policies_reuse_flag0_owner_and_signed_byte() {
     for &actor in &actors {
         assert!(arena.apply_actor_view_mode(actor, 127).unwrap());
         assert_eq!(arena.object(actor).unwrap().base.flags & 1, 0);
-        assert_eq!(arena.actor(actor).unwrap().byte_d0, 127);
+        assert_eq!(arena.actor(actor).unwrap().mode_byte, 127);
         assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0x82);
         assert!(arena.apply_actor_view_mode(actor, 128).unwrap());
         assert_eq!(arena.object(actor).unwrap().base.flags & 1, 1);
-        assert_eq!(arena.actor(actor).unwrap().byte_d0, 128);
+        assert_eq!(arena.actor(actor).unwrap().mode_byte, 128);
     }
 }
 
@@ -210,7 +210,7 @@ fn selector77_camera_fallback_accepts_zero_without_mutating_actor() {
         .unwrap();
     arena.set_camera_view_mode(camera, 1).unwrap();
     assert_eq!(arena.selector16(camera).unwrap().mode_188, 3);
-    assert_eq!(arena.actor(actor).unwrap().byte_d0, 0x42);
+    assert_eq!(arena.actor(actor).unwrap().mode_byte, 0x42);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0x125);
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0x80);
 }
@@ -250,7 +250,7 @@ fn invalid_new_target_keeps_old_reset_and_new_target_publication_prefix() {
         .replace_camera_target(camera, Some(new_target), settings)
         .is_err());
     assert_eq!(arena.object(old).unwrap().base.flags & 1, 1);
-    assert_eq!(arena.actor(old).unwrap().byte_d0, 0);
+    assert_eq!(arena.actor(old).unwrap().mode_byte, 0);
     assert_eq!(
         arena.selector16(camera).unwrap().target_18c,
         Some(new_target)

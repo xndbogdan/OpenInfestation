@@ -230,18 +230,19 @@ impl ObjectArena {
             .process_null_handle()
             .ok_or(ActorDamageReactionError::MissingProcessNullHandle(actor))?;
         if callback.source != null
-            && (self.actor(actor)?.byte_7c != 0 || self.actor(actor)?.byte_7d != 0)
+            && (self.actor(actor)?.retaliation_7c != 0 || self.actor(actor)?.retaliation_7d != 0)
         {
             let now = host
                 .animation_tick()
                 .map_err(ActorDamageReactionError::Host)?;
-            if (self.actor(actor)?.word_80 as i32) < now as i32 {
+            if (self.actor(actor)?.cooldown_until as i32) < now as i32 {
                 let draw = name_entry_rng_next(rng);
                 //47CD35 rereads the global clock after the process RNG call.
                 let now = host
                     .animation_tick()
                     .map_err(ActorDamageReactionError::Host)?;
-                self.actor_mut(actor)?.word_80 = now.wrapping_add(draw & 0x7f).wrapping_add(150);
+                self.actor_mut(actor)?.cooldown_until =
+                    now.wrapping_add(draw & 0x7f).wrapping_add(150);
                 host.effect(
                     self,
                     actor,

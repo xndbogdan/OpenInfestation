@@ -117,7 +117,7 @@ impl ObjectArena {
                 }
             }
         }
-        if self.actor(source)?.byte_d0 as i8 > 0 {
+        if self.actor(source)?.mode_byte as i8 > 0 {
             if self.object(source)?.base.flags & 0x0100_0000 != 0 {
                 let packet = self.draw_packet(source, request.process)?;
                 submit_model(self, packet, ModelRootMode::ManagerLate, request)?;

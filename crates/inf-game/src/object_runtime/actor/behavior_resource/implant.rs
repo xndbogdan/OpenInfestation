@@ -430,7 +430,7 @@ impl ObjectArena {
         if self.player_holding(handle)?.is_some() != (mode != 0) {
             return Ok(false);
         }
-        self.actor_mut(missile)?.byte_d0 = mode;
+        self.actor_mut(missile)?.mode_byte = mode;
         Ok(true)
     }
 

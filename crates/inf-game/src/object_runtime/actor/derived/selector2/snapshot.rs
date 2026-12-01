@@ -39,7 +39,7 @@ impl ObjectArena {
             actor.word_c8 = low(0xc8);
             actor.word_cc = low(0xcc);
             actor.word_ce = high(0xcc);
-            actor.byte_d0 = bytes[0xd0];
+            actor.mode_byte = bytes[0xd0];
         }
         self.derived_actor_mut(vehicle).unwrap().byte_160 = bytes[0x160];
         let state = self.selector2_actor_mut(vehicle).unwrap();
@@ -271,7 +271,7 @@ impl ObjectArena {
         image.word(0xc8, actor.word_c8);
         image.word(0xcc, actor.word_cc);
         image.word(0xce, actor.word_ce);
-        image.byte(0xd0, actor.byte_d0);
+        image.byte(0xd0, actor.mode_byte);
         image.byte(0x160, self.derived_actor(vehicle).unwrap().byte_160);
         let state = self.selector2_actor(vehicle).unwrap();
         if let Some(word) = state.word_184 {

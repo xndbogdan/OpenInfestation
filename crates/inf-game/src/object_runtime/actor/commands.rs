@@ -185,10 +185,10 @@ impl ObjectArena {
             (8, ActorCurrentHealth(value)) => self.actor_mut(object)?.health = value.value,
             (9, ActorWord7a(value)) => self.actor_mut(object)?.grant_id = value.value,
             (10, ActorShiftedByte7c(value)) => {
-                self.actor_mut(object)?.byte_7c = (value.value >> 8) as u8
+                self.actor_mut(object)?.retaliation_7c = (value.value >> 8) as u8
             }
             (11, ActorShiftedByte7d(value)) => {
-                self.actor_mut(object)?.byte_7d = (value.value >> 8) as u8
+                self.actor_mut(object)?.retaliation_7d = (value.value >> 8) as u8
             }
             (12, ActorStateC4(value)) => {
                 self.actor_mut(object)?.life_state = value.value as u32;
