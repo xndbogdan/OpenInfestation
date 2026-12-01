@@ -19,7 +19,7 @@
 use inf_formats::{InstanceCommandPayload, InstanceCommandTarget, InstanceCommandView};
 
 use super::missile::{MissileError, MissileLifecycleHost, MissileResult};
-use super::{BehaviorResourceClass, Family455560State, Family455560Tail};
+use super::{BehaviorResourceClass, OrdnanceState, OrdnanceTail};
 use crate::object_runtime::{
     ActorChildResource, ActorCommandContext, ActorCommandError, ActorHandle, ObjectArena,
     ObjectError, ObjectId,
@@ -83,24 +83,22 @@ impl ObjectArena {
         self.bomb(object).is_ok()
     }
 
-    pub(crate) fn bomb(&self, object: ObjectId) -> Result<&Family455560State, ObjectError> {
+    pub(crate) fn bomb(&self, object: ObjectId) -> Result<&OrdnanceState, ObjectError> {
         let state = self.behavior_resource(object)?;
         match &state.class {
-            BehaviorResourceClass::Family455560(family) if state.selector == 29 => Ok(family),
+            BehaviorResourceClass::Ordnance(family) if state.selector == 29 => Ok(family),
             _ => Err(ObjectError::NotBehaviorResource(object)),
         }
     }
 
-    fn bomb_mut(&mut self, object: ObjectId) -> Result<&mut Family455560State, ObjectError> {
+    fn bomb_mut(&mut self, object: ObjectId) -> Result<&mut OrdnanceState, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
             crate::object_runtime::ActorExtension::BehaviorResource(state)
                 if state.selector == 29 =>
             {
                 match &mut state.class {
-                    BehaviorResourceClass::Family455560(family) => Ok(family),
-                    BehaviorResourceClass::Family485f50(_) => {
-                        Err(ObjectError::NotBehaviorResource(object))
-                    }
+                    BehaviorResourceClass::Ordnance(family) => Ok(family),
+                    BehaviorResourceClass::Shot(_) => Err(ObjectError::NotBehaviorResource(object)),
                 }
             }
             _ => Err(ObjectError::NotBehaviorResource(object)),
@@ -110,7 +108,7 @@ impl ObjectArena {
     /// The fuse length +14C.
     pub fn bomb_fuse_length(&self, bomb: ObjectId) -> Result<u32, ObjectError> {
         match self.bomb(bomb)?.tail {
-            Family455560Tail::Bomb { dword_14c } => Ok(dword_14c),
+            OrdnanceTail::Bomb { dword_14c } => Ok(dword_14c),
             _ => Err(ObjectError::NotBehaviorResource(bomb)),
         }
     }
@@ -149,7 +147,7 @@ impl ObjectArena {
     ) -> Result<(), ObjectError> {
         let state = self.bomb_mut(bomb)?;
         match &mut state.tail {
-            Family455560Tail::Bomb { dword_14c } => *dword_14c = value,
+            OrdnanceTail::Bomb { dword_14c } => *dword_14c = value,
             _ => return Err(ObjectError::NotBehaviorResource(bomb)),
         }
         state.word_13a = value as u16;
@@ -319,7 +317,7 @@ impl ObjectArena {
             .ok_or(ObjectError::ActorPositionUnknown(bomb))?;
         host.particles(self, bomb_burst(position), rng)
             .map_err(MissileError::Host)?;
-        self.detonate_family455560(bomb, rng, host)
+        self.detonate_ordnance(bomb, rng, host)
     }
 }
 

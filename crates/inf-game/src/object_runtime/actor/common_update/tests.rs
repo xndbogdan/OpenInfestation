@@ -160,7 +160,7 @@ fn simple_update_full_native_bodies_and_selected_vtables_are_guarded() {
     );
 }
 
-/// Selector 6's plain shared actors (the flags) keep table 00527C00, whose
+/// Class 6's plain shared actors (the flags) keep table 00527C00, whose
 /// +24 is the countdown 0047AD30; their +3C (0047EBF0) stays unowned.
 #[test]
 fn simple_update_ticks_the_shared_countdown_of_plain_actors() {

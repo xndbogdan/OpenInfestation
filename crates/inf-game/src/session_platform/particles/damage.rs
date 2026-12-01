@@ -819,7 +819,7 @@ impl VehicleDamageHost for ReactionHost<'_, '_, '_> {
             .map_err(|error| owner("00487EC0 vehicle collision sound", error))
     }
     /// 0054ED70 holds the race.
-    fn selector70_alive(&mut self, arena: &ObjectArena) -> Result<bool, Self::Error> {
+    fn race_alive(&mut self, arena: &ObjectArena) -> Result<bool, Self::Error> {
         Ok(arena.race().is_some())
     }
     fn hit_flash(

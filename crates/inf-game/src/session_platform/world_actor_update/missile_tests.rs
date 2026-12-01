@@ -619,7 +619,7 @@ fn the_launchers_missile_faces_and_follows_its_target() {
     assert_eq!(base.position_words, Some(start));
     // Its follow target names the vehicle; it faces that target's refreshed
     // point, the offset over its spilled length.
-    let crate::object_runtime::Family455560Tail::Missile {
+    let crate::object_runtime::OrdnanceTail::Missile {
         target_160: Some(follow),
         word_158,
         ..

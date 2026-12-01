@@ -103,7 +103,7 @@ fn seed(arena: &mut ObjectArena, mine: ObjectId, entry: &Fields) {
     state.bytes_13e = Some(entry.block);
     state.dword_148 = entry.resource_148;
     match &mut state.tail {
-        Family455560Tail::Mine {
+        OrdnanceTail::Mine {
             byte_14c,
             byte_14d,
             byte_14e,
@@ -132,7 +132,7 @@ fn read(arena: &ObjectArena, mine: ObjectId) -> Fields {
     let object = arena.object(mine).unwrap();
     let actor = arena.actor(mine).unwrap();
     let state = arena.thrown(mine).unwrap();
-    let Family455560Tail::Mine {
+    let OrdnanceTail::Mine {
         byte_14c,
         byte_14d,
         byte_14e,

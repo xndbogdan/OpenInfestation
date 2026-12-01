@@ -101,7 +101,7 @@ fn pickup_retirement_releases_generation_and_generic_update_cannot_disable_it() 
     assert_eq!(arena.timed_pickup(next).unwrap().kind_44, None);
 }
 
-/// 0046D7D0, the placed (selector 14) +1C: each placement takes world pickup
+/// 0046D7D0, the placed world pickup's +1C: each placement takes world pickup
 /// serial 0054ED48 and post-increments it. A serial the mission marks as
 /// collected (0048E930 over W+B0) disposes through 00479FA0; an uncollected
 /// one leaves the update list (00479F20(0)). Placement -1 assigns nothing.

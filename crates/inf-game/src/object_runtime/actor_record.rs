@@ -9,7 +9,7 @@ use thiserror::Error;
 
 use inf_formats::native_basis::NativeBasisMath;
 
-use super::actor::{ActorExtension, BehaviorResourceClass, DerivedActorClass, Family455560Tail};
+use super::actor::{ActorExtension, BehaviorResourceClass, DerivedActorClass, OrdnanceTail};
 use super::{mark_flag_change, ActorHandle, ObjectArena, ObjectError, ObjectId};
 use crate::network::game::{
     pack_dword_vector, pack_word_vector, unpack_dword_vector, unpack_word_vector,
@@ -363,7 +363,7 @@ impl ObjectArena {
         actor: ObjectId,
         null: ActorHandle,
     ) -> Result<ChargeSync, ActorRecordError<H>> {
-        let Family455560Tail::Flags14c {
+        let OrdnanceTail::Flags14c {
             handle_154: Some(handle),
             offset_158,
             ..
@@ -391,7 +391,7 @@ impl ObjectArena {
         let ActorExtension::BehaviorResource(state) = &self.actor(actor)?.extension else {
             return Err(ObjectError::NotBehaviorResource(actor).into());
         };
-        let BehaviorResourceClass::Family485f50(shot) = &state.class else {
+        let BehaviorResourceClass::Shot(shot) = &state.class else {
             return Err(ObjectError::NotBehaviorResource(actor).into());
         };
         let unwritten = |field| ActorRecordError::Unwritten { actor, field };
@@ -435,7 +435,7 @@ impl ObjectArena {
                 [turret.word_188, turret.word_18c] = fields;
             }
             ClassSync::Charge => {
-                let Family455560Tail::Flags14c {
+                let OrdnanceTail::Flags14c {
                     handle_154: Some(handle),
                     offset_158,
                     ..
@@ -490,7 +490,7 @@ impl ObjectArena {
                 else {
                     return Err(ObjectError::NotBehaviorResource(actor).into());
                 };
-                let BehaviorResourceClass::Family485f50(shot) = &mut state.class else {
+                let BehaviorResourceClass::Shot(shot) = &mut state.class else {
                     return Err(ObjectError::NotBehaviorResource(actor).into());
                 };
                 let mut fields = ShotSync {

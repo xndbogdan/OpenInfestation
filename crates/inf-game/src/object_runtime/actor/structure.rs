@@ -213,15 +213,15 @@ impl ObjectArena {
             .payload
             .family40d950
             .clone()
-            .ok_or(ObjectError::MissingFamily40d950Payload(object))?;
+            .ok_or(ObjectError::MissingStructurePayload(object))?;
         self.initialize_actor(object, request, runtime, math)?;
-        self.apply_family40d950_payload(object, &payload)
+        self.apply_structure_payload(object, &payload)
     }
 
     /// 0040D950 after 0047AC10: maximum +13C with the signed clamp, then a
     /// nonzero maximum with no stored count clears +B4 and ORs dirty 2.
     /// +146/+14A copy the payload's spawn offset.
-    pub(super) fn apply_family40d950_payload(
+    pub(super) fn apply_structure_payload(
         &mut self,
         object: ObjectId,
         payload: &Family40d950Payload,

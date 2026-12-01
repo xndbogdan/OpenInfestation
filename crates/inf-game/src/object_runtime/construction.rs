@@ -256,7 +256,7 @@ enum ConstructionPlan {
         model_word: u16,
         flags: u32,
     },
-    /// Selector 14: 0046D840 with the same 0047A050/00479DB0 initializers.
+    /// World pickup (class 14): 0046D840 with the same 0047A050/00479DB0 initializers.
     PlacedPickup {
         model_word: u16,
         flags: u32,
@@ -576,7 +576,7 @@ fn construct_planned(
         } else if selector == 59 {
             arena.allocate_boulders(inputs.allocation)?
         } else if selector == 82 {
-            arena.allocate_selector82(inputs.allocation)?
+            arena.allocate_bursting_boulder(inputs.allocation)?
         } else if selector == 91 {
             arena.allocate_powerball_ball(inputs.allocation)?
         } else if selector == 18 {
@@ -1063,7 +1063,7 @@ fn initialize_object(
             code: rejected.code,
         });
     }
-    // DroppedPickup +1C = 0046E0C0 activates updates; selector 14's 0046D7D0
+    // DroppedPickup +1C = 0046E0C0 activates updates; the world pickup's 0046D7D0
     // takes the world pickup serial. The other nonactor profiles have RET
     // leaves. 004602D0 then clears both dirty bytes.
     if selector == 89 {
@@ -2293,8 +2293,8 @@ mod route_construction_tests;
 mod actor_factory_tests;
 
 #[cfg(test)]
-#[path = "selector6_factory_tests.rs"]
-mod selector6_factory_tests;
+#[path = "plain_actor_factory_tests.rs"]
+mod plain_actor_factory_tests;
 
 #[cfg(test)]
 #[path = "objectives_factory_tests.rs"]

@@ -198,16 +198,16 @@ impl ObjectArena {
             .payload
             .family40d950
             .clone()
-            .ok_or(ObjectError::MissingFamily40d950Payload(object))?;
+            .ok_or(ObjectError::MissingStructurePayload(object))?;
         let dword_50 = request
             .payload
             .selector15
             .as_ref()
-            .ok_or(ObjectError::MissingFamily40d950Payload(object))?
+            .ok_or(ObjectError::MissingStructurePayload(object))?
             .dword_50
             .value;
         self.initialize_actor(object, request, runtime, math)?;
-        self.apply_family40d950_payload(object, &family)?;
+        self.apply_structure_payload(object, &family)?;
         let state = self.factory_mut(object)?;
         state.word_158 = Some(0);
         state.variant = dword_50;

@@ -198,7 +198,7 @@ fn upgrade_0x29_and_the_hit_flash() {
     assert!(level.host.events.is_empty());
 }
 
-/// The selector-70 actor keeps the vehicle at one health at least.
+/// The race actor keeps the vehicle at one health at least.
 #[test]
 fn the_selector_70_actor_keeps_one_health() {
     let mut level = level1();

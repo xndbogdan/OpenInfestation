@@ -249,7 +249,7 @@ pub(super) fn initialize_actor(
     };
     // Selectors 6, 17, 18, 44, 52, 53, 55, 56, 57, 61, 62, 66, 69, 73, 78, 84,
     // 85, 88, 90 and 93 share the 0047AD70 wrapper with no 00426C10 extension: bare
-    // shared-actor initialization, then suffix commands. (Selector 6's
+    // shared-actor initialization, then suffix commands. (Class 6's
     // commships reach their models through code-2 overrides.)
     if matches!(
         selector,
@@ -289,7 +289,7 @@ pub(super) fn initialize_actor(
         arena.initialize_helniazine_zone_payload(object, plan.payload.selector74.as_deref())?;
     } else if matches!(selector, 59 | 82 | 91) {
         // 00405DE0: 0047AD70's two calls, then the rest timer and the
-        // sleeping flags (selector 82's table keeps the Boulders' +0C).
+        // sleeping flags (the bursting boulder's table keeps the Boulders' +0C).
         arena.initialize_boulders_actor(object, initialization, runtime, inputs.math)?;
         if selector == 91 {
             // The ball's 004038E0 runs 00405DE0 first.

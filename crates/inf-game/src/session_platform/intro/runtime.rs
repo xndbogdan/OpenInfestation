@@ -2253,7 +2253,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 .boulders(actor)
                 .is_ok_and(|state| state.timer_148.is_some())
             {
-                arena.tick_selector82(
+                arena.tick_bursting_boulder(
                     actor,
                     context.microseconds,
                     Some(status_load_factor),

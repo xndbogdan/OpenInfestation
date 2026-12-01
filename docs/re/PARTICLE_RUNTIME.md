@@ -271,7 +271,7 @@ vtable words. The tracked generator compares these
 bytes by default. Its [consumer](../../crates/inf-game/src/process_particles/update/tests/short_smoke.rs)
 compares pool/list/source/RNG, preserves NULL-velocity carry, and separately
 runs two real portable manager updates through ordinary release. This is the
-particle service used by the separately owned selector66 attachment lifecycle.
+particle service used by the separately owned dying effect attachment lifecycle.
 
 ### Furniture terrain flashes
 

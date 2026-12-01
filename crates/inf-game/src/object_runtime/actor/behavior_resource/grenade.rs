@@ -14,7 +14,7 @@ use std::convert::Infallible;
 
 use thiserror::Error;
 
-use super::{BehaviorResourceClass, Family455560State, Family455560Tail};
+use super::{BehaviorResourceClass, OrdnanceState, OrdnanceTail};
 use crate::name_entry::name_entry_rng_next;
 use crate::object_runtime::actor::derived::kinematics::ftol;
 use crate::object_runtime::{
@@ -265,7 +265,7 @@ fn fifteen_sixteenths(value: u16) -> u16 {
 }
 
 impl ObjectArena {
-    pub(crate) fn grenade(&self, grenade: ObjectId) -> Result<&Family455560State, ObjectError> {
+    pub(crate) fn grenade(&self, grenade: ObjectId) -> Result<&OrdnanceState, ObjectError> {
         match self.behavior_resource(grenade)?.selector {
             26 => self.thrown(grenade),
             _ => Err(ObjectError::NotBehaviorResource(grenade)),
@@ -277,12 +277,10 @@ impl ObjectArena {
     /// 00455F30 over the same flight and fuse. They share the light, the
     /// messages, the contacts but the charge's +A0, the lifecycle's states
     /// and the grenade's draw but the charge's.
-    pub(crate) fn thrown(&self, object: ObjectId) -> Result<&Family455560State, ObjectError> {
+    pub(crate) fn thrown(&self, object: ObjectId) -> Result<&OrdnanceState, ObjectError> {
         let state = self.behavior_resource(object)?;
         match &state.class {
-            BehaviorResourceClass::Family455560(family)
-                if matches!(state.selector, 26 | 27 | 38) =>
-            {
+            BehaviorResourceClass::Ordnance(family) if matches!(state.selector, 26 | 27 | 38) => {
                 Ok(family)
             }
             _ => Err(ObjectError::NotBehaviorResource(object)),
@@ -292,16 +290,14 @@ impl ObjectArena {
     pub(in crate::object_runtime) fn thrown_mut(
         &mut self,
         object: ObjectId,
-    ) -> Result<&mut Family455560State, ObjectError> {
+    ) -> Result<&mut OrdnanceState, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
             crate::object_runtime::ActorExtension::BehaviorResource(state)
                 if matches!(state.selector, 26 | 27 | 38) =>
             {
                 match &mut state.class {
-                    BehaviorResourceClass::Family455560(family) => Ok(family),
-                    BehaviorResourceClass::Family485f50(_) => {
-                        Err(ObjectError::NotBehaviorResource(object))
-                    }
+                    BehaviorResourceClass::Ordnance(family) => Ok(family),
+                    BehaviorResourceClass::Shot(_) => Err(ObjectError::NotBehaviorResource(object)),
                 }
             }
             _ => Err(ObjectError::NotBehaviorResource(object)),
@@ -337,7 +333,7 @@ impl ObjectArena {
         grenade: ObjectId,
     ) -> GrenadeResult<GrenadeTail<'_>, E> {
         match &mut self.thrown_mut(grenade)?.tail {
-            Family455560Tail::Flags14c {
+            OrdnanceTail::Flags14c {
                 byte_14c,
                 byte_14d,
                 byte_14e,
@@ -345,7 +341,7 @@ impl ObjectArena {
                 dword_150,
                 ..
             }
-            | Family455560Tail::Mine {
+            | OrdnanceTail::Mine {
                 byte_14c,
                 byte_14d,
                 byte_14e,
@@ -696,8 +692,9 @@ impl ObjectArena {
         let state = self.thrown_mut(grenade)?;
         state.word_13a = STATE_ONE_FUSE;
         match &mut state.tail {
-            Family455560Tail::Flags14c { byte_14e, .. }
-            | Family455560Tail::Mine { byte_14e, .. } => *byte_14e = 1,
+            OrdnanceTail::Flags14c { byte_14e, .. } | OrdnanceTail::Mine { byte_14e, .. } => {
+                *byte_14e = 1
+            }
             _ => return Err(ObjectError::NotBehaviorResource(grenade)),
         }
         Ok(())
@@ -811,8 +808,9 @@ impl ObjectArena {
         };
         if marks {
             match &mut self.thrown_mut(grenade)?.tail {
-                Family455560Tail::Flags14c { byte_14e, .. }
-                | Family455560Tail::Mine { byte_14e, .. } => *byte_14e = 1,
+                OrdnanceTail::Flags14c { byte_14e, .. } | OrdnanceTail::Mine { byte_14e, .. } => {
+                    *byte_14e = 1
+                }
                 _ => return Err(ObjectError::NotBehaviorResource(grenade)),
             }
         }

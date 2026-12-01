@@ -24,15 +24,15 @@ pub struct BehaviorResourceState {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BehaviorResourceClass {
-    Family455560(Family455560State),
-    Family485f50(Family485f50State),
+    Ordnance(OrdnanceState),
+    Shot(ShotState),
 }
 
 /// 00455560(0x7D0): +138 = 1, +D8 = 1, +13A = 0x7D0, +13C = 0 and
 /// +148 = 0x36, then the final class's stores. 004556F0 later copies the
 /// payload's ten bytes at +44 to +13E..+147.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Family455560State {
+pub struct OrdnanceState {
     pub byte_138: u8,
     pub word_13a: u16,
     pub word_13c: u16,
@@ -40,11 +40,11 @@ pub struct Family455560State {
     /// and WORD +146. Unknown until 004556F0.
     pub bytes_13e: Option<[u8; 10]>,
     pub dword_148: u32,
-    pub tail: Family455560Tail,
+    pub tail: OrdnanceTail,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Family455560Tail {
+pub enum OrdnanceTail {
     /// Selectors 28 (00460A72) and 68 (0046141F): the exhaust ribbon +14C
     /// (00486600's, which the update extends), BYTE +150 (messages 0xB/0xC
     /// set it) and DWORD +154 (a sound handle the destructor 00456A70
@@ -109,7 +109,7 @@ pub enum Family455560Tail {
 /// 00485480 then zeroes WORD +150 and DWORD +154 and sets +148 = 8.
 /// 00485440 later stores the payload WORD +44 at +146.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Family485f50State {
+pub struct ShotState {
     /// +138..+13C, the aim the draw 00485F90 writes and the sparks read.
     /// The constructor leaves allocation residue there; unknown until drawn.
     pub words_138: Option<[u16; 3]>,
@@ -151,7 +151,7 @@ pub(crate) const BEHAVIOR_RESOURCE_SELECTORS: [u16; 8] = [25, 26, 27, 28, 31, 32
 impl BehaviorResourceState {
     fn new(selector: u16, null_handle: ActorHandle) -> Option<Self> {
         let family = |tail| {
-            BehaviorResourceClass::Family455560(Family455560State {
+            BehaviorResourceClass::Ordnance(OrdnanceState {
                 byte_138: 1,
                 word_13a: 0x7d0,
                 word_13c: 0,
@@ -160,7 +160,7 @@ impl BehaviorResourceState {
                 tail,
             })
         };
-        let flags = |handle_154| Family455560Tail::Flags14c {
+        let flags = |handle_154| OrdnanceTail::Flags14c {
             byte_14c: None,
             byte_14d: None,
             byte_14e: 0,
@@ -171,7 +171,7 @@ impl BehaviorResourceState {
         };
         let class = match selector {
             25 => {
-                let mut class = family(Family455560Tail::Missile {
+                let mut class = family(OrdnanceTail::Missile {
                     ribbon_14c: None,
                     byte_150: 0,
                     sound_154: None,
@@ -182,20 +182,20 @@ impl BehaviorResourceState {
                     byte_15e: 0,
                     target_160: None,
                 });
-                if let BehaviorResourceClass::Family455560(state) = &mut class {
+                if let BehaviorResourceClass::Ordnance(state) = &mut class {
                     state.word_13a = 10_000;
                 }
                 class
             }
             26 => family(flags(None)),
             27 => family(flags(Some(null_handle))),
-            28 | 68 => family(Family455560Tail::Zeroed14c {
+            28 | 68 => family(OrdnanceTail::Zeroed14c {
                 ribbon_14c: None,
                 byte_150: 0,
                 sound_154: None,
             }),
             38 => {
-                let mut class = family(Family455560Tail::Mine {
+                let mut class = family(OrdnanceTail::Mine {
                     byte_14c: None,
                     byte_14d: None,
                     byte_14e: 0,
@@ -206,19 +206,19 @@ impl BehaviorResourceState {
                     object_15c: None,
                     dword_160: 0,
                 });
-                if let BehaviorResourceClass::Family455560(state) = &mut class {
+                if let BehaviorResourceClass::Ordnance(state) = &mut class {
                     state.byte_138 = 0;
                 }
                 class
             }
             29 => {
-                let mut class = family(Family455560Tail::Bomb { dword_14c: 0x7d0 });
-                if let BehaviorResourceClass::Family455560(state) = &mut class {
+                let mut class = family(OrdnanceTail::Bomb { dword_14c: 0x7d0 });
+                if let BehaviorResourceClass::Ordnance(state) = &mut class {
                     state.byte_138 = 0;
                 }
                 class
             }
-            31 | 32 => BehaviorResourceClass::Family485f50(Family485f50State {
+            31 | 32 => BehaviorResourceClass::Shot(ShotState {
                 words_138: None,
                 dword_140: 600_000,
                 word_144: 0,
@@ -247,18 +247,15 @@ impl BehaviorResourceState {
             selector: self.selector,
         };
         match (&mut self.class, payload) {
-            (BehaviorResourceClass::Family485f50(state), Some(P::Strength44 { word_44 })) => {
+            (BehaviorResourceClass::Shot(state), Some(P::Strength44 { word_44 })) => {
                 state.word_146 = Some(word_44.value);
             }
-            (BehaviorResourceClass::Family455560(state), Some(P::Packet44 { bytes_44, tail })) => {
+            (BehaviorResourceClass::Ordnance(state), Some(P::Packet44 { bytes_44, tail })) => {
                 state.bytes_13e = Some(bytes_44.value);
                 match (&mut state.tail, tail) {
+                    (OrdnanceTail::Zeroed14c { .. } | OrdnanceTail::Bomb { .. }, T::None) => {}
                     (
-                        Family455560Tail::Zeroed14c { .. } | Family455560Tail::Bomb { .. },
-                        T::None,
-                    ) => {}
-                    (
-                        Family455560Tail::Flags14c {
+                        OrdnanceTail::Flags14c {
                             byte_14c, byte_14d, ..
                         },
                         T::Bytes50And54 { byte_50, byte_54 },
@@ -268,7 +265,7 @@ impl BehaviorResourceState {
                         flag_bits(&mut state.word_13a, &mut state.dword_148, byte_54.value);
                     }
                     (
-                        Family455560Tail::Mine {
+                        OrdnanceTail::Mine {
                             byte_14c,
                             byte_14d,
                             byte_154,
@@ -293,7 +290,7 @@ impl BehaviorResourceState {
                         }
                     }
                     (
-                        Family455560Tail::Missile {
+                        OrdnanceTail::Missile {
                             word_15a,
                             byte_15c,
                             byte_15d,
@@ -326,28 +323,28 @@ impl BehaviorResourceState {
     /// 00458F50 (the DWORD at +13E) reads.
     pub fn packet_channel_148(&self) -> Option<Option<u8>> {
         match &self.class {
-            BehaviorResourceClass::Family485f50(state) => Some(Some(state.byte_148)),
-            BehaviorResourceClass::Family455560(_) => None,
+            BehaviorResourceClass::Shot(state) => Some(Some(state.byte_148)),
+            BehaviorResourceClass::Ordnance(_) => None,
         }
     }
 
     pub fn packet_strength_146(&self) -> Option<[Option<u8>; 2]> {
         match &self.class {
-            BehaviorResourceClass::Family485f50(state) => Some(match state.word_146 {
+            BehaviorResourceClass::Shot(state) => Some(match state.word_146 {
                 Some(word) => word.to_le_bytes().map(Some),
                 None => [None; 2],
             }),
-            BehaviorResourceClass::Family455560(_) => None,
+            BehaviorResourceClass::Ordnance(_) => None,
         }
     }
 
     pub fn packet_13e(&self) -> Option<[Option<u8>; 4]> {
         match &self.class {
-            BehaviorResourceClass::Family455560(state) => Some(match state.bytes_13e {
+            BehaviorResourceClass::Ordnance(state) => Some(match state.bytes_13e {
                 Some(bytes) => [bytes[0], bytes[1], bytes[2], bytes[3]].map(Some),
                 None => [None; 4],
             }),
-            BehaviorResourceClass::Family485f50(_) => None,
+            BehaviorResourceClass::Shot(_) => None,
         }
     }
 
@@ -355,21 +352,19 @@ impl BehaviorResourceState {
     /// 00485F50's pair keeps the shared 0047A020.
     pub fn model_value_14(&self, selector: u32) -> u16 {
         match &self.class {
-            BehaviorResourceClass::Family455560(state) if selector == 1 => {
-                u16::from(state.byte_138)
-            }
-            BehaviorResourceClass::Family455560(_) | BehaviorResourceClass::Family485f50(_) => 0,
+            BehaviorResourceClass::Ordnance(state) if selector == 1 => u16::from(state.byte_138),
+            BehaviorResourceClass::Ordnance(_) | BehaviorResourceClass::Shot(_) => 0,
         }
     }
 
     /// +6C: 00404610 (the actor) on 00485F50's pair, 00401300 elsewhere.
     pub fn component_6c(&self) -> bool {
-        matches!(self.class, BehaviorResourceClass::Family485f50(_))
+        matches!(self.class, BehaviorResourceClass::Shot(_))
     }
 
     /// +68: 00404610 on 00455560's family, 00401300 on 00485F50's pair.
     pub fn component_68(&self) -> bool {
-        matches!(self.class, BehaviorResourceClass::Family455560(_))
+        matches!(self.class, BehaviorResourceClass::Ordnance(_))
     }
 }
 
@@ -418,7 +413,7 @@ impl ObjectArena {
         let actor = self
             .actor_mut(object)
             .expect("allocate_actor returns an actor");
-        if matches!(state.class, BehaviorResourceClass::Family455560(_)) {
+        if matches!(state.class, BehaviorResourceClass::Ordnance(_)) {
             actor.word_d8 = 1;
         }
         actor.extension = ActorExtension::BehaviorResource(Box::new(state));
@@ -441,9 +436,9 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<(), ObjectError> {
         if let ActorExtension::BehaviorResource(state) = &mut self.actor_mut(object)?.extension {
-            if let BehaviorResourceClass::Family455560(family) = &mut state.class {
-                if let Family455560Tail::Flags14c { byte_14e, .. }
-                | Family455560Tail::Mine { byte_14e, .. } = &mut family.tail
+            if let BehaviorResourceClass::Ordnance(family) = &mut state.class {
+                if let OrdnanceTail::Flags14c { byte_14e, .. }
+                | OrdnanceTail::Mine { byte_14e, .. } = &mut family.tail
                 {
                     *byte_14e = 1;
                     return Ok(());
@@ -480,10 +475,10 @@ impl ObjectArena {
         process: Option<&crate::process_particles::factories::ParticleFactoryProcessState>,
     ) -> Result<(), ObjectError> {
         let state = self.behavior_resource(object)?.clone();
-        if let BehaviorResourceClass::Family455560(family) = &state.class {
+        if let BehaviorResourceClass::Ordnance(family) = &state.class {
             match family.tail {
-                Family455560Tail::Missile { .. } => self.release_missile25_target(object)?,
-                Family455560Tail::Mine { .. } => self.release_mine_target(object)?,
+                OrdnanceTail::Missile { .. } => self.release_missile25_target(object)?,
+                OrdnanceTail::Mine { .. } => self.release_mine_target(object)?,
                 _ => {}
             }
             if state.selector == 27 {

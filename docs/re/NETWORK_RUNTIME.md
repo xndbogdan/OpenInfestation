@@ -794,7 +794,7 @@ update, as `0046A260` does. The shared
 [`placement_request`](../../crates/inf-game/src/session_platform/world_actor_factory/child.rs)
 is also the one a remote actor's record builds from.
 
-A placed pickup (selector 14) on the network host goes on the update list
+A placed pickup (class 14) on the network host goes on the update list
 (`0046D7D0`'s `00479F20(1)`), where `0046D950` runs: once the mission
 records its serial as collected (`0048E930`), its clock `+50` becomes the
 animation clock plus 30 (200 for any kind but `0x77`), it flashes

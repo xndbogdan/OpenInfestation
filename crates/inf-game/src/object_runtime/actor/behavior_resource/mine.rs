@@ -9,7 +9,7 @@
 //! burst 1500 above it when +154 is set) before the grenade's 004564B0.
 
 use super::grenade::{GrenadeError, GrenadeHost};
-use super::Family455560Tail;
+use super::OrdnanceTail;
 use crate::object_runtime::{
     FollowTargetPoint, FollowTargetRequest, NativeHeapRef, ObjectArena, ObjectError, ObjectId,
 };
@@ -48,7 +48,7 @@ impl ObjectArena {
 
     fn mine_tail<E>(&mut self, mine: ObjectId) -> MineResult<MineTail<'_>, E> {
         match &mut self.thrown_mut(mine)?.tail {
-            Family455560Tail::Mine {
+            OrdnanceTail::Mine {
                 byte_154,
                 dword_158,
                 object_15c,
@@ -269,7 +269,7 @@ impl ObjectArena {
         mine: ObjectId,
     ) -> Result<(), ObjectError> {
         let target = match &mut self.thrown_mut(mine)?.tail {
-            Family455560Tail::Mine { object_15c, .. } => object_15c.take(),
+            OrdnanceTail::Mine { object_15c, .. } => object_15c.take(),
             _ => return Err(ObjectError::NotBehaviorResource(mine)),
         };
         if let Some(target) = target {

@@ -19,7 +19,7 @@ use inf_formats::native_basis::{normalize_words, orient_from_forward, NativeLeng
 use thiserror::Error;
 
 use super::grenade::{GrenadeError, GrenadeHost};
-use super::Family455560Tail;
+use super::OrdnanceTail;
 use crate::object_runtime::{
     mark_flag_change, ActorHandle, ActorMessage, ActorMessageReply, ObjectArena, ObjectError,
     ObjectId, PlayerActorLookupContext, VehicleMessageEffect,
@@ -101,7 +101,7 @@ impl ObjectArena {
             return Err(StickyChargeError::NotCharge { charge });
         }
         match &mut self.thrown_mut(charge)?.tail {
-            Family455560Tail::Flags14c {
+            OrdnanceTail::Flags14c {
                 byte_14e,
                 handle_154: Some(handle),
                 offset_158,

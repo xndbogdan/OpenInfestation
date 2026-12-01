@@ -226,7 +226,7 @@ impl VehicleDamageHost for DamageServices {
         self.events.push(DamageEvent::Sound { position, volume });
         Ok(())
     }
-    fn selector70_alive(&mut self, _: &ObjectArena) -> Result<bool, Self::Error> {
+    fn race_alive(&mut self, _: &ObjectArena) -> Result<bool, Self::Error> {
         Ok(self.selector70)
     }
     fn hit_flash(

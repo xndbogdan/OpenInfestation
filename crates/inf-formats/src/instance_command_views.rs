@@ -333,7 +333,7 @@ pub enum InstanceCommandPayload {
     /// 00475CB0 code 4: the seconds it takes, kept in microseconds at +70.
     Selector46Seconds(InstanceField<u32>),
     /// A race marker's DWORD: 0046F810 codes 3 and 4 (selector 71's half
-    /// extents +70 and +6C), 0046FA70 codes 3 to 6 (selector 72's number
+    /// extents +70 and +6C), 0046FA70 codes 3 to 6 (the race gate's class number
     /// +6C, the next +70, the half width +74 and the depth +78), and
     /// 00404420 code 3 (Powerball's goal's points +70).
     RaceDword(InstanceField<u32>),

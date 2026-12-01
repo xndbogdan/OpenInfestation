@@ -16,7 +16,7 @@
 //! point, when it moves fast; an actor it touches takes damage by the
 //! boulder's own change of speed.
 //!
-//! Selector 82 (case 0x52, 0x14C bytes, table 0051FE88) is a boulder that
+//! The bursting boulder (class 82, case 0x52, 0x14C bytes, table 0051FE88) is a boulder that
 //! an eye leaves when it dies (00408560): 00409890 adds a 5 s timer +148,
 //! and its update 004098C0 is its only other method. Once the timer runs
 //! out it bursts (0048A8B0), sounds (9) and is disposed; either way the
@@ -85,7 +85,7 @@ pub struct BouldersState {
     /// BYTE +146: it smokes, running the status visual 0047DFD0 on every
     /// awake update; command 19 stores its BYTE != 0.
     pub smokes_146: u8,
-    /// Selector 82's DWORD +148, the microseconds until it bursts; None for
+    /// The bursting boulder's DWORD +148, the microseconds until it bursts; None for
     /// a boulder's 0x148 bytes.
     pub timer_148: Option<u32>,
     /// Class 91's fields from +148, Powerball's ball.
@@ -106,7 +106,7 @@ impl BouldersState {
     }
 }
 
-/// 00409898: selector 82's timer.
+/// 00409898: the bursting boulder's timer.
 const REMAINS_TIMER: u32 = 5_000_000;
 /// 00409940: the remains' sound.
 const REMAINS_SOUND: u32 = 9;
@@ -125,8 +125,8 @@ fn remains_burst(position: [u16; 3]) -> crate::process_particles::births::Partic
     }
 }
 
-/// What selector 82's update reaches beyond the boulder's.
-pub trait Selector82Host: FamilyUpdateHost {
+/// What the bursting boulder's update reaches beyond the boulder's.
+pub trait BurstingBoulderHost: FamilyUpdateHost {
     /// 0048A8B0, a burst.
     fn burst(
         &mut self,
@@ -175,9 +175,9 @@ pub enum BouldersError<E> {
     Physics(ObjectId, #[source] ActorMotionError),
     #[error(transparent)]
     Status(FamilyUpdateError<E>),
-    #[error("boulder {0:?} is not selector 82, whose +148 times its burst")]
-    NotSelector82(ObjectId),
-    #[error("selector 82 {actor:?} service at {address:08X}: {error}")]
+    #[error("boulder {0:?} is not a bursting boulder, whose +148 times its burst")]
+    NotBurstingBoulder(ObjectId),
+    #[error("bursting boulder {actor:?} service at {address:08X}: {error}")]
     Host {
         actor: ObjectId,
         address: u32,
@@ -253,7 +253,7 @@ impl ObjectArena {
     }
 
     /// Case 0x52: the boulder's 00405780, then 00409890's timer.
-    pub fn allocate_selector82(
+    pub fn allocate_bursting_boulder(
         &mut self,
         request: ActorConstructionRequest<'_>,
     ) -> Result<ObjectId, ActorConstructionError> {
@@ -262,10 +262,10 @@ impl ObjectArena {
         Ok(object)
     }
 
-    /// 004098C0, selector 82's +24: once the timer +148 is below the delta
+    /// 004098C0, the bursting boulder's +24: once the timer +148 is below the delta
     /// it bursts, sounds and is disposed, else the timer falls; then the
     /// boulder's update 004057D0.
-    pub fn tick_selector82<H: Selector82Host>(
+    pub fn tick_bursting_boulder<H: BurstingBoulderHost>(
         &mut self,
         remains: ObjectId,
         delta: u32,
@@ -283,7 +283,7 @@ impl ObjectArena {
         let timer = self
             .boulders(remains)?
             .timer_148
-            .ok_or(BouldersError::NotSelector82(remains))?;
+            .ok_or(BouldersError::NotBurstingBoulder(remains))?;
         if timer < delta {
             let position = self
                 .object(remains)?

@@ -93,7 +93,7 @@ fn seed(arena: &mut ObjectArena, grenade: ObjectId, entry: &Fields) {
     state.bytes_13e = Some(entry.block);
     state.dword_148 = entry.resource_148;
     match &mut state.tail {
-        Family455560Tail::Flags14c {
+        OrdnanceTail::Flags14c {
             byte_14c,
             byte_14d,
             byte_14e,
@@ -115,7 +115,7 @@ fn read(arena: &ObjectArena, grenade: ObjectId) -> Fields {
     let object = arena.object(grenade).unwrap();
     let actor = arena.actor(grenade).unwrap();
     let state = arena.grenade(grenade).unwrap();
-    let Family455560Tail::Flags14c {
+    let OrdnanceTail::Flags14c {
         byte_14c,
         byte_14d,
         byte_14e,

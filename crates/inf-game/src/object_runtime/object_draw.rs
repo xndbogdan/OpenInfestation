@@ -274,7 +274,7 @@ pub trait Flag0ObjectDrawHost {
         _posts: &[([u16; 3], [u16; 3])],
     ) -> Result<(), ObjectDrawServiceError<Self::Error>> {
         Err(ObjectDrawServiceError::UnownedCallback(
-            ObjectDrawCallbackBoundary::Selector72Gate,
+            ObjectDrawCallbackBoundary::RaceGate,
         ))
     }
     /// 0042D7D0, the zone's +2C: particle type 2 at each point in order
@@ -426,9 +426,9 @@ pub enum ObjectDrawCallbackBoundary {
         reason: String,
     },
     /// A race gate's posts, `0046FB50`.
-    Selector72Gate,
+    RaceGate,
     /// A reached gate draw that stopped.
-    Selector72GateDraw {
+    RaceGateDraw {
         reason: String,
     },
     /// The zone's own +2C 0042D7D0.
@@ -1182,7 +1182,7 @@ impl ObjectArena {
         let tops = self.gate_post_tops(source).map_err(|error| {
             unowned(
                 source,
-                ObjectDrawCallbackBoundary::Selector72GateDraw {
+                ObjectDrawCallbackBoundary::RaceGateDraw {
                     reason: error.to_string(),
                 },
             )

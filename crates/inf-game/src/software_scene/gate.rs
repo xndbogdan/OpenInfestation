@@ -16,7 +16,7 @@ use inf_formats::native_basis::NativeBasis;
 const GATE_MODE_0053A7F0: u32 = 4;
 
 fn stopped<E>(reason: impl ToString) -> ObjectDrawServiceError<E> {
-    ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::Selector72GateDraw {
+    ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::RaceGateDraw {
         reason: reason.to_string(),
     })
 }

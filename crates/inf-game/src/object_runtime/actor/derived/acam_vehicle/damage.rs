@@ -5,7 +5,7 @@
 //! The network arm (`0055F448`) is not ported. Offline, a collision then
 //! hurts the truck (mode 2) a third as much, less 250 (no damage below 1),
 //! and the VTOL and the skimmer (modes 4 and 5) by the packet's strength
-//! once that exceeds 200. While the selector-70 actor at `0054ED70` lives,
+//! once that exceeds 200. While the race actor at `0054ED70` lives,
 //! damage leaves the vehicle at least one health. The vehicle's player
 //! (`0046B090` of +84) scales the damage by `100 / (100 + Shielding)`, its
 //! level byte +142, and owning upgrade 0x29 makes it immune. A nonzero hit
@@ -67,8 +67,8 @@ pub trait VehicleDamageHost: ActorDamageReactionHost {
     fn player_process(&self) -> &ParticleFactoryProcessState;
     /// `00487EC0(0x1D, position, volume, 0x10000, 0)` and `004923C0`.
     fn collision_sound(&mut self, position: [u16; 3], volume: u32) -> Result<(), Self::Error>;
-    /// Whether `0054ED70` holds the selector-70 actor (`0046E830`).
-    fn selector70_alive(&mut self, arena: &ObjectArena) -> Result<bool, Self::Error>;
+    /// Whether `0054ED70` holds the race actor (`0046E830`).
+    fn race_alive(&mut self, arena: &ObjectArena) -> Result<bool, Self::Error>;
     /// `00487D70(position, 0xF00, style)`.
     fn hit_flash(
         &mut self,
@@ -202,10 +202,7 @@ impl ObjectArena {
                 _ => {}
             }
         }
-        if host
-            .selector70_alive(self)
-            .map_err(VehicleDamageError::Host)?
-        {
+        if host.race_alive(self).map_err(VehicleDamageError::Host)? {
             let health = i32::from(self.actor(vehicle)?.health);
             if damage >= health {
                 damage = health - 1;

@@ -48,13 +48,13 @@ pub trait DyingEffectHost {
 pub enum DyingEffectError<E> {
     #[error(transparent)]
     Construction(#[from] ActorConstructionError),
-    #[error("selector66 {0:?} update stopped after an earlier failure")]
+    #[error("dying effect {0:?} update stopped after an earlier failure")]
     PreviouslyStopped(ObjectId),
     #[error(transparent)]
     Object(#[from] ObjectError),
-    #[error("selector66 {actor:?} requires constructor-unwritten field+{offset:X}")]
+    #[error("dying effect {actor:?} requires constructor-unwritten field+{offset:X}")]
     Unwritten { actor: ObjectId, offset: u16 },
-    #[error("selector66 service at {address:08X} failed: {error}")]
+    #[error("dying effect service at {address:08X} failed: {error}")]
     Service { address: u32, error: E },
 }
 

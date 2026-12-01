@@ -106,7 +106,7 @@ pub(crate) struct WorldFamilyUpdateHost<'a, 'exe> {
 
 /// The bursting boulder's (class 82) burst and sound (004098C0), over the world's particles
 /// and sounds.
-impl crate::object_runtime::Selector82Host for WorldFamilyUpdateHost<'_, '_> {
+impl crate::object_runtime::BurstingBoulderHost for WorldFamilyUpdateHost<'_, '_> {
     fn burst(
         &mut self,
         _: &mut ObjectArena,
@@ -143,7 +143,7 @@ impl crate::object_runtime::BallHost for WorldFamilyUpdateHost<'_, '_> {
         sound: u32,
         position: [u16; 3],
     ) -> Result<(), NativeFamilyUpdateError> {
-        crate::object_runtime::Selector82Host::sound(self, sound, position)
+        crate::object_runtime::BurstingBoulderHost::sound(self, sound, position)
     }
 
     fn ball_terrain(&self) -> &crate::terrain_runtime::TerrainRuntime {

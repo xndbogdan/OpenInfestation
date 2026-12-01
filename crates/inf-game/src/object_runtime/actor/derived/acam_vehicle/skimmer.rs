@@ -24,7 +24,7 @@ const PITCH_SCALE: f64 = 4096.0;
 /// 00520A78/00520A74: the slope's pitch and roll torques.
 const PITCH_TORQUE: f64 = 24576.0;
 const ROLL_TORQUE: f64 = -24576.0;
-/// 0042243D: the boost's forward speed without a selector-70 actor.
+/// 0042243D: the boost's forward speed without a race actor.
 const BOOST_SPEED: i32 = 0x1194;
 
 impl ObjectArena {

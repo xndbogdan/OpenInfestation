@@ -22,10 +22,10 @@ fn object() -> ObjectId {
     arena.allocate(crate::object_runtime::ObjectClassKind::Base)
 }
 
-fn family(state: &BehaviorResourceState) -> &Family455560State {
+fn family(state: &BehaviorResourceState) -> &OrdnanceState {
     match &state.class {
-        BehaviorResourceClass::Family455560(state) => state,
-        BehaviorResourceClass::Family485f50(_) => panic!("00455560's family"),
+        BehaviorResourceClass::Ordnance(state) => state,
+        BehaviorResourceClass::Shot(_) => panic!("00455560's family"),
     }
 }
 
@@ -41,7 +41,7 @@ fn constructors_store_each_class_default() {
     let s32 = BehaviorResourceState::new(32, null).unwrap();
     assert_eq!(
         s32.class,
-        BehaviorResourceClass::Family485f50(Family485f50State {
+        BehaviorResourceClass::Shot(ShotState {
             words_138: None,
             dword_140: 600_000,
             word_144: 0,
@@ -54,7 +54,7 @@ fn constructors_store_each_class_default() {
     let s31 = BehaviorResourceState::new(31, null).unwrap();
     assert!(matches!(
         s31.class,
-        BehaviorResourceClass::Family485f50(Family485f50State {
+        BehaviorResourceClass::Shot(ShotState {
             byte_148: 8,
             laser: Some((0, 0)),
             ..
@@ -77,14 +77,11 @@ fn constructors_store_each_class_default() {
     // 00457FE0: disarmed, its fuse length +14C copied from +13A.
     let s29 = BehaviorResourceState::new(29, null).unwrap();
     assert_eq!((family(&s29).byte_138, family(&s29).word_13a), (0, 0x7d0));
-    assert_eq!(
-        family(&s29).tail,
-        Family455560Tail::Bomb { dword_14c: 0x7d0 }
-    );
+    assert_eq!(family(&s29).tail, OrdnanceTail::Bomb { dword_14c: 0x7d0 });
     let s27 = BehaviorResourceState::new(27, null).unwrap();
     assert!(matches!(
         family(&s27).tail,
-        Family455560Tail::Flags14c {
+        OrdnanceTail::Flags14c {
             handle_154: Some(handle),
             offset_158: None,
             dword_150: 5_000_000,
@@ -93,7 +90,7 @@ fn constructors_store_each_class_default() {
     ));
     assert!(matches!(
         family(&BehaviorResourceState::new(26, null).unwrap()).tail,
-        Family455560Tail::Flags14c {
+        OrdnanceTail::Flags14c {
             handle_154: None,
             ..
         }
@@ -168,7 +165,7 @@ fn flag_byte_54_adjusts_lifetime_and_class_in_native_order() {
         );
         assert!(matches!(
             state.tail,
-            Family455560Tail::Flags14c {
+            OrdnanceTail::Flags14c {
                 byte_14c: Some(b14c),
                 byte_14d: Some(0x55),
                 ..
@@ -192,7 +189,7 @@ fn flag_byte_54_adjusts_lifetime_and_class_in_native_order() {
         assert_eq!(state.dword_148, expected);
         assert!(matches!(
             state.tail,
-            Family455560Tail::Mine {
+            OrdnanceTail::Mine {
                 byte_154: Some(present),
                 dword_158: Some(0xdead_beef),
                 ..
@@ -216,7 +213,7 @@ fn missile_compares_word_50_signed() {
             })),
         )
         .unwrap();
-        let Family455560Tail::Missile {
+        let OrdnanceTail::Missile {
             word_15a,
             byte_15c,
             byte_15d,

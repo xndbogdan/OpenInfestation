@@ -80,7 +80,7 @@ fn bomb(input: &Value) -> (ObjectArena, ObjectId) {
     state.word_13c = get("word13c") as u16;
     state.dword_148 = get("dword148") as u32;
     state.bytes_13e = Some([0x11; 10]);
-    state.tail = Family455560Tail::Bomb {
+    state.tail = OrdnanceTail::Bomb {
         dword_14c: get("dword14c") as u32,
     };
     (arena, bomb)

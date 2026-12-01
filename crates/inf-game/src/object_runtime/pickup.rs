@@ -1,4 +1,4 @@
-//! Pickups: placed selector 14 (0046D840/0046D7D0/0046D950, final 00527208)
+//! Pickups: placed world pickups (0046D840/0046D7D0/0046D950, final 00527208)
 //! and timed class 89 (0046E060/0046E0C0/0046E0D0, final 00527254). Both
 //! share 0046D780 commands, 0046D500/0046D870/0046DAF0 policies and the
 //! 0046E080 destructor. The shared visual remains a nonactor.
@@ -34,7 +34,7 @@ pub enum PickupError<E> {
 /// The two final pickup tables differ only at +1C and +24.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PickupClass {
-    /// Selector 14, placed by a world: +1C 0046D7D0 assigns the world
+    /// World pickup (class 14), placed by a world: +1C 0046D7D0 assigns the world
     /// pickup serial; +24 0046D950 is the network respawn update.
     Placed,
     /// Class 89, born from a dying actor: +1C 0046E0C0 enters the update

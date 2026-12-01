@@ -14,7 +14,7 @@ use std::convert::Infallible;
 
 use thiserror::Error;
 
-use super::{BehaviorResourceClass, Family455560State, Family455560Tail};
+use super::{BehaviorResourceClass, OrdnanceState, OrdnanceTail};
 use crate::object_runtime::actor::derived::kinematics::ftol;
 use crate::object_runtime::{
     ActorHandle, ActorMotionError, ActorPhysicsRequest, FollowTargetPoint, FollowTargetRequest,
@@ -221,12 +221,10 @@ fn per_mille(value: i32) -> i32 {
 
 impl ObjectArena {
     /// A missile: selectors 25, 28 and 68 on 00455560's family.
-    pub(crate) fn missile(&self, object: ObjectId) -> Result<&Family455560State, ObjectError> {
+    pub(crate) fn missile(&self, object: ObjectId) -> Result<&OrdnanceState, ObjectError> {
         let state = self.behavior_resource(object)?;
         match &state.class {
-            BehaviorResourceClass::Family455560(family)
-                if matches!(state.selector, 25 | 28 | 68) =>
-            {
+            BehaviorResourceClass::Ordnance(family) if matches!(state.selector, 25 | 28 | 68) => {
                 Ok(family)
             }
             _ => Err(ObjectError::NotBehaviorResource(object)),
@@ -236,16 +234,14 @@ impl ObjectArena {
     pub(super) fn missile_mut(
         &mut self,
         object: ObjectId,
-    ) -> Result<&mut Family455560State, ObjectError> {
+    ) -> Result<&mut OrdnanceState, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
             crate::object_runtime::ActorExtension::BehaviorResource(state)
                 if matches!(state.selector, 25 | 28 | 68) =>
             {
                 match &mut state.class {
-                    BehaviorResourceClass::Family455560(family) => Ok(family),
-                    BehaviorResourceClass::Family485f50(_) => {
-                        Err(ObjectError::NotBehaviorResource(object))
-                    }
+                    BehaviorResourceClass::Ordnance(family) => Ok(family),
+                    BehaviorResourceClass::Shot(_) => Err(ObjectError::NotBehaviorResource(object)),
                 }
             }
             _ => Err(ObjectError::NotBehaviorResource(object)),
@@ -257,8 +253,9 @@ impl ObjectArena {
     pub fn missile_view_state(&self, missile: ObjectId) -> Result<(bool, u16), ObjectError> {
         let state = self.missile(missile)?;
         let disrupted = match &state.tail {
-            Family455560Tail::Zeroed14c { byte_150, .. }
-            | Family455560Tail::Missile { byte_150, .. } => *byte_150 != 0,
+            OrdnanceTail::Zeroed14c { byte_150, .. } | OrdnanceTail::Missile { byte_150, .. } => {
+                *byte_150 != 0
+            }
             _ => return Err(ObjectError::NotBehaviorResource(missile)),
         };
         Ok((disrupted, state.word_13a))
@@ -280,7 +277,7 @@ impl ObjectArena {
         missile: ObjectId,
     ) -> MissileResult<MissileTail<'_>, E> {
         match &mut self.missile_mut(missile)?.tail {
-            Family455560Tail::Zeroed14c {
+            OrdnanceTail::Zeroed14c {
                 ribbon_14c,
                 sound_154,
                 ..
@@ -289,7 +286,7 @@ impl ObjectArena {
                 sound: sound_154,
                 homing: None,
             }),
-            Family455560Tail::Missile {
+            OrdnanceTail::Missile {
                 ribbon_14c,
                 sound_154,
                 word_158,
@@ -841,7 +838,7 @@ impl ObjectArena {
             .wrapping_sub(i32::from(cy as i16))
             .wrapping_abs();
         let (air, low) = match &self.missile(missile)?.tail {
-            Family455560Tail::Missile {
+            OrdnanceTail::Missile {
                 byte_15c, byte_15d, ..
             } => (*byte_15c, *byte_15d),
             _ => return Err(MissileError::NotMissile { missile }),
@@ -953,8 +950,8 @@ impl ObjectArena {
     pub fn missile_message(&mut self, missile: ObjectId, event: u32) -> Result<u32, ObjectError> {
         if matches!(event, 0xb | 0xc) {
             match &mut self.missile_mut(missile)?.tail {
-                Family455560Tail::Zeroed14c { byte_150, .. }
-                | Family455560Tail::Missile { byte_150, .. } => *byte_150 = 1,
+                OrdnanceTail::Zeroed14c { byte_150, .. }
+                | OrdnanceTail::Missile { byte_150, .. } => *byte_150 = 1,
                 _ => return Err(ObjectError::NotBehaviorResource(missile)),
             }
             return Ok(1);
@@ -1020,22 +1017,20 @@ impl ObjectArena {
         host: &mut H,
     ) -> MissileResult<(), H::Error> {
         self.missile(missile)?;
-        self.detonate_family455560(missile, rng, host)
+        self.detonate_ordnance(missile, rng, host)
     }
 
     /// 00455680 on any class of the family whose table binds it: the
     /// missiles' +B0, and the tail of the Bomb's.
-    pub(super) fn detonate_family455560<H: MissileLifecycleHost>(
+    pub(super) fn detonate_ordnance<H: MissileLifecycleHost>(
         &mut self,
         missile: ObjectId,
         rng: &mut u32,
         host: &mut H,
     ) -> MissileResult<(), H::Error> {
         let family = |arena: &ObjectArena| match &arena.behavior_resource(missile)?.class {
-            BehaviorResourceClass::Family455560(family) => Ok(family.bytes_13e),
-            BehaviorResourceClass::Family485f50(_) => {
-                Err(ObjectError::NotBehaviorResource(missile))
-            }
+            BehaviorResourceClass::Ordnance(family) => Ok(family.bytes_13e),
+            BehaviorResourceClass::Shot(_) => Err(ObjectError::NotBehaviorResource(missile)),
         };
         family(self)?;
         if self.object(missile)?.base.flags & 0x8000_0000 == 0 {
@@ -1060,7 +1055,7 @@ impl ObjectArena {
         missile: ObjectId,
     ) -> Result<(), ObjectError> {
         let target = match &mut self.missile_mut(missile)?.tail {
-            Family455560Tail::Missile { target_160, .. } => target_160.take(),
+            OrdnanceTail::Missile { target_160, .. } => target_160.take(),
             _ => return Err(ObjectError::NotBehaviorResource(missile)),
         };
         if let Some(target) = target {

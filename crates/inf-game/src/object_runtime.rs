@@ -179,7 +179,7 @@ pub use actor::{
     BannerState, BarrierBolt, BarrierDrawError, BarrierError, BarrierFit, BarrierGeometry,
     BarrierHost, BarrierMessage, BarrierProjected, BarrierQuad, BarrierState, BarrierUnwrittenFog,
     BehaviorResourceClass, BehaviorResourceState, BoulderParticle, BouldersContactError,
-    BouldersContactHost, BouldersError, BouldersState, CameraDerivedComponent,
+    BouldersContactHost, BouldersError, BouldersState, BurstingBoulderHost, CameraDerivedComponent,
     CameraDerivedTargetMode, CameraDerivedTargetRequest, CameraDrawRequest, CameraGlobalState,
     CameraHeightRequest, CameraParameterBlock, CameraParameterState, CameraPose, CameraPoseError,
     CameraPoseHost, CameraPoseTickRequest, CameraSettings, CameraSlewError, CameraSlewRequest,
@@ -187,50 +187,49 @@ pub use actor::{
     CinematicHelperMotionMode, CinematicHelperState, CinematicHelperTickRequest,
     CinematicHelperWord, DerivedActorClass, DerivedActorConstructionRequest, DerivedActorError,
     DerivedActorState, DomePoint, DomeQuad, EcmUnitState, EyeState, FallingRockDeathHost,
-    FallingRockError, FallingRockHost, FallingRockState, Family455560State, Family455560Tail,
-    Family485f50State, FamilyAttackError, FamilyAttackHost, FamilyAvoidanceError,
-    FamilyAvoidanceHost, FamilyBehaviorDescriptor, FamilyBehaviorDispatchRequest,
-    FamilyBehaviorError, FamilyBehaviorHost, FamilyBehaviorProfile, FamilyCollisionGuardError,
-    FamilyCollisionGuardHost, FamilyCollisionGuardRequest, FamilyHandleEntry, FamilyIntentError,
-    FamilyObstacleProbeHost, FamilyObstacleScanError, FamilyPeriodicProbeRequest,
-    FamilyPeriodicRecord, FamilyPlayerWeaponError, FamilyRadiusScoreInput,
-    FamilyTargetProducerError, FamilyTargetProducerHost, FamilyTargetProducerMode,
-    FamilyTargetProducerRequest, FamilyTargetSlot, FamilyTerrainProbeError,
-    FamilyTerrainProbeMissError, FamilyTerrainProbeMissHost, FamilyUpdateClass, FamilyUpdateEffect,
-    FamilyUpdateError, FamilyUpdateHost, FamilyUpdateProgress, FamilyUpdateRequest, ForceFieldBits,
-    ForceFieldDome, ForceFieldDrawError, ForceFieldError, ForceFieldHost, ForceFieldState,
-    GateEntry, GateRecord, GrenadeError, GrenadeHost, GrenadeLight, GroundUnitClass,
-    GroundUnitInitializationRequest, GroundUnitState, HeldCameraError, HeldCameraHost,
-    ImplantTakeHost, InstanceCommandAllocation, InstanceCommandAllocationError,
-    IntroAdmissionError, IntroAdmissionInputs, IntroCallbackHost, IntroStageIntroError,
-    IntroStageIntroScript, IntroStageState, LaserBeam, LaserDrawError, LinkedEyeMessage,
-    LinkedEyeState, MiningRigError, MiningRigHost, MiningRigState, MissileError, MissileHost,
-    MissileLifecycleHost, MissileLight, MissileSteerHost, NativeCameraHost, NativeCameraInputs,
-    NativeCameraServices, NativeFamilyUpdateError, NativeFamilyUpdateHost, NativeIntroServices,
-    NativeIntroServicesError, ObjectivesError, ObjectivesRow, ObjectivesState,
-    PershipAttackContext, PershipAttackError, PershipControlsError, PershipControlsRequest,
-    PershipDyingEffect, PershipDyingError, PershipDyingHost, PershipDyingRequest,
-    PershipInitializationRequest, PershipMotionControls, PershipMotionError, PershipMotionHost,
-    PershipMotionRequest, PershipPersistentAudioError, PershipState, PickupSpawnerError,
-    PickupSpawnerState, PowerballDeathHost, PowerballError, PrisonHost, PrisonUnitError,
-    PrisonUnitState, ProbeUnitClass, ProbeUnitState, RemoteBeamerState, RetainedActorAllocation,
-    RetainedAlienShipData, RetainedInstanceCommand, RetainedPershipData, RetainedSpawnList,
-    ScientistGrantContext, ScientistGrantDifferenceError, ScientistGrantDifferenceRequest,
-    ScientistInitializationRequest, ScientistMotionError, ScientistMotionRequest, ScientistState,
-    ScientistTerrainHost, SeismicStabiliserDeathHost, SeismicStabiliserError,
-    SeismicStabiliserState, SeismicStabiliserUpdateHost, Selector82Host, SirenError, SirenHost,
-    SirenState, SpawnerMemberState, StructureState, TerrainProbeAllocation, TerrainProbeCache,
-    TerrainProbeError, TrackedTankState, TurretRadiusBlock, TurretRadiusError, TurretRadiusOrigin,
-    TurretRetirementError, TurretRetirementHost, TurretScanHost, TurretState, TurretTickRequest,
-    TurretUpdateError, TurretUpdateHost, UnitHelper482ff0, VehicleCarryContext, VehicleCarryEffect,
-    VehicleCarryError, VehicleCarryHost, VehicleDamageError, VehicleDamageHost, VehicleDeathError,
-    VehicleDriveError, VehicleDriveHost, VehicleDriveRequest, VehicleDriveState, VehicleDropHost,
-    VehicleDyingHost, VehicleDyingRequest, VehicleGround, VehicleHandleArray, VehicleMessageEffect,
-    VehicleMessageError, VehicleNetwork, VehiclePositionStep, VehicleUpdateHost,
-    VehicleUpdateReport, VehicleUpdateRequest, VehicleUpdateState, VehicleWreckPending,
-    WakeParticle, WalkerHelper, WalkerHelperChild, WalkerHelperChildClass, WalkerHelperClass,
-    WalkerState, WarpgateError, WarpgatePassError, WarpgatePassHost, WarpgateState,
-    WarpgateTickRequest, WarpgateUpdateError, WarpgateUpdateHost, WorldCameraState,
+    FallingRockError, FallingRockHost, FallingRockState, FamilyAttackError, FamilyAttackHost,
+    FamilyAvoidanceError, FamilyAvoidanceHost, FamilyBehaviorDescriptor,
+    FamilyBehaviorDispatchRequest, FamilyBehaviorError, FamilyBehaviorHost, FamilyBehaviorProfile,
+    FamilyCollisionGuardError, FamilyCollisionGuardHost, FamilyCollisionGuardRequest,
+    FamilyHandleEntry, FamilyIntentError, FamilyObstacleProbeHost, FamilyObstacleScanError,
+    FamilyPeriodicProbeRequest, FamilyPeriodicRecord, FamilyPlayerWeaponError,
+    FamilyRadiusScoreInput, FamilyTargetProducerError, FamilyTargetProducerHost,
+    FamilyTargetProducerMode, FamilyTargetProducerRequest, FamilyTargetSlot,
+    FamilyTerrainProbeError, FamilyTerrainProbeMissError, FamilyTerrainProbeMissHost,
+    FamilyUpdateClass, FamilyUpdateEffect, FamilyUpdateError, FamilyUpdateHost,
+    FamilyUpdateProgress, FamilyUpdateRequest, ForceFieldBits, ForceFieldDome, ForceFieldDrawError,
+    ForceFieldError, ForceFieldHost, ForceFieldState, GateEntry, GateRecord, GrenadeError,
+    GrenadeHost, GrenadeLight, GroundUnitClass, GroundUnitInitializationRequest, GroundUnitState,
+    HeldCameraError, HeldCameraHost, ImplantTakeHost, InstanceCommandAllocation,
+    InstanceCommandAllocationError, IntroAdmissionError, IntroAdmissionInputs, IntroCallbackHost,
+    IntroStageIntroError, IntroStageIntroScript, IntroStageState, LaserBeam, LaserDrawError,
+    LinkedEyeMessage, LinkedEyeState, MiningRigError, MiningRigHost, MiningRigState, MissileError,
+    MissileHost, MissileLifecycleHost, MissileLight, MissileSteerHost, NativeCameraHost,
+    NativeCameraInputs, NativeCameraServices, NativeFamilyUpdateError, NativeFamilyUpdateHost,
+    NativeIntroServices, NativeIntroServicesError, ObjectivesError, ObjectivesRow, ObjectivesState,
+    OrdnanceState, OrdnanceTail, PershipAttackContext, PershipAttackError, PershipControlsError,
+    PershipControlsRequest, PershipDyingEffect, PershipDyingError, PershipDyingHost,
+    PershipDyingRequest, PershipInitializationRequest, PershipMotionControls, PershipMotionError,
+    PershipMotionHost, PershipMotionRequest, PershipPersistentAudioError, PershipState,
+    PickupSpawnerError, PickupSpawnerState, PowerballDeathHost, PowerballError, PrisonHost,
+    PrisonUnitError, PrisonUnitState, ProbeUnitClass, ProbeUnitState, RemoteBeamerState,
+    RetainedActorAllocation, RetainedAlienShipData, RetainedInstanceCommand, RetainedPershipData,
+    RetainedSpawnList, ScientistGrantContext, ScientistGrantDifferenceError,
+    ScientistGrantDifferenceRequest, ScientistInitializationRequest, ScientistMotionError,
+    ScientistMotionRequest, ScientistState, ScientistTerrainHost, SeismicStabiliserDeathHost,
+    SeismicStabiliserError, SeismicStabiliserState, SeismicStabiliserUpdateHost, ShotState,
+    SirenError, SirenHost, SirenState, SpawnerMemberState, StructureState, TerrainProbeAllocation,
+    TerrainProbeCache, TerrainProbeError, TrackedTankState, TurretRadiusBlock, TurretRadiusError,
+    TurretRadiusOrigin, TurretRetirementError, TurretRetirementHost, TurretScanHost, TurretState,
+    TurretTickRequest, TurretUpdateError, TurretUpdateHost, UnitHelper482ff0, VehicleCarryContext,
+    VehicleCarryEffect, VehicleCarryError, VehicleCarryHost, VehicleDamageError, VehicleDamageHost,
+    VehicleDeathError, VehicleDriveError, VehicleDriveHost, VehicleDriveRequest, VehicleDriveState,
+    VehicleDropHost, VehicleDyingHost, VehicleDyingRequest, VehicleGround, VehicleHandleArray,
+    VehicleMessageEffect, VehicleMessageError, VehicleNetwork, VehiclePositionStep,
+    VehicleUpdateHost, VehicleUpdateReport, VehicleUpdateRequest, VehicleUpdateState,
+    VehicleWreckPending, WakeParticle, WalkerHelper, WalkerHelperChild, WalkerHelperChildClass,
+    WalkerHelperClass, WalkerState, WarpgateError, WarpgatePassError, WarpgatePassHost,
+    WarpgateState, WarpgateTickRequest, WarpgateUpdateError, WarpgateUpdateHost, WorldCameraState,
     BARRIER_AGE_RESIDUE_APPROXIMATION, BARRIER_MODE_0052F628, BARRIER_TRACE_RESOURCE,
     CANNON_SHOT_LIFE_MICROS, CAPTURED_STATUS_TEXT, ECM_FLAG, ECM_GLOW_PHASE_APPROXIMATION,
     FORCE_FIELD_BAND_SPRITE, FORCE_FIELD_BOTTOM_SPRITE, FORCE_FIELD_BOUNCE_CODE,
@@ -524,14 +523,14 @@ pub enum ObjectError {
     #[error("object {0:?} is not a 0040D800-family actor")]
     NotStructure(ObjectId),
     #[error("family actor {0:?} lacks the 0040D950 payload extension")]
-    MissingFamily40d950Payload(ObjectId),
+    MissingStructurePayload(ObjectId),
     #[error("object {0:?} is not a selector-58 pad")]
     NotSavePad(ObjectId),
     #[error("object {0:?} is not a selector-45 spawn marker")]
     NotSpawnMarker(ObjectId),
     #[error("object {0:?} is not a selector-46 territory")]
     NotArenaTerritory(ObjectId),
-    #[error("object {0:?} is not the race's selector 70, 71 or 72")]
+    #[error("object {0:?} is not the race, a wrong-way zone or a race gate")]
     NotRaceObject(ObjectId),
     #[error("object {0:?} is not a selector-83 sinking patch")]
     NotSinkingGround(ObjectId),
@@ -559,7 +558,7 @@ pub enum ObjectError {
     NotIntroStage(ObjectId),
     #[error("object {0:?} is not a selector-90 helper")]
     NotCinematicHelper(ObjectId),
-    #[error("object {0:?} is not selector66")]
+    #[error("object {0:?} is not a dying effect")]
     NotDyingEffect(ObjectId),
     #[error("object {0:?} is not the constructor-93 demo actor")]
     NotAttractDemoActor(ObjectId),
@@ -785,7 +784,7 @@ pub enum ObjectClassKind {
     VisualBase,
     /// DroppedPickup,0046E060,final527254.
     TimedPickup,
-    /// Selector 14, 0046D840, final 00527208: the world-placed pickup.
+    /// World pickup (class 14), 0046D840, final 00527208: the world-placed pickup.
     PlacedPickup,
     /// Class 58 (constructor 004753E0, table 00527838): the save pad.
     SavePad,
@@ -1499,16 +1498,14 @@ impl ObjectArena {
                 // 00456A70 (selectors 25 and 28) and 00461BD0 (68) release a
                 // live +154, which the steered flight starts, through
                 // 00487FE0 before 0047AA60.
-                if let crate::object_runtime::actor::BehaviorResourceClass::Family455560(family) =
+                if let crate::object_runtime::actor::BehaviorResourceClass::Ordnance(family) =
                     &mut state.class
                 {
-                    if let crate::object_runtime::actor::Family455560Tail::Zeroed14c {
-                        sound_154,
-                        ..
+                    if let crate::object_runtime::actor::OrdnanceTail::Zeroed14c {
+                        sound_154, ..
                     }
-                    | crate::object_runtime::actor::Family455560Tail::Missile {
-                        sound_154,
-                        ..
+                    | crate::object_runtime::actor::OrdnanceTail::Missile {
+                        sound_154, ..
                     } = &mut family.tail
                     {
                         if let Some(reference) = sound_154.take() {

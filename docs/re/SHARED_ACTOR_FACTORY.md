@@ -190,7 +190,7 @@ failure prefixes. Lower allocation, virtual queries and model refresh are
 explicit supplied boundaries in these receipts; they do not claim native
 allocator or complete world execution.
 
-[Factory tests](../../crates/inf-game/src/object_runtime/selector6_factory_tests.rs)
+[Factory tests](../../crates/inf-game/src/object_runtime/plain_actor_factory_tests.rs)
 retain the original dispatch/body/table guards and exercise actual resident H13
 classification, shared class identity, absent derived inputs, reached current
 command bytes, rejection and completion custody. The supplied H12-miss domains

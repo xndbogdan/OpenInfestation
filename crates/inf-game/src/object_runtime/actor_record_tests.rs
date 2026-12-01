@@ -270,7 +270,7 @@ type Synced = (
 
 fn synced(arena: &ObjectArena, [turret, charge, factory]: [ObjectId; 3]) -> Synced {
     let aim = arena.turret_actor(turret).unwrap();
-    let Family455560Tail::Flags14c {
+    let OrdnanceTail::Flags14c {
         handle_154: Some(handle),
         offset_158,
         ..
@@ -297,7 +297,7 @@ fn set_synced(
 ) {
     let turret = arena.turret_mut(turret).unwrap();
     [turret.word_188, turret.word_18c] = aim;
-    let Family455560Tail::Flags14c {
+    let OrdnanceTail::Flags14c {
         handle_154,
         offset_158,
         ..

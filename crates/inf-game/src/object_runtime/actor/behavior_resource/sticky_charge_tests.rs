@@ -155,7 +155,7 @@ fn scene(case: &Case, native: &Provenance) -> Scene {
     let state = arena.thrown_mut(charge).unwrap();
     state.word_13a = case.fuse;
     state.word_13c = case.age;
-    let Family455560Tail::Flags14c {
+    let OrdnanceTail::Flags14c {
         byte_14c,
         byte_14d,
         byte_14e,
@@ -186,7 +186,7 @@ fn scene(case: &Case, native: &Provenance) -> Scene {
 
 fn tail(arena: &ObjectArena, charge: ObjectId) -> (u8, ActorHandle, Option<[u16; 3]>) {
     match &arena.thrown(charge).unwrap().tail {
-        Family455560Tail::Flags14c {
+        OrdnanceTail::Flags14c {
             byte_14e,
             handle_154: Some(handle),
             offset_158,

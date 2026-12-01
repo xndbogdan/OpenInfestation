@@ -106,8 +106,8 @@ fn visuals(arena: &ObjectArena) -> usize {
 
 fn detonating(arena: &ObjectArena, grenade: ObjectId) -> bool {
     match &arena.thrown(grenade).unwrap().tail {
-        crate::object_runtime::Family455560Tail::Flags14c { byte_14e, .. }
-        | crate::object_runtime::Family455560Tail::Mine { byte_14e, .. } => *byte_14e != 0,
+        crate::object_runtime::OrdnanceTail::Flags14c { byte_14e, .. }
+        | crate::object_runtime::OrdnanceTail::Mine { byte_14e, .. } => *byte_14e != 0,
         other => panic!("a thrown tail, not {other:?}"),
     }
 }
@@ -688,7 +688,7 @@ fn grenade_throws_match_the_recorded_emissions() {
             let actor = world.arena.actor(grenade).unwrap();
             let state = world.arena.thrown(grenade).unwrap();
             let (byte_14c, byte_14d, byte_14e, byte_14f, dword_150) = match &state.tail {
-                crate::object_runtime::Family455560Tail::Flags14c {
+                crate::object_runtime::OrdnanceTail::Flags14c {
                     byte_14c,
                     byte_14d,
                     byte_14e,
@@ -696,7 +696,7 @@ fn grenade_throws_match_the_recorded_emissions() {
                     dword_150,
                     ..
                 } => (byte_14c, byte_14d, byte_14e, byte_14f, dword_150),
-                crate::object_runtime::Family455560Tail::Mine {
+                crate::object_runtime::OrdnanceTail::Mine {
                     byte_14c,
                     byte_14d,
                     byte_14e,
@@ -1280,7 +1280,7 @@ fn a_mine_tracks_an_enemy_and_goes_off_as_it_leaves() {
         .unwrap()
         .tail
     {
-        crate::object_runtime::Family455560Tail::Mine {
+        crate::object_runtime::OrdnanceTail::Mine {
             object_15c,
             dword_160,
             ..
@@ -1364,7 +1364,7 @@ fn a_napalm_grenade_burns_as_it_flies() {
         .unwrap()
         .tail
     {
-        crate::object_runtime::Family455560Tail::Flags14c {
+        crate::object_runtime::OrdnanceTail::Flags14c {
             byte_14c,
             dword_150,
             ..

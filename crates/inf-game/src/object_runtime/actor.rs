@@ -47,10 +47,10 @@ mod behavior_resource;
 pub(crate) use behavior_resource::BEHAVIOR_RESOURCE_SELECTORS;
 pub use behavior_resource::{
     laser_draw, BehaviorResourceClass, BehaviorResourceState, CannonShotError, CannonShotHost,
-    Family455560State, Family455560Tail, Family485f50State, GrenadeError, GrenadeHost,
-    GrenadeLight, ImplantTakeHost, LaserBeam, LaserDrawError, MissileError, MissileHost,
-    MissileLifecycleHost, MissileLight, MissileSteerHost, CANNON_SHOT_LIFE_MICROS, LASER_MODE,
-    LASER_NEGATIVE_TEXTURE_SLOT, LASER_TEXTURE_SLOT, LASER_WIDTH_RESIDUE_APPROXIMATION,
+    GrenadeError, GrenadeHost, GrenadeLight, ImplantTakeHost, LaserBeam, LaserDrawError,
+    MissileError, MissileHost, MissileLifecycleHost, MissileLight, MissileSteerHost, OrdnanceState,
+    OrdnanceTail, ShotState, CANNON_SHOT_LIFE_MICROS, LASER_MODE, LASER_NEGATIVE_TEXTURE_SLOT,
+    LASER_TEXTURE_SLOT, LASER_WIDTH_RESIDUE_APPROXIMATION,
 };
 pub use behavior_resource::{
     BombLifecycleHost, BombMessage, BOMB_DROPPED_HINT, BOMB_SELECTOR, BOMB_TAKEN_HINT,
@@ -122,7 +122,7 @@ pub use pursuit_ship::{
 mod boulders;
 pub use boulders::{
     BoulderParticle, BouldersContactError, BouldersContactHost, BouldersError, BouldersState,
-    Selector82Host,
+    BurstingBoulderHost,
 };
 mod powerball_ball;
 pub use powerball_ball::{

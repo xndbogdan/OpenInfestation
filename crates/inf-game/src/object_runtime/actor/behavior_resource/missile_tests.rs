@@ -240,7 +240,7 @@ fn seed_tail(
     target: Option<NativeHeapRef>,
 ) {
     match &mut arena.missile_mut(missile).unwrap().tail {
-        Family455560Tail::Missile {
+        OrdnanceTail::Missile {
             ribbon_14c,
             byte_150,
             sound_154,
@@ -273,7 +273,7 @@ fn read(arena: &ObjectArena, missile: ObjectId, recorded: &Fields) -> Fields {
     let object = arena.object(missile).unwrap();
     let actor = arena.actor(missile).unwrap();
     let state = arena.missile(missile).unwrap();
-    let Family455560Tail::Missile {
+    let OrdnanceTail::Missile {
         ribbon_14c,
         byte_150,
         sound_154,
@@ -510,7 +510,7 @@ fn replay_missile25_updates(fixture: &str, world_index: u32) -> (usize, Vec<Stri
         // The target after the update: the clone or the seeded one,
         // refreshed.
         let target_after = match &arena.missile(missile).unwrap().tail {
-            Family455560Tail::Missile { target_160, .. } => *target_160,
+            OrdnanceTail::Missile { target_160, .. } => *target_160,
             _ => unreachable!(),
         };
         let port_target = target_after.map(|target| {
@@ -778,7 +778,7 @@ fn missile25_score_matches_the_native_evaluator() {
             }
         }
         match &mut arena.missile_mut(missile).unwrap().tail {
-            Family455560Tail::Missile {
+            OrdnanceTail::Missile {
                 byte_15c, byte_15d, ..
             } => {
                 *byte_15c = case.flags_15c[0];

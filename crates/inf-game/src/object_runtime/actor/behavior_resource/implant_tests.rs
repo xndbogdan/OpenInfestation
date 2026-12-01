@@ -1,4 +1,4 @@
-use super::super::Family455560Tail;
+use super::super::OrdnanceTail;
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorConstructorNull, ActorRegistryConfig, ActorTerrainInputs,
@@ -563,7 +563,7 @@ fn seed_flight(
     state.bytes_13e = Some(entry.block);
     state.dword_148 = entry.resource_148;
     match &mut state.tail {
-        Family455560Tail::Zeroed14c {
+        OrdnanceTail::Zeroed14c {
             ribbon_14c,
             byte_150,
             sound_154,
@@ -600,7 +600,7 @@ fn flight_fields(
     let object = arena.object(implant).unwrap();
     let state = arena.actor(implant).unwrap();
     let missile = arena.missile(implant).unwrap();
-    let Family455560Tail::Zeroed14c {
+    let OrdnanceTail::Zeroed14c {
         ribbon_14c,
         byte_150,
         sound_154,

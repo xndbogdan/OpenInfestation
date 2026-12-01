@@ -15,7 +15,7 @@ use std::convert::Infallible;
 
 use thiserror::Error;
 
-use super::{BehaviorResourceClass, Family485f50State};
+use super::{BehaviorResourceClass, ShotState};
 use crate::name_entry::name_entry_rng_next;
 use crate::object_runtime::{
     ActorBehaviorPositionError, ActorDamagePacket, ActorHandle, NativeHeapRef, ObjectArena,
@@ -76,12 +76,10 @@ pub enum CannonShotError<E = Infallible> {
 
 impl ObjectArena {
     /// The cannon's shot or a laser: 00485F50's class, selectors 32 and 31.
-    pub(crate) fn cannon_shot(&self, shot: ObjectId) -> Result<&Family485f50State, ObjectError> {
+    pub(crate) fn cannon_shot(&self, shot: ObjectId) -> Result<&ShotState, ObjectError> {
         let state = self.behavior_resource(shot)?;
         match &state.class {
-            BehaviorResourceClass::Family485f50(family) if matches!(state.selector, 31 | 32) => {
-                Ok(family)
-            }
+            BehaviorResourceClass::Shot(family) if matches!(state.selector, 31 | 32) => Ok(family),
             _ => Err(ObjectError::NotBehaviorResource(shot)),
         }
     }
@@ -89,14 +87,14 @@ impl ObjectArena {
     pub(super) fn cannon_shot_mut(
         &mut self,
         shot: ObjectId,
-    ) -> Result<&mut Family485f50State, ObjectError> {
+    ) -> Result<&mut ShotState, ObjectError> {
         match &mut self.actor_mut(shot)?.extension {
             crate::object_runtime::ActorExtension::BehaviorResource(state)
                 if matches!(state.selector, 31 | 32) =>
             {
                 match &mut state.class {
-                    BehaviorResourceClass::Family485f50(family) => Ok(family),
-                    BehaviorResourceClass::Family455560(_) => {
+                    BehaviorResourceClass::Shot(family) => Ok(family),
+                    BehaviorResourceClass::Ordnance(_) => {
                         Err(ObjectError::NotBehaviorResource(shot))
                     }
                 }
