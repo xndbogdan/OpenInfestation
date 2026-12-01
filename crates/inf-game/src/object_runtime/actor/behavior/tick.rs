@@ -1,3 +1,6 @@
+//! One tick of an actor's weapon timers, the part of the update that counts down
+//! and triggers firing.
+//!
 //! Retained weapon-state timer phase 0048D030 -> 0048D770. This is not
 //! the family descriptor dispatcher or an enclosing virtual +24 completion.
 //!
@@ -9,12 +12,16 @@ use thiserror::Error;
 use super::ActorBehaviorState;
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 
+/// The ways actor behavior tick can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ActorBehaviorTickError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... requires its retained native +140 behavior object.
     #[error("actor {0:?} requires its retained native +140 behavior object")]
     RequiredBehavior(ObjectId),
+    /// Actor reaches native behavior group index, outside groups owned groups.
     #[error(
         "actor {actor:?} reaches native behavior group {index}, outside {groups} owned groups"
     )]
@@ -23,12 +30,15 @@ pub enum ActorBehaviorTickError {
         index: usize,
         groups: usize,
     },
+    /// Actor reaches native +18 allocation DWORD at byte offset, outside entries owned 32-byte
+    /// entries.
     #[error("actor {actor:?} reaches native +18 allocation DWORD at byte {offset:04X}, outside {entries} owned 32-byte entries")]
     EntryBacking {
         actor: ObjectId,
         offset: usize,
         entries: usize,
     },
+    /// Actor requires 0048D000 audio stop for retained sound.
     #[error("actor {actor:?} requires 0048D000 audio stop for retained {sound:?}")]
     RequiredSoundStop {
         actor: ObjectId,

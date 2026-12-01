@@ -1,3 +1,5 @@
+//! Unit tests for the `timed` module.
+
 use super::*;
 
 #[test]

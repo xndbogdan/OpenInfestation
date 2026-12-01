@@ -1,3 +1,5 @@
+//! Unit tests for the `banner` module.
+
 use super::*;
 use crate::network::notices::NetworkGameHold;
 use crate::process_particles::factories::ParticleFactoryProcessState;

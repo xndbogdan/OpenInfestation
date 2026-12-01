@@ -12,25 +12,33 @@ use crate::object_runtime::{
     FamilyHelperHistoryError, FamilyHelperQueryRequest, ObjectArena, ObjectError, ObjectId,
 };
 
+/// A request to run the family gate test: the acting actor and the optional candidate target.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyCandidateGateRequest {
     pub actor: ObjectId,
     pub candidate: Option<ObjectId>,
 }
 
+/// The ways family candidate gate can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyCandidateGateError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `BehaviorPredicateError<E>`.
     #[error(transparent)]
     Predicate(#[from] BehaviorPredicateError<E>),
+    /// Passed up unchanged from `FamilyHelperHistoryError`.
     #[error(transparent)]
     Helper(#[from] FamilyHelperHistoryError),
+    /// Candidate gate requires actor ...'s current XYZ WORDs.
     #[error("candidate gate requires actor {0:?}'s current XYZ WORDs")]
     MissingPosition(ObjectId),
 }
 
 impl ObjectArena {
+    /// Tests whether a candidate target passes the family gate that decides if an actor may engage
+    /// it.
     pub fn test_family_candidate_gate<H: BehaviorPredicateHost>(
         &mut self,
         request: FamilyCandidateGateRequest,

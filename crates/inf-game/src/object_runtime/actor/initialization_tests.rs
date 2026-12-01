@@ -1,3 +1,5 @@
+//! Unit tests for the `initialization` module.
+
 use std::{path::Path, sync::Arc};
 
 use inf_formats::{

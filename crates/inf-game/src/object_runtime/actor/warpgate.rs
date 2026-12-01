@@ -26,6 +26,7 @@ use crate::{
 /// `0048C640`: the model a gate's death shows.
 const GATE_DEATH_MODEL: u16 = 0x11e;
 
+/// State of a warpgate: its structure part and its own fields.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WarpgateState {
     pub intermediate: StructureState,
@@ -61,25 +62,34 @@ const PELAGIA_WAKE: u32 = 1;
 /// your craft".
 const PELAGIA_GATE_HINT: u32 = 9;
 
+/// The ways warpgate can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum WarpgateError {
+    /// Object ... is not a selector-30 actor.
     #[error("object {0:?} is not a selector-30 actor")]
     NotWarpgate(ObjectId),
+    /// Selector-30 operation reached invalid object value.
     #[error("selector-30 operation reached invalid object {0:?}")]
     InvalidObject(ObjectId),
+    /// Selector-30 payload lacks the 0040D950/0048B3C0 extension.
     #[error("selector-30 payload lacks the 0040D950/0048B3C0 extension")]
     MissingPayload,
+    /// Selector-30 postinitialization requires initialized position for value.
     #[error("selector-30 postinitialization requires initialized position for {0:?}")]
     MissingPosition(ObjectId),
+    /// Selector-30 after-load requires the postinitialization selector at +188 for value.
     #[error("selector-30 after-load requires the postinitialization selector at +188 for {0:?}")]
     MissingInitialSelector(ObjectId),
+    /// Passed up unchanged from `GrantClosureError`.
     #[error(transparent)]
     Grant(#[from] GrantClosureError),
+    /// Passed up unchanged from `WorldStartError`.
     #[error(transparent)]
     WorldStart(#[from] WorldStartError),
 }
 
 impl ObjectArena {
+    /// Builds a warpgate actor.
     pub fn allocate_warpgate_actor(
         &mut self,
         request: ActorConstructionRequest<'_>,
@@ -206,6 +216,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// The warpgate state of this actor, or an error if it is not a warpgate.
     pub fn warpgate_actor(&self, object: ObjectId) -> Result<&WarpgateState, WarpgateError> {
         match &self
             .actor(object)

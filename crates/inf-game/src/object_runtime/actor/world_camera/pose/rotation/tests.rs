@@ -1,3 +1,5 @@
+//! Unit tests for the `rotation` module.
+
 use super::*;
 
 fn table() -> [u16; 4096] {

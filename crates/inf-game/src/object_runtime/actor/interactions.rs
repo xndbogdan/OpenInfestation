@@ -1,3 +1,6 @@
+//! The shared callbacks actors answer: the component query and the numeric and
+//! void callbacks of the warpgate.
+//!
 //! Canonical actor +50/+54, Warpgate numeric +CC and void +9C callbacks.
 //!
 //! The actor-bearing APIs authenticate the actual represented class before
@@ -13,6 +16,7 @@ use crate::{
     object_runtime::{ObjectArena, ObjectError, ObjectId},
 };
 
+/// Which table a component query reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorComponentQueryMode {
     /// Every represented canonical +50 table selects the null 00401300 body.
@@ -21,6 +25,7 @@ pub enum ActorComponentQueryMode {
     Interaction54,
 }
 
+/// A request to query an actor's component.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorComponentQueryRequest {
     pub actor: ObjectId,
@@ -59,14 +64,19 @@ impl std::fmt::Debug for ActorInteractionNotificationContext<'_> {
     }
 }
 
+/// The ways actor interaction can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum ActorInteractionError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Interaction component ... answers +CC with a relation the port does not own.
     #[error("interaction component {0:?} answers +CC with a relation the port does not own")]
     NotWarpgate(ObjectId),
+    /// Actor has no known interaction byte at +offset.
     #[error("actor {actor:?} has no known interaction byte at +{offset:03X}")]
     Uninitialized { actor: ObjectId, offset: u16 },
+    /// 0043F86A requires the actual 005471C0 animation clock.
     #[error("0043F86A requires the actual 005471C0 animation clock")]
     MissingAnimationClock,
 }

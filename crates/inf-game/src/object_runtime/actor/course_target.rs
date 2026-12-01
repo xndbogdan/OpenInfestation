@@ -88,6 +88,7 @@ pub struct CourseTargetAfterLoad {
 }
 
 impl ObjectArena {
+    /// Builds a course-target actor.
     pub fn allocate_course_target(
         &mut self,
         request: ActorConstructionRequest<'_>,
@@ -98,6 +99,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `CourseTargetState` of this object, or an error if the object is not of this kind.
     pub fn course_target(&self, object: ObjectId) -> Result<&CourseTargetState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::CourseTarget(state) => Ok(state),

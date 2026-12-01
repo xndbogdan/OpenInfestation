@@ -1,3 +1,5 @@
+//! Unit tests for the `grant_notification` module.
+
 use super::*;
 use crate::{
     object_runtime::{

@@ -149,6 +149,7 @@ pub enum BoulderParticle {
 
 /// The services the contact's dust reaches after the shared 0047D2F0.
 pub trait BouldersContactHost {
+    /// The error type these services fail with.
     type Error;
     /// One 0048F060 draw.
     fn random(&mut self) -> Result<u32, Self::Error>;
@@ -163,20 +164,28 @@ pub trait BouldersContactHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways boulders can fail.
 #[derive(Debug, Error)]
 pub enum BouldersError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Boulder ... reads its unwritten +138 before its postinitialization.
     #[error("boulder {0:?} reads its unwritten +138 before its postinitialization")]
     UnwrittenHome(ObjectId),
+    /// Boulder ... divides its arc by a zero radius at 00405876.
     #[error("boulder {0:?} divides its arc by a zero radius at 00405876")]
     ZeroRadius(ObjectId),
+    /// Boulder ... physics 0047B1E0.
     #[error("boulder {0:?} physics 0047B1E0")]
     Physics(ObjectId, #[source] ActorMotionError),
+    /// Passed up unchanged from `FamilyUpdateError<E>`.
     #[error(transparent)]
     Status(FamilyUpdateError<E>),
+    /// Boulder ... is not a bursting boulder, whose +148 times its burst.
     #[error("boulder {0:?} is not a bursting boulder, whose +148 times its burst")]
     NotBurstingBoulder(ObjectId),
+    /// Bursting boulder actor service at address: error.
     #[error("bursting boulder {actor:?} service at {address:08X}: {error}")]
     Host {
         actor: ObjectId,
@@ -191,14 +200,19 @@ impl<E> From<FamilyUpdateError<E>> for BouldersError<E> {
     }
 }
 
+/// The ways boulders contact can fail.
 #[derive(Debug, Error)]
 pub enum BouldersContactError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Boulder actor contact left DWORD +offset unwritten at 00405A96.
     #[error("boulder {actor:?} contact left DWORD +{offset:02X} unwritten at 00405A96")]
     RequiredContact { actor: ObjectId, offset: u8 },
+    /// Boulder ... contact needs H12 entry zero at 00405B15.
     #[error("boulder {0:?} contact needs H12 entry zero at 00405B15")]
     MissingTerrain(ObjectId),
+    /// Boulder contact service failed (the underlying error is carried along).
     #[error("boulder contact service failed: {0}")]
     Host(E),
 }
@@ -301,6 +315,7 @@ impl ObjectArena {
         self.tick_boulders(remains, delta, status_load_factor, sine_quarter, host)
     }
 
+    /// The `BouldersState` of this object, or an error if the object is not of this kind.
     pub fn boulders(&self, object: ObjectId) -> Result<&BouldersState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::Boulders(state) => Ok(state),

@@ -108,6 +108,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `CaptureNodeState` of this object, or an error if the object is not of this kind.
     pub fn capture_node(&self, object: ObjectId) -> Result<&CaptureNodeState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::CaptureNode(state) => Ok(state),

@@ -34,12 +34,15 @@ use crate::{
     ResidentRuntime,
 };
 
+/// What a weapon-firing pass borrows: the behaviour tables, the shared random-number state and the
+/// other world pieces firing reads.
 pub struct WeaponFiringContext<'a> {
     pub tables: &'a mut ProcessActorBehaviorTables,
     /// The current object-pass loan, including previous model RNG draws.
     pub rng: &'a mut u32,
 }
 
+/// One shot to emit: the firing actor, the firing queue node and the position of the shot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WeaponEmissionRequest {
     pub actor: ObjectId,
@@ -50,7 +53,9 @@ pub struct WeaponEmissionRequest {
 /// The drain owns the prefix and normal-return unlink. Tests may stop at the
 /// actual emitter boundary; production supplies WeaponFiringRuntime below.
 pub trait WeaponFiringEmitter {
+    /// The error type these services fail with.
     type Error;
+    /// Emits one shot of a weapon.
     fn emit(
         &mut self,
         arena: &mut ObjectArena,
@@ -59,27 +64,37 @@ pub trait WeaponFiringEmitter {
     ) -> Result<(), Self::Error>;
 }
 
+/// How many shots a firing drain emitted.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WeaponFiringDrainSummary {
     pub emitted: usize,
 }
 
+/// The ways weapon firing drain can fail.
 #[derive(Debug, Error)]
 pub enum WeaponFiringDrainError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `ActorBehaviorPositionError`.
     #[error(transparent)]
     Position(#[from] ActorBehaviorPositionError),
+    /// Passed up unchanged from `BehaviorCacheStorageError`.
     #[error(transparent)]
     Storage(#[from] BehaviorCacheStorageError),
+    /// Passed up unchanged from `ActorServiceHeapError`.
     #[error(transparent)]
     Heap(#[from] ActorServiceHeapError),
+    /// Actor ... requires its current +140 firing behavior.
     #[error("actor {0:?} requires its current +140 firing behavior")]
     MissingBehavior(ObjectId),
+    /// Firing node ... was stopped during a drain; replay is blocked.
     #[error("firing node {0:?} was stopped during a drain; replay is blocked")]
     PreviouslyStopped(NativeHeapRef),
+    /// 0048C890 emission stopped for node: source.
     #[error("0048C890 emission stopped for {node:?}: {source}")]
     Emission { node: NativeHeapRef, source: E },
 }
@@ -109,6 +124,8 @@ fn queued_row(
 }
 
 impl ObjectArena {
+    /// Emits every queued shot of an actor's weapon, in the order retail does, and reports how many
+    /// were emitted.
     pub fn drain_actor_firing<H: WeaponFiringEmitter>(
         &mut self,
         actor: ObjectId,
@@ -226,10 +243,13 @@ impl ObjectArena {
 /// remains owned; its later update/draw and489600 impact are distinct limits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum WeaponEmissionLimit {
+    /// Actor virtual+48 velocity basis required at0048C8ED.
     #[error("actor virtual+48 velocity basis required at0048C8ED")]
     ActorVelocityBasis,
+    /// Unowned firing factory ... at0048C9AC.
     #[error("unowned firing factory {0:08X} at0048C9AC")]
     Factory(u32),
+    /// Actor-resource firing resource flagsflags required at0048C9CE.
     #[error("actor-resource firing {resource} flags{flags:02X} required at0048C9CE")]
     ActorResource { resource: u32, flags: u8 },
     /// 0048CA02: a live earlier shot of an unported class answers +98.
@@ -243,34 +263,48 @@ pub enum WeaponEmissionLimit {
     /// whose map jitter and flash need the world's owners, here not lent.
     #[error("the detonator's pulse 0048D980 (upgrade 0x26) needs the world's map and flash")]
     Pulse,
+    /// Particle network notice00492500 required.
     #[error("particle network notice00492500 required")]
     NetworkNotice,
+    /// Particle impact00489600 required.
     #[error("particle impact00489600 required")]
     Impact489600,
 }
 
+/// The ways weapon emission can fail.
 #[derive(Debug, Error)]
 pub enum WeaponEmissionError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `BehaviorCacheStorageError`.
     #[error(transparent)]
     Storage(#[from] BehaviorCacheStorageError),
+    /// Passed up unchanged from `ActorServiceHeapError`.
     #[error(transparent)]
     Heap(#[from] ActorServiceHeapError),
+    /// Passed up unchanged from `WeaponEmissionLimit`.
     #[error(transparent)]
     Limit(#[from] WeaponEmissionLimit),
+    /// Passed up unchanged from `ParticleFactoryError<WeaponEmissionLimit>`.
     #[error(transparent)]
     Factory(#[from] ParticleFactoryError<WeaponEmissionLimit>),
+    /// Passed up unchanged from `ProcessSoundRecordError`.
     #[error(transparent)]
     Sound(#[from] ProcessSoundRecordError),
+    /// Actor ... requires its current +140 firing behavior.
     #[error("actor {0:?} requires its current +140 firing behavior")]
     MissingBehavior(ObjectId),
+    /// The shot's construction stopped (the underlying error is carried along).
     #[error("the shot's construction stopped: {0}")]
     Shot(String),
+    /// 0048CB71 extra particle (the underlying error is carried along).
     #[error("0048CB71 extra particle: {0}")]
     ExtraParticle(String),
+    /// The detonator 0048CB00 (the underlying error is carried along).
     #[error("the detonator 0048CB00: {0}")]
     Detonator(String),
 }
@@ -288,6 +322,8 @@ pub trait DetonatorPulseHost {
     ) -> Result<(), String>;
 }
 
+/// What the firing code borrows from the game: the retail executable tables, the particle-factory
+/// state and the particle runtime.
 pub struct WeaponFiringRuntime<'a, 'exe> {
     pub executable: FrontendExecutable<'exe>,
     pub factory_process: &'a ParticleFactoryProcessState,

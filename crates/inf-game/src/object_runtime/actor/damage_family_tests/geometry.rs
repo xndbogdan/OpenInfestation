@@ -1,3 +1,5 @@
+//! Unit tests for the `damage_family` module (geometry).
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

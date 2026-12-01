@@ -1,3 +1,5 @@
+//! Unit tests for the `behavior_resource` module.
+
 use super::*;
 use inf_formats::{
     BehaviorResourcePayload as P, BehaviorResourcePayloadTail as T, ByteSpan, ConstructorField,

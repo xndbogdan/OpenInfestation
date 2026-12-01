@@ -64,6 +64,7 @@ impl CameraParameterBlock {
     }
 }
 
+/// State of the world camera actor: its two parameter blocks and the rest of its fields.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorldCameraState {
     pub block_138: CameraParameterBlock,
@@ -151,6 +152,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `WorldCameraState` of this object, or an error if the object is not of this kind.
     pub fn world_camera_state(&self, object: ObjectId) -> Result<&WorldCameraState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::WorldCamera(state) => Ok(state),

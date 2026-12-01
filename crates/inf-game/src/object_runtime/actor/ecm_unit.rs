@@ -148,6 +148,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `EcmUnitState` of this object, or an error if the object is not of this kind.
     pub fn ecm_unit(&self, object: ObjectId) -> Result<&EcmUnitState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::EcmUnit(state) => Ok(state),

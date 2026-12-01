@@ -1,3 +1,5 @@
+//! Unit tests for the `cinematic_helper` module.
+
 use super::*;
 use crate::object_runtime::{
     construct_world_object, ActorFactoryInputs, ActorRegistryConfig, ActorTerrainInputs,

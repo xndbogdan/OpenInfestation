@@ -1,3 +1,7 @@
+//! The Capture the Banner objects: the banner itself and the base it belongs to.
+//! This module holds their state, the events that move the banner (dropped,
+//! taken, captured, returned home) and how the teams score for them.
+//!
 //! Capture the Banner's banner (class 40) and base (class 41). The base
 //! is the shared actor `0047A7A0` with the final table `005267E0`; the
 //! banner (`0045B4A0`, table `005260A0`) builds on it. Both tables are the
@@ -35,13 +39,19 @@ const TEAMS: u32 = 0x13;
 
 /// The banner's events (`0045BCB0`, messages 13 to 17).
 pub const BANNER_SHOWN: u8 = 0;
+/// Banner event: the banner was dropped.
 pub const BANNER_DROPPED: u8 = 1;
+/// Banner event: the banner was taken.
 pub const BANNER_TAKEN: u8 = 2;
+/// Banner event: the banner was captured.
 pub const BANNER_CAPTURED: u8 = 3;
+/// Banner event: the banner went home.
 pub const BANNER_HOME: u8 = 4;
 /// `0045BCB0`'s message for each event.
 const EVENT_MESSAGES: [u32; 5] = [0xe, 0xf, 0xd, 0x10, 0x11];
 
+/// A capture-the-flag banner: whether it is away from home, who carries it and when it returns
+/// home.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BannerState {
     /// +138: away from home; a local banner goes home when +150 runs out.
@@ -66,6 +76,7 @@ pub struct BannerState {
 
 /// What the banner and the base reach besides the arena.
 pub trait BannerHost {
+    /// The error type these services fail with.
     type Error;
     /// `0046CC50(banner, event, value)` on the first player: its line and,
     /// when its own unit captured the banner, the pickup (4, 5000).
@@ -91,20 +102,28 @@ pub struct BannerRequest<'a> {
     pub terrain: &'a TerrainRuntime,
 }
 
+/// The ways banner can fail.
 #[derive(Debug, Error)]
 pub enum BannerError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Banner ... reads its unwritten value.
     #[error("banner {0:?} reads its unwritten {1}")]
     Unwritten(ObjectId, &'static str),
+    /// Banner ... names no live carrier (0045B9E0 reads through it).
     #[error("banner {0:?} names no live carrier (0045B9E0 reads through it)")]
     Carrier(ObjectId),
+    /// ...'s +64 view is ported only for a vehicle and the camera.
     #[error("{0:?}'s +64 view is ported only for a vehicle and the camera")]
     View(ObjectId),
+    /// Banner ... scores outside a network game.
     #[error("banner {0:?} scores outside a network game")]
     NoNetworkGame(ObjectId),
+    /// Banner ... scores for team ..., which has no task.
     #[error("banner {0:?} scores for team {1}, which has no task")]
     Team(ObjectId, u32),
+    /// Banner host (the underlying error is carried along).
     #[error("banner host: {0}")]
     Host(E),
 }
@@ -147,6 +166,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `BannerState` of this object, or an error if the object is not of this kind.
     pub fn banner(&self, object: ObjectId) -> Result<&BannerState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::Banner(state) => Ok(state),
@@ -161,6 +181,7 @@ impl ObjectArena {
         }
     }
 
+    /// True when the object is a live banner base.
     pub fn is_banner_base(&self, object: ObjectId) -> bool {
         self.actor(object)
             .is_ok_and(|actor| matches!(actor.extension, ActorExtension::BannerBase))

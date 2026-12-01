@@ -11,6 +11,8 @@ use crate::object_runtime::{
 };
 use crate::world_statistics::{ActorRetirementAttribution, ActorStatisticCategory};
 
+/// A request to change an actor's state: the target state and the argument retail passes to virtual
+/// +B0 at state zero.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorStateChangeRequest {
     pub target_state: i32,
@@ -19,6 +21,8 @@ pub struct ActorStateChangeRequest {
     pub source: ActorHandle,
 }
 
+/// A question the state change asks about the actor, such as whether it is excluded from
+/// attribution.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorStateChangeQuery {
     /// Virtual +68: nonzero skips attribution and the selector-18 statistic.
@@ -27,6 +31,7 @@ pub enum ActorStateChangeQuery {
     HasDerived58,
 }
 
+/// Something the state change asks the game to do, such as counting a statistic for the owner.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorStateChangeEffect<O> {
     /// Increment the +154 statistic on the owner captured before attribution.
@@ -46,10 +51,14 @@ pub enum ActorStateChangeEffect<O> {
     },
 }
 
+/// What the state change needs from the game: the actor's virtual calls and the statistics owner.
 pub trait ActorStateChangeHost {
+    /// The error type these services fail with.
     type Error;
+    /// The game's handle for the owner a state change is attributed to.
     type AttributionOwner: Copy;
 
+    /// Answers a question about an actor for the state change.
     fn query(
         &mut self,
         arena: &mut ObjectArena,
@@ -67,6 +76,7 @@ pub trait ActorStateChangeHost {
         source: ActorHandle,
     ) -> Result<Self::AttributionOwner, Self::Error>;
 
+    /// Performs an effect the state change asks for.
     fn effect(
         &mut self,
         arena: &mut ObjectArena,
@@ -74,12 +84,16 @@ pub trait ActorStateChangeHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways actor state change can fail.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum ActorStateChangeError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... retirement requires process0054E894 at0047CEA0.
     #[error("actor {0:?} retirement requires process0054E894 at0047CEA0")]
     MissingProcessNullHandle(ObjectId),
+    /// Actor lifecycle host operation failed.
     #[error("actor lifecycle host operation failed")]
     Host(E),
 }

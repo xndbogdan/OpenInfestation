@@ -1,3 +1,6 @@
+//! How actors receive messages: a message sent to one actor, to every actor near
+//! the sender or to every actor, and what each actor class does with it.
+//!
 //! The +98 of the actor classes the port builds, for a message that
 //! 0047DD80 sends one actor, 0047DAF0's radius arm and 0047DBF0's team walk
 //! send every actor near the sender, or 0047DAF0's zero-radius arm sends
@@ -60,16 +63,22 @@ pub enum ActorMessageReply {
     Release { grant: u16 },
 }
 
+/// The ways actor message can fail.
 #[derive(Debug, Error)]
 pub enum ActorMessageError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `VehicleMessageError`.
     #[error(transparent)]
     Vehicle(#[from] VehicleMessageError),
+    /// Passed up unchanged from `super::SirenError<std::convert::Infallible>`.
     #[error(transparent)]
     Siren(#[from] super::SirenError<std::convert::Infallible>),
+    /// Actor's +98 function for message code is not ported.
     #[error("{actor:?}'s +98 {function:08X} for message {code:#x} is not ported")]
     Unported {
         actor: ObjectId,
@@ -89,7 +98,7 @@ pub enum ActorMessageError {
 /// The receiver's +98, by its final table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Receiver {
-    Family4270b0,
+    FamilyBase,
     LinkedEye,
     Turret,
     AcamVehicle,
@@ -148,16 +157,16 @@ impl ObjectArena {
                 DerivedActorClass::Turret(_) => Some(Receiver::Turret),
                 DerivedActorClass::Objectives(_) => Some(Receiver::Objectives),
                 DerivedActorClass::Eye(eye) if eye.pair.is_some() => Some(Receiver::LinkedEye),
-                DerivedActorClass::Base | DerivedActorClass::Eye(_) => Some(Receiver::Family4270b0),
+                DerivedActorClass::Base | DerivedActorClass::Eye(_) => Some(Receiver::FamilyBase),
                 DerivedActorClass::AiUnit(family) => match &family.class {
                     AiUnitClass::ProbeUnit(probe) => match &probe.class {
                         ProbeUnitClass::Scientist(_) => Some(Receiver::Scientist),
                         ProbeUnitClass::Base | ProbeUnitClass::GroundUnit(_) => {
-                            Some(Receiver::Family4270b0)
+                            Some(Receiver::FamilyBase)
                         }
                     },
                     AiUnitClass::Base | AiUnitClass::Pership(_) | AiUnitClass::AlienShip(_) => {
-                        Some(Receiver::Family4270b0)
+                        Some(Receiver::FamilyBase)
                     }
                 },
             },
@@ -210,7 +219,7 @@ impl ObjectArena {
             code,
         };
         let receiver = self.message_receiver(actor)?.ok_or_else(|| unported(0))?;
-        let family40de70 = |code: i32| match code {
+        let base_default_reply = |code: i32| match code {
             7 | 8 => Err(unported(0x0040_de70)),
             _ => Ok(ActorMessageReply::Done(0)),
         };
@@ -246,7 +255,7 @@ impl ObjectArena {
                 super::LinkedEyeMessage::Done => Ok(ActorMessageReply::Done(0)),
                 super::LinkedEyeMessage::Strike => Err(unported(0x0040_8a70)),
             },
-            Receiver::Family4270b0 => {
+            Receiver::FamilyBase => {
                 if code == 0xd {
                     raise(&mut self.derived_actor_mut(actor)?.word_17a);
                 }
@@ -341,7 +350,7 @@ impl ObjectArena {
                     Ok(ActorMessageReply::Done(0))
                 }
                 0x15 => Err(unported(0x0048_c470)),
-                _ => family40de70(code),
+                _ => base_default_reply(code),
             },
             Receiver::Factory => match code {
                 6 | 0x18 => Err(unported(0x0042_f380)),
@@ -355,11 +364,11 @@ impl ObjectArena {
                         None => ActorMessageReply::Done(0),
                     })
                 }
-                _ => family40de70(code),
+                _ => base_default_reply(code),
             },
-            Receiver::SeismicStabiliser => family40de70(code),
+            Receiver::SeismicStabiliser => base_default_reply(code),
             Receiver::TerrainBridge => match code {
-                7 | 8 => family40de70(code),
+                7 | 8 => base_default_reply(code),
                 // 0040A180 restarts +170 for 2 (+167 clear) or 3 (+167 set),
                 // then the family's 0040DE70 answers 0.
                 _ => {
@@ -387,7 +396,7 @@ impl ObjectArena {
                     state.byte_166 = state.byte_166.wrapping_sub(message.argument as u8);
                     Ok(ActorMessageReply::Done(0))
                 }
-                _ => family40de70(code),
+                _ => base_default_reply(code),
             },
         }
     }

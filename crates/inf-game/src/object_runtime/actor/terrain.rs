@@ -6,7 +6,9 @@ use crate::{
     terrain_runtime::TerrainRuntime,
 };
 
+/// What the actor terrain code needs from the game: sampling the terrain at an actor's position.
 pub trait ActorTerrainHost {
+    /// The error type these services fail with.
     type Error;
 
     /// Acquire the current H12 slot zero through the 0055EE38 owner. The

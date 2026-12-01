@@ -1,3 +1,5 @@
+//! Unit tests for the `sticky_charge` module.
+
 use serde::Deserialize;
 
 use super::*;

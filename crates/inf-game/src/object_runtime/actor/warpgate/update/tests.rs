@@ -1,3 +1,5 @@
+//! Unit tests for the `update` module.
+
 use super::*;
 use crate::object_runtime::actor::warpgate::tests::{arena, request};
 use crate::process_sound::{ProcessSoundRuntime, ProcessSoundVoiceRef};

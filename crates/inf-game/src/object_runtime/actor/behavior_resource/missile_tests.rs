@@ -1,3 +1,5 @@
+//! Unit tests for the `missile` module.
+
 use serde::Deserialize;
 
 use super::*;

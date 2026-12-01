@@ -1,3 +1,5 @@
+//! Unit tests for the `state_change_statistics` module.
+
 use super::*;
 use crate::object_runtime::{ActorConstructionRequest, ActorRegistryConfig, ActorTerrainInputs};
 use crate::world_mission::RECORD_0C_BYTES;

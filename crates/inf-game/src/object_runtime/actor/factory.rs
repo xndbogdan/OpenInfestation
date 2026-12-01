@@ -114,6 +114,7 @@ impl FactoryState {
 }
 
 impl ObjectArena {
+    /// Builds a factory actor.
     pub fn allocate_factory(
         &mut self,
         request: ActorConstructionRequest<'_>,
@@ -135,6 +136,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `FactoryState` of this object, or an error if the object is not of this kind.
     pub fn factory(&self, object: ObjectId) -> Result<&FactoryState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::Factory(state) => Ok(state),

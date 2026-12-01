@@ -1,3 +1,6 @@
+//! Tests for the boulders: they compare the port with the retail routines and
+//! with the boulders of two worlds.
+//!
 //! The Boulders against their disassembly (00405780, 00405D10, 00405DC0,
 //! 004057D0, 00405A00 and 00405E30) and Infest03's and Infest04's boulders
 //! (`boulders.js`).

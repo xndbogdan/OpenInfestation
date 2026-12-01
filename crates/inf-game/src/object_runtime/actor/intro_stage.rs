@@ -42,21 +42,28 @@ pub struct InstanceCommandAllocation {
     relocations: Arc<[AssetRelocation]>,
 }
 
+/// The ways instance command allocation can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum InstanceCommandAllocationError {
+    /// Instance command allocation span is outside its source.
     #[error("instance command allocation span is outside its source")]
     SourceRange,
+    /// Instance suffix does not borrow this command allocation.
     #[error("instance suffix does not borrow this command allocation")]
     SourceIdentity,
+    /// Intro stage command 16 requires an owned command allocation.
     #[error("intro stage command 16 requires an owned command allocation")]
     MissingOwner,
+    /// Particle emitter command 2 requires an owned command allocation.
     #[error("particle emitter command 2 requires an owned command allocation")]
     MissingParticleEmitterOwner,
+    /// Retained command offset allocation_offset is outside its allocation.
     #[error("retained command offset {allocation_offset:#x} is outside its allocation")]
     RetainedOffset { allocation_offset: u32 },
 }
 
 impl InstanceCommandAllocation {
+    /// Builds the intro stage's data from the source bytes and the main payload.
     pub fn new(
         source: Arc<[u8]>,
         main_payload: ByteSpan,
@@ -74,22 +81,27 @@ impl InstanceCommandAllocation {
         })
     }
 
+    /// The source bytes of the intro data.
     pub fn source(&self) -> &[u8] {
         self.allocation.source()
     }
 
+    /// The main payload of the intro data.
     pub fn main_payload(&self) -> ByteSpan {
         self.allocation.main_payload()
     }
 
+    /// The runtime allocation holding the intro data.
     pub fn runtime_allocation(&self) -> &Arc<RuntimeAllocation> {
         &self.allocation
     }
 
+    /// The relocations applied to the intro data.
     pub fn relocations(&self) -> &[AssetRelocation] {
         &self.relocations
     }
 
+    /// The intro's commands, read against the placement.
     pub fn commands<'a>(
         &'a self,
         placement: &'a PlacementInstanceAssets,
@@ -137,6 +149,7 @@ impl RetainedInstanceCommand {
         }
     }
 
+    /// The instance command allocation of the intro stage.
     pub fn allocation(&self) -> &Arc<InstanceCommandAllocation> {
         &self.allocation
     }
@@ -194,6 +207,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `IntroStageState` of this object, or an error if the object is not of this kind.
     pub fn intro_stage(&self, object: ObjectId) -> Result<&IntroStageState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::IntroStage(state) => Ok(state),

@@ -1,3 +1,6 @@
+//! The weapon behaviour tables actors fire from: which table an actor uses, how
+//! its first row is chosen and how the damage test reads them.
+//!
 //! Constructor-guard behavior storage, 00426C80/0048CC70, and the initial
 //! selection performed by 00428390, plus shared damage predicate 0048D820.
 //! model_custom_vertex owns retained group capture 0048CF70 on this same storage.
@@ -38,18 +41,31 @@ pub use family_gate::{FamilyCandidateGateError, FamilyCandidateGateRequest};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ActorBehaviorTable {
+    /// Behaviour table 1 (retail table at 00530E60).
     Mode01 = 0x0053_0e60,
+    /// Behaviour table 2 (retail table at 00530F10).
     Mode02 = 0x0053_0f10,
+    /// Behaviour table 3 (retail table at 00530F68).
     Mode03 = 0x0053_0f68,
+    /// Behaviour table 4 (retail table at 00530F98).
     Mode04 = 0x0053_0f98,
+    /// Behaviour table 5 (retail table at 00530FF0).
     Mode05 = 0x0053_0ff0,
+    /// Behaviour table 6 (retail table at 00531048).
     Mode06 = 0x0053_1048,
+    /// Behaviour table 7 (retail table at 005310A0).
     Mode07 = 0x0053_10a0,
+    /// Behaviour table 8 (retail table at 005310D0).
     Mode08 = 0x0053_10d0,
+    /// Behaviour table 9 (retail table at 00531100).
     Mode09 = 0x0053_1100,
+    /// Behaviour table 10 (retail table at 00531130).
     Mode10 = 0x0053_1130,
+    /// Behaviour table 11 (retail table at 00531160).
     Mode11 = 0x0053_1160,
+    /// Behaviour table 12 (retail table at 00531190).
     Mode12 = 0x0053_1190,
+    /// Behaviour table 13 (retail table at 00530EB8).
     Mode13 = 0x0053_0eb8,
     /// Selector 2 points +14 at its own +26C copy of these 00530158 bytes.
     AcamVehicleCopy = 0x0053_0158,
@@ -158,6 +174,7 @@ impl crate::object_runtime::ObjectArena {
         Ok(&mut self.derived_actor_mut(actor)?.behavior)
     }
 
+    /// Releases an actor's behaviour data when the actor is torn down.
     pub fn teardown_actor_behavior(
         &mut self,
         actor: crate::object_runtime::ObjectId,

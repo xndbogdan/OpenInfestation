@@ -1,3 +1,6 @@
+//! The rotations used to pose the camera: a local rotation of a vector followed
+//! by one axis-and-angle rotation.
+//!
 //! 0047A760 -> 004909E0 -> 00490FC0/00491D10. Local rotation-vector
 //! transformation followed by one axis/angle rotation, not Euler calls.
 

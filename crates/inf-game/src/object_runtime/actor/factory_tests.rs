@@ -1,3 +1,5 @@
+//! Unit tests for the `factory` module.
+
 use super::*;
 use crate::object_runtime::{ActorRegistryConfig, ActorTerrainInputs};
 

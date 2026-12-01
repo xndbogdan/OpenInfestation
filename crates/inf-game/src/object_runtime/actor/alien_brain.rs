@@ -137,16 +137,22 @@ pub trait AlienBrainHost: AlienAttackHost {
     fn shake(&mut self);
 }
 
+/// The ways alien brain can fail.
 #[derive(Debug, Error)]
 pub enum AlienBrainError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `AlienAttackError<E>`.
     #[error(transparent)]
     Attack(#[from] AlienAttackError<E>),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `PlayerMessageError`.
     #[error(transparent)]
     Message(#[from] PlayerMessageError),
+    /// Brain actor reads the liquid level +19A, unwritten before state 0, at address.
     #[error(
         "brain {actor:?} reads the liquid level +19A, unwritten before state 0, at {address:08X}"
     )]
@@ -155,6 +161,7 @@ pub enum AlienBrainError<E> {
     /// answers for the vehicle (00402790, its +148) alone.
     #[error("brain {actor:?} reads the target of {unit:?}, whose +D0 is not the vehicle's")]
     UnitTarget { actor: ObjectId, unit: ObjectId },
+    /// Brain actor service at address: error.
     #[error("brain {actor:?} service at {address:08X}: {error}")]
     Host {
         actor: ObjectId,
@@ -188,6 +195,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `AlienBrainState` of this object, or an error if the object is not of this kind.
     pub fn alien_brain(&self, actor: ObjectId) -> Result<&AlienBrainState, ObjectError> {
         self.alien_attack(actor)?
             .brain
@@ -210,6 +218,8 @@ impl ObjectArena {
         self.alien_brain
     }
 
+    /// Mutable access to the counters and phase shared by all alien brains, which are not part of
+    /// any one brain.
     pub fn alien_brain_words_mut(&mut self) -> &mut AlienBrainWords {
         &mut self.alien_brain
     }

@@ -1,3 +1,5 @@
+//! Unit tests for the `remote_beamer` module.
+
 use super::*;
 use serde_json::Value;
 

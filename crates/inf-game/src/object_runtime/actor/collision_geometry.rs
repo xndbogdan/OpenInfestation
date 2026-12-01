@@ -1,3 +1,6 @@
+//! The contact geometry actors share: sphere, box and terrain tests used when two
+//! things touch.
+//!
 //! Shared auxiliary contact geometry behind 004F1420 and 004F2B30, and the
 //! terrain sphere kernel 0044EC90.
 //!

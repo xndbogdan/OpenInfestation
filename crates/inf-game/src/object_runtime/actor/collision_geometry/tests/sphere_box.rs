@@ -1,3 +1,5 @@
+//! Unit tests for the `collision_geometry` module (sphere_box).
+
 use super::*;
 
 fn word(v: &Value) -> u32 {

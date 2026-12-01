@@ -1,3 +1,5 @@
+//! Unit tests for the `intro` module.
+
 use super::*;
 use crate::intro_sequence::{IntroAllocationWords, IntroHost};
 use crate::world_map::{MapLoadContext, MapLoadState, ProcessWorldMapRuntime};

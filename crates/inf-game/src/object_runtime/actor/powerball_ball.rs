@@ -47,7 +47,9 @@ const TAKE_REACH_SQUARED: i32 = 250_000;
 /// The ball's sounds (00487F10 with both values 0x10000): play resuming at
 /// home, a side ahead or behind, and the goals.
 pub const SOUND_KICK_OFF: u32 = 0x33;
+/// Sound number of a goal (retail 0x34).
 pub const SOUND_GOAL: u32 = 0x34;
+/// Sound number of a double goal (retail 0x35).
 pub const SOUND_DOUBLE_GOAL: u32 = 0x35;
 /// The goal bytes' bit for a side that has won, and their idle value.
 pub const GOAL_WON: u8 = 0x80;
@@ -110,34 +112,47 @@ impl BallState {
     }
 }
 
+/// The ways ball can fail.
 #[derive(Debug, Error)]
 pub enum BallError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Ball ... reads its unwritten value.
     #[error("ball {0:?} reads its unwritten {1}")]
     Unwritten(ObjectId, &'static str),
+    /// Passed up unchanged from `InverseSineQ31Error`.
     #[error(transparent)]
     Angle(#[from] InverseSineQ31Error),
+    /// Passed up unchanged from `BouldersError<E>`.
     #[error(transparent)]
     Boulder(BouldersError<E>),
+    /// Ball service at address: error.
     #[error("ball {ball:?} service at {address:08X}: {error}")]
     Host {
         ball: ObjectId,
         address: u32,
         error: E,
     },
+    /// A short ball sync (no bit 7) reads stack residue (addresses) into +14C, +15C and +174.
     #[error(
         "a short ball sync (no bit 7) reads stack residue (addresses) into +14C, +15C and +174"
     )]
     ShortSync,
+    /// Ball sync ends before its offset value.
     #[error("ball sync ends before its offset {0}")]
     SyncShort(usize),
+    /// Goal ... has no side (+6C is ...): 00403F40 adds to the bytes before 0052E528.
     #[error("goal {0:?} has no side (+6C is {1}): 00403F40 adds to the bytes before 0052E528")]
     GoalSide(ObjectId, i32),
+    /// Goal's scorer is in slot, past 0054E798's table.
     #[error("goal {goal:?}'s scorer is in slot {slot}, past 0054E798's table")]
     ScorerSlot { goal: ObjectId, slot: usize },
+    /// A Powerball line (the underlying error is carried along).
     #[error("a Powerball line: {0}")]
     Format(String),
+    /// Powerball's restart (0046A644) clears the network game's scores 0054E798, which no game
+    /// holds.
     #[error("Powerball's restart (0046A644) clears the network game's scores 0054E798, which no game holds")]
     NoScores,
 }
@@ -193,6 +208,7 @@ fn length(square: i32) -> i32 {
 }
 
 impl ObjectArena {
+    /// The `BallState` of this object, or an error if the object is not of this kind.
     pub fn ball(&self, object: ObjectId) -> Result<&BallState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::Boulders(state) => state
@@ -216,6 +232,7 @@ impl ObjectArena {
         }
     }
 
+    /// True when the object is a live ball.
     pub fn is_ball(&self, object: ObjectId) -> bool {
         self.ball(object).is_ok()
     }
@@ -231,6 +248,7 @@ impl ObjectArena {
         self.powerball_goals
     }
 
+    /// Sets the two sides' goal bytes.
     pub fn set_powerball_goals(&mut self, goals: [u8; 2]) {
         self.powerball_goals = goals;
     }

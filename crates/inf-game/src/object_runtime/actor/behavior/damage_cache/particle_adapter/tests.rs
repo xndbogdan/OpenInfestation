@@ -1,3 +1,5 @@
+//! Unit tests for the `particle_adapter` module.
+
 use super::super::tests::{fixture, process, tables};
 use super::*;
 use crate::object_runtime::{

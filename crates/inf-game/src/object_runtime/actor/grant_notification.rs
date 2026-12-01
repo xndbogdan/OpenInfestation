@@ -16,30 +16,39 @@ use crate::object_runtime::{
     PlayerActorLookupRequest,
 };
 
+/// Who receives a grant-difference notification: one actor or everyone in the actor list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorGrantDifferenceDelivery {
+    /// One actor.
     Actor(ObjectId),
     /// 0047DAF0's zero-radius arm visits the actual G+48 actor FIFO.
     ActorList,
 }
 
+/// A request to notify actors that a grant changed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorGrantDifferenceNotificationRequest {
     pub delivery: ActorGrantDifferenceDelivery,
 }
 
+/// The ways actor grant difference notification can fail.
 #[derive(Debug, Error)]
 pub enum ActorGrantDifferenceNotificationError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `PlayerActorLookupError`.
     #[error(transparent)]
     PlayerLookup(#[from] PlayerActorLookupError),
+    /// Passed up unchanged from `ScientistGrantDifferenceError`.
     #[error(transparent)]
     GrantDifference(#[from] ScientistGrantDifferenceError),
+    /// 0047DBC8's captured actor-list node ... was removed.
     #[error("0047DBC8's captured actor-list node {0:?} was removed")]
     RemovedCurrentNode(ObjectId),
 }
 
+/// A request to notify actors that the vehicle was cleaned up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorVehicleCleanupNotificationRequest {
     /// Captured source ECX from 00415BA0 -> 0047DD20. The represented
@@ -47,15 +56,19 @@ pub struct ActorVehicleCleanupNotificationRequest {
     pub source: ObjectId,
 }
 
+/// The ways actor vehicle cleanup notification can fail.
 #[derive(Debug, Error)]
 pub enum ActorVehicleCleanupNotificationError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `PlayerActorLookupError`.
     #[error(transparent)]
     PlayerLookup(#[from] PlayerActorLookupError),
     /// The Bomb's 00458042 reads the network DWORD 0055F448.
     #[error("the Bomb's event 10 reads the process network flag, which the walk was not lent")]
     MissingProcess,
+    /// 0047DBC8's captured actor-list node ... was removed.
     #[error("0047DBC8's captured actor-list node {0:?} was removed")]
     RemovedCurrentNode(ObjectId),
 }

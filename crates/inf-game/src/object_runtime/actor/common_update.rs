@@ -1,3 +1,6 @@
+//! The update step every actor shares: its countdown, and the movement of an
+//! actor that another machine owns.
+//!
 //!0047AD30, the shared actor+24 countdown inherited by world_camera, and
 //! 0047EBF0, the shared +3C of an actor another machine owns.
 use thiserror::Error;
@@ -9,7 +12,9 @@ use crate::object_runtime::{
 
 /// What 0047EBF0 reaches: the process RNG and the status visual's trail.
 pub trait RemoteActorHost {
+    /// The error type these services fail with.
     type Error: std::fmt::Display;
+    /// Draws the next random number.
     fn random(&mut self) -> Result<u32, Self::Error>;
     /// The trail's particle ([`FamilyUpdateEffect::StatusTrail`]).
     fn status_trail(
@@ -24,8 +29,11 @@ pub trait RemoteActorHost {
 /// call: the status visual's load factor (0055F154) and its trail
 /// (00489D90).
 pub trait StatusTrailHost {
+    /// The error type these services fail with.
     type Error;
+    /// The status load factor that scales status trails.
     fn status_load_factor(&self) -> i32;
+    /// Produces a status trail for the actor, such as drowning smoke.
     fn status_trail(
         &mut self,
         arena: &mut ObjectArena,
@@ -79,14 +87,19 @@ where
     }
 }
 
+/// The ways remote actor can fail.
 #[derive(Debug, Error)]
 pub enum RemoteActorError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// 0047DFD0 on a remote actor (the underlying error is carried along).
     #[error("0047DFD0 on a remote actor: {0}")]
     Status(String),
+    /// Remote actor service failed (the underlying error is carried along).
     #[error("remote actor service failed: {0}")]
     Host(E),
 }

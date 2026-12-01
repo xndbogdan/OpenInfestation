@@ -5,6 +5,7 @@ use thiserror::Error;
 
 use super::CameraParameterBlock;
 
+/// The camera's tracked parameters: its current velocity and position words.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CameraParameterState {
     /// +00/+02/+04, signed WORD velocities in world-coordinate units.
@@ -17,6 +18,7 @@ pub struct CameraParameterState {
 }
 
 impl CameraParameterState {
+    /// A parameter state with nothing written yet.
     pub const UNWRITTEN: Self = Self {
         current_velocity: None,
         current_position: None,
@@ -156,6 +158,8 @@ impl CameraParameterState {
     }
 }
 
+/// A request to slew the camera towards its target for the elapsed microseconds, optionally
+/// snapping.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CameraSlewRequest {
     pub microseconds: u32,
@@ -165,18 +169,25 @@ pub struct CameraSlewRequest {
     pub terrain_bypass: u8,
 }
 
+/// The ways camera slew can fail.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum CameraSlewError {
+    /// Camera target parameter words have not been written.
     #[error("camera target parameter words have not been written")]
     UnwrittenTarget,
+    /// Camera current parameter words have not been initialized by a snap.
     #[error("camera current parameter words have not been initialized by a snap")]
     UnwrittenCurrent,
+    /// Camera smoothing table 0x... is unowned.
     #[error("camera smoothing table 0x{0:08X} is unowned")]
     UnownedTable(u32),
+    /// Camera smoothing table selector ... is outside the native range.
     #[error("camera smoothing table selector {0} is outside the native range")]
     InvalidMode(u32),
+    /// Camera smoothing would fault in native signed division.
     #[error("camera smoothing would fault in native signed division")]
     DivisionFault,
+    /// Camera raw terrain query is unowned (the underlying error is carried along).
     #[error("camera raw terrain query is unowned: {0}")]
     RawTerrain(String),
 }

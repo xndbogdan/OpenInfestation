@@ -58,6 +58,7 @@ impl MiningRigState {
 
 /// The rig's calls to the mines.
 pub trait MiningRigHost {
+    /// The error type these services fail with.
     type Error;
     /// 0047DD20(radius, 0xF, 0) from the rig: every actor within the radius
     /// gets its +98, and the answers add up.
@@ -69,10 +70,13 @@ pub trait MiningRigHost {
     ) -> Result<u32, Self::Error>;
 }
 
+/// The ways mining rig can fail.
 #[derive(Debug, Error)]
 pub enum MiningRigError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Mining rig call 0047DD20(radius, 0xF, 0): error.
     #[error("mining rig {rig:?} call 0047DD20({radius}, 0xF, 0): {error}")]
     Call {
         rig: ObjectId,
@@ -94,6 +98,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `MiningRigState` of this object, or an error if the object is not of this kind.
     pub fn mining_rig(&self, object: ObjectId) -> Result<&MiningRigState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::MiningRig(state) => Ok(state),

@@ -1,3 +1,5 @@
+//! Unit tests for the `parameters` module.
+
 use super::*;
 
 const EYE: CameraParameterBlock = CameraParameterBlock {

@@ -1,3 +1,5 @@
+//! Unit tests for the `attract_demo_actor` module.
+
 use super::*;
 use crate::frontend_assets::FrontendAssets;
 use crate::object_runtime::{

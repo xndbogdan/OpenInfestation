@@ -11,14 +11,19 @@ use crate::{
 
 use super::{ActorFamilyTargetError, ActorFamilyTargetRequest};
 
+/// The ways actor retaliation can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ActorRetaliationError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorFamilyTargetError`.
     #[error(transparent)]
     Target(#[from] ActorFamilyTargetError),
+    /// Actor ... retaliation reached unwritten position WORDs.
     #[error("actor {0:?} retaliation reached unwritten position WORDs")]
     MissingPosition(ObjectId),
+    /// Actor ... family retaliation 00429340 requires the current process null handle.
     #[error("actor {0:?} family retaliation 00429340 requires the current process null handle")]
     MissingProcessNullHandle(ObjectId),
 }

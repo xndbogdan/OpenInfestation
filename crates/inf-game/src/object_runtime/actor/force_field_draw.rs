@@ -1,3 +1,5 @@
+//! How a force field is drawn: its dome and the meridians it is made of.
+//!
 //! 004777A0, the Force Field's dome, which its +2C 00477370 draws while the
 //! field is on, and 004774E0, one meridian of it.
 //!
@@ -23,7 +25,9 @@ use crate::render_resources::RenderResource;
 /// 004777A0's sprites: the bottom band, the bands above it, and the middle
 /// band's one quad in the last strip.
 pub const FORCE_FIELD_BOTTOM_SPRITE: i32 = 0x2b4;
+/// Sprite number of the force field's band.
 pub const FORCE_FIELD_BAND_SPRITE: i32 = 0x2b3;
+/// Sprite number of the force field's decal.
 pub const FORCE_FIELD_DECAL_SPRITE: i32 = 0x2b2;
 /// 0047749D..004774A5: the grey of the light 00477370 sets.
 pub const FORCE_FIELD_LIGHT_GREY: u8 = 0x20;
@@ -136,16 +140,20 @@ impl DomeQuad {
     }
 }
 
+/// The ways force field draw can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ForceFieldDrawError<E> {
     /// The colour's IDIV by half a corner's depth + 2000 faults, which the
     /// draw's 00511C90 frame catches, ending the dome.
     #[error("force field dome corner at depth {0} divides by zero")]
     ZeroDivisor(i32),
+    /// Force field dome reads an unwritten fog byte.
     #[error("force field dome reads an unwritten fog byte")]
     UnwrittenFog,
+    /// Force field dome needs segments and meridians, not ... and value.
     #[error("force field dome needs segments and meridians, not {0} and {1}")]
     Rings(i32, i32),
+    /// Passed up unchanged from `E`.
     #[error(transparent)]
     Host(E),
 }

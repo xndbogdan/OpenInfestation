@@ -1,3 +1,6 @@
+//! Contact test of a box against a sphere, as retail's box-versus-sphere routine
+//! does it.
+//!
 //! 004F15F0, reached by box table 00544C50+00: the box the composite's 8F
 //! recursion carries (request center +10/+14/+18, half extents
 //! +28/+2C/+30) against an 8E sphere of the counterpart's program.

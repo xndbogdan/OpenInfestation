@@ -37,12 +37,15 @@ impl From<ScaledRadiusEffect> for ActorDamagePacket {
     }
 }
 
+/// A damage request: the damage packet and who caused it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorDamageRequest {
     pub packet: ActorDamagePacket,
     pub source: ActorHandle,
 }
 
+/// Values the damage code caches while calling back into the game, such as the damage adjusted by
+/// the target's table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorDamageCallback {
     /// Cached result of 0042A8F0 using the target's reached +A4 table.
@@ -51,20 +54,33 @@ pub struct ActorDamageCallback {
     pub source: ActorHandle,
 }
 
+/// One of the steps the damage code asks the game to perform.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorDamageOperation {
+    /// Call the target's own damage handler (virtual +B4).
     VirtualB4,
+    /// Ask the game for the task that owns the damage, for a given classification.
     TaskOwner { classification: u32 },
+    /// Ask the game for the task that is the source of the damage.
     TaskSource,
+    /// Set the source task of the damage.
     SetTaskSource,
+    /// Read the damage source's component at +108.
     SourceComponent108,
+    /// Ask the game for the owner of the statistics.
     StatisticsOwner,
+    /// Record the damage in the statistics.
     RecordStatistics,
 }
 
+/// What the damage code needs from the game: the owners and components it reads, and the services
+/// it calls.
 pub trait ActorDamageHost {
+    /// The error type these services fail with.
     type Error;
+    /// The game's handle for a damage task owner.
     type TaskOwner: Copy;
+    /// The game's handle for a statistics owner.
     type StatisticsOwner: Copy;
 
     /// Current0054E894 captured by482C60 only after the matching-task
@@ -88,11 +104,13 @@ pub trait ActorDamageHost {
         arena: &mut ObjectArena,
         classification: u32,
     ) -> Result<Option<Self::TaskOwner>, Self::Error>;
+    /// Reads the source recorded for a damage task owner.
     fn task_source(
         &mut self,
         arena: &mut ObjectArena,
         owner: Self::TaskOwner,
     ) -> Result<ActorHandle, Self::Error>;
+    /// Records the source for a damage task owner.
     fn set_task_source(
         &mut self,
         arena: &mut ObjectArena,
@@ -115,6 +133,7 @@ pub trait ActorDamageHost {
         &mut self,
         arena: &mut ObjectArena,
     ) -> Result<Self::StatisticsOwner, Self::Error>;
+    /// Records a damage statistic for a statistics owner.
     fn record_statistics(
         &mut self,
         arena: &mut ObjectArena,
@@ -123,20 +142,26 @@ pub trait ActorDamageHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways actor damage can fail.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum ActorDamageError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Actor(#[from] ActorConstructionError),
+    /// Actor damage channel lies outside its retained +A4 table.
     #[error("actor {actor:?} damage channel {channel} lies outside its retained +A4 table")]
     UnsupportedChannel { actor: ObjectId, channel: u8 },
+    /// Actor ... task-source clear requires process0054E894 at00482C60.
     #[error("actor {0:?} task-source clear requires process0054E894 at00482C60")]
     MissingProcessNullHandle(ObjectId),
     /// Native 0047C744 dereferences the selected task unconditionally. Do not
     /// turn an out-of-range classification or null task into a skipped call.
     #[error("native damage task owner is null for classification {classification}")]
     NullTaskOwner { classification: u32 },
+    /// Actor damage host failed at operation: error.
     #[error("actor damage host failed at {operation:?}: {error}")]
     Host {
         operation: ActorDamageOperation,

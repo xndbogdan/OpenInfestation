@@ -1,3 +1,5 @@
+//! Unit tests for the `actor` module.
+
 use super::*;
 use crate::object_runtime::{BaseContext, ObjectList, ObjectNode, ObjectNodeKind};
 

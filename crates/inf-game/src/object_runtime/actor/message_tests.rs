@@ -1,3 +1,5 @@
+//! Unit tests for the `message` module.
+
 use super::*;
 use crate::process_particles::factories::ParticleFactoryProcessState;
 
@@ -49,7 +51,7 @@ fn level_1_receivers_take_the_chain_and_the_alert_by_their_tables() {
             .unwrap_or_else(|| panic!("a {receiver:?} in Level 1"))
     };
     let turret = find(arena, Receiver::Turret);
-    let family = find(arena, Receiver::Family4270b0);
+    let family = find(arena, Receiver::FamilyBase);
     let shared = find(arena, Receiver::Shared4045f0);
     let vehicle = find(arena, Receiver::AcamVehicle);
 

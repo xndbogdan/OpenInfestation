@@ -1,3 +1,6 @@
+//! Tests for the force field: they compare the port with the retail routines and
+//! with the fields of two worlds.
+//!
 //! The Force Field against its disassembly (00476750, 0047DE30, 00477210,
 //! 004772B0, 00478860, 004787E0, 004771D0, 004769C0, 004769F0 and
 //! 00476AE0) and the fields of Infest03 and Infest04 (`force-field.js`).

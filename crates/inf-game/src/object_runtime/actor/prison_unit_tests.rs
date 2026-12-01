@@ -1,3 +1,6 @@
+//! Tests for the prison unit against recorded results from the retail routines:
+//! its update, query, filter and message.
+//!
 //! The Prison Unit against `check_prison_unit.py`: the update 0046E230 with
 //! an empty hold and actor list, its query 0046E200, its filter 0046E450
 //! and its message 0046E4A0.

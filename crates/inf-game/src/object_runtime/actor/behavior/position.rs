@@ -1,9 +1,14 @@
+//! Where an actor's weapon fires from: the selected weapon position, and the
+//! shared position the weapon group publishes.
+//!
 //! Shared selected weapon position 0048D6E0 and lazy group publication 0048CC00.
 //! Operates on the actual current +140 storage; coordinates remain optional.
 
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 use thiserror::Error;
 
+/// Which position a behaviour reads: the actor's own position or another one selected by its +140
+/// link.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorBehaviorPositionRequest {
     /// Native LOWBYTE flag0 bypasses +140 completely.
@@ -12,24 +17,30 @@ pub enum ActorBehaviorPositionRequest {
     SelectedWeaponGroup,
 }
 
+/// The ways actor behavior position can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ActorBehaviorPositionError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... requires its current +140 behavior position source.
     #[error("actor {0:?} requires its current +140 behavior position source")]
     RequiredBehavior(ObjectId),
+    /// Actor requires signed behavior entry index, current entries.
     #[error("actor {actor:?} requires signed behavior entry {index}, current {entries}")]
     Entry {
         actor: ObjectId,
         index: i8,
         entries: usize,
     },
+    /// Actor requires behavior group index, current groups.
     #[error("actor {actor:?} requires behavior group {index}, current {groups}")]
     Group {
         actor: ObjectId,
         index: u32,
         groups: usize,
     },
+    /// Actor requires group index WORD+offset.
     #[error("actor {actor:?} requires group {index} WORD+{offset:X}")]
     Coordinate {
         actor: ObjectId,
@@ -39,6 +50,8 @@ pub enum ActorBehaviorPositionError {
 }
 
 impl ObjectArena {
+    /// Returns the position a behaviour should use for an actor, following the +140 link when the
+    /// request asks for it.
     pub fn actor_behavior_position(
         &mut self,
         actor: ObjectId,

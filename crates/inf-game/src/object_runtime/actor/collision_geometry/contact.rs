@@ -19,14 +19,17 @@ impl CollisionContact {
         Self { words }
     }
 
+    /// The five raw words of the contact, with unwritten ones unknown.
     pub const fn native_words(self) -> [Option<u32>; 5] {
         self.words
     }
 
+    /// The contact's flag word, if it was written.
     pub const fn flag(self) -> Option<u32> {
         self.words[0]
     }
 
+    /// The bits of the contact normal (three words), if they were written.
     pub const fn normal_bits(self) -> [Option<u32>; 3] {
         [self.words[1], self.words[2], self.words[3]]
     }

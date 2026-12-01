@@ -12,6 +12,8 @@ use crate::object_runtime::ObjectArena;
 /// Native constructor stores and all other unknown fields remain independent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorAllocationPolicy {
+    /// No allocation policy: the port does not supply any of the constructor-unwritten carry
+    /// values.
     Unowned,
     /// The original four represented carries start at zero. This replaceable port
     /// approximation supplies family WORDs +220/+230 and Eye WORD +19C and
@@ -50,9 +52,9 @@ pub(in crate::object_runtime) enum ActorAllocationDwordCarry {
     Derived150,
     FamilyHelper00,
     /// 00428650 never writes +18C; Herding entry 00427A70 leaves it for its update.
-    Family18c,
+    DescriptorPeriod18c,
     /// 00428650 never writes +19C; 004294A0 first reads it as a signed timer.
-    Family19c,
+    ReselectionTimer19c,
     /// 004014F0 never writes Turret +19C; 004019E0's aim adds the delta
     /// to it first. Infest01's eight intro Turrets (refs 1Dh..24h) read
     /// zero there; three later in the trace read residue (0B8Ch, 21h,
@@ -84,10 +86,13 @@ pub(in crate::object_runtime) enum ActorAllocationDwordCarry {
     SlowPlayerSpawnerMembers58,
 }
 
+/// The ways actor allocation policy can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum ActorAllocationPolicyError {
+    /// Actor allocation policy was already selected: policy.
     #[error("actor allocation policy was already selected: {policy:?}")]
     AlreadySelected { policy: ActorAllocationPolicy },
+    /// Actor allocation has already started with policy: policy.
     #[error("actor allocation has already started with policy: {policy:?}")]
     AlreadyStarted { policy: ActorAllocationPolicy },
 }

@@ -1,3 +1,7 @@
+//! How an actor's weapon aims and queues its shots: the routines that pick a
+//! firing direction (predictive or scattered) and the queue they put the shots
+//! on.
+//!
 //! Direction producers 0048D340/0048D5A0 and retained queue 0048D0D0.
 //! This owns queued intrinsic records, not later48CDB0/48C890 projectile effects.
 //! Reached backing/service errors preserve actor, table, heap and RNG prefixes.
@@ -14,11 +18,16 @@ use crate::object_runtime::{
 };
 use thiserror::Error;
 
+/// How a weapon aims: predictive (leads a moving target, optionally publishing the lead) or
+/// scattered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorWeaponFireMode {
+    /// Aim at where the target will be; the flag says whether the lead is published.
     Predictive { publish_lead: bool },
+    /// Fire in a scattered pattern instead of at one point.
     Scattered,
 }
+/// One weapon-fire request: the target (if any) and the aiming mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorWeaponFireRequest {
     pub target: Option<NativeHeapRef>,
@@ -29,6 +38,7 @@ pub struct ActorWeaponFireRequest {
     pub mode: ActorWeaponFireMode,
 }
 impl ActorWeaponFireRequest {
+    /// The retail address of the firing routine this request's mode runs.
     pub fn native_address(self) -> u32 {
         match self.mode {
             ActorWeaponFireMode::Predictive { .. } => 0x0048_d340,
@@ -36,6 +46,7 @@ impl ActorWeaponFireRequest {
         }
     }
 }
+/// What a weapon-fire call borrows: the behaviour tables and the shared random-number state.
 pub struct ActorWeaponFireContext<'a> {
     pub tables: &'a mut ProcessActorBehaviorTables,
     pub rng: &'a mut u32,
@@ -43,34 +54,46 @@ pub struct ActorWeaponFireContext<'a> {
     /// virtual08 uses its own retained1A and never demands this operand.
     pub process_velocity: Option<[u16; 3]>,
 }
+/// The ways actor weapon fire can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ActorWeaponFireError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `BehaviorCacheStorageError`.
     #[error(transparent)]
     Storage(#[from] BehaviorCacheStorageError),
+    /// Passed up unchanged from `NativeTargetQueryError`.
     #[error(transparent)]
     TargetQuery(#[from] NativeTargetQueryError),
+    /// Passed up unchanged from `ActorServiceHeapError`.
     #[error(transparent)]
     Heap(#[from] ActorServiceHeapError),
+    /// Actor ... requires its native140 behavior.
     #[error("actor {0:?} requires its native140 behavior")]
     RequiredBehavior(ObjectId),
+    /// Actor ... requires a target at native48D387 virtual08.
     #[error("actor {0:?} requires a target at native48D387 virtual08")]
     RequiredTarget(ObjectId),
+    /// Target ... has unwritten virtual08 velocity.
     #[error("target {0:?} has unwritten virtual08 velocity")]
     RequiredTargetVelocity(NativeHeapRef),
+    /// Actor reaches18 DWORD offsetoffset, outsideentries backed entries.
     #[error("actor {actor:?} reaches18 DWORD offset{offset}, outside{entries} backed entries")]
     EntryBacking {
         actor: ObjectId,
         offset: i32,
         entries: usize,
     },
+    /// Actor reaches1C groupindex, outsidegroups backed groups.
     #[error("actor {actor:?} reaches1C group{index}, outside{groups} backed groups")]
     GroupBacking {
         actor: ObjectId,
         index: i32,
         groups: usize,
     },
+    /// Portable nonprogressing weapon queue guard for actor: infinite count, timer, cursor, no
+    /// cycle jitter.
     #[error("portable nonprogressing weapon queue guard for actor {actor:?}: infinite count, timer {timer}, cursor {cursor}, no cycle jitter")]
     PortableNonProgressingWeaponQueueGuard {
         actor: ObjectId,
@@ -80,6 +103,8 @@ pub enum ActorWeaponFireError {
 }
 
 impl ObjectArena {
+    /// Fires an actor's weapon at its target in the requested mode, queuing the shots the retail
+    /// routine would.
     pub fn fire_actor_weapon(
         &mut self,
         actor: ObjectId,
@@ -159,6 +184,7 @@ impl ObjectArena {
         self.queue_actor_weapon_direction(actor, request.microseconds, direction_bits, 0, context)
     }
 
+    /// Queues a firing direction on an actor's weapon, as retail's direction-queue routine does.
     pub fn queue_actor_weapon_direction(
         &mut self,
         actor: ObjectId,

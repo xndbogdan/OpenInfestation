@@ -1,3 +1,5 @@
+//! Unit tests for the `warpgate` module.
+
 use std::sync::Arc;
 
 use super::*;

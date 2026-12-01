@@ -41,14 +41,21 @@ pub struct BehaviorParticleServiceContext<'a, 'factory, 'exe> {
     pub factory: &'a mut ParticleFactoryContext<'factory, 'exe>,
 }
 
+/// What the behaviour code asks the particle system to do: send a network notice or create the
+/// effect for an impact.
 pub enum BehaviorParticleEffectRequest<'a> {
+    /// Create a particle effect from a network creation notice, with the sources the notice reads
+    /// from.
     NetworkNotice {
         notice: ParticleCreationNotice,
         sources: BehaviorParticleCreationSources<'a>,
     },
+    /// Create the impact particle effect built by the retail routine at 00489600.
     Impact489600(ParticleFactoryImpactRequest),
 }
 
+/// A request to create an actor from a resource: the resource number, the null handle to use and
+/// the eight scratch bytes the retail call leaves on the stack.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BehaviorActorResourceRequest {
     pub resource: i16,
@@ -56,22 +63,30 @@ pub struct BehaviorActorResourceRequest {
     pub scratch_bytes: [Option<u8>; 8],
 }
 
+/// Which behaviour component's packet data a request wants copied: the channel word, the strength
+/// word or the complete packet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BehaviorComponentPacketSourceRequest<C> {
+    /// The channel field (+148) of the component.
     Channel148(C),
+    /// The strength field (+146) of the component.
     Strength146(C),
+    /// The complete packet (+13E) of the component.
     Complete13e(C),
 }
 
 /// Required bodies not supplied by the particle kernel. A nullable result
 /// means actual native null; unavailable owners must return an error.
 pub trait BehaviorParticleServices {
+    /// The error type these services fail with.
     type Error;
+    /// The game's handle for a behaviour component.
     type Component: Copy;
 
     /// Actual live manager phase, demanded only by an offline factory entry.
     fn current_phase(&mut self) -> Result<Option<u32>, Self::Error>;
 
+    /// Creates an actor from a resource, if the game can build it.
     fn create_actor_resource(
         &mut self,
         arena: &mut ObjectArena,
@@ -79,6 +94,7 @@ pub trait BehaviorParticleServices {
         request: BehaviorActorResourceRequest,
     ) -> Result<Option<ObjectId>, Self::Error>;
 
+    /// Looks up one of the actor's components.
     fn query_component(
         &mut self,
         arena: &mut ObjectArena,
@@ -86,6 +102,7 @@ pub trait BehaviorParticleServices {
         request: BehaviorComponentQuery<Self::Component>,
     ) -> Result<Option<Self::Component>, Self::Error>;
 
+    /// Reads the packet source of a component, if it has one.
     fn component_packet_source(
         &mut self,
         arena: &ObjectArena,
@@ -93,6 +110,7 @@ pub trait BehaviorParticleServices {
         request: BehaviorComponentPacketSourceRequest<Self::Component>,
     ) -> Result<Option<BehaviorPacketCopy>, Self::Error>;
 
+    /// Creates the particle effect the behaviour asked for.
     fn particle_effect(
         &mut self,
         context: BehaviorParticleServiceContext<'_, '_, '_>,
@@ -100,20 +118,28 @@ pub trait BehaviorParticleServices {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways behavior particle adapter can fail.
 #[derive(Debug, Error)]
 pub enum BehaviorParticleAdapterError<E> {
+    /// Unowned particle factory callback value.
     #[error("unowned particle factory callback {0:08X}")]
     UnsupportedFactory(u32),
+    /// Particle factory/deleting owner stopped (the underlying error is carried along).
     #[error("particle factory/deleting owner stopped: {0}")]
     Factory(ParticleFactoryError<E>),
+    /// Particle packet source owner stopped (the underlying error is carried along).
     #[error("particle packet source owner stopped: {0}")]
     PacketSource(ParticleFactoryError<std::convert::Infallible>),
+    /// Required actor/component service stopped (the underlying error is carried along).
     #[error("required actor/component service stopped: {0}")]
     Lower(E),
+    /// Deleting invocation has no creation-notice source.
     #[error("deleting invocation has no creation-notice source")]
     UnexpectedCreationNotice,
 }
 
+/// Adapter that lets the damage-cache behaviour code create particles: it borrows the particle
+/// runtime, the retail executable tables and the host services.
 pub struct BehaviorParticleAdapter<'a, 'exe, S> {
     pub particles: &'a mut ProcessParticleRuntime,
     pub executable: FrontendExecutable<'exe>,

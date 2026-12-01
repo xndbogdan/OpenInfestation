@@ -112,6 +112,7 @@ impl StructureState {
 
 /// The services the family's death `0040DE20` reaches.
 pub trait FamilyDeathHost {
+    /// The error type these services fail with.
     type Error;
     /// `0048EAD0(index, 0)`: the mission's record of the placement's death.
     fn mark_death(&mut self, arena: &mut ObjectArena, index: i8) -> Result<(), Self::Error>;
@@ -124,10 +125,13 @@ pub trait FamilyDeathHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways family death can fail.
 #[derive(Debug, Error)]
 pub enum FamilyDeathError<E: std::fmt::Debug> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// 0040DE20 stopped at address: error.
     #[error("0040DE20 stopped at {address:#010x}: {error:?}")]
     Host { address: u32, error: E },
 }
@@ -139,6 +143,7 @@ const DEATH_FUSE_14E: u32 = 1_000;
 /// 0040DE70's lifecycle consequence, executed by the caller through 0047D670.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyLinkChange {
+    /// No change to the family link.
     None,
     /// Message 7 on an actor in state 2: `0047D670(0, +84, 3)`.
     Lock(ActorStateChangeRequest),
@@ -172,6 +177,7 @@ impl ObjectArena {
         Ok((staff.capacity as u32).wrapping_sub(staff.stored_count as u32))
     }
 
+    /// The `StructureState` of this object, or an error if the object is not of this kind.
     pub fn structure(&self, object: ObjectId) -> Result<&StructureState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::Factory(state) => Ok(&state.intermediate),

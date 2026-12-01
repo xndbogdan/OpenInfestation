@@ -1,3 +1,6 @@
+//! How the laser beam is drawn: two strips of quads from the muzzle along the
+//! aim, one jittered and one wound around the aim.
+//!
 //! Class 31's draw, 00485E60 (the laser's +2C). It poses the laser as the
 //! cannon's shot does (00485F90), scales the aim by the laser's reach, moves
 //! the context to the laser (0048FE60) and draws the beam (00485520): two
@@ -16,6 +19,7 @@ use crate::object_runtime::{
 
 /// 00485520's sprites, H3 slot 0x24E, or 0x116 for a negative strength.
 pub const LASER_TEXTURE_SLOT: i32 = 0x24e;
+/// Texture slot of the negative laser quads (retail 0x116).
 pub const LASER_NEGATIVE_TEXTURE_SLOT: i32 = 0x116;
 /// 00485B7E and 00485D0D: the quads' packet mode.
 pub const LASER_MODE: u32 = 4;
@@ -32,14 +36,19 @@ pub const LASER_MODE: u32 = 4;
 /// the port does not have. The port uses the widths each strip starts from.
 pub const LASER_WIDTH_RESIDUE_APPROXIMATION: [i32; 2] = [6, 6];
 
+/// The ways laser draw can fail.
 #[derive(Debug, Error)]
 pub enum LaserDrawError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `BarrierUnwrittenFog`.
     #[error(transparent)]
     Fog(#[from] BarrierUnwrittenFog),
+    /// Laser draws an aim that no pose wrote (+138).
     #[error("laser {laser:?} draws an aim that no pose wrote (+138)")]
     UnknownAim { laser: ObjectId },
+    /// Laser draw host.
     #[error("laser draw host")]
     Host(E),
 }
@@ -57,6 +66,7 @@ pub struct LaserBeam {
 }
 
 impl ObjectArena {
+    /// True when the object is a live laser.
     pub fn is_laser(&self, object: ObjectId) -> bool {
         self.cannon_shot(object)
             .is_ok_and(|state| state.laser.is_some())
@@ -90,6 +100,8 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// The beam a laser draws this frame: its angle and the two ends, or an error if the object is
+    /// not a laser.
     pub fn laser_beam<E>(&self, laser: ObjectId) -> Result<LaserBeam, LaserDrawError<E>> {
         let state = self.cannon_shot(laser)?;
         let (angle, _) = state.laser.ok_or(ObjectError::NotBehaviorResource(laser))?;

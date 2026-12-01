@@ -15,6 +15,7 @@ use crate::object_runtime::{NativeHeapRef, ObjectArena, ObjectError, ObjectId};
 mod update;
 pub use update::{AttractDemoActorTickRequest, AttractDemoActorUpdateError};
 
+/// State of the actor that plays the attract-mode demo.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AttractDemoActorState {
     /// Full DWORD zero stores at +138/+13C/+140. The bounded current
@@ -52,6 +53,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The attract-demo state of this object, or an error if it is not that kind of actor.
     pub fn attract_demo_actor(
         &self,
         object: ObjectId,

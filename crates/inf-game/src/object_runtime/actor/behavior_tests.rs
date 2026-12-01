@@ -1,3 +1,5 @@
+//! Unit tests for the `behavior` module.
+
 use super::{build_actor_behavior, select_actor_behavior, ActorBehaviorTable};
 
 #[test]

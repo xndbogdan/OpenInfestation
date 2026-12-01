@@ -67,23 +67,30 @@ pub struct HelniazineZoneState {
 
 /// The services the update reaches.
 pub trait HelniazineZoneHost {
+    /// The error type these services fail with.
     type Error;
     /// 0047CE90 on `actor`: the zone itself, or an actor inside it.
     fn retire(&mut self, arena: &mut ObjectArena, actor: ObjectId) -> Result<(), Self::Error>;
 }
 
+/// The ways helniazine zone can fail.
 #[derive(Debug, Error)]
 pub enum HelniazineZoneError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Zone reads its unwritten +offset.
     #[error("zone {zone:?} reads its unwritten +{offset:03X}")]
     Unwritten { zone: ObjectId, offset: u16 },
+    /// Zone's draw turns by +13C, which case 0x4A leaves to allocator residue (held).
     #[error(
         "zone {zone:?}'s draw turns by +13C, which case 0x4A leaves to allocator residue (held)"
     )]
     TimerResidue { zone: ObjectId },
+    /// Zone measures actor, which has no position.
     #[error("zone {zone:?} measures actor {actor:?}, which has no position")]
     Position { zone: ObjectId, actor: ObjectId },
+    /// Zone 0047CE90 on actor: error.
     #[error("zone {zone:?} 0047CE90 on {actor:?}: {error}")]
     Retire {
         zone: ObjectId,
@@ -151,6 +158,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `HelniazineZoneState` of this object, or an error if the object is not of this kind.
     pub fn helniazine_zone(&self, object: ObjectId) -> Result<&HelniazineZoneState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::HelniazineZone(state) => Ok(state),

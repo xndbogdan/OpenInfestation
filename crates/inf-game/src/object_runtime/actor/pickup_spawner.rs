@@ -53,12 +53,16 @@ impl PickupSpawnerState {
     }
 }
 
+/// The ways pickup spawner can fail.
 #[derive(Debug, Error)]
 pub enum PickupSpawnerError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Pickup spawner ... has no position +32.
     #[error("pickup spawner {0:?} has no position +32")]
     MissingPosition(ObjectId),
+    /// Pickup spawner birth 0046D870: error.
     #[error("pickup spawner {spawner:?} birth 0046D870: {error}")]
     Birth {
         spawner: ObjectId,
@@ -80,6 +84,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `PickupSpawnerState` of this object, or an error if the object is not of this kind.
     pub fn pickup_spawner(&self, object: ObjectId) -> Result<&PickupSpawnerState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::PickupSpawner(state) => Ok(state),

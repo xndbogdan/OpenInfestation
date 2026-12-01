@@ -17,6 +17,7 @@ mod shake;
 mod targets;
 mod terrain;
 
+/// The derived actor the camera follows, with the actor's identity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CameraDerivedComponent {
     /// Actor virtual +64, independent of its +C4 lifecycle state.
@@ -36,7 +37,9 @@ struct CameraDesiredTargets {
 /// Genuine vehicle branches of 0040FD10; storage modes remain native DWORDs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CameraDerivedTargetMode {
+    /// The camera chases the target.
     Chase,
+    /// The camera uses its special view.
     SpecialView,
 }
 
@@ -54,6 +57,7 @@ pub struct CameraDerivedTargetRequest<'a> {
     pub math: &'a NativeBasisMath,
 }
 
+/// What the camera asks of the height query.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CameraHeightRequest {
     /// Signed H12 cell byte shifted by 005372F8, 0040F511..580.
@@ -70,7 +74,9 @@ pub enum CameraHeightRequest {
 /// Host boundaries reached by 0040FD10. Implementations must either execute
 /// the recovered operation or return a feature-specific error.
 pub trait CameraPoseHost {
+    /// Queries a terrain height for the camera.
     fn query_height(&mut self, request: CameraHeightRequest) -> Result<i16, CameraPoseError>;
+    /// Looks up the derived component the camera follows.
     fn derived_component(
         &mut self,
         arena: &ObjectArena,
@@ -110,6 +116,7 @@ pub trait CameraPoseHost {
     ) -> Result<(), CameraPoseError>;
 }
 
+/// The camera's process-wide state, such as the remaining shake time.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CameraGlobalState {
     /// Native DWORD 0052F510, initialized to 5,000,000 by executable data.
@@ -170,6 +177,7 @@ impl CameraGlobalState {
 }
 
 impl CameraGlobalState {
+    /// The camera state the executable starts with.
     pub const INITIAL: Self = Self {
         shake_remaining_micros: 5_000_000,
         shake_pause_micros: 0,
@@ -185,6 +193,7 @@ impl CameraGlobalState {
     };
 }
 
+/// Inputs for one camera pose tick: elapsed microseconds and the camera settings.
 pub struct CameraPoseTickRequest<'a> {
     pub microseconds: u32,
     pub settings: CameraSettings,
@@ -199,6 +208,7 @@ pub struct CameraPoseTickRequest<'a> {
     pub host: &'a mut dyn CameraPoseHost,
 }
 
+/// The camera's pose: its position words and its basis.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CameraPose {
     pub position_words: [u16; 3],
@@ -219,32 +229,44 @@ impl CameraPose {
     }
 }
 
+/// The ways camera pose can fail.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum CameraPoseError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Camera derived target ... is not the selector-2 vehicle.
     #[error("camera derived target {0:?} is not the selector-2 vehicle")]
     NotAcamVehicleCameraTarget(ObjectId),
+    /// Passed up unchanged from `PlayerActorLookupError`.
     #[error(transparent)]
     PlayerLookup(#[from] PlayerActorLookupError),
+    /// Passed up unchanged from `CameraSlewError`.
     #[error(transparent)]
     Slew(#[from] CameraSlewError),
+    /// Camera target ... has no refreshed focus/velocity.
     #[error("camera target {0} has no refreshed focus/velocity")]
     UnwrittenTarget(&'static str),
+    /// Camera local offset +194 has not been written.
     #[error("camera local offset +194 has not been written")]
     UnwrittenOffset,
+    /// Vehicle camera targets require current process NULL at 004218E4/0054E894.
     #[error("vehicle camera targets require current process NULL at 004218E4/0054E894")]
     MissingVehicleProcessNullHandle,
+    /// Vehicle actor special-view storage +offset lacks bytes known bytes.
     #[error("vehicle {actor:?} special-view storage +{offset:03X} lacks {bytes} known bytes")]
     UninitializedSpecialViewStorage {
         actor: ObjectId,
         offset: u16,
         bytes: u8,
     },
+    /// Camera pose needs the unowned native operation value.
     #[error("camera pose needs the unowned native operation {0}")]
     UnownedHostOperation(&'static str),
+    /// Camera terrain line would fault in native signed division.
     #[error("camera terrain line would fault in native signed division")]
     DivisionFault,
+    /// Camera host operation failed (the underlying error is carried along).
     #[error("camera host operation failed: {0}")]
     Host(String),
 }

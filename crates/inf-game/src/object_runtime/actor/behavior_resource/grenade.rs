@@ -1,3 +1,7 @@
+//! The grenade: a thrown explosive that flies, bounces, settles and explodes.
+//! This module builds it from its weapon resources and runs its flight, fuse and
+//! blast.
+//!
 //! Selector 26, the grenade: 00455560's class with final table 005268AC,
 //! built from resources 119, 120, 123, 124 and 126 (the ACAM's weapon rows
 //! 8, 9, 10, 14 and 15). Its update (+24, 00455E10) flies it (004559E0):
@@ -34,6 +38,7 @@ pub const BURN_BLOCK: [u8; 10] = [0xf4, 0x01, 0x02, 0x00, 0x00, 0x00, 0x00, 0x02
 /// 0045595B/00455994: the alert 004558B0 sends aliens near a fizzing
 /// grenade (event 0xD to team 0x12), first within 800, then within 1200.
 pub const ALERT_EVENT: u32 = 0xd;
+/// Team value a grenade's alert message goes to (retail 0x12).
 pub const ALERT_TEAM: u32 = 0x12;
 /// 004564D2: flag 2's chain broadcast, event 0xB within 2000.
 pub const CHAIN_EVENT: u32 = 0xb;
@@ -56,6 +61,7 @@ const SETTLE_SCALE: f32 = 256.0;
 
 /// The grenade's services.
 pub trait GrenadeHost {
+    /// The error type these services fail with.
     type Error;
     /// 0055F154, the particle load factor the smoke reads.
     fn load_factor(&self) -> u32;
@@ -177,24 +183,31 @@ pub trait GrenadeHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways grenade can fail.
 #[derive(Debug, Error)]
 pub enum GrenadeError<E = Infallible> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// Grenade is not a selector-26 grenade.
     #[error("grenade {grenade:?} is not a selector-26 grenade")]
     NotGrenade { grenade: ObjectId },
+    /// Grenade reads its unwritten field.
     #[error("grenade {grenade:?} reads its unwritten {field}")]
     Unwritten {
         grenade: ObjectId,
         field: &'static str,
     },
+    /// Grenade ground normal (the underlying error is carried along).
     #[error("grenade ground normal: {0}")]
     Normal(String),
     /// 0047DFD0, the status visual of a grenade another machine threw.
     #[error("remote grenade status visual: {0}")]
     Status(String),
+    /// Grenade service failed (the underlying error is carried along).
     #[error("grenade service failed: {0}")]
     Host(E),
 }
@@ -304,10 +317,12 @@ impl ObjectArena {
         }
     }
 
+    /// True when the object is a live grenade.
     pub fn is_grenade(&self, object: ObjectId) -> bool {
         self.grenade(object).is_ok()
     }
 
+    /// True when the object is a live thrown.
     pub fn is_thrown(&self, object: ObjectId) -> bool {
         self.thrown(object).is_ok()
     }

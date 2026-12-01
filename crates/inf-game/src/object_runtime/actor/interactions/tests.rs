@@ -1,3 +1,5 @@
+//! Unit tests for the `interactions` module.
+
 use super::*;
 use crate::frontend_camera::AnimationClock;
 use crate::{

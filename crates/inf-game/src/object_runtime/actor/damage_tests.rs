@@ -1,3 +1,5 @@
+//! Unit tests for the `damage` module.
+
 use std::collections::VecDeque;
 
 use super::*;

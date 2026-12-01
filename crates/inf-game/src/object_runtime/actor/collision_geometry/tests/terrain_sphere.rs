@@ -1,3 +1,5 @@
+//! Unit tests for the `collision_geometry` module (terrain_sphere).
+
 use super::*;
 use crate::terrain_runtime::TerrainSpacing;
 use inf_formats::{TerrainCell, TERRAIN_GRID_SIDE};

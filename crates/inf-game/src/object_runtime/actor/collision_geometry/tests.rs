@@ -1,3 +1,5 @@
+//! Unit tests for the `collision_geometry` module.
+
 use super::*;
 use serde_json::Value;
 mod box_box;

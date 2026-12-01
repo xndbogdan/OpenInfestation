@@ -1,3 +1,6 @@
+//! The bomb: the object a bomber drops. This module builds it, arms it and
+//! handles its fuse, contacts and blast.
+//!
 //! Class 29, the Bomb: 00455560(2000)'s class with the final table
 //! 00525AB4 (case 0x1D at 00460AA5, 0x150 bytes; constructor 00457FE0,
 //! which disarms it, +138 = 0, and copies the fuse +13A to +14C). Its table
@@ -33,6 +36,7 @@ pub const BOMB_SELECTOR: u16 = 29;
 /// 00458CEE and 00458CF4: the first player's hints when a Bomb is taken
 /// and when it is dropped (0046C760, not silent).
 pub const BOMB_TAKEN_HINT: u32 = 0x1a;
+/// Hint value a bomb sends when it is dropped (retail 0x19).
 pub const BOMB_DROPPED_HINT: u32 = 0x19;
 
 /// 00458D5D..00458D7B: sixteen type-1 debris round a type-1 centre within
@@ -52,6 +56,7 @@ fn bomb_burst(position: [u16; 3]) -> ParticleBurst {
 /// What 00458010 leaves to its caller; it answers 0 either way.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BombMessage {
+    /// No message.
     None,
     /// 00458042..0045804B: message 10 from no sender or a dead one, in a
     /// network game: 00479FA0 on the Bomb.
@@ -79,6 +84,7 @@ pub trait BombLifecycleHost: MissileLifecycleHost {
 }
 
 impl ObjectArena {
+    /// True when the object is a live bomb.
     pub fn is_bomb(&self, object: ObjectId) -> bool {
         self.bomb(object).is_ok()
     }

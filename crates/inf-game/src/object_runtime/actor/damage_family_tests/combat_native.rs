@@ -1,3 +1,5 @@
+//! Unit tests for the `damage_family` module (combat_native).
+
 use super::*;
 use crate::object_runtime::actor::derived::UnitHelper482ff0;
 use crate::object_runtime::{

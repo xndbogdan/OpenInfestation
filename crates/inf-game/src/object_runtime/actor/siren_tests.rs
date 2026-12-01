@@ -1,3 +1,6 @@
+//! Tests for the siren against the retail routines. The ten sirens of two worlds
+//! never sounded, so the world tests match their construction.
+//!
 //! The Siren against its disassembly (0047FA40, 0047FDC0, 0047FE10,
 //! 0047FAA0, 0047FAB0 and 0047FAC0). Infest03's and Infest04's ten sirens
 //! (`siren.js`) never sounded; the world tests match their construction.

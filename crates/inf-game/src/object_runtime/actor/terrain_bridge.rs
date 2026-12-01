@@ -71,6 +71,7 @@ impl TerrainBridgeState {
 }
 
 impl ObjectArena {
+    /// Builds a terrain bridge actor.
     pub fn allocate_terrain_bridge(
         &mut self,
         request: ActorConstructionRequest<'_>,
@@ -81,6 +82,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `TerrainBridgeState` of this object, or an error if the object is not of this kind.
     pub fn terrain_bridge(&self, object: ObjectId) -> Result<&TerrainBridgeState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::TerrainBridge(state) => Ok(state),

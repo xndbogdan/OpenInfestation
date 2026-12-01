@@ -5,6 +5,7 @@ use super::derived::{transform_local_dwords, transform_world_dwords};
 use super::native_trunc_low32;
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 
+/// One turn request: the axis an actor currently points along and the axis it should turn towards.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ActorAngularResponseRequest {
     /// Original first float vector, which need not alias actor basis-Y.
@@ -16,6 +17,7 @@ pub struct ActorAngularResponseRequest {
 }
 
 impl ObjectArena {
+    /// Turns an actor towards a desired axis, as retail's angular-response routine does.
     pub fn apply_actor_angular_response(
         &mut self,
         actor: ObjectId,

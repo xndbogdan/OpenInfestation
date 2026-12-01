@@ -1,3 +1,5 @@
+//! Unit tests for the `native` module.
+
 use super::*;
 use crate::{
     object_runtime::{

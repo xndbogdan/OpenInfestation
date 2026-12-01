@@ -1,3 +1,5 @@
+//! Unit tests for the `course_target` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,

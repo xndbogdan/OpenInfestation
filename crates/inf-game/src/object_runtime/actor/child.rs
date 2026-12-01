@@ -13,6 +13,7 @@ use crate::object_runtime::{ObjectArena, ObjectError, ObjectId, RuntimeAllocatio
 /// [payload+78] supplies a stack-address high half, not an authored zero.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorChildResource {
+    /// A child resource given as a full 32-bit value.
     Full(u32),
     /// Symbolic native stack-address bits. A factory may admit this only for
     /// a resident route whose reached consumers use LOWWORD exclusively.
@@ -23,6 +24,8 @@ pub enum ActorChildResource {
     RegisterLowWord(u16),
 }
 
+/// A request to create a child actor: which resource, and an optional position copied from the
+/// caller.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorChildRequest {
     pub resource: ActorChildResource,
@@ -30,6 +33,7 @@ pub struct ActorChildRequest {
     pub position: Option<[u16; 3]>,
 }
 
+/// The values retail's child factory is called with, read from the parent at construction time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorChildFactoryCall {
     /// Native factory receives parent+32. The service reads this live source
@@ -39,7 +43,9 @@ pub struct ActorChildFactoryCall {
     pub spawn_mode_1: bool,
 }
 
+/// What the child-actor code needs from the game: a factory that builds the child from the call.
 pub trait ActorChildHost {
+    /// The error type these services fail with.
     type Error;
 
     /// 00460310: actual current process NULL, no command suffix, NULL
@@ -91,20 +97,26 @@ pub trait ActorChildHost {
     ) -> Result<bool, Self::Error>;
 }
 
+/// The ways actor child can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ActorChildError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `RuntimeAllocationError`.
     #[error(transparent)]
     Allocation(#[from] RuntimeAllocationError),
+    /// Actor requires field+offset at address.
     #[error("actor {actor:?} requires field+{offset:X} at {address:08X}")]
     RequiredField {
         actor: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Actor child service failed (the underlying error is carried along).
     #[error("actor child service failed: {0}")]
     Service(E),
 }

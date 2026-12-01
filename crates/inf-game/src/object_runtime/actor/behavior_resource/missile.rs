@@ -1,3 +1,7 @@
+//! The missiles: the three missile kinds that share one flight, light, draw and
+//! message code. This module builds them from their weapon resources and runs
+//! their flight and blast.
+//!
 //! Selectors 28, 25 and 68, the missiles: 00455560's class with final
 //! tables 005259E8 (28, resources 112 to 114: the ACAM's weapon row 4),
 //! 00525B88 (25, resources 110, 127 and 128: row 5 and selector 11's
@@ -46,6 +50,7 @@ const FLASH_RADIUS: u32 = 0xf00;
 /// The missiles' lifecycle services: the state change 0047D670 and the
 /// detonation's effects.
 pub trait MissileLifecycleHost {
+    /// The error type these services fail with.
     type Error;
     /// 0047D670(0, source, 0) on the missile, whose states 1 and 0 come back
     /// to [`ObjectArena::missile_state_one`] and
@@ -115,14 +120,19 @@ pub trait MissileHost: MissileLifecycleHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways missile can fail.
 #[derive(Debug, Error)]
 pub enum MissileError<E = Infallible> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// Missile is not a selector-25, 28 or 68 missile.
     #[error("missile {missile:?} is not a selector-25, 28 or 68 missile")]
     NotMissile { missile: ObjectId },
+    /// Missile reads its unwritten field.
     #[error("missile {missile:?} reads its unwritten {field}")]
     Unwritten {
         missile: ObjectId,
@@ -134,13 +144,16 @@ pub enum MissileError<E = Infallible> {
     /// 00458571: the ribbon +14C no longer exists.
     #[error("missile {missile:?}'s ribbon {ribbon:?} is gone")]
     Ribbon { missile: ObjectId, ribbon: ObjectId },
+    /// Missile inverse sine at address failed.
     #[error("missile {missile:?} inverse sine at {address:08X} failed")]
     InverseSine { missile: ObjectId, address: u32 },
+    /// Missile target clone (004828D0) (the underlying error is carried along).
     #[error("missile target clone (004828D0): {0}")]
     Target(String),
     /// 0047DFD0, the status visual of a missile another machine fired.
     #[error("remote missile status visual: {0}")]
     Status(String),
+    /// Missile service failed (the underlying error is carried along).
     #[error("missile service failed: {0}")]
     Host(E),
 }
@@ -261,6 +274,7 @@ impl ObjectArena {
         Ok((disrupted, state.word_13a))
     }
 
+    /// True when the object is a live missile.
     pub fn is_missile(&self, object: ObjectId) -> bool {
         self.missile(object).is_ok()
     }

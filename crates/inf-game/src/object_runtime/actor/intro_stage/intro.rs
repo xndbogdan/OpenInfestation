@@ -7,25 +7,34 @@ use super::{intro_stage_row, RetainedInstanceCommand};
 use crate::intro_sequence::{IntroActorList, IntroAllocationWords, IntroRoute, IntroSequence};
 use crate::object_runtime::{ActorExtension, ObjectArena, ObjectError, ObjectId, WorldLoadError};
 
+/// The script the intro stage plays, kept as a retained instance command.
 #[derive(Clone, Debug)]
 pub struct IntroStageIntroScript {
     retained: RetainedInstanceCommand,
 }
 
+/// The ways intro stage intro can fail.
 #[derive(Debug, Error)]
 pub enum IntroStageIntroError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `WorldLoadError`.
     #[error(transparent)]
     Script(#[from] WorldLoadError),
+    /// Intro stage object has no retained intro script.
     #[error("intro stage {object:?} has no retained intro script")]
     MissingScript { object: ObjectId },
+    /// Intro stage object intro reads unwritten allocation DWORD +offset.
     #[error("intro stage {object:?} intro reads unwritten allocation DWORD +{offset:X}")]
     UnwrittenAllocation { object: ObjectId, offset: u32 },
+    /// Intro stage intro allocation words have already been supplied.
     #[error("intro stage intro allocation words have already been supplied")]
     AllocationAlreadySupplied,
+    /// Fresh intro deadline approximation requires an untouched newly attached controller.
     #[error("fresh intro deadline approximation requires an untouched newly attached controller")]
     NotFreshAttachment,
+    /// Intro stage intro state belongs to a different actor.
     #[error("intro stage intro state belongs to a different actor")]
     WrongController,
 }
@@ -59,6 +68,7 @@ impl IntroStageIntroScript {
             .dword(self.offset(relative)?)? as i32)
     }
 
+    /// The handle of the main reference of the script.
     pub fn main_reference_handle(&self) -> Result<u32, WorldLoadError> {
         Ok(self
             .retained
@@ -130,6 +140,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// The intro-stage script of this object.
     pub fn intro_stage_intro_script(
         &self,
         object: ObjectId,
@@ -201,6 +212,7 @@ impl ObjectArena {
         })
     }
 
+    /// Publishes the intro stage's intro sequence.
     pub fn publish_intro_stage_intro_sequence(
         &mut self,
         object: ObjectId,

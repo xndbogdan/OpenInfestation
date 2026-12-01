@@ -1,3 +1,5 @@
+//! Unit tests for the `implant` module.
+
 use super::super::OrdnanceTail;
 use super::*;
 use crate::object_runtime::{

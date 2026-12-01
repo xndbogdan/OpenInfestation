@@ -1,3 +1,7 @@
+//! Thrown weapons that another machine owns in a network game: they move on their
+//! velocity and spin around their own visible part, driven by the owner's
+//! records.
+//!
 //! The `+3C` of the thrown weapons another machine owns: `004559B0` for the
 //! grenade, the charge and the mine (selectors 26, 27 and 38), and
 //! `00457660` for the missiles (25, 28 and 68). Each runs the shared

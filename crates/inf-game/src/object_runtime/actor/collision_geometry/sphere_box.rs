@@ -1,3 +1,6 @@
+//! Contact test of a sphere against a box, and the point-against-box case, as
+//! retail does them.
+//!
 //!004F1F90, reached by sphere table00544C08+08, and the point table's
 //!004F1D20.
 use super::{CollisionContact, ContactSphere};

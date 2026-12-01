@@ -1,3 +1,7 @@
+//! The process-wide storage the damage-cache behaviour reads and writes: the
+//! behaviour tables, the registry and the default packet, as the retail executable
+//! lays them out, with bytes the port has not seen written kept unknown.
+
 use inf_formats::{FrontendExecutable, FrontendExecutableError};
 use thiserror::Error;
 
@@ -23,24 +27,32 @@ pub struct ProcessActorBehaviorTables {
     pub pursuit_ship_bytes: Option<[Option<u8>; PURSUIT_SHIP_ROW]>,
 }
 
+/// The ways behavior cache storage can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum BehaviorCacheStorageError {
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Unavailable process storage at address.
     #[error("unavailable process storage at {address:08X}")]
     Unavailable { address: u32 },
+    /// Unknown process byte at address.
     #[error("unknown process byte at {address:08X}")]
     Unknown { address: u32 },
+    /// Process span address+size lies outside owned behavior storage.
     #[error("process span {address:08X}+{size} lies outside owned behavior storage")]
     Outside { address: u32, size: usize },
+    /// Vehicle owner requires its +26C data and known-byte mask.
     #[error("vehicle {owner:?} requires its +26C data and known-byte mask")]
     MissingVehicleCopy { owner: ObjectId },
+    /// Vehicle owner span +26C+offset+size lies outside its inline copy.
     #[error("vehicle {owner:?} span +26C+{offset}+{size} lies outside its inline copy")]
     OutsideVehicle {
         owner: ObjectId,
         offset: i32,
         size: usize,
     },
+    /// Vehicle owner has an unknown +26C byte at offset.
     #[error("vehicle {owner:?} has an unknown +26C byte at offset {offset}")]
     UnknownVehicle { owner: ObjectId, offset: i32 },
 }
@@ -99,6 +111,8 @@ impl ProcessActorBehaviorTables {
         Err(BehaviorCacheStorageError::Outside { address, size })
     }
 
+    /// Reads bytes from the process-wide storage at a retail address; bytes the port has not seen
+    /// written come back as unknown.
     pub fn read_process_bytes(
         &self,
         address: u32,
@@ -107,6 +121,7 @@ impl ProcessActorBehaviorTables {
         self.slice(address, size)
     }
 
+    /// Writes bytes into the process-wide storage at a retail address.
     pub fn write_process_bytes(
         &mut self,
         address: u32,

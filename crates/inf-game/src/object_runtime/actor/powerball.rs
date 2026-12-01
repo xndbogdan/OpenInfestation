@@ -35,7 +35,9 @@ pub const POWERBALL_VISUAL: u32 = 0x36;
 /// 00486484..0048648B: the death calls every actor within 2000 with
 /// message 0xC and argument 2000 (0047DD20).
 pub const POWERBALL_CALL_RADIUS: u32 = 2000;
+/// Message number a powerball's call sends (retail 0xC).
 pub const POWERBALL_CALL_MESSAGE: i32 = 0xc;
+/// Argument a powerball's call sends (2000).
 pub const POWERBALL_CALL_ARGUMENT: u32 = 2000;
 
 /// 00486455..0048647B: sixteen type-1 debris round a type-1 centre within
@@ -54,6 +56,7 @@ fn powerball_burst(position: [u16; 3]) -> ParticleBurst {
 
 /// What the death reaches, in order.
 pub trait PowerballDeathHost {
+    /// The error type these services fail with.
     type Error;
     /// `+4C(0, resource, 0)`, the shared child factory `0047AAF0`.
     fn visual(
@@ -76,18 +79,25 @@ pub trait PowerballDeathHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways powerball can fail.
 #[derive(Debug, Error)]
 pub enum PowerballError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Powerball ... physics 0047B1E0.
     #[error("Powerball {0:?} physics 0047B1E0")]
     Physics(ObjectId, #[source] ActorMotionError),
+    /// Powerball ... copies its unwritten maximum health +A2.
     #[error("Powerball {0:?} copies its unwritten maximum health +A2")]
     UnwrittenMaximum(ObjectId),
+    /// Passed up unchanged from `FamilyUpdateError<E>`.
     #[error(transparent)]
     Status(FamilyUpdateError<E>),
+    /// Powerball ... has no position.
     #[error("Powerball {0:?} has no position")]
     Position(ObjectId),
+    /// Powerball ball service at address: error.
     #[error("Powerball {ball:?} service at {address:08X}: {error}")]
     Host {
         ball: ObjectId,
@@ -113,6 +123,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// Checks that this object is a powerball actor.
     pub fn powerball_actor(&self, object: ObjectId) -> Result<(), ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::Powerball => Ok(()),

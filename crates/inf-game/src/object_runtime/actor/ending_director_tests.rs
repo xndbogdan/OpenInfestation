@@ -1,3 +1,5 @@
+//! Unit tests for the `ending_director` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorRegistryConfig, ActorTerrainInputs, CinematicHelperMotionMode, TargetNullHandleSource,

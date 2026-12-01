@@ -34,6 +34,7 @@ pub const ALIEN_ATTACK_DURATIONS: [u32; 5] = [1, 3_000_000, 2_000_000, 2_000_000
 pub const ALIEN_ATTACK_BLOCKS: u32 = 0x0053_9820;
 /// 004640D9 and 004645D6: the blasts' resources.
 pub const ALIEN_ATTACK_LEAVING_BLAST: u32 = 0x36;
+/// Damage-kind value an alien attack's blast passes when it hurts something (retail 0x38).
 pub const ALIEN_ATTACK_BLAST: u32 = 0x38;
 /// 0046412B: the flash's radius.
 const FLASH_RADIUS: u32 = 0xf00;
@@ -93,6 +94,7 @@ pub struct AlienAttackState {
 
 /// What the update reaches beyond the arena.
 pub trait AlienAttackHost {
+    /// The error type these services fail with.
     type Error: std::fmt::Display;
     /// 0054E894, which a fixed target keeps as its handle.
     fn process_null(&self) -> Option<ActorHandle>;
@@ -137,10 +139,13 @@ pub trait AlienAttackHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways alien attack can fail.
 #[derive(Debug, Error)]
 pub enum AlienAttackError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Alien attack actor reads its unwritten +offset at address.
     #[error("alien attack {actor:?} reads its unwritten +{offset:03X} at {address:08X}")]
     Unwritten {
         actor: ObjectId,
@@ -152,8 +157,10 @@ pub enum AlienAttackError<E> {
     /// low WORD); the brain's takes [`BRAIN_RIBBON_AIM_APPROXIMATION`].
     #[error("alien attack {actor:?} aims its ribbons from an unwritten stack slot at 004642B4")]
     ResidueDirection { actor: ObjectId },
+    /// Alien attack actor builds a fixed target without the process NULL 0054E894.
     #[error("alien attack {actor:?} builds a fixed target without the process NULL 0054E894")]
     MissingProcessNull { actor: ObjectId },
+    /// Alien attack actor service at address: error.
     #[error("alien attack {actor:?} service at {address:08X}: {error}")]
     Host {
         actor: ObjectId,
@@ -190,6 +197,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `AlienAttackState` of this object, or an error if the object is not of this kind.
     pub fn alien_attack(&self, actor: ObjectId) -> Result<&AlienAttackState, ObjectError> {
         match &self.actor(actor)?.extension {
             ActorExtension::AlienAttack(state) => Ok(state),

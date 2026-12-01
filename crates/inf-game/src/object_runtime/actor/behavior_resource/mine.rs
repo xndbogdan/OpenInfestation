@@ -1,3 +1,6 @@
+//! The mine: a placed explosive. It arms itself, then picks the nearest enemy
+//! inside its trigger radius and goes off.
+//!
 //! Class 38, the mine: 00455560's class with final table 00525914, built
 //! from resources 117 and 118 (the ACAM's weapon rows 11 and 13). Its
 //! update (+24, 00456860) arms it once its fuse first falls to a second,
@@ -40,6 +43,7 @@ struct MineTail<'a> {
 }
 
 impl ObjectArena {
+    /// True when the object is a live mine.
     pub fn is_mine(&self, object: ObjectId) -> bool {
         self.behavior_resource(object)
             .is_ok_and(|state| state.selector == 38)

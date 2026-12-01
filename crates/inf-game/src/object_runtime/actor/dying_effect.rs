@@ -9,6 +9,7 @@ use thiserror::Error;
 #[cfg(test)]
 mod tests;
 
+/// State of a dying effect actor: the flags it saved and how long it has run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DyingEffectState {
     pub saved_flags_138: Option<u32>,
@@ -20,19 +21,26 @@ pub struct DyingEffectState {
     pub draw_stopped: bool,
 }
 
+/// A particle a dying effect makes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DyingEffectParticle {
+    /// A smoke particle.
     Smoke(u32),
+    /// A flash particle.
     Flash(u32),
 }
 
+/// What a dying effect needs from the game: refreshing the model and creating its particles.
 pub trait DyingEffectHost {
+    /// The error type these services fail with.
     type Error;
+    /// Refreshes the actor's model.
     fn refresh_model(
         &mut self,
         arena: &mut ObjectArena,
         actor: ObjectId,
     ) -> Result<(), Self::Error>;
+    /// The ground height at a position.
     fn ground_height(&mut self, arena: &mut ObjectArena, xz: [u16; 2]) -> Result<u16, Self::Error>;
     ///The position is an actor-relative pointer, reread at the actual birth.
     fn particle(
@@ -44,16 +52,22 @@ pub trait DyingEffectHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways dying effect can fail.
 #[derive(Debug, Error)]
 pub enum DyingEffectError<E> {
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Construction(#[from] ActorConstructionError),
+    /// Dying effect ... update stopped after an earlier failure.
     #[error("dying effect {0:?} update stopped after an earlier failure")]
     PreviouslyStopped(ObjectId),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Dying effect actor requires constructor-unwritten field+offset.
     #[error("dying effect {actor:?} requires constructor-unwritten field+{offset:X}")]
     Unwritten { actor: ObjectId, offset: u16 },
+    /// Dying effect service at address failed: error.
     #[error("dying effect service at {address:08X} failed: {error}")]
     Service { address: u32, error: E },
 }
@@ -89,6 +103,7 @@ impl ObjectArena {
         self.dying_effect_state_mut(actor)?.draw_stopped = false;
         Ok(())
     }
+    /// Builds a dying-effect actor.
     pub fn allocate_dying_effect(
         &mut self,
         request: ActorConstructionRequest<'_>,
@@ -106,6 +121,7 @@ impl ObjectArena {
             }));
         Ok(object)
     }
+    /// The `DyingEffectState` of this object, or an error if the object is not of this kind.
     pub fn dying_effect_state(&self, actor: ObjectId) -> Result<&DyingEffectState, ObjectError> {
         match &self.actor(actor)?.extension {
             ActorExtension::DyingEffect(state) => Ok(state),
@@ -121,6 +137,7 @@ impl ObjectArena {
             _ => Err(ObjectError::NotDyingEffect(actor)),
         }
     }
+    /// Runs one tick of a dying effect.
     pub fn tick_dying_effect<H: DyingEffectHost + ?Sized>(
         &mut self,
         actor: ObjectId,
@@ -245,6 +262,7 @@ impl ObjectArena {
         }
         Ok(())
     }
+    /// Cleans up a dying effect when its actor goes.
     pub fn cleanup_dying_effect(
         &mut self,
         actor: ObjectId,
@@ -269,6 +287,7 @@ impl ObjectArena {
         self.set_flag1(owner, true)?;
         Ok(())
     }
+    /// Offsets a dying effect from its actor.
     pub fn offset_dying_effect(
         &mut self,
         actor: ObjectId,

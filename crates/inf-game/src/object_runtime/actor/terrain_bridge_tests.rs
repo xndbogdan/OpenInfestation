@@ -1,3 +1,5 @@
+//! Unit tests for the `terrain_bridge` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,

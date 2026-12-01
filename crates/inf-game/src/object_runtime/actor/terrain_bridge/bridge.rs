@@ -53,7 +53,10 @@ impl BridgeTerrain<'_> {
     }
 }
 
+/// What a terrain bridge needs from the game: the terrain and the spacing owner its fine scopes
+/// borrow.
 pub trait TerrainBridgeHost {
+    /// The error type these services fail with.
     type Error: std::fmt::Display;
     /// The terrain and the spacing owner the fine scopes borrow.
     fn terrain(&mut self) -> BridgeTerrain<'_>;
@@ -120,12 +123,16 @@ impl<H: TerrainBridgeHost> crate::object_runtime::StaffReleaseHost for BridgeRel
     }
 }
 
+/// The ways terrain bridge can fail.
 #[derive(Debug, Error)]
 pub enum TerrainBridgeError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `LiveGrantError`.
     #[error(transparent)]
     Grant(#[from] LiveGrantError),
+    /// Bridge service at address: error.
     #[error("bridge {bridge:?} service at {address:08X}: {error}")]
     Host {
         bridge: ObjectId,
@@ -136,8 +143,10 @@ pub enum TerrainBridgeError<E> {
     /// sampled, or a division by zero seconds.
     #[error("bridge {bridge:?} reaches the unported {address:08X}")]
     Boundary { bridge: ObjectId, address: u32 },
+    /// Bridge ... needs a first player (00488AA0).
     #[error("bridge {0:?} needs a first player (00488AA0)")]
     MissingPlayer(ObjectId),
+    /// Bridge staff release (0040DCB0): reason.
     #[error("bridge {bridge:?} staff release (0040DCB0): {reason}")]
     Release { bridge: ObjectId, reason: String },
 }

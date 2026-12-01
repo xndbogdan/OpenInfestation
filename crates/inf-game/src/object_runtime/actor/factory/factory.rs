@@ -1,3 +1,6 @@
+//! The factory's update: the pad test, docking, pulling a docked vehicle to the
+//! dock point and production from the shop state.
+//!
 //! The factory's update `0042EE30` (class 15's +24): the pad test
 //! `0042EC60` and docking `0042F490` while `+188` holds the process NULL,
 //! the pull toward the dock point and the camera while a vehicle is docked,
@@ -60,8 +63,10 @@ const SOUND_RANGE: i32 = 3000;
 /// the grants a scientist brings, the slot flash, the mission's placement
 /// bit and, to rebuild a bound menu, the shop's tables.
 pub trait FactoryStaffHost {
+    /// The error type these services fail with.
     type Error: std::fmt::Display;
 
+    /// The process particle-factory state.
     fn process(&self) -> &ParticleFactoryProcessState;
     /// The context of the grants docking and staffing merge, whose notices
     /// reach the player's message.
@@ -79,6 +84,7 @@ pub trait FactoryStaffHost {
 /// lends its [`FactoryHost`]; the terrain bridge, which releases to no
 /// vehicle, lends its own.
 pub trait StaffReleaseHost {
+    /// The error a staff release can fail with.
     type ReleaseError;
     /// `00460310` with H13 resource 2 (a scientist) at `position`.
     fn release_scientist(
@@ -134,6 +140,7 @@ impl<H: FactoryHost + ?Sized> StaffReleaseHost for H {
 
 /// The services the factory reaches.
 pub trait FactoryHost: FactoryStaffHost {
+    /// The camera settings.
     fn camera_settings(&self) -> CameraSettings;
     /// `00478E00`, the world camera.
     fn camera(&mut self, arena: &mut ObjectArena) -> Result<ObjectId, Self::Error>;
@@ -218,56 +225,79 @@ pub trait FactoryHost: FactoryStaffHost {
     fn broadcast_skipped(&mut self, receivers: &[String]);
 }
 
+/// The ways factory can fail.
 #[derive(Debug, Error)]
 pub enum FactoryError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `crate::object_runtime::ActorConstructionError`.
     #[error(transparent)]
     Construction(#[from] crate::object_runtime::ActorConstructionError),
+    /// Passed up unchanged from `crate::object_runtime::DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] crate::object_runtime::DerivedActorError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `PlayerActorLookupError`.
     #[error(transparent)]
     Lookup(#[from] PlayerActorLookupError),
+    /// Passed up unchanged from `LiveGrantError`.
     #[error(transparent)]
     Grants(#[from] LiveGrantError),
+    /// Passed up unchanged from `ActorGrantDifferenceNotificationError`.
     #[error(transparent)]
     Event22(#[from] ActorGrantDifferenceNotificationError),
+    /// Passed up unchanged from `PlayerMessageError`.
     #[error(transparent)]
     Message(#[from] PlayerMessageError),
+    /// Passed up unchanged from `FactoryShopError`.
     #[error(transparent)]
     Shop(#[from] FactoryShopError),
+    /// 0046D310 reaches ...'s +64 view, which is ported only for the vehicle.
     #[error("0046D310 reaches {0:?}'s +64 view, which is ported only for the vehicle")]
     WeaponView(ObjectId),
+    /// Player ... has no shown menu (+0C) for its command.
     #[error("player {0:?} has no shown menu (+0C) for its command")]
     MissingShownMenu(PlayerId),
+    /// 004537E0 reaches menu code value.
     #[error("004537E0 reaches menu code {0}")]
     MenuCode(u32),
+    /// The shop menu's command (the underlying error is carried along).
     #[error("the shop menu's command: {0}")]
     Menu(String),
+    /// 0042F655 reaches 00488AA0 without a player.
     #[error("0042F655 reaches 00488AA0 without a player")]
     MissingFirstPlayer,
+    /// 0043BEE6 grants a filled course target's +7A without a player (00488AA0).
     #[error("0043BEE6 grants a filled course target's +7A without a player (00488AA0)")]
     CourseTargetFirstPlayer,
+    /// The shop menu reaches row action value.
     #[error("the shop menu reaches row action {0:08X}")]
     ShopAction(u32),
+    /// 0042F800 reaches token level ..., past the player's +13C bytes.
     #[error("0042F800 reaches token level {0}, past the player's +13C bytes")]
     TokenLevel(u32),
+    /// Factory reads its unwritten field.
     #[error("factory {factory:?} reads its unwritten {field}")]
     Unwritten {
         factory: ObjectId,
         field: &'static str,
     },
+    /// Factory ... needs the process NULL 0054E894.
     #[error("factory {0:?} needs the process NULL 0054E894")]
     MissingProcessNull(ObjectId),
+    /// The unit's broadcast (the underlying error is carried along).
     #[error("the unit's broadcast: {0}")]
     UnitBroadcast(crate::object_runtime::ActorMessageError),
+    /// The unit's broadcast leaves actor's reply, which it does not apply.
     #[error("the unit's broadcast leaves {actor:?}'s {reply:?}, which it does not apply")]
     UnitBroadcastEffect {
         actor: ObjectId,
         reply: crate::object_runtime::ActorMessageReply,
     },
+    /// Factory host at address: error.
     #[error("factory host at {address:08X}: {error}")]
     Host { address: u32, error: E },
 }

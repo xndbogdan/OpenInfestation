@@ -1,3 +1,6 @@
+//! The life of a course target: its damage guard, its death, its update and what
+//! happens when its fuse ends.
+//!
 //! The course target's life: its damage guard 0043BD90 (+B4), its death
 //! 0043B910 (the +AC that state 1 calls), its update 0043BB80 (+24) and its
 //! fuse's end 0043BFE0.
@@ -54,6 +57,7 @@ const WRECK_BURST: ParticleBurst = ParticleBurst {
 
 /// The world's services for the death and the fuse's end.
 pub trait CourseTargetHost {
+    /// The error type these services fail with.
     type Error;
     /// The receiver's lifecycle change (`0047D670`) inside its `+98`.
     fn link_change(
@@ -88,6 +92,7 @@ pub struct CourseTargetCountdown {
 
 /// The death's further services.
 pub trait CourseTargetDeathHost: CourseTargetHost {
+    /// Writes a value the course target's death records in the mission.
     fn mission_write(&mut self, write: CourseTargetMissionWrite) -> Result<(), Self::Error>;
     /// `0048EAD0(index, 0)`: the mission's record of the placement's death.
     fn mark_death(&mut self, arena: &mut ObjectArena, index: i8) -> Result<(), Self::Error>;
@@ -175,12 +180,16 @@ pub trait CourseTargetUpdateHost: CourseTargetHost {
     fn countdown(&mut self) -> Result<CourseTargetCountdown, Self::Error>;
 }
 
+/// The ways course target can fail.
 #[derive(Debug, Error)]
 pub enum CourseTargetError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `WorldLoadError`.
     #[error(transparent)]
     Link(#[from] WorldLoadError),
+    /// Course target service at address: error.
     #[error("course target {target:?} service at {address:08X}: {error}")]
     Host {
         target: ObjectId,
@@ -190,8 +199,10 @@ pub enum CourseTargetError<E> {
     /// A branch no Level 1 target or recording reaches.
     #[error("course target {target:?} reaches the unported {address:08X}")]
     Boundary { target: ObjectId, address: u32 },
+    /// Course target ...'s death needs a first player (00488AA0).
     #[error("course target {0:?}'s death needs a first player (00488AA0)")]
     MissingPlayer(ObjectId),
+    /// Course target ... has no position +32.
     #[error("course target {0:?} has no position +32")]
     MissingPosition(ObjectId),
 }

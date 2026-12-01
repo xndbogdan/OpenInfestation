@@ -89,20 +89,28 @@ pub trait PrisonHost: FamilyUpdateHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways prison unit can fail.
 #[derive(Debug, Error)]
 pub enum PrisonUnitError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `VehicleDriveError<E>`.
     #[error(transparent)]
     Hold(#[from] VehicleDriveError<E>),
+    /// Prison Unit ... needs the process NULL 0054E894.
     #[error("Prison Unit {0:?} needs the process NULL 0054E894")]
     MissingProcessNull(ObjectId),
+    /// Prison Unit ... reads its unwritten team +158.
     #[error("Prison Unit {0:?} reads its unwritten team +158")]
     UnwrittenTeam(ObjectId),
+    /// Prison Unit prison's team has no task slot; 00482C60 dereferences NULL.
     #[error("Prison Unit {prison:?}'s team {team} has no task slot; 00482C60 dereferences NULL")]
     TaskClass { prison: ObjectId, team: u32 },
+    /// Prison Unit host (the underlying error is carried along).
     #[error("Prison Unit host: {0}")]
     Host(E),
 }
@@ -179,6 +187,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `PrisonUnitState` of this object, or an error if the object is not of this kind.
     pub fn prison_unit(&self, object: ObjectId) -> Result<&PrisonUnitState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::PrisonUnit(state) => Ok(state),

@@ -1,3 +1,6 @@
+//! The cannon's shot: a short-lived beam that stays at its owner's muzzle, throws
+//! sparks and hurts the target the owner aims at.
+//!
 //! Selector 32, the cannon's shot: 00485F50's class with final table
 //! 005285F0. It lives 600 ms. Its draw (+2C, 00485F90) keeps it at its
 //! owner's muzzle, aimed at the owner's target; its update (+24, 00486250)
@@ -32,6 +35,7 @@ const AIM_REACH: f64 = 2000.0;
 
 /// The update's services.
 pub trait CannonShotHost {
+    /// The error type these services fail with.
     type Error;
     /// 0048A0F0(5, position, velocity, 0).
     fn spark(
@@ -52,14 +56,19 @@ pub trait CannonShotHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways cannon shot can fail.
 #[derive(Debug, Error)]
 pub enum CannonShotError<E = Infallible> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorBehaviorPositionError`.
     #[error(transparent)]
     Position(#[from] ActorBehaviorPositionError),
+    /// Shot is not a selector-32 shot.
     #[error("shot {shot:?} is not a selector-32 shot")]
     NotShot { shot: ObjectId },
+    /// Shot requires its field at address.
     #[error("shot {shot:?} requires its {field} at {address:08X}")]
     Unknown {
         shot: ObjectId,
@@ -70,6 +79,7 @@ pub enum CannonShotError<E = Infallible> {
     /// itself (00404610); other owners are not ported.
     #[error("shot {shot:?}'s owner {owner:?} has no ported virtual +58")]
     Owner { shot: ObjectId, owner: ObjectId },
+    /// Shot service failed.
     #[error("shot service failed")]
     Host(E),
 }
@@ -103,6 +113,7 @@ impl ObjectArena {
         }
     }
 
+    /// True when the object is a live cannon shot.
     pub fn is_cannon_shot(&self, object: ObjectId) -> bool {
         self.cannon_shot(object).is_ok()
     }

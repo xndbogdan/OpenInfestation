@@ -1,3 +1,5 @@
+//! The camera's update while a player holds it, as after the vehicle's death.
+//!
 //! The camera's +44 `0040F890`: the player block calls it while the player
 //! holds the camera (+D8), as after the vehicle's death.
 //!
@@ -29,6 +31,7 @@ const IDLE_LIMIT: u32 = 5_000_000;
 
 /// The respawn the held camera reaches.
 pub trait HeldCameraHost {
+    /// The error type these services fail with.
     type Error;
     /// `0046A890(player, network)`.
     fn respawn(
@@ -39,18 +42,25 @@ pub trait HeldCameraHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways held camera can fail.
 #[derive(Debug, Error)]
 pub enum HeldCameraError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `PlayerActorLookupError`.
     #[error(transparent)]
     Lookup(#[from] PlayerActorLookupError),
+    /// Camera ...'s +180 is unwritten where 0040F8DF reads it.
     #[error("camera {0:?}'s +180 is unwritten where 0040F8DF reads it")]
     UnwrittenTimer(ObjectId),
+    /// 0040F890 requires the process NULL 0054E894.
     #[error("0040F890 requires the process NULL 0054E894")]
     MissingProcessNull,
+    /// 0046A890 respawn (the underlying error is carried along).
     #[error("0046A890 respawn: {0}")]
     Respawn(E),
 }

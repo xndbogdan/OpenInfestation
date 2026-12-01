@@ -1,3 +1,5 @@
+//! Unit tests for the `powerball_ball` module.
+
 use std::path::Path;
 
 use serde_json::Value;

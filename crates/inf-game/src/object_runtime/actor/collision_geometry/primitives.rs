@@ -3,6 +3,7 @@
 use super::{CollisionContact, ContactAxisNormals};
 use crate::model_context::fistp_low32;
 
+/// A sphere used for contact tests: its centre in integer world coordinates and its radius.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ContactSphere {
     /// Native integer world coordinates, full signed DWORDs before subtraction.
@@ -11,6 +12,7 @@ pub struct ContactSphere {
     pub radius: i32,
 }
 
+/// A request to test contact geometry, such as a pair of spheres.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContactGeometryRequest {
     /// 004F1420: request +10/+14/+18/+20 versus callback vertex/scalar.

@@ -1,3 +1,5 @@
+//! Unit tests for the `state_change` module.
+
 use super::*;
 use crate::object_runtime::{ActorConstructionRequest, ActorRegistryConfig, ActorTerrainInputs};
 

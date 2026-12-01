@@ -1,3 +1,7 @@
+//! The Cranial Implanter and the player-held controls the missiles share:
+//! steering a held missile, its view and holding it. The implanter retires itself
+//! when no player holds it.
+//!
 //! Selector 68, the Cranial Implanter (final table 00526398), and the
 //! missiles' player-held slots, which every missile shares but only the
 //! implant reaches: the steered flight (+44, 00457800), the view mode (+80,
@@ -93,7 +97,9 @@ pub trait MissileSteerHost: MissileHost {
 /// 0046AE90 for the implant: the player takes the actor whose handle it is
 /// given, and the camera follows it.
 pub trait ImplantTakeHost {
+    /// The error type these services fail with.
     type Error;
+    /// Takes an implant for a player; returns whether it was taken.
     fn take(
         &mut self,
         arena: &mut ObjectArena,

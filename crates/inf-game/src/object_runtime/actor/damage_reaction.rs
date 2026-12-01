@@ -10,6 +10,8 @@ use crate::{
     object_runtime::{mark_flag_change, ActorHandle, ObjectArena, ObjectError, ObjectId},
 };
 
+/// One reaction an actor shows when it is damaged, such as sending the retail damage notice
+/// (00492500).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorDamageReactionEffect {
     ///00492500(1,0x12): packet data, target handle and source handle.
@@ -39,7 +41,10 @@ pub enum ActorDamageReactionEffect {
     },
 }
 
+/// What the damage reaction needs from the game: the actor's virtual calls, the clock and the
+/// services that create the reaction's effects.
 pub trait ActorDamageReactionHost {
+    /// The error type these services fail with.
     type Error;
     /// Identity returned by virtual+64, retained across the clock query.
     type RecentSource: Copy;
@@ -48,6 +53,7 @@ pub trait ActorDamageReactionHost {
     /// before reading reaction-radius bytes or consuming the animation clock.
     fn process_null_handle(&self) -> Option<ActorHandle>;
 
+    /// True when a network game is active.
     fn network_active(&mut self) -> Result<bool, Self::Error>;
     ///0048E7C0 signed low AX, consumed only by the ordinary offline arm.
     fn difficulty_multiplier(
@@ -62,8 +68,11 @@ pub trait ActorDamageReactionHost {
         arena: &mut ObjectArena,
         source: ActorHandle,
     ) -> Result<Option<[i8; 6]>, Self::Error>;
+    /// The animation tick count.
     fn animation_tick(&mut self) -> Result<u32, Self::Error>;
+    /// The network role of this machine.
     fn network_role(&mut self) -> Result<i32, Self::Error>;
+    /// The local player's byte.
     fn local_player_byte(&mut self) -> Result<u8, Self::Error>;
     /// Virtual+68 at0047CAEE, before positive channel2 status writes.
     fn excludes_status(
@@ -91,6 +100,7 @@ pub trait ActorDamageReactionHost {
         arena: &mut ObjectArena,
         source: Self::RecentSource,
     ) -> Result<u16, Self::Error>;
+    /// Produces the reaction effect for the actor.
     fn effect(
         &mut self,
         arena: &mut ObjectArena,
@@ -100,16 +110,22 @@ pub trait ActorDamageReactionHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways actor damage reaction can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ActorDamageReactionError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor ... damage reaction requires process0054E894 at0047CD05.
     #[error("actor {0:?} damage reaction requires process0054E894 at0047CD05")]
     MissingProcessNullHandle(ObjectId),
+    /// Damage reaction host failed (the underlying error is carried along).
     #[error("damage reaction host failed: {0:?}")]
     Host(E),
+    /// Damage bonus channel... is outside the native ten-word mapping.
     #[error("damage bonus channel{0} is outside the native ten-word mapping")]
     BonusChannel(u8),
+    /// Actor... requires maximum health at the reached healing read.
     #[error("actor{0:?} requires maximum health at the reached healing read")]
     MissingMaximumHealth(ObjectId),
 }

@@ -1,3 +1,6 @@
+//! What a warpgate does with an actor that crosses it: the player gets the gate's
+//! grant, the actor's hold drops its items and a linked gate takes the actor on.
+//!
 //! Class 30's pass, 0048BE70: what the gate does with an actor that
 //! crossed it. The actor's player takes the gate's grant +7A, and the
 //! actor's hold (+64, the vehicle's +1A4) drops every item built from
@@ -36,9 +39,12 @@ pub struct GateEntry {
     pub pass: bool,
 }
 
+/// An entry a warpgate records for a passing actor: mark it or clear it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GateRecord {
+    /// Mark the entry.
     Mark(i8),
+    /// Clear the entry.
     Clear(i8),
 }
 /// 0048C131: how far past the linked gate's face the actor lands.
@@ -96,7 +102,10 @@ impl ObjectArena {
     }
 }
 
+/// What a warpgate pass needs from the game: the player whose unit passes and the services the pass
+/// calls.
 pub trait WarpgatePassHost {
+    /// The error type these services fail with.
     type Error;
     /// 0046B090 of the actor's handle: the player whose unit it is.
     fn find_player(
@@ -154,18 +163,25 @@ pub trait WarpgatePassHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways warpgate pass can fail.
 #[derive(Debug, Error)]
 pub enum WarpgatePassError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `WarpgateError`.
     #[error(transparent)]
     Warpgate(#[from] WarpgateError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Registry(#[from] ActorConstructionError),
+    /// Passed up unchanged from `DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `inf_formats::GrantClosureError`.
     #[error(transparent)]
     Grant(#[from] inf_formats::GrantClosureError),
     /// 0048BF93: online, with the actor list empty the link is an
@@ -174,6 +190,7 @@ pub enum WarpgatePassError<E> {
         "gate {gate:?}'s online link found an empty actor list (0048BF93 reads stack residue)"
     )]
     OnlineLinkEmptyList { gate: ObjectId },
+    /// Gate's pass service at address failed: error.
     #[error("gate {gate:?}'s pass service at {address:08X} failed: {error}")]
     Host {
         gate: ObjectId,

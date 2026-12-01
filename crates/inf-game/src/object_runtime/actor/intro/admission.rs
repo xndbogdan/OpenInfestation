@@ -29,10 +29,13 @@ pub struct IntroAdmissionInputs<'a> {
     pub listener_effects: &'a mut dyn CreationListenerEffects,
 }
 
+/// The ways intro admission can fail.
 #[derive(Debug, Error)]
 pub enum IntroAdmissionError {
+    /// Passed up unchanged from `ObjectConstructionError`.
     #[error(transparent)]
     Construction(#[from] ObjectConstructionError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
 }
@@ -128,11 +131,15 @@ impl IntroAdmissionInputs<'_> {
 /// Callbacks outside factory admission. Implementors must execute the native
 /// operation or fail at that feature; missing tasks never succeed by default.
 pub trait IntroCallbackHost {
+    /// The error type these services fail with.
     type Error;
 
+    /// Retires an actor.
     fn retire_actor(&mut self, arena: &mut ObjectArena, actor: ObjectId)
         -> Result<(), Self::Error>;
+    /// True when a world is present.
     fn world_present(&mut self) -> Result<bool, Self::Error>;
+    /// Completes the mission with a selection, start ordinal and argument.
     fn complete_mission(
         &mut self,
         arena: &mut ObjectArena,
@@ -142,15 +149,19 @@ pub trait IntroCallbackHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// What the native intro needs: the admission inputs and the callbacks host.
 pub struct NativeIntroServices<'a, H: IntroCallbackHost> {
     pub admission: IntroAdmissionInputs<'a>,
     pub callbacks: &'a mut H,
 }
 
+/// The ways native intro services can fail.
 #[derive(Debug, Error)]
 pub enum NativeIntroServicesError<E> {
+    /// Passed up unchanged from `IntroAdmissionError`.
     #[error(transparent)]
     Admission(#[from] IntroAdmissionError),
+    /// Native intro callback remains unavailable.
     #[error("native intro callback remains unavailable")]
     Callback(E),
 }

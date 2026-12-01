@@ -133,6 +133,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `RemoteBeamerState` of this object, or an error if the object is not of this kind.
     pub fn remote_beamer(&self, object: ObjectId) -> Result<&RemoteBeamerState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::RemoteBeamer(state) => Ok(state),
@@ -160,6 +161,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// True when the object is a live receiver.
     pub fn is_receiver(&self, object: ObjectId) -> bool {
         self.actor(object)
             .is_ok_and(|actor| matches!(actor.extension, ActorExtension::Receiver))

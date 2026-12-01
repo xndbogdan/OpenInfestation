@@ -19,6 +19,7 @@ mod motion;
 #[cfg(test)]
 mod tests;
 
+/// State of a cinematic helper actor: its approach threshold, speed, arrival byte and mode byte.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CinematicHelperState {
     /// Signed radius/approach threshold consumed at 00462867/00462997.
@@ -50,15 +51,21 @@ impl CinematicHelperState {
     }
 }
 
+/// A 32-bit field of a cinematic helper that scripts may write.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CinematicHelperWord {
+    /// The approach radius threshold (+138).
     Approach138,
+    /// The speed (+13C).
     Speed13c,
 }
 
+/// A byte field of a cinematic helper that scripts may write.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CinematicHelperByte {
+    /// The arrival byte (+140).
     Arrival140,
+    /// The mode byte (+142).
     Mode142,
 }
 
@@ -66,10 +73,13 @@ pub enum CinematicHelperByte {
 /// its owner; frame duration or coordinate scale cannot select this mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CinematicHelperMotionMode {
+    /// The helper moves in whole units per tick.
     WholeUnits,
+    /// The helper moves in thousandths of a unit per tick.
     FractionalThousandths,
 }
 
+/// Inputs for one tick of a cinematic helper: elapsed microseconds and its motion mode.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CinematicHelperTickRequest {
     pub microseconds: u32,
@@ -80,12 +90,16 @@ pub struct CinematicHelperTickRequest {
     pub up: [f32; 3],
 }
 
+/// The ways cinematic helper can fail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum CinematicHelperError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Selector-90 helper ... reached its target's unwritten focus +08.
     #[error("selector-90 helper {0:?} reached its target's unwritten focus +08")]
     TargetFocusUnknown(ObjectId),
+    /// Selector-90 native signed division would fault.
     #[error("selector-90 native signed division would fault")]
     ArithmeticFault,
 }
@@ -104,6 +118,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `CinematicHelperState` of this object, or an error if the object is not of this kind.
     pub fn cinematic_helper(&self, object: ObjectId) -> Result<&CinematicHelperState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::CinematicHelper(state) => Ok(state),
@@ -121,6 +136,7 @@ impl ObjectArena {
         }
     }
 
+    /// Sets one of a cinematic helper's 32-bit fields.
     pub fn write_cinematic_helper_word(
         &mut self,
         helper: ObjectId,
@@ -135,6 +151,7 @@ impl ObjectArena {
         Ok(())
     }
 
+    /// Sets one of a cinematic helper's bytes.
     pub fn write_cinematic_helper_byte(
         &mut self,
         helper: ObjectId,

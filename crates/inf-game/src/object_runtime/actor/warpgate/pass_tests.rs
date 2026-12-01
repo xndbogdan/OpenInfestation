@@ -1,3 +1,5 @@
+//! Unit tests for the `pass` module.
+
 use super::*;
 use crate::object_runtime::actor::warpgate::tests::{arena, request};
 use crate::object_runtime::ActorHandle;

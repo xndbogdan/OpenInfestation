@@ -31,6 +31,7 @@ pub struct CameraDrawRequest {
     pub coordinate_shift: u8,
 }
 
+/// What the native camera reads from the world: the terrain and the water query bits.
 pub struct NativeCameraInputs<'a> {
     pub terrain: &'a TerrainRuntime,
     /// H14 entry +4; only bit 40 is used by this camera's water query.
@@ -54,12 +55,14 @@ pub trait NativeCameraServices {
     ) -> Result<bool, CameraPoseError>;
 }
 
+/// The host the native camera runs against: its inputs and the services it calls.
 pub struct NativeCameraHost<'a, S: NativeCameraServices> {
     inputs: NativeCameraInputs<'a>,
     services: &'a mut S,
 }
 
 impl<'a, S: NativeCameraServices> NativeCameraHost<'a, S> {
+    /// Builds the host from the inputs and services.
     pub fn new(inputs: NativeCameraInputs<'a>, services: &'a mut S) -> Self {
         Self { inputs, services }
     }

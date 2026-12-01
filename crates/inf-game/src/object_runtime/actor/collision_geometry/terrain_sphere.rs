@@ -1,3 +1,7 @@
+//! Contact test of one sphere against the terrain: it finds the nearest triangle,
+//! its normal and the closest edge, using the same rounding rules as retail's
+//! arithmetic.
+//!
 //! 0044EC90 behind terrain table 00537090+00 (via 0044EC70): one sphere
 //! against the prepared H12 grid. Helpers are 0044FBF0 (triangle normal),
 //! 0044F9A0 (segment distance) and 0044F750 (nearest triangle edge).
@@ -21,8 +25,10 @@ pub struct TerrainSphereGrid {
     pub height_shift: u32,
 }
 
+/// The ways terrain sphere can fail.
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum TerrainSphereError {
+    /// H12 grid has cells; 0044EC90 indexes a 512x512 array.
     #[error("H12 grid has {cells} cells; 0044EC90 indexes a 512x512 array")]
     GridShape { cells: usize },
     /// Native spins until a wrapped cursor meets its end, or forever. This

@@ -1,3 +1,5 @@
+//! Unit tests for the `cannon_shot` module.
+
 use std::collections::VecDeque;
 
 use serde::Deserialize;

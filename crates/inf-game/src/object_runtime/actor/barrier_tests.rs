@@ -1,3 +1,7 @@
+//! Tests for the barrier: they compare the port's barrier with recorded results
+//! from the retail executable for its commands, ground fit, update, light, draw
+//! and message handling.
+//!
 //! The barrier against check_barrier.py's receipt of the unchanged
 //! executable: commands 00411100, the ground fit 00411150, the update
 //! 00411380, the light 00411C50, the draw 00411570 and the +98 00411CE0.

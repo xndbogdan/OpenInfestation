@@ -13,6 +13,8 @@ use crate::{
     process_particles::factories::ParticleFactoryProcessState,
 };
 
+/// A capture request: the actor being captured and the capture code retail passes (the low byte
+/// decides).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorCaptureRequest {
     pub actor: ObjectId,
@@ -29,12 +31,14 @@ pub struct ActorCaptureSavedFlags {
     pub bytes: Option<[Option<u8>; 4]>,
 }
 
+/// What a capture call borrows: the live process owner whose handles retail uses.
 pub struct ActorCaptureContext<'a> {
     /// Borrow the actual live process owner. No registry/default NULL fallback.
     pub process: &'a mut ParticleFactoryProcessState,
     pub saved_flags: &'a mut ActorCaptureSavedFlags,
 }
 
+/// A command the capture sends to a player: which player and the command code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorCapturePlayerCommand {
     pub player: PlayerId,
@@ -42,7 +46,10 @@ pub struct ActorCapturePlayerCommand {
     pub value: u32,
 }
 
+/// What the capture code needs from the game: the player commands it sends and the services it
+/// calls.
 pub trait ActorCaptureHost {
+    /// The error type these services fail with.
     type Error;
 
     /// Required 0046C760(second fresh 00488AA0 player,42h,0). This is a mutable
@@ -56,21 +63,28 @@ pub trait ActorCaptureHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways actor capture can fail.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum ActorCaptureError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Construction(#[from] ActorConstructionError),
+    /// Shared capture requires the caller's saved-flags storage.
     #[error("shared capture requires the caller's saved-flags storage")]
     MissingSavedFlagsStorage,
+    /// Saved-flags byte+offset is unknown at the reached consumer.
     #[error("saved-flags byte+{offset} is unknown at the reached consumer")]
     UninitializedSavedFlags { offset: u8 },
+    /// 0047D8F8 requires the actual process NULL handle0054E894.
     #[error("0047D8F8 requires the actual process NULL handle0054E894")]
     MissingProcessNullHandle,
     /// A Force Field's bit in either +6C came from stack residue.
     #[error("capture compares +6C of {capturer:?} and {actor:?}, part stack residue")]
     UnknownIdentity { capturer: ObjectId, actor: ObjectId },
+    /// Shared capture serviceaddress failed: error.
     #[error("shared capture service{address:08X} failed: {error}")]
     Host { address: u32, error: E },
 }

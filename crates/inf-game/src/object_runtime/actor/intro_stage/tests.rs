@@ -1,3 +1,5 @@
+//! Unit tests for the `intro_stage` module.
+
 use inf_formats::{decode_instance_command, InstanceCommandRequest, InstanceField};
 
 use super::*;

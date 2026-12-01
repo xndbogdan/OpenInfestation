@@ -1,3 +1,5 @@
+//! Unit tests for the `dying_effect` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorAttachmentHost, ActorConstructorNull, ActorHandle, ActorRegistryConfig,

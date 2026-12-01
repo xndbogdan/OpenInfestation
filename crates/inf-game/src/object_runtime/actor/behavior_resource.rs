@@ -1,3 +1,6 @@
+//! The weapon objects the behaviour registry builds: bombs, grenades, charges,
+//! missiles, mines, lasers and cannon shots. This module holds what they share.
+//!
 //! The actor classes the behavior registry 0053DBA8 names at +08: selectors
 //! 25, 26, 27, 28, 38 and 68 over 00455560, and selectors 31 and 32 over
 //! 00485F50. 0048D820 builds one (00460310 with an unwritten position),
@@ -22,9 +25,12 @@ pub struct BehaviorResourceState {
     pub class: BehaviorResourceClass,
 }
 
+/// What a behaviour-resource actor is: an ordnance (bomb, grenade, missile and similar) or a shot.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BehaviorResourceClass {
+    /// An ordnance actor.
     Ordnance(OrdnanceState),
+    /// A shot actor.
     Shot(ShotState),
 }
 
@@ -43,6 +49,7 @@ pub struct OrdnanceState {
     pub tail: OrdnanceTail,
 }
 
+/// The extra tail data each kind of ordnance carries after the shared fields.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OrdnanceTail {
     /// Selectors 28 (00460A72) and 68 (0046141F): the exhaust ribbon +14C
@@ -328,6 +335,7 @@ impl BehaviorResourceState {
         }
     }
 
+    /// The +146 strength packet of a shot, or None for other classes; unknown bytes stay unknown.
     pub fn packet_strength_146(&self) -> Option<[Option<u8>; 2]> {
         match &self.class {
             BehaviorResourceClass::Shot(state) => Some(match state.word_146 {
@@ -338,6 +346,7 @@ impl BehaviorResourceState {
         }
     }
 
+    /// The +13E packet of an ordnance, or None for other classes; unknown bytes stay unknown.
     pub fn packet_13e(&self) -> Option<[Option<u8>; 4]> {
         match &self.class {
             BehaviorResourceClass::Ordnance(state) => Some(match state.bytes_13e {
@@ -420,6 +429,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The behaviour-resource state of this object, or an error if it is not one.
     pub fn behavior_resource(
         &self,
         object: ObjectId,

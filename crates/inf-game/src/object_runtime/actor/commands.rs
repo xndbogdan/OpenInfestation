@@ -1,3 +1,5 @@
+//! The commands an actor can be given, and how a command list is walked.
+//!
 //! Exact shared actor virtual +04, 0047ADA0, and its 00479E10 command walk.
 
 use inf_formats::{
@@ -15,6 +17,7 @@ use super::initialization::map_actor_selector;
 use super::{ActorExtension, InstanceCommandAllocationError};
 use crate::ResidentRuntime;
 
+/// What an actor command borrows: the resident runtime and the first player's mask.
 #[derive(Clone, Copy, Debug)]
 pub struct ActorCommandContext<'a> {
     pub runtime: &'a ResidentRuntime,
@@ -25,30 +28,43 @@ pub struct ActorCommandContext<'a> {
     pub terrain: Option<&'a crate::terrain_runtime::TerrainRuntime>,
 }
 
+/// The ways actor command can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ActorCommandError {
+    /// Actor command requires the current terrain surface.
     #[error("actor command requires the current terrain surface")]
     MissingTerrain,
+    /// Passed up unchanged from `super::WarpgateError`.
     #[error(transparent)]
     Warpgate(#[from] super::WarpgateError),
+    /// Passed up unchanged from `super::DerivedActorError`.
     #[error(transparent)]
     Derived(#[from] super::DerivedActorError),
+    /// Passed up unchanged from `super::ObjectivesError`.
     #[error(transparent)]
     Objectives(#[from] super::ObjectivesError),
+    /// Actor command decoder target does not match its implemented dispatch.
     #[error("actor command decoder target does not match its implemented dispatch")]
     WrongTarget,
+    /// Command ... has an incompatible decoded payload.
     #[error("command {0} has an incompatible decoded payload")]
     Payload(i32),
+    /// Command ... grants an ID and needs the executable grant table.
     #[error("command {0} grants an ID and needs the executable grant table")]
     MissingGrantTable(i32),
+    /// Actor command code reached missing conditional WORD at allocation_offset.
     #[error("actor command {code} reached missing conditional WORD at {allocation_offset:#x}")]
     MissingConditionalWord { code: i32, allocation_offset: u32 },
+    /// Actor command code reached missing conditional DWORD at allocation_offset.
     #[error("actor command {code} reached missing conditional DWORD at {allocation_offset:#x}")]
     MissingConditionalDword { code: i32, allocation_offset: u32 },
+    /// Passed up unchanged from `GrantClosureError`.
     #[error(transparent)]
     Grant(#[from] GrantClosureError),
+    /// Passed up unchanged from `InstanceCommandAllocationError`.
     #[error(transparent)]
     Allocation(#[from] InstanceCommandAllocationError),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
 }

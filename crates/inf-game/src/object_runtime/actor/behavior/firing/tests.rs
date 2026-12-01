@@ -1,3 +1,5 @@
+//! Unit tests for the `firing` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorBehaviorGroup, ActorConstructionRequest, ActorFollowTarget, ActorHandle,

@@ -1,3 +1,5 @@
+//! Unit tests for the `allocation` module.
+
 mod extended;
 
 use std::path::Path;

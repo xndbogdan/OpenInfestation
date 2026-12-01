@@ -1,3 +1,5 @@
+//! Unit tests for the `damage_family` module (ray).
+
 use crate::{
     frontend_assets::FrontendAssets,
     frontend_scene::{ModelSurfaceTableOrigin, SceneSetup, SceneView},

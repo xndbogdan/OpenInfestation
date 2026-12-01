@@ -1,7 +1,11 @@
+//! Damage that depends on elapsed time: a ratio of the time and the target's
+//! resistance decide whether the target's damage handler runs.
+//!
 //! 0047C7C0: signed Q31 time ratio, resistance, then conditional virtual+B4.
 //! It does not execute instantaneous 0047C6E0's task/source/statistics suffix.
 use super::*;
 
+/// A timed-damage request: the damage packet and who caused it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorTimedDamageRequest {
     pub packet: ActorDamagePacket,
@@ -10,8 +14,11 @@ pub struct ActorTimedDamageRequest {
     pub period_microseconds: i32,
 }
 
+/// What timed damage needs from the game: the target's own damage handler (virtual +B4).
 pub trait ActorTimedDamageHost {
+    /// The error type these services fail with.
     type Error;
+    /// Calls the target's own damage handler (virtual +B4).
     fn virtual_b4(
         &mut self,
         arena: &mut ObjectArena,
@@ -20,22 +27,28 @@ pub trait ActorTimedDamageHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways actor timed damage can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ActorTimedDamageError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor damage channel lies outside its retained+A4 table.
     #[error("actor {actor:?} damage channel {channel} lies outside its retained+A4 table")]
     UnsupportedChannel { actor: ObjectId, channel: u8 },
+    /// 0047C801 signed division overflows: (microseconds <<31) / period_microseconds.
     #[error("0047C801 signed division overflows: ({microseconds} <<31) / {period_microseconds}")]
     Division {
         microseconds: i32,
         period_microseconds: i32,
     },
+    /// Timed damage virtual+B4 failed (the underlying error is carried along).
     #[error("timed damage virtual+B4 failed: {0}")]
     Host(E),
 }
 
 impl ObjectArena {
+    /// Applies timed damage (damage that comes after a delay) to an actor.
     pub fn apply_actor_timed_damage<H: ActorTimedDamageHost>(
         &mut self,
         actor: ObjectId,

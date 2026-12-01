@@ -1,3 +1,5 @@
+//! Unit tests for the `grenade` module.
+
 use serde::Deserialize;
 
 use super::super::thrown_test_host::Host;

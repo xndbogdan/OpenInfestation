@@ -1,3 +1,5 @@
+//! Unit tests for the `laser` module.
+
 use std::convert::Infallible;
 
 use super::*;

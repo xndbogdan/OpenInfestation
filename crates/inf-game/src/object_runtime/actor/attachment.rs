@@ -5,7 +5,10 @@ use crate::object_runtime::{
 };
 use thiserror::Error;
 
+/// What the game must supply to create an effect attached to a parent actor, so the effect follows
+/// it.
 pub trait ActorAttachmentHost: TargetNullHandleSource {
+    /// The error type these services fail with.
     type Error;
     ///460310 resource46, EDX0, live parent+32, NULL rotation, placement-1,
     ///mode0 and the already captured current process NULL argument.
@@ -16,11 +19,13 @@ pub trait ActorAttachmentHost: TargetNullHandleSource {
         source: ActorHandle,
         rng: &mut u32,
     ) -> Result<Option<ObjectId>, Self::Error>;
+    /// Resolves a raw actor reference to the attached actor, if it is still alive.
     fn resolve_attachment_actor(
         &mut self,
         arena: &mut ObjectArena,
         raw: ObjectId,
     ) -> Result<Option<ObjectId>, Self::Error>;
+    /// Updates an attached actor for the elapsed microseconds.
     fn update_attachment(
         &mut self,
         arena: &mut ObjectArena,
@@ -30,12 +35,16 @@ pub trait ActorAttachmentHost: TargetNullHandleSource {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways actor attachment can fail.
 #[derive(Debug, Error)]
 pub enum ActorAttachmentError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// 00405427 requires current process NULL0054E894.
     #[error("00405427 requires current process NULL0054E894")]
     MissingProcessNull,
+    /// Actor attachment service at address stopped, retained object: error.
     #[error(
         "actor attachment service at {address:08X} stopped, retained object {object:?}: {error}"
     )]
@@ -47,6 +56,7 @@ pub enum ActorAttachmentError<E> {
 }
 
 impl ObjectArena {
+    /// Creates an effect attached to a parent actor with retail's attachment routine.
     pub fn attach_actor_effect<H: ActorAttachmentHost + ?Sized>(
         &mut self,
         parent: Option<ObjectId>,

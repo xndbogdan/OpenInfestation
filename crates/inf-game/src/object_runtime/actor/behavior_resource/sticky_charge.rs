@@ -1,3 +1,6 @@
+//! The sticky charge: a thrown charge that flies like a grenade until it meets an
+//! actor of another team, then sticks to that actor until it explodes.
+//!
 //! Selector 27, the row-12 charge: 00455560's class with final table
 //! 00525848, built from resource 121 (the ACAM's weapon row 12: a
 //! 5000-strength channel-9 block, payload flag 8). It flies as a grenade
@@ -42,19 +45,25 @@ pub(crate) trait StickyChargeSteps {
     fn fuse(&mut self, arena: &mut ObjectArena, charge: ObjectId) -> Result<(), Self::Error>;
 }
 
+/// The ways sticky charge can fail.
 #[derive(Debug, Error)]
 pub enum StickyChargeError<E = Infallible> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Charge is not a selector-27 charge.
     #[error("{charge:?} is not a selector-27 charge")]
     NotCharge { charge: ObjectId },
+    /// Charge reads its unwritten field.
     #[error("charge {charge:?} reads its unwritten {field}")]
     Unwritten {
         charge: ObjectId,
         field: &'static str,
     },
+    /// Charge resolving its target: reason.
     #[error("charge {charge:?} resolving its target: {reason}")]
     Resolve { charge: ObjectId, reason: String },
+    /// Charge step (the underlying error is carried along).
     #[error("charge step: {0}")]
     Step(E),
 }
@@ -90,6 +99,7 @@ impl<H: GrenadeHost> StickyChargeSteps for GrenadeSteps<'_, H> {
 }
 
 impl ObjectArena {
+    /// True when the object is a live sticky charge.
     pub fn is_sticky_charge(&self, object: ObjectId) -> bool {
         self.behavior_resource(object)
             .is_ok_and(|state| state.selector == 27)

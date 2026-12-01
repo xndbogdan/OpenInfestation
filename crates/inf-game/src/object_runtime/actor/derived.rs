@@ -1,3 +1,7 @@
+//! The derived actors: the family built on the shared actor, such as AI units,
+//! turrets, Eyes and the objectives actor. Its constructor draws one random
+//! number after publication.
+//!
 //! Actor family 00425E60/00426C10/00426030, final base vtable 00520E58.
 //! Its constructor consumes one process RNG draw after shared actor publication.
 
@@ -233,6 +237,8 @@ pub use walker_helper::{
     WalkerHelper, WalkerHelperChild, WalkerHelperChildClass, WalkerHelperClass,
 };
 
+/// Everything needed to build a derived actor: the base actor request and the values read from the
+/// world.
 #[derive(Clone, Copy, Debug)]
 pub struct DerivedActorConstructionRequest<'a> {
     pub actor: ActorConstructionRequest<'a>,
@@ -299,6 +305,7 @@ pub struct DerivedActorState {
 }
 
 impl DerivedActorState {
+    /// True when the target at +148 holds a native pointer.
     pub fn target_148_native_pointer_present(&self) -> bool {
         self.target.is_some()
     }
@@ -309,7 +316,9 @@ impl DerivedActorState {
 /// callbacks.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DerivedActorClass {
+    /// A plain derived actor.
     Base,
+    /// An AI unit (ground unit, scientist, alien ship or pership).
     AiUnit(Box<AiUnitState>),
     /// Class 11 (constructor 004014F0, table 0051F080): the gun turret.
     Turret(Box<TurretState>),
@@ -321,73 +330,106 @@ pub enum DerivedActorClass {
     Eye(Box<EyeState>),
 }
 
+/// The ways derived actor can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum DerivedActorError {
+    /// Derived actor ... is not the selector-2 vehicle.
     #[error("derived actor {0:?} is not the selector-2 vehicle")]
     NotAcamVehicle(ObjectId),
+    /// Selector-2 admission requires the payload's maximum health for value.
     #[error("selector-2 admission requires the payload's maximum health for {0:?}")]
     MissingAcamVehicleHealth(ObjectId),
+    /// Vehicle ... has no admitted +26C descriptor copy.
     #[error("vehicle {0:?} has no admitted +26C descriptor copy")]
     MissingAcamVehicleTable(ObjectId),
+    /// Vehicle behavior owner ... has fewer than the 16 records 0046B110 writes.
     #[error("vehicle behavior owner {0:?} has fewer than the 16 records 0046B110 writes")]
     ShortVehicleBehavior(ObjectId),
+    /// Derived actor ... is not scientist.
     #[error("derived actor {0:?} is not scientist")]
     NotScientist(ObjectId),
+    /// Scientist payload lacks the 00468330 retained input.
     #[error("scientist payload lacks the 00468330 retained input")]
     MissingScientistPayload,
+    /// Scientist postinitialization requires a resident terrain surface.
     #[error("scientist postinitialization requires a resident terrain surface")]
     MissingScientistTerrain,
+    /// Passed up unchanged from `inf_formats::GrantClosureError`.
     #[error(transparent)]
     Grant(#[from] inf_formats::GrantClosureError),
+    /// Derived actor ... is not walker.
     #[error("derived actor {0:?} is not walker")]
     NotWalker(ObjectId),
+    /// Actor ... is not nemian.
     #[error("actor {0:?} is not nemian")]
     NotNemian(ObjectId),
+    /// Derived actor ...'s +24 is not the family's 00424830.
     #[error("derived actor {0:?}'s +24 is not the family's 00424830")]
     NotFamilyUpdate424830(ObjectId),
+    /// Walker payload lacks the 00425290 extension.
     #[error("walker payload lacks the 00425290 extension")]
     MissingWalkerPayload,
+    /// Actor ... requires the unsupported walker helper replacement path.
     #[error("actor {0:?} requires the unsupported walker helper replacement path")]
     WalkerHelperReplacementBoundary(ObjectId),
+    /// Derived actor ... is not tracked_tank.
     #[error("derived actor {0:?} is not tracked_tank")]
     NotTrackedTank(ObjectId),
+    /// Actor payload lacks the 00423850 family extension.
     #[error("actor payload lacks the 00423850 family extension")]
     MissingGroundUnitPayload,
+    /// Actor ... requires unimplemented family behavior-exit callbacks.
     #[error("actor {0:?} requires unimplemented family behavior-exit callbacks")]
     FamilyBehaviorBoundary(ObjectId),
+    /// Derived actor ... is not pership.
     #[error("derived actor {0:?} is not pership")]
     NotPership(ObjectId),
+    /// Selector-34 payload lacks the 00433C00 retained input.
     #[error("selector-34 payload lacks the 00433C00 retained input")]
     MissingPershipPayload,
+    /// Selector-34 terrain floor requires a resident terrain surface.
     #[error("selector-34 terrain floor requires a resident terrain surface")]
     MissingPershipTerrain,
+    /// Derived actor ... is not alien ship.
     #[error("derived actor {0:?} is not alien ship")]
     NotAlienShip(ObjectId),
+    /// Selector-35 payload lacks the 0043D1C0 extension.
     #[error("selector-35 payload lacks the 0043D1C0 extension")]
     MissingAlienShipPayload,
+    /// Actor ... requires an initialized position.
     #[error("actor {0:?} requires an initialized position")]
     MissingPosition(ObjectId),
+    /// Passed up unchanged from `crate::object_runtime::RuntimeAllocationError`.
     #[error(transparent)]
     Allocation(#[from] crate::object_runtime::RuntimeAllocationError),
+    /// Derived actor ... is not turret.
     #[error("derived actor {0:?} is not turret")]
     NotTurret(ObjectId),
+    /// Derived actor ... is not eye.
     #[error("derived actor {0:?} is not eye")]
     NotEye(ObjectId),
+    /// Derived actor ... is not linked eye.
     #[error("derived actor {0:?} is not linked eye")]
     NotLinkedEye(ObjectId),
+    /// Derived actor ... is not spawner member.
     #[error("derived actor {0:?} is not spawner member")]
     NotSpawnerMember(ObjectId),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Handles(#[from] ActorConstructionError),
+    /// Derived actor payload lacks the 00426C10 extension.
     #[error("derived actor payload lacks the 00426C10 extension")]
     MissingPayload,
+    /// Derived actor ... has no initialized guard byte at +13D.
     #[error("derived actor {0:?} has no initialized guard byte at +13D")]
     MissingGuardMode(ObjectId),
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
 }
 
 impl ObjectArena {
+    /// The `DerivedActorState` of this object, or an error if the object is not of this kind.
     pub fn derived_actor(&self, object: ObjectId) -> Result<&DerivedActorState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::Derived(state) => Ok(state),

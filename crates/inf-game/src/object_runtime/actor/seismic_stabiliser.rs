@@ -69,16 +69,22 @@ impl SeismicStabiliserState {
     }
 }
 
+/// The ways seismic stabiliser can fail.
 #[derive(Debug, Error)]
 pub enum SeismicStabiliserError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Construction(#[from] ActorConstructionError),
+    /// Stabiliser ... has no position.
     #[error("stabiliser {0:?} has no position")]
     Position(ObjectId),
+    /// Stabiliser ...'s ground fit needs H12/0.
     #[error("stabiliser {0:?}'s ground fit needs H12/0")]
     Terrain(ObjectId),
+    /// Stabiliser ... reads its heights before the fit wrote them.
     #[error("stabiliser {0:?} reads its heights before the fit wrote them")]
     UnwrittenHeights(ObjectId),
     /// StabiliserLinkResidueBoundary: the constructor never writes +16C, and
@@ -89,6 +95,7 @@ pub enum SeismicStabiliserError<E> {
     /// `00476523` uses 00488AA0's result without a NULL test.
     #[error("stabiliser {0:?}'s death needs a first player (00488AA0)")]
     MissingPlayer(ObjectId),
+    /// Stabiliser object service at address: error.
     #[error("stabiliser {object:?} service at {address:08X}: {error}")]
     Host {
         object: ObjectId,
@@ -115,6 +122,7 @@ impl<E> SeismicStabiliserError<E> {
 
 /// What the update reaches.
 pub trait SeismicStabiliserUpdateHost {
+    /// The error type these services fail with.
     type Error;
     /// The terrain and the spacing owner `00450350`'s fine scope borrows.
     fn terrain(&mut self) -> BridgeTerrain<'_>;
@@ -131,6 +139,7 @@ pub trait SeismicStabiliserUpdateHost {
 
 /// What the death reaches, in order.
 pub trait SeismicStabiliserDeathHost {
+    /// The error type these services fail with.
     type Error;
     /// `004750C0(+7A)` on the first player's grants +9C.
     fn grant(
@@ -160,6 +169,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The seismic stabiliser state of this object, or an error if it is not a seismic stabiliser.
     pub fn seismic_stabiliser(
         &self,
         object: ObjectId,
@@ -170,6 +180,7 @@ impl ObjectArena {
         }
     }
 
+    /// Mutable access to the seismic stabiliser state of this object, or an error if it is not one.
     pub fn seismic_stabiliser_mut(
         &mut self,
         object: ObjectId,

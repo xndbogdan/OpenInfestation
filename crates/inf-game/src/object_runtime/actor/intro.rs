@@ -35,7 +35,9 @@ pub struct ArenaIntroInputs {
     pub up: [f32; 3],
 }
 
+/// What the arena intro needs from the game.
 pub trait ArenaIntroServices: crate::object_runtime::TargetNullHandleSource {
+    /// The error type these services fail with.
     type Error;
 
     /// 00462750: H13 argument142 through the canonical actor factory.
@@ -45,6 +47,7 @@ pub trait ArenaIntroServices: crate::object_runtime::TargetNullHandleSource {
     /// 0047CE90/0047D670 including reached attribution and virtual callbacks.
     fn retire_actor(&mut self, arena: &mut ObjectArena, actor: ObjectId)
         -> Result<(), Self::Error>;
+    /// True when a world is present.
     fn world_present(&mut self) -> Result<bool, Self::Error>;
     /// 00487560 with the live mission/player and linked-record cleanup owners.
     fn complete_mission(
@@ -56,38 +59,51 @@ pub trait ArenaIntroServices: crate::object_runtime::TargetNullHandleSource {
     ) -> Result<(), Self::Error>;
 }
 
+/// A request to run the arena intro: the resident runtime, the inputs and the services.
 pub struct ArenaIntroRequest<'a, S: ArenaIntroServices> {
     pub runtime: &'a ResidentRuntime,
     pub inputs: ArenaIntroInputs,
     pub services: &'a mut S,
 }
 
+/// The ways arena intro can fail.
 #[derive(Debug, Error)]
 pub enum ArenaIntroError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Actor(#[from] ActorConstructionError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `WorldLoadError`.
     #[error(transparent)]
     Script(#[from] WorldLoadError),
+    /// Passed up unchanged from `CinematicHelperError`.
     #[error(transparent)]
     Helper(#[from] CinematicHelperError),
+    /// Passed up unchanged from `crate::object_runtime::NativeTargetError`.
     #[error(transparent)]
     Target(#[from] crate::object_runtime::NativeTargetError),
+    /// Intro host operation failed.
     #[error("intro host operation failed")]
     Host(E),
 }
 
+/// The ways arena intro tick can fail.
 #[derive(Debug, Error)]
 pub enum ArenaIntroTickError<E> {
+    /// Passed up unchanged from `IntroStageIntroError`.
     #[error(transparent)]
     Controller(#[from] IntroStageIntroError),
+    /// Passed up unchanged from `IntroError<ArenaIntroError<E>>`.
     #[error(transparent)]
     Kernel(#[from] IntroError<ArenaIntroError<E>>),
 }
 
+/// The host the arena intro runs against: the arena, the script and the services.
 pub struct ArenaIntroHost<'a, S: ArenaIntroServices> {
     arena: &'a mut ObjectArena,
     script: IntroStageIntroScript,
@@ -95,6 +111,7 @@ pub struct ArenaIntroHost<'a, S: ArenaIntroServices> {
 }
 
 impl<'a, S: ArenaIntroServices> ArenaIntroHost<'a, S> {
+    /// Builds the arena intro host.
     pub fn new(
         arena: &'a mut ObjectArena,
         controller: ObjectId,

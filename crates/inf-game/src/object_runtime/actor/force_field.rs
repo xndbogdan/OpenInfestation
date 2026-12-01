@@ -44,6 +44,7 @@ use crate::object_runtime::{
 
 /// Case 0x12's 00476750(0x400, 0x300): the radius and the height.
 pub const FORCE_FIELD_RADIUS: u32 = 0x400;
+/// Height of a force field (0x300 units).
 pub const FORCE_FIELD_HEIGHT: u32 = 0x300;
 /// 00476B00: the fade +160 climbs to half a second.
 pub const FORCE_FIELD_FADE: i32 = 500_000;
@@ -68,12 +69,14 @@ const SCAN_EXCLUDED: u32 = 0x80;
 /// 004771AA and 00476A7B: off for 2 s to let something through; 5 s when an
 /// alien field's own team passes (004C4B40).
 pub const FORCE_FIELD_PASS_OFF: i32 = 2_000_000;
+/// How long an alien force field stays off when its own team passes (5 seconds).
 pub const FORCE_FIELD_ALIEN_PASS_OFF: i32 = 5_000_000;
 /// 00477169: the warning repeats after 10 s.
 const WARNING_INTERVAL: u32 = 10_000_000;
 /// H0 0x141 "Area secured. Shields will now deactivate on approach" and
 /// 0x142 "Area not secured - shields cannot be lowered".
 pub const FORCE_FIELD_SECURED_TEXT: u16 = 0x141;
+/// Text number of the "not secured" warning a force field shows (retail 0x142).
 pub const FORCE_FIELD_NOT_SECURED_TEXT: u16 = 0x142;
 /// 00477186: the hint the warning sends.
 pub const FORCE_FIELD_NOT_SECURED_HINT: u32 = 0xf;
@@ -190,6 +193,7 @@ impl ForceFieldState {
 
 /// The services the field's update reaches outside the arena.
 pub trait ForceFieldHost {
+    /// The error type these services fail with.
     type Error;
     /// 0046B090 of the actor's handle: the player whose unit it is.
     fn find_player(
@@ -241,15 +245,19 @@ pub trait ForceFieldHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways force field can fail.
 #[derive(Debug, Error)]
 pub enum ForceFieldError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Force field ... has no height to scale by.
     #[error("force field {0:?} has no height to scale by")]
     ZeroHeight(ObjectId),
     /// The field's bit in the actor's +6C came from 0048D820's stack residue.
     #[error("force field {field:?}'s bit in actor {actor:?}'s +6C is stack residue")]
     UnknownMark { field: ObjectId, actor: ObjectId },
+    /// Force field host (the underlying error is carried along).
     #[error("force field host: {0:?}")]
     Host(E),
 }
@@ -302,6 +310,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `ForceFieldState` of this object, or an error if the object is not of this kind.
     pub fn force_field(&self, object: ObjectId) -> Result<&ForceFieldState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::ForceField(state) => Ok(state),

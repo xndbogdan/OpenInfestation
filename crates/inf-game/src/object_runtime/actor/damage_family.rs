@@ -1,3 +1,6 @@
+//! How the family actors (walkers, tanks, scientists and ships) take damage,
+//! admit a target and notify their neighbours.
+//!
 //! Family virtual+B4 00428040, embedded target admission 00482E30,
 //! nearby notification 004281B0 and family virtual+D4 004282C0.
 //!
@@ -26,6 +29,7 @@ pub struct ActorFamilyTargetRequest {
     pub word_04: u32,
 }
 
+/// What family-actor damage needs from the game, on top of the damage-reaction services.
 pub trait ActorFamilyDamageHost: ActorDamageReactionHost {
     /// Packet+2 at 004280AB (only for zero damage) or 0042811D (suffix).
     /// The caller retains the original packet identity/context, including
@@ -48,35 +52,50 @@ pub trait ActorFamilyDamageHost: ActorDamageReactionHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// One of the steps the family damage code asks the game to perform.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActorFamilyDamageOperation {
+    /// Read the packet channel.
     PacketChannel,
+    /// Choose the target at +100.
     SelectTarget100,
+    /// Run the death handling for a placed actor.
     PlacementDeath,
 }
 
+/// The ways actor family target can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ActorFamilyTargetError {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Actor target count reaches beyond its four native entries.
     #[error("actor {actor:?} target count {count:#x} reaches beyond its four native entries")]
     TargetCount { actor: ObjectId, count: u32 },
+    /// Family target broadcast actor ... has unwritten position WORDs.
     #[error("family target broadcast actor {0:?} has unwritten position WORDs")]
     MissingPosition(ObjectId),
+    /// Family target broadcast lost its current native list node value.
     #[error("family target broadcast lost its current native list node {0:?}")]
     RemovedCurrentNode(ObjectId),
 }
 
+/// The ways actor family damage can fail.
 #[derive(Debug, Error)]
 pub enum ActorFamilyDamageError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Actor(#[from] ActorConstructionError),
+    /// Passed up unchanged from `ActorFamilyTargetError`.
     #[error(transparent)]
     Target(#[from] ActorFamilyTargetError),
+    /// Shared/derived damage reaction failed.
     #[error("shared/derived damage reaction failed")]
     Reaction(ActorDamageReactionError<E>),
+    /// Family damage host operation failed.
     #[error("family damage host operation {operation:?} failed")]
     Host {
         operation: ActorFamilyDamageOperation,

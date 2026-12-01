@@ -23,10 +23,15 @@ use crate::object_runtime::{ObjectArena, ObjectError, ObjectId, PlayerId, ShownM
 
 /// The shop rows' actions.
 pub const SHOP_BACK_ACTION: u32 = 0x0042_f620;
+/// Retail address of the shop's switch action.
 pub const SHOP_SWITCH_ACTION: u32 = 0x0042_f630;
+/// Retail address of the shop's beam-down action.
 pub const SHOP_BEAM_DOWN_ACTION: u32 = 0x0042_f670;
+/// Retail address of the shop's evacuate action.
 pub const SHOP_EVACUATE_ACTION: u32 = 0x0042_f780;
+/// Retail address of the shop's buy action.
 pub const SHOP_BUY_ACTION: u32 = 0x0042_f7e0;
+/// Retail address of the shop's level action.
 pub const SHOP_LEVEL_ACTION: u32 = 0x0042_f800;
 
 const ERROR_SOUND: u32 = 4;

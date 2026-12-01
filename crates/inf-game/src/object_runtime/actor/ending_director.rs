@@ -125,16 +125,22 @@ pub trait EndingDirectorHost: ArenaIntroServices {
     fn completion_bonus(&mut self);
 }
 
+/// The ways ending director can fail.
 #[derive(Debug, Error)]
 pub enum EndingDirectorError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `NativeTargetError`.
     #[error(transparent)]
     Target(#[from] NativeTargetError),
+    /// Passed up unchanged from `CinematicHelperError`.
     #[error(transparent)]
     Helper(#[from] CinematicHelperError),
+    /// Passed up unchanged from `WorldLoadError`.
     #[error(transparent)]
     Routes(#[from] WorldLoadError),
+    /// Passed up unchanged from `crate::object_runtime::PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] crate::object_runtime::PlayerAttachError),
     /// 00406898: no command 16 wrote the route list +154.
@@ -155,6 +161,7 @@ pub enum EndingDirectorError<E> {
     /// 00478E00 built no camera, which the next call dereferences.
     #[error("director {director:?} has no camera at {address:08X}")]
     NoCamera { director: ObjectId, address: u32 },
+    /// Director service at address: error.
     #[error("director {director:?} service at {address:08X}: {error}")]
     Host {
         director: ObjectId,
@@ -208,6 +215,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `EndingDirectorState` of this object, or an error if the object is not of this kind.
     pub fn ending_director(&self, object: ObjectId) -> Result<&EndingDirectorState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::EndingDirector(state) => Ok(state),

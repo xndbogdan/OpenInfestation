@@ -1,3 +1,6 @@
+//! Copying of damage packets between a behaviour row, its particles and its
+//! components, one retail copy routine per source.
+
 use super::{
     storage, BehaviorPacketCopy, BehaviorPacketSlot, BehaviorPredicateError, BehaviorRowSelection,
     ProcessActorBehaviorTables,

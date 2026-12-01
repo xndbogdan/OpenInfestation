@@ -86,18 +86,23 @@ impl FallingRockState {
     }
 }
 
+/// The ways falling rock can fail.
 #[derive(Debug, Error)]
 pub enum FallingRockError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Rock ... physics 0047B1E0.
     #[error("rock {0:?} physics 0047B1E0")]
     Physics(ObjectId, #[source] ActorMotionError),
+    /// Rock ... has no position.
     #[error("rock {0:?} has no position")]
     Position(ObjectId),
     /// 004540DA: the height above the ground squares to zero (a multiple of
     /// 0x10000), and IDIV faults.
     #[error("rock {0:?}'s glow divides by its squared height, zero (00454040)")]
     GlowDivide(ObjectId),
+    /// Rock service at address: error.
     #[error("rock {rock:?} service at {address:08X}: {error}")]
     Host {
         rock: ObjectId,
@@ -108,6 +113,7 @@ pub enum FallingRockError<E> {
 
 /// What the update reaches.
 pub trait FallingRockHost {
+    /// The error type these services fail with.
     type Error;
     /// `0047DFD0(delta)`, the status visual, every update.
     fn status_visual(
@@ -120,6 +126,7 @@ pub trait FallingRockHost {
 
 /// What the death reaches, in order.
 pub trait FallingRockDeathHost {
+    /// The error type these services fail with.
     type Error;
     /// World `004887D0(block, &+32, +84, 1)` from the rock's live position.
     fn blast(
@@ -153,6 +160,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `FallingRockState` of this object, or an error if the object is not of this kind.
     pub fn falling_rock(&self, rock: ObjectId) -> Result<&FallingRockState, ObjectError> {
         match &self.actor(rock)?.extension {
             ActorExtension::FallingRock(state) => Ok(state),

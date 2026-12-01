@@ -1,3 +1,6 @@
+//! The broadcast a player's unit makes to nearby actors, for a shown menu or
+//! Escape: every actor in range gets the message and the answers are added up.
+//!
 //! `0047DD20(0x300, code, 0)` from a player's unit (`0046AE60`): the tail of
 //! `004137D0`, which shows a menu on the player's message (Tab's computer
 //! and the factory's shop, code 6), and Escape's `00469480` (code 0x18).
@@ -24,6 +27,7 @@ use super::factory::{FactoryError, FactoryStaffHost};
 /// `004137D0`'s and `00469480`'s radius.
 const UNIT_BROADCAST_RADIUS: u32 = 0x300;
 
+/// The code a factory broadcasts to units.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UnitBroadcastCode {
     /// 6, after `004137D0` shows a menu. A nonzero sum sets the message's

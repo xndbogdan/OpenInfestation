@@ -1,3 +1,6 @@
+//! The warpgate's update: it looks for the nearest eligible actor near it, then
+//! drives its light and its persistent sound.
+//!
 //! Warpgate virtual +24, 0048B3F0: the gate. It looks for the nearest
 //! eligible actor within 1200 units of a point half its size along its own Y
 //! axis, then drives its light (+174..+178) and its persistent sound +154.
@@ -34,6 +37,8 @@ const TRACK_DEPTH: i16 = 0x320;
 const ALIEN_TEAM: u32 = 0x12;
 const GATE_RESOURCE: u16 = 0xf;
 
+/// Inputs for one tick of a warpgate: the shared animation clock and the other values the update
+/// reads.
 #[derive(Clone, Copy, Debug)]
 pub struct WarpgateTickRequest {
     /// Shared animation clock 005471C0.
@@ -46,7 +51,9 @@ pub struct WarpgateTickRequest {
     pub mission_elapsed_ms: Option<u32>,
 }
 
+/// What a warpgate update needs from the game, such as sound and the player services.
 pub trait WarpgateUpdateHost {
+    /// The error type these services fail with.
     type Error;
     /// 00487F60 with sound 0x1A at the gate position.
     fn create_sound(
@@ -113,25 +120,34 @@ pub trait WarpgateUpdateHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways warpgate update can fail.
 #[derive(Debug, Error)]
 pub enum WarpgateUpdateError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `WarpgateError`.
     #[error(transparent)]
     Warpgate(#[from] WarpgateError),
+    /// Passed up unchanged from `ActorConstructionError`.
     #[error(transparent)]
     Registry(#[from] ActorConstructionError),
+    /// Passed up unchanged from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// Passed up unchanged from `inf_formats::GrantClosureError`.
     #[error(transparent)]
     Grant(#[from] inf_formats::GrantClosureError),
+    /// Warpgate actor requires field.
     #[error("warpgate {actor:?} requires {field}")]
     RequiredInput {
         actor: ObjectId,
         field: &'static str,
     },
+    /// Warpgate sound service failed (the underlying error is carried along).
     #[error("warpgate sound service failed: {0}")]
     Sound(E),
+    /// Warpgate gate service at address failed: error.
     #[error("warpgate {gate:?} service at {address:08X} failed: {error}")]
     Service {
         gate: ObjectId,
@@ -141,6 +157,7 @@ pub enum WarpgateUpdateError<E> {
 }
 
 impl ObjectArena {
+    /// Runs one tick of a warpgate.
     pub fn tick_warpgate<H: WarpgateUpdateHost>(
         &mut self,
         actor: ObjectId,

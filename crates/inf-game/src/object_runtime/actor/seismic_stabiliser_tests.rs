@@ -1,3 +1,6 @@
+//! Tests for the seismic stabiliser against recorded results from the retail
+//! routines for its commands, fit, update, damage, death and after-load step.
+//!
 //! The Seismic Stabiliser against check_seismic_stabiliser.py's receipt of the
 //! unchanged executable: commands 004763F0, the fit 00476470 with its link
 //! search 0047F770, the update 004765A0 with every terrain write, the

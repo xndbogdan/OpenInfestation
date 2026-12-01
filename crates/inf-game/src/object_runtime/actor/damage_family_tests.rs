@@ -1,3 +1,5 @@
+//! Unit tests for the `damage_family` module.
+
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorDamagePacket, ActorDamageReactionEffect, ActorRegistryConfig,

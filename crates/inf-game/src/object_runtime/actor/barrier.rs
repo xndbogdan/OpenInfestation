@@ -92,22 +92,31 @@ impl BarrierState {
     }
 }
 
+/// The ways barrier can fail.
 #[derive(Debug, Error)]
 pub enum BarrierError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Barrier ... has no position.
     #[error("barrier {0:?} has no position")]
     Position(ObjectId),
+    /// Barrier ... reads its unwritten half length +150.
     #[error("barrier {0:?} reads its unwritten half length +150")]
     UnwrittenHalf(ObjectId),
+    /// Barrier ... reads its unwritten posts +138.
     #[error("barrier {0:?} reads its unwritten posts +138")]
     UnwrittenPosts(ObjectId),
+    /// Barrier ...'s ground fit needs H12/0.
     #[error("barrier {0:?}'s ground fit needs H12/0")]
     Terrain(ObjectId),
+    /// Barrier object divides by zero at address.
     #[error("barrier {object:?} divides by zero at {address:08X}")]
     DivideByZero { object: ObjectId, address: u32 },
+    /// Barrier ... actor ... has no position.
     #[error("barrier {0:?} actor {1:?} has no position")]
     VictimPosition(ObjectId, ObjectId),
+    /// Barrier host (the underlying error is carried along).
     #[error("barrier host: {0}")]
     Host(E),
 }
@@ -133,6 +142,7 @@ impl<E> BarrierError<E> {
 /// The ground fit's result.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BarrierFit {
+    /// The barrier fitted to the ground.
     Fitted,
     /// A zero length or bolt count disposes the barrier (00479FA0).
     Disposed,
@@ -140,6 +150,7 @@ pub enum BarrierFit {
 
 /// What the update's kill reaches, in order.
 pub trait BarrierHost {
+    /// The error type these services fail with.
     type Error;
     /// `0047D670(0, barrier +84, 1)` on the victim: down to state 1 with
     /// the barrier as the source.
@@ -338,6 +349,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `BarrierState` of this object, or an error if the object is not of this kind.
     pub fn barrier(&self, object: ObjectId) -> Result<&BarrierState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::Barrier(state) => Ok(state),
@@ -345,6 +357,8 @@ impl ObjectArena {
         }
     }
 
+    /// Mutable access to the `BarrierState` of this object, or an error if the object is not of
+    /// this kind.
     pub fn barrier_mut(&mut self, object: ObjectId) -> Result<&mut BarrierState, ObjectError> {
         match &mut self.actor_mut(object)?.extension {
             ActorExtension::Barrier(state) => Ok(state),
@@ -758,8 +772,10 @@ pub fn barrier_beams(
 /// Where `barrier_draw` stopped.
 #[derive(Debug, Error)]
 pub enum BarrierDrawError<E> {
+    /// Passed up unchanged from `BarrierUnwrittenFog`.
     #[error(transparent)]
     Fog(#[from] BarrierUnwrittenFog),
+    /// Barrier draw host (the underlying error is carried along).
     #[error("barrier draw host: {0}")]
     Host(E),
 }

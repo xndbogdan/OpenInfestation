@@ -1,3 +1,6 @@
+//! How the attract-mode demo actor moves each tick: it steers, turns and applies
+//! physics the way the retail demo actor does.
+//!
 //! Complete constructor93 virtual +24, 00440170..004404CC (RET4).
 //! Actual FIFO/RNG/target owners precede two fresh H12 acquisitions. Far
 //! steering, shared angular response and physics preserve reached prefixes.
@@ -17,6 +20,8 @@ use crate::{
     world_radius_effect::radius_word_distance,
 };
 
+/// Inputs for one tick of the attract-mode demo actor: elapsed microseconds, the settings word and
+/// the math tables.
 pub struct AttractDemoActorTickRequest<'a> {
     pub microseconds: u32,
     /// Current settings +7C, consumed by the actual type2 refresh.
@@ -29,24 +34,34 @@ pub struct AttractDemoActorTickRequest<'a> {
     pub up: Option<&'a [f32; 3]>,
 }
 
+/// The ways attract demo actor update can fail.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum AttractDemoActorUpdateError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Motion(#[from] ActorMotionError),
+    /// Passed up unchanged from `InverseSineQ31Error`.
     #[error(transparent)]
     Steering(#[from] InverseSineQ31Error),
+    /// Constructor93 H12 acquisition failed (the underlying error is carried along).
     #[error("constructor93 H12 acquisition failed: {0}")]
     Terrain(E),
+    /// Constructor93 actor requires position at address.
     #[error("constructor93 actor {actor:?} requires position at {address:08X}")]
     MissingPosition { actor: ObjectId, address: u32 },
+    /// Constructor93 actor ... requires its current target's cached +08.
     #[error("constructor93 actor {0:?} requires its current target's cached +08")]
     MissingTargetFocus(ObjectId),
+    /// Constructor93 selection reaches an empty actor-list divisor at004401D1.
     #[error("constructor93 selection reaches an empty actor-list divisor at004401D1")]
     EmptyActorList,
+    /// Constructor93 selected incomplete constructor object.
     #[error("constructor93 selected incomplete constructor {object:?}")]
     StoppedConstructionTarget { object: ObjectId },
+    /// Constructor93 requires current process up0055F280 at00440429.
     #[error("constructor93 requires current process up0055F280 at00440429")]
     MissingUp,
 }

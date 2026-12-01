@@ -12,11 +12,14 @@ use crate::ResidentRuntime;
 /// replacement without granting mutation of the original H13 bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ActorDamageTable {
+    /// The damage table the constructor set by default.
     ConstructorDefault,
+    /// A damage table read from the actor's constructor payload.
     Payload(Arc<ActorConstructorPayload>),
 }
 
 impl ActorDamageTable {
+    /// The ten damage response pairs this table gives.
     pub fn responses(&self) -> [(u16, u16); 10] {
         match self {
             Self::ConstructorDefault => {
@@ -32,6 +35,8 @@ impl ActorDamageTable {
     }
 }
 
+/// Everything needed to initialise an actor: the visual context and the constructor payload, which
+/// actors may share.
 #[derive(Clone, Copy, Debug)]
 pub struct ActorInitializationRequest<'a> {
     pub context: RotatingVisualContext,

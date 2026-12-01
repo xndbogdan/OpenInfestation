@@ -141,20 +141,27 @@ pub trait SirenHost: FamilyUpdateHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways siren can fail.
 #[derive(Debug, Error)]
 pub enum SirenError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `FamilyUpdateError<E>`.
     #[error(transparent)]
     Status(FamilyUpdateError<E>),
+    /// Siren ... reads its alarm seconds +16C, which no command wrote.
     #[error("Siren {0:?} reads its alarm seconds +16C, which no command wrote")]
     UnwrittenSeconds(ObjectId),
+    /// Siren ...'s first update reads its unwritten silence byte +16D where both arms differ.
     #[error(
         "Siren {0:?}'s first update reads its unwritten silence byte +16D where both arms differ"
     )]
     UnwrittenSilence(ObjectId),
+    /// Siren ... alerts with the process NULL handle, which is not lent.
     #[error("Siren {0:?} alerts with the process NULL handle, which is not lent")]
     MissingProcessNullHandle(ObjectId),
+    /// Siren siren service address failed: error.
     #[error("Siren {siren:?} service {address:08X} failed: {error}")]
     Host {
         siren: ObjectId,
@@ -185,6 +192,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `SirenState` of this object, or an error if the object is not of this kind.
     pub fn siren(&self, object: ObjectId) -> Result<&SirenState, ObjectError> {
         match &self.actor(object)?.extension {
             ActorExtension::Siren(state) => Ok(state),

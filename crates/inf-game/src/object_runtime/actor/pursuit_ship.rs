@@ -107,6 +107,7 @@ pub struct PursuitShipState {
 
 /// What the update reaches beyond the arena.
 pub trait PursuitShipHost {
+    /// The error type these services fail with.
     type Error: std::fmt::Display;
     /// 00450A30 on H12/0, acquired through 0055EE38 if need be.
     fn ground_height(&mut self, arena: &mut ObjectArena, xz: [u16; 2]) -> Result<i16, Self::Error>;
@@ -130,6 +131,7 @@ pub struct PursuitShipUpdateRequest<'a> {
 
 /// What the death reaches, in order.
 pub trait PursuitShipDeathHost {
+    /// The error type these services fail with.
     type Error;
     /// `+4C(0, resource, 0)`, the shared child factory `0047AAF0`.
     fn visual(
@@ -157,24 +159,32 @@ pub trait PursuitShipDeathHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// The ways pursuit ship can fail.
 #[derive(Debug, Error)]
 pub enum PursuitShipError<E> {
+    /// Passed up unchanged from `ObjectError`.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// Passed up unchanged from `ActorMotionError`.
     #[error(transparent)]
     Physics(#[from] ActorMotionError),
+    /// Passed up unchanged from `ActorWeaponFireError`.
     #[error(transparent)]
     Fire(#[from] ActorWeaponFireError),
+    /// Passed up unchanged from `crate::object_runtime::ActorBehaviorTickError`.
     #[error(transparent)]
     Tick(#[from] crate::object_runtime::ActorBehaviorTickError),
+    /// Pursuit Ship ship reads its unwritten +offset at address.
     #[error("Pursuit Ship {ship:?} reads its unwritten +{offset:03X} at {address:08X}")]
     Unwritten {
         ship: ObjectId,
         offset: u16,
         address: u32,
     },
+    /// Pursuit Ship ship reaches 0048F520 outside its table at address.
     #[error("Pursuit Ship {ship:?} reaches 0048F520 outside its table at {address:08X}")]
     InverseSine { ship: ObjectId, address: u32 },
+    /// Pursuit Ship ship service at address: error.
     #[error("Pursuit Ship {ship:?} service at {address:08X}: {error}")]
     Host {
         ship: ObjectId,
@@ -240,6 +250,7 @@ impl ObjectArena {
         Ok(object)
     }
 
+    /// The `PursuitShipState` of this object, or an error if the object is not of this kind.
     pub fn pursuit_ship(&self, ship: ObjectId) -> Result<&PursuitShipState, ObjectError> {
         match &self.actor(ship)?.extension {
             ActorExtension::PursuitShip(state) => Ok(state),
