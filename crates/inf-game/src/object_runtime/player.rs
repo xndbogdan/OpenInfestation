@@ -1884,7 +1884,7 @@ impl ObjectArena {
         vehicle: ObjectId,
     ) -> Result<&mut super::ActorBehaviorState, PlayerAttachError> {
         self.derived_actor_mut(vehicle)?
-            .behavior_140
+            .behavior
             .as_mut()
             .ok_or(PlayerAttachError::VehicleWeaponBoundary(vehicle))
     }

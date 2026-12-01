@@ -440,7 +440,7 @@ impl ObjectArena {
         if let Some(player) = player {
             self.vehicle_water_check(vehicle, player, request, host)?;
         }
-        if self.derived_actor(vehicle)?.behavior_140.is_some() {
+        if self.derived_actor(vehicle)?.behavior.is_some() {
             self.vehicle_weapons(vehicle, controls, player, delta, request, host)?;
         }
         if controls.dword_30 != 0 {
@@ -1225,7 +1225,7 @@ impl ObjectArena {
     ) -> Result<&crate::object_runtime::actor::behavior::ActorBehaviorState, ObjectError> {
         self.derived_actor(vehicle)
             .map_err(|_| ObjectError::ActorPositionUnknown(vehicle))?
-            .behavior_140
+            .behavior
             .as_ref()
             .ok_or(ObjectError::ActorPositionUnknown(vehicle))
     }
@@ -1236,7 +1236,7 @@ impl ObjectArena {
     ) -> Result<&mut crate::object_runtime::actor::behavior::ActorBehaviorState, ObjectError> {
         self.derived_actor_mut(vehicle)
             .map_err(|_| ObjectError::ActorPositionUnknown(vehicle))?
-            .behavior_140
+            .behavior
             .as_mut()
             .ok_or(ObjectError::ActorPositionUnknown(vehicle))
     }

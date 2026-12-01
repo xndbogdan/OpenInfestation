@@ -46,7 +46,7 @@ fn subject(arena: &mut ObjectArena, behavior: bool) -> ObjectId {
     let source = arena
         .allocate_selector11_actor(allocation(), &mut 17)
         .unwrap();
-    assert!(arena.derived_actor(source).unwrap().behavior_140.is_none());
+    assert!(arena.derived_actor(source).unwrap().behavior.is_none());
     if behavior {
         // Supplied current guard input; the actual shared admission constructs
         // retained Mode06 storage. No original overlay or class is replaced.
@@ -379,7 +379,7 @@ fn signed_group_count_bypass_does_not_read_group_position_or_basis() {
         let behavior = arena
             .derived_actor_mut(source)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap();
         behavior.byte_0d = count;
@@ -399,7 +399,7 @@ fn reached_short_group_backing_is_an_error_without_output_or_fabricated_storage(
     arena
         .derived_actor_mut(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap()
         .groups_1c
@@ -432,7 +432,7 @@ fn first_unknown_actor_x_retains_world_capture_and_cleared_bit_before_stopping()
     let behavior = arena
         .derived_actor_mut(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap();
     behavior.groups_1c[0].word_0c = 0xa4;
@@ -455,7 +455,7 @@ fn first_unknown_actor_x_retains_world_capture_and_cleared_bit_before_stopping()
     let group = &arena
         .derived_actor(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .groups_1c[0];
@@ -489,7 +489,7 @@ fn clear_initialization_bit_skips_unknown_relative_position_and_basis_reads() {
     arena
         .derived_actor_mut(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap()
         .groups_1c[0]
@@ -507,7 +507,7 @@ fn clear_initialization_bit_skips_unknown_relative_position_and_basis_reads() {
     let group = &arena
         .derived_actor(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .groups_1c[0];
@@ -541,7 +541,7 @@ fn first_capture_uses_wrapping_word_deltas_and_nearest_even_current_basis_then_r
     let group = &arena
         .derived_actor(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .groups_1c[0];
@@ -568,7 +568,7 @@ fn first_capture_uses_wrapping_word_deltas_and_nearest_even_current_basis_then_r
     let group = &arena
         .derived_actor(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .groups_1c[0];

@@ -81,7 +81,7 @@ impl ObjectArena {
             .map_err(FamilyRoamUpdateError::Terrain)?;
         // 00427937 captures the then-current target before reading the cell.
         // A null pointer still reaches height sampling before its kind read.
-        let target = self.derived_actor(actor)?.target_148;
+        let target = self.derived_actor(actor)?.target;
         let height = terrain.raw_height_at(xz) as u16;
         let reference = target.ok_or(FamilyRoamUpdateError::MissingTarget(actor))?;
         let mut target = self.native_target(reference)?;

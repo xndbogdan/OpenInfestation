@@ -102,7 +102,7 @@ fn snapshot(
             "payload_274":leaf.payload_274.as_ref().map(|r|retained(r,sources,0)),
             "word_27e":leaf.word_27e,"word_280":leaf.word_280,"word_284":leaf.word_284,
         });
-        value["behavior_140"] = json!(arena.derived_actor(object).unwrap().behavior_140.as_ref().map(|b| {
+        value["behavior_140"] = json!(arena.derived_actor(object).unwrap().behavior.as_ref().map(|b| {
             let groups:Vec<_> = b.groups_1c.iter().map(|g|json!({"words_00_08":g.dwords_00_08(),"word_0c":g.word_0c})).collect();
             json!({"word_04":b.word_04,"word_08":b.word_08,"byte_0c":b.byte_0c,"byte_0d":b.byte_0d,
                 "byte_0e":b.byte_0e,"byte_0f":b.byte_0f,"byte_10":b.byte_10,"byte_11":b.byte_11,

@@ -191,7 +191,7 @@ fn false_preferred_change_clears_only_actual29c() {
 fn null_target274_replaces_pointer_without_retiring_old_resource() {
     let (mut arena, actor) = fixture();
     let old = fixed(&mut arena, None);
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(old);
+    arena.derived_actor_mut(actor).unwrap().target = Some(old);
     let attempts = arena.actor_service_heap().attempts().len();
     let source = Source::new(None);
     change(
@@ -202,7 +202,7 @@ fn null_target274_replaces_pointer_without_retiring_old_resource() {
         &source,
     )
     .unwrap();
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target, None);
     let family = arena.family428650_actor(actor).unwrap();
     assert_eq!(family.word_228, 0x53a138);
     assert_eq!(family.words_204_208[1], Some((-100_i32) as u32));
@@ -221,7 +221,7 @@ fn target274_real_clone_reads_current_process_and_preserves_unknown_point() {
     let target = fixed(&mut arena, None);
     let old = fixed(&mut arena, Some([1, 2, 3]));
     arena.selector12_actor_mut(actor).unwrap().targets_26c_284[1] = Some(target);
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(old);
+    arena.derived_actor_mut(actor).unwrap().target = Some(old);
     let source = Source::new(Some(ActorHandle::from_raw(19)));
     source.value.set(Some(ActorHandle::from_raw(23)));
     change(
@@ -232,7 +232,7 @@ fn target274_real_clone_reads_current_process_and_preserves_unknown_point() {
         &source,
     )
     .unwrap();
-    let clone = arena.derived_actor(actor).unwrap().target_148.unwrap();
+    let clone = arena.derived_actor(actor).unwrap().target.unwrap();
     assert_ne!(clone, target);
     assert_ne!(clone, old);
     assert_eq!(
@@ -256,7 +256,7 @@ fn target274_missing_process_retains_status_old_pointer_and_spacing() {
     let target = fixed(&mut arena, None);
     let old = fixed(&mut arena, Some([1, 2, 3]));
     arena.selector12_actor_mut(actor).unwrap().targets_26c_284[1] = Some(target);
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(old);
+    arena.derived_actor_mut(actor).unwrap().target = Some(old);
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(77);
     let attempts = arena.actor_service_heap().attempts().len();
     let source = Source::new(None);
@@ -273,7 +273,7 @@ fn target274_missing_process_retains_status_old_pointer_and_spacing() {
         ))
     ));
     assert_eq!(arena.family428650_actor(actor).unwrap().word_228, 0x53a138);
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, Some(old));
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
     assert_eq!(
         arena.family428650_actor(actor).unwrap().words_204_208[1],
         Some(77)
@@ -286,7 +286,7 @@ fn target274_missing_process_retains_status_old_pointer_and_spacing() {
 fn null_preferred_target_keeps_unknown_carries_and_existing_pointer() {
     let (mut arena, actor) = fixture();
     let old = fixed(&mut arena, None);
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(old);
+    arena.derived_actor_mut(actor).unwrap().target = Some(old);
     arena.family428650_actor_mut(actor).unwrap().word_22e = 0x8000;
     let source = Source::new(None);
     change(
@@ -305,7 +305,7 @@ fn null_preferred_target_keeps_unknown_carries_and_existing_pointer() {
         [Some(0), None, None, Some(1), None, None]
     );
     assert_eq!(family.words_204_208[1], None);
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, Some(old));
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
     assert_eq!(arena.selector12_actor(actor).unwrap().byte_29c, 1);
     assert_eq!(source.reads.get(), 0);
 }
@@ -334,7 +334,7 @@ fn preferred_selection_is_unsigned_and_ties_choose284_with_null_actor_threshold(
             &source,
         )
         .unwrap();
-        let clone = arena.derived_actor(actor).unwrap().target_148.unwrap();
+        let clone = arena.derived_actor(actor).unwrap().target.unwrap();
         let NativeTarget::FixedPosition(target) = arena.native_target(clone).unwrap() else {
             panic!()
         };
@@ -421,7 +421,7 @@ fn preferred_follow_capture_uses_unsigned_original_size_even_for_null_clone() {
             &source,
         )
         .unwrap();
-        let current = arena.derived_actor(actor).unwrap().target_148;
+        let current = arena.derived_actor(actor).unwrap().target;
         if null_clone {
             assert_eq!(current, None);
         } else {
@@ -478,7 +478,7 @@ fn preferred_clone_error_retains_status_byte_and_old_current_before_carry_suffix
     let target = fixed(&mut arena, None);
     let old = fixed(&mut arena, Some([1, 2, 3]));
     arena.selector12_actor_mut(actor).unwrap().targets_26c_284[3] = Some(target);
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(old);
+    arena.derived_actor_mut(actor).unwrap().target = Some(old);
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(77);
     let attempts = arena.actor_service_heap().attempts().len();
     let source = Source::new(None);
@@ -496,7 +496,7 @@ fn preferred_clone_error_retains_status_byte_and_old_current_before_carry_suffix
     ));
     assert_eq!(arena.family428650_actor(actor).unwrap().word_228, 0x53a154);
     assert_eq!(arena.selector12_actor(actor).unwrap().byte_29c, 1);
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, Some(old));
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
     assert_eq!(
         arena.family428650_actor(actor).unwrap().words_204_208[1],
         Some(77)

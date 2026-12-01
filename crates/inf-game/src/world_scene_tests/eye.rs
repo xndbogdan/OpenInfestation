@@ -32,13 +32,13 @@ fn eye_state(arena: &ObjectArena, source: ObjectId) -> EyeState {
         group_words: arena
             .derived_actor(source)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .map(|b| b.groups_1c.iter().map(|g| g.coordinates_00_0a).collect()),
         group_flags: arena
             .derived_actor(source)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .map(|b| b.groups_1c.iter().map(|g| g.word_0c).collect()),
     }

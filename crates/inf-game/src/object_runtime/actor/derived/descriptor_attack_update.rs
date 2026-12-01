@@ -212,7 +212,7 @@ impl ObjectArena {
 
     fn attack_state_150<E>(&self, actor: ObjectId) -> Result<u32, FamilyAttackUpdateError<E>> {
         self.derived_actor(actor)?
-            .word_150
+            .target_status
             .ok_or(FamilyAttackUpdateError::Uninitialized {
                 actor,
                 offset: 0x150,
@@ -221,7 +221,7 @@ impl ObjectArena {
 
     fn attack_distance_14c<E>(&self, actor: ObjectId) -> Result<u32, FamilyAttackUpdateError<E>> {
         self.derived_actor(actor)?
-            .word_14c
+            .target_distance
             .ok_or(FamilyAttackUpdateError::Uninitialized {
                 actor,
                 offset: 0x14c,
@@ -234,7 +234,7 @@ impl ObjectArena {
     ) -> Result<NativeTarget, FamilyAttackUpdateError<E>> {
         let reference = self
             .derived_actor(actor)?
-            .target_148
+            .target
             .ok_or(FamilyAttackUpdateError::MissingCurrentTarget(actor))?;
         Ok(self.native_target(reference)?)
     }
@@ -258,12 +258,12 @@ impl ObjectArena {
     ) -> Result<(), FamilyAttackUpdateError<H::Error>> {
         // Closed resource destructors release only their own allocation.
         // The raw owner slot remains nonnull until clone publication.
-        if let Some(reference) = self.derived_actor(actor)?.target_148 {
+        if let Some(reference) = self.derived_actor(actor)?.target {
             self.release_actor_service(reference)?;
         }
         let clone =
             self.clone_native_target(selected, WeightedTargetConstructorNull::Process(host))?;
-        self.derived_actor_mut(actor)?.target_148 = clone;
+        self.derived_actor_mut(actor)?.target = clone;
         Ok(())
     }
 }

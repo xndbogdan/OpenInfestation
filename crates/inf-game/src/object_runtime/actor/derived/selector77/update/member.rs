@@ -82,7 +82,7 @@ impl ObjectArena {
         } else {
             member.up_1b8 = member.up_1b8.wrapping_add(request.microseconds);
         }
-        if self.derived_actor(actor)?.target_148.is_some() {
+        if self.derived_actor(actor)?.target.is_some() {
             self.selector80_mut(actor)?.idle_1b4 = 0;
             return Ok(());
         }

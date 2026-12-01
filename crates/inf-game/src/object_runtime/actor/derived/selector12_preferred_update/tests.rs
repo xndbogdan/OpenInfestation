@@ -77,7 +77,7 @@ fn follow(arena: &mut ObjectArena, actor: ObjectId, grant: u16) -> NativeHeapRef
         focus_14: None,
         velocity_1a: None,
     }));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(target);
+    arena.derived_actor_mut(actor).unwrap().target = Some(target);
     target
 }
 fn fixed(arena: &mut ObjectArena, actor: ObjectId, point: Option<[u16; 3]>) -> NativeHeapRef {
@@ -86,12 +86,12 @@ fn fixed(arena: &mut ObjectArena, actor: ObjectId, point: Option<[u16; 3]>) -> N
         focus_08: point,
         word_10: 8,
     }));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(target);
+    arena.derived_actor_mut(actor).unwrap().target = Some(target);
     target
 }
 fn carries(arena: &mut ObjectArena, actor: ObjectId, distance: u32, threshold: u32, timer: u32) {
     //Declared supplied backing for arithmetic tests, not constructor/native writer claims.
-    arena.derived_actor_mut(actor).unwrap().word_14c = Some(distance);
+    arena.derived_actor_mut(actor).unwrap().target_distance = Some(distance);
     let state = arena.family428650_actor_mut(actor).unwrap();
     state.words_188_19c[4] = Some(threshold);
     state.words_188_19c[2] = Some(timer);
@@ -232,7 +232,7 @@ fn update(
 fn actual_null148_stops_before_any_host_or_timer_reads() {
     let (mut arena, actor) = fixture();
     let mut host = Host::empty();
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
     let before = format!("{arena:?}");
     assert!(matches!(
         update(&mut arena, actor, 1, &absent(), &mut host),
@@ -263,7 +263,7 @@ fn actor_zero_grant_and_null_referent_bypass_all_unknown_carries() {
             arena.family428650_actor(actor).unwrap().words_188_19c,
             timers
         );
-        assert_eq!(arena.derived_actor(actor).unwrap().word_14c, None);
+        assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
         assert!(host.events.is_empty());
     }
 }
@@ -301,7 +301,7 @@ fn raw_target_focus_is_required_before_real_terrain_zero_grant_bypass() {
     arena.write_native_target(reference, target).unwrap();
     update(&mut arena, actor, 1, &absent(), &mut host).unwrap();
     assert_eq!(host.events, ["h12", "mask"]);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
 }
 
 #[test]
@@ -338,7 +338,7 @@ fn nonzero_grant_requires14c_then198_then190_without_seeding() {
             Err(Selector12PreferredUpdateError::RequiredField { offset: actual, .. }) if actual == offset));
         assert_eq!(format!("{arena:?}"), before);
         if offset == 0x14c {
-            arena.derived_actor_mut(actor).unwrap().word_14c = Some(0);
+            arena.derived_actor_mut(actor).unwrap().target_distance = Some(0);
         }
         if offset == 0x198 {
             arena.family428650_actor_mut(actor).unwrap().words_188_19c[4] = Some(0);
@@ -515,7 +515,7 @@ fn single_grant_no_player_bypasses_receiver_and_adjacent_query_stops_before29d()
 fn preferred_change_then_immediate_nonzero_update_retains_real14c_absence() {
     let (mut arena, actor) = fixture();
     let preferred = follow(&mut arena, actor, 1);
-    arena.derived_actor_mut(actor).unwrap().target_148 = None;
+    arena.derived_actor_mut(actor).unwrap().target = None;
     arena.selector12_actor_mut(actor).unwrap().targets_26c_284[3] = Some(preferred);
     arena
         .change_selector12_descriptor_target(
@@ -527,7 +527,7 @@ fn preferred_change_then_immediate_nonzero_update_retains_real14c_absence() {
             WeightedTargetConstructorNull::ActorRegistry,
         )
         .unwrap();
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
     let before = format!("{arena:?}");
     let mut host = Host::empty();
     assert!(matches!(

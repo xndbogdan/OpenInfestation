@@ -105,7 +105,7 @@ fn prepare(input: &Value) -> (ObjectArena, ObjectId) {
         let b = arena
             .derived_actor_mut(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap();
         b.table_14 = ActorBehaviorTable::Mode01;
@@ -127,8 +127,8 @@ fn prepare(input: &Value) -> (ObjectArena, ObjectId) {
             .unwrap(),
     );
     let reference = arena.import_fixture_target(target);
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
-    arena.derived_actor_mut(actor).unwrap().word_14c = Some(0xcccccccc);
+    arena.derived_actor_mut(actor).unwrap().target = Some(reference);
+    arena.derived_actor_mut(actor).unwrap().target_distance = Some(0xcccccccc);
     let a = arena.actor_mut(actor).unwrap();
     a.life_state = unsigned(input, "lifecycle");
     a.word_c8 = 0;
@@ -238,11 +238,11 @@ fn selector77_target_controls_and_wrapper_match_38_native_receipts() {
         let entry = arena
             .derived_actor(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .map(|b| json!(b.entries_18[0]))
             .unwrap_or_else(|| input["entry"].clone());
-        let output = json!({"distance":arena.derived_actor(actor).unwrap().word_14c.unwrap(),"pose":eye.words_184_190,"phase":eye.word_19c.unwrap(),"remaining":eye.word_1a4,"speed":eye.word_1a8,"limit":eye.word_1ac.unwrap(),"timer":eye.word_198,"entry":entry,"rng":host.rng});
+        let output = json!({"distance":arena.derived_actor(actor).unwrap().target_distance.unwrap(),"pose":eye.words_184_190,"phase":eye.word_19c.unwrap(),"remaining":eye.word_1a4,"speed":eye.word_1a8,"limit":eye.word_1ac.unwrap(),"timer":eye.word_198,"entry":entry,"rng":host.rng});
         assert_eq!(output, case["output"], "{mode}{index}");
         assert_eq!(json!(host.events), case["events"], "{mode}{index}");
     }
@@ -278,7 +278,7 @@ fn selector77_live_follow_refresh_reaches_real_weapon_queue_with_same_rng() {
         let old = arena
             .derived_actor_mut(actor)
             .unwrap()
-            .target_148
+            .target
             .replace(target)
             .unwrap();
         arena.release_actor_service(old).unwrap();
@@ -291,7 +291,7 @@ fn selector77_live_follow_refresh_reaches_real_weapon_queue_with_same_rng() {
         let behavior = arena
             .derived_actor_mut(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap();
         behavior.byte_0d = 1;
@@ -358,11 +358,14 @@ fn selector77_live_follow_refresh_reaches_real_weapon_queue_with_same_rng() {
             arena.selector77_actor(actor).unwrap().word_198,
             3_000_000 - 33_333
         );
-        assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(2000));
+        assert_eq!(
+            arena.derived_actor(actor).unwrap().target_distance,
+            Some(2000)
+        );
         let behavior = arena
             .derived_actor(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap();
         let node = arena

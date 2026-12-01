@@ -60,20 +60,20 @@ impl ObjectArena {
     ) -> Result<Selector10TailNextPhase, Selector10TailPrefixError<H::Error>> {
         self.require_family_update_424830(actor)?;
         let mut controls = [0; 2];
-        if let Some(captured) = self.derived_actor(actor)?.target_148 {
+        if let Some(captured) = self.derived_actor(actor)?.target {
             let mut target = self.native_target(captured)?;
             let refreshed = self.refresh_native_target(&mut target, request.settings_7c);
             self.write_native_target(captured, target)?;
             let status = refreshed?;
             //4248F1 reads fresh154 before4248F7 publishes150.
-            let secondary = self.derived_actor(actor)?.target_154;
-            self.derived_actor_mut(actor)?.word_150 = Some(status);
+            let secondary = self.derived_actor(actor)?.secondary_target;
+            self.derived_actor_mut(actor)?.target_status = Some(status);
             let (local, distance, forward) = if let Some(captured) = secondary {
                 let mut target = self.native_target(captured)?;
                 let refreshed = self.refresh_native_target(&mut target, request.settings_7c);
                 self.write_native_target(captured, target)?;
                 refreshed?;
-                let fresh = self.derived_actor(actor)?.target_154.ok_or(
+                let fresh = self.derived_actor(actor)?.secondary_target.ok_or(
                     Selector10TailPrefixError::RequiredField {
                         actor,
                         offset: 0x154,
@@ -82,10 +82,10 @@ impl ObjectArena {
                 )?;
                 let (world, distance) =
                     self.selector10_geometry::<H::Error>(actor, fresh, 0x424923)?;
-                self.derived_actor_mut(actor)?.word_158 = Some(distance);
+                self.derived_actor_mut(actor)?.secondary_distance = Some(distance);
                 let local = self.actor(actor)?.rotating.basis.inverse_words(world);
                 let forward = i32::from(local[2]) / 2;
-                let timer = self.derived_actor(actor)?.word_15c.ok_or(
+                let timer = self.derived_actor(actor)?.secondary_far.ok_or(
                     Selector10TailPrefixError::RequiredField {
                         actor,
                         offset: 0x15c,
@@ -93,21 +93,21 @@ impl ObjectArena {
                     },
                 )?;
                 if (timer as i32) > request.microseconds as i32
-                    && (self.derived_actor(actor)?.word_158.unwrap() as i32)
+                    && (self.derived_actor(actor)?.secondary_distance.unwrap() as i32)
                         > i32::from(self.object(actor)?.base.size)
                 {
                     self.family4236d0_actor_mut(actor)?.byte_260 = 1;
-                    self.derived_actor_mut(actor)?.word_15c =
+                    self.derived_actor_mut(actor)?.secondary_far =
                         Some(timer.wrapping_sub(request.microseconds));
                 } else {
-                    if let Some(fresh) = self.derived_actor(actor)?.target_154 {
+                    if let Some(fresh) = self.derived_actor(actor)?.secondary_target {
                         self.release_actor_service(fresh)?;
                     }
-                    self.derived_actor_mut(actor)?.target_154 = None;
+                    self.derived_actor_mut(actor)?.secondary_target = None;
                 }
                 (local, distance, forward)
             } else {
-                let fresh = self.derived_actor(actor)?.target_148.ok_or(
+                let fresh = self.derived_actor(actor)?.target.ok_or(
                     Selector10TailPrefixError::RequiredField {
                         actor,
                         offset: 0x148,
@@ -116,7 +116,7 @@ impl ObjectArena {
                 )?;
                 let (world, distance) =
                     self.selector10_geometry::<H::Error>(actor, fresh, 0x424a04)?;
-                self.derived_actor_mut(actor)?.word_14c = Some(distance);
+                self.derived_actor_mut(actor)?.target_distance = Some(distance);
                 let local = self.actor(actor)?.rotating.basis.inverse_words(world);
                 let spacing = self.family428650_actor(actor)?.words_204_208[1].ok_or(
                     Selector10TailPrefixError::RequiredField {
@@ -170,7 +170,7 @@ impl ObjectArena {
         //424B96 fresh260 precedes fresh148. NULL target bypasses avoidance,
         //not physics/contact or the installed child callback.
         if self.family4236d0_actor(actor)?.byte_260 != 0
-            && self.derived_actor(actor)?.target_148.is_some()
+            && self.derived_actor(actor)?.target.is_some()
         {
             self.adjust_family_avoidance(
                 actor,
@@ -244,12 +244,12 @@ impl ObjectArena {
         microseconds: u32,
     ) -> Result<Option<crate::object_runtime::ActorWeaponFireRequest>, Selector10TailPrefixError<E>>
     {
-        let Some(behavior) = self.derived_actor(actor)?.behavior_140.as_ref() else {
+        let Some(behavior) = self.derived_actor(actor)?.behavior.as_ref() else {
             return Ok(None);
         };
         if distance as i32 >= self.derived_actor(actor)?.word_164
             || self.family428650_actor(actor)?.byte_22c == 0
-            || self.derived_actor(actor)?.word_150 != Some(3)
+            || self.derived_actor(actor)?.target_status != Some(3)
         {
             return Ok(None);
         }
@@ -277,7 +277,7 @@ impl ObjectArena {
             ActorWeaponFireMode::Scattered
         };
         Ok(Some(ActorWeaponFireRequest {
-            target: self.derived_actor(actor)?.target_148,
+            target: self.derived_actor(actor)?.target,
             distance,
             world,
             microseconds,

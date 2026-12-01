@@ -362,9 +362,7 @@ impl ObjectArena {
                 self.derived_actor_mut(actor)?.word_17a = if (next as i16) < 0 { 0 } else { next };
             }
         }
-        if class != FamilyUpdateClass::Selector36
-            && self.derived_actor(actor)?.behavior_140.is_some()
-        {
+        if class != FamilyUpdateClass::Selector36 && self.derived_actor(actor)?.behavior.is_some() {
             self.family_update_effect(
                 actor,
                 FamilyUpdateEffect::WeaponTick { microseconds },

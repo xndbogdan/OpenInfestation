@@ -190,7 +190,7 @@ impl ObjectArena {
             self.selector77_update_state_mut(actor)?.word_198 =
                 timer.wrapping_sub(request.microseconds);
         }
-        if self.derived_actor(actor)?.behavior_140.is_some() {
+        if self.derived_actor(actor)?.behavior.is_some() {
             let effect = FamilyUpdateEffect::WeaponTick {
                 microseconds: request.microseconds,
             };
@@ -205,7 +205,7 @@ impl ObjectArena {
         if let Some(mut target) = target {
             let reference = self
                 .derived_actor(actor)?
-                .target_148
+                .target
                 .expect("captured nonnull target");
             let result = self.refresh_native_target(&mut target, request.settings_7c);
             self.write_native_target(reference, target)?;
@@ -234,7 +234,7 @@ impl ObjectArena {
         actor: ObjectId,
     ) -> Result<Option<NativeTarget>, ObjectError> {
         self.derived_actor(actor)?
-            .target_148
+            .target
             .map(|reference| self.native_target(reference))
             .transpose()
     }
@@ -247,10 +247,10 @@ impl ObjectArena {
         actor: ObjectId,
         host: &mut H,
     ) -> Result<(), Selector77UpdateError<H::Error>> {
-        if let Some(reference) = self.derived_actor(actor)?.target_148 {
+        if let Some(reference) = self.derived_actor(actor)?.target {
             self.release_actor_service(reference)?;
         }
-        self.derived_actor_mut(actor)?.target_148 = None;
+        self.derived_actor_mut(actor)?.target = None;
         let Some(primary) = self.first_player_primary_actor()? else {
             let random = host
                 .random()
@@ -302,7 +302,7 @@ impl ObjectArena {
                 )?;
                 self.construct_native_target(reference, NativeTarget::ActorFollow(data))?;
             }
-            self.derived_actor_mut(actor)?.target_148 = allocation;
+            self.derived_actor_mut(actor)?.target = allocation;
             let random = host
                 .random()
                 .map_err(|error| Selector77UpdateError::Random {

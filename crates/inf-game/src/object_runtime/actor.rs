@@ -740,7 +740,7 @@ impl ObjectArena {
                 | DerivedActorClass::Selector2(_)
                 | DerivedActorClass::Selector11(_)
                 | DerivedActorClass::Selector60(_)
-                | DerivedActorClass::Selector77(_) => state.behavior_140.is_some(),
+                | DerivedActorClass::Selector77(_) => state.behavior.is_some(),
             },
             // 00413130 returns the Pursuit Ship's +138.
             ActorExtension::Selector61(ship) => ship.behavior_138.is_some(),

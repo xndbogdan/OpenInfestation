@@ -560,7 +560,7 @@ fn vehicle_scalar_and_missing_1fc_branches_do_not_preflight_other_fields() {
     let raw = executable_bytes();
     let mut arena = arena();
     let object = vehicle(&mut arena);
-    derived_mut(&mut arena, object).behavior_140 = None;
+    derived_mut(&mut arena, object).behavior = None;
     let state = vehicle_mut(&mut arena, object);
     state.dwords_1e8_1f4[1] = 0x1234_abcd;
     state.word_20e = 0x5678;
@@ -608,7 +608,7 @@ fn both_vehicle_behavior_values_use_signed_byte10_and_retained_row_prefix() {
     let raw = executable_bytes();
     let mut arena = arena();
     let object = vehicle(&mut arena);
-    derived_mut(&mut arena, object).behavior_140 = None;
+    derived_mut(&mut arena, object).behavior = None;
     for selector in [11, 12] {
         assert_eq!(
             query(&arena, object, &raw, selector),
@@ -619,10 +619,7 @@ fn both_vehicle_behavior_values_use_signed_byte10_and_retained_row_prefix() {
     // the callback fixture then supplies only its discriminating current rows.
     derived_mut(&mut arena, object).byte_13d = Some(1);
     assert!(arena.admit_derived_actor(object).unwrap());
-    let behavior = derived_mut(&mut arena, object)
-        .behavior_140
-        .as_mut()
-        .unwrap();
+    let behavior = derived_mut(&mut arena, object).behavior.as_mut().unwrap();
     behavior.entries_18 = vec![
         [0, 0x1111_abcd, 0x2222_5678, 0, 0, 0, 0, 0],
         [0, 0x3333_9876, 0x4444_5432, 0, 0, 0, 0, 0],
@@ -631,14 +628,14 @@ fn both_vehicle_behavior_values_use_signed_byte10_and_retained_row_prefix() {
     behavior.byte_11 = 1;
     values(&arena, object, &raw, &[(11, 0xabcd), (12, 0x5678)]);
     derived_mut(&mut arena, object)
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap()
         .byte_10 = 1;
     values(&arena, object, &raw, &[(11, 0x9876), (12, 0x5432)]);
     for row in [2_u8, 0xff] {
         derived_mut(&mut arena, object)
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap()
             .byte_10 = row;
@@ -656,13 +653,13 @@ fn both_vehicle_behavior_values_use_signed_byte10_and_retained_row_prefix() {
         assert_eq!(format!("{arena:?}"), before);
     }
     derived_mut(&mut arena, object)
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap()
         .entries_18
         .clear();
     derived_mut(&mut arena, object)
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap()
         .byte_10 = 0;

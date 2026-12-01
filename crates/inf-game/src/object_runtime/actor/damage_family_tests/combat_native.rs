@@ -42,7 +42,7 @@ fn combat_source_notification_matches_all_native_429c70_guards() {
                     focus_08: None,
                     word_10: 0,
                 }));
-            arena.derived_actor_mut(source).unwrap().target_148 = Some(reference);
+            arena.derived_actor_mut(source).unwrap().target = Some(reference);
         }
         if input["behavior"].as_bool().unwrap() {
             arena.family428650_actor_mut(source).unwrap().helper_218 =
@@ -96,7 +96,7 @@ fn source_component_108_follows_the_final_family_tables() {
         .allocate_selector35_actor(construction([0; 3]), &mut 1)
         .unwrap();
     for source in [base, family429e20, selector34, selector35] {
-        arena.derived_actor_mut(source).unwrap().target_148 = Some(tracked);
+        arena.derived_actor_mut(source).unwrap().target = Some(tracked);
         arena.family428650_actor_mut(source).unwrap().helper_218 =
             Some(Box::new(FamilyHelper482ff0 {
                 words_00_04: [None, Some(7)],

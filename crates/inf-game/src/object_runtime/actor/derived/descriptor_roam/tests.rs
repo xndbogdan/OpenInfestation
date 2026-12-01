@@ -90,7 +90,7 @@ fn released_current_reaches_rng_and_terrain_before_kind_read() {
     arena.family428650_actor_mut(actor).unwrap().words_188_19c[1] = Some(0);
     let released = arena.import_fixture_target(target(Some("fixed"), 8, actor).unwrap());
     arena.release_actor_service(released).unwrap();
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(released);
+    arena.derived_actor_mut(actor).unwrap().target = Some(released);
     let mut host = Host {
         terrain: &terrain,
         sampling_after_acquisition: None,
@@ -134,10 +134,7 @@ fn released_current_reaches_rng_and_terrain_before_kind_read() {
         ))
     );
     assert_eq!(host.calls, 2);
-    assert_eq!(
-        arena.derived_actor(actor).unwrap().target_148,
-        Some(released)
-    );
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(released));
 }
 
 fn target(class: Option<&str>, kind: u32, actor: ObjectId) -> Option<NativeTarget> {
@@ -206,7 +203,7 @@ impl ActorTerrainHost for Host<'_> {
             match self.mutation {
                 Some("kind8") | Some("kind2") => {
                     let kind = if self.mutation == Some("kind8") { 8 } else { 2 };
-                    let reference = arena.derived_actor(actor).unwrap().target_148.unwrap();
+                    let reference = arena.derived_actor(actor).unwrap().target.unwrap();
                     let mut data = arena.native_target(reference).unwrap();
                     match &mut data {
                         NativeTarget::FixedPosition(target) => target.word_10 = kind,
@@ -216,11 +213,11 @@ impl ActorTerrainHost for Host<'_> {
                     }
                     arena.write_native_target(reference, data).unwrap();
                 }
-                Some("null") => arena.derived_actor_mut(actor).unwrap().target_148 = None,
+                Some("null") => arena.derived_actor_mut(actor).unwrap().target = None,
                 Some("replacement") => {
                     let replacement =
                         arena.import_fixture_target(target(Some("fixed"), 8, actor).unwrap());
-                    arena.derived_actor_mut(actor).unwrap().target_148 = Some(replacement);
+                    arena.derived_actor_mut(actor).unwrap().target = Some(replacement);
                 }
                 Some("position") => {
                     arena.owned_mut(actor).unwrap().state.base.position_words = Some([7, 8, 9])
@@ -292,7 +289,7 @@ fn roam_matches_original_literal_wrappers_signed_timers_and_live_acquisition() {
             actor,
         )
         .map(|data| arena.import_fixture_target(data));
-        arena.derived_actor_mut(actor).unwrap().target_148 = current;
+        arena.derived_actor_mut(actor).unwrap().target = current;
         let stop = case["stop"].as_str();
         if stop == Some("position") {
             arena.owned_mut(actor).unwrap().state.base.position_words = None;
@@ -338,7 +335,7 @@ fn roam_matches_original_literal_wrappers_signed_timers_and_live_acquisition() {
                     arena
                         .derived_actor(actor)
                         .unwrap()
-                        .target_148
+                        .target
                         .map(|reference| arena.native_target(reference).unwrap()),
                     actor
                 ),
@@ -416,7 +413,7 @@ fn unknown_timer_fails_before_rng_and_decay_bypasses_unavailable_later_sources()
     assert_eq!(host.calls, 0);
     arena.family428650_actor_mut(actor).unwrap().words_188_19c[1] = Some(0x7fff_ffff);
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
-    arena.derived_actor_mut(actor).unwrap().target_148 = None;
+    arena.derived_actor_mut(actor).unwrap().target = None;
     assert_eq!(
         arena.update_family_roam_target(
             actor,

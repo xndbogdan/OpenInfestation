@@ -109,7 +109,7 @@ impl ObjectArena {
                 } else {
                     None
                 };
-                self.derived_actor_mut(actor)?.target_148 = target;
+                self.derived_actor_mut(actor)?.target = target;
                 self.selector35_actor_mut(actor)?.byte_238 = 0;
                 self.selector35_actor_mut(actor)?.word_230 = 0;
                 for axis in 0..3 {
@@ -150,7 +150,7 @@ impl ObjectArena {
                     );
                 }
                 let position = self.selector35_lifecycle_position(actor)?;
-                let reference = self.derived_actor(actor)?.target_148.ok_or(
+                let reference = self.derived_actor(actor)?.target.ok_or(
                     Selector35LifecycleError::RequiredField {
                         actor,
                         offset: 0x148,

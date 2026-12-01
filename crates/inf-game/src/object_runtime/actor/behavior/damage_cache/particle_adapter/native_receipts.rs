@@ -228,7 +228,7 @@ impl Services {
                 let mut state = arena
                     .derived_actor(self.candidate)
                     .unwrap()
-                    .behavior_140
+                    .behavior
                     .as_ref()
                     .unwrap()
                     .clone();
@@ -550,7 +550,7 @@ fn compare_state(
     let state = arena
         .derived_actor(host.candidate)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap();
     assert_eq!(

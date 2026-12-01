@@ -305,7 +305,7 @@ impl ObjectArena {
         }
         self.finish_actor_initialization(object)?;
         if self.family428650_actor(object)?.helper_218.is_none()
-            && self.derived_actor(object)?.behavior_140.is_some()
+            && self.derived_actor(object)?.behavior.is_some()
         {
             // This vtable's +7C is 004027A0: return actor +140.
             let initial_handle = self

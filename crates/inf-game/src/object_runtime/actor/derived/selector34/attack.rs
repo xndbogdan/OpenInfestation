@@ -92,7 +92,7 @@ impl ObjectArena {
         if let Some(clone) = clone {
             self.selector34_entry_clone_carry(clone)?;
         }
-        self.derived_actor_mut(actor)?.target_148 = clone;
+        self.derived_actor_mut(actor)?.target = clone;
         let clone = clone.ok_or(required(actor, 0x148, 0x0043_405e))?;
         if self
             .resolve_target_actor(&self.native_target(clone)?)?
@@ -128,10 +128,11 @@ impl ObjectArena {
             0x0043_3d0c,
         ))?;
         let decays = (timer as i32) > (delta as i32)
-            && (self
-                .derived_actor(actor)?
-                .word_150
-                .ok_or(required(actor, 0x150, 0x0043_3d16))? as i32)
+            && (self.derived_actor(actor)?.target_status.ok_or(required(
+                actor,
+                0x150,
+                0x0043_3d16,
+            ))? as i32)
                 >= 3;
         if decays {
             self.family428650_actor_mut(actor)?.words_188_19c[1] = Some(timer.wrapping_sub(delta));
@@ -143,11 +144,10 @@ impl ObjectArena {
             } else {
                 self.selector34_attack_rearm(actor, 2_000_000, context.rng)?;
                 let selected = self.selector34_attack_source(actor, 0x0043_3dc4)?;
-                let current = self.derived_actor(actor)?.target_148.ok_or(required(
-                    actor,
-                    0x148,
-                    0x0043_3dd3,
-                ))?;
+                let current =
+                    self.derived_actor(actor)?
+                        .target
+                        .ok_or(required(actor, 0x148, 0x0043_3dd3))?;
                 let selected_handle = self.native_target(selected)?.handle_04();
                 if selected_handle != self.native_target(current)?.handle_04() {
                     let mut target = self.native_target(selected)?;
@@ -159,22 +159,22 @@ impl ObjectArena {
                         let near = word_distance(focus, position).wrapping_mul(4) as i32;
                         let previous = self.selector34_attack_distance(actor, 0x0043_3e39)?;
                         if near < previous.wrapping_mul(3) as i32 {
-                            if let Some(current) = self.derived_actor(actor)?.target_148 {
+                            if let Some(current) = self.derived_actor(actor)?.target {
                                 self.release_actor_service(current)?;
                             }
                             // A stopped clone retains the released raw pointer.
                             let clone =
                                 self.clone_native_target(selected, context.constructor_null)?;
-                            self.derived_actor_mut(actor)?.target_148 = clone;
+                            self.derived_actor_mut(actor)?.target = clone;
                         }
                     }
                 }
             }
         }
-        if self.derived_actor(actor)?.target_154.is_some() {
+        if self.derived_actor(actor)?.secondary_target.is_some() {
             let half = self.derived_actor(actor)?.word_164 / 2;
             if (self.selector34_attack_distance(actor, 0x0043_3e72)? as i32) > half {
-                self.derived_actor_mut(actor)?.word_15c = Some(1);
+                self.derived_actor_mut(actor)?.secondary_far = Some(1);
             }
             return Ok(());
         }
@@ -210,7 +210,7 @@ impl ObjectArena {
         let z = rz.wrapping_add(pz.wrapping_add((vz / divisor) as u16));
         let current =
             self.derived_actor(actor)?
-                .target_148
+                .target
                 .ok_or(required(actor, 0x148, 0x0043_3f42))?;
         let y = self.selector34_attack_focus(current, 0x0043_3f42)?[1];
         let target = if let Some(reference) = self
@@ -231,9 +231,9 @@ impl ObjectArena {
         } else {
             None
         };
-        self.derived_actor_mut(actor)?.target_154 = target;
+        self.derived_actor_mut(actor)?.secondary_target = target;
         let draw = u32::from(name_entry_rng_next(context.rng) as u16);
-        self.derived_actor_mut(actor)?.word_15c = Some((draw + 0x2dc6c) << 4);
+        self.derived_actor_mut(actor)?.secondary_far = Some((draw + 0x2dc6c) << 4);
         Ok(())
     }
 
@@ -289,7 +289,7 @@ impl ObjectArena {
         address: u32,
     ) -> Result<u32, Selector34AttackError> {
         self.derived_actor(actor)?
-            .word_14c
+            .target_distance
             .ok_or(required(actor, 0x14c, address))
     }
 

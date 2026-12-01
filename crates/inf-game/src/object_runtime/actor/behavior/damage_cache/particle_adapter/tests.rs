@@ -15,7 +15,7 @@ impl ObjectArena {
         actor: ObjectId,
         behavior: crate::object_runtime::ActorBehaviorState,
     ) {
-        self.derived_actor_mut(actor).unwrap().behavior_140 = Some(behavior);
+        self.derived_actor_mut(actor).unwrap().behavior = Some(behavior);
     }
 
     pub(crate) fn set_behavior_particle_receipt_responses(
@@ -146,7 +146,7 @@ impl BehaviorParticleServices for Services {
                     .arena
                     .derived_actor_mut(owner)
                     .unwrap()
-                    .behavior_140
+                    .behavior
                     .as_mut()
                     .unwrap();
                 behavior.table_14 = crate::object_runtime::ActorBehaviorTable::Mode03;

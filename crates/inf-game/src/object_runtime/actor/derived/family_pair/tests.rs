@@ -64,7 +64,7 @@ fn set(arena: &mut ObjectArena, actor: ObjectId, spec: &Value) {
     ];
     let derived = arena.derived_actor_mut(actor).unwrap();
     derived.word_144 = word(&spec["word_144"]) as i32;
-    derived.word_14c = Some(word(&spec["word_14c"]));
+    derived.target_distance = Some(word(&spec["word_14c"]));
     arena.family428650_actor_mut(actor).unwrap().word_22e = word(&spec["byte_22e"]) as u16;
 }
 
@@ -96,9 +96,9 @@ fn family_pair_reaction_matches_native_00427c20() {
                 })
                 .unwrap()
                 .unwrap();
-            arena.derived_actor_mut(a).unwrap().target_154 = Some(reference);
+            arena.derived_actor_mut(a).unwrap().secondary_target = Some(reference);
         }
-        let existing = arena.derived_actor(a).unwrap().target_154;
+        let existing = arena.derived_actor(a).unwrap().secondary_target;
         let mut rng = word(&case["seed"]);
         arena
             .react_family_pair(
@@ -128,15 +128,15 @@ fn family_pair_reaction_matches_native_00427c20() {
             "case {index}"
         );
         match case["helper"].as_object() {
-            None => assert_eq!(derived.target_154, existing, "case {index}"),
+            None => assert_eq!(derived.secondary_target, existing, "case {index}"),
             Some(helper) => {
                 helpers += 1;
                 assert_eq!(
-                    derived.word_15c,
+                    derived.secondary_far,
                     Some(word(&case["final_15c"])),
                     "case {index}"
                 );
-                let reference = derived.target_154.expect("allocated helper");
+                let reference = derived.secondary_target.expect("allocated helper");
                 let NativeTarget::FixedPosition(target) = arena.native_target(reference).unwrap()
                 else {
                     panic!("case {index}: helper is not a kind-8 copied point");
@@ -262,7 +262,7 @@ fn family_rescue_accept_matches_native_00425b90() {
                 word(&after["word_1a0"]),
                 "{name}"
             );
-            let armed = arena.derived_actor(ship).unwrap().behavior_140.is_some();
+            let armed = arena.derived_actor(ship).unwrap().behavior.is_some();
             let mode = match word(&after["team"]) {
                 0 => 0,
                 18 => 1,

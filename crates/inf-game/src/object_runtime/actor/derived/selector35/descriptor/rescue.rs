@@ -54,7 +54,7 @@ impl ObjectArena {
         let state = self.selector35_actor_mut(actor)?;
         state.word_260 = Some(0);
         state.byte_238 = 0;
-        self.derived_actor_mut(actor)?.word_14c =
+        self.derived_actor_mut(actor)?.target_distance =
             Some(y.wrapping_sub(ground).wrapping_abs() as u32);
         let family = self.family428650_actor_mut(actor)?;
         family.words_188_19c[2] = Some(ground.wrapping_shl(14) as u32);
@@ -85,7 +85,7 @@ impl ObjectArena {
         }
         let reference =
             self.derived_actor(actor)?
-                .target_148
+                .target
                 .ok_or(required(actor, 0x148, 0x0043_d88f))?;
         let lowered = height.wrapping_sub(delta as i32).max(ground);
         self.family428650_actor_mut(actor)?.words_188_19c[3] = Some(lowered as u32);
@@ -233,7 +233,7 @@ impl ObjectArena {
         };
         let reference =
             self.derived_actor(actor)?
-                .target_148
+                .target
                 .ok_or(required(actor, 0x148, 0x0043_db61))?;
         let mut target = self.native_target(reference)?;
         if target.kind_word() == 8 {
@@ -264,7 +264,7 @@ impl ObjectArena {
                 NativeTarget::FixedPosition(FixedPositionTarget::from_point(null, point)),
             )?;
         }
-        self.derived_actor_mut(actor)?.target_148 = allocation;
+        self.derived_actor_mut(actor)?.target = allocation;
         Ok(())
     }
 }

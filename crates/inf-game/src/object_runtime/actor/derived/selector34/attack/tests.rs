@@ -103,9 +103,9 @@ fn selector34_attack_matches_38_original_cases() {
         state.local_direction_244 = Some([0xa5a5, 0xa5a5, u(&i["word248"]) as u16]);
         let derived = arena.derived_actor_mut(actor).unwrap();
         derived.word_164 = i["word164"].as_i64().unwrap() as i32;
-        derived.word_14c = Some(u(&i["words"]["0x14c"]));
-        derived.word_150 = Some(u(&i["words"]["0x150"]));
-        derived.word_15c = Some(u(&i["words"]["0x15c"]));
+        derived.target_distance = Some(u(&i["words"]["0x14c"]));
+        derived.target_status = Some(u(&i["words"]["0x150"]));
+        derived.secondary_far = Some(u(&i["words"]["0x15c"]));
         let family = arena.family428650_actor_mut(actor).unwrap();
         family.words_188_19c[1] = Some(u(&i["words"]["0x18c"]));
         family.word_228 = u(&i["words"]["0x228"]);
@@ -123,8 +123,8 @@ fn selector34_attack_matches_38_original_cases() {
         family.words_1d8_200[0] = u(&i["source_score"]);
         family.targets_1d4_1fc[4] = preferred;
         family.words_1d8_200[4] = u(&i["preferred_score"]);
-        arena.derived_actor_mut(actor).unwrap().target_148 = current;
-        arena.derived_actor_mut(actor).unwrap().target_154 = secondary;
+        arena.derived_actor_mut(actor).unwrap().target = current;
+        arena.derived_actor_mut(actor).unwrap().secondary_target = secondary;
         arena
             .actor_service_heap_mut()
             .script(i["allocations"].as_array().unwrap().iter().map(|outcome| {
@@ -162,9 +162,9 @@ fn selector34_attack_matches_38_original_cases() {
         let state = arena.selector34_actor(actor).unwrap();
         let actual = json!({
             "words": {
-                "0x14c": derived.word_14c.unwrap(),
-                "0x150": derived.word_150.unwrap(),
-                "0x15c": derived.word_15c.unwrap(),
+                "0x14c": derived.target_distance.unwrap(),
+                "0x150": derived.target_status.unwrap(),
+                "0x15c": derived.secondary_far.unwrap(),
                 "0x18c": family.words_188_19c[1].unwrap(),
                 "0x228": family.word_228,
                 "0x230": state.word_230,
@@ -173,8 +173,8 @@ fn selector34_attack_matches_38_original_cases() {
             "flags22e": family.word_22e,
             "byte22c": family.byte_22c,
             "rng": rng,
-            "current": projected(&arena, derived.target_148),
-            "secondary": projected(&arena, derived.target_154),
+            "current": projected(&arena, derived.target),
+            "secondary": projected(&arena, derived.secondary_target),
         });
         assert_eq!(actual, case["output"], "{name}");
         assert_eq!(
@@ -211,8 +211,8 @@ fn entry_clone_focus_is_unknown_unless_the_extended_carry_supplies_zero() {
         state.word_240 = 750;
         state.local_direction_244 = Some([0, 0, 100]);
         let derived = arena.derived_actor_mut(actor).unwrap();
-        derived.word_14c = Some(800);
-        derived.word_150 = Some(3);
+        derived.target_distance = Some(800);
+        derived.target_status = Some(3);
         let point = [0x3c28, 0x01b2, 0xb55c];
         let source = arena.import_fixture_target(NativeTarget::ActorFollow(ActorFollowTarget {
             handle_04: ActorHandle::from_raw(7),
@@ -233,7 +233,7 @@ fn entry_clone_focus_is_unknown_unless_the_extended_carry_supplies_zero() {
         arena
             .change_selector34_attack(actor, true, &mut context)
             .unwrap();
-        let clone = arena.derived_actor(actor).unwrap().target_148.unwrap();
+        let clone = arena.derived_actor(actor).unwrap().target.unwrap();
         assert_ne!(clone, source);
         let result = arena.update_selector34_attack(actor, 100, &mut context);
         if policy.is_none() {
@@ -244,14 +244,18 @@ fn entry_clone_focus_is_unknown_unless_the_extended_carry_supplies_zero() {
                     address: 0x0043_3f42,
                 })
             );
-            assert_eq!(arena.derived_actor(actor).unwrap().target_154, None);
+            assert_eq!(arena.derived_actor(actor).unwrap().secondary_target, None);
             continue;
         }
         result.unwrap();
         let clone = arena.native_target(clone).unwrap();
         assert_eq!(clone.raw_focus_08_words(), Some([0; 3]));
         assert_eq!(clone.point_words(), Some(point));
-        let secondary = arena.derived_actor(actor).unwrap().target_154.unwrap();
+        let secondary = arena
+            .derived_actor(actor)
+            .unwrap()
+            .secondary_target
+            .unwrap();
         let secondary = arena.native_target(secondary).unwrap();
         assert_eq!(secondary.kind_word(), 8);
         assert_eq!(secondary.raw_focus_08_words().unwrap()[1], 0);

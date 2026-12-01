@@ -72,7 +72,7 @@ fn selector35_lifecycle_production_wrappers_emit_and_retire_by_actual_b0() {
             let rng = *host.process_rng;
             FamilyBehaviorHost::change(host, arena, actor, profile, 1, true).unwrap();
             assert_ne!(*host.process_rng, rng);
-            let target = arena.derived_actor(actor).unwrap().target_148.unwrap();
+            let target = arena.derived_actor(actor).unwrap().target.unwrap();
             assert_eq!(
                 arena.native_target(target).unwrap().handle_04(),
                 host.factory_process.process_null_handle.unwrap()

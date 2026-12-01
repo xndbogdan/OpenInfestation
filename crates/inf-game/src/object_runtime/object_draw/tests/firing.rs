@@ -52,7 +52,7 @@ impl WeaponFiringEmitter for RecordingEmitter {
             arena
                 .derived_actor_mut(request.actor)
                 .unwrap()
-                .behavior_140
+                .behavior
                 .as_mut()
                 .unwrap()
                 .word_38 = 500_000;
@@ -87,12 +87,7 @@ impl FiringHost {
         if !self.capture_on_model_return {
             return;
         }
-        let Some(behavior) = arena
-            .derived_actor_mut(actor)
-            .unwrap()
-            .behavior_140
-            .as_mut()
-        else {
+        let Some(behavior) = arena.derived_actor_mut(actor).unwrap().behavior.as_mut() else {
             return;
         };
         // Supplied current model-callback outputs, on the same retained owner
@@ -139,7 +134,7 @@ fn head(arena: &ObjectArena, actor: ObjectId) -> Option<NativeHeapRef> {
     arena
         .derived_actor(actor)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .fire_head_00
@@ -339,7 +334,7 @@ fn firing_manager_failed_second_emission_retains_head_and_completed_prefix_witho
         arena
             .derived_actor(object)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap()
             .word_38,

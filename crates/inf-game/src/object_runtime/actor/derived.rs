@@ -262,17 +262,24 @@ pub struct DerivedActorState {
     pub word_138: Option<u32>,
     pub byte_13c: u8,
     pub byte_13d: Option<u8>,
-    pub behavior_140: Option<ActorBehaviorState>,
+    /// +140 (retail): the actor's behavior state.
+    pub behavior: Option<ActorBehaviorState>,
     pub word_144: i32,
-    pub target_148: Option<crate::object_runtime::NativeHeapRef>,
+    /// +148 (retail): primary target.
+    pub target: Option<crate::object_runtime::NativeHeapRef>,
+    /// +14C (retail): distance to the target, compared with `+164`.
     /// Native425E60 skips14C. Selected fresh backing is separate from later
     /// target geometry publications and never reseeds an existing actor.
-    pub word_14c: Option<u32>,
-    pub word_150: Option<u32>,
-    pub target_154: Option<crate::object_runtime::NativeHeapRef>,
+    pub target_distance: Option<u32>,
+    /// +150 (retail): target status count (3 or more means retarget).
+    pub target_status: Option<u32>,
+    /// +154 (retail): secondary target.
+    pub secondary_target: Option<crate::object_runtime::NativeHeapRef>,
+    /// +158 (retail): distance to the secondary target.
     /// Native constructor425E60 leaves these secondary-target carries unwritten.
-    pub word_158: Option<u32>,
-    pub word_15c: Option<u32>,
+    pub secondary_distance: Option<u32>,
+    /// +15C (retail): set when the secondary target is beyond half the radius.
+    pub secondary_far: Option<u32>,
     pub byte_160: u8,
     pub word_164: i32,
     ///425E60 initializes168 toNULL; teardown follows140.
@@ -288,7 +295,7 @@ pub struct DerivedActorState {
 
 impl DerivedActorState {
     pub fn target_148_native_pointer_present(&self) -> bool {
-        self.target_148.is_some()
+        self.target.is_some()
     }
 }
 
@@ -424,15 +431,15 @@ impl ObjectArena {
             word_138: None,
             byte_13c: 0,
             byte_13d: None,
-            behavior_140: None,
+            behavior: None,
             word_144: 0,
-            target_148: None,
+            target: None,
 
-            word_14c,
-            word_150,
-            target_154: None,
-            word_158: None,
-            word_15c: None,
+            target_distance: word_14c,
+            target_status: word_150,
+            secondary_target: None,
+            secondary_distance: None,
+            secondary_far: None,
             byte_160: 0,
             word_164: 2500,
             sound_168: None,
@@ -486,7 +493,7 @@ impl ObjectArena {
                 object,
                 &mut crate::object_runtime::SoundTeardownService::RequiredAtReach,
             )?;
-            self.derived_actor_mut(object)?.behavior_140 = Some(behavior);
+            self.derived_actor_mut(object)?.behavior = Some(behavior);
         }
         Ok(true)
     }

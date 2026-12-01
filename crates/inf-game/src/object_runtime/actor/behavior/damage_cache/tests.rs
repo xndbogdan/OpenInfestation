@@ -56,8 +56,7 @@ pub(super) fn fixture() -> (ObjectArena, ObjectId) {
             &mut 0,
         )
         .unwrap();
-    arena.derived_actor_mut(owner).unwrap().behavior_140 =
-        super::super::build_actor_behavior(1, 0, 3);
+    arena.derived_actor_mut(owner).unwrap().behavior = super::super::build_actor_behavior(1, 0, 3);
     (arena, owner)
 }
 
@@ -184,7 +183,7 @@ impl BehaviorPredicateHost for Host {
             let behavior = arena
                 .derived_actor_mut(owner)
                 .unwrap()
-                .behavior_140
+                .behavior
                 .as_mut()
                 .unwrap();
             behavior.table_14 = ActorBehaviorTable::Mode03;

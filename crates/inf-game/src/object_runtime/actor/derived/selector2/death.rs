@@ -415,7 +415,7 @@ impl ObjectArena {
         } else {
             self.selector2_actor_mut(vehicle)?.dword_268 = Some(left - delta);
         }
-        if self.derived_actor(vehicle)?.behavior_140.is_some() {
+        if self.derived_actor(vehicle)?.behavior.is_some() {
             self.tick_vehicle_behavior(vehicle, delta, |reference| host.release_sound(reference))
                 .map_err(|error| match error {
                     VehicleDriveError::Sound(error) => VehicleDriveError::Host(error),

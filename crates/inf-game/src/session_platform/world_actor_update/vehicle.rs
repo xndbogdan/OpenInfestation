@@ -636,7 +636,7 @@ impl VehicleUpdateHost for WorldVehicleHost<'_, '_> {
             let behavior = arena
                 .derived_actor(vehicle)
                 .map_err(|error| error.to_string())?
-                .behavior_140
+                .behavior
                 .as_ref()
                 .ok_or("0048D820 requires the vehicle's behavior +140")?;
             BehaviorRowSelection::from_table(behavior.table_14, behavior.byte_10, vehicle)

@@ -27,7 +27,7 @@ impl CreationListenerEffects for Listener {
         assert!(arena.family429e20_actor(object)?.probe_234.is_some());
         assert_eq!(
             arena.family428650_actor(object)?.helper_218.is_some(),
-            arena.derived_actor(object)?.behavior_140.is_some()
+            arena.derived_actor(object)?.behavior.is_some()
         );
         self.failed = Some((object, arena.actor(object)?.handle));
         listeners.register(object, CreationListenerInterface::Selector78);
@@ -88,7 +88,7 @@ pub(super) fn assert_retired_helpers_released(retired: ObjectState) {
     let ActorExtension::Derived(derived) = actor.extension else {
         panic!("derived")
     };
-    assert!(derived.behavior_140.is_none());
+    assert!(derived.behavior.is_none());
     let DerivedActorClass::Family428650(family) = derived.class else {
         panic!("family")
     };
@@ -188,7 +188,7 @@ fn retail_selector36_placements_share_h13_addresses_and_own_cleared_probe_storag
             .arena
             .derived_actor(object)
             .unwrap()
-            .behavior_140
+            .behavior
             .is_some();
         assert_eq!(family.helper_218.is_some(), behavior);
         if let Some(helper) = &family.helper_218 {
@@ -244,7 +244,7 @@ fn selector36_command_modes_and_shared_h14_ratio_reads_remain_live() {
             .arena
             .derived_actor(object)
             .unwrap()
-            .behavior_140
+            .behavior
             .is_some();
         assert!(
             behavior,

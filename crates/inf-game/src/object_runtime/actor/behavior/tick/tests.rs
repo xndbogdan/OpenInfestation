@@ -73,11 +73,11 @@ fn actual_group_flags_and_entry_dword_timers_change_in_place_only() {
     expected.entries_18[0] = [u32::MAX, 0, 0, 111, 222, 2, 333, 10];
     expected.entries_18[1] = [u32::MAX, 0, u32::MAX - 10, 111, 222, 0, 333, 0];
     expected.word_38 = 40;
-    arena.derived_actor_mut(actor).unwrap().behavior_140 = Some(state);
+    arena.derived_actor_mut(actor).unwrap().behavior = Some(state);
     expected_arena
         .derived_actor_mut(expected_actor)
         .unwrap()
-        .behavior_140 = Some(expected);
+        .behavior = Some(expected);
     arena.tick_actor_behavior(actor, 10).unwrap();
     assert_eq!(
         arena.object(actor).unwrap(),
@@ -302,23 +302,19 @@ fn the_paused_release_hands_back_a_held_loop_and_clears_28_and_2c() {
     let mut state = behavior();
     state.sound_28 = Some(held);
     state.word_2c = 7;
-    arena.derived_actor_mut(actor).unwrap().behavior_140 = Some(state);
+    arena.derived_actor_mut(actor).unwrap().behavior = Some(state);
     assert_eq!(arena.take_unit_behavior_sound(actor).unwrap(), Some(held));
     let state = arena
         .derived_actor_mut(actor)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap();
     assert_eq!((state.sound_28, state.word_2c), (None, 0));
     state.word_2c = 9;
     assert_eq!(arena.take_unit_behavior_sound(actor).unwrap(), None);
-    let state = arena
-        .derived_actor_mut(actor)
-        .unwrap()
-        .behavior_140
-        .as_ref();
+    let state = arena.derived_actor_mut(actor).unwrap().behavior.as_ref();
     assert_eq!(state.map(|state| state.word_2c), Some(9));
-    arena.derived_actor_mut(actor).unwrap().behavior_140 = None;
+    arena.derived_actor_mut(actor).unwrap().behavior = None;
     assert_eq!(arena.take_unit_behavior_sound(actor).unwrap(), None);
 }

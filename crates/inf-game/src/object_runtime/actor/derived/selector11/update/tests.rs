@@ -200,7 +200,7 @@ fn prepare(case: &Value) -> (ObjectArena, ObjectId) {
         let behavior = arena
             .derived_actor_mut(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap();
         behavior.word_04 = get(case, "inaccuracy", 0) as u32;
@@ -236,7 +236,7 @@ fn prepare(case: &Value) -> (ObjectArena, ObjectId) {
             Some(words(&case["focus"])),
         ));
         let reference = arena.import_fixture_target(target);
-        arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+        arena.derived_actor_mut(actor).unwrap().target = Some(reference);
     }
     arena.owned_mut(actor).unwrap().state.base.size = get(case, "size", 0) as u16;
     let basis: Vec<f64> = case["basis"]
@@ -391,16 +391,13 @@ fn selector11_update_matches_native_segment_a() {
         let state = arena.selector11_actor(actor).unwrap();
         let derived = arena.derived_actor(actor).unwrap();
         let object = arena.actor(actor).unwrap();
-        let group = derived
-            .behavior_140
-            .as_ref()
-            .map_or(vec![0; 6], |behavior| {
-                behavior.groups_1c[0]
-                    .coordinates_00_0a
-                    .iter()
-                    .map(|word| word.unwrap())
-                    .collect()
-            });
+        let group = derived.behavior.as_ref().map_or(vec![0; 6], |behavior| {
+            behavior.groups_1c[0]
+                .coordinates_00_0a
+                .iter()
+                .map(|word| word.unwrap())
+                .collect()
+        });
         let port = json!({
             "word_144": derived.word_144 as u32,
             "word_17a": derived.word_17a,

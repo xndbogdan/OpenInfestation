@@ -28,10 +28,11 @@ impl ObjectArena {
         };
         let timer = self.selector35_family_word(actor, 1, 0x18c, 0x0043_d344)?;
         if (timer as i32) > delta as i32
-            && self
-                .derived_actor(actor)?
-                .word_150
-                .ok_or(required(actor, 0x150, 0x0043_d350))? as i32
+            && self.derived_actor(actor)?.target_status.ok_or(required(
+                actor,
+                0x150,
+                0x0043_d350,
+            ))? as i32
                 > 2
         {
             self.family428650_actor_mut(actor)?.words_188_19c[1] = Some(timer.wrapping_sub(delta));
@@ -76,19 +77,19 @@ impl ObjectArena {
                         if (distance.wrapping_mul(4) as i32)
                             < (self.selector35_distance(actor)?.wrapping_mul(3) as i32)
                         {
-                            if let Some(current) = self.derived_actor(actor)?.target_148 {
+                            if let Some(current) = self.derived_actor(actor)?.target {
                                 self.release_actor_service(current)?;
                             }
                             //A stopped clone retains the old released raw pointer.
                             let clone =
                                 self.clone_native_target(selected, context.constructor_null)?;
-                            self.derived_actor_mut(actor)?.target_148 = clone;
+                            self.derived_actor_mut(actor)?.target = clone;
                         }
                     }
                 }
             }
         }
-        let secondary = self.derived_actor(actor)?.target_154;
+        let secondary = self.derived_actor(actor)?.secondary_target;
         //0043D4EF loads208 on both lanes, before the260 read.
         let speed = self.family428650_actor(actor)?.words_204_208[1].ok_or(required(
             actor,
@@ -101,7 +102,7 @@ impl ObjectArena {
                 .ok_or(required(actor, 0x260, 0x0043_d517))?;
         if secondary.is_some() {
             if (speed.wrapping_mul(2) as i32) < horizontal as i32 {
-                self.derived_actor_mut(actor)?.word_15c = Some(1);
+                self.derived_actor_mut(actor)?.secondary_far = Some(1);
             }
             return Ok(());
         }
@@ -145,9 +146,9 @@ impl ObjectArena {
         } else {
             None
         };
-        self.derived_actor_mut(actor)?.target_154 = target;
+        self.derived_actor_mut(actor)?.secondary_target = target;
         let draw = u32::from(name_entry_rng_next(context.rng) as u16);
-        self.derived_actor_mut(actor)?.word_15c = Some((draw + 0x2625a) << 4);
+        self.derived_actor_mut(actor)?.secondary_far = Some((draw + 0x2625a) << 4);
         Ok(())
     }
 }

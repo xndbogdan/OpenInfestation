@@ -233,7 +233,7 @@ impl ObjectArena {
         if death != 0 {
             return self.selector11_death(actor, death, request, host);
         }
-        let Some(behavior) = self.derived_actor(actor)?.behavior_140.as_ref() else {
+        let Some(behavior) = self.derived_actor(actor)?.behavior.as_ref() else {
             return Ok(());
         };
         let inaccuracy = behavior.word_04 as i32;
@@ -256,7 +256,7 @@ impl ObjectArena {
             let state = self.selector11_mut(actor)?;
             state.word_194 = state.word_194.wrapping_sub(delta);
         }
-        let Some(reference) = self.derived_actor(actor)?.target_148 else {
+        let Some(reference) = self.derived_actor(actor)?.target else {
             // 00402114..2C: the later aim byte is unread once flag 1 is set.
             let state = self.selector11_mut(actor)?;
             match state.word_19c {
@@ -394,7 +394,7 @@ impl ObjectArena {
         let delta = request.microseconds;
         let reference =
             self.derived_actor(actor)?
-                .target_148
+                .target
                 .ok_or(Selector11UpdateError::RequiredField {
                     actor,
                     offset: 0x148,
@@ -423,7 +423,7 @@ impl ObjectArena {
         };
         let lead = self
             .derived_actor(actor)?
-            .behavior_140
+            .behavior
             .as_ref()
             .is_some_and(|behavior| behavior.byte_0c != 0);
         if self.derived_actor(actor)?.word_17a != 0 {
@@ -436,11 +436,7 @@ impl ObjectArena {
                     actor,
                     offset: 0x148,
                 })?;
-            let behavior = self
-                .derived_actor(actor)?
-                .behavior_140
-                .as_ref()
-                .expect("lead");
+            let behavior = self.derived_actor(actor)?.behavior.as_ref().expect("lead");
             let row = BehaviorRowSelection::from_table(behavior.table_14, behavior.byte_10, actor);
             let tables = host
                 .behavior_tables()
@@ -596,7 +592,7 @@ impl ObjectArena {
         let source = tasks.record(owner)?.source;
         let reference =
             self.derived_actor(actor)?
-                .target_148
+                .target
                 .ok_or(Selector11UpdateError::RequiredField {
                     actor,
                     offset: 0x148,
@@ -604,7 +600,7 @@ impl ObjectArena {
         if self.native_target(reference)?.handle_04() == source {
             return Ok(());
         }
-        let behavior = self.derived_actor(actor)?.behavior_140.as_ref().ok_or(
+        let behavior = self.derived_actor(actor)?.behavior.as_ref().ok_or(
             Selector11UpdateError::RequiredField {
                 actor,
                 offset: 0x140,

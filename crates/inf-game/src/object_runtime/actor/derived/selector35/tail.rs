@@ -77,7 +77,7 @@ impl ObjectArena {
     ) -> Result<Selector35MotionControls, Selector35TailError<H::Error>> {
         self.selector35_actor(actor)?;
         let mut controls = Selector35MotionControls::default();
-        let Some(captured) = self.derived_actor(actor)?.target_148 else {
+        let Some(captured) = self.derived_actor(actor)?.target else {
             return Ok(controls);
         };
         let mut selected = captured;
@@ -85,11 +85,11 @@ impl ObjectArena {
         let status = self.refresh_native_target(&mut target, request.settings_7c);
         self.write_native_target(captured, target)?;
         let status = status?;
-        self.derived_actor_mut(actor)?.word_150 = Some(status);
-        let current =
-            self.derived_actor(actor)?
-                .target_148
-                .ok_or(field(actor, 0x148, 0x0043_e77d))?;
+        self.derived_actor_mut(actor)?.target_status = Some(status);
+        let current = self
+            .derived_actor(actor)?
+            .target
+            .ok_or(field(actor, 0x148, 0x0043_e77d))?;
         let target = self.native_target(current)?;
         let mut focus = self.selector35_tail_focus(current, 0x0043_e7a4)?;
         if target.kind_word() == 2
@@ -106,7 +106,7 @@ impl ObjectArena {
             focus[0] = focus[0].wrapping_add(first[0].wrapping_mul(2));
             let fresh =
                 self.derived_actor(actor)?
-                    .target_148
+                    .target
                     .ok_or(field(actor, 0x148, 0x0043_e7cb))?;
             let velocity = self
                 .native_target(fresh)?
@@ -120,40 +120,41 @@ impl ObjectArena {
         let position = self.selector35_tail_position(actor)?;
         let mut world = std::array::from_fn(|n| focus[n].wrapping_sub(position[n]) as i16);
         let mut distance = vector_distance(world);
-        self.derived_actor_mut(actor)?.word_14c = Some(distance);
-        if let Some(secondary) = self.derived_actor(actor)?.target_154 {
+        self.derived_actor_mut(actor)?.target_distance = Some(distance);
+        if let Some(secondary) = self.derived_actor(actor)?.secondary_target {
             let mut target = self.native_target(secondary)?;
             let refreshed = self.refresh_native_target(&mut target, request.settings_7c);
             self.write_native_target(secondary, target)?;
             refreshed?;
-            let secondary =
-                self.derived_actor(actor)?
-                    .target_154
-                    .ok_or(field(actor, 0x154, 0x0043_e898))?;
+            let secondary = self.derived_actor(actor)?.secondary_target.ok_or(field(
+                actor,
+                0x154,
+                0x0043_e898,
+            ))?;
             let focus = self.selector35_tail_focus(secondary, 0x0043_e8b1)?;
             let position = self.selector35_tail_position(actor)?;
             world = std::array::from_fn(|n| focus[n].wrapping_sub(position[n]) as i16);
             distance = vector_distance(world);
             let timer =
                 self.derived_actor(actor)?
-                    .word_15c
+                    .secondary_far
                     .ok_or(field(actor, 0x15c, 0x0043_e907))?;
-            self.derived_actor_mut(actor)?.word_158 = Some(distance);
+            self.derived_actor_mut(actor)?.secondary_distance = Some(distance);
             if (timer as i32) > request.microseconds as i32
                 && (distance as i32) > i32::from(self.object(actor)?.base.size)
             {
-                self.derived_actor_mut(actor)?.word_15c =
+                self.derived_actor_mut(actor)?.secondary_far =
                     Some(timer.wrapping_sub(request.microseconds));
-                selected = self.derived_actor(actor)?.target_154.ok_or(field(
+                selected = self.derived_actor(actor)?.secondary_target.ok_or(field(
                     actor,
                     0x154,
                     0x0043_e931,
                 ))?;
             } else {
-                if let Some(reference) = self.derived_actor(actor)?.target_154 {
+                if let Some(reference) = self.derived_actor(actor)?.secondary_target {
                     self.release_actor_service(reference)?;
                 }
-                self.derived_actor_mut(actor)?.target_154 = None;
+                self.derived_actor_mut(actor)?.secondary_target = None;
                 //Native keeps secondary's computed world/distance on expiry,
                 //while the captured altitude source remains the primary target.
             }
@@ -204,18 +205,18 @@ impl ObjectArena {
         if controls.horizontal < if alternate { 20 } else { 80 } {
             controls.horizontal = 0;
         }
-        if self.derived_actor(actor)?.behavior_140.is_some()
+        if self.derived_actor(actor)?.behavior.is_some()
             && (distance as i32) < self.derived_actor(actor)?.word_164
             && self.family428650_actor(actor)?.byte_22c != 0
-            && self.derived_actor(actor)?.word_150 == Some(3)
+            && self.derived_actor(actor)?.target_status == Some(3)
         {
             let local = self.actor(actor)?.rotating.basis.inverse_words(world);
             controls.yaw = turn(local, distance, controls.yaw, 0x0043_ed4f)?;
-            let behavior = self
-                .derived_actor(actor)?
-                .behavior_140
-                .as_ref()
-                .ok_or(field(actor, 0x140, 0x0043_ed74))?;
+            let behavior = self.derived_actor(actor)?.behavior.as_ref().ok_or(field(
+                actor,
+                0x140,
+                0x0043_ed74,
+            ))?;
             let index = behavior.byte_10 as i8;
             let entry = behavior.entries_18.get(index as usize).ok_or(
                 Selector35TailError::RequiredBehaviorEntry {
@@ -234,7 +235,7 @@ impl ObjectArena {
                 self.fire_actor_weapon(
                     actor,
                     ActorWeaponFireRequest {
-                        target: self.derived_actor(actor)?.target_148,
+                        target: self.derived_actor(actor)?.target,
                         distance,
                         world,
                         microseconds: request.microseconds,

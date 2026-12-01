@@ -18,7 +18,7 @@ fn queued_actor(
     let row = arena
         .derived_actor(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .table_14 as u32;
@@ -54,7 +54,7 @@ fn queued_actor(
     let node = arena
         .derived_actor(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .fire_head_00
@@ -162,7 +162,7 @@ fn firing_bridge_continues_retained_model_rng_and_commits_its_draws() {
         let behavior = arena
             .derived_actor(source)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap();
         assert!(behavior.fire_head_00.is_none());

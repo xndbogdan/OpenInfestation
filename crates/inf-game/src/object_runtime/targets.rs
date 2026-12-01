@@ -305,7 +305,7 @@ impl ObjectArena {
     /// current target +148.
     #[cfg(test)]
     pub(crate) fn set_target_148_for_tests(&mut self, actor: ObjectId, target: NativeHeapRef) {
-        self.derived_actor_mut(actor).unwrap().target_148 = Some(target);
+        self.derived_actor_mut(actor).unwrap().target = Some(target);
     }
     #[cfg(test)]
     pub fn import_fixture_target(&mut self, data: NativeTarget) -> NativeHeapRef {

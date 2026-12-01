@@ -212,7 +212,7 @@ fn a_target_crossing_between_the_pair_is_struck_a_second_later() {
     let follow = arena
         .follow_target_resource(FollowTargetRequest::resolve_actor(handle))
         .unwrap();
-    arena.derived_actor_mut(leader).unwrap().target_148 = follow;
+    arena.derived_actor_mut(leader).unwrap().target = follow;
     let mut host = PairHost::default();
     arena
         .tick_selector79(leader, request(33_333), &mut host)
@@ -225,7 +225,7 @@ fn a_target_crossing_between_the_pair_is_struck_a_second_later() {
     arena
         .tick_selector79(follower, request(33_333), &mut host)
         .unwrap();
-    let copy = arena.derived_actor(follower).unwrap().target_148.unwrap();
+    let copy = arena.derived_actor(follower).unwrap().target.unwrap();
     assert_ne!(Some(copy), follow);
     assert!(matches!(
         arena.native_target(copy).unwrap(),

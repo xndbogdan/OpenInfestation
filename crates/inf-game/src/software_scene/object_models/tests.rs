@@ -854,7 +854,7 @@ fn original_class11_source(
     let behavior = arena
         .derived_actor(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap();
     assert_eq!(behavior.byte_0d, 1);
@@ -1019,7 +1019,7 @@ fn actual_service_rebases_caller_eye_and_retains_capture_on_later_projection_err
     let group = &arena
         .derived_actor(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .groups_1c[0];
@@ -1140,7 +1140,7 @@ fn original_gun_children_use_the_same_actual_source_and_caller_loan_in_both_root
         let group = &arena
             .derived_actor(source)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap()
             .groups_1c[0];
@@ -1236,7 +1236,7 @@ fn completed_original_custom_draw_survives_supplied_primitive_failure_policy() {
         let group = &arena
             .derived_actor(source)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap()
             .groups_1c[0];

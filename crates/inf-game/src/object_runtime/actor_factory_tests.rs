@@ -2090,7 +2090,7 @@ fn offline_vehicle_spawn_constructs_selector2_like_the_recording() {
     let behavior = arena
         .derived_actor(vehicle)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap();
     assert_eq!(
@@ -2161,7 +2161,7 @@ fn offline_vehicle_spawn_constructs_selector2_like_the_recording() {
     let behavior = arena
         .derived_actor(vehicle)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap();
     for (entry, value) in behavior.entries_18.iter().zip(clamped) {
@@ -2628,7 +2628,7 @@ fn inject_grant_state(
     let behavior = arena
         .derived_actor_mut(vehicle)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap();
     [
@@ -2648,7 +2648,7 @@ fn vehicle_weapons(arena: &ObjectArena, vehicle: ObjectId) -> ([u8; 2], Vec<u32>
     let behavior = arena
         .derived_actor(vehicle)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap();
     (

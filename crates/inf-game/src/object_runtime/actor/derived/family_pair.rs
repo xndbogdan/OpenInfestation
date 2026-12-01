@@ -83,7 +83,7 @@ impl ObjectArena {
         self.actor_mut(actor)?.team = team;
         self.family428650_actor_mut(actor)?.count_1a0 = 0;
         let flags = self.object(actor)?.base.flags;
-        let behavior_present = match &mut self.derived_actor_mut(actor)?.behavior_140 {
+        let behavior_present = match &mut self.derived_actor_mut(actor)?.behavior {
             Some(behavior) => {
                 crate::object_runtime::actor::behavior::select_actor_behavior(
                     behavior, flags, team,
@@ -156,13 +156,13 @@ impl ObjectArena {
         let partner_mass = u32::from(self.actor(other)?.mass) << 3;
         if partner_mass <= u32::from(self.actor(actor)?.mass)
             || self.actor(other)?.life_state != 3
-            || self.derived_actor(actor)?.target_154.is_some()
+            || self.derived_actor(actor)?.secondary_target.is_some()
         {
             return Ok(());
         }
         let extent = self
             .derived_actor(actor)?
-            .word_14c
+            .target_distance
             .ok_or(FamilyPairReactionError::Unwritten14c(actor))? as i32;
         let radius = (i32::from(self.object(actor)?.base.size) * 4).max(extent / 2);
         let own = self.position_words(actor)?;
@@ -215,9 +215,9 @@ impl ObjectArena {
                 NativeTarget::FixedPosition(FixedPositionTarget::from_point(handle, Some(point))),
             )?;
         }
-        self.derived_actor_mut(actor)?.target_154 = helper;
+        self.derived_actor_mut(actor)?.secondary_target = helper;
         let timer = ((name_entry_rng_next(request.rng) & 0xffff) + 0xf424) << 4;
-        self.derived_actor_mut(actor)?.word_15c = Some(timer);
+        self.derived_actor_mut(actor)?.secondary_far = Some(timer);
         Ok(())
     }
 

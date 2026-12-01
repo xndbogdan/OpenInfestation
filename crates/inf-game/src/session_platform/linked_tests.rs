@@ -2688,7 +2688,7 @@ fn results_retirement_uses_the_loaded_vehicle_and_retains_stopped_prefixes() {
             };
             let mode = component.dwords_1e8_1f4[0];
             assert_eq!(component.handles_1a4.handles, vec![null; 3]);
-            let behavior = derived.behavior_140.as_ref().unwrap();
+            let behavior = derived.behavior.as_ref().unwrap();
             let signed = [behavior.byte_10, behavior.byte_11].map(|b| i32::from(b as i8) as u32);
             let values = std::array::from_fn::<_, 16, _>(|i| behavior.entries_18[i][0]);
             let second = world.arena.add_world_player([0x7654_3210; 6]);

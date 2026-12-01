@@ -206,13 +206,13 @@ fn null_target_halves_only_native_control_words_and_publishes_actual_model_gette
         vec![0x4000, 0xabcd, 0xabcd, 0x4000, 0x3fd0, 0x4010]
     );
     let derived = arena.derived_actor(actor).unwrap();
-    assert!(derived.target_148.is_none());
+    assert!(derived.target.is_none());
     assert_eq!(
         (
-            derived.word_14c,
-            derived.word_150,
-            derived.word_158,
-            derived.word_15c
+            derived.target_distance,
+            derived.target_status,
+            derived.secondary_distance,
+            derived.secondary_far
         ),
         (None, None, None, None)
     );
@@ -289,7 +289,7 @@ fn nonnull_target_refresh_publishes_status_then_stops_on_actual_focus_after_deca
         focus_08: None,
         word_10: 8,
     }));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(target);
+    arena.derived_actor_mut(actor).unwrap().target = Some(target);
     arena.derived_actor_mut(actor).unwrap().word_17a = 5;
     let before = format!("{arena:?}");
     assert_eq!(
@@ -299,12 +299,12 @@ fn nonnull_target_refresh_publishes_status_then_stops_on_actual_focus_after_deca
             address: 0x4817d4
         })
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().word_150, Some(4));
+    assert_eq!(arena.derived_actor(actor).unwrap().target_status, Some(4));
     assert_eq!(arena.derived_actor(actor).unwrap().word_17a, 4);
     //Fixture-only normalization of the reached decay/status fields proves
     //no target/cache/heap/counter change; no production carry is seeded.
     arena.derived_actor_mut(actor).unwrap().word_17a = 5;
-    arena.derived_actor_mut(actor).unwrap().word_150 = None;
+    arena.derived_actor_mut(actor).unwrap().target_status = None;
     assert_eq!(format!("{arena:?}"), before);
     arena.derived_actor_mut(actor).unwrap().word_17a = 4;
     assert_eq!(arena.selector36_actor(actor).unwrap().word_270, 0);
@@ -318,9 +318,9 @@ fn actual_behavior_presence_consumes_real_weapon_tick_after_counter_prefix() {
     // not a fabricated successful WeaponTick or a production constructor claim.
     arena.derived_actor_mut(actor).unwrap().byte_13d = Some(1);
     arena.admit_derived_actor(actor).unwrap();
-    assert!(arena.derived_actor(actor).unwrap().behavior_140.is_some());
+    assert!(arena.derived_actor(actor).unwrap().behavior.is_some());
     arena.actor_mut(actor).unwrap().velocity = [0, 0, 300];
-    let before = arena.derived_actor(actor).unwrap().behavior_140.clone();
+    let before = arena.derived_actor(actor).unwrap().behavior.clone();
     assert!(before
         .as_ref()
         .unwrap()
@@ -332,7 +332,7 @@ fn actual_behavior_presence_consumes_real_weapon_tick_after_counter_prefix() {
         Selector36TailNextPhase::Motion { controls: [0; 2] }
     );
     assert_eq!(arena.selector36_actor(actor).unwrap().word_270, 0x4000_4000);
-    assert_eq!(arena.derived_actor(actor).unwrap().behavior_140, before);
+    assert_eq!(arena.derived_actor(actor).unwrap().behavior, before);
 }
 
 #[test]

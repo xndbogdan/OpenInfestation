@@ -92,7 +92,7 @@ fn schedule(world: &mut WorldSession, actor: ObjectId, focus: Option<[u16; 3]>) 
                 panic!("derived")
             };
             derived.word_144 = 0;
-            derived.target_148 = Some(target);
+            derived.target = Some(target);
             let DerivedActorClass::Family428650(family) = &mut derived.class else {
                 panic!("family")
             };
@@ -191,9 +191,12 @@ fn selector35_production_tail_uses_live_terrain_motion_and_persistent_sound() {
         world.actor_updates.family_prefix_stops
     );
     assert_eq!(world.rng, rng, "clearance, motion and sound consume no RNG");
-    assert_eq!(world.arena.derived_actor(actor).unwrap().word_150, Some(4));
     assert_eq!(
-        world.arena.derived_actor(actor).unwrap().word_14c,
+        world.arena.derived_actor(actor).unwrap().target_status,
+        Some(4)
+    );
+    assert_eq!(
+        world.arena.derived_actor(actor).unwrap().target_distance,
         Some(2000)
     );
     let moved = world
@@ -286,7 +289,10 @@ fn selector35_production_target_failure_preserves_prefix_and_does_not_replay() {
         "{:?}",
         stops[0].reason
     );
-    assert_eq!(world.arena.derived_actor(actor).unwrap().word_150, Some(4));
+    assert_eq!(
+        world.arena.derived_actor(actor).unwrap().target_status,
+        Some(4)
+    );
     assert_eq!(
         world.arena.family428650_actor(actor).unwrap().words_188_19c[0],
         Some(33_333)
@@ -349,9 +355,9 @@ fn selector35_production_follow_target_queues_predictive_fire_on_the_live_rng() 
             let ActorExtension::Derived(derived) = &mut state.extension else {
                 panic!("derived")
             };
-            derived.target_148 = Some(target);
+            derived.target = Some(target);
             derived.word_164 = 4000;
-            let behavior = derived.behavior_140.as_mut().expect("real H13/81 behavior");
+            let behavior = derived.behavior.as_mut().expect("real H13/81 behavior");
             assert!(behavior.byte_0d > 0);
             behavior.byte_10 = 0;
             behavior.byte_0c = 1;
@@ -380,7 +386,10 @@ fn selector35_production_follow_target_queues_predictive_fire_on_the_live_rng() 
         "{:?}",
         world.actor_updates.family_prefix_stops
     );
-    assert_eq!(world.arena.derived_actor(actor).unwrap().word_150, Some(3));
+    assert_eq!(
+        world.arena.derived_actor(actor).unwrap().target_status,
+        Some(3)
+    );
     let NativeTarget::ActorFollow(refreshed) = world.arena.native_target(target).unwrap() else {
         panic!("follow")
     };
@@ -393,7 +402,7 @@ fn selector35_production_follow_target_queues_predictive_fire_on_the_live_rng() 
         .arena
         .derived_actor(actor)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap();
     assert_ne!(

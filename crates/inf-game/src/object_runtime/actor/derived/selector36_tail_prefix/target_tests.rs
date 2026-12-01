@@ -42,7 +42,7 @@ fn controls(
     let process = process();
     let mut terrain = RequiredMissFixture;
     let (math, inverse) = tables();
-    let captured = arena.derived_actor(actor).unwrap().target_148.unwrap();
+    let captured = arena.derived_actor(actor).unwrap().target.unwrap();
     arena.selector36_target_controls(
         actor,
         captured,
@@ -76,7 +76,7 @@ fn behavior(arena: &mut ObjectArena, actor: ObjectId, cached: bool) {
     let state = arena
         .derived_actor_mut(actor)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap();
     state.byte_10 = 0;
@@ -110,7 +110,7 @@ fn following(
         .follow_target_resource(FollowTargetRequest::resolve_actor(handle))
         .unwrap()
         .unwrap();
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+    arena.derived_actor_mut(actor).unwrap().target = Some(reference);
     (referent, reference)
 }
 fn payload(arena: &mut ObjectArena, actor: ObjectId, flags: u8) {
@@ -141,8 +141,8 @@ fn exact_zero_primary_distance_skips_aim_secondary_and_spacing_then_native_halve
     let released = fixed(&mut arena, None);
     arena.release_actor_service(released).unwrap();
     let d = arena.derived_actor_mut(actor).unwrap();
-    d.target_148 = Some(primary);
-    d.target_154 = Some(released);
+    d.target = Some(primary);
+    d.secondary_target = Some(released);
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = None;
     arena
         .selector36_tail_state_mut::<&'static str>(actor)
@@ -158,7 +158,13 @@ fn exact_zero_primary_distance_skips_aim_secondary_and_spacing_then_native_halve
     );
     let d = arena.derived_actor(actor).unwrap();
     assert_eq!(
-        (d.word_150, d.word_14c, d.word_158, d.word_15c, d.target_154),
+        (
+            d.target_status,
+            d.target_distance,
+            d.secondary_distance,
+            d.secondary_far,
+            d.secondary_target
+        ),
         (Some(4), None, None, None, Some(released))
     );
     let s = arena.selector36_actor(actor).unwrap();
@@ -184,7 +190,7 @@ fn captured_follow_refresh_writes_actual_heap_before_primary_distance_and_contro
         (position, position, Some([11, 22, 33]))
     );
     let d = arena.derived_actor(actor).unwrap();
-    assert_eq!((d.word_150, d.word_14c), (Some(4), Some(500)));
+    assert_eq!((d.target_status, d.target_distance), (Some(4), Some(500)));
     assert_eq!(rng, 99);
 }
 
@@ -194,13 +200,16 @@ fn bit31_repair_and_wrapped_signed_word_geometry_are_distinct_from_overflow_flag
     inactive(&mut arena, actor);
     let p = arena.object(actor).unwrap().base.position_words.unwrap();
     let primary = fixed(&mut arena, Some(p.map(|v| v.wrapping_add(32767))));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(primary);
+    arena.derived_actor_mut(actor).unwrap().target = Some(primary);
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(0);
     let mut rng = 0;
     let out = controls(&mut arena, actor, &draw(), 0, &mut rng)
         .unwrap()
         .unwrap();
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(56754));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().target_distance,
+        Some(56754)
+    );
     assert_eq!(out, [18918, 16383]);
 }
 
@@ -219,7 +228,10 @@ fn primary_spacing_failure_retains_status_angles_and_distance_before_counter() {
             ..
         })
     ));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(500));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().target_distance,
+        Some(500)
+    );
     assert_ne!(arena.selector36_actor(actor).unwrap().word_268 as u16, 0);
     assert_eq!(arena.selector36_actor(actor).unwrap().word_270, 0);
 }
@@ -231,7 +243,7 @@ fn secondary_unknown_timer_stops_after158_and_before_primary_distance_publicatio
     following(&mut arena, actor, [0, 0, 100], 4);
     let p = arena.object(actor).unwrap().base.position_words.unwrap();
     let secondary = fixed(&mut arena, Some([p[0] + 300, p[1], p[2] + 400]));
-    arena.derived_actor_mut(actor).unwrap().target_154 = Some(secondary);
+    arena.derived_actor_mut(actor).unwrap().secondary_target = Some(secondary);
     let mut rng = 0;
     assert!(matches!(
         controls(&mut arena, actor, &draw(), 0, &mut rng),
@@ -243,7 +255,12 @@ fn secondary_unknown_timer_stops_after158_and_before_primary_distance_publicatio
     ));
     let d = arena.derived_actor(actor).unwrap();
     assert_eq!(
-        (d.word_158, d.word_14c, d.word_15c, d.target_154),
+        (
+            d.secondary_distance,
+            d.target_distance,
+            d.secondary_far,
+            d.secondary_target
+        ),
         (Some(500), None, None, Some(secondary))
     );
     assert!(arena.native_target(secondary).is_ok());
@@ -261,8 +278,8 @@ fn secondary_signed_timer_branch_or_actual_release_keeps_captured_control_pair()
         let p = arena.object(actor).unwrap().base.position_words.unwrap();
         let secondary = fixed(&mut arena, Some([p[0] + 300, p[1], p[2] + 400]));
         let d = arena.derived_actor_mut(actor).unwrap();
-        d.target_154 = Some(secondary);
-        d.word_15c = Some(timer);
+        d.secondary_target = Some(secondary);
+        d.secondary_far = Some(timer);
         arena.owned_mut(actor).unwrap().state.base.size = 100;
         let mut rng = 0;
         assert_eq!(
@@ -271,10 +288,13 @@ fn secondary_signed_timer_branch_or_actual_release_keeps_captured_control_pair()
         );
         let d = arena.derived_actor(actor).unwrap();
         assert_eq!(
-            (d.word_158, d.word_14c, d.word_15c),
+            (d.secondary_distance, d.target_distance, d.secondary_far),
             (Some(500), None, Some(expected_timer))
         );
-        assert_eq!(d.target_154, if released { None } else { Some(secondary) });
+        assert_eq!(
+            d.secondary_target,
+            if released { None } else { Some(secondary) }
+        );
         assert_eq!(arena.native_target(secondary).is_err(), released);
     }
 }
@@ -322,7 +342,7 @@ fn active_weapon_reads_actual_unknown_relative_or_cached_world_before_angle_stor
             arena
                 .derived_actor_mut(actor)
                 .unwrap()
-                .behavior_140
+                .behavior
                 .as_mut()
                 .unwrap()
                 .groups_1c[0]
@@ -331,12 +351,12 @@ fn active_weapon_reads_actual_unknown_relative_or_cached_world_before_angle_stor
         let mut rng = 99;
         assert!(matches!(controls(&mut arena,actor,&draw(),0,&mut rng),
             Err(Selector36TailPrefixError::BehaviorPosition(ActorBehaviorPositionError::Coordinate{offset:actual,..})) if actual==offset));
-        assert_eq!(arena.derived_actor(actor).unwrap().word_150, Some(3));
+        assert_eq!(arena.derived_actor(actor).unwrap().target_status, Some(3));
         assert_eq!(
             (
                 arena.selector36_actor(actor).unwrap().word_268,
                 arena.selector36_actor(actor).unwrap().word_26c,
-                arena.derived_actor(actor).unwrap().word_14c
+                arena.derived_actor(actor).unwrap().target_distance
             ),
             (0, 0, None)
         );
@@ -361,12 +381,12 @@ fn reached_payload_failure_does_not_turn_real_group_world_into_a_default_or_run_
         })
     ));
     assert_eq!(rng, 99);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
     assert_eq!(
         arena
             .derived_actor(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap()
             .groups_1c[0]
@@ -434,7 +454,7 @@ fn genuine_timer_rng_and_expiry_stores_precede_firing_or_required_effect() {
         }
         assert_eq!(
             (
-                arena.derived_actor(actor).unwrap().word_14c,
+                arena.derived_actor(actor).unwrap().target_distance,
                 arena.selector36_actor(actor).unwrap().word_270
             ),
             (if expiry { None } else { Some(100) }, 0)
@@ -449,7 +469,7 @@ fn actual_weapon_failure_follows_counter_writes_and_precedes_fresh148_avoidance(
     let state = arena
         .derived_actor_mut(actor)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap();
     state.byte_0d = 2;
@@ -472,7 +492,7 @@ fn actual_weapon_failure_follows_counter_writes_and_precedes_fresh148_avoidance(
         arena
             .derived_actor(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap()
             .groups_1c[0]
@@ -494,7 +514,10 @@ fn real_primary_counter_then_shared_avoidance_retains_installed_cache_on_first_r
         FamilyAvoidanceError::Host{error:FamilyObstacleScanError::Host{ordinal:0,error:
             Selector12TailProbeError::Miss{actor:actual,error:crate::object_runtime::FamilyTerrainProbeMissError::Host{effect:"H12 terrain acquisition",error:"fixture miss service unavailable"},..}},..})) if actual==actor)
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(500));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().target_distance,
+        Some(500)
+    );
     assert_eq!(arena.selector36_actor(actor).unwrap().word_270, 0x4000_4000);
     assert!(arena.family429e20_actor(actor).unwrap().probe_234.is_some());
     // Constructor-zero cache words plus genuine preparation, never a

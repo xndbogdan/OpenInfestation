@@ -229,7 +229,7 @@ fn derived_factory_runs_allocating_guard_even_without_suffix_and_owns_each_resul
             assert_eq!(derived.word_164, -1);
             assert_eq!(derived.word_178, 15);
             let behavior = derived
-                .behavior_140
+                .behavior
                 .as_ref()
                 .expect("null suffix still runs guard");
             assert_eq!(behavior.groups_1c.len(), 2);
@@ -252,13 +252,13 @@ fn derived_factory_runs_allocating_guard_even_without_suffix_and_owns_each_resul
         let first = arena
             .derived_actor(objects[0])
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap();
         let second = arena
             .derived_actor(objects[1])
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap();
         assert_ne!(first.entries_18.as_ptr(), second.entries_18.as_ptr());
@@ -268,11 +268,7 @@ fn derived_factory_runs_allocating_guard_even_without_suffix_and_owns_each_resul
                 sound: crate::object_runtime::SoundTeardownService::RequiredAtReach,
             })
             .unwrap();
-        assert!(arena
-            .derived_actor(objects[1])
-            .unwrap()
-            .behavior_140
-            .is_some());
+        assert!(arena.derived_actor(objects[1]).unwrap().behavior.is_some());
     }
 }
 
@@ -309,7 +305,7 @@ fn central_guard_precedes_commands_and_only_selector77_postinit_reselects_behavi
         let behavior = arena
             .derived_actor(object)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap();
         // Payload +B4=0 selected entry 1 before command 6. Only the final

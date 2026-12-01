@@ -230,7 +230,7 @@ impl<P: PortPlatform> PortSession<P> {
                     let rows = arena
                         .derived_actor(unit)
                         .ok()
-                        .and_then(|derived| derived.behavior_140.as_ref())
+                        .and_then(|derived| derived.behavior.as_ref())
                         .map_or((0, 0), |behavior| (behavior.byte_10, behavior.byte_11));
                     (vehicle.dwords_1e8_1f4[0], rows.0, rows.1)
                 });

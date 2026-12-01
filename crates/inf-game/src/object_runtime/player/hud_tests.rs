@@ -26,14 +26,14 @@ fn level1() -> (WorldSession, ObjectId, PlayerId, ObjectId) {
 
 fn target(arena: &mut ObjectArena, vehicle: ObjectId, data: NativeTarget) {
     let reference = arena.import_fixture_target(data);
-    arena.derived_actor_mut(vehicle).unwrap().target_148 = Some(reference);
+    arena.derived_actor_mut(vehicle).unwrap().target = Some(reference);
 }
 
 fn behavior_lead(arena: &ObjectArena, vehicle: ObjectId) -> u32 {
     arena
         .derived_actor(vehicle)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .word_20
@@ -70,7 +70,7 @@ fn a_type_2_target_is_refreshed_and_framed_without_the_sight() {
     arena
         .derived_actor_mut(vehicle)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap()
         .word_20 = 77;
@@ -89,7 +89,7 @@ fn a_type_2_target_is_refreshed_and_framed_without_the_sight() {
     );
     assert_eq!(hud.sight_direction, None);
     assert_eq!(behavior_lead(arena, vehicle), 77);
-    let reference = arena.derived_actor(vehicle).unwrap().target_148.unwrap();
+    let reference = arena.derived_actor(vehicle).unwrap().target.unwrap();
     let NativeTarget::ActorFollow(refreshed) = arena.native_target(reference).unwrap() else {
         panic!("the target changed class");
     };
@@ -168,7 +168,7 @@ fn furniture_frames_its_point_and_a_point_keeps_the_sight() {
     arena
         .derived_actor_mut(vehicle)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap()
         .word_20 = 77;
@@ -191,7 +191,7 @@ fn furniture_frames_its_point_and_a_point_keeps_the_sight() {
         .vehicle_hud_sources(vehicle, player, settings)
         .unwrap();
     assert_eq!(hud.sight_direction, None);
-    assert_eq!(arena.derived_actor(vehicle).unwrap().target_148, None);
+    assert_eq!(arena.derived_actor(vehicle).unwrap().target, None);
     // Without a target the direction is the forward row times 4096.
     let (hud, _) = arena.vehicle_hud_sources(vehicle, player, HUD_ON).unwrap();
     assert_eq!(hud.target, None);
@@ -219,7 +219,7 @@ fn the_hud_setting_and_a_shown_menu_skip_the_reticle() {
             velocity_1a: None,
         }),
     );
-    let reference = arena.derived_actor(vehicle).unwrap().target_148.unwrap();
+    let reference = arena.derived_actor(vehicle).unwrap().target.unwrap();
     let before = arena.native_target(reference).unwrap();
     let off = HudReticleSettings { hud: 0, ..HUD_ON };
     let (hud, _) = arena.vehicle_hud_sources(vehicle, player, off).unwrap();

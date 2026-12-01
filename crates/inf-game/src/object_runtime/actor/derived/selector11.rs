@@ -156,7 +156,7 @@ impl ObjectArena {
             return self.apply_derived_actor_command(object, command, context);
         }
         if code == 21 {
-            let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior_140 else {
+            let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior else {
                 return Ok(true);
             };
             let InstanceCommandPayload::Selector11BehaviorWord04(value) = &command.payload else {
@@ -213,7 +213,7 @@ impl ObjectArena {
         self.selector11_actor(object)?;
         let flags = self.object(object)?.base.flags;
         let selector_b4 = self.actor(object)?.team;
-        if let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior_140 {
+        if let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior {
             select_actor_behavior(behavior, flags, selector_b4);
         }
         self.finish_actor_initialization(object)?;

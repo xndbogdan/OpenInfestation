@@ -36,7 +36,7 @@ fn helniazines_ships_enter_and_run_the_flying_escort() {
         arena.family428650_actor(ship).unwrap().word_228,
         FLYING_ESCORT_STATUS
     );
-    let target = arena.derived_actor(ship).unwrap().target_148.unwrap();
+    let target = arena.derived_actor(ship).unwrap().target.unwrap();
     match arena.native_target(target).unwrap() {
         NativeTarget::ActorFollow(follow) => assert_eq!(follow.handle_04, handle),
         other => panic!("{other:?}"),
@@ -51,7 +51,7 @@ fn helniazines_ships_enter_and_run_the_flying_escort() {
     let mut asks = |elapsed: u32, distance: u32| {
         arena.family428650_actor_mut(ship).unwrap().word_22e &= !1;
         arena.family428650_actor_mut(ship).unwrap().words_188_19c[0] = Some(elapsed);
-        arena.derived_actor_mut(ship).unwrap().word_14c = Some(distance);
+        arena.derived_actor_mut(ship).unwrap().target_distance = Some(distance);
         arena.update_flying_escort(ship).unwrap();
         arena.family428650_actor(ship).unwrap().word_22e & 1 != 0
     };

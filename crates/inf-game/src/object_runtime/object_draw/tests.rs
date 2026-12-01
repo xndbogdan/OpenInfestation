@@ -1075,7 +1075,7 @@ fn null_component_preserves_pending_while_actual_empty_behavior_follows_normal_l
     arena.apply_payload_flags(plain, 0x0100_0003).unwrap();
     arena.apply_payload_flags(object, 0x0100_0003).unwrap();
     let before = other_custody(&arena);
-    let behavior = arena.derived_actor(object).unwrap().behavior_140.clone();
+    let behavior = arena.derived_actor(object).unwrap().behavior.clone();
     let value = terrain();
     let (mut terrain, mut host, trace) = services(&value);
     let outcome = fixture
@@ -1100,7 +1100,7 @@ fn null_component_preserves_pending_while_actual_empty_behavior_follows_normal_l
         0x0100_0001
     );
     assert_eq!(arena.object(object).unwrap().base.flags & 0x0100_0000, 0);
-    assert_eq!(arena.derived_actor(object).unwrap().behavior_140, behavior);
+    assert_eq!(arena.derived_actor(object).unwrap().behavior, behavior);
     assert_eq!(other_custody(&arena), before);
     let events = trace.borrow();
     let Event::Model(packet, root, context) = events[2] else {

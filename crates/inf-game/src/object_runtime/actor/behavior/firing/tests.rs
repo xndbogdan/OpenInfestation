@@ -38,7 +38,7 @@ fn fixture() -> (ObjectArena, ObjectId, ProcessActorBehaviorTables) {
     let mut behavior = super::super::build_actor_behavior(1, 0, 1).unwrap();
     behavior.byte_10 = 0;
     behavior.word_08 = 0;
-    arena.derived_actor_mut(actor).unwrap().behavior_140 = Some(behavior);
+    arena.derived_actor_mut(actor).unwrap().behavior = Some(behavior);
     (
         arena,
         actor,
@@ -303,7 +303,7 @@ fn firing_teardown_and_guard_replacement_release_linked_allocations() {
             arena
                 .teardown_actor_behavior(actor, &mut SoundTeardownService::RequiredAtReach)
                 .unwrap();
-            assert!(arena.derived_actor(actor).unwrap().behavior_140.is_none());
+            assert!(arena.derived_actor(actor).unwrap().behavior.is_none());
         }
         for node in nodes {
             assert_eq!(
@@ -439,7 +439,7 @@ fn firing_teardown_native_chain_order_and_free_failure_keep_reached_head() {
         let head = arena
             .derived_actor(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .and_then(|b| b.fire_head_00)
             .map(|r| references.iter().position(|v| *v == r).unwrap());

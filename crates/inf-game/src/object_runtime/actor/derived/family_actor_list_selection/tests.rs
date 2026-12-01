@@ -44,7 +44,7 @@ fn classify(arena: &mut ObjectArena, actor: ObjectId, classification: u32) {
 }
 
 fn behavior(arena: &mut ObjectArena, actor: ObjectId) {
-    arena.derived_actor_mut(actor).unwrap().behavior_140 =
+    arena.derived_actor_mut(actor).unwrap().behavior =
         crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
 }
 
@@ -461,7 +461,7 @@ fn mutable_gate_keeps_captures_but_fresh_network_group_position_null_and_boost()
         arena.actor_mut(owner).unwrap().team = 5;
         arena.actor_mut(enemy).unwrap().team = 6;
         behavior(arena, enemy); // captured candidate absence remains in effect.
-        arena.derived_actor_mut(owner).unwrap().behavior_140 = None;
+        arena.derived_actor_mut(owner).unwrap().behavior = None;
         arena.derived_actor_mut(owner).unwrap().word_164 = 8;
         arena.family428650_actor_mut(owner).unwrap().word_214 = 1024;
         arena.owned_mut(owner).unwrap().state.base.position_words = Some([50, 0, 0]);

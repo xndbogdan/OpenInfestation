@@ -629,7 +629,7 @@ fn real_follow_refresh_uses_raw08_not_retained14_and_own_velocity() {
             })
             .unwrap();
         let reference = arena.import_fixture_target(NativeTarget::ActorFollow(target));
-        arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+        arena.derived_actor_mut(actor).unwrap().target = Some(reference);
         let math = NativeBasisMath::new(SINE);
         let mut parameters = Parameters::new();
         parameters
@@ -643,7 +643,7 @@ fn real_follow_refresh_uses_raw08_not_retained14_and_own_velocity() {
             )
             .unwrap();
         let NativeTarget::ActorFollow(target) = arena
-            .native_target(arena.derived_actor(actor).unwrap().target_148.unwrap())
+            .native_target(arena.derived_actor(actor).unwrap().target.unwrap())
             .unwrap()
         else {
             unreachable!()
@@ -684,7 +684,7 @@ fn stale_known_cache_succeeds_but_unknown_cache_preserves_only_eye_prefix() {
     for cache in [Some([1000, 2000, 3400]), None] {
         target.focus_08 = cache;
         let reference = arena.import_fixture_target(NativeTarget::ActorFollow(target));
-        arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+        arena.derived_actor_mut(actor).unwrap().target = Some(reference);
         let mut parameters = Parameters::new();
         let old_look = parameters.look;
         let result = parameters.call(
@@ -700,7 +700,7 @@ fn stale_known_cache_succeeds_but_unknown_cache_preserves_only_eye_prefix() {
             arena
                 .derived_actor(actor)
                 .unwrap()
-                .target_148
+                .target
                 .map(|reference| arena.native_target(reference).unwrap()),
             Some(NativeTarget::ActorFollow(target))
         );
@@ -729,7 +729,7 @@ fn late_custody_errors_retain_eye_and_non2_bypasses_missing_registry() {
     let math = NativeBasisMath::new(SINE);
     let fixed = arena.import_fixture_target(NativeTarget::FixedPosition(fixed));
     let follow_ref = arena.import_fixture_target(NativeTarget::ActorFollow(follow));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(fixed);
+    arena.derived_actor_mut(actor).unwrap().target = Some(fixed);
     arena.actor_handles = None;
     let mut parameters = Parameters::new();
     parameters
@@ -743,7 +743,7 @@ fn late_custody_errors_retain_eye_and_non2_bypasses_missing_registry() {
         )
         .unwrap();
     assert_eq!(parameters.look.desired_position, Some([1000, 2000, 3400]));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(follow_ref);
+    arena.derived_actor_mut(actor).unwrap().target = Some(follow_ref);
     let mut parameters = Parameters::new();
     let old_look = parameters.look;
     assert_eq!(
@@ -759,10 +759,7 @@ fn late_custody_errors_retain_eye_and_non2_bypasses_missing_registry() {
     );
     assert_eq!(parameters.eye.desired_position, Some([1000, 2150, 2600]));
     assert_eq!(parameters.look, old_look);
-    assert_eq!(
-        arena.derived_actor(actor).unwrap().target_148,
-        Some(follow_ref)
-    );
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(follow_ref));
     arena.release_actor_service(follow_ref).unwrap();
     let mut parameters = Parameters::new();
     let old_look = parameters.look;

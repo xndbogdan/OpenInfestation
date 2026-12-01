@@ -19,7 +19,7 @@ impl ObjectArena {
         if !aligned {
             return Ok(());
         }
-        let Some(behavior) = self.derived_actor(actor)?.behavior_140.as_ref() else {
+        let Some(behavior) = self.derived_actor(actor)?.behavior.as_ref() else {
             return Ok(());
         };
         let index = i32::from(behavior.byte_10 as i8);
@@ -62,7 +62,7 @@ impl ObjectArena {
     ) -> Result<([i16; 3], bool), Selector77UpdateError<H::Error>> {
         let reference =
             self.derived_actor(actor)?
-                .target_148
+                .target
                 .ok_or(Selector77UpdateError::RequiredField {
                     actor,
                     offset: 0x148,
@@ -89,8 +89,8 @@ impl ObjectArena {
         } else {
             isqrt_48efc0(squared as i32)
         };
-        self.derived_actor_mut(actor)?.word_14c = Some(distance);
-        if let Some(behavior) = self.derived_actor(actor)?.behavior_140.as_ref() {
+        self.derived_actor_mut(actor)?.target_distance = Some(distance);
+        if let Some(behavior) = self.derived_actor(actor)?.behavior.as_ref() {
             if behavior.byte_0c != 0 {
                 let velocity = self
                     .native_target(reference)?
@@ -101,7 +101,7 @@ impl ObjectArena {
                     })?;
                 let behavior = self
                     .derived_actor(actor)?
-                    .behavior_140
+                    .behavior
                     .as_ref()
                     .expect("no intervening service");
                 let row =
@@ -128,7 +128,7 @@ impl ObjectArena {
                 //48D6C0 reselects the row/kind after the position lead writes.
                 let behavior = self
                     .derived_actor(actor)?
-                    .behavior_140
+                    .behavior
                     .as_ref()
                     .expect("no intervening service");
                 let row =
@@ -144,7 +144,7 @@ impl ObjectArena {
             }
             let spread = self
                 .derived_actor(actor)?
-                .behavior_140
+                .behavior
                 .as_ref()
                 .expect("no intervening service")
                 .word_04 as i32;

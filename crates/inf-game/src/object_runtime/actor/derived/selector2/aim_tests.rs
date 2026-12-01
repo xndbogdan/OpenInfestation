@@ -245,7 +245,7 @@ fn the_aim_matches_every_infest01_receipt() {
         {
             let derived = arena.derived_actor_mut(vehicle).unwrap();
             derived.word_164 = case["reach"].as_u64().unwrap() as i32;
-            derived.behavior_140.as_mut().unwrap().byte_10 = words(&case["weapon"])[0] as u8;
+            derived.behavior.as_mut().unwrap().byte_10 = words(&case["weapon"])[0] as u8;
         }
         {
             let state = arena.selector2_actor_mut(vehicle).unwrap();
@@ -264,11 +264,11 @@ fn the_aim_matches_every_infest01_receipt() {
             weapon[2],
             "case {index} accuracy"
         );
-        if let Some(old) = arena.derived_actor_mut(vehicle).unwrap().target_148.take() {
+        if let Some(old) = arena.derived_actor_mut(vehicle).unwrap().target.take() {
             arena.release_actor_service(old).unwrap();
         }
         let target = recorded_target(&case["target"]).map(|data| arena.import_fixture_target(data));
-        arena.derived_actor_mut(vehicle).unwrap().target_148 = target;
+        arena.derived_actor_mut(vehicle).unwrap().target = target;
 
         let sight = words(&case["sight"]);
         let after = &case["after"];
@@ -344,7 +344,7 @@ fn the_aim_matches_every_infest01_receipt() {
         let actual = arena
             .derived_actor(vehicle)
             .unwrap()
-            .target_148
+            .target
             .map(|reference| arena.native_target(reference).unwrap());
         match (actual, expected) {
             (None, None) => {}
@@ -423,7 +423,7 @@ fn the_aim_scorer_matches_its_receipts() {
             arena
                 .derived_actor_mut(vehicle)
                 .unwrap()
-                .behavior_140
+                .behavior
                 .as_mut()
                 .unwrap()
                 .byte_10 = weapon as u8;
@@ -584,10 +584,5 @@ fn the_free_look_aims_from_its_eye() {
         (ftol(forward * 7500.0) as u16).wrapping_add(eye[axis])
     });
     assert_eq!(host.request, Some((eye, target)));
-    assert!(world
-        .arena
-        .derived_actor(vehicle)
-        .unwrap()
-        .target_148
-        .is_none());
+    assert!(world.arena.derived_actor(vehicle).unwrap().target.is_none());
 }

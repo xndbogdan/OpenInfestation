@@ -1263,13 +1263,13 @@ fn production_selector12_composes_real_behavior_and_null_target_motion() {
         "an unchanged -1 selection leaves the labeled zero carry in place"
     );
     let derived = world.arena.derived_actor(actor).unwrap();
-    assert_eq!((derived.target_148, derived.target_154), (None, None));
+    assert_eq!((derived.target, derived.secondary_target), (None, None));
     assert_eq!(
         (
-            derived.word_14c,
-            derived.word_150,
-            derived.word_158,
-            derived.word_15c
+            derived.target_distance,
+            derived.target_status,
+            derived.secondary_distance,
+            derived.secondary_far
         ),
         (Some(0), Some(0), None, None),
         "selected extended allocation backing supplies fresh14C and 150; adjacent holes stay unknown"

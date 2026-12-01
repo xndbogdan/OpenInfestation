@@ -186,7 +186,7 @@ fn every_native_change_matches_the_port() {
             .unwrap()
             .iter()
             .find(|call| call["call"] == "004825D0");
-        let target = arena.derived_actor(actor).unwrap().target_148;
+        let target = arena.derived_actor(actor).unwrap().target;
         match constructed {
             Some(call) => {
                 // 004825D0 resolved the unit's own handle, with no point.

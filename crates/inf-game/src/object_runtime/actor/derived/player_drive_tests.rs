@@ -180,7 +180,7 @@ fn the_selector36_drive_matches_the_native_intents_and_weapon() {
                 .iter()
                 .map(|entry| [entry.count, 0, 0, 0, 0, entry.timer, 0, entry.pressure])
                 .collect();
-            arena.derived_actor_mut(actor).unwrap().behavior_140 = Some(behavior);
+            arena.derived_actor_mut(actor).unwrap().behavior = Some(behavior);
         }
         let block = PlayerControlBlock {
             analog_04: case.block.analog,
@@ -296,7 +296,7 @@ fn the_family_drive_matches_the_native_intents_and_weapon() {
                 .iter()
                 .map(|entry| [entry.count, 0, 0, 0, 0, entry.timer, 0, entry.pressure])
                 .collect();
-            arena.derived_actor_mut(actor).unwrap().behavior_140 = Some(behavior);
+            arena.derived_actor_mut(actor).unwrap().behavior = Some(behavior);
         }
         let block = PlayerControlBlock {
             analog_04: case.block.analog,

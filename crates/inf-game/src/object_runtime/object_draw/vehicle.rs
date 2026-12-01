@@ -129,7 +129,7 @@ impl ObjectArena {
             //empty branch after this direct consumer drained the chain.
             if self
                 .derived_actor(source)?
-                .behavior_140
+                .behavior
                 .as_ref()
                 .is_some_and(|behavior| behavior.fire_head_00.is_some())
             {

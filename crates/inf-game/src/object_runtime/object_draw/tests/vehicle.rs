@@ -74,7 +74,7 @@ fn admit_empty_behavior(
     arena.actor_mut(object).unwrap().maximum_health = Some(700);
     let table = parse_vehicle_behavior_table(executable).unwrap();
     assert!(arena.admit_selector2_actor(object, &table, None).unwrap());
-    assert!(arena.derived_actor(object).unwrap().behavior_140.is_some());
+    assert!(arena.derived_actor(object).unwrap().behavior.is_some());
 }
 
 fn assert_half_lighting(events: &[Event]) {
@@ -163,7 +163,7 @@ fn signed_d0_selects_common_shading_or_positive_empty_pending_tail() {
         let mut arena = arena();
         let object = draw_vehicle(&mut arena, &value, [0, 0, 10]);
         assert!(arena.apply_actor_view_mode(object, mode).unwrap());
-        assert!(arena.derived_actor(object).unwrap().behavior_140.is_none());
+        assert!(arena.derived_actor(object).unwrap().behavior.is_none());
         let (mut terrain, mut host, trace) = services(&value);
         let outcome = fixture
             .run(
@@ -474,7 +474,7 @@ fn positive_pending_model_failure_precedes_empty_behavior_and_normal228_publicat
     admit_empty_behavior(&mut arena, object, fixture.executable);
     assert!(arena.apply_actor_view_mode(object, 0x7f).unwrap());
     arena.owned_mut(object).unwrap().state.base.flags |= 0x0100_0000;
-    let behavior = arena.derived_actor(object).unwrap().behavior_140.clone();
+    let behavior = arena.derived_actor(object).unwrap().behavior.clone();
     let basis = arena.actor(object).unwrap().rotating.basis;
     let headers = arena.list_owners;
     let (mut terrain, mut host, trace) = services(&value);
@@ -511,7 +511,7 @@ fn positive_pending_model_failure_precedes_empty_behavior_and_normal228_publicat
     assert_eq!(fixture.tint, SAVED_TINT);
     assert_eq!(fixture.context, context);
     assert_eq!(arena.selector2_actor(object).unwrap().dword_228(), None);
-    assert_eq!(arena.derived_actor(object).unwrap().behavior_140, behavior);
+    assert_eq!(arena.derived_actor(object).unwrap().behavior, behavior);
     assert_eq!(
         arena.object(object).unwrap().base.flags & 0x0100_0000,
         0x0100_0000

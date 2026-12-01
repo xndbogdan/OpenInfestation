@@ -86,7 +86,7 @@ impl BehaviorPredicateHost for Host<'_> {
             arena.family428650_actor_mut(self.owner).unwrap().helper_218 = helper(value);
         }
         if let Some(value) = changes.get("behavior") {
-            arena.derived_actor_mut(self.owner).unwrap().behavior_140 =
+            arena.derived_actor_mut(self.owner).unwrap().behavior =
                 behavior(value.as_bool().unwrap());
         }
         if self.input["predicate_error"] == true {
@@ -212,7 +212,7 @@ fn candidate_gate_matches_native_branches_mutable_prefixes_and_every_wrapped_tai
         arena.actor_mut(candidate).unwrap().handle =
             ActorHandle::from_raw(word(&input["candidate_handle"]).unwrap());
         arena.family428650_actor_mut(owner).unwrap().helper_218 = helper(&input["helper"]);
-        arena.derived_actor_mut(owner).unwrap().behavior_140 = behavior(input["behavior"] == true);
+        arena.derived_actor_mut(owner).unwrap().behavior = behavior(input["behavior"] == true);
         // The gate compares raw handle values, without registry resolution.
         arena.actor_handles = None;
         let mut tables = ProcessActorBehaviorTables::from_executable(executable).unwrap();
@@ -339,7 +339,7 @@ fn candidate_gate_matches_native_branches_mutable_prefixes_and_every_wrapped_tai
             "{name}: no invented helper writes"
         );
         assert_eq!(
-            arena.derived_actor(owner).unwrap().behavior_140.is_some(),
+            arena.derived_actor(owner).unwrap().behavior.is_some(),
             expected("behavior") == &Value::Bool(true),
             "{name}"
         );
@@ -384,7 +384,7 @@ fn candidate_gate_absent_helper_failed_creation_does_not_dereference_a_stale_can
             sound: crate::object_runtime::SoundTeardownService::RequiredAtReach,
         })
         .unwrap();
-    arena.derived_actor_mut(owner).unwrap().behavior_140 = behavior(true);
+    arena.derived_actor_mut(owner).unwrap().behavior = behavior(true);
     let raw = std::fs::read(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail/Infest.exe"),
     )

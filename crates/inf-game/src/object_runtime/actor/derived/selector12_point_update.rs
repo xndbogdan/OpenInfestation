@@ -170,13 +170,14 @@ impl ObjectArena {
             },
         )?;
         self.family428650_actor_mut(actor)?.words_188_19c[2] = Some(distance);
-        let current = self.derived_actor(actor)?.target_148.ok_or(
-            Selector12PointUpdateError::RequiredField {
-                actor,
-                offset: 0x148,
-                address: 0x0046_75a3,
-            },
-        )?;
+        let current =
+            self.derived_actor(actor)?
+                .target
+                .ok_or(Selector12PointUpdateError::RequiredField {
+                    actor,
+                    offset: 0x148,
+                    address: 0x0046_75a3,
+                })?;
         let mut current_target = self.native_target(current)?;
         if current_target.kind_word() == 8 {
             current_target.set_focus_08_words([

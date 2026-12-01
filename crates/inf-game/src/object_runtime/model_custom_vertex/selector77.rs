@@ -35,7 +35,7 @@ impl ObjectArena {
             unreachable!("actual source callback checked");
         };
         state.position_192 = Some(world);
-        if self.derived_actor(source)?.behavior_140.is_some() {
+        if self.derived_actor(source)?.behavior.is_some() {
             let group = request.compute.extras.get(1).copied().ok_or(
                 ObjectCustomVertexError::RequiredExtra {
                     object: source,

@@ -110,21 +110,21 @@ fn null_primary_bypasses_unknown_carries_without_repeating_the_owned_prefix() {
     arena.derived_actor_mut(actor).unwrap().word_17a = 0x321;
     let stale = fixed(&mut arena, None);
     arena.release_actor_service(stale).unwrap();
-    arena.derived_actor_mut(actor).unwrap().target_154 = Some(stale);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, None);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_15c, None);
+    arena.derived_actor_mut(actor).unwrap().secondary_target = Some(stale);
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().secondary_far, None);
     assert_eq!(
         visit(&mut arena, actor, 125_000).unwrap(),
         Selector10TailNextPhase::Motion { controls: [0, 0] }
     );
     assert_eq!(arena.derived_actor(actor).unwrap().word_17a, 0x321);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_150, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target_status, None);
 }
 #[test]
 fn primary_refresh_and_distance_are_published_before_unknown_spacing() {
     let (mut arena, actor) = fixture();
     let reference = fixed(&mut arena, Some([384, 64, 740]));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+    arena.derived_actor_mut(actor).unwrap().target = Some(reference);
     assert!(matches!(
         visit(&mut arena, actor, 1),
         Err(Selector10TailPrefixError::RequiredField {
@@ -133,46 +133,49 @@ fn primary_refresh_and_distance_are_published_before_unknown_spacing() {
             ..
         })
     ));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_150, Some(4));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(100));
+    assert_eq!(arena.derived_actor(actor).unwrap().target_status, Some(4));
     assert_eq!(
-        arena.derived_actor(actor).unwrap().target_148,
-        Some(reference)
+        arena.derived_actor(actor).unwrap().target_distance,
+        Some(100)
     );
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(reference));
 }
 #[test]
 fn negative_spacing_zero_distance_preserves_the_native_division_fault_prefix() {
     let (mut arena, actor) = fixture();
     let reference = fixed(&mut arena, Some([384, 64, 640]));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+    arena.derived_actor_mut(actor).unwrap().target = Some(reference);
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some((-1_i32) as u32);
     assert!(matches!(
         visit(&mut arena, actor, 1),
         Err(Selector10TailPrefixError::Division(_))
     ));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(0));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_150, Some(4));
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, Some(0));
+    assert_eq!(arena.derived_actor(actor).unwrap().target_status, Some(4));
 }
 #[test]
 fn secondary_unknown_timer_and_normal_release_use_the_same_real_heap_reference() {
     let (mut arena, actor) = fixture();
     let primary = fixed(&mut arena, Some([384, 64, 840]));
     let secondary = fixed(&mut arena, Some([384, 64, 740]));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(primary);
-    arena.derived_actor_mut(actor).unwrap().target_154 = Some(secondary);
+    arena.derived_actor_mut(actor).unwrap().target = Some(primary);
+    arena.derived_actor_mut(actor).unwrap().secondary_target = Some(secondary);
     assert!(matches!(
         visit(&mut arena, actor, 32),
         Err(Selector10TailPrefixError::RequiredField { offset: 0x15c, .. })
     ));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_158, Some(100));
     assert_eq!(
-        arena.derived_actor(actor).unwrap().target_154,
+        arena.derived_actor(actor).unwrap().secondary_distance,
+        Some(100)
+    );
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().secondary_target,
         Some(secondary)
     );
-    arena.derived_actor_mut(actor).unwrap().word_15c = Some(32);
+    arena.derived_actor_mut(actor).unwrap().secondary_far = Some(32);
     arena.family4236d0_actor_mut(actor).unwrap().byte_260 = 0;
     visit(&mut arena, actor, 32).unwrap();
-    assert_eq!(arena.derived_actor(actor).unwrap().target_154, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().secondary_target, None);
     assert!(matches!(
         arena.native_target(secondary),
         Err(ObjectError::ActorServiceHeap(_))
@@ -183,17 +186,17 @@ fn secondary_unknown_timer_and_normal_release_use_the_same_real_heap_reference()
 fn missing_focus_stops_after_the_actual_refresh_status_and_before_geometry() {
     let (mut arena, actor) = fixture();
     let reference = fixed(&mut arena, None);
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+    arena.derived_actor_mut(actor).unwrap().target = Some(reference);
     assert!(matches!(visit(&mut arena,actor,1),
         Err(Selector10TailPrefixError::RequiredTargetFocus {reference:actual,..}) if actual==reference));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_150, Some(4));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target_status, Some(4));
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
 }
 #[test]
 fn avoidance_is_a_real_reached_phase_after_geometry_and_control_construction() {
     let (mut arena, actor) = fixture();
     let reference = fixed(&mut arena, Some([384, 64, 840]));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+    arena.derived_actor_mut(actor).unwrap().target = Some(reference);
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(0);
     struct RequiredMiss;
     impl FamilyTerrainProbeMissHost for RequiredMiss {
@@ -248,8 +251,11 @@ fn avoidance_is_a_real_reached_phase_after_geometry_and_control_construction() {
         ),
         installed
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(200));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_150, Some(4));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().target_distance,
+        Some(200)
+    );
+    assert_eq!(arena.derived_actor(actor).unwrap().target_status, Some(4));
 }
 
 #[test]
@@ -288,8 +294,8 @@ fn real_follow_refresh_status_admits_each_firing_owner_without_repeating_weapon_
             .unwrap();
         let behavior = super::super::super::behavior::build_actor_behavior(3, 0, 10).unwrap();
         let state = arena.derived_actor_mut(actor).unwrap();
-        state.target_148 = Some(reference);
-        state.behavior_140 = Some(behavior);
+        state.target = Some(reference);
+        state.behavior = Some(behavior);
         state.word_17a = decay;
         arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(0);
         arena.family428650_actor_mut(actor).unwrap().byte_22c = 1;
@@ -302,14 +308,17 @@ fn real_follow_refresh_status_admits_each_firing_owner_without_repeating_weapon_
         let weapon = arena
             .derived_actor(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap();
         assert!(weapon.fire_head_00.is_some());
         assert_ne!(weapon.entries_18[0][5], 0);
         assert_ne!(arena.object(actor).unwrap().base.flags & 0x0100_0000, 0);
-        assert_eq!(arena.derived_actor(actor).unwrap().word_150, Some(3));
-        assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(100));
+        assert_eq!(arena.derived_actor(actor).unwrap().target_status, Some(3));
+        assert_eq!(
+            arena.derived_actor(actor).unwrap().target_distance,
+            Some(100)
+        );
         assert_eq!(arena.derived_actor(actor).unwrap().word_17a, decay);
     }
 }
@@ -344,9 +353,9 @@ fn fire_gate_matches_the_original_at_every_edge() {
             behavior.entries_18[index][7] = number(&entry["pressure"]);
         }
         let state = arena.derived_actor_mut(actor).unwrap();
-        state.behavior_140 = input["behavior"].as_bool().unwrap().then_some(behavior);
-        state.target_148 = Some(target);
-        state.word_150 = Some(number(&input["status"]));
+        state.behavior = input["behavior"].as_bool().unwrap().then_some(behavior);
+        state.target = Some(target);
+        state.target_status = Some(number(&input["status"]));
         state.word_164 = number(&input["radius"]) as i32;
         state.word_17a = number(&input["timer_17a"]) as u16;
         arena.family428650_actor_mut(actor).unwrap().byte_22c = number(&input["byte_22c"]) as u8;

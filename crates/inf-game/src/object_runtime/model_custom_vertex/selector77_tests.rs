@@ -179,7 +179,7 @@ fn selector77_capture_precedes_optional_behavior_extra_and_hard_group_backing() 
     let behavior = arena
         .derived_actor_mut(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap();
     behavior.byte_0d = 1;
@@ -230,7 +230,7 @@ fn selector77_real48cf70_prefix_precedes_output_and74_on_unknown_actor_x() {
     let group = &arena
         .derived_actor(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .groups_1c[0];
@@ -258,7 +258,7 @@ fn selector77_signed_group_bypass_still_publishes_output_before_required_actor_y
     arena
         .derived_actor_mut(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap()
         .byte_0d = 0x80;
@@ -286,7 +286,7 @@ fn selector77_signed_group_bypass_still_publishes_output_before_required_actor_y
     let group = &arena
         .derived_actor(source)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .groups_1c[0];
@@ -330,7 +330,7 @@ fn selector77_output_before_y_error_and_real_behavior_normal_completion() {
     let group = &arena
         .derived_actor(with_behavior)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .groups_1c[0];

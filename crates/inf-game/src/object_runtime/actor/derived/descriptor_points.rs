@@ -118,14 +118,14 @@ impl ObjectArena {
         } else {
             None
         };
-        self.derived_actor_mut(actor)?.target_148 = target;
+        self.derived_actor_mut(actor)?.target = target;
         Ok(())
     }
 
     ///00427BB0 ignores delta. Target presence and actual kind+10 gate the
     /// reached XYZ read; no allocation, timer, dirty flag or RNG is changed.
     pub fn update_family_stay_still_target(&mut self, actor: ObjectId) -> Result<(), ObjectError> {
-        let Some(reference) = self.derived_actor(actor)?.target_148 else {
+        let Some(reference) = self.derived_actor(actor)?.target else {
             return Ok(());
         };
         let mut target = self.native_target(reference)?;

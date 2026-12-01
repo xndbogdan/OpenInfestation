@@ -68,7 +68,7 @@ impl ObjectArena {
     ) -> Result<Selector34MotionControls, Selector34ControlsError<H::Error>> {
         self.selector34_actor(actor)?;
         let mut controls = Selector34MotionControls::default();
-        let Some(captured) = self.derived_actor(actor)?.target_148 else {
+        let Some(captured) = self.derived_actor(actor)?.target else {
             return Ok(controls);
         };
         let mut selected = captured;
@@ -76,11 +76,11 @@ impl ObjectArena {
         let status = self.refresh_native_target(&mut target, request.settings_7c);
         self.write_native_target(captured, target)?;
         let status = status?;
-        self.derived_actor_mut(actor)?.word_150 = Some(status);
-        let current =
-            self.derived_actor(actor)?
-                .target_148
-                .ok_or(field(actor, 0x148, 0x0043_42b3))?;
+        self.derived_actor_mut(actor)?.target_status = Some(status);
+        let current = self
+            .derived_actor(actor)?
+            .target
+            .ok_or(field(actor, 0x148, 0x0043_42b3))?;
         let mut focus = self.selector34_focus(current, 0x0043_42db)?;
         if self.native_target(current)?.kind_word() == 2
             && self.family428650_actor(actor)?.byte_22c == 0
@@ -89,11 +89,10 @@ impl ObjectArena {
             // Three actual virtual+08 reads, with current148 reread between
             // calls. The cached XYZ was captured before the first call.
             for axis in 0..3 {
-                let current = self.derived_actor(actor)?.target_148.ok_or(field(
-                    actor,
-                    0x148,
-                    0x0043_42ee,
-                ))?;
+                let current =
+                    self.derived_actor(actor)?
+                        .target
+                        .ok_or(field(actor, 0x148, 0x0043_42ee))?;
                 let velocity = self
                     .native_target(current)?
                     .velocity_words(request.firing.process_velocity)?
@@ -107,43 +106,44 @@ impl ObjectArena {
         let position = self.selector34_position(actor)?;
         let mut world = std::array::from_fn(|n| focus[n].wrapping_sub(position[n]) as i16);
         let mut distance = vector_distance(world);
-        self.derived_actor_mut(actor)?.word_14c = Some(distance);
-        if let Some(secondary) = self.derived_actor(actor)?.target_154 {
+        self.derived_actor_mut(actor)?.target_distance = Some(distance);
+        if let Some(secondary) = self.derived_actor(actor)?.secondary_target {
             let mut target = self.native_target(secondary)?;
             let status = self.refresh_native_target(&mut target, request.settings_7c);
             self.write_native_target(secondary, target)?;
             status?;
-            let current =
-                self.derived_actor(actor)?
-                    .target_154
-                    .ok_or(field(actor, 0x154, 0x0043_43ae))?;
+            let current = self.derived_actor(actor)?.secondary_target.ok_or(field(
+                actor,
+                0x154,
+                0x0043_43ae,
+            ))?;
             let focus = self.selector34_focus(current, 0x0043_43b4)?;
             let position = self.selector34_position(actor)?;
             world = std::array::from_fn(|n| focus[n].wrapping_sub(position[n]) as i16);
             distance = vector_distance(world);
-            self.derived_actor_mut(actor)?.word_158 = Some(distance);
+            self.derived_actor_mut(actor)?.secondary_distance = Some(distance);
             // +244 is written even when the later allocator-carried timer
             // is unavailable, expired, or the secondary lies inside radius.
             self.selector34_inverse_direction(actor, world)?;
             let timer =
                 self.derived_actor(actor)?
-                    .word_15c
+                    .secondary_far
                     .ok_or(field(actor, 0x15c, 0x0043_443a))?;
             if timer as i32 > request.microseconds as i32
                 && distance as i32 > i32::from(self.object(actor)?.base.size)
             {
-                self.derived_actor_mut(actor)?.word_15c =
+                self.derived_actor_mut(actor)?.secondary_far =
                     Some(timer.wrapping_sub(request.microseconds));
-                selected = self.derived_actor(actor)?.target_154.ok_or(field(
+                selected = self.derived_actor(actor)?.secondary_target.ok_or(field(
                     actor,
                     0x154,
                     0x0043_4454,
                 ))?;
             } else {
-                if let Some(current) = self.derived_actor(actor)?.target_154 {
+                if let Some(current) = self.derived_actor(actor)?.secondary_target {
                     self.release_actor_service(current)?;
                 }
-                self.derived_actor_mut(actor)?.target_154 = None;
+                self.derived_actor_mut(actor)?.secondary_target = None;
                 // Computed secondary world/distance survive expiry, while
                 // selected altitude still refers to captured primary148.
             }
@@ -180,12 +180,12 @@ impl ObjectArena {
             } else {
                 divide(z.wrapping_mul(z) >> 1, distance as i32, 0x0043_4855)?
             };
-            if self.derived_actor(actor)?.behavior_140.is_some()
+            if self.derived_actor(actor)?.behavior.is_some()
                 && (distance as i32) < self.derived_actor(actor)?.word_164
                 && self.family428650_actor(actor)?.byte_22c != 0
-                && self.derived_actor(actor)?.word_150 == Some(3)
+                && self.derived_actor(actor)?.target_status == Some(3)
             {
-                let behavior = self.derived_actor(actor)?.behavior_140.as_ref().unwrap();
+                let behavior = self.derived_actor(actor)?.behavior.as_ref().unwrap();
                 let index = behavior.byte_10 as i8;
                 let entry = behavior.entries_18.get(index as usize).ok_or(
                     Selector34ControlsError::RequiredBehaviorEntry {
@@ -204,7 +204,7 @@ impl ObjectArena {
                     self.fire_actor_weapon(
                         actor,
                         ActorWeaponFireRequest {
-                            target: self.derived_actor(actor)?.target_148,
+                            target: self.derived_actor(actor)?.target,
                             distance,
                             world,
                             microseconds: request.microseconds,

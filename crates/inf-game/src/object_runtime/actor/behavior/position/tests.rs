@@ -36,14 +36,14 @@ fn fixture() -> (ObjectArena, ObjectId) {
     let mut state = super::super::build_actor_behavior(0x81, 0, 1).unwrap();
     state.byte_10 = 0;
     state.entries_18[0][6] = 0;
-    arena.derived_actor_mut(actor).unwrap().behavior_140 = Some(state);
+    arena.derived_actor_mut(actor).unwrap().behavior = Some(state);
     (arena, actor)
 }
 fn group(arena: &mut ObjectArena, actor: ObjectId) -> &mut super::super::ActorBehaviorGroup {
     &mut arena
         .derived_actor_mut(actor)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap()
         .groups_1c[0]
@@ -51,7 +51,7 @@ fn group(arena: &mut ObjectArena, actor: ObjectId) -> &mut super::super::ActorBe
 #[test]
 fn actor_position_mode_bypasses_even_missing_behavior() {
     let (mut arena, actor) = fixture();
-    arena.derived_actor_mut(actor).unwrap().behavior_140 = None;
+    arena.derived_actor_mut(actor).unwrap().behavior = None;
     assert_eq!(
         arena
             .actor_behavior_position(actor, ActorBehaviorPositionRequest::ActorPosition)
@@ -76,7 +76,7 @@ fn cached_group_bypasses_relative_actor_xyz_and_basis_reads_but_requires_actual_
         [0xfffe, 7, 8]
     );
     group(&mut arena, actor).coordinates_00_0a[4] = None;
-    let before = arena.derived_actor(actor).unwrap().behavior_140.clone();
+    let before = arena.derived_actor(actor).unwrap().behavior.clone();
     assert!(matches!(
         arena.actor_behavior_position(actor, ActorBehaviorPositionRequest::SelectedWeaponGroup),
         Err(ActorBehaviorPositionError::Coordinate {
@@ -85,7 +85,7 @@ fn cached_group_bypasses_relative_actor_xyz_and_basis_reads_but_requires_actual_
             ..
         })
     ));
-    assert_eq!(arena.derived_actor(actor).unwrap().behavior_140, before);
+    assert_eq!(arena.derived_actor(actor).unwrap().behavior, before);
 }
 #[test]
 fn all_relative_inputs_are_captured_before_any_transformed_world_store() {
@@ -93,12 +93,12 @@ fn all_relative_inputs_are_captured_before_any_transformed_world_store() {
     let g = group(&mut arena, actor);
     g.word_0c = 1;
     g.coordinates_00_0a = [Some(1), None, Some(3), Some(10), Some(20), Some(30)];
-    let before = arena.derived_actor(actor).unwrap().behavior_140.clone();
+    let before = arena.derived_actor(actor).unwrap().behavior.clone();
     assert!(matches!(
         arena.actor_behavior_position(actor, ActorBehaviorPositionRequest::SelectedWeaponGroup),
         Err(ActorBehaviorPositionError::Coordinate { offset: 2, .. })
     ));
-    assert_eq!(arena.derived_actor(actor).unwrap().behavior_140, before);
+    assert_eq!(arena.derived_actor(actor).unwrap().behavior, before);
 }
 #[test]
 fn missing_actor_position_retains_actual_complete_transform_but_not_cache_bit() {
@@ -177,7 +177,7 @@ fn signed_selection_and_unsigned_group_index_stop_without_clamping_or_writes() {
     arena
         .derived_actor_mut(actor)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap()
         .byte_10 = 0xff;
@@ -188,7 +188,7 @@ fn signed_selection_and_unsigned_group_index_stop_without_clamping_or_writes() {
     let b = arena
         .derived_actor_mut(actor)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap();
     b.byte_10 = 0;

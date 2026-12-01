@@ -45,7 +45,7 @@ fn fixture(behavior_present: bool, index: i32) -> (ObjectArena, ObjectId) {
         )
         .unwrap();
     if behavior_present {
-        arena.derived_actor_mut(actor).unwrap().behavior_140 = build_actor_behavior(1, 0, 0);
+        arena.derived_actor_mut(actor).unwrap().behavior = build_actor_behavior(1, 0, 0);
     }
     arena.family428650_actor_mut(actor).unwrap().word_184 = index;
     arena.selector12_actor_mut(actor).unwrap().byte_29c = 7;

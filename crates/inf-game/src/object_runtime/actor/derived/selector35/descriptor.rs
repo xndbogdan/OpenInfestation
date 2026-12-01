@@ -139,7 +139,7 @@ impl ObjectArena {
                 let reference = self.family428650_actor(actor)?.targets_1d4_1fc[5]
                     .ok_or(required(actor, 0x1fc, 0x0043_f732))?;
                 let clone = self.clone_native_target(reference, context.constructor_null)?;
-                self.derived_actor_mut(actor)?.target_148 = clone;
+                self.derived_actor_mut(actor)?.target = clone;
                 self.selector35_set_route(actor, route, terrain)?;
                 self.selector35_actor_mut(actor)?.word_230 = 0;
                 Ok(())
@@ -206,7 +206,7 @@ impl ObjectArena {
         self.family428650_actor_mut(actor)?.words_188_19c[3] = Some(height);
         let point = self.selector35_position(route)?;
         let actor_point = self.selector35_position(actor)?;
-        self.derived_actor_mut(actor)?.word_14c = Some(word_distance(point, actor_point));
+        self.derived_actor_mut(actor)?.target_distance = Some(word_distance(point, actor_point));
         let reference = self.selector35_current(actor, 0x0043_f572)?;
         let mut target = self.object_position_target_data(reference)?;
         let result = self.replace_object_position_target(&mut target, route);
@@ -223,7 +223,7 @@ impl ObjectArena {
         terrain: &mut H,
     ) -> Result<(), Selector35DescriptorError<H::Error>> {
         //148 is captured before208=0; a NULL dereference retains that store.
-        let captured = self.derived_actor(actor)?.target_148;
+        let captured = self.derived_actor(actor)?.target;
         self.family428650_actor_mut(actor)?.words_204_208[1] = Some(0);
         let captured = captured.ok_or(required(actor, 0x148, 0x0043_f5a0))?;
         let source = self.native_target(captured)?.object_referent();
@@ -311,7 +311,7 @@ impl ObjectArena {
         self.selector35_reset_timer(actor, 2_000_000, context.rng)?;
         let selected = self.selector35_weighted(actor, 0, 4, 0x0043_d6f0)?;
         let clone = self.clone_native_target(selected, context.constructor_null)?;
-        self.derived_actor_mut(actor)?.target_148 = clone;
+        self.derived_actor_mut(actor)?.target = clone;
         let clone = clone.ok_or(required(actor, 0x148, 0x0043_d701))?;
         if self
             .resolve_target_actor(&self.native_target(clone)?)?
@@ -367,7 +367,7 @@ impl ObjectArena {
     }
     fn selector35_distance<E>(&self, actor: ObjectId) -> Result<u32, Selector35DescriptorError<E>> {
         self.derived_actor(actor)?
-            .word_14c
+            .target_distance
             .ok_or(required(actor, 0x14c, 0x0043_f5c5))
     }
     fn selector35_current<E>(
@@ -376,7 +376,7 @@ impl ObjectArena {
         address: u32,
     ) -> Result<NativeHeapRef, Selector35DescriptorError<E>> {
         self.derived_actor(actor)?
-            .target_148
+            .target
             .ok_or(required(actor, 0x148, address))
     }
     fn selector35_position<E>(

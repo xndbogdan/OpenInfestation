@@ -381,7 +381,7 @@ impl ObjectModelCallbacks<'_> {
             },
             10 if state.dwords_220_224[1] != 0 && state.bytes_20a_20c[2] == 0 => 0xffff,
             11 | 12 => {
-                let behavior = derived.behavior_140.as_ref().ok_or(
+                let behavior = derived.behavior.as_ref().ok_or(
                     ObjectModelCallbackError::RequiredVehicleBehavior {
                         object: self.source,
                     },

@@ -44,10 +44,10 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<(), Selector11UpdateError<H::Error>> {
         self.selector11_mut(actor)?.word_1ae &= !8;
-        if let Some(reference) = self.derived_actor(actor)?.target_148 {
+        if let Some(reference) = self.derived_actor(actor)?.target {
             self.release_actor_service(reference)?;
             self.selector11_mut(actor)?.word_1ae |= 1;
-            self.derived_actor_mut(actor)?.target_148 = None;
+            self.derived_actor_mut(actor)?.target = None;
         }
         if self.selector11_actor(actor)?.word_1b0 == 0 {
             let found = if self.selector11_actor(actor)?.word_1ae & 4 != 0 {
@@ -67,7 +67,7 @@ impl ObjectArena {
                     let data = self.follow_target(FollowTargetRequest::resolve_actor(handle))?;
                     self.construct_native_target(reference, NativeTarget::ActorFollow(data))?;
                 }
-                self.derived_actor_mut(actor)?.target_148 = allocation;
+                self.derived_actor_mut(actor)?.target = allocation;
                 if allocation.is_some() {
                     let state = self.selector11_mut(actor)?;
                     state.word_1ae &= !1;
@@ -109,7 +109,7 @@ impl ObjectArena {
             let z = random(host, 0x0040_1849)? & 0x7ff;
             point[2] = point[2].wrapping_add(z as u16).wrapping_sub(0x400);
         }
-        if let Some(reference) = self.derived_actor(actor)?.target_148 {
+        if let Some(reference) = self.derived_actor(actor)?.target {
             self.release_actor_service(reference)?;
         }
         let allocation = self
@@ -128,7 +128,7 @@ impl ObjectArena {
             let target = crate::object_runtime::FixedPositionTarget::from_point(null, Some(point));
             self.construct_native_target(reference, NativeTarget::FixedPosition(target))?;
         }
-        self.derived_actor_mut(actor)?.target_148 = allocation;
+        self.derived_actor_mut(actor)?.target = allocation;
         if self.selector11_actor(actor)?.word_1b0 == 0 {
             let random = random(host, 0x0040_18e7)? & 0xffff;
             let state = self.selector11_mut(actor)?;
@@ -192,7 +192,7 @@ impl ObjectArena {
         let range = self.derived_actor(actor)?.word_164 as i16 as i32;
         let range_squared = range.wrapping_mul(range) as u32;
         // 0047618F..C1: virtual +7C is 004027A0 (+140) for derived actors.
-        let origin = if self.derived_actor(actor)?.behavior_140.is_some() {
+        let origin = if self.derived_actor(actor)?.behavior.is_some() {
             self.actor_behavior_position(
                 actor,
                 crate::object_runtime::ActorBehaviorPositionRequest::SelectedWeaponGroup,

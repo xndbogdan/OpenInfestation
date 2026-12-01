@@ -370,11 +370,11 @@ impl ObjectArena {
         network_mode: Option<u32>,
     ) -> Result<bool, DerivedActorError> {
         self.selector2_actor(object)?;
-        if self.derived_actor(object)?.behavior_140.is_none() {
+        if self.derived_actor(object)?.behavior.is_none() {
             self.selector2_actor_mut(object)?.table_26c = Some(Box::new(*table));
             self.selector2_actor_mut(object)?.table_26c_known = Some(Box::new([true; 704]));
             let (groups, entries, extra) = (2_u8, 8_u8, 8_u8);
-            self.derived_actor_mut(object)?.behavior_140 = Some(ActorBehaviorState {
+            self.derived_actor_mut(object)?.behavior = Some(ActorBehaviorState {
                 fire_head_00: None,
                 firing_stop_00: None,
                 sound_28: None,
@@ -487,7 +487,7 @@ impl ObjectArena {
         let Some(owner) = behavior_owner else {
             return Ok(());
         };
-        let Some(behavior) = self.derived_actor_mut(owner)?.behavior_140.as_mut() else {
+        let Some(behavior) = self.derived_actor_mut(owner)?.behavior.as_mut() else {
             return Ok(());
         };
         if behavior.entries_18.len() < values_150.len() {

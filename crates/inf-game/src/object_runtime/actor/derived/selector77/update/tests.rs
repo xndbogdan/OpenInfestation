@@ -105,7 +105,7 @@ impl FamilyUpdateHost for Host {
     ) -> Result<(), Self::Error> {
         self.effects.push(effect);
         if let Some(target) = self.weapon_target {
-            arena.derived_actor_mut(actor).unwrap().target_148 = Some(target);
+            arena.derived_actor_mut(actor).unwrap().target = Some(target);
         }
         if self.fail_effect {
             Err("supplied required effect error")
@@ -335,7 +335,7 @@ fn real_near_primary_requires_allocation_before_handle_rng_or_idle_publication()
     assert_eq!(arena.object(primary).unwrap(), &primary_before);
     assert_eq!(host.random_calls, 0);
     assert!(host.effects.is_empty());
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target, None);
 }
 
 #[test]
@@ -343,7 +343,7 @@ fn expiry_releases_old_target_before_player_lookup_and_retains_failed_retry() {
     let (mut arena, actor) = subject();
     let data = NativeTarget::FixedPosition(arena.fixed_position_target(None).unwrap());
     let target = arena.import_fixture_target(data);
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(target);
+    arena.derived_actor_mut(actor).unwrap().target = Some(target);
     arena.selector77_update_state_mut(actor).unwrap().word_198 = 0;
     let mut host = Host::default();
     assert_eq!(
@@ -357,9 +357,9 @@ fn expiry_releases_old_target_before_player_lookup_and_retains_failed_retry() {
         arena.actor_service_heap().state(target).unwrap(),
         ActorServiceResourceState::Released
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target, None);
     assert_eq!(host.random_calls, 1);
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(target);
+    arena.derived_actor_mut(actor).unwrap().target = Some(target);
     arena.selector77_update_state_mut(actor).unwrap().word_198 = 0;
     let before = format!("{arena:?}");
     assert_eq!(
@@ -381,7 +381,7 @@ fn weapon_callback_is_real_and_target_is_captured_after_it_before_limit_publicat
         let behavior = arena
             .derived_actor_mut(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap();
         behavior.groups_1c[0].word_0c = 7;
@@ -407,7 +407,7 @@ fn weapon_callback_is_real_and_target_is_captured_after_it_before_limit_publicat
     let behavior = arena
         .derived_actor(actor)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap();
     assert_eq!(behavior.groups_1c[0].word_0c, 5);
@@ -428,7 +428,7 @@ fn weapon_callback_is_real_and_target_is_captured_after_it_before_limit_publicat
             field: "focus08"
         })
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, Some(target));
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(target));
     assert_eq!(arena.selector77_actor(actor).unwrap().word_1ac, Some(1));
     assert_eq!(
         host.effects,
@@ -460,7 +460,7 @@ fn weapon_error_retains_timer_and_synchronous_mutation_without_later_limit() {
     );
     assert_eq!(arena.selector77_actor(actor).unwrap().word_198, 36);
     assert_eq!(arena.selector77_actor(actor).unwrap().word_1ac, None);
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, Some(target));
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(target));
     assert_eq!(host.random_calls, 0);
 }
 

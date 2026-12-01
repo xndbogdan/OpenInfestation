@@ -84,14 +84,14 @@ fn guard_copies_current_position_after_central_behavior_and_errors_only_at_missi
         arena.family428650_actor(object).unwrap().position_222,
         Some([0xffff, 0x8000, 42])
     );
-    assert!(arena.derived_actor(object).unwrap().behavior_140.is_some());
+    assert!(arena.derived_actor(object).unwrap().behavior.is_some());
     arena.owned_mut(object).unwrap().state.base.position_words = None;
-    arena.derived_actor_mut(object).unwrap().behavior_140 = None;
+    arena.derived_actor_mut(object).unwrap().behavior = None;
     assert_eq!(
         arena.admit_family428650_actor(object),
         Err(DerivedActorError::MissingPosition(object))
     );
-    assert!(arena.derived_actor(object).unwrap().behavior_140.is_some());
+    assert!(arena.derived_actor(object).unwrap().behavior.is_some());
     assert_eq!(
         arena.family428650_actor(object).unwrap().position_222,
         Some([0xffff, 0x8000, 42])

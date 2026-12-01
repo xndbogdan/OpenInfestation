@@ -99,10 +99,10 @@ fn herding_matches_26_original_change_update_and_scan_cases() {
         let object = arena.allocate(ObjectClassKind::RouteNode);
         arena.owned_mut(object).unwrap().state.base.position_words = Some([5, 6, 7]);
         arena.derived_actor_mut(actor).unwrap().word_164 = i["radius"].as_i64().unwrap() as i32;
-        arena.derived_actor_mut(actor).unwrap().word_150 = Some(u(&i["status"]));
+        arena.derived_actor_mut(actor).unwrap().target_status = Some(u(&i["status"]));
         let herd = (!i["herd"].is_null()).then(|| target(&mut arena, &i["herd"], object));
         let current = (!i["current"].is_null()).then(|| target(&mut arena, &i["current"], object));
-        arena.derived_actor_mut(actor).unwrap().target_148 = current;
+        arena.derived_actor_mut(actor).unwrap().target = current;
         let family = arena.family428650_actor_mut(actor).unwrap();
         family.words_188_19c[1] = Some(u(&i["timer"]));
         family.word_228 = u(&i["word228"]);
@@ -143,7 +143,7 @@ fn herding_matches_26_original_change_update_and_scan_cases() {
             "word228": family.word_228,
             "flags22e": family.word_22e,
             "rng": rng,
-            "current": projected(&arena, arena.derived_actor(actor).unwrap().target_148),
+            "current": projected(&arena, arena.derived_actor(actor).unwrap().target),
             "herd": projected(&arena, family.targets_1d4_1fc[2]),
             "herd_score": family.words_1d8_200[2],
         });

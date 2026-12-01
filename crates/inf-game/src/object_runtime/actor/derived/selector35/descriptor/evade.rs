@@ -11,10 +11,11 @@ impl ObjectArena {
     ) -> Result<(), Selector35DescriptorError<E>> {
         let timer = self.selector35_family_word(actor, 1, 0x18c, 0x0043_db9a)?;
         if (timer as i32) > delta as i32
-            && self
-                .derived_actor(actor)?
-                .word_150
-                .ok_or(required(actor, 0x150, 0x0043_dba6))? as i32
+            && self.derived_actor(actor)?.target_status.ok_or(required(
+                actor,
+                0x150,
+                0x0043_dba6,
+            ))? as i32
                 > 2
         {
             self.family428650_actor_mut(actor)?.words_188_19c[2] = Some(20_000);

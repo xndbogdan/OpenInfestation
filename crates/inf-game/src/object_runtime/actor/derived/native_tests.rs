@@ -107,7 +107,7 @@ pub(in crate::object_runtime::actor) fn snapshot(
         assert!(arena
             .derived_actor(objects[&word(&value["id"])])
             .unwrap()
-            .behavior_140
+            .behavior
             .is_none());
     }
     state
@@ -123,7 +123,7 @@ pub(in crate::object_runtime::actor) fn snapshot_prefix(
         let derived = arena.derived_actor(objects[&word(&value["id"])]).unwrap();
         value["derived"] = json!({
             "byte_13c":derived.byte_13c,"byte_13d":derived.byte_13d,
-            "word_140":u32::from(derived.behavior_140.is_some()),"word_144":derived.word_144 as u32,"word_148":0,"word_154":0,
+            "word_140":u32::from(derived.behavior.is_some()),"word_144":derived.word_144 as u32,"word_148":0,"word_154":0,
             "byte_160":derived.byte_160,"word_164":derived.word_164 as u32,"word_168":0,
             "word_174":derived.word_174,"word_178":derived.word_178,"word_17a":derived.word_17a,
             "word_17c":derived.sound_words_17c_182.map(|words|words[0]),

@@ -101,7 +101,7 @@ fn empty_and_flags_bypass_keep_null_locals_without_common_inputs() {
     f.arena.owned_mut(rejected).unwrap().state.base.flags = 0;
     f.host.tasks.release().unwrap();
     f.process.process_null_handle = None;
-    f.arena.derived_actor_mut(owner).unwrap().behavior_140 = None;
+    f.arena.derived_actor_mut(owner).unwrap().behavior = None;
     f.arena.family428650_actor_mut(owner).unwrap().word_20c = 0xdead_beef;
     f.arena.family428650_actor_mut(owner).unwrap().words_1d8_200[4] = 901;
     selector12_mut(&mut f, owner).word_278 = 902;
@@ -214,7 +214,7 @@ fn grant_signed_negative_y_carries_and_owned_or_zero_ids_bypass() {
 fn null_self_presence_blocks_primary_but_secondary_and_word_xyz_range_remain() {
     let mut f = Fixture::new();
     let owner = vehicle(&mut f, Some([0x7fff, 0, 0]), 2, 2);
-    f.arena.derived_actor_mut(owner).unwrap().behavior_140 = None;
+    f.arena.derived_actor_mut(owner).unwrap().behavior = None;
     let candidate = enemy(&mut f, [0x8000, 0, 0], 3, true);
     assert_eq!(f.run(owner), Ok(true));
     assert_eq!(f.score(owner, FamilyTargetSlot::Target1ec), 1);
@@ -308,7 +308,7 @@ fn notification_clock_is_lazy_and_fresh_after_a_mutable_gate() {
     f.host.advance_clock_on_create_micros = Some(3 * 20_000);
     f.host.effect = Some(Box::new(move |_, arena, _| {
         // Current-row base/presence stay captured; later XYZ/radius are fresh.
-        arena.derived_actor_mut(first).unwrap().behavior_140 = None;
+        arena.derived_actor_mut(first).unwrap().behavior = None;
         arena.derived_actor_mut(owner).unwrap().word_164 = 100;
         arena.owned_mut(owner).unwrap().state.base.position_words = Some([50, 0, 0]);
     }));

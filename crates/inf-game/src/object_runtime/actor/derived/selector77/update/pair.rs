@@ -78,7 +78,7 @@ impl ObjectArena {
             let timer = self.selector77_actor(actor)?.word_198;
             if timer < delta {
                 self.selector77_reacquire(actor, host)?;
-                if self.derived_actor(actor)?.target_148.is_none() {
+                if self.derived_actor(actor)?.target.is_none() {
                     self.selector77_update_state_mut(actor)?.word_198 = SEARCH_DELAY;
                 }
             } else {
@@ -95,8 +95,8 @@ impl ObjectArena {
                 // (00402790) its +148; another partner's are not ported.
                 self.selector79(partner)?;
                 self.selector79_mut(actor)?.leader_1d4 = 0;
-                let target = self.derived_actor(partner)?.target_148;
-                if let Some(old) = self.derived_actor_mut(actor)?.target_148.take() {
+                let target = self.derived_actor(partner)?.target;
+                if let Some(old) = self.derived_actor_mut(actor)?.target.take() {
                     self.release_actor_service(old)?;
                 }
                 let copy = match target {
@@ -106,10 +106,10 @@ impl ObjectArena {
                     )?,
                     None => None,
                 };
-                self.derived_actor_mut(actor)?.target_148 = copy;
+                self.derived_actor_mut(actor)?.target = copy;
             }
         }
-        let Some(reference) = self.derived_actor(actor)?.target_148 else {
+        let Some(reference) = self.derived_actor(actor)?.target else {
             // 00408D69.
             self.selector79_mut(actor)?.target_1c8 = null;
             self.selector77_update_state_mut(actor)?.word_1ac = Some(delta >> 6);

@@ -163,7 +163,7 @@ fn selector34_dying_matches_native_entry_and_update() {
         let old = case["target"]
             .is_object()
             .then(|| arena.import_fixture_target(old_target(&case["target"])));
-        arena.derived_actor_mut(actor).unwrap().target_148 = old;
+        arena.derived_actor_mut(actor).unwrap().target = old;
         let base = &mut arena.owned_mut(actor).unwrap().state.base;
         base.size = get(case, "size", 120) as u16;
         base.position_words = Some(position);
@@ -217,22 +217,18 @@ fn selector34_dying_matches_native_entry_and_update() {
             .filter(|event| event["kind"] == "trail")
             .count();
 
-        let target = arena
-            .derived_actor(actor)
-            .unwrap()
-            .target_148
-            .map(|reference| {
-                let owner = if Some(reference) == old { "old" } else { "new" };
-                match arena.native_target(reference).unwrap() {
-                    NativeTarget::FixedPosition(point) => json!({"owner": owner,
+        let target = arena.derived_actor(actor).unwrap().target.map(|reference| {
+            let owner = if Some(reference) == old { "old" } else { "new" };
+            match arena.native_target(reference).unwrap() {
+                NativeTarget::FixedPosition(point) => json!({"owner": owner,
                         "table": 0x51_f154, "handle": point.handle_04.raw(),
                         "focus": point.focus_08.unwrap(), "word_10": point.word_10}),
-                    NativeTarget::ActorFollow(follow) => json!({"owner": owner,
+                NativeTarget::ActorFollow(follow) => json!({"owner": owner,
                         "table": 0x52_8038, "handle": follow.handle_04.raw(),
                         "focus": follow.focus_08.unwrap(), "word_10": follow.word_10}),
-                    other => panic!("{name}: {other:?}"),
-                }
-            });
+                other => panic!("{name}: {other:?}"),
+            }
+        });
         let family = arena.family428650_actor(actor).unwrap();
         let selector34 = arena.selector34_actor(actor).unwrap();
         let object = arena.actor(actor).unwrap();

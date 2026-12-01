@@ -53,9 +53,9 @@ fn fixed(handle: u32, point: [u16; 3]) -> NativeTarget {
 fn initialize(arena: &mut ObjectArena, actor: ObjectId, state150: u32, distance: u32) {
     let target = arena.import_fixture_target(fixed(1, [100, 200, 300]));
     let state = arena.derived_actor_mut(actor).unwrap();
-    state.target_148 = Some(target);
-    state.word_150 = Some(state150);
-    state.word_14c = Some(distance);
+    state.target = Some(target);
+    state.target_status = Some(state150);
+    state.target_distance = Some(distance);
     arena.family428650_actor_mut(actor).unwrap().words_188_19c[1] = Some(0);
 }
 
@@ -122,7 +122,7 @@ fn first_attack_entry_keeps_constructor_unknown_until_the_later_movement_writer(
     arena.derived_actor_mut(actor).unwrap().sound_words_17c_182 = Some([0; 4]);
     let mut host = Host::default();
     arena.change_family_attack(actor, true, &mut host).unwrap();
-    let current = arena.derived_actor(actor).unwrap().target_148.unwrap();
+    let current = arena.derived_actor(actor).unwrap().target.unwrap();
     assert_ne!(current, selected);
     // Fixed-position clone 00402730 constructs a fresh process-null handle;
     // its copied focus survives, not the source allocation's handle field.
@@ -131,7 +131,7 @@ fn first_attack_entry_keeps_constructor_unknown_until_the_later_movement_writer(
         arena.native_target(current).unwrap().raw_focus_08_words(),
         Some([1, 2, 3])
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().word_150, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target_status, None);
     let timer = arena.family428650_actor(actor).unwrap().words_188_19c[1];
     assert_eq!(timer, Some(2_000_000));
     let mut rng = 0x1234_5678;
@@ -146,10 +146,7 @@ fn first_attack_entry_keeps_constructor_unknown_until_the_later_movement_writer(
         })
     );
     assert_eq!(rng, 0x1234_5678);
-    assert_eq!(
-        arena.derived_actor(actor).unwrap().target_148,
-        Some(current)
-    );
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(current));
     assert_eq!(
         arena.family428650_actor(actor).unwrap().words_188_19c[1],
         timer
@@ -161,8 +158,8 @@ fn first_attack_entry_keeps_constructor_unknown_until_the_later_movement_writer(
 fn constructor_unknowns_null_flag_and_lazy_timer_reads() {
     let (mut arena, actor) = arena();
     let state = arena.derived_actor(actor).unwrap();
-    assert_eq!((state.word_14c, state.word_150), (None, None));
-    assert_eq!(state.target_148, None);
+    assert_eq!((state.target_distance, state.target_status), (None, None));
+    assert_eq!(state.target, None);
     let mut rng = 7;
     let mut host = Host::default();
     arena
@@ -172,7 +169,7 @@ fn constructor_unknowns_null_flag_and_lazy_timer_reads() {
     assert_eq!(rng, 7);
     assert_eq!(arena.actor_service_heap().attempts().len(), 0);
     initialize(&mut arena, actor, 4, 3000);
-    arena.derived_actor_mut(actor).unwrap().word_150 = None;
+    arena.derived_actor_mut(actor).unwrap().target_status = None;
     assert_eq!(
         arena.update_family_attack(actor, update_request(1), &mut rng, &mut host),
         Err(FamilyAttackUpdateError::Uninitialized {
@@ -209,7 +206,7 @@ fn equal_handles_bypass_refresh_and_focus_but_reach_later_unknown_words() {
             target.focus_08 = None;
         }
         let current_ref = arena.import_fixture_target(current);
-        arena.derived_actor_mut(actor).unwrap().target_148 = Some(current_ref);
+        arena.derived_actor_mut(actor).unwrap().target = Some(current_ref);
         let mut selected = current;
         if let NativeTarget::FixedPosition(target) = &mut selected {
             target.word_10 = u32::MAX;
@@ -218,9 +215,9 @@ fn equal_handles_bypass_refresh_and_focus_but_reach_later_unknown_words() {
         arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(selected_ref);
         let state = arena.derived_actor_mut(actor).unwrap();
         if missing == 0x150 {
-            state.word_150 = None;
+            state.target_status = None;
         } else {
-            state.word_14c = None;
+            state.target_distance = None;
         }
         arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa510;
         let mut rng = 7;
@@ -237,7 +234,7 @@ fn equal_handles_bypass_refresh_and_focus_but_reach_later_unknown_words() {
         );
         assert_eq!(rng, expected_rng);
         assert_eq!(
-            arena.derived_actor(actor).unwrap().target_148,
+            arena.derived_actor(actor).unwrap().target,
             Some(current_ref)
         );
         assert_eq!(arena.actor_service_heap().attempts().len(), 3);
@@ -249,7 +246,7 @@ fn equal_handles_bypass_refresh_and_focus_but_reach_later_unknown_words() {
 fn released_presence_bypasses_dereference_until_reached_and_unselected_source_survives() {
     let (mut arena, actor) = arena();
     initialize(&mut arena, actor, 4, 3000);
-    let released = arena.derived_actor(actor).unwrap().target_148.unwrap();
+    let released = arena.derived_actor(actor).unwrap().target.unwrap();
     arena.release_actor_service(released).unwrap();
     arena.family428650_actor_mut(actor).unwrap().words_188_19c[1] = Some(10);
     let mut rng = 7;
@@ -274,7 +271,7 @@ fn released_presence_bypasses_dereference_until_reached_and_unselected_source_su
     let current = arena.import_fixture_target(fixed(1, [100, 200, 300]));
     let unused = arena.import_fixture_target(fixed(9, [0; 3]));
     arena.release_actor_service(unused).unwrap();
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(current);
+    arena.derived_actor_mut(actor).unwrap().target = Some(current);
     let family = arena.family428650_actor_mut(actor).unwrap();
     family.targets_1d4_1fc[4] = Some(unused);
     family.words_1d8_200[0] = u32::MAX;
@@ -297,7 +294,7 @@ fn release_before_clone_distinguishes_null_allocation_and_missing_constructor() 
     ] {
         let (mut arena, actor) = arena();
         initialize(&mut arena, actor, 2, 3000);
-        let old = arena.derived_actor(actor).unwrap().target_148.unwrap();
+        let old = arena.derived_actor(actor).unwrap().target.unwrap();
         let selected = arena.import_fixture_target(fixed(2, [9, 8, 7]));
         arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(selected);
         let before = arena.actor_service_heap().attempts().len();
@@ -313,10 +310,10 @@ fn release_before_clone_distinguishes_null_allocation_and_missing_constructor() 
         );
         if allocation == FixtureActorServiceAllocation::Null {
             assert_eq!(result, Ok(()));
-            assert_eq!(arena.derived_actor(actor).unwrap().target_148, None);
+            assert_eq!(arena.derived_actor(actor).unwrap().target, None);
         } else {
             assert!(result.is_err());
-            assert_eq!(arena.derived_actor(actor).unwrap().target_148, Some(old));
+            assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
         }
         assert_eq!(
             &arena.actor_service_heap().attempts()[before..],
@@ -378,7 +375,7 @@ fn helper_delta_wrap_and_mutable_notification_preserve_reached_writes() {
         let (mut arena, actor) = arena();
         initialize(&mut arena, actor, 4, 10);
         let target = arena.import_fixture_target(fixed(77, [65535, 32768, 0]));
-        arena.derived_actor_mut(actor).unwrap().target_148 = Some(target);
+        arena.derived_actor_mut(actor).unwrap().target = Some(target);
         arena.family428650_actor_mut(actor).unwrap().words_188_19c[1] = Some(100);
         let mut helper = FamilyHelper482ff0::new(None);
         helper.words_00_04 = [None, Some(8_000_000)];
@@ -436,19 +433,19 @@ fn current_clear_destroy_and_entry_publication_observe_released_custody() {
     initialize(&mut arena, actor, 4, 10);
     let source = arena.import_fixture_target(fixed(8, [1, 2, 3]));
     let secondary = arena.import_fixture_target(fixed(7, [1, 2, 3]));
-    let current = arena.derived_actor(actor).unwrap().target_148.unwrap();
+    let current = arena.derived_actor(actor).unwrap().target.unwrap();
     arena.release_actor_service(current).unwrap();
     let family = arena.family428650_actor_mut(actor).unwrap();
     family.targets_1d4_1fc[5] = Some(source);
     family.helper_218 = Some(Box::new(FamilyHelper482ff0::new(None)));
-    arena.derived_actor_mut(actor).unwrap().target_154 = Some(secondary);
+    arena.derived_actor_mut(actor).unwrap().secondary_target = Some(secondary);
     let released_error = ObjectError::ActorServiceHeap(ActorServiceHeapError::Released(current));
     assert_eq!(
         arena.clear_family_current_targets(actor),
         Err(released_error.clone())
     );
     assert_eq!(
-        arena.derived_actor(actor).unwrap().target_154,
+        arena.derived_actor(actor).unwrap().secondary_target,
         Some(secondary)
     );
     assert_eq!(
@@ -484,10 +481,7 @@ fn current_clear_destroy_and_entry_publication_observe_released_custody() {
             WeightedTargetConstructorNull::ActorRegistry
         )
         .is_err());
-    assert_eq!(
-        arena.derived_actor(actor).unwrap().target_148,
-        Some(current)
-    );
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(current));
     arena
         .actor_service_heap_mut()
         .script([FixtureActorServiceAllocation::Null]);
@@ -501,7 +495,7 @@ fn current_clear_destroy_and_entry_publication_observe_released_custody() {
             WeightedTargetConstructorNull::ActorRegistry,
         )
         .unwrap();
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target, None);
     assert_eq!(
         arena.destroy(crate::object_runtime::ObjectDestructionRequest {
             object: actor,
@@ -518,7 +512,7 @@ fn attack_entry_only_resets_current_custody_at_completed_clone_publication() {
     let (mut arena, actor) = arena();
     let current = arena.import_fixture_target(fixed(1, [0; 3]));
     arena.release_actor_service(current).unwrap();
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(current);
+    arena.derived_actor_mut(actor).unwrap().target = Some(current);
     let source = arena.import_fixture_target(fixed(7, [1, 2, 3]));
     arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(source);
     arena
@@ -526,15 +520,12 @@ fn attack_entry_only_resets_current_custody_at_completed_clone_publication() {
         .script([FixtureActorServiceAllocation::Error(71)]);
     let mut host = Host::default();
     assert!(arena.change_family_attack(actor, true, &mut host).is_err());
-    assert_eq!(
-        arena.derived_actor(actor).unwrap().target_148,
-        Some(current)
-    );
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(current));
     arena
         .actor_service_heap_mut()
         .script([FixtureActorServiceAllocation::Null]);
     assert!(
         matches!(arena.change_family_attack(actor, true, &mut host), Err(crate::object_runtime::FamilyAttackError::MissingClone(id)) if id == actor)
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target, None);
 }

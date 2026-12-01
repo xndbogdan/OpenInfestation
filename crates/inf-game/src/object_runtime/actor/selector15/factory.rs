@@ -699,7 +699,7 @@ impl ObjectArena {
             .map_err(|_| FactoryError::WeaponView(unit))?;
         let behavior = self
             .derived_actor(unit)?
-            .behavior_140
+            .behavior
             .as_ref()
             .ok_or(FactoryError::WeaponView(unit))?;
         Ok(Some(behavior.entries_18.clone()))

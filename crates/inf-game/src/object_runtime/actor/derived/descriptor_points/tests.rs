@@ -121,7 +121,7 @@ fn point_changes_and_stay_updates_match_138_original_literal_wrapper_receipts() 
         state.words_188_19c[1] = Some(case["timer"].as_u64().unwrap() as u32);
         state.word_228 = case["status"].as_u64().unwrap() as u32;
         let target = old_target(case, actor).map(|data| arena.import_fixture_target(data));
-        arena.derived_actor_mut(actor).unwrap().target_148 = target;
+        arena.derived_actor_mut(actor).unwrap().target = target;
         let stop = case["stop"].as_str();
         if stop == Some("process_null") {
             arena.actor_handles = None;
@@ -194,7 +194,7 @@ fn point_changes_and_stay_updates_match_138_original_literal_wrapper_receipts() 
                 arena
                     .derived_actor(actor)
                     .unwrap()
-                    .target_148
+                    .target
                     .map(|reference| arena.native_target(reference).unwrap())
             ),
             case["target"],
@@ -287,7 +287,7 @@ fn zero_entry_and_actual_allocator_null_bypass_unavailable_sources() {
             ),
             Ok(())
         );
-        assert_eq!(arena.derived_actor(actor).unwrap().target_148, None);
+        assert_eq!(arena.derived_actor(actor).unwrap().target, None);
         assert_eq!(
             arena.actor_service_heap().attempts()[before..],
             [crate::object_runtime::ActorServiceResourceKind::Target(

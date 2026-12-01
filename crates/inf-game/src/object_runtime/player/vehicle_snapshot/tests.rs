@@ -106,7 +106,7 @@ fn derived_mut(
 }
 
 fn source_mut(arena: &mut ObjectArena, vehicle: ObjectId) -> &mut ActorBehaviorState {
-    derived_mut(arena, vehicle).behavior_140.as_mut().unwrap()
+    derived_mut(arena, vehicle).behavior.as_mut().unwrap()
 }
 
 fn set_handles(arena: &mut ObjectArena, vehicle: ObjectId, handles: Vec<ActorHandle>) {
@@ -289,7 +289,7 @@ fn admitted_constructor_copy_selects_actual_second_player_and_keeps_all_other_cu
     let source = arena
         .derived_actor(vehicle)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap();
     assert_eq!(
@@ -384,7 +384,7 @@ fn raw_signed_behavior_and_reached_item_words_preserve_bits_and_real_null_policy
 #[test]
 fn missing_behavior_keeps_144_before_later_registry_or_behavior_reads() {
     let (mut arena, vehicle, _, selected) = fixture();
-    derived_mut(&mut arena, vehicle).behavior_140 = None;
+    derived_mut(&mut arena, vehicle).behavior = None;
     set_mode(&mut arena, vehicle, 0xfeed_beef);
     arena.actor_handles = None;
     let before = custody(&arena, selected);
@@ -604,7 +604,7 @@ fn pickup_keeps_derived_rejection_shared_false_and_reached_copy_prefix_policies(
     }
     let handle = arena.actor(vehicle).unwrap().handle;
     arena.world_player_mut(selected).unwrap().handle_d4 = handle;
-    derived_mut(&mut arena, vehicle).behavior_140 = None;
+    derived_mut(&mut arena, vehicle).behavior = None;
     set_mode(&mut arena, vehicle, 0xffff_8000);
     let before = custody(&arena, selected);
     assert!(

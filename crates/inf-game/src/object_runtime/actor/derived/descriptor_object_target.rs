@@ -71,7 +71,7 @@ impl ObjectArena {
         let reference = self.family428650_actor(actor)?.targets_1d4_1fc[5]
             .ok_or(FamilyObjectTargetChangeError::MissingSource(actor))?;
         let clone = self.clone_native_target(reference, constructor_null)?;
-        self.derived_actor_mut(actor)?.target_148 = clone;
+        self.derived_actor_mut(actor)?.target = clone;
 
         let source_words = self
             .object(source)?
@@ -94,7 +94,7 @@ impl ObjectArena {
         } else {
             isqrt_48efc0(squared as i32)
         };
-        self.derived_actor_mut(actor)?.word_14c = Some(distance);
+        self.derived_actor_mut(actor)?.target_distance = Some(distance);
         let size = u32::from(self.object(actor)?.base.size);
         self.family428650_actor_mut(actor)?.words_204_208[1] =
             Some(size.wrapping_neg().wrapping_shl(2));
@@ -143,7 +143,7 @@ impl ObjectArena {
         }
         let captured = self
             .derived_actor(actor)?
-            .target_148
+            .target
             .ok_or(FamilyObjectTargetUpdateError::MissingCurrentTarget(actor))?;
         //Native428834 dereferences148 before the virtual14 result NULL check.
         let Some(source) = self.native_target(captured)?.object_referent() else {
@@ -152,7 +152,7 @@ impl ObjectArena {
         };
         let distance = self
             .derived_actor(actor)?
-            .word_14c
+            .target_distance
             .ok_or(FamilyObjectTargetUpdateError::UninitializedDistance(actor))?
             as i32;
         let next = if distance < 256 {
@@ -196,7 +196,7 @@ impl ObjectArena {
         //changed referent identity before XYZ; commit its reached prefix on Err.
         let reference = self
             .derived_actor(actor)?
-            .target_148
+            .target
             .ok_or(FamilyObjectTargetUpdateError::MissingCurrentTarget(actor))?;
         let mut target = self.object_position_target_data(reference)?;
         let replacement = self.replace_object_position_target(&mut target, next);

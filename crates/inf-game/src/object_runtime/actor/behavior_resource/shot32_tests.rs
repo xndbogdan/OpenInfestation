@@ -165,7 +165,7 @@ fn shot32_update_matches_every_recorded_tick() {
             .calls
             .iter()
             .any(|call| matches!(call, Call::Deliver { .. }));
-        arena.derived_actor_mut(vehicle).unwrap().target_148 = delivers.then_some(target);
+        arena.derived_actor_mut(vehicle).unwrap().target = delivers.then_some(target);
         let mut host = Host {
             draws: update
                 .calls
@@ -287,11 +287,11 @@ fn shot32_pose_takes_the_muzzle_and_aims_at_the_target() {
         let reference = arena.import_fixture_target(NativeTarget::FixedPosition(
             FixedPositionTarget::from_point(ActorHandle::from_raw(target[1]), Some(point)),
         ));
-        arena.derived_actor_mut(vehicle).unwrap().target_148 = Some(reference);
+        arena.derived_actor_mut(vehicle).unwrap().target = Some(reference);
         let group = &mut arena
             .derived_actor_mut(vehicle)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap()
             .groups_1c[usize::from(update.entry.slot)];
@@ -319,7 +319,7 @@ fn shot32_pose_takes_the_muzzle_and_aims_at_the_target() {
     }
     assert_eq!(checked, 4);
 
-    arena.derived_actor_mut(vehicle).unwrap().target_148 = None;
+    arena.derived_actor_mut(vehicle).unwrap().target = None;
     arena.actor_mut(vehicle).unwrap().rotating.basis.words[7..10].copy_from_slice(&[
         (-0.6_f32).to_bits(),
         0.0_f32.to_bits(),

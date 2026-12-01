@@ -231,7 +231,7 @@ impl ObjectArena {
         }
         let flags = self.object(object)?.base.flags;
         let selector = self.actor(object)?.team;
-        if let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior_140 {
+        if let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior {
             select_actor_behavior(behavior, flags, selector);
         }
         self.finish_family4236d0_initialization(object)

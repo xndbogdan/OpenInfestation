@@ -90,7 +90,7 @@ fn selector77_postinitialization_reselects_behavior_and_copies_current_raw_posit
         arena
             .derived_actor(object)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap()
             .byte_10,
@@ -113,7 +113,7 @@ fn selector77_postinitialization_reselects_behavior_and_copies_current_raw_posit
         arena
             .derived_actor(object)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap()
             .byte_10,

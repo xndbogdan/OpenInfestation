@@ -206,7 +206,7 @@ impl ObjectArena {
         self.selector34_actor(object)?;
         let flags = self.object(object)?.base.flags;
         let selector = self.actor(object)?.team;
-        if let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior_140 {
+        if let Some(behavior) = &mut self.derived_actor_mut(object)?.behavior {
             select_actor_behavior(behavior, flags, selector);
         }
         let retained = self

@@ -154,7 +154,7 @@ fn selector35_lifecycle_matches_original_callbacks_and_stopped_prefixes() {
                 focus_08: Some(words(&i["target_focus"])),
                 word_10: u(&i["target_kind"]),
             }));
-        arena.derived_actor_mut(actor).unwrap().target_148 =
+        arena.derived_actor_mut(actor).unwrap().target =
             i["current"].as_bool().unwrap().then_some(target);
         arena
             .actor_service_heap_mut()
@@ -194,7 +194,7 @@ fn selector35_lifecycle_matches_original_callbacks_and_stopped_prefixes() {
         assert_eq!(json!(host.events), case["events"], "case {index} events");
         let a = arena.actor(actor).unwrap();
         let s = arena.selector35_actor(actor).unwrap();
-        let target=arena.derived_actor(actor).unwrap().target_148.map(|r| { let t=arena.native_target(r).unwrap();json!({"focus":t.raw_focus_08_words().unwrap(),"kind":t.kind_word(),"source":t.handle_04().raw()}) });
+        let target=arena.derived_actor(actor).unwrap().target.map(|r| { let t=arena.native_target(r).unwrap();json!({"focus":t.raw_focus_08_words().unwrap(),"kind":t.kind_word(),"source":t.handle_04().raw()}) });
         assert_eq!(
             json!({"position":arena.object(actor).unwrap().base.position_words.unwrap(),"velocity":a.velocity,"angular":a.spin,"flags":arena.object(actor).unwrap().base.flags,"source":a.handle.raw(),"status":arena.family428650_actor(actor).unwrap().word_228,"offset":s.word_230,"byte238":s.byte_238,"color":a.word_c8,"color_timer":a.word_ca.unwrap(),"rng":rng,"target":target}),
             case["output"],
@@ -239,6 +239,6 @@ fn selector35_dying_source_failure_follows_allocation_but_null_allocation_skips_
             &mut rng,
         )
         .unwrap();
-    assert!(arena.derived_actor(actor).unwrap().target_148.is_none());
+    assert!(arena.derived_actor(actor).unwrap().target.is_none());
     assert_ne!(rng, 1);
 }

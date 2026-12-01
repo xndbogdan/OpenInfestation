@@ -47,7 +47,7 @@ impl ObjectArena {
         let target = self
             .follow_target_resource(FollowTargetRequest::resolve_actor(handle))?
             .ok_or(FlyingEscortError::NullTarget(actor))?;
-        self.derived_actor_mut(actor)?.target_148 = Some(target);
+        self.derived_actor_mut(actor)?.target = Some(target);
         let data = self.native_target(target)?;
         let Some(escorted) = self.resolve_target_actor(&data)? else {
             return Ok(());
@@ -77,7 +77,10 @@ impl ObjectArena {
         if (elapsed as i32) <= 500_000 {
             return Ok(());
         }
-        let distance = self.derived_actor(actor)?.word_14c.ok_or(unknown(0x14c))?;
+        let distance = self
+            .derived_actor(actor)?
+            .target_distance
+            .ok_or(unknown(0x14c))?;
         if (distance as i32) < 500 {
             self.family428650_actor_mut(actor)?.word_22e |= 1;
         }

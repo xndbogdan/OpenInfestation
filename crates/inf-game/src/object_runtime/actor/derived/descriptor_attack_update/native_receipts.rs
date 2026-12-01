@@ -110,8 +110,10 @@ impl FamilyAttackUpdateHost for ReceiptHost<'_> {
                     arena.family428650_actor_mut(actor).unwrap().word_22e =
                         word(value).unwrap() as u16
                 }
-                "distance14C" => arena.derived_actor_mut(actor).unwrap().word_14c = word(value),
-                "state150" => arena.derived_actor_mut(actor).unwrap().word_150 = word(value),
+                "distance14C" => {
+                    arena.derived_actor_mut(actor).unwrap().target_distance = word(value)
+                }
+                "state150" => arena.derived_actor_mut(actor).unwrap().target_status = word(value),
                 "position_words" => {
                     arena.owned_mut(actor).unwrap().state.base.position_words = point(value)
                 }
@@ -142,10 +144,10 @@ impl FamilyAttackUpdateHost for ReceiptHost<'_> {
                 }
                 "current_id" => {
                     let state = arena.derived_actor_mut(actor).unwrap();
-                    if let Some(clone) = state.target_148 {
+                    if let Some(clone) = state.target {
                         self.targets.insert("clone".into(), clone);
                     }
-                    state.target_148 = value.as_str().map(|id| self.targets[id]);
+                    state.target = value.as_str().map(|id| self.targets[id]);
                 }
                 _ => panic!("unexpected portable notify mutation {key}"),
             }
@@ -291,9 +293,9 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
             arena.release_actor_service(targets[*id]).unwrap();
         }
         let state = arena.derived_actor_mut(actor).unwrap();
-        state.target_148 = current_id.map(|id| targets[id]);
-        state.word_14c = word(&spec["distance14C"]);
-        state.word_150 = word(&spec["state150"]);
+        state.target = current_id.map(|id| targets[id]);
+        state.target_distance = word(&spec["distance14C"]);
+        state.target_status = word(&spec["state150"]);
         state.word_164 = word(&spec["radius164"]).unwrap() as i32;
         let family = arena.family428650_actor_mut(actor).unwrap();
         family.words_188_19c[1] = word(&spec["timer18C"]);
@@ -358,12 +360,12 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
             "{name}: timer"
         );
         assert_eq!(
-            json!(state.word_14c),
+            json!(state.target_distance),
             expected_actor["distance14C"],
             "{name}: previous distance"
         );
         assert_eq!(
-            json!(state.word_150),
+            json!(state.target_status),
             expected_actor["state150"],
             "{name}: previous lifecycle"
         );
@@ -383,7 +385,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
             "{name}: flags"
         );
         assert_eq!(
-            state.target_148.is_some_and(|reference| arena
+            state.target.is_some_and(|reference| arena
                 .actor_service_heap()
                 .state(reference)
                 .unwrap()
@@ -393,18 +395,18 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
         );
         if expected_actor["current_custody"] == "released" {
             assert!(
-                state.target_148.is_some(),
+                state.target.is_some(),
                 "{name}: native raw freed pointer retained"
             );
         } else if let Some(id) = expected_actor["current_id"].as_str() {
             compare_target(
-                arena.native_target(state.target_148.expect(name)).unwrap(),
+                arena.native_target(state.target.expect(name)).unwrap(),
                 &case["targets"][id],
                 referent,
                 name,
             );
         } else {
-            assert_eq!(state.target_148, None, "{name}: genuine null publication");
+            assert_eq!(state.target, None, "{name}: genuine null publication");
         }
         for (ordinal, index) in [(0, 0), (1, 4)] {
             assert_eq!(

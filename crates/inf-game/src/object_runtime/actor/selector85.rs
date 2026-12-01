@@ -411,7 +411,7 @@ impl ObjectArena {
         if !matches!(derived.class, DerivedActorClass::Selector2(_)) {
             return Err(Selector85Error::UnitTarget { actor, unit });
         }
-        let Some(target) = derived.target_148 else {
+        let Some(target) = derived.target else {
             return Ok(None);
         };
         let held = self.native_target(target)?.handle_04();

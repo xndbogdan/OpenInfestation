@@ -196,7 +196,7 @@ pub(super) fn validate(
         }
         Selector11Block1a0(value) => Some(value.span),
         Selector11BehaviorWord04(value) => {
-            if arena.derived_actor(object)?.behavior_140.is_some() {
+            if arena.derived_actor(object)?.behavior.is_some() {
                 match value {
                     ConditionalInstanceDword::Available(field) => Some(field.span),
                     ConditionalInstanceDword::OutsideAllocation { .. } => None,

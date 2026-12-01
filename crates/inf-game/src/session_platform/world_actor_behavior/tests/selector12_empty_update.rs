@@ -111,12 +111,12 @@ fn family_evade_selector35_production_entry_reaches_its_distinct_update() {
         let mut expected_rng = *host.process_rng;
         crate::name_entry::name_entry_rng_next(&mut expected_rng);
         FamilyBehaviorHost::change(host, arena, actor, profile, 3, true).unwrap();
-        let current = arena.derived_actor(actor).unwrap().target_148.unwrap();
+        let current = arena.derived_actor(actor).unwrap().target.unwrap();
         assert_eq!(arena.native_target(current).unwrap().handle_04(), null);
         let state = arena.selector35_actor(actor).unwrap();
         assert_eq!((state.word_234, state.word_230), (500, 500));
         assert_eq!(*host.process_rng, expected_rng);
-        supplied_derived(arena, actor, |state| state.word_150 = None);
+        supplied_derived(arena, actor, |state| state.target_status = None);
         retained_current(arena, actor, 3, Some(21));
         let random = crate::name_entry::name_entry_rng_next(&mut expected_rng);
         arena
@@ -138,11 +138,8 @@ fn family_evade_selector35_production_entry_reaches_its_distinct_update() {
             Some(2_000_000 + ((random & 0xffff) << 4))
         );
         assert_ne!(family.word_22e & 1, 0);
-        assert_eq!(
-            arena.derived_actor(actor).unwrap().target_148,
-            Some(current)
-        );
-        assert_eq!(arena.derived_actor(actor).unwrap().word_150, None);
+        assert_eq!(arena.derived_actor(actor).unwrap().target, Some(current));
+        assert_eq!(arena.derived_actor(actor).unwrap().target_status, None);
     });
 }
 
@@ -159,7 +156,7 @@ fn family_evade_production_change_uses_live_null_and_continues_the_real_timed_up
         let change_random = crate::name_entry::name_entry_rng_next(&mut expected_rng);
         FamilyBehaviorHost::change(host, arena, actor, profile, 3, true).unwrap();
         assert_eq!(*host.process_rng, expected_rng);
-        let current = arena.derived_actor(actor).unwrap().target_148.unwrap();
+        let current = arena.derived_actor(actor).unwrap().target.unwrap();
         let target = arena.native_target(current).unwrap();
         assert_eq!(target.handle_04(), null);
         assert_eq!(
@@ -178,7 +175,7 @@ fn family_evade_production_change_uses_live_null_and_continues_the_real_timed_up
         assert_eq!(family.words_204_208[1], Some(0));
         // The same native dispatcher now enters423BD0. Timer0 bypasses150;
         // no early movement-status writer or heap carry is supplied here.
-        supplied_derived(arena, actor, |state| state.word_150 = None);
+        supplied_derived(arena, actor, |state| state.target_status = None);
         retained_current(arena, actor, 3, Some(21));
         let update_random = crate::name_entry::name_entry_rng_next(&mut expected_rng);
         arena
@@ -200,11 +197,8 @@ fn family_evade_production_change_uses_live_null_and_continues_the_real_timed_up
             Some(2_000_000 + ((update_random & 0xffff) << 4))
         );
         assert_ne!(family.word_22e & 1, 0);
-        assert_eq!(arena.derived_actor(actor).unwrap().word_150, None);
-        assert_eq!(
-            arena.derived_actor(actor).unwrap().target_148,
-            Some(current)
-        );
+        assert_eq!(arena.derived_actor(actor).unwrap().target_status, None);
+        assert_eq!(arena.derived_actor(actor).unwrap().target, Some(current));
     });
 }
 
@@ -215,7 +209,7 @@ fn both_descriptor_tables_ret4_without_xyz_carries_or_process_reads() {
         host.factory_process.process_null_handle = None;
         for carry in [None, Some(0xa1b2_c3d4)] {
             //Explicit typed fixture value, never an allocation default.
-            supplied_derived(arena, actor, |state| state.word_14c = carry);
+            supplied_derived(arena, actor, |state| state.target_distance = carry);
             for behavior_present in [false, true] {
                 //Both actual pointer tables share index2. Supplying the table
                 //mode here does not fabricate a behavior+140 allocation.
@@ -229,7 +223,7 @@ fn both_descriptor_tables_ret4_without_xyz_carries_or_process_reads() {
                     FamilyBehaviorHost::update(host, arena, actor, profile, 2, delta).unwrap();
                     assert_eq!(format!("{arena:?}"), before);
                     assert_eq!(process_snapshot(host), process);
-                    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, carry);
+                    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, carry);
                 }
             }
         }
@@ -342,7 +336,7 @@ fn captured26c_change_then_retained_dispatch_only_adds_elapsed_after_ret4() {
             arena.selector12_actor(actor).unwrap().targets_26c_284[0],
             None
         );
-        supplied_derived(arena, actor, |state| state.word_14c = None);
+        supplied_derived(arena, actor, |state| state.target_distance = None);
         FamilyBehaviorHost::change(host, arena, actor, profile, 2, true).unwrap();
         assert_eq!(
             arena.family428650_actor(actor).unwrap().word_228,
@@ -352,7 +346,7 @@ fn captured26c_change_then_retained_dispatch_only_adds_elapsed_after_ret4() {
             arena.family428650_actor(actor).unwrap().words_204_208[1],
             Some(256)
         );
-        assert_eq!(arena.derived_actor(actor).unwrap().target_148, None);
+        assert_eq!(arena.derived_actor(actor).unwrap().target, None);
         retained_current(arena, actor, 2, Some(u32::MAX - 2));
         let base = arena.object(actor).unwrap().base.clone();
         let mut expected = arena.derived_actor(actor).unwrap().clone();
@@ -376,7 +370,7 @@ fn captured26c_change_then_retained_dispatch_only_adds_elapsed_after_ret4() {
         assert_eq!(arena.derived_actor(actor).unwrap(), &expected);
         assert_eq!(arena.object(actor).unwrap().base, base);
         assert_eq!(process_snapshot(host), process);
-        assert_eq!(arena.derived_actor(actor).unwrap().word_14c, None);
+        assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
     });
 }
 
@@ -388,7 +382,7 @@ fn normal_ret4_does_not_supply_unknown_following_elapsed_word() {
             behavior_present: false,
         };
         retained_current(arena, actor, 2, None);
-        supplied_derived(arena, actor, |state| state.word_14c = None);
+        supplied_derived(arena, actor, |state| state.target_distance = None);
         let mut expected = arena.derived_actor(actor).unwrap().clone();
         let DerivedActorClass::Family428650(state) = &mut expected.class else {
             panic!("family")

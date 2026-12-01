@@ -31,7 +31,7 @@ impl Fixture {
             )
             .unwrap();
         arena.derived_actor_mut(owner).unwrap().word_164 = 100;
-        arena.derived_actor_mut(owner).unwrap().behavior_140 =
+        arena.derived_actor_mut(owner).unwrap().behavior =
             crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
         // Neither B4 nor task owner nor source20C selects this virtual policy.
         arena.actor_mut(owner).unwrap().team = u32::MAX;
@@ -130,7 +130,7 @@ fn zero_count_only_clears_secondary_while_negative_counts_clear_both_without_inp
             .state
             .base
             .position_words = None;
-        f.arena.derived_actor_mut(f.owner).unwrap().behavior_140 = None;
+        f.arena.derived_actor_mut(f.owner).unwrap().behavior = None;
         f.process.process_null_handle = None;
         let primary = f.target(FamilyTargetSlot::Target1d4);
         let mut allocator = AllocationPlan::default();
@@ -157,7 +157,7 @@ fn selector12_enum_dispatch_admits_lifecycle_one_and_secondary_zero_without_prim
     let candidate = f.candidate([0, 0x8000, 0]);
     f.count(1);
     f.row(0, candidate, 0, 0x0b40_0000);
-    f.arena.derived_actor_mut(f.owner).unwrap().behavior_140 = None;
+    f.arena.derived_actor_mut(f.owner).unwrap().behavior = None;
     f.process.process_null_handle = None;
     let mut allocator = AllocationPlan::default();
     assert_eq!(f.run(&mut allocator), Ok(true));
@@ -260,7 +260,7 @@ fn mutable_gate_retains_current_secondary_and_square_but_rereads_later_position_
         f.host.effect = Some(Box::new(move |_, arena, context| {
             let derived = arena.derived_actor_mut(owner).unwrap();
             derived.word_164 = new_radius;
-            derived.behavior_140 = None;
+            derived.behavior = None;
             arena.owned_mut(owner).unwrap().state.base.position_words = Some([self_x, 0, 0]);
             let family = arena.family428650_actor_mut(owner).unwrap();
             family.count_1a0 = 2;

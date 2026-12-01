@@ -149,7 +149,7 @@ impl ObjectArena {
             self.derived_actor_mut(actor)?.word_17a = if value as i16 >= 0 { value } else { 0 };
         }
         //Actual nonNULL148 refresh/aim/control path, before either counter.
-        if let Some(captured) = self.derived_actor(actor)?.target_148 {
+        if let Some(captured) = self.derived_actor(actor)?.target {
             if let Some(controls) =
                 self.selector36_target_controls(actor, captured, &mut request)?
             {
@@ -185,13 +185,13 @@ impl ObjectArena {
     ) -> Result<Selector36TailNextPhase, Selector36TailPrefixError<H::Error>> {
         //4819FC fresh140 follows counters. Only its actual nonNULL branch
         //calls48D030; that service may clear cached group bits and write timers.
-        if self.derived_actor(actor)?.behavior_140.is_some() {
+        if self.derived_actor(actor)?.behavior.is_some() {
             self.tick_actor_behavior(actor, microseconds)?;
         }
         //481A0D fresh148 occurs only after normal weapon return. Both final
         //Selector12/36+48=4026B0 expose the same embedded actor basis. Shared
         //TailAvoidance retains the actual installed234 throughout cache misses.
-        if self.derived_actor(actor)?.target_148.is_some() {
+        if self.derived_actor(actor)?.target.is_some() {
             self.adjust_family_avoidance(
                 actor,
                 &mut controls,

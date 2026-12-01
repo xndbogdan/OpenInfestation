@@ -1509,21 +1509,21 @@ impl ObjectArena {
                     }
                 }
                 // 00425F70 destroys +148 then +154 and writes each null.
-                if let Some(reference) = derived.target_148 {
+                if let Some(reference) = derived.target {
                     self.actor_services.release(reference)?;
                 }
-                derived.target_148 = None;
-                if let Some(reference) = derived.target_154 {
+                derived.target = None;
+                if let Some(reference) = derived.secondary_target {
                     self.actor_services.release(reference)?;
                 }
-                derived.target_154 = None;
+                derived.secondary_target = None;
                 // 00425F70 destroys +140 and writes null before calling the
                 // shared destructor. The returned retired state must not
                 // retain those owned arrays beyond native destruction.
-                if let Some(behavior) = derived.behavior_140.as_mut() {
+                if let Some(behavior) = derived.behavior.as_mut() {
                     behavior.teardown(&mut self.actor_services, &mut request.sound)?;
                 }
-                derived.behavior_140 = None;
+                derived.behavior = None;
                 //425F70:168 teardown follows140 and precedes47AA60.
                 if let Some(reference) = derived.sound_168 {
                     request.sound.delete(reference)?;

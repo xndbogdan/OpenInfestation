@@ -180,7 +180,7 @@ fn shot32_emission_builds_then_repeats_the_groups_shot() {
         .arena
         .derived_actor(vehicle)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap()
         .words_24
@@ -261,7 +261,7 @@ fn shot32_emission_builds_then_repeats_the_groups_shot() {
             .arena
             .derived_actor(vehicle)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap()
             .words_24[0]

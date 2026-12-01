@@ -194,12 +194,7 @@ fn actual_loaded_eye_ordinary_flag1_updates_middle_span_and_real_expiry_player_p
     assert_eq!(initial.words_184_190, [0; 7]);
     assert_eq!((initial.word_1a4, initial.word_1a8), (0, 0));
     assert_eq!(world.arena.actor(actor).unwrap().life_state, 3);
-    assert!(world
-        .arena
-        .derived_actor(actor)
-        .unwrap()
-        .target_148
-        .is_none());
+    assert!(world.arena.derived_actor(actor).unwrap().target.is_none());
 
     // Read the real first player's +D4 through 0046B030. This does not choose
     // a NULL target or replace the player with a supplied far-position actor.
@@ -436,12 +431,7 @@ fn actual_loaded_eye_ordinary_flag1_updates_middle_span_and_real_expiry_player_p
         world.actor_updates.selector77_stops
     );
     assert!(world.actor_updates.skipped_callbacks.is_empty());
-    assert!(world
-        .arena
-        .derived_actor(actor)
-        .unwrap()
-        .target_148
-        .is_none());
+    assert!(world.arena.derived_actor(actor).unwrap().target.is_none());
     assert_eq!(
         world.rng,
         advance_rng(rng_before_expiry, 1),

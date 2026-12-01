@@ -220,7 +220,7 @@ impl ObjectArena {
                     Ok(profile)
                 }
                 Family429e20Class::Selector12(_) => Ok(FamilyBehaviorProfile::Selector12 {
-                    behavior_present: self.derived_actor(actor)?.behavior_140.is_some(),
+                    behavior_present: self.derived_actor(actor)?.behavior.is_some(),
                 }),
                 _ => Err(FamilyBehaviorError::UnsupportedProfile(actor)),
             },

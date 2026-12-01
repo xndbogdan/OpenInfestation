@@ -68,7 +68,7 @@ impl ObjectArena {
                 look_direction = horizontal_direction(basis, true);
             }
         }
-        if let Some(reference) = self.derived_actor(actor)?.target_148 {
+        if let Some(reference) = self.derived_actor(actor)?.target {
             let mut target = self.native_target(reference)?;
             if target.kind_word() == 2 {
                 let result = self.refresh_native_target(&mut target, request.settings_7c);

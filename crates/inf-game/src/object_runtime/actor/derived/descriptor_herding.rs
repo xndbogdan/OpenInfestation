@@ -52,7 +52,7 @@ impl ObjectArena {
             return Ok(());
         };
         let clone = self.clone_native_target(reference, constructor_null)?;
-        self.derived_actor_mut(actor)?.target_148 = clone;
+        self.derived_actor_mut(actor)?.target = clone;
         Ok(())
     }
 
@@ -69,14 +69,13 @@ impl ObjectArena {
     ) -> Result<(), FamilyHerdingError> {
         let timer = self.herding_word(actor, 1, 0x18c, 0x0042_7aa8)?;
         if (timer as i32) > (microseconds as i32) {
-            let status =
-                self.derived_actor(actor)?
-                    .word_150
-                    .ok_or(FamilyHerdingError::Uninitialized {
-                        actor,
-                        offset: 0x150,
-                        address: 0x0042_7ab2,
-                    })?;
+            let status = self.derived_actor(actor)?.target_status.ok_or(
+                FamilyHerdingError::Uninitialized {
+                    actor,
+                    offset: 0x150,
+                    address: 0x0042_7ab2,
+                },
+            )?;
             if (status as i32) >= 3 {
                 self.family428650_actor_mut(actor)?.words_188_19c[1] =
                     Some(timer.wrapping_sub(microseconds));
@@ -94,7 +93,7 @@ impl ObjectArena {
         };
         let current = self
             .derived_actor(actor)?
-            .target_148
+            .target
             .ok_or(FamilyHerdingError::MissingCurrentTarget(actor))?;
         let mut target = self.native_target(current)?;
         if target.kind_word() == 8 {

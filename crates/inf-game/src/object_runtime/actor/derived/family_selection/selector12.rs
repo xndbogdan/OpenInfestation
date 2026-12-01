@@ -69,7 +69,7 @@ impl ObjectArena {
                             // 004687AB calls actual pure7C, then 004687B2 reads
                             // self140 directly. Keep the two reached reads.
                             if self.actor_behavior_presence_7c(actor)?
-                                && self.derived_actor(actor)?.behavior_140.is_some()
+                                && self.derived_actor(actor)?.behavior.is_some()
                             {
                                 let weight = self.family_entry(table, index)?.word_08;
                                 if weight != 0 {

@@ -113,7 +113,7 @@ impl ObjectArena {
         if self.family428650_actor(source)?.helper_218.is_none() {
             return Ok(());
         }
-        let Some(reference) = self.derived_actor(source)?.target_148 else {
+        let Some(reference) = self.derived_actor(source)?.target else {
             return Ok(());
         };
         let expected = self.native_target(reference)?.handle_04();

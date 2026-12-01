@@ -265,7 +265,7 @@ fn selector11_command21_matches_separately_seeded_nonnull_behavior_receipt() {
         behavior.word_04 = word(&case["before"]["word_04"]);
         behavior.word_08 = word(&case["before"]["word_08"]);
         behavior.byte_0c = word(&case["before"]["byte_0c"]) as u8;
-        arena.derived_actor_mut(object).unwrap().behavior_140 = Some(behavior);
+        arena.derived_actor_mut(object).unwrap().behavior = Some(behavior);
         let objects = BTreeMap::from([(1, object)]);
         let unchanged_shared = actor_native::snapshot(&arena, &objects);
         let mut expected = arena.object(object).unwrap().clone();
@@ -275,7 +275,7 @@ fn selector11_command21_matches_separately_seeded_nonnull_behavior_receipt() {
         let ActorExtension::Derived(derived) = &mut actor.extension else {
             unreachable!()
         };
-        let behavior = derived.behavior_140.as_mut().unwrap();
+        let behavior = derived.behavior.as_mut().unwrap();
         behavior.word_04 = word(&case["after"]["word_04"]);
         behavior.word_08 = word(&case["after"]["word_08"]);
         behavior.byte_0c = word(&case["after"]["byte_0c"]) as u8;

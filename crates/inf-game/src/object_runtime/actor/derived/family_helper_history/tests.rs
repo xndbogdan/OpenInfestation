@@ -168,9 +168,9 @@ fn concrete_attack_services_append_to_existing_helper_and_publish_flags_after_su
         focus_08: Some([99, 198, 297]),
     }));
     let state = arena.derived_actor_mut(actor).unwrap();
-    state.target_148 = Some(current);
-    state.word_14c = Some(1);
-    state.word_150 = Some(3);
+    state.target = Some(current);
+    state.target_distance = Some(1);
+    state.target_status = Some(3);
     let family = arena.family428650_actor_mut(actor).unwrap();
     family.words_188_19c[1] = Some(100);
     family.word_22e = 0x10;

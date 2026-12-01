@@ -485,7 +485,7 @@ fn weapon_and_word17a_prefixes_stop_at_actual_class_dispatch_boundary() {
         arena.actor_mut(actor).unwrap().word_cc = 100;
         let state = arena.derived_actor_mut(actor).unwrap();
         state.word_17a = 30;
-        state.behavior_140 = crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 1);
+        state.behavior = crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 1);
         let mut host = Host {
             visual_timer_17a: Some(3),
             ..Default::default()

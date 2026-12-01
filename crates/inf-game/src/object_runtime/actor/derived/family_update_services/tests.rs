@@ -197,7 +197,7 @@ fn actual_weapon_tick_prefix_reaches_d8_without_allocating_targets_or_seeding_22
     expected.entries_18[0][5] = 20_000;
     expected.entries_18[0][7] = 0;
     expected.word_38 = 0;
-    arena.derived_actor_mut(actor).unwrap().behavior_140 = Some(state);
+    arena.derived_actor_mut(actor).unwrap().behavior = Some(state);
     let mut process_rng = 0x1234_5678;
     assert_eq!(
         arena.update_family_prefix(
@@ -217,7 +217,7 @@ fn actual_weapon_tick_prefix_reaches_d8_without_allocating_targets_or_seeding_22
         })
     );
     assert_eq!(
-        arena.derived_actor(actor).unwrap().behavior_140.as_ref(),
+        arena.derived_actor(actor).unwrap().behavior.as_ref(),
         Some(&expected)
     );
     assert_eq!(arena.family428650_actor(actor).unwrap().word_220, None);
@@ -234,7 +234,7 @@ fn weapon_backing_error_is_typed_after_earlier_live_stores_with_rng_held() {
     state.word_38 = 50;
     let mut expected = state.clone();
     expected.groups_1c[0].word_0c = 5;
-    arena.derived_actor_mut(actor).unwrap().behavior_140 = Some(state);
+    arena.derived_actor_mut(actor).unwrap().behavior = Some(state);
     let mut process_rng = 0x1234_5678;
     let effect = FamilyUpdateEffect::WeaponTick {
         microseconds: 40_000,
@@ -262,7 +262,7 @@ fn weapon_backing_error_is_typed_after_earlier_live_stores_with_rng_held() {
         })
     );
     assert_eq!(
-        arena.derived_actor(actor).unwrap().behavior_140.as_ref(),
+        arena.derived_actor(actor).unwrap().behavior.as_ref(),
         Some(&expected)
     );
     assert_eq!(process_rng, 0x1234_5678);

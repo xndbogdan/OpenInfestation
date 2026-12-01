@@ -735,7 +735,7 @@ impl ObjectArena {
             .map_err(|_| ObjectError::MissingActorRegistry)?;
         if let Some(owner) = owner {
             let holder = self.missile_holder::<H::Error>(missile, owner)?;
-            if let Some(held) = self.derived_actor(holder)?.target_148 {
+            if let Some(held) = self.derived_actor(holder)?.target {
                 if let crate::object_runtime::NativeTarget::ActorFollow(data) =
                     self.native_target(held)?
                 {

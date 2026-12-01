@@ -203,9 +203,9 @@ fn compare_receipts(pass: ConstructorPass) -> usize {
                     else {
                         panic!("fixture owner is a derived actor");
                     };
-                    owner.target_148 = old_ref;
+                    owner.target = old_ref;
                     arena.clear_family_current_targets(first).unwrap();
-                    assert_eq!(arena.derived_actor(first).unwrap().target_148, None);
+                    assert_eq!(arena.derived_actor(first).unwrap().target, None);
                     assert_eq!(
                         arena.actor_service_heap().state(old_ref.unwrap()),
                         Ok(ActorServiceResourceState::Released)

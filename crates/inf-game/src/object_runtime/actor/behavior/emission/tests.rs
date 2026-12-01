@@ -36,7 +36,7 @@ fn fixture() -> (ObjectArena, ObjectId, ProcessActorBehaviorTables) {
         .unwrap();
     let mut behavior = super::super::build_actor_behavior(1, 0, 1).unwrap();
     behavior.byte_10 = 0;
-    arena.derived_actor_mut(actor).unwrap().behavior_140 = Some(behavior);
+    arena.derived_actor_mut(actor).unwrap().behavior = Some(behavior);
     (
         arena,
         actor,
@@ -99,7 +99,7 @@ impl WeaponFiringEmitter for BoundaryEmitter {
         let behavior = arena
             .derived_actor(request.actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap();
         self.visits.push(
@@ -138,7 +138,7 @@ fn firing_drain_matches_native_adjustment_order_signed_time_and_retained_failure
         let behavior = arena
             .derived_actor_mut(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap();
         behavior.word_20 = u(&input["word20"]);
@@ -171,7 +171,7 @@ fn firing_drain_matches_native_adjustment_order_signed_time_and_retained_failure
         arena
             .derived_actor_mut(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap()
             .fire_head_00 = next;
@@ -198,7 +198,7 @@ fn firing_drain_matches_native_adjustment_order_signed_time_and_retained_failure
         let behavior = arena
             .derived_actor(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap();
         assert_eq!(
@@ -334,7 +334,7 @@ fn firing_emitter_matches_native_velocity_statistics_and_sound_prefixes() {
         let behavior = arena
             .derived_actor_mut(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap();
         behavior.word_38 = 1234;
@@ -394,7 +394,7 @@ fn firing_emitter_matches_native_velocity_statistics_and_sound_prefixes() {
         let behavior = arena
             .derived_actor(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap();
         assert_eq!(json!(behavior.word_38), output["sound_lifetime"]);
@@ -451,7 +451,7 @@ fn firing_completed_factory_survives_later_audio_failure_without_replay() {
     arena
         .derived_actor_mut(actor)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap()
         .fire_head_00 = Some(reference);
@@ -493,7 +493,7 @@ fn firing_completed_factory_survives_later_audio_failure_without_replay() {
         arena
             .derived_actor(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap()
             .fire_head_00,
@@ -540,7 +540,7 @@ fn firing_prefix_and_post_unlink_release_failures_stop_the_actor_chain() {
         let behavior = arena
             .derived_actor_mut(actor)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap();
         behavior.fire_head_00 = Some(reference);
@@ -567,13 +567,13 @@ fn firing_prefix_and_post_unlink_release_failures_stop_the_actor_chain() {
         } else {
             assert!(matches!(result, Err(WeaponFiringDrainError::Position(_))));
         }
-        let before = arena.derived_actor(actor).unwrap().behavior_140.clone();
+        let before = arena.derived_actor(actor).unwrap().behavior.clone();
         assert_eq!(emitter.visits.len(), usize::from(fail_release));
         assert!(
             matches!(arena.drain_actor_firing(actor, &mut context, &mut emitter),
             Err(WeaponFiringDrainError::PreviouslyStopped(r)) if r == reference)
         );
-        assert_eq!(arena.derived_actor(actor).unwrap().behavior_140, before);
+        assert_eq!(arena.derived_actor(actor).unwrap().behavior, before);
         assert_eq!(emitter.visits.len(), usize::from(fail_release));
     }
 }

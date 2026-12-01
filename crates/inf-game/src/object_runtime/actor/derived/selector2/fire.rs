@@ -310,7 +310,7 @@ impl ObjectArena {
         vehicle: ObjectId,
         settings_7c: u32,
     ) -> Result<Option<(NativeHeapRef, [i16; 3], u32)>, VehicleDriveError<E>> {
-        let Some(reference) = self.derived_actor(vehicle)?.target_148 else {
+        let Some(reference) = self.derived_actor(vehicle)?.target else {
             return Ok(None);
         };
         if self.native_target(reference)?.kind_word() != 2 {
@@ -364,13 +364,13 @@ impl ObjectArena {
         settings_7c: u32,
     ) -> Result<Option<[i16; 3]>, VehicleDriveError<E>> {
         if special_view {
-            if let Some(reference) = self.derived_actor_mut(vehicle)?.target_148.take() {
+            if let Some(reference) = self.derived_actor_mut(vehicle)?.target.take() {
                 self.release_actor_service(reference)?;
             }
             self.vehicle_behavior_slot(vehicle)?.word_20 = 0;
             return Ok(None);
         }
-        let Some(reference) = self.derived_actor(vehicle)?.target_148 else {
+        let Some(reference) = self.derived_actor(vehicle)?.target else {
             let basis = self.actor(vehicle)?.rotating.basis;
             let direction = std::array::from_fn(|axis| {
                 ftol(f64::from(f32::from_bits(basis.words[7 + axis])) * DIRECTION_SCALE) as i16
@@ -449,7 +449,7 @@ impl ObjectArena {
         vehicle: ObjectId,
     ) -> Result<&crate::object_runtime::actor::behavior::ActorBehaviorState, ObjectError> {
         self.derived_actor(vehicle)?
-            .behavior_140
+            .behavior
             .as_ref()
             .ok_or(ObjectError::ActorPositionUnknown(vehicle))
     }
@@ -459,7 +459,7 @@ impl ObjectArena {
         vehicle: ObjectId,
     ) -> Result<&mut crate::object_runtime::actor::behavior::ActorBehaviorState, ObjectError> {
         self.derived_actor_mut(vehicle)?
-            .behavior_140
+            .behavior
             .as_mut()
             .ok_or(ObjectError::ActorPositionUnknown(vehicle))
     }

@@ -42,7 +42,7 @@ impl ObjectArena {
     ) -> Result<(), Selector12PreferredUpdateError<H::Error>> {
         //Authenticate the represented complete class12 receiver domain.
         self.selector12_actor(actor)?;
-        let reference = self.derived_actor(actor)?.target_148.ok_or(
+        let reference = self.derived_actor(actor)?.target.ok_or(
             Selector12PreferredUpdateError::RequiredField {
                 actor,
                 offset: 0x148,
@@ -76,7 +76,7 @@ impl ObjectArena {
         }
         //4676A5 precedes198, which precedes190. The first entered update is
         //before the movement tail, so authentic constructorNone must survive.
-        let distance = self.derived_actor(actor)?.word_14c.ok_or(
+        let distance = self.derived_actor(actor)?.target_distance.ok_or(
             Selector12PreferredUpdateError::RequiredField {
                 actor,
                 offset: 0x14c,

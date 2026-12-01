@@ -61,7 +61,7 @@ fn fixture(class: FixtureClass) -> (ObjectArena, ObjectId, u32) {
         FixtureClass::Selector35 => arena.allocate_selector35_actor(request(), &mut rng),
     }
     .unwrap();
-    arena.derived_actor_mut(actor).unwrap().word_14c = Some(0x1122);
+    arena.derived_actor_mut(actor).unwrap().target_distance = Some(0x1122);
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(0x3344);
     (arena, actor, rng)
 }
@@ -105,7 +105,7 @@ fn prior_current(arena: &mut ObjectArena, actor: ObjectId) -> crate::object_runt
         focus_08: Some([8, 9, 10]),
         word_10: 8,
     }));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(target);
+    arena.derived_actor_mut(actor).unwrap().target = Some(target);
     target
 }
 
@@ -178,8 +178,11 @@ fn null_and_non_object_virtual14_keep_only_status_without_clone_or_registry_read
                 Ok(())
             );
             assert_eq!(arena.family428650_actor(actor).unwrap(), &expected);
-            assert_eq!(arena.derived_actor(actor).unwrap().target_148, Some(old));
-            assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(0x1122));
+            assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
+            assert_eq!(
+                arena.derived_actor(actor).unwrap().target_distance,
+                Some(0x1122)
+            );
             assert!(matches!(
                 arena.actor_service_heap().state(old),
                 Ok(ActorServiceResourceState::Target(_))
@@ -212,8 +215,11 @@ fn released_source_is_checked_after_status_and_distinct_selector35_stops_before_
         arena.family428650_actor(actor).unwrap().word_228,
         0x0053_11f0
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, Some(old));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(0x1122));
+    assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().target_distance,
+        Some(0x1122)
+    );
     assert_eq!(
         arena.family428650_actor(actor).unwrap().words_204_208[1],
         Some(0x3344)
@@ -262,8 +268,11 @@ fn clone_failure_keeps_old_current_and_real_pending_allocation_without_process_f
             arena.family428650_actor(actor).unwrap().word_228,
             0x0053_11f0
         );
-        assert_eq!(arena.derived_actor(actor).unwrap().target_148, Some(old));
-        assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(0x1122));
+        assert_eq!(arena.derived_actor(actor).unwrap().target, Some(old));
+        assert_eq!(
+            arena.derived_actor(actor).unwrap().target_distance,
+            Some(0x1122)
+        );
         assert_eq!(
             arena.family428650_actor(actor).unwrap().words_204_208[1],
             Some(0x3344)
@@ -324,10 +333,10 @@ fn null_clone_is_published_and_continues_suffix_before_reached_xyz_failure() {
             ),
             expected
         );
-        assert_eq!(arena.derived_actor(actor).unwrap().target_148, None);
+        assert_eq!(arena.derived_actor(actor).unwrap().target, None);
         assert_eq!(process.reads.get(), 0);
         assert_eq!(
-            arena.derived_actor(actor).unwrap().word_14c,
+            arena.derived_actor(actor).unwrap().target_distance,
             Some(if missing.is_none() { 5 } else { 0x1122 })
         );
         assert_eq!(
@@ -366,7 +375,7 @@ fn clone_publication_precedes_actor_xyz_fault_and_keeps_actual_object_identity()
             ObjectError::ActorPositionUnknown(actor)
         ))
     );
-    let clone = arena.derived_actor(actor).unwrap().target_148.unwrap();
+    let clone = arena.derived_actor(actor).unwrap().target.unwrap();
     assert_ne!(clone, source_ref);
     assert_ne!(clone, old);
     let data = arena.native_target(clone).unwrap();
@@ -374,7 +383,10 @@ fn clone_publication_precedes_actor_xyz_fault_and_keeps_actual_object_identity()
     assert_eq!(data.handle_04().raw(), 0x8765_4321);
     assert_eq!(process.reads.get(), 1);
     assert_eq!(arena.resolve_target_actor(&data).unwrap(), None);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(0x1122));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().target_distance,
+        Some(0x1122)
+    );
     assert_eq!(
         arena.family428650_actor(actor).unwrap().words_204_208[1],
         Some(0x3344)
@@ -416,17 +428,20 @@ fn signed_word_wrap_bit31_recovery_and_unsigned_size_preserve_all_other_actor_fi
         assert_eq!(arena.family428650_actor(actor).unwrap(), &expected);
         assert_eq!(arena.object(source).unwrap(), &source_before);
         let mut actor_after = arena.object(actor).unwrap().clone();
-        let clone = arena.derived_actor(actor).unwrap().target_148.unwrap();
+        let clone = arena.derived_actor(actor).unwrap().target.unwrap();
         assert_ne!(clone, source_ref);
-        assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(distance));
+        assert_eq!(
+            arena.derived_actor(actor).unwrap().target_distance,
+            Some(distance)
+        );
         let crate::object_runtime::ObjectClass::Actor(state) = &mut actor_after.class else {
             panic!()
         };
         let crate::object_runtime::ActorExtension::Derived(state) = &mut state.extension else {
             panic!()
         };
-        state.target_148 = None;
-        state.word_14c = Some(0x1122);
+        state.target = None;
+        state.target_distance = Some(0x1122);
         let crate::object_runtime::DerivedActorClass::Family428650(state) = &mut state.class else {
             panic!()
         };
@@ -470,7 +485,7 @@ fn update_current_route(
         .object_position_target_resource(source, WeightedTargetConstructorNull::ActorRegistry)
         .unwrap()
         .unwrap();
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+    arena.derived_actor_mut(actor).unwrap().target = Some(reference);
     reference
 }
 fn update_route_pair(
@@ -490,7 +505,7 @@ fn update_route_pair(
 fn update_null_current_pending_and_released_resources_stop_without_flag_or_heap_recovery() {
     for state in 0..3 {
         let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
-        arena.derived_actor_mut(actor).unwrap().word_14c = None;
+        arena.derived_actor_mut(actor).unwrap().target_distance = None;
         arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa500;
         let reference = match state {
             0 => None,
@@ -510,7 +525,7 @@ fn update_null_current_pending_and_released_resources_stop_without_flag_or_heap_
                 Some(r)
             }
         };
-        arena.derived_actor_mut(actor).unwrap().target_148 = reference;
+        arena.derived_actor_mut(actor).unwrap().target = reference;
         let before = format!("{arena:?}");
         let result = arena.update_family_object_target(actor);
         match (state, reference) {
@@ -568,8 +583,8 @@ fn update_virtual14_null_sets_only_low_flag_bit_before_distance_position_or_regi
                 _ => unreachable!(),
             };
             let reference = arena.import_fixture_target(data);
-            arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
-            arena.derived_actor_mut(actor).unwrap().word_14c = None;
+            arena.derived_actor_mut(actor).unwrap().target = Some(reference);
+            arena.derived_actor_mut(actor).unwrap().target_distance = None;
             arena.owned_mut(actor).unwrap().state.base.position_words = None;
             arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa5c0;
             arena.actor_handles = None;
@@ -588,7 +603,7 @@ fn update_signed_near_distance_advances_without_segment_or_actor_position_reads_
     for distance in [0, 255, u32::MAX, 0x8000_0000] {
         let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
         let (source, next, reference) = update_route_pair(&mut arena, actor, [50, 60, 70]);
-        arena.derived_actor_mut(actor).unwrap().word_14c = Some(distance);
+        arena.derived_actor_mut(actor).unwrap().target_distance = Some(distance);
         arena.route_mut(source).unwrap().distance_squared = 0;
         arena.owned_mut(source).unwrap().state.base.position_words = None;
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
@@ -618,7 +633,7 @@ fn update_endpoint_sets_mask_04_only_in_near_branch_and_preserves_far_null_and_z
         assert_eq!(arena.route_next(source), Ok(None));
         let reference = update_current_route(&mut arena, actor, source);
         arena.route_mut(source).unwrap().distance_squared = segment;
-        arena.derived_actor_mut(actor).unwrap().word_14c = Some(distance);
+        arena.derived_actor_mut(actor).unwrap().target_distance = Some(distance);
         arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa5c0;
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
         let target = arena.native_target(reference).unwrap();
@@ -639,7 +654,7 @@ fn update_zero_segment_skips_unfinalized_route_group_but_nonzero_reaches_require
     let (mut arena, actor, _) = fixture(FixtureClass::Parent);
     let source = update_route_node(&mut arena, 90, 90, 0, [1, 2, 3]);
     update_current_route(&mut arena, actor, source);
-    arena.derived_actor_mut(actor).unwrap().word_14c = Some(256);
+    arena.derived_actor_mut(actor).unwrap().target_distance = Some(256);
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
     let before = format!("{arena:?}");
     assert_eq!(arena.update_family_object_target(actor), Ok(()));
@@ -671,7 +686,7 @@ fn update_far_uses_unsigned_wrapped_squares_with_exact_threshold_equality_and_no
         let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
         let (source, next, reference) = update_route_pair(&mut arena, actor, next_xyz);
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(actor_xyz);
-        arena.derived_actor_mut(actor).unwrap().word_14c = Some(256);
+        arena.derived_actor_mut(actor).unwrap().target_distance = Some(256);
         arena.route_mut(source).unwrap().distance_squared = segment;
         let actor_before = arena.object(actor).unwrap().clone();
         let attempts = arena.actor_service_heap().attempts().len();
@@ -694,7 +709,7 @@ fn update_wrapping_singleton_same_referent_skips_target_xyz_and_preserves_whole_
     arena.finalize_routes().unwrap();
     assert_eq!(arena.route_next(source), Ok(Some(source)));
     update_current_route(&mut arena, actor, source);
-    arena.derived_actor_mut(actor).unwrap().word_14c = Some(0);
+    arena.derived_actor_mut(actor).unwrap().target_distance = Some(0);
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
     arena.owned_mut(source).unwrap().state.base.position_words = None;
     let before = format!("{arena:?}");
@@ -706,7 +721,7 @@ fn update_wrapping_singleton_same_referent_skips_target_xyz_and_preserves_whole_
 fn update_changed_referent_is_retained_before_unknown_position_error_without_reallocation() {
     let (mut arena, actor, _) = fixture(FixtureClass::Selector36);
     let (_source, next, reference) = update_route_pair(&mut arena, actor, [50, 60, 70]);
-    arena.derived_actor_mut(actor).unwrap().word_14c = Some(0);
+    arena.derived_actor_mut(actor).unwrap().target_distance = Some(0);
     arena.owned_mut(next).unwrap().state.base.position_words = None;
     let actor_before = arena.object(actor).unwrap().clone();
     let attempts = arena.actor_service_heap().attempts().len();
@@ -736,7 +751,7 @@ fn update_unknown_distance_precedes_route_and_position_reads_and_nonroute_keeps_
     let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
     let source = update_route_node(&mut arena, 110, 110, 0, [1, 2, 3]);
     update_current_route(&mut arena, actor, source);
-    arena.derived_actor_mut(actor).unwrap().word_14c = None;
+    arena.derived_actor_mut(actor).unwrap().target_distance = None;
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
     let before = format!("{arena:?}");
     assert_eq!(
@@ -747,7 +762,7 @@ fn update_unknown_distance_precedes_route_and_position_reads_and_nonroute_keeps_
     let base = arena.allocate(ObjectClassKind::Base);
     arena.owned_mut(base).unwrap().state.base.position_words = Some([1, 2, 3]);
     update_current_route(&mut arena, actor, base);
-    arena.derived_actor_mut(actor).unwrap().word_14c = Some(0);
+    arena.derived_actor_mut(actor).unwrap().target_distance = Some(0);
     let before = format!("{arena:?}");
     assert_eq!(
         arena.update_family_object_target(actor),
@@ -768,8 +783,12 @@ fn update_keeps_null_clone_change_prefix_and_selector35_distinct_policy_without_
     arena
         .change_family_object_target(actor, enter(), WeightedTargetConstructorNull::ActorRegistry)
         .unwrap();
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, None);
-    assert!(arena.derived_actor(actor).unwrap().word_14c.is_some());
+    assert_eq!(arena.derived_actor(actor).unwrap().target, None);
+    assert!(arena
+        .derived_actor(actor)
+        .unwrap()
+        .target_distance
+        .is_some());
     let before = format!("{arena:?}");
     assert_eq!(
         arena.update_family_object_target(actor),

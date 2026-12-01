@@ -24,7 +24,7 @@ fn common(selector36: bool) -> (ObjectArena, ObjectId, Arc<RuntimeAllocation>) {
     let owner = allocation(vec![0; 32]);
     arena.set_family4236d0_retained(actor, &owner, 4).unwrap();
     assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 1);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
     (arena, actor, owner)
 }
 fn target(arena: &mut ObjectArena, data: NativeTarget) -> NativeHeapRef {
@@ -57,8 +57,8 @@ fn node(arena: &mut ObjectArena, point: [u16; 3]) -> ObjectId {
 }
 fn install(arena: &mut ObjectArena, actor: ObjectId, reference: NativeHeapRef, distance: u32) {
     let state = arena.derived_actor_mut(actor).unwrap();
-    state.target_148 = Some(reference);
-    state.word_14c = Some(distance);
+    state.target = Some(reference);
+    state.target_distance = Some(distance);
 }
 fn forward(arena: &mut ObjectArena, actor: ObjectId, words: [f32; 3]) {
     for (index, value) in [7, 8, 9].into_iter().zip(words) {
@@ -118,7 +118,7 @@ fn direct_fc_null_and_signed_distance_gates_bypass_unreached_heap_rng_and_positi
         );
         assert_eq!(format!("{arena:?}"), before);
         //Signed14C, not unsigned: bit31-set reaches the actual released target.
-        arena.derived_actor_mut(actor).unwrap().word_14c = Some(0x8000_0000);
+        arena.derived_actor_mut(actor).unwrap().target_distance = Some(0x8000_0000);
         assert!(matches!(
             arena.score_family_descriptor(
                 actor,
@@ -136,7 +136,7 @@ fn unknown_distance_precedes_target_custody_and_common_rng() {
     coefficient(&owner, current(0).kind, 1);
     let reference = fixed(&mut arena);
     arena.release_actor_service(reference).unwrap();
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+    arena.derived_actor_mut(actor).unwrap().target = Some(reference);
     arena.family4236d0_actor_mut(actor).unwrap().byte_260 = 0;
     let before = format!("{arena:?}");
     assert_eq!(

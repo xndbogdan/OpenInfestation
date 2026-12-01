@@ -171,13 +171,13 @@ fn miss(error: Selector12TailError<&'static str>, actor: ObjectId, point: [u16; 
 #[test]
 fn constructor_holes_stay_unknown_and_null_primary_bypasses_secondary_fields() {
     let (mut arena, actor) = fixture(None);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_158, None);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_15c, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().secondary_distance, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().secondary_far, None);
     let released = fixed(&mut arena, None);
     arena.release_actor_service(released).unwrap();
     let derived = arena.derived_actor_mut(actor).unwrap();
-    derived.target_154 = Some(released);
-    derived.word_150 = None;
+    derived.secondary_target = Some(released);
+    derived.target_status = None;
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = None;
     arena.actor_mut(actor).unwrap().velocity = [7, 2, 9];
     let mut host = Terrain::new();
@@ -189,9 +189,13 @@ fn constructor_holes_stay_unknown_and_null_primary_bypasses_secondary_fields() {
     assert_eq!(host.calls, 1); // Required H12 precedes +118 XYZ read.
     assert_eq!(arena.actor(actor).unwrap().velocity, [0, 2, 0]);
     let derived = arena.derived_actor(actor).unwrap();
-    assert_eq!(derived.target_154, Some(released));
+    assert_eq!(derived.secondary_target, Some(released));
     assert_eq!(
-        (derived.word_150, derived.word_158, derived.word_15c),
+        (
+            derived.target_status,
+            derived.secondary_distance,
+            derived.secondary_far
+        ),
         (None, None, None)
     );
     assert_eq!(arena.object(actor).unwrap().base.position_words, None);
@@ -258,13 +262,13 @@ fn false_avoidance_velocity_threshold_is_strict_signed_and_keeps_vertical() {
 fn primary_refresh_status_is_retained_before_required_direct_focus_and_spacing() {
     let (mut arena, actor) = fixture(Some([10, 64, 30]));
     let reference = fixed(&mut arena, None);
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+    arena.derived_actor_mut(actor).unwrap().target = Some(reference);
     let mut host = Terrain::new();
     assert!(matches!(tick(&mut arena, actor, &mut host, 40000),
         Err(Selector12TailError::RequiredTargetFocus { reference: actual, address: 0x0046_7b97 })
         if actual == reference));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_150, Some(4));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target_status, Some(4));
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
     arena
         .write_native_target(
             reference,
@@ -279,7 +283,10 @@ fn primary_refresh_status_is_retained_before_required_direct_focus_and_spacing()
     assert!(matches!(tick(&mut arena, actor, &mut host, 40000),
         Err(Selector12TailError::RequiredField { actor: actual, offset: 0x208, address: 0x0046_7c0b })
         if actual == actor));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(500));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().target_distance,
+        Some(500)
+    );
     assert_eq!(host.calls, 0);
 }
 
@@ -298,7 +305,7 @@ fn actual_follow_refresh_writes_same_heap_focus_and_velocity_before_spacing_erro
     target.focus_14 = Some([7, 8, 9]);
     target.velocity_1a = None;
     let reference = arena.import_fixture_target(NativeTarget::ActorFollow(target));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+    arena.derived_actor_mut(actor).unwrap().target = Some(reference);
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = None;
     let mut host = Terrain::new();
     assert!(matches!(
@@ -309,8 +316,11 @@ fn actual_follow_refresh_writes_same_heap_focus_and_velocity_before_spacing_erro
     assert_eq!(refreshed.focus_08, Some([310, 64, 430]));
     assert_eq!(refreshed.velocity_1a, Some([1, 2, 3]));
     assert_eq!(refreshed.focus_14, Some([7, 8, 9])); // settings7C=0 is lazy.
-    assert_eq!(arena.derived_actor(actor).unwrap().word_150, Some(3));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(500));
+    assert_eq!(arena.derived_actor(actor).unwrap().target_status, Some(3));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().target_distance,
+        Some(500)
+    );
     assert_eq!(host.calls, 0);
 }
 
@@ -347,8 +357,8 @@ fn secondary_distance_is_published_before_unknown_timer_without_releasing_target
     let primary = fixed(&mut arena, None);
     let secondary = fixed(&mut arena, Some([10, 64, 430]));
     let derived = arena.derived_actor_mut(actor).unwrap();
-    derived.target_148 = Some(primary);
-    derived.target_154 = Some(secondary);
+    derived.target = Some(primary);
+    derived.secondary_target = Some(secondary);
     let mut host = Terrain::new();
     assert!(matches!(
         tick(&mut arena, actor, &mut host, 32),
@@ -360,11 +370,15 @@ fn secondary_distance_is_published_before_unknown_timer_without_releasing_target
     ));
     let derived = arena.derived_actor(actor).unwrap();
     assert_eq!(
-        (derived.word_150, derived.word_158, derived.word_15c),
+        (
+            derived.target_status,
+            derived.secondary_distance,
+            derived.secondary_far
+        ),
         (Some(4), Some(400), None)
     );
-    assert_eq!(derived.word_14c, None);
-    assert_eq!(derived.target_154, Some(secondary));
+    assert_eq!(derived.target_distance, None);
+    assert_eq!(derived.secondary_target, Some(secondary));
     assert!(matches!(
         arena.actor_service_heap().state(secondary),
         Ok(ActorServiceResourceState::Target(_))
@@ -384,9 +398,9 @@ fn secondary_signed_timer_decrements_or_releases_before_later_avoidance_failure(
         let primary = fixed(&mut arena, None);
         let secondary = fixed(&mut arena, Some([10, 64, 430]));
         let derived = arena.derived_actor_mut(actor).unwrap();
-        derived.target_148 = Some(primary);
-        derived.target_154 = Some(secondary);
-        derived.word_15c = Some(timer);
+        derived.target = Some(primary);
+        derived.secondary_target = Some(secondary);
+        derived.secondary_far = Some(timer);
         let mut host = Terrain::new();
         miss(
             tick(&mut arena, actor, &mut host, delta).unwrap_err(),
@@ -394,10 +408,10 @@ fn secondary_signed_timer_decrements_or_releases_before_later_avoidance_failure(
             [10, 30],
         );
         let derived = arena.derived_actor(actor).unwrap();
-        assert_eq!(derived.word_158, Some(400));
-        assert_eq!(derived.word_15c, Some(expected_timer));
+        assert_eq!(derived.secondary_distance, Some(400));
+        assert_eq!(derived.secondary_far, Some(expected_timer));
         assert_eq!(
-            derived.target_154,
+            derived.secondary_target,
             if released { None } else { Some(secondary) }
         );
         assert_eq!(
@@ -419,18 +433,18 @@ fn stale_secondary_is_hard_after_primary_status_and_does_not_clear_pointer() {
     let secondary = fixed(&mut arena, None);
     arena.release_actor_service(secondary).unwrap();
     let derived = arena.derived_actor_mut(actor).unwrap();
-    derived.target_148 = Some(primary);
-    derived.target_154 = Some(secondary);
+    derived.target = Some(primary);
+    derived.secondary_target = Some(secondary);
     let mut host = Terrain::new();
     assert!(matches!(tick(&mut arena, actor, &mut host, 32),
         Err(Selector12TailError::Object(ObjectError::ActorServiceHeap(ActorServiceHeapError::Released(actual))))
         if actual == secondary));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_150, Some(4));
+    assert_eq!(arena.derived_actor(actor).unwrap().target_status, Some(4));
     assert_eq!(
-        arena.derived_actor(actor).unwrap().target_154,
+        arena.derived_actor(actor).unwrap().secondary_target,
         Some(secondary)
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().word_158, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().secondary_distance, None);
     assert_eq!(host.calls, 0);
 }
 
@@ -438,7 +452,7 @@ fn stale_secondary_is_hard_after_primary_status_and_does_not_clear_pointer() {
 fn first_actual_cache_miss_retains_flag_and_window_prefix_before_motion() {
     let (mut arena, actor) = fixture(Some([4096, 64, 4096]));
     let primary = fixed(&mut arena, Some([4096, 64, 4496]));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(primary);
+    arena.derived_actor_mut(actor).unwrap().target = Some(primary);
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(0);
     arena.family428650_actor_mut(actor).unwrap().word_22e = 0xfff5;
     let mut host = Terrain::new();
@@ -447,7 +461,10 @@ fn first_actual_cache_miss_retains_flag_and_window_prefix_before_motion() {
         actor,
         [4096, 4096],
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(400));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().target_distance,
+        Some(400)
+    );
     assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0x15);
     let cache = arena
         .family429e20_actor(actor)
@@ -465,7 +482,7 @@ fn first_actual_cache_miss_retains_flag_and_window_prefix_before_motion() {
 fn supplied_populated_cache_uses_real_hit_path_before_actual_terrain_acquisition() {
     let (mut arena, actor) = fixture(Some([512, 64, 512]));
     let primary = fixed(&mut arena, Some([512, 64, 712]));
-    arena.derived_actor_mut(actor).unwrap().target_148 = Some(primary);
+    arena.derived_actor_mut(actor).unwrap().target = Some(primary);
     arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(0);
     // Explicit authored cached-result fixture. It does not claim that native
     // terrain/collision misses return clear. All following probes are real hits.
@@ -500,7 +517,10 @@ fn supplied_populated_cache_uses_real_hit_path_before_actual_terrain_acquisition
         arena.family428650_actor(actor).unwrap().word_22e & 0xffe0,
         0
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(200));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().target_distance,
+        Some(200)
+    );
 }
 
 #[test]
@@ -522,9 +542,9 @@ fn firing_uses_signed_entry18_index_and_reached_exact_gate_without_motion() {
         // Group allocation is distinct; no group row can substitute entry+18.
         behavior.groups_1c.clear();
         let derived = arena.derived_actor_mut(actor).unwrap();
-        derived.target_148 = Some(primary);
+        derived.target = Some(primary);
         derived.word_164 = 1000;
-        derived.behavior_140 = Some(behavior);
+        derived.behavior = Some(behavior);
         arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(100);
         arena.family428650_actor_mut(actor).unwrap().byte_22c = 1;
         let mut host = Terrain::new();
@@ -544,8 +564,11 @@ fn firing_uses_signed_entry18_index_and_reached_exact_gate_without_motion() {
                 Selector12TailError::Terrain("current H12 unavailable")
             ));
         }
-        assert_eq!(arena.derived_actor(actor).unwrap().word_150, Some(3));
-        assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(100));
+        assert_eq!(arena.derived_actor(actor).unwrap().target_status, Some(3));
+        assert_eq!(
+            arena.derived_actor(actor).unwrap().target_distance,
+            Some(100)
+        );
         assert_eq!(host.calls, usize::from(index == 0 && !expected_fire));
     }
 }

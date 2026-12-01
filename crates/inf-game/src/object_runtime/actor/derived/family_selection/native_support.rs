@@ -463,8 +463,7 @@ impl Services {
                         state.grants_24c.mask_04[(offset - 0x250) / 4] = value;
                     }
                     0x140 => {
-                        arena.derived_actor_mut(id).unwrap().behavior_140 =
-                            (value != 0).then(behavior)
+                        arena.derived_actor_mut(id).unwrap().behavior = (value != 0).then(behavior)
                     }
                     0x20c => arena.family428650_actor_mut(id).unwrap().word_20c = value,
                     0x210 => arena.family428650_actor_mut(id).unwrap().word_210 = value,
@@ -1135,10 +1134,10 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
                 "{name} fresh radius"
             );
             assert_eq!(
-                derived.behavior_140.is_some(),
+                derived.behavior.is_some(),
                 dword(&raw[0x140..0x144]).unwrap() != 0
             );
-            if let Some(behavior) = &derived.behavior_140 {
+            if let Some(behavior) = &derived.behavior {
                 assert_eq!(Some(behavior.byte_10), shared_behavior[0x10]);
                 assert_eq!(
                     Some(behavior.table_14 as u32),

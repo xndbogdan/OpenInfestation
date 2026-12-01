@@ -113,7 +113,7 @@ impl ObjectArena {
                 target,
             ))
             .unwrap();
-        self.derived_actor_mut(vehicle).unwrap().target_148 = reference;
+        self.derived_actor_mut(vehicle).unwrap().target = reference;
     }
 
     /// Tests: the player's Shielding level, byte `+142`.
@@ -142,7 +142,7 @@ impl ObjectArena {
         let behavior = self
             .derived_actor_mut(vehicle)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_mut()
             .unwrap();
         let [byte_0c, byte_0d, byte_0e, byte_0f] = head[3].to_le_bytes();

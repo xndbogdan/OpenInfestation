@@ -42,13 +42,13 @@ impl ObjectArena {
             }
         }
         //Fresh148 at424F86; a successful virtual14 precedes byte260 publication.
-        let reference =
-            self.derived_actor(actor)?
-                .target_148
-                .ok_or(Error::MissingCurrentTarget {
-                    actor,
-                    address: 0x0042_4f86,
-                })?;
+        let reference = self
+            .derived_actor(actor)?
+            .target
+            .ok_or(Error::MissingCurrentTarget {
+                actor,
+                address: 0x0042_4f86,
+            })?;
         let object = self.native_target(reference)?.object_referent();
         self.family4236d0_actor_mut(actor)?.byte_260 = 1;
         let Some(object) = object else {
@@ -116,12 +116,12 @@ impl ObjectArena {
         if !current {
             return Ok(self.family428650_actor(actor)?.words_1d8_200[5] as i32);
         }
-        let Some(reference) = self.derived_actor(actor)?.target_148 else {
+        let Some(reference) = self.derived_actor(actor)?.target else {
             return Ok(1);
         };
         let distance = self
             .derived_actor(actor)?
-            .word_14c
+            .target_distance
             .ok_or(Error::Uninitialized {
                 actor,
                 offset: 0x14c,

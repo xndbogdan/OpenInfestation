@@ -60,9 +60,9 @@ fn fixture() -> (ObjectArena, ObjectId) {
 }
 fn set_word(arena: &mut ObjectArena, actor: ObjectId, at: u16, value: u32) {
     match at {
-        0x14c => arena.derived_actor_mut(actor).unwrap().word_14c = Some(value),
-        0x150 => arena.derived_actor_mut(actor).unwrap().word_150 = Some(value),
-        0x15c => arena.derived_actor_mut(actor).unwrap().word_15c = Some(value),
+        0x14c => arena.derived_actor_mut(actor).unwrap().target_distance = Some(value),
+        0x150 => arena.derived_actor_mut(actor).unwrap().target_status = Some(value),
+        0x15c => arena.derived_actor_mut(actor).unwrap().secondary_far = Some(value),
         0x18c..=0x194 => {
             arena.family428650_actor_mut(actor).unwrap().words_188_19c
                 [((at - 0x188) / 4) as usize] = Some(value)
@@ -78,9 +78,9 @@ fn set_word(arena: &mut ObjectArena, actor: ObjectId, at: u16, value: u32) {
 }
 fn get_word(arena: &ObjectArena, actor: ObjectId, at: u16) -> u32 {
     match at {
-        0x14c => arena.derived_actor(actor).unwrap().word_14c.unwrap(),
-        0x150 => arena.derived_actor(actor).unwrap().word_150.unwrap(),
-        0x15c => arena.derived_actor(actor).unwrap().word_15c.unwrap(),
+        0x14c => arena.derived_actor(actor).unwrap().target_distance.unwrap(),
+        0x150 => arena.derived_actor(actor).unwrap().target_status.unwrap(),
+        0x15c => arena.derived_actor(actor).unwrap().secondary_far.unwrap(),
         0x18c..=0x194 => arena.family428650_actor(actor).unwrap().words_188_19c
             [((at - 0x188) / 4) as usize]
             .unwrap(),
@@ -209,9 +209,9 @@ fn selector35_descriptors_match_65_complete_native_cases() {
             words(&i["current_focus"]),
             route_target,
         );
-        arena.derived_actor_mut(actor).unwrap().target_148 =
+        arena.derived_actor_mut(actor).unwrap().target =
             i["current"].as_bool().unwrap().then_some(current);
-        arena.derived_actor_mut(actor).unwrap().target_154 =
+        arena.derived_actor_mut(actor).unwrap().secondary_target =
             i["secondary"].as_bool().unwrap().then_some(preferred);
         let slots = if mode == "evade" {
             [1, 3]
@@ -271,7 +271,7 @@ fn selector35_descriptors_match_65_complete_native_cases() {
         let family = arena.family428650_actor(actor).unwrap();
         let class = arena.selector35_actor(actor).unwrap();
         let derived = arena.derived_actor(actor).unwrap();
-        let actual = json!({"words":actual_words,"flags22e":family.word_22e,"byte22c":family.byte_22c,"byte238":class.byte_238,"rng":rng,"global_flags":process.flags_547638,"global_threshold":process.threshold_54762c as u32,"current":target_value(&arena,derived.target_148),"secondary":target_value(&arena,derived.target_154)});
+        let actual = json!({"words":actual_words,"flags22e":family.word_22e,"byte22c":family.byte_22c,"byte238":class.byte_238,"rng":rng,"global_flags":process.flags_547638,"global_threshold":process.threshold_54762c as u32,"current":target_value(&arena,derived.target),"secondary":target_value(&arena,derived.secondary_target)});
         assert_eq!(&actual, out, "case{index}/{mode}");
         let events = case["events"].as_array().unwrap();
         let allocated: Vec<_> = arena.actor_service_heap().attempts()[initial_attempts..]
@@ -367,7 +367,7 @@ fn selector35_null_clone_and_missing_source_retain_native_prefixes() {
         error,
         Selector35DescriptorError::RequiredField { offset: 0x148, .. }
     ));
-    assert!(arena.derived_actor(actor).unwrap().target_148.is_none());
+    assert!(arena.derived_actor(actor).unwrap().target.is_none());
     assert!(arena.family428650_actor(actor).unwrap().words_188_19c[1].unwrap() >= 2_000_000);
     let expected_rng = rng;
     let error = arena
@@ -389,7 +389,7 @@ fn selector35_null_clone_and_missing_source_retain_native_prefixes() {
         Selector35DescriptorError::Target(NativeTargetError::MissingProcessNull)
     ));
     assert_ne!(rng, expected_rng);
-    assert!(arena.derived_actor(actor).unwrap().target_148.is_none());
+    assert!(arena.derived_actor(actor).unwrap().target.is_none());
 }
 
 fn landing_site(arena: &mut ObjectArena, family: bool) -> ObjectId {
@@ -469,9 +469,9 @@ fn selector35_landing_matches_the_native_cases() {
             object,
         );
         let helper = target(&mut arena, 3, [0; 3], None);
-        arena.derived_actor_mut(actor).unwrap().target_148 =
+        arena.derived_actor_mut(actor).unwrap().target =
             i["current"].as_bool().unwrap().then_some(current);
-        arena.derived_actor_mut(actor).unwrap().target_154 =
+        arena.derived_actor_mut(actor).unwrap().secondary_target =
             i["secondary"].as_bool().unwrap().then_some(helper);
         let mut sites = Vec::new();
         for (n, s) in i["sites"].as_array().unwrap().iter().enumerate() {
@@ -537,7 +537,7 @@ fn selector35_landing_matches_the_native_cases() {
             .collect();
         let family = arena.family428650_actor(actor).unwrap();
         let derived = arena.derived_actor(actor).unwrap();
-        let actual = json!({"words":actual_words,"flags22e":family.word_22e,"byte22c":family.byte_22c,"byte26c":class.byte_26c,"rng":rng,"eax":Value::Null,"current":target_value(&arena,derived.target_148),"current_is_original":derived.target_148 == Some(current),"secondary":target_value(&arena,derived.target_154)});
+        let actual = json!({"words":actual_words,"flags22e":family.word_22e,"byte22c":family.byte_22c,"byte26c":class.byte_26c,"rng":rng,"eax":Value::Null,"current":target_value(&arena,derived.target),"current_is_original":derived.target == Some(current),"secondary":target_value(&arena,derived.secondary_target)});
         assert_eq!(&actual, out, "case{index}");
         let events = case["events"].as_array().unwrap();
         assert_eq!(

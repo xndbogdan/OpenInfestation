@@ -116,7 +116,7 @@ impl ObjectArena {
         } else {
             None
         };
-        self.derived_actor_mut(actor)?.target_148 = target;
+        self.derived_actor_mut(actor)?.target = target;
         let family = self.family428650_actor_mut(actor)?;
         family.words_188_19c[1] = Some(0);
         family.words_188_19c[2] = Some(0);
@@ -154,7 +154,7 @@ impl ObjectArena {
         if (timer as i32) > (request.microseconds as i32) {
             let state = self
                 .derived_actor(actor)?
-                .word_150
+                .target_status
                 .ok_or_else(|| missing(0x150))?;
             if (state as i32) >= 3 {
                 let family = self.family428650_actor_mut(actor)?;
@@ -241,7 +241,7 @@ impl ObjectArena {
         self.family428650_actor_mut(actor)?.words_188_19c[2] = Some(length);
         let current = self
             .derived_actor(actor)?
-            .target_148
+            .target
             .ok_or_else(|| missing(0x148))?;
         let mut target = self.native_target(current)?;
         if target.kind_word() == 8 {

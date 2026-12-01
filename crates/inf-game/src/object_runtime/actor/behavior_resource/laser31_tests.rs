@@ -62,7 +62,7 @@ fn laser31_update_ages_and_turns_by_group() {
     let (_resident, _assets, mut world) =
         crate::test_worlds::offline_world(18, crate::terrain_runtime::TerrainSpacing::Units256);
     let vehicle = world.respawn.as_ref().unwrap().vehicle.unwrap();
-    world.arena.derived_actor_mut(vehicle).unwrap().target_148 = None;
+    world.arena.derived_actor_mut(vehicle).unwrap().target = None;
     let owner = world.arena.actor(vehicle).unwrap().handle;
     for (group, angle) in [(1, 0xf9c0), (0, 0x0640)] {
         let laser = laser(&mut world.arena, group);

@@ -100,7 +100,7 @@ impl ObjectArena {
                 let handle = self.actor(player)?.handle;
                 let target =
                     self.follow_target_resource(FollowTargetRequest::resolve_actor(handle))?;
-                self.derived_actor_mut(actor)?.target_148 = target;
+                self.derived_actor_mut(actor)?.target = target;
                 let size = u32::from(self.object(player)?.base.size);
                 self.family428650_actor_mut(actor)?.words_204_208[1] = Some(size + 0x100);
             }

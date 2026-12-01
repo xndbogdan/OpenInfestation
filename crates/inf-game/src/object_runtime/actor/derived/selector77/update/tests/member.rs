@@ -86,7 +86,7 @@ fn member(input: &Value) -> (ObjectArena, ObjectId) {
         let target =
             NativeTarget::FixedPosition(arena.fixed_position_target(Some([0; 3])).unwrap());
         let reference = arena.import_fixture_target(target);
-        arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+        arena.derived_actor_mut(actor).unwrap().target = Some(reference);
     }
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
     base.flags = unsigned(input, "flags");

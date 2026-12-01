@@ -394,7 +394,7 @@ impl ObjectArena {
         };
         // Direct +140 after +58, not candidate virtual +7C. Preserve this
         // captured presence and fresh-radius base across the mutable gate.
-        let candidate_present = self.derived_actor(component)?.behavior_140.is_some();
+        let candidate_present = self.derived_actor(component)?.behavior.is_some();
         let base = self.family_radius_score(actor, distance_squared)?;
         let relation = {
             query_canonical_task_relation(

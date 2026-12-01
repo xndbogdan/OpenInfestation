@@ -101,101 +101,102 @@ impl ObjectArena {
         //004679FF/00467A03 initialize the stack pair before the enclosing
         //prefix. D8 has no access to these local words; this tail starts fresh.
         let mut controls = [0_i32; 2];
-        if let Some(captured) = self.derived_actor(actor)?.target_148 {
+        if let Some(captured) = self.derived_actor(actor)?.target {
             let mut target = self.native_target(captured)?;
             let status = self.refresh_native_target(&mut target, request.settings_7c);
             //The decoded view writes through to the same captured allocation,
             //including any prefix retained by an error in virtual+18.
             self.write_native_target(captured, target)?;
-            self.derived_actor_mut(actor)?.word_150 = Some(status?);
-            let (local, distance) = if let Some(secondary) = self.derived_actor(actor)?.target_154 {
-                let mut target = self.native_target(secondary)?;
-                let refreshed = self.refresh_native_target(&mut target, request.settings_7c);
-                self.write_native_target(secondary, target)?;
-                refreshed?;
-                let secondary = self.derived_actor(actor)?.target_154.ok_or(
-                    Selector12TailError::RequiredField {
-                        actor,
-                        offset: 0x154,
-                        address: 0x0046_7aa4,
-                    },
-                )?;
-                let (world, distance) = self
-                    .selector12_tail_geometry::<<H as ActorTerrainHost>::Error>(
-                        actor,
-                        secondary,
-                        0x0046_7abd,
+            self.derived_actor_mut(actor)?.target_status = Some(status?);
+            let (local, distance) =
+                if let Some(secondary) = self.derived_actor(actor)?.secondary_target {
+                    let mut target = self.native_target(secondary)?;
+                    let refreshed = self.refresh_native_target(&mut target, request.settings_7c);
+                    self.write_native_target(secondary, target)?;
+                    refreshed?;
+                    let secondary = self.derived_actor(actor)?.secondary_target.ok_or(
+                        Selector12TailError::RequiredField {
+                            actor,
+                            offset: 0x154,
+                            address: 0x0046_7aa4,
+                        },
                     )?;
-                self.derived_actor_mut(actor)?.word_158 = Some(distance);
-                let local = self.actor(actor)?.rotating.basis.inverse_words(world);
-                controls[1] = i32::from(local[2]) / 2;
-                let timer = self.derived_actor(actor)?.word_15c.ok_or(
-                    Selector12TailError::RequiredField {
-                        actor,
-                        offset: 0x15c,
-                        address: 0x0046_7b3c,
-                    },
-                )?;
-                if (timer as i32) > (request.microseconds as i32)
-                    && (distance as i32) > i32::from(self.object(actor)?.base.size)
-                {
-                    self.derived_actor_mut(actor)?.word_15c =
-                        Some(timer.wrapping_sub(request.microseconds));
-                } else {
-                    if let Some(reference) = self.derived_actor(actor)?.target_154 {
-                        self.release_actor_service(reference)?;
-                    }
-                    //00467B73 clears only after the normal deleting callback.
-                    self.derived_actor_mut(actor)?.target_154 = None;
-                }
-                (local, distance)
-            } else {
-                let primary = self.derived_actor(actor)?.target_148.ok_or(
-                    Selector12TailError::RequiredField {
-                        actor,
-                        offset: 0x148,
-                        address: 0x0046_7b7e,
-                    },
-                )?;
-                let (world, distance) = self
-                    .selector12_tail_geometry::<<H as ActorTerrainHost>::Error>(
-                        actor,
-                        primary,
-                        0x0046_7b97,
+                    let (world, distance) = self
+                        .selector12_tail_geometry::<<H as ActorTerrainHost>::Error>(
+                            actor,
+                            secondary,
+                            0x0046_7abd,
+                        )?;
+                    self.derived_actor_mut(actor)?.secondary_distance = Some(distance);
+                    let local = self.actor(actor)?.rotating.basis.inverse_words(world);
+                    controls[1] = i32::from(local[2]) / 2;
+                    let timer = self.derived_actor(actor)?.secondary_far.ok_or(
+                        Selector12TailError::RequiredField {
+                            actor,
+                            offset: 0x15c,
+                            address: 0x0046_7b3c,
+                        },
                     )?;
-                self.derived_actor_mut(actor)?.word_14c = Some(distance);
-                let local = self.actor(actor)?.rotating.basis.inverse_words(world);
-                let spacing = self.family428650_actor(actor)?.words_204_208[1].ok_or(
-                    Selector12TailError::RequiredField {
-                        actor,
-                        offset: 0x208,
-                        address: 0x0046_7c0b,
-                    },
-                )? as i32;
-                let z = i32::from(local[2]);
-                controls[1] = if spacing >= 0 {
-                    z.wrapping_sub(spacing) / 2
-                } else {
-                    let mut forward = z / 2;
-                    if z > 0 {
-                        forward = forward.wrapping_sub(divide(
-                            spacing.wrapping_mul(z),
-                            distance.wrapping_add(1) as i32,
-                            0x0046_7c45,
-                        )?);
+                    if (timer as i32) > (request.microseconds as i32)
+                        && (distance as i32) > i32::from(self.object(actor)?.base.size)
+                    {
+                        self.derived_actor_mut(actor)?.secondary_far =
+                            Some(timer.wrapping_sub(request.microseconds));
+                    } else {
+                        if let Some(reference) = self.derived_actor(actor)?.secondary_target {
+                            self.release_actor_service(reference)?;
+                        }
+                        //00467B73 clears only after the normal deleting callback.
+                        self.derived_actor_mut(actor)?.secondary_target = None;
                     }
-                    forward
+                    (local, distance)
+                } else {
+                    let primary = self.derived_actor(actor)?.target.ok_or(
+                        Selector12TailError::RequiredField {
+                            actor,
+                            offset: 0x148,
+                            address: 0x0046_7b7e,
+                        },
+                    )?;
+                    let (world, distance) = self
+                        .selector12_tail_geometry::<<H as ActorTerrainHost>::Error>(
+                            actor,
+                            primary,
+                            0x0046_7b97,
+                        )?;
+                    self.derived_actor_mut(actor)?.target_distance = Some(distance);
+                    let local = self.actor(actor)?.rotating.basis.inverse_words(world);
+                    let spacing = self.family428650_actor(actor)?.words_204_208[1].ok_or(
+                        Selector12TailError::RequiredField {
+                            actor,
+                            offset: 0x208,
+                            address: 0x0046_7c0b,
+                        },
+                    )? as i32;
+                    let z = i32::from(local[2]);
+                    controls[1] = if spacing >= 0 {
+                        z.wrapping_sub(spacing) / 2
+                    } else {
+                        let mut forward = z / 2;
+                        if z > 0 {
+                            forward = forward.wrapping_sub(divide(
+                                spacing.wrapping_mul(z),
+                                distance.wrapping_add(1) as i32,
+                                0x0046_7c45,
+                            )?);
+                        }
+                        forward
+                    };
+                    self.selector12_tail_fire_gate::<<H as ActorTerrainHost>::Error>(
+                        actor,
+                        local,
+                        distance,
+                        world,
+                        request.microseconds,
+                        &mut request.firing,
+                    )?;
+                    (local, distance)
                 };
-                self.selector12_tail_fire_gate::<<H as ActorTerrainHost>::Error>(
-                    actor,
-                    local,
-                    distance,
-                    world,
-                    request.microseconds,
-                    &mut request.firing,
-                )?;
-                (local, distance)
-            };
             if distance != 0 {
                 let turn = divide(
                     i32::from(local[0]).wrapping_shl(14),
@@ -300,7 +301,7 @@ impl ObjectArena {
         firing: &mut crate::object_runtime::ActorWeaponFireContext<'_>,
     ) -> Result<(), Selector12TailError<E>> {
         let derived = self.derived_actor(actor)?;
-        let Some(behavior) = derived.behavior_140.as_ref() else {
+        let Some(behavior) = derived.behavior.as_ref() else {
             return Ok(());
         };
         if (distance as i32) >= derived.word_164 {
@@ -309,7 +310,7 @@ impl ObjectArena {
         if self.family428650_actor(actor)?.byte_22c == 0 {
             return Ok(());
         }
-        if derived.word_150 != Some(3) {
+        if derived.target_status != Some(3) {
             return Ok(());
         }
         let index = behavior.byte_10 as i8;
@@ -341,7 +342,7 @@ impl ObjectArena {
         self.fire_actor_weapon(
             actor,
             crate::object_runtime::ActorWeaponFireRequest {
-                target: self.derived_actor(actor)?.target_148,
+                target: self.derived_actor(actor)?.target,
                 distance,
                 world,
                 microseconds,

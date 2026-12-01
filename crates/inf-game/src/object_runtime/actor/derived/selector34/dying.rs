@@ -108,7 +108,7 @@ impl ObjectArena {
                     None => None,
                 };
                 // 00434181 overwrites +148 without destroying its old target.
-                self.derived_actor_mut(actor)?.target_148 = target;
+                self.derived_actor_mut(actor)?.target = target;
                 let state = self.selector34_actor_mut(actor)?;
                 state.byte_238 = 0;
                 state.word_230 = 0;
@@ -147,7 +147,7 @@ impl ObjectArena {
                 )?;
                 // X/Z are read after the visual; a NULL +148 faults natively.
                 let [x, _, z] = self.selector34_dying_position(actor)?;
-                let reference = self.derived_actor(actor)?.target_148.ok_or(
+                let reference = self.derived_actor(actor)?.target.ok_or(
                     Selector34DyingError::RequiredField {
                         actor,
                         offset: 0x148,

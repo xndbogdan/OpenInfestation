@@ -145,7 +145,7 @@ impl crate::object_runtime::ObjectArena {
         if let super::ActorExtension::Selector61(ship) = &self.actor(actor)?.extension {
             return Ok(&ship.behavior_138);
         }
-        Ok(&self.derived_actor(actor)?.behavior_140)
+        Ok(&self.derived_actor(actor)?.behavior)
     }
 
     pub(in crate::object_runtime) fn actor_behavior_storage_mut(
@@ -155,7 +155,7 @@ impl crate::object_runtime::ObjectArena {
         if self.selector61(actor).is_ok() {
             return Ok(&mut self.selector61_mut(actor)?.behavior_138);
         }
-        Ok(&mut self.derived_actor_mut(actor)?.behavior_140)
+        Ok(&mut self.derived_actor_mut(actor)?.behavior)
     }
 
     pub fn teardown_actor_behavior(

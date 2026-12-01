@@ -166,7 +166,7 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
         } else {
             Some([0, 0, spec["sound"].as_u64().unwrap_or(0) as u16, 0])
         };
-        derived.target_148 = old_target;
+        derived.target = old_target;
         arena.owned_mut(actor).unwrap().state.base.size =
             spec["size"].as_u64().unwrap_or(400) as u16;
         let mut host = Host {
@@ -223,19 +223,15 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
             .helper_218
             .as_ref()
             .map(|h| json!([h.words_00_04[0].map(label), h.words_00_04[1]]));
-        let target = arena
-            .derived_actor(actor)
-            .unwrap()
-            .target_148
-            .map(|reference| {
-                let target = arena.native_target(reference).unwrap();
-                let referent = target.object_referent();
-                if referent == Some(a) || target.handle_04() == a_handle {
-                    "A"
-                } else {
-                    "B"
-                }
-            });
+        let target = arena.derived_actor(actor).unwrap().target.map(|reference| {
+            let target = arena.native_target(reference).unwrap();
+            let referent = target.object_referent();
+            if referent == Some(a) || target.handle_04() == a_handle {
+                "A"
+            } else {
+                "B"
+            }
+        });
         let actual = json!({"error":error,"events":host.events,"target":target,"timer":state.words_188_19c[1],"policy":state.word_228,
             "range":state.words_204_208[1],"enabled":state.byte_22c,"flags":state.word_22e,"helper":helper,"rng":host.rng});
         let mut expected = expected.clone();

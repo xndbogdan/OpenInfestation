@@ -59,7 +59,7 @@ fn request<'a>() -> DerivedActorConstructionRequest<'a> {
 fn set_word(arena: &mut ObjectArena, actor: ObjectId, at: u16, value: u32) {
     match at {
         0x144 => arena.derived_actor_mut(actor).unwrap().word_144 = value as i32,
-        0x14c => arena.derived_actor_mut(actor).unwrap().word_14c = Some(value),
+        0x14c => arena.derived_actor_mut(actor).unwrap().target_distance = Some(value),
         0x184 => arena.family428650_actor_mut(actor).unwrap().word_184 = value as i32,
         0x18c..=0x194 => {
             arena.family428650_actor_mut(actor).unwrap().words_188_19c
@@ -83,7 +83,7 @@ fn get_word(arena: &ObjectArena, actor: ObjectId, at: u16) -> u32 {
     let derived = arena.derived_actor(actor).unwrap();
     match at {
         0x144 => derived.word_144 as u32,
-        0x14c => derived.word_14c.unwrap(),
+        0x14c => derived.target_distance.unwrap(),
         0x184 => family.word_184 as u32,
         0x18c..=0x194 => family.words_188_19c[usize::from((at - 0x188) / 4)].unwrap(),
         0x208 => family.words_204_208[1].unwrap(),
@@ -252,7 +252,7 @@ fn selector35_rescue_matches_the_original() {
                 Some(arena.import_fixture_target(target))
             }
         };
-        arena.derived_actor_mut(ship).unwrap().target_148 = current;
+        arena.derived_actor_mut(ship).unwrap().target = current;
         // The players; the first one's unit through +D4.
         let players: Vec<_> = (0..u(&i["players"]))
             .map(|_| arena.add_world_player([0; inf_formats::GRANT_MASK_WORDS]))
@@ -394,8 +394,8 @@ fn selector35_rescue_matches_the_original() {
             "flags2c": if disposed("ship") { out["flags2c"].clone() } else { json!(base.flags) },
             "dirty38": if disposed("ship") { out["dirty38"].clone() } else { json!(base.dirty_word) },
             "eax": eax,
-            "current": target_value(&arena, derived.target_148),
-            "current_is_original": derived.target_148.is_some() && derived.target_148 == current,
+            "current": target_value(&arena, derived.target),
+            "current_is_original": derived.target.is_some() && derived.target == current,
         });
         assert_eq!(&actual, out, "{label}");
         assert_eq!(

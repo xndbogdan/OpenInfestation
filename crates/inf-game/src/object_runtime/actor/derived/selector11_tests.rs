@@ -189,7 +189,7 @@ fn behavior_command_skips_absent_operand_until_behavior_exists() {
     let behavior = arena
         .derived_actor_mut(object)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_mut()
         .unwrap();
     behavior.word_04 = 0x7654_3210;
@@ -207,7 +207,7 @@ fn behavior_command_skips_absent_operand_until_behavior_exists() {
     let mut expected = arena
         .derived_actor(object)
         .unwrap()
-        .behavior_140
+        .behavior
         .clone()
         .unwrap();
     expected.word_04 = 0xffff_0123;
@@ -220,7 +220,7 @@ fn behavior_command_skips_absent_operand_until_behavior_exists() {
         )
         .unwrap());
     assert_eq!(
-        arena.derived_actor(object).unwrap().behavior_140.as_ref(),
+        arena.derived_actor(object).unwrap().behavior.as_ref(),
         Some(&expected)
     );
 }
@@ -262,7 +262,7 @@ fn delegation_rejection_and_postinit_keep_their_original_owners() {
         arena
             .derived_actor(object)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap()
             .byte_10,

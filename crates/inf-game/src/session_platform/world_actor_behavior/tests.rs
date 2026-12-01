@@ -244,7 +244,7 @@ fn point_change_reads_actual_process_after_allocation_and_retains_reached_status
         // This owner differs deliberately from the registry's sentinel.
         host.factory_process.process_null_handle = Some(ActorHandle::from_raw(0x1020_3040));
         FamilyBehaviorHost::change(host, arena, actor, profile, 2, true).unwrap();
-        let reference = arena.derived_actor(actor).unwrap().target_148.unwrap();
+        let reference = arena.derived_actor(actor).unwrap().target.unwrap();
         let NativeTarget::FixedPosition(target) = arena.native_target(reference).unwrap() else {
             panic!("actual fixed-position constructor");
         };
@@ -271,7 +271,7 @@ fn point_change_reads_actual_process_after_allocation_and_retains_reached_status
             arena.family428650_actor(other).unwrap().word_228,
             0x0053_11e4
         );
-        assert_eq!(arena.derived_actor(other).unwrap().target_148, None);
+        assert_eq!(arena.derived_actor(other).unwrap().target, None);
         assert_eq!(*host.process_rng, rng);
         // Native allocationNULL precedes even the absent process read.
         let null_actor = constructor_actor(arena, host);
@@ -279,7 +279,7 @@ fn point_change_reads_actual_process_after_allocation_and_retains_reached_status
             .actor_service_heap_mut()
             .script([FixtureActorServiceAllocation::Null]);
         FamilyBehaviorHost::change(host, arena, null_actor, profile, 2, true).unwrap();
-        assert_eq!(arena.derived_actor(null_actor).unwrap().target_148, None);
+        assert_eq!(arena.derived_actor(null_actor).unwrap().target, None);
     });
 }
 

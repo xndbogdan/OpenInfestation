@@ -78,21 +78,21 @@ fn guard_requires_initialization_preserves_no_change_and_replaces_owned_storage(
         arena.derived_actor_mut(actor).unwrap().byte_13d = Some(0x81);
         assert!(arena.admit_derived_actor(actor).unwrap());
     }
-    let initial = arena.derived_actor(second).unwrap().behavior_140.clone();
+    let initial = arena.derived_actor(second).unwrap().behavior.clone();
     let state = arena.derived_actor_mut(first).unwrap();
-    state.behavior_140.as_mut().unwrap().entries_18[0][1] = 0x1234;
+    state.behavior.as_mut().unwrap().entries_18[0][1] = 0x1234;
     state.byte_13d = Some(0xff);
-    let previous = state.behavior_140.clone();
+    let previous = state.behavior.clone();
     assert!(arena.admit_derived_actor(first).unwrap());
-    assert_eq!(arena.derived_actor(first).unwrap().behavior_140, previous);
-    assert_eq!(arena.derived_actor(second).unwrap().behavior_140, initial);
+    assert_eq!(arena.derived_actor(first).unwrap().behavior, previous);
+    assert_eq!(arena.derived_actor(second).unwrap().behavior, initial);
 
     arena.derived_actor_mut(first).unwrap().byte_13d = Some(3);
     assert!(arena.admit_derived_actor(first).unwrap());
     let replacement = arena
         .derived_actor(first)
         .unwrap()
-        .behavior_140
+        .behavior
         .as_ref()
         .unwrap();
     assert_eq!(replacement.entries_18.len(), 1);
@@ -110,8 +110,8 @@ fn guard_requires_initialization_preserves_no_change_and_replaces_owned_storage(
     let ActorExtension::Derived(retired_derived) = retired_actor.extension else {
         panic!("retired derived state");
     };
-    assert!(retired_derived.behavior_140.is_none());
-    assert_eq!(arena.derived_actor(second).unwrap().behavior_140, initial);
+    assert!(retired_derived.behavior.is_none());
+    assert_eq!(arena.derived_actor(second).unwrap().behavior, initial);
     arena
         .destroy(crate::object_runtime::ObjectDestructionRequest {
             object: second,

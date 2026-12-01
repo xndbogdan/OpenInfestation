@@ -141,11 +141,11 @@ impl ObjectArena {
         vehicle: ObjectId,
         null: ActorHandle,
     ) -> Result<AimEvaluator, ObjectError> {
-        let mut handle = match self.derived_actor(vehicle)?.target_148 {
+        let mut handle = match self.derived_actor(vehicle)?.target {
             Some(reference) => self.native_target(reference)?.handle_04(),
             None => null,
         };
-        let armed = self.derived_actor(vehicle)?.behavior_140.is_some();
+        let armed = self.derived_actor(vehicle)?.behavior.is_some();
         if armed {
             let live = self
                 .resolve_actor_handle(handle)
@@ -331,7 +331,7 @@ impl ObjectArena {
         vehicle: ObjectId,
         offset: u32,
     ) -> Result<u32, VehicleDriveError<E>> {
-        let behavior = self.derived_actor(vehicle)?.behavior_140.as_ref().ok_or(
+        let behavior = self.derived_actor(vehicle)?.behavior.as_ref().ok_or(
             VehicleDriveError::UnknownField {
                 vehicle,
                 offset: 0x140,
@@ -360,7 +360,7 @@ impl ObjectArena {
         settings_7c: u32,
     ) -> Result<NativeHeapRef, VehicleDriveError<E>> {
         let mut kept = None;
-        if let Some(reference) = self.derived_actor(vehicle)?.target_148 {
+        if let Some(reference) = self.derived_actor(vehicle)?.target {
             let mut target = self.native_target(reference)?;
             let retargeted = match &mut target {
                 NativeTarget::ActorFollow(follow) => {
@@ -374,7 +374,7 @@ impl ObjectArena {
                 kept = Some(reference);
             } else {
                 self.release_actor_service(reference)?;
-                self.derived_actor_mut(vehicle)?.target_148 = None;
+                self.derived_actor_mut(vehicle)?.target = None;
             }
         }
         let reference = match kept {
@@ -383,7 +383,7 @@ impl ObjectArena {
                 let handle = self.actor(best)?.handle;
                 let reference =
                     self.follow_target_resource(FollowTargetRequest::resolve_actor(handle))?;
-                self.derived_actor_mut(vehicle)?.target_148 = reference;
+                self.derived_actor_mut(vehicle)?.target = reference;
                 reference
             }
         };
@@ -437,7 +437,7 @@ impl ObjectArena {
         sight: Sight,
         null: ActorHandle,
     ) -> Result<(), VehicleDriveError<E>> {
-        if let Some(reference) = self.derived_actor_mut(vehicle)?.target_148.take() {
+        if let Some(reference) = self.derived_actor_mut(vehicle)?.target.take() {
             self.release_actor_service(reference)?;
         }
         let Some(hit) = sight.hit else {
@@ -465,7 +465,7 @@ impl ObjectArena {
         if let Some(reference) = reference {
             self.construct_native_target(reference, data)?;
         }
-        self.derived_actor_mut(vehicle)?.target_148 = reference;
+        self.derived_actor_mut(vehicle)?.target = reference;
         Ok(())
     }
 }

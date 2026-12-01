@@ -94,7 +94,7 @@ impl ObjectArena {
                 selected.target.expect("selected native pointer"),
                 WeightedTargetConstructorNull::Process(host),
             )?;
-            self.derived_actor_mut(actor)?.target_148 = clone;
+            self.derived_actor_mut(actor)?.target = clone;
             let clone = clone.ok_or(FamilyAttackError::MissingClone(actor))?;
             let clone_data = self.native_target(clone)?;
             if let Some(target_actor) = self.resolve_target_actor(&clone_data)? {

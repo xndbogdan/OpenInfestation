@@ -74,15 +74,14 @@ fn canonical_58_and_7c_queries_are_pure_with_distinct_behavior_presence() {
         // The base's +CC is null, and the family's separate +22C is zero.
         // Neither changes the +58 self callback; +140 is also genuinely null.
         assert!(!arena.intro_active_component(actor).unwrap());
-        assert_eq!(arena.derived_actor(actor).unwrap().behavior_140, None);
+        assert_eq!(arena.derived_actor(actor).unwrap().behavior, None);
         arena.actor_mut(actor).unwrap().team = u32::MAX;
         arena.actor_mut(actor).unwrap().life_state = i32::MIN as u32;
         let before = arena.object(actor).unwrap().clone();
         assert_eq!(arena.actor_derived_component(actor).unwrap(), Some(actor));
         assert!(!arena.actor_behavior_presence_7c(actor).unwrap());
         assert_eq!(arena.object(actor).unwrap(), &before);
-        arena.derived_actor_mut(actor).unwrap().behavior_140 =
-            behavior::build_actor_behavior(1, 0, 3);
+        arena.derived_actor_mut(actor).unwrap().behavior = behavior::build_actor_behavior(1, 0, 3);
         let before = arena.object(actor).unwrap().clone();
         assert_eq!(arena.actor_derived_component(actor).unwrap(), Some(actor));
         assert!(arena.actor_behavior_presence_7c(actor).unwrap());

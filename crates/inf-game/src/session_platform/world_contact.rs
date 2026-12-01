@@ -1277,7 +1277,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                     _ => None,
                 };
                 if let Some(address) = partner_d0 {
-                    if let Some(reference) = arena.derived_actor(actor)?.target_148 {
+                    if let Some(reference) = arena.derived_actor(actor)?.target {
                         if arena.native_target(reference)?.handle_04() == arena.actor(other)?.handle
                         {
                             match other_class {

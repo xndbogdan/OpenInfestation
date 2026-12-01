@@ -226,7 +226,7 @@ impl Host {
                 let state = arena
                     .derived_actor_mut(self.owner)
                     .unwrap()
-                    .behavior_140
+                    .behavior
                     .as_mut()
                     .unwrap();
                 if offset <= 0x10 && offset + data.len() > 0x10 {
@@ -344,7 +344,7 @@ impl Host {
         let behavior = arena
             .derived_actor(self.owner)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap();
         assert_eq!(regions["behavior"][0x10], Some(behavior.byte_10));

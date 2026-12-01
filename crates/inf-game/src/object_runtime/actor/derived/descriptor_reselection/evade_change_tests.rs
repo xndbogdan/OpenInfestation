@@ -61,7 +61,7 @@ fn family_evade_entry_matches_56_original_thunk_and_final_virtual_receipts() {
                 word_10: 8,
             }))
         });
-        arena.derived_actor_mut(actor).unwrap().target_148 = old;
+        arena.derived_actor_mut(actor).unwrap().target = old;
         let state = arena.family428650_actor_mut(actor).unwrap();
         state.word_228 = number(&input["status"]);
         state.words_188_19c[1] = Some(number(&input["timer"]));
@@ -140,7 +140,7 @@ fn family_evade_entry_matches_56_original_thunk_and_final_virtual_receipts() {
             number(&case["allocation_attempts"]) as usize,
             "{case}"
         );
-        let current = arena.derived_actor(actor).unwrap().target_148;
+        let current = arena.derived_actor(actor).unwrap().target;
         let name = if current.is_none() {
             None
         } else if current == old {
@@ -241,7 +241,7 @@ fn family_evade_false_low_byte_and_null_allocation_do_not_read_unavailable_sourc
         )
         .unwrap();
     assert_eq!(rng, expected_rng);
-    assert_eq!(arena.derived_actor(actor).unwrap().target_148, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().target, None);
     assert_eq!(
         arena.family428650_actor(actor).unwrap().words_188_19c[1],
         Some(0)

@@ -150,14 +150,14 @@ impl ObjectArena {
     /// deletion, then clears +22C. Weighted source slots and scores survive.
     pub fn clear_family_current_targets(&mut self, actor: ObjectId) -> Result<(), ObjectError> {
         self.family428650_actor(actor)?;
-        if let Some(reference) = self.derived_actor(actor)?.target_148 {
+        if let Some(reference) = self.derived_actor(actor)?.target {
             self.release_actor_service(reference)?;
         }
-        self.derived_actor_mut(actor)?.target_148 = None;
-        if let Some(reference) = self.derived_actor(actor)?.target_154 {
+        self.derived_actor_mut(actor)?.target = None;
+        if let Some(reference) = self.derived_actor(actor)?.secondary_target {
             self.release_actor_service(reference)?;
         }
-        self.derived_actor_mut(actor)?.target_154 = None;
+        self.derived_actor_mut(actor)?.secondary_target = None;
         self.family428650_actor_mut(actor)?.byte_22c = 0;
         Ok(())
     }

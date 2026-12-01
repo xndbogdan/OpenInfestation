@@ -421,7 +421,7 @@ fn the_update_matches_00405fc0() {
                 .follow_target_resource(FollowTargetRequest::resolve_actor(target))
                 .unwrap();
             if let Ok(derived) = arena.derived_actor_mut(unit) {
-                derived.target_148 = target;
+                derived.target = target;
             }
         }
         let mut host = Host {

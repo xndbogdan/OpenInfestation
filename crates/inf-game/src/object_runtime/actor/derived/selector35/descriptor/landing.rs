@@ -56,7 +56,7 @@ impl ObjectArena {
     ) -> Result<(), Selector35DescriptorError<H::Error>> {
         // 0043E396: no site anywhere, or no current target, gives it up.
         if self.selector35_actor(actor)?.byte_26c != 0
-            || self.derived_actor(actor)?.target_148.is_none()
+            || self.derived_actor(actor)?.target.is_none()
         {
             self.family428650_actor_mut(actor)?.word_22e |= 1;
             return Ok(());
@@ -84,7 +84,7 @@ impl ObjectArena {
                     state.word_234 = size + 500;
                 }
                 // 0043E628: a ship with a helper target `+154` stops here.
-                if self.derived_actor(actor)?.target_154.is_some() {
+                if self.derived_actor(actor)?.secondary_target.is_some() {
                     next = 0;
                 }
                 self.family428650_actor_mut(actor)?.words_188_19c[2] = Some(next);

@@ -170,7 +170,7 @@ impl ObjectArena {
             return Ok(());
         }
         let holder = self.shot32_holder(shot, owner)?;
-        let Some(target) = self.derived_actor(holder)?.target_148 else {
+        let Some(target) = self.derived_actor(holder)?.target else {
             return Ok(());
         };
         let state = self.shot32(shot)?;
@@ -313,8 +313,8 @@ impl ObjectArena {
             return Ok(());
         };
         let holder = self.shot32_holder(shot, owner)?;
-        let target = self.derived_actor(holder)?.target_148;
-        if self.derived_actor(holder)?.behavior_140.is_some() {
+        let target = self.derived_actor(holder)?.target;
+        if self.derived_actor(holder)?.behavior.is_some() {
             // 0048D730(1, +144, owner).
             let slot = u32::from(self.shot32(shot)?.word_144);
             let muzzle = self.actor_behavior_group_position(owner, slot)?;

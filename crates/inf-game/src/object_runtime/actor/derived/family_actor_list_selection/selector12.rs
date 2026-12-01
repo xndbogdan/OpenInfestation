@@ -141,7 +141,7 @@ mod tests {
         arena.actor_mut(candidate).unwrap().team = 1;
         arena.actor_mut(candidate).unwrap().life_state = 3;
         arena.owned_mut(candidate).unwrap().state.base.flags = 0x20;
-        arena.derived_actor_mut(candidate).unwrap().behavior_140 =
+        arena.derived_actor_mut(candidate).unwrap().behavior =
             crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
         // Earlier captured radius1000 remains the range/quarter input. Fresh
         // radius4 makes the reached base -4. This is a private phase receipt;
@@ -364,7 +364,7 @@ impl ObjectArena {
             } else if let Some(component) = self.actor_derived_component(candidate)? {
                 // 00468487 directly captures +140, retaining presence/base
                 // through the gate rather than calling candidate virtual7C.
-                let present = self.derived_actor(component)?.behavior_140.is_some();
+                let present = self.derived_actor(component)?.behavior.is_some();
                 let base = self.family_radius_score(actor, distance_squared)?;
                 let classification = self.actor(candidate)?.team;
                 let relation = {

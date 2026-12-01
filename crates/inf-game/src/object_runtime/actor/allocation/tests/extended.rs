@@ -79,14 +79,17 @@ fn extended_constructor_matrix_changes_only_the_old_carries_distance_and_family_
         if !matches!(class, Constructor::Shared | Constructor::Selector30) {
             let state = extended.derived_actor(actual).unwrap();
             assert_eq!(
-                (state.word_14c, state.word_150),
+                (state.target_distance, state.target_status),
                 (Some(0), Some(0)),
                 "{class:?}"
             );
-            assert_eq!((state.word_158, state.word_15c), (None, None));
+            assert_eq!(
+                (state.secondary_distance, state.secondary_far),
+                (None, None)
+            );
             assert_eq!((state.word_16c, state.word_170), (None, None));
-            strict.derived_actor_mut(expected).unwrap().word_14c = Some(0);
-            strict.derived_actor_mut(expected).unwrap().word_150 = Some(0);
+            strict.derived_actor_mut(expected).unwrap().target_distance = Some(0);
+            strict.derived_actor_mut(expected).unwrap().target_status = Some(0);
         }
         if let Ok(derived) = strict.derived_actor_mut(expected) {
             if let DerivedActorClass::Selector11(state) = &mut derived.class {
@@ -153,7 +156,7 @@ fn extended_constructor_matrix_changes_only_the_old_carries_distance_and_family_
     // The existing full four-carry matrix remains unchanged and owns old mode.
     let mut old = selected(OLD);
     let actor = construct(&mut old, Constructor::Selector12, &mut 0, &grants);
-    assert_eq!(old.derived_actor(actor).unwrap().word_14c, None);
+    assert_eq!(old.derived_actor(actor).unwrap().target_distance, None);
 }
 
 fn finish(
@@ -206,14 +209,14 @@ fn both_fresh_helper_gates_are_explicit_and_preserve_existing_header_and_rows() 
             let actor = construct(&mut arena, class, &mut 0, &grants);
             let allocation = retained(vec![0; 18]);
             prepare_finish(&mut arena, actor, class, &allocation);
-            assert!(arena.derived_actor(actor).unwrap().behavior_140.is_none());
+            assert!(arena.derived_actor(actor).unwrap().behavior.is_none());
             finish(&mut arena, actor, class, Some(&terrain), &grants).unwrap();
             assert!(arena
                 .family428650_actor(actor)
                 .unwrap()
                 .helper_218
                 .is_none());
-            arena.derived_actor_mut(actor).unwrap().behavior_140 =
+            arena.derived_actor_mut(actor).unwrap().behavior =
                 crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
             finish(&mut arena, actor, class, Some(&terrain), &grants).unwrap();
             let helper = arena
@@ -255,7 +258,7 @@ fn helper_creation_waits_for_earlier_postinit_reads_and_keeps_clamp_prefix_on_er
     bytes[16..18].copy_from_slice(&1500_u16.to_le_bytes());
     let allocation = retained(bytes);
     prepare_finish(&mut arena, actor, Constructor::Selector12, &allocation);
-    arena.derived_actor_mut(actor).unwrap().behavior_140 =
+    arena.derived_actor_mut(actor).unwrap().behavior =
         crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
     assert!(matches!(
         finish(&mut arena, actor, Constructor::Selector12, None, &grants),
@@ -267,9 +270,9 @@ fn helper_creation_waits_for_earlier_postinit_reads_and_keeps_clamp_prefix_on_er
         .unwrap()
         .helper_218
         .is_none());
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(0));
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, Some(0));
     let common = construct(&mut arena, Constructor::Selector10, &mut 0, &grants);
-    arena.derived_actor_mut(common).unwrap().behavior_140 =
+    arena.derived_actor_mut(common).unwrap().behavior =
         crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
     assert!(matches!(
         finish(&mut arena, common, Constructor::Selector10, None, &grants),
@@ -354,7 +357,7 @@ fn attack_fixture(policy: ActorAllocationPolicy) -> (ObjectArena, ObjectId, Obje
     arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(reference);
     let allocation = retained(vec![0; 18]);
     prepare_finish(&mut arena, actor, Constructor::Selector10, &allocation);
-    arena.derived_actor_mut(actor).unwrap().behavior_140 =
+    arena.derived_actor_mut(actor).unwrap().behavior =
         crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
     finish(&mut arena, actor, Constructor::Selector10, None, &grants()).unwrap();
     arena.derived_actor_mut(actor).unwrap().sound_words_17c_182 = Some([0; 4]);
@@ -388,7 +391,7 @@ fn actual_attack_mismatch_writes_helper_timer_but_strict_and_old_stop_at_header(
         }
         assert_eq!(host.events, ["random"]);
         assert_eq!(host.rng, expected_rng);
-        assert!(arena.derived_actor(actor).unwrap().target_148.is_some());
+        assert!(arena.derived_actor(actor).unwrap().target.is_some());
         let family = arena.family428650_actor(actor).unwrap();
         assert_eq!(family.word_228, 0x0053_1244);
         assert_eq!(
@@ -475,7 +478,7 @@ fn real_object_target_writer_overrides_backing_and_failure_preserves_zero_and_cl
     let reference = arena.import_fixture_target(NativeTarget::ObjectPosition(data));
     arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc[5] = Some(reference);
     let request = FamilyObjectTargetChangeRequest { entering: true };
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(0));
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, Some(0));
     arena
         .change_family_object_target(
             actor,
@@ -483,8 +486,8 @@ fn real_object_target_writer_overrides_backing_and_failure_preserves_zero_and_cl
             WeightedTargetConstructorNull::Supplied(Some(ActorHandle::from_raw(0))),
         )
         .unwrap();
-    assert_eq!(arena.derived_actor(actor).unwrap().word_14c, Some(5));
-    let written_target = arena.derived_actor(actor).unwrap().target_148;
+    assert_eq!(arena.derived_actor(actor).unwrap().target_distance, Some(5));
+    let written_target = arena.derived_actor(actor).unwrap().target;
     assert_ne!(written_target, Some(reference), "actual clone identity");
     let snapshot = arena.object(actor).unwrap().clone();
     construct(&mut arena, Constructor::Selector12, &mut 0, &grants);
@@ -503,8 +506,8 @@ fn real_object_target_writer_overrides_backing_and_failure_preserves_zero_and_cl
             crate::object_runtime::ObjectError::ActorPositionUnknown(next)
         ))
     );
-    assert_eq!(arena.derived_actor(next).unwrap().word_14c, Some(0));
-    assert!(arena.derived_actor(next).unwrap().target_148.is_some());
+    assert_eq!(arena.derived_actor(next).unwrap().target_distance, Some(0));
+    assert!(arena.derived_actor(next).unwrap().target.is_some());
     assert_eq!(
         arena.family428650_actor(next).unwrap().words_204_208[1],
         before_size
@@ -576,7 +579,7 @@ fn preferred_update_keeps_zero_grant_lazy_and_extended_distance_does_not_fill_la
             ))
             .unwrap();
         let reference = arena.import_fixture_target(NativeTarget::ActorFollow(data));
-        arena.derived_actor_mut(actor).unwrap().target_148 = Some(reference);
+        arena.derived_actor_mut(actor).unwrap().target = Some(reference);
         let request = Selector12PreferredUpdateRequest {
             microseconds: 1,
             live_grants: &context,

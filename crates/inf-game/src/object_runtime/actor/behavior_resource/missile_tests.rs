@@ -440,7 +440,7 @@ fn replay_missile25_updates(fixture: &str, world_index: u32) -> (usize, Vec<Stri
                 ..follow(&made, vehicle_handle)
             }))
         });
-        arena.derived_actor_mut(launcher).unwrap().target_148 = held;
+        arena.derived_actor_mut(launcher).unwrap().target = held;
         // The refresh finds the vehicle where the recording's found it.
         if let Some(out) = update.target_out {
             let lift = arena.actor(vehicle).unwrap().size_eighth;
@@ -567,7 +567,7 @@ fn replay_missile25_updates(fixture: &str, world_index: u32) -> (usize, Vec<Stri
         if let Some(target) = target_after {
             arena.release_actor_service(target).unwrap();
         }
-        if let Some(target) = arena.derived_actor_mut(launcher).unwrap().target_148.take() {
+        if let Some(target) = arena.derived_actor_mut(launcher).unwrap().target.take() {
             arena.release_actor_service(target).unwrap();
         }
     }

@@ -349,7 +349,7 @@ fn destructor_missing_loan_is_lazy_after_real140_prefix_and_before_handle_releas
     let reference = arena.derived_actor(actor).unwrap().sound_168.unwrap();
     //Supplied already-exited descriptor domain permits the native425F70 suffix.
     arena.family428650_actor_mut(actor).unwrap().word_184 = -1;
-    arena.derived_actor_mut(actor).unwrap().behavior_140 =
+    arena.derived_actor_mut(actor).unwrap().behavior =
         crate::object_runtime::actor::behavior::build_actor_behavior(6, 0, 0);
     let handle = arena.actor(actor).unwrap().handle;
     assert_eq!(
@@ -361,7 +361,7 @@ fn destructor_missing_loan_is_lazy_after_real140_prefix_and_before_handle_releas
             ProcessSoundRecordError::RequiredTeardown(reference)
         ))
     );
-    assert!(arena.derived_actor(actor).unwrap().behavior_140.is_none());
+    assert!(arena.derived_actor(actor).unwrap().behavior.is_none());
     assert_eq!(
         arena.derived_actor(actor).unwrap().sound_168,
         Some(reference)

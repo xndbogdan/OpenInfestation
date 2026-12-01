@@ -147,7 +147,7 @@ impl ObjectArena {
         block: &PlayerControlBlock,
         context: &mut ActorWeaponFireContext<'_>,
     ) -> Result<(), FamilyPlayerWeaponError> {
-        if self.derived_actor(actor)?.behavior_140.is_none() {
+        if self.derived_actor(actor)?.behavior.is_none() {
             return Ok(());
         }
         self.tick_actor_behavior(actor, microseconds)?;

@@ -162,7 +162,7 @@ fn selector11_retarget_matches_native_segment_b() {
             let behavior = arena
                 .derived_actor_mut(actor)
                 .unwrap()
-                .behavior_140
+                .behavior
                 .as_mut()
                 .unwrap();
             behavior.byte_10 = 0;
@@ -183,7 +183,7 @@ fn selector11_retarget_matches_native_segment_b() {
                 FixedPositionTarget::from_point(ActorHandle::from_raw(0x4444), Some([0; 3])),
             ))
         });
-        arena.derived_actor_mut(actor).unwrap().target_148 = old;
+        arena.derived_actor_mut(actor).unwrap().target = old;
         arena.derived_actor_mut(actor).unwrap().word_164 = get(case, "range", 2500) as i32;
         arena.owned_mut(actor).unwrap().state.base.size = 120;
         arena.owned_mut(actor).unwrap().state.base.flags = 0x24;
@@ -271,11 +271,8 @@ fn selector11_retarget_matches_native_segment_b() {
         events.extend(host.events);
         assert_eq!(json!(events), case["events"], "{name}");
         let handle = |raw: u32| host.native_handles.get(&raw).copied().unwrap_or(raw);
-        let target = arena
-            .derived_actor(actor)
-            .unwrap()
-            .target_148
-            .map(|reference| match arena.native_target(reference).unwrap() {
+        let target = arena.derived_actor(actor).unwrap().target.map(|reference| {
+            match arena.native_target(reference).unwrap() {
                 NativeTarget::FixedPosition(point) => json!({"kind": 8,
                     "handle": point.handle_04.raw(), "focus": point.focus_08.unwrap(),
                     "word_10": point.word_10}),
@@ -283,7 +280,8 @@ fn selector11_retarget_matches_native_segment_b() {
                     "handle": handle(follow.handle_04.raw()), "focus_08": follow.focus_08.unwrap(),
                     "focus_14": follow.focus_14.unwrap(), "word_10": follow.word_10}),
                 other => panic!("{name}: {other:?}"),
-            });
+            }
+        });
         found += usize::from(target.as_ref().is_some_and(|target| target["kind"] == 2));
         let state = arena.selector11_actor(actor).unwrap();
         let port = json!({

@@ -146,7 +146,7 @@ impl ObjectArena {
             return Ok((None, None));
         }
         let mut target = None;
-        if let Some(reference) = self.derived_actor(vehicle)?.target_148 {
+        if let Some(reference) = self.derived_actor(vehicle)?.target {
             let mut native = self.native_target(reference)?;
             let refreshed = self.refresh_native_target(&mut native, reticle.settings_7c);
             self.write_native_target(reference, native)?;
@@ -191,7 +191,7 @@ impl ObjectArena {
         vehicle: ObjectId,
         settings_7c: u32,
     ) -> Result<FreeLookSource, PlayerHudError> {
-        let target = match self.derived_actor(vehicle)?.target_148 {
+        let target = match self.derived_actor(vehicle)?.target {
             None => FreeLookPick::Target(FreeLookTarget::Absent),
             Some(reference) => {
                 let mut native = self.native_target(reference)?;
@@ -358,7 +358,7 @@ impl ObjectArena {
             .ok_or(PlayerHudError::MaximumHealth(vehicle))?;
         let derived = self.derived_actor(vehicle)?;
         let behavior = derived
-            .behavior_140
+            .behavior
             .as_ref()
             .ok_or(PlayerHudError::Behavior(vehicle))?;
         let entry = |index: i8| {

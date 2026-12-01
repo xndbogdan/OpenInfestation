@@ -60,8 +60,7 @@ fn fixture(profile: Option<FamilyBehaviorProfile>) -> (ObjectArena, ObjectId) {
                 )
                 .unwrap();
             if behavior_present {
-                arena.derived_actor_mut(actor).unwrap().behavior_140 =
-                    build_actor_behavior(1, 0, 0);
+                arena.derived_actor_mut(actor).unwrap().behavior = build_actor_behavior(1, 0, 0);
             }
             actor
         }

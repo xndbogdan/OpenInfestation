@@ -156,7 +156,7 @@ fn behavior(arena: &mut ObjectArena, vehicle: ObjectId) -> &mut ActorBehaviorSta
     let ActorExtension::Derived(derived) = &mut arena.actor_mut(vehicle).unwrap().extension else {
         panic!("actual derived constructor");
     };
-    derived.behavior_140.as_mut().unwrap()
+    derived.behavior.as_mut().unwrap()
 }
 
 fn vehicle_fields(
@@ -359,7 +359,7 @@ fn live_nonvehicle_d8_bypasses_short_d4_copy_before_late_common_failure() {
     let ActorExtension::Derived(derived) = &mut arena.actor_mut(vehicle).unwrap().extension else {
         unreachable!();
     };
-    derived.behavior_140 = None;
+    derived.behavior = None;
     let first = arena.add_world_player([1; 6]);
     seed_player(&mut arena, first);
     let d8 = arena.actor(shared).unwrap().handle;
@@ -521,7 +521,7 @@ fn short_behavior_and_item_backing_preserve_reached_copy_before_manager() {
             else {
                 unreachable!();
             };
-            derived.behavior_140 = None;
+            derived.behavior = None;
         } else if matches!(phase, MissingSource::FourthRecord) {
             let source = behavior(&mut arena, vehicle);
             source.byte_10 = 0xff;

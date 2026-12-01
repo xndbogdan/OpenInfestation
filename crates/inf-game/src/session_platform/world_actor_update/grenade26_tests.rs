@@ -244,7 +244,7 @@ fn a_grenade_in_the_group_leaves_the_cannon_its_own_shot() {
             .arena
             .derived_actor(vehicle)
             .unwrap()
-            .behavior_140
+            .behavior
             .as_ref()
             .unwrap()
             .words_24[0]

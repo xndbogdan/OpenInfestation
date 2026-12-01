@@ -86,7 +86,7 @@ fn set_presence(actor: &mut ActorState, present: bool) {
     let ActorExtension::Derived(derived) = &mut actor.extension else {
         panic!("supplied derived actor")
     };
-    derived.behavior_140 = present.then(supplied_behavior);
+    derived.behavior = present.then(supplied_behavior);
 }
 
 struct Backing {

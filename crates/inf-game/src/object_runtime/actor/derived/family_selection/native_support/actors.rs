@@ -92,7 +92,7 @@ pub(super) fn supply_actor_fields(
     }
     if let Ok(derived) = arena.derived_actor_mut(id) {
         derived.word_164 = number(&supplied["radius"]) as i32;
-        derived.behavior_140 = supplied["behavior"].as_bool().unwrap().then(behavior);
+        derived.behavior = supplied["behavior"].as_bool().unwrap().then(behavior);
     }
     if let Ok(family) = arena.family428650_actor_mut(id) {
         family.count_1a0 = number(&supplied["count"]);

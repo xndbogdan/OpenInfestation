@@ -27,7 +27,7 @@ impl ObjectArena {
         // 0046CBCA/CD/D1: fresh query, signed BYTE+10, immediate DWORD store.
         let value = self
             .derived_actor(vehicle)?
-            .behavior_140
+            .behavior
             .as_ref()
             .ok_or(DerivedActorError::ShortVehicleBehavior(vehicle))?
             .byte_10;
@@ -36,7 +36,7 @@ impl ObjectArena {
         // 0046CBDB/DE/E2 independently reaches BYTE+11 and the next store.
         let value = self
             .derived_actor(vehicle)?
-            .behavior_140
+            .behavior
             .as_ref()
             .ok_or(DerivedActorError::ShortVehicleBehavior(vehicle))?
             .byte_11;
@@ -47,7 +47,7 @@ impl ObjectArena {
         for index in 0..16 {
             let value = self
                 .derived_actor(vehicle)?
-                .behavior_140
+                .behavior
                 .as_ref()
                 .ok_or(DerivedActorError::ShortVehicleBehavior(vehicle))?
                 .entries_18

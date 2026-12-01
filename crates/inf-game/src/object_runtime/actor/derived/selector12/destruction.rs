@@ -25,7 +25,7 @@ impl ObjectArena {
             behavior_present: self
                 .derived_actor(actor)
                 .map_err(|_| ObjectError::FamilyBehaviorDestructionBoundary(actor))?
-                .behavior_140
+                .behavior
                 .is_some(),
         };
         let descriptor = profile

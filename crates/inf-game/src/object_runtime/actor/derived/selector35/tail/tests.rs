@@ -161,12 +161,12 @@ fn selector35_tail_matches_21_native_target_clearance_and_control_cases() {
             words: std::array::from_fn(|n| u(&i["source_basis"][n])),
         };
         let derived = arena.derived_actor_mut(actor).unwrap();
-        derived.target_148 = i["current"].as_bool().unwrap().then_some(primary);
-        derived.target_154 = i["secondary"].as_bool().unwrap().then_some(secondary);
-        derived.word_14c = Some(0x87654321);
-        derived.word_150 = Some(0x98765432);
-        derived.word_158 = Some(0xabcdef01);
-        derived.word_15c = Some(u(&i["secondary_timer"]));
+        derived.target = i["current"].as_bool().unwrap().then_some(primary);
+        derived.secondary_target = i["secondary"].as_bool().unwrap().then_some(secondary);
+        derived.target_distance = Some(0x87654321);
+        derived.target_status = Some(0x98765432);
+        derived.secondary_distance = Some(0xabcdef01);
+        derived.secondary_far = Some(u(&i["secondary_timer"]));
         arena.family428650_actor_mut(actor).unwrap().words_204_208[1] =
             Some(i["speed"].as_i64().unwrap() as u32);
         let class = arena.selector35_actor_mut(actor).unwrap();
@@ -200,7 +200,7 @@ fn selector35_tail_matches_21_native_target_clearance_and_control_cases() {
         let d = arena.derived_actor(actor).unwrap();
         let s = arena.selector35_actor(actor).unwrap();
         assert_eq!(
-            json!({"controls":[controls.yaw as u32,controls.vertical as u32,controls.horizontal as u32,controls.direction_x as u32,controls.direction_z as u32],"word14c":d.word_14c.unwrap(),"word150":d.word_150.unwrap(),"secondary":d.target_154.is_some(),"word158":d.word_158.unwrap(),"word15c":d.word_15c.unwrap(),"word260":s.word_260.unwrap(),"byte250":s.byte_250,"flags":arena.object(actor).unwrap().base.flags}),
+            json!({"controls":[controls.yaw as u32,controls.vertical as u32,controls.horizontal as u32,controls.direction_x as u32,controls.direction_z as u32],"word14c":d.target_distance.unwrap(),"word150":d.target_status.unwrap(),"secondary":d.secondary_target.is_some(),"word158":d.secondary_distance.unwrap(),"word15c":d.secondary_far.unwrap(),"word260":s.word_260.unwrap(),"byte250":s.byte_250,"flags":arena.object(actor).unwrap().base.flags}),
             case["output"],
             "case{index}"
         );

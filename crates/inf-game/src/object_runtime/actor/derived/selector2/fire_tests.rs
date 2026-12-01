@@ -256,7 +256,7 @@ fn the_vehicle_fires_as_retail_does() {
             let behavior = arena
                 .derived_actor_mut(vehicle)
                 .unwrap()
-                .behavior_140
+                .behavior
                 .as_mut()
                 .unwrap();
             behavior.byte_10 = selected;
@@ -277,7 +277,7 @@ fn the_vehicle_fires_as_retail_does() {
             table[selected as usize * 11] = row[0];
             table[selected as usize * 11 + 1] = row[1];
         }
-        if let Some(old) = arena.derived_actor_mut(vehicle).unwrap().target_148.take() {
+        if let Some(old) = arena.derived_actor_mut(vehicle).unwrap().target.take() {
             arena.release_actor_service(old).unwrap();
         }
         let mut controls = PlayerControlBlock::default();
@@ -309,7 +309,7 @@ fn the_vehicle_fires_as_retail_does() {
             let handle = arena.actor(stand_in).unwrap().handle;
             let reference =
                 target.map(|target| arena.import_fixture_target(recorded_target(&target, handle)));
-            arena.derived_actor_mut(vehicle).unwrap().target_148 = reference;
+            arena.derived_actor_mut(vehicle).unwrap().target = reference;
         } else {
             arena.selector2_actor_mut(vehicle).unwrap().dwords_210_218[2] =
                 case["w218"].as_u64().unwrap() as u32 + 200_000;
@@ -354,7 +354,7 @@ fn the_vehicle_fires_as_retail_does() {
             let expected = if shot["kind"] == "predictive" {
                 predictive += 1;
                 Shot::Predictive(ActorWeaponFireRequest {
-                    target: arena.derived_actor(vehicle).unwrap().target_148,
+                    target: arena.derived_actor(vehicle).unwrap().target,
                     distance: shot["distance"].as_u64().unwrap() as u32,
                     world: triple(&words(&shot["delta"])).map(|word| word as i16),
                     microseconds: shot["time"].as_u64().unwrap() as u32,
@@ -371,7 +371,7 @@ fn the_vehicle_fires_as_retail_does() {
             let behavior = arena
                 .derived_actor(vehicle)
                 .unwrap()
-                .behavior_140
+                .behavior
                 .as_ref()
                 .unwrap();
             assert_eq!(
@@ -392,7 +392,7 @@ fn the_vehicle_fires_as_retail_does() {
             let behavior = arena
                 .derived_actor(vehicle)
                 .unwrap()
-                .behavior_140
+                .behavior
                 .as_ref()
                 .unwrap();
             assert_eq!(

@@ -1048,7 +1048,7 @@ fn supply_target(arena: &mut ObjectArena, vehicle: ObjectId, referent: ObjectId,
     if !v.is_null() && v["custody"] == "released" {
         arena.release_actor_service(target.unwrap()).unwrap();
     }
-    arena.derived_actor_mut(vehicle).unwrap().target_148 = target;
+    arena.derived_actor_mut(vehicle).unwrap().target = target;
 }
 fn supply_fields(arena: &mut ObjectArena, vehicle: ObjectId, referent: ObjectId, patch: &Value) {
     if let Some(v) = patch.get("vehicle") {
@@ -1376,7 +1376,7 @@ fn mutable_vehicle_targets_match_original_native_receipts() {
             let before_process = format!("{process:?}");
             let before_basis = camera_basis;
             let before_cache = arena.actor_handles.as_ref().map(|r| r.cache());
-            let before_reference = arena.derived_actor(vehicle).unwrap().target_148;
+            let before_reference = arena.derived_actor(vehicle).unwrap().target;
             let before_target = target_data(&arena, before_reference);
             let heap_attempts = arena.actor_service_heap().attempts().len();
             assert_eq!(
@@ -1442,7 +1442,7 @@ fn mutable_vehicle_targets_match_original_native_receipts() {
             );
             assert_eq!(objects(&arena), before_objects);
             assert_eq!(
-                arena.derived_actor(vehicle).unwrap().target_148,
+                arena.derived_actor(vehicle).unwrap().target,
                 before_reference
             );
             assert_eq!(

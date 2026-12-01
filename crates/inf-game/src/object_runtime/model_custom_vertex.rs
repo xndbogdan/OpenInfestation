@@ -250,7 +250,7 @@ impl ObjectArena {
         let world = request.vertices.row_words_439e10(extra(0)?)?;
         match selector {
             2 => {
-                if self.derived_actor(source)?.behavior_140.is_some() {
+                if self.derived_actor(source)?.behavior.is_some() {
                     self.capture_model_behavior_group(source, extra(1)?, world)?;
                 }
             }

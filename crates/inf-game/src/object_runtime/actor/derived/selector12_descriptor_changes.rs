@@ -84,7 +84,7 @@ impl ObjectArena {
                     Some(reference) => self.clone_native_target(reference, constructor_null)?,
                     None => None,
                 };
-                self.derived_actor_mut(actor)?.target_148 = replacement;
+                self.derived_actor_mut(actor)?.target = replacement;
                 //46731E reads this byte only after normal pointer publication.
                 if self.selector12_actor(actor)?.byte_29d == 0 {
                     self.family428650_actor_mut(actor)?.words_204_208[1] = Some(256);
@@ -126,7 +126,7 @@ impl ObjectArena {
                 } else {
                     None
                 };
-                self.derived_actor_mut(actor)?.target_148 = replacement;
+                self.derived_actor_mut(actor)?.target = replacement;
                 self.family428650_actor_mut(actor)?.words_188_19c[1] = Some(0);
             }
             Selector12DescriptorChangeKind::Target274 => {
@@ -139,12 +139,12 @@ impl ObjectArena {
                 self.family428650_actor_mut(actor)?.word_228 = 0x0053_a138;
                 if let Some(reference) = target {
                     let cloned = self.clone_native_target(reference, constructor_null)?;
-                    self.derived_actor_mut(actor)?.target_148 = cloned;
+                    self.derived_actor_mut(actor)?.target = cloned;
                     self.family428650_actor_mut(actor)?.words_204_208[1] = Some((-100_i32) as u32);
                 } else {
                     //The NULL arm reverses the pointer/spacing store order.
                     self.family428650_actor_mut(actor)?.words_204_208[1] = Some((-100_i32) as u32);
-                    self.derived_actor_mut(actor)?.target_148 = None;
+                    self.derived_actor_mut(actor)?.target = None;
                 }
             }
             Selector12DescriptorChangeKind::PreferredTarget27c284 => {
@@ -170,7 +170,7 @@ impl ObjectArena {
                 let target = self.native_target(reference)?;
                 let referent = self.resolve_target_actor(&target)?;
                 let cloned = self.clone_native_target(reference, constructor_null)?;
-                self.derived_actor_mut(actor)?.target_148 = cloned;
+                self.derived_actor_mut(actor)?.target = cloned;
                 self.family428650_actor_mut(actor)?.words_204_208[1] = Some(128);
                 self.family428650_actor_mut(actor)?.words_188_19c[1] = Some(0);
                 self.family428650_actor_mut(actor)?.words_188_19c[2] = Some(4_000_000);

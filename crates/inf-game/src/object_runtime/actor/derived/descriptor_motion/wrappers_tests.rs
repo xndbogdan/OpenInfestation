@@ -710,7 +710,7 @@ fn false_current_fc_reads_actual_score200_without_target_or_rng_work() {
     ] {
         let (mut arena, actor, owner) = retained_fixture(profile);
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
-        assert_eq!(arena.derived_actor(actor).unwrap().word_14c, None);
+        assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
         for source in [0, 1, 0x8000_0000, u32::MAX] {
             arena.family428650_actor_mut(actor).unwrap().words_1d8_200[5] = source;
             for factor in [0, 1, 1000, u16::MAX] {
