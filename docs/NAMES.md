@@ -134,7 +134,7 @@ current module path under `crates/inf-game/src/object_runtime/` (a leading
 | 57 | `powerball` / `Powerball` | The Powerball | `00526464` | `a/selector57*` | sure |
 | 58 | `save_pad` / `SavePad` | Pad the player stops on to save the respawn point | `004753E0`, `00527838` | `selector58*` | sure |
 | 59 | `boulders` / `Boulders` | The Boulders | `00405780`, `0051F900` | `a/selector59*` | sure |
-| 60 | `placement_spawner` / `PlacementSpawner` | Spawns units from a retained list of rows authored in the placement | `00480800`, `00527DE8` | `d/selector60*` | inferred |
+| 60 | `objectives` / `Objectives` | The world's objective owner: its list of goals, their per-frame progress, and the command slots that drive them; spawns actors as goals advance | `00480800`, `00527DE8` | `d/selector60*` | sure |
 | 61 | `pursuit_ship` / `PursuitShip` | The Pursuit Ship | `004128C0`, `00520700` | `a/selector61*` | sure |
 | 62 | `alien_attack` / `AlienAttack` | The Alien Brain's attack | `00463F60`, `00526DC8` | `a/selector62*` | sure |
 | 64 | `course_gate` / `CourseGate` | Course gate | `004407C0`, `00522A28` | `selector64*` | sure |
@@ -162,6 +162,7 @@ current module path under `crates/inf-game/src/object_runtime/` (a leading
 | 86 | `particle_emitter` / `ParticleEmitter` | Nonvisual particle emitter | `0042DE50` | `selector86/` | sure |
 | 87 | `map_annotation` / `MapAnnotation` | Map annotation node | `00528AB0` | `map_annotation/` | sure |
 | 88 | `intro_stage` / `IntroStage` | Intro-sequence stage actor (attached to the camera factory) | `00443890`, `00524AC0` | `a/selector88/` | inferred |
+| 89 | `dropped_pickup` / `DroppedPickup` | A pickup a dying actor drops; it lasts 10 s (timer at `+58`) | `0046E060`, `00527254` | `d/selector89*` | sure (role) |
 | 90 | `cinematic_helper` / `CinematicHelper` | Cinematic movement helper | `00462660`, `00526B50` | `a/selector90/` | sure |
 | 91 | `powerball_ball` / `PowerballBall` | Powerball's ball | `004027E0`, `0051F1E0` | `a/selector91*` | sure |
 | 92 | `powerball_goal` / `PowerballGoal` | Powerball's goal | `00403EC0`, `0051F2B0` | `race.rs` (listed there) | sure |
@@ -179,9 +180,8 @@ Count: 77 class numbers named in the table above (25 and 28 share one module).
 | 13 | Same query words as class 12, no admitted constructor, placed in no world | unknown: `class_13` |
 | 23 | Member of the `0040D800` structure family, nothing more | unknown: `class_23` |
 | 51 | Has a route node and a group list (`0051F658`); role not recorded | unknown: `class_51` |
-| 89 | Born from a dying actor, 10 s timer at `+58` (`0046E060`, `00527254`) | unknown: `class_89` |
 
-7 class numbers are still unknown (6, 7, 33, 13, 23, 51, 89). Class 6 has a
+6 class numbers are still unknown (6, 7, 33, 13, 23, 51). Class 6 has a
 descriptive name, but its role is only "the plain shared actor". Classes 0,
 1, 3 and 8 occur only as model-query selectors or frontend objects, not as
 actor classes. See Risks.
@@ -426,7 +426,7 @@ that changes identifiers only, rebased on the latest `main`.
 | `ActorExtension`, `DerivedActorClass` variants, `ObjectClass` kinds | U1 | U2, U3, U4, U5, U6 |
 | `AcamVehicle*` | U2 | U1, U6 (`session_platform`, `vehicle_hud`) |
 | `Walker*`, `Scientist*`, `TrackedTank*`, `VehicleUnit*`, `GroundUnit*`, `ProbeUnit*` | U3 | U4 (shared descriptors), U5, U6 |
-| `AiUnit*` (`Family428650*`), `AlienShip*`, `Pership*`, `Turret*`, `PlacementSpawner*`, `Eye*` | U4 | U3, U5, U6 |
+| `AiUnit*` (`Family428650*`), `AlienShip*`, `Pership*`, `Turret*`, `Objectives*`, `Eye*` | U4 | U3, U5, U6 |
 | `Structure*` (`Family40d800`), class types in `actor/selectorNN*` | U5 | U1, U6 |
 | `Selector…` names used in `inf-formats` | U5 (after everything else) | – |
 
