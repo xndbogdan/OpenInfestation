@@ -459,7 +459,7 @@ fn the_vehicles_row_seven_implant_takes_the_player_and_then_a_creature() {
 }
 
 /// With Pilot guided rockets (0xA4), 0046B110 sets the vehicle's row 4 to
-/// registry kind 12, resource 112: a selector 28 rocket with flag 0x200, so
+/// registry kind 12, resource 112: an ACAM missile (class 28) rocket with flag 0x200, so
 /// the firing arm hands it to the player as it does the implant. Held, its
 /// own update never runs; steered into the ground it spends its fuse, and
 /// the lifecycle flashes the world for the viewed rocket (00456B2E) and

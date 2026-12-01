@@ -1,4 +1,5 @@
-//! Scientist's actual +120/+11C services over the existing world owners.
+//! The scientist's dying services (`+120` and `+11C`) over the world's existing
+//! owners.
 
 use super::{WorldFamilyBehaviorError, WorldFamilyBehaviorHost};
 use crate::{

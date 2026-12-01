@@ -1,4 +1,4 @@
-//! World 19's members (resource 0x86, selector 80) over the loaded world and
+//! World 19's members (resource 0x86, class 80, the spawner member) over the loaded world and
 //! the production updates: raised through the factory where the spawner
 //! raises them, deep under the liquid, a member rises to the surface, gives
 //! up after five seconds without a target and sinks away.

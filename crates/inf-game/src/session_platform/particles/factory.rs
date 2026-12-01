@@ -1,5 +1,5 @@
-//! World factory services that do not require collision geometry. Reclamation
-//! still executes actual impact births on the retained particle cell.
+//! World factory services that need no collision geometry. Reclaiming a particle
+//! still runs the real impact births on the retained particle cell.
 
 use crate::{
     process_particles::{

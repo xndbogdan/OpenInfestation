@@ -1,5 +1,6 @@
-//! Live 0047C6E0 composition: task/statistics custody surrounds actual class
-//! reactions, retaliation, selection and lifecycle. No owner is snapshotted.
+//! The live damage chain (`0047C6E0`): the task and statistics bookkeeping around
+//! each class's reaction, its retaliation, target selection and lifecycle.
+//! Nothing is snapshotted.
 
 use inf_formats::FrontendExecutable;
 use thiserror::Error;
@@ -465,7 +466,7 @@ impl ProcessActorDamageServices for DamageServices<'_, '_> {
                 DerivedActorClass::Objectives(_) => {
                     if arena
                         .objectives_reacts_to_damage(actor)
-                        .map_err(|error| owner("00480C80 selector 60 reaction", error))?
+                        .map_err(|error| owner("00480C80 objectives reaction", error))?
                     {
                         arena
                             .react_derived_actor_damage(actor, callback, self.rng, &mut host)
@@ -477,7 +478,7 @@ impl ProcessActorDamageServices for DamageServices<'_, '_> {
             },
             // 005268AC+B4, 00525914+B4, 00525B88+B4, 005259E8+B4 and
             // 00525AB4+B4 are 0047CBC0 itself: the grenade, the mine, the
-            // missiles and the Bomb (selectors 26, 38, 25, 28 and 29).
+            // missiles and the Bomb (classes 26, 38, 25, 28 and 29).
             ActorExtension::BehaviorResource(_)
                 if arena.is_thrown(actor) || arena.is_missile(actor) || arena.is_bomb(actor) =>
             {

@@ -1,5 +1,6 @@
-//! Live projectile collision, damage and deletion services. All mutable owners
-//! are borrowed from the current world and process; none are copied for a shot.
+//! Projectile collision, damage and deletion in the live world. All mutable state
+//! is borrowed from the current world and process; nothing is copied for a
+//! shot.
 
 use inf_formats::FrontendExecutable;
 

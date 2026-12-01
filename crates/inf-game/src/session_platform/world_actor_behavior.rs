@@ -1,7 +1,8 @@
-//! Actual family +D8 service composition over the current world/process loans.
-//! Arena custody is passed freshly into every callback. Target resources and
-//! periodic temporaries remain in that arena's ActorServiceHeap; no shadow
-//! allocation, row snapshot or copied animation clock is installed here.
+//! The shared actor behavior step (the unit family's `+D8` update) over the
+//! current world and process resources. The arena is lent afresh to every
+//! callback. Target resources and periodic temporaries stay in that arena's
+//! `ActorServiceHeap`; no shadow allocation, row snapshot or copied animation
+//! clock is made here.
 
 use crate::{
     frontend_camera::AnimationClockSource,

@@ -251,7 +251,7 @@ fn evaluate(
 /// A row's first evaluation builds its temporary, copies the packet and
 /// disposes it; a later evaluation reads the ready row and builds nothing.
 /// The shared row 005310A0 names resource 110 (class 25, +68 and the
-/// DWORD +13E); the vehicle's row 0 names 116 (selector 32, +6C, +148 then
+/// DWORD +13E); the vehicle's row 0 names 116 (the cannon shot, class 32, +6C, +148 then
 /// +146), the row the probe drive stopped on.
 #[test]
 fn cache_initialization_builds_copies_and_disposes_its_temporary() {

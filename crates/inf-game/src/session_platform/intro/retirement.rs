@@ -1,5 +1,6 @@
-//! Production lifecycle and turret world-effect composition.
-//! All resources and mutable process owners come from the current Session.
+//! How a retiring actor and a turret's wreck reach the world's damage, particle
+//! and sound owners. All resources and mutable process state come from the
+//! current session.
 
 use inf_formats::{FrontendExecutable, TerrainResourceLookup};
 
@@ -60,7 +61,7 @@ pub(crate) struct RetirementOwners<'a> {
     /// The world's other damage owners. With them a retirement's blast
     /// (`004887D0`) damages every actor it reaches through that actor's own
     /// +B4, as retail's does; without them (the intro's sequence) it owns
-    /// only selector 11's.
+    /// only the turret's (class 11).
     pub world: Option<RetirementWorldOwners<'a>>,
 }
 
@@ -199,7 +200,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                             .map_err(|error| format!("00420B90 vehicle death: {error}"))
                     }
                     // 00527C00, 00526714, 00526648, 00526DC8, 0051F900,
-                    // 005279E0, 00521764, selector 60's 00527DE8, the
+                    // 005279E0, 00521764, the objectives' (class 60) 00527DE8, the
                     // barrier's 005205D8, and the Remote Beamer's and its
                     // receiver's 005274C4/00526530 bind +AC = 00404600, which only
                     // disposes the actor (00479FA0).

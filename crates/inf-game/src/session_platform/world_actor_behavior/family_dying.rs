@@ -1,5 +1,6 @@
-//! Family death descriptors over the current world, resource and process
-//! owners. The actor identity is retained across nested effects and factories.
+//! The death descriptors of the unit family (the AI base) over the current world,
+//! resource and process owners. The actor's identity is kept across nested
+//! effects and factories.
 use super::{WorldFamilyBehaviorError, WorldFamilyBehaviorHost};
 use crate::{
     object_runtime::{
@@ -96,9 +97,7 @@ impl WorldFamilyBehaviorHost<'_, '_> {
             DyingDescriptor::Pership(request) => {
                 arena
                     .run_pership_dying(actor, request, &mut host, self.process_rng)
-                    .map_err(|e| {
-                        WorldFamilyBehaviorError::owner("pership dying descriptor", e)
-                    })?;
+                    .map_err(|e| WorldFamilyBehaviorError::owner("pership dying descriptor", e))?;
                 matches!(request, PershipDyingRequest::Change { entering } if entering as u8 != 0)
             }
             DyingDescriptor::AlienShip(request) => {

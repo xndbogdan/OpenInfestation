@@ -1,4 +1,5 @@
-//! Current process camera, H12/H14 and particle owners for 0042DF40.
+//! Services for the particle emitter's (class 86) update `0042DF40`: the process
+//! camera, the terrain (H12), the flags (H14) and the particle owners.
 use crate::{
     object_runtime::{
         ActorContactHeaderHost, CameraGlobalState, ObjectArena, ObjectId, ParticleEmitterTrail,
@@ -34,9 +35,9 @@ impl ParticleEmitterUpdateHost for WorldParticleEmitterHost<'_, '_> {
         _: &mut ObjectArena,
         _: ObjectId,
     ) -> Result<[u16; 3], String> {
-        self.camera
-            .cached_position
-            .ok_or_else(|| "particle emitter requires retained process camera XYZ at005469E8".into())
+        self.camera.cached_position.ok_or_else(|| {
+            "particle emitter requires retained process camera XYZ at 005469E8".into()
+        })
     }
     fn surface_height(
         &mut self,

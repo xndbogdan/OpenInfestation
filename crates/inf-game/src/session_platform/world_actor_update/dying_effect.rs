@@ -1,4 +1,5 @@
-//! Live dying_effect services share the current H12, particle allocator and RNG.
+//! Services for the dying effect (class 66): it shares the current terrain
+//! (H12), the particle allocator and the random numbers.
 use crate::{
     object_runtime::{DyingEffectHost, DyingEffectParticle, ObjectArena, ObjectId},
     process_particles::{

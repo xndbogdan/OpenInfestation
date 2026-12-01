@@ -1,4 +1,8 @@
-//! 0048770C services the process furniture queue before actor callbacks.
+//! Furniture effects in the world tick. Before it calls the actors' update
+//! callbacks, the world update (`0048770C`) works through the process furniture
+//! queue: the effects queued by furniture that was hit or destroyed. This module
+//! lends that queue the world's services (radius damage, pickups, the camera
+//! flash, particles and sounds), so nested effects reach the real owners.
 
 use super::{PortPlatform, PortSession};
 use crate::{

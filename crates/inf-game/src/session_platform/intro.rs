@@ -1,6 +1,7 @@
-//! Intro-only phase-8 factory over actual menu, input, player and process owners.
-//! Serialize/Restore borrow the retained working profile after input selection.
-//! The final world's name read is phase 9's (00463550).
+//! The intro's phase-8 factory, built over the real menu, input, player and
+//! process owners. Serialize and Restore borrow the working profile that was kept
+//! after the input selection. The final world's name read belongs to phase 9
+//! (`00463550`).
 
 use super::*;
 use crate::frontend_bindings::FrontendDevice;

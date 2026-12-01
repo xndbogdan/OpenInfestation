@@ -1,5 +1,5 @@
-//! Production services for Turret's update 004019E0: the family effects
-//! and live damage, weapon, task and child-factory owners it reaches.
+//! Services for the turret's (class 11) update `004019E0`: the family effects, and
+//! the live damage, weapon, task and child-factory owners it reaches.
 
 use inf_formats::native_basis::NativeBasisMath;
 

@@ -1,4 +1,5 @@
-//! Canonical current component leaves and real predicate/particle composition.
+//! The behavior component leaves of the current world, and the real predicates and
+//! particle effects they compose with.
 use super::WorldFamilyBehaviorError;
 use crate::{
     frontend_camera::AnimationClockSource,

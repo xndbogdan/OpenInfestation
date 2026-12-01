@@ -1,4 +1,6 @@
-//! Authored process byte and complete Scientist motion reader provenance.
+//! Checks against the original executable: the authored startup byte that the
+//! scientist's surface snap reads, and the complete scientist motion reader
+//! (`00467DF0`).
 
 use inf_formats::{ByteSpan, FrontendExecutable};
 use sha2::{Digest, Sha256};

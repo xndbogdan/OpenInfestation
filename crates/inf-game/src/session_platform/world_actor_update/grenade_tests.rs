@@ -128,7 +128,7 @@ fn grenades(arena: &ObjectArena) -> Vec<ObjectId> {
 }
 
 /// The vehicle's row 8 (registry kind 14, resource 119) throws a standard
-/// grenade through the world's child factory: selector 26 at the emission
+/// grenade through the world's child factory: the grenade (class 26) at the emission
 /// point with the emission velocity, its 2 s fuse and Level 1's block.
 /// Run to its last 125 ms, it detonates through the lifecycle: state 1 and
 /// 0, the default burst's selector-22 visual (resource 54) and debris, the
@@ -1022,7 +1022,7 @@ fn the_detonator_sets_off_the_vehicles_bomb_and_its_neighbour() {
     assert_eq!(visuals(&world.arena), before + 2);
 }
 
-/// Row 12 (registry kind 20, resource 121) throws the charge, selector 27,
+/// Row 12 (registry kind 20, resource 121) throws the sticky charge (class 27),
 /// through the world's child factory. Beside Tabuchi's 0x13 generator
 /// (world 9, model 0x1A7, 2000 health) it sticks to the generator when they
 /// meet (00456010), and its update holds it there with the fuse at a

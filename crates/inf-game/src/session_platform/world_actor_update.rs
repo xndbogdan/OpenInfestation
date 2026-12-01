@@ -1,5 +1,7 @@
-//! Live shared family+24 services. These owners are independent of the intro
-//! controller and retain synchronous damage, particle and lifecycle effects.
+//! The live services the shared actor update step (the `+24` callbacks) needs:
+//! damage, particles, lifecycle effects and sounds. They do not depend on the
+//! intro controller. There is one submodule per actor class (or group of
+//! classes) below.
 use crate::{
     object_runtime::{
         ActorDamagePacket, ActorTimedDamageRequest, FamilyUpdateEffect, FamilyUpdateHost,
@@ -102,7 +104,7 @@ pub(crate) struct WorldFamilyUpdateHost<'a, 'exe> {
     pub sine_quarter: &'a [u16; 4096],
 }
 
-/// Selector 82's burst and sound (004098C0), over the world's particles
+/// The bursting boulder's (class 82) burst and sound (004098C0), over the world's particles
 /// and sounds.
 impl crate::object_runtime::Selector82Host for WorldFamilyUpdateHost<'_, '_> {
     fn burst(

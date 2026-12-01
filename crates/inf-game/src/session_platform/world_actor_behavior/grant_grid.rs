@@ -1,4 +1,5 @@
-//! Real current H12/H11/EXE and retained Target284 loans for468E30.
+//! Loans of the current terrain (H12), the model (H11), the executable and the
+//! retained target table (Target284) for the grant grid search at `00468E30`.
 use super::WorldFamilyBehaviorError;
 use crate::{
     object_runtime::{

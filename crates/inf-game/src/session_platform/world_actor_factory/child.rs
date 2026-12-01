@@ -1,6 +1,7 @@
-//! Live47AAF0 factory services. The parent position stays an arena identity
-//! through allocation; classification, source and basis belong to the caller's
-//! normal-return suffix. Constructor carry uses the existing named policy.
+//! The child actor factory (`0047AAF0`) in a live world. The parent's position
+//! stays an arena identity through allocation; classification, source and basis
+//! belong to the caller's normal-return suffix. Constructor carry follows the
+//! existing named policy.
 
 use inf_formats::{
     native_basis::{NativeBasis, NativeBasisMath},
@@ -491,7 +492,7 @@ impl ActorChildHost for WorldActorChildHost<'_, '_> {
         parent: ObjectId,
     ) -> Result<Option<NativeBasis>, Self::Error> {
         //The shooters' final tables bind +48 to 4026B0 (`lea eax,[ecx+0x44]`):
-        //selectors 2 (520860), 10 and its 21 (520CC8, 51F7A8), 11 (51F080),
+        //class 2 (520860), 10 and its 21 (520CC8, 51F7A8), 11 (51F080),
         //12 (527058), 35 (52273C) and 36 (527EE0), and so do the eyes, 77
         //(51FBB0) and 79 (51FC8C), whose death leaves a child (00407E70),
         //and the factory 15 (521940), whose bought items are its children.

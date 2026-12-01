@@ -1,5 +1,6 @@
-//! Current world construction inputs shared by intro helpers and the camera.
-//! Pre-context allocation WORDs retain the named fresh-heap approximation.
+//! The world inputs the actor factory needs, shared by the intro helpers and the
+//! camera. The allocation words that exist before a constructor's context keep
+//! the named fresh-heap approximation.
 
 use inf_formats::native_basis::NativeBasisMath;
 

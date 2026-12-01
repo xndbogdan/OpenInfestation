@@ -1,5 +1,6 @@
-//! Persistent G+80 particle custody and 004875A0's post-camera update boundary.
-//! Impact updates queue real positional one-shots for the later draw pass.
+//! The persistent world particle list (`G+80`) and the point where the world tick
+//! (`004875A0`) updates it, after the camera. Particle impacts queue positional
+//! one-shot sounds, which the later draw pass plays.
 
 use super::{PortPlatform, PortSession};
 pub(super) mod combat;

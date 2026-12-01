@@ -1,6 +1,7 @@
-//! `004875A0`'s attract phase (`00487982..00487B2E`) in the live world update:
-//! the demo subject (class 93), its camera relation, and the 30 s world
-//! timer that ends the world into the next of the eleven (ATTRACT_DEMO_RUNTIME.md).
+//! The attract phase of the world update (`004875A0`, `00487982..00487B2E`):
+//! the demo actor (class 93), its relation to the camera, and the 30 s world
+//! timer that ends the world and moves to the next of the eleven demo worlds
+//! (ATTRACT_DEMO_RUNTIME.md).
 
 use super::{
     world_actor_factory::{WorldCameraFactoryContext, WorldCameraInputs},

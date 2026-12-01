@@ -1,4 +1,5 @@
-//! The missiles' services (selectors 25, 28 and the implant, 68): the
+//! Services for the missiles (the launcher missile, class 25; the ACAM missile,
+//! class 28) and the Cranial Implanter (class 68): the
 //! heights, the exhaust ribbon (class 67 through 00486600 and 004869B0),
 //! the target refresh's settings, the inverse sine table, and the lifecycle
 //! 0047D670 over the world's damage owners, whose states 1 and 0 come back

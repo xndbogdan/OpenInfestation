@@ -1,4 +1,5 @@
-//! The actual 478F4B manager pass, before this frame's actor callbacks.
+//! The object manager's disposal pass (`00478F4B`), run before this frame's actor
+//! callbacks.
 
 use super::{WorldActorTickContext, WorldSession};
 use crate::object_runtime::{

@@ -1,5 +1,7 @@
-//! Shared 004875A0 camera phase after objects/collision and before particles.
-//! Live draw custody survives a pose error; it never reuses a cached pose.
+//! The world tick's camera step (part of `004875A0`). It runs after the objects
+//! and the collision pass and before the particles. The camera is drawn from the
+//! live pose: when posing the camera fails, the draw keeps what it already holds
+//! and never reuses a cached pose.
 
 use super::{
     PortPlatform, PortSession, WorldCameraFactoryContext, WorldCameraInputs,

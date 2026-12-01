@@ -1,19 +1,23 @@
-//! Production session host over the real screens.
+//! The production session: the game's screens and the world, wired together.
 //!
-//! `PortSession` composes the title (phase 1), frontend (phase 2),
-//! text-entry (phases 9..11), briefing (phase 3) and gameplay (phases 4/6)
-//! screen owners behind the SessionController: screen kind/reuse queries,
-//! ordered construction/destruction through the real factories, the recovered
-//! title-to-frontend and 2->9->2 transition effects, the fresh-heap world
-//! backend for 9->3 (`004874D0 → 0048DC30` with zero-fill WORDs as an explicit
-//! labeled approximation), and the offline game state the name-entry
-//! completion consumes. The title video plays transcoded frames when the
-//! `video/` store is present, else takes the native failed-open path to
-//! phase 2. Unknown world subsystems fail closed per-feature (skip + log),
-//! not per-phase. One platform value serves all factories and the transition
-//! services, so the screens share its keyboard adapter. The linked-screen
-//! routing lives in [`linked`]; the SDL window, presentation backends and
-//! the scheduled loop are app-level pieces layered on top of this host.
+//! `PortSession` owns the screens (the title, phase 1; the frontend menus,
+//! phase 2; the name entry, phases 9 to 11; the briefing, phase 3; and gameplay,
+//! phases 4 and 6) behind the session controller. It answers which screen a
+//! phase uses and whether it can be reused, builds and destroys screens in order
+//! through the real factories, and runs the effects of the title-to-frontend and
+//! name-entry (2 -> 9 -> 2) transitions. It also builds the world for 9 -> 3
+//! (`004874D0 -> 0048DC30`; the heap's fresh words are zero-filled, a labelled
+//! approximation) and keeps the offline game state the name-entry completion
+//! consumes.
+//!
+//! The title video plays transcoded frames when the `video/` store is present;
+//! otherwise the title takes the failed-open path retail takes, straight to
+//! phase 2. A world subsystem the port does not own yet is skipped and logged for
+//! that feature alone, and never fails the whole phase. One platform value serves
+//! every factory and transition service, so the screens share its keyboard
+//! adapter. The routing between linked screens lives in [`linked`]; the SDL
+//! window, the presentation backends and the scheduled loop sit on top of this
+//! host.
 
 use std::convert::Infallible;
 
@@ -124,38 +128,44 @@ pub enum PortScreen {
     Map,
 }
 
-/// App-level effects the session host cannot own by itself: the music
-/// transport and the shared input baseline reset.
+/// Music requests the session host cannot carry out itself; the app's audio
+/// layer plays them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SessionMusicRequest {
-    /// Native 00487310 argument (the owner adds one for the disc track).
+    /// Choose a track: retail's argument to `00487310` (the owner adds one for
+    /// the disc's audio track).
     Select {
         native_argument: u32,
     },
     Resume,
-    /// 00487B90, the CD service the world update's tail (00487B3C) and the
-    /// paused tick (0043899D) run every tick: a finished track plays again.
+    /// Retail's CD service `00487B90`, run every tick by the end of the world
+    /// update (`00487B3C`) and by the paused tick (`0043899D`): a track that has
+    /// finished plays again.
     Service,
 }
 
 pub trait PortSessionServices {
     type Error;
     type IdentityError: std::error::Error;
-    /// Required 004633D0/00463490 effect over the retained identity owners.
+    /// Saves the player's identity (retail's `004633D0` and `00463490`) through
+    /// the retained identity owners.
     fn persist_identity(
         &mut self,
         request: IdentityWriteRequest<'_>,
     ) -> Result<(), Self::IdentityError>;
-    /// The actual retained session save owner. An unavailable backing is a
-    /// reached feature boundary, never a replacement or fabricated store.
+    /// The session's profile store, where the saves live. If the platform has
+    /// none, the feature stops there; no stand-in store is invented.
     fn profile_store(&mut self) -> Option<&mut ProfileStore>;
     fn session_music(&mut self, request: SessionMusicRequest) -> Result<(), Self::Error>;
-    /// Shared DAT_0055F18C; ownership transfers into the retained world at load.
+    /// The process's random number word (retail's `DAT_0055F18C`); a loaded
+    /// world takes it over until it is left.
     fn process_rng(&mut self) -> &mut u32;
     fn loading_platform(&mut self) -> crate::loading_integration::LoadingPlatformLoans<'_>;
-    /// Actual short voice loan for synchronous tick and retirement callbacks.
+    /// A short loan of the sound voices, for the callbacks that stop sounds
+    /// during a tick or when an actor retires.
     fn sound_voice_teardown(&mut self) -> crate::process_sound::ProcessSoundTeardownLoan<'_>;
-    /// Live Settings_GetPtr fields consumed by intro and camera callbacks.
+    /// The settings fields (retail's `Settings_GetPtr` record) the intro and
+    /// camera callbacks read each tick.
     fn world_tick_inputs(&self) -> WorldTickPlatformInputs;
     /// The Remastered pad's right stick from the notification stream the
     /// input runtime processed, never live SDL state: axes 2 and 3, bytes
@@ -235,11 +245,13 @@ pub trait PortSessionServices {
         let _ = request;
         Ok(false)
     }
-    /// 004F0340: re-baseline every input consumer and discard queued input.
+    /// Retail's `004F0340`: restart every input consumer's baseline and discard
+    /// queued input.
     fn reset_input_baselines(&mut self, input: &mut InputRuntime) -> Result<(), Self::Error>;
-    /// Settings +64 and session +65C for the startup constructor.
+    /// The settings (+64) and session (+65C) values the startup screen's
+    /// constructor reads.
     fn startup_settings(&self) -> StartupSettings;
-    /// The live key records the gameplay constructor installs.
+    /// The key bindings the gameplay screen's constructor installs.
     fn key_bindings(&self) -> crate::key_bindings::KeyBindings;
 }
 
@@ -256,9 +268,9 @@ pub enum WorldTickQuantum {
     Exact { micros: u32 },
 }
 
-/// How often the scientists (scientist), the alien ships (class 35)
-/// and the creatures (the walkers and Nemians, classes 10 and 21, and the
-/// tracked tanks, class 36) update. Retail updates them
+/// How often the scientists, the alien ships (class 35) and the creatures
+/// (the walkers and Nemians, classes 10 and 21, and the tracked tanks,
+/// class 36) update. Retail updates them
 /// every frame, and their gait and flight depend on the step: at 60 fps a
 /// scientist's push (`00467DF0`, about 6 a update) never beats the 10 that
 /// clears its forward speed, so it stands, and the ships fly at half the
@@ -505,22 +517,24 @@ pub enum PortSessionError<FH, TH, VH, S> {
     Boundary(SessionBoundary),
 }
 
-/// Transitions the port refuses before 004383B0 touches the current screen.
-/// Each names the native owner still missing; none is a successful default.
+/// A screen transition the port refuses before `004383B0` touches the current
+/// screen. Each names the retail piece that is still missing; none quietly
+/// succeeds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SessionBoundary {
-    /// Effects/factory of this transition are not ported (for example the
-    /// 2->3 00487380 restoration or the 9->3 004874D0 world load).
+    /// This transition's effects or factory are not ported (for example the
+    /// 2 -> 3 restoration `00487380` or the 9 -> 3 world load `004874D0`).
     Phase {
         previous: SessionPhase,
         requested: SessionPhase,
     },
-    /// 0055F448 set: 00487410's network mission-selection branch.
+    /// The network flag `0055F448` is set: the network mission-selection branch
+    /// of `00487410`.
     Network,
 }
 
-/// The single platform value behind all screen factories and the
-/// transition services.
+/// The one platform value behind every screen factory and the transition
+/// services.
 pub trait PortPlatform:
     FrontendFactoryHost
     + TextEntryFactoryHost
@@ -759,9 +773,9 @@ fn map_gameplay_teardown<FH, TH, VH, S>(
     }
 }
 
-/// Port custody of the single process RNG while existing world callbacks
-/// borrow its word. A failed new load leaves the platform loan authoritative;
-/// the previous world's success snapshot must never overwrite that prefix.
+/// Who holds the process's random number word while world callbacks borrow it.
+/// A failed load leaves the platform's copy in charge, and the previous
+/// world's saved state must never overwrite it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum WorldRngCustody {
     Platform,

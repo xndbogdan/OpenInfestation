@@ -1,8 +1,10 @@
-//! Production subset of 004875A0: native intro_stage callback, its helpers,
-//! admitted family +24 prefixes, constructor77 NULL-target updates and complete
-//! constructor93 update. Shared
-//! callbacks are independent of an intro controller; camera follows separately.
-//! Each unowned actor/effect remains an explicit skip or reached feature boundary.
+//! The part of the world tick (`004875A0`) that the intro and the live worlds
+//! share: the intro stage's callback and its helpers, the actor update callbacks
+//! (`+24`) the port runs itself, the eyes' updates when they have no target
+//! (class 77), and the attract demo actor's whole update (class 93). These
+//! callbacks do not depend on an intro controller; the camera follows separately.
+//! An actor or effect the port does not run yet is skipped with a log line, or
+//! stops at an explicit boundary.
 
 use inf_formats::native_basis::NativeBasisMath;
 
@@ -1275,7 +1277,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             return;
         }
         // 00455E10, the grenade's own +24, the charge's 00455F30, the mine's
-        // 00456860, and the missiles' 00457370 (selector 28) and 00458510
+        // 00456860, and the missiles' 00457370 (class 28) and 00458510
         // (class 25). Another machine's run their +3C: 004559B0 (the
         // grenade, charge and mine), 00457660 (the missiles) and the shared
         // 0047EBF0 (the Bomb).
@@ -2246,7 +2248,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 rng: &mut world.rng,
                 sine_quarter: sine,
             };
-            // 004098C0 for selector 82, an eye's remains, else 004057D0.
+            // 004098C0 for class 82 (bursting boulder), an eye's remains, else 004057D0.
             let result = if arena
                 .boulders(actor)
                 .is_ok_and(|state| state.timer_148.is_some())
@@ -2949,8 +2951,8 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 settings_7c: context.inputs.settings_7c,
                 process_velocity: Some(crate::object_runtime::PROCESS_VELOCITY_0055F0F8),
             };
-            // 00408AB0, the eyes' own +24 (selector 79), and 00409070, the
-            // members' (selector 80).
+            // 00408AB0, the eyes' own +24 (class 79), and 00409070, the
+            // members' (class 80).
             let result = if arena.linked_eye(actor).is_ok() {
                 arena.tick_linked_eye(actor, request, &mut host)
             } else if arena.spawner_member(actor).is_ok() {
@@ -3110,7 +3112,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
         if Some(actor) != controller && !alternate_3c {
             if let Ok(class) = arena.family_update_class(actor) {
                 // Port fix: the scientists, the alien ships and the creatures
-                // (selectors 10, 21 and 36) update at retail's 30 fps step
+                // (classes 10, 21 and 36) update at retail's 30 fps step
                 // (`PortFixes::paced_actors`).
                 let microseconds = match class {
                     FamilyUpdateClass::Scientist
@@ -4404,7 +4406,7 @@ fn tick_world_player(
         PlayerVehicleCall::Update44
             if updates.player_vehicle_stop.is_none() && arena.ground_unit_actor(actor).is_ok() =>
         {
-            // 00424C40, the +44 of selectors 9, 10 and 21: the player drives
+            // 00424C40, the +44 of classes 9, 10 and 21: the player drives
             // the truck, assault craft or creature the implant took. It is
             // 00481A50's water, intents and weapon, then the class's own +118
             // on the intents and the status; no counters and no engine sound.
@@ -4634,7 +4636,7 @@ fn tick_world_player(
         PlayerVehicleCall::Update44
             if updates.player_vehicle_stop.is_none() && arena.scientist_actor(actor).is_ok() =>
         {
-            // 00467DA0, the +44 of selectors 12 and 13: the player walks the
+            // 00467DA0, the +44 of classes 12 and 13: the player walks the
             // scientist the implant took: the water (00429D60), the block's
             // intents over its +290 table (00428490), its own +118 (00467DF0)
             // on them and the status (0047C990); no weapon.

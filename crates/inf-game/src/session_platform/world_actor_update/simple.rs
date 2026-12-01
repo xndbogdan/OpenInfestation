@@ -1,5 +1,6 @@
-//!Exact405140 list forwarding and the shared47AD30 timer of selector 6 and world_camera.
-//!Admission follows authenticated final classes, never a shape fallback.
+//! List forwarding (`00405140`) and the shared timer (`0047AD30`) for the plain
+//! actor (class 6) and the world camera (class 16). Only actors whose final class
+//! is proven are admitted, never one guessed from its shape.
 use crate::object_runtime::{ActorExtension, ObjectArena, ObjectClass, ObjectError, ObjectId};
 
 pub(crate) fn tick_simple_object_callback(
@@ -56,9 +57,9 @@ pub(crate) fn tick_simple_object_callback(
         arena.tick_fading_visual(object, microseconds)?;
         return Ok(true);
     }
-    // 0047AD30 is the +24 of the shared table 00527C00, which selector 6's
+    // 0047AD30 is the +24 of the shared table 00527C00, which the plain actor's (class 6)
     // plain actors and the Remote Beamer's receiver (00526530) keep, and of
-    // world_camera, which inherits it. After construction only selector 6
+    // world_camera, which inherits it. After construction only class 6 (plain actor)
     // keeps the shared extension.
     let shared = arena.actor(object).is_ok_and(|actor| {
         matches!(

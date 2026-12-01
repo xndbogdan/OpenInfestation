@@ -1,6 +1,7 @@
-//! Production pership post-D8 continuation of 00434210: controls
-//! 0043429C..004349D3, motion +118 00434C10, then the engine audio suffix.
-//! Controls share AlienShip's clearance adapter over the retained world.
+//! The pership's (class 34) update after its `+D8` step (`00434210`): the controls
+//! (`0043429C..004349D3`), the motion (`+118`, `00434C10`) and then the engine
+//! audio. The controls share the alien ship's clearance adapter over the
+//! retained world.
 
 use super::alien_ship::{WorldAlienShipClearanceError, WorldAlienShipClearanceHost};
 use crate::{

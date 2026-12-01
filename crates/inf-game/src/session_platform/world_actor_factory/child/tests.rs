@@ -212,9 +212,9 @@ fn tracked_tank_child_factory_resource_reject_precedes_parent_read() {
     });
 }
 
-/// A launcher's shot takes the launcher's own basis: selector 11's final
+/// A launcher's shot takes the launcher's own basis: the turret's (class 11) final
 /// table 0051F080 binds +48 to 004026B0 (`lea eax,[ecx+0x44]`), as every
-/// shooter's does. Admitting only selectors 2 and 36 failed a SAM's or
+/// shooter's does. Admitting only classes 2 and 36 failed a SAM's or
 /// grenade launcher's first missile, and its stopped firing node then
 /// blocked every later shot. A parent outside the shooters stays refused.
 #[test]

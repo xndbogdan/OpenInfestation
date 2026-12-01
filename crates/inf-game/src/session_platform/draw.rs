@@ -1,4 +1,7 @@
-//! Scoped draw access across the session's screen and resident-resource owners.
+//! Draw access for the session's linked screens (title, name entry, frontend and
+//! briefing). Each entry point lends the caller disjoint borrows of the screen
+//! and of the resident resources it draws from, so a renderer can draw the real
+//! screen without copying its state or the residency.
 
 use thiserror::Error;
 

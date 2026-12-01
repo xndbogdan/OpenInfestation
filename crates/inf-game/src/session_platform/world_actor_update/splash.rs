@@ -1,6 +1,6 @@
-//! Production services for the water splash's update 0042DC90 (selector
-//! 65): the terrain's cell under a ring point and the splash particle
-//! 00489600 through the process pool.
+//! Services for the water splash's (class 65) update `0042DC90`: the terrain cell
+//! under a ring point, and the splash particle `00489600` through the process
+//! pool.
 
 use crate::{
     object_runtime::WaterSplashHost,

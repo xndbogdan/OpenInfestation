@@ -1,6 +1,7 @@
-//! Production alien_ship post-D8 continuation over the retained world owners.
-//! The intrinsic owns terrain sampling and sparse-cell geometry; this adapter
-//! lends the current H12 and resolves actual H11/H8 resources only when reached.
+//! The alien ship's (class 35) update after its `+D8` step, over the retained
+//! world owners. The ship's own code does the terrain sampling and the
+//! sparse-cell geometry; this adapter lends the current terrain (H12) and finds
+//! the H11 and H8 resources only when they are reached.
 
 use crate::{
     object_runtime::{

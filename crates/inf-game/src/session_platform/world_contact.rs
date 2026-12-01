@@ -1,7 +1,7 @@
-//! Production services for the world contact pass 004791F0. Terrain contact
-//! runs the actor's own H8 model through terrain table 00537090; furniture
-//! contact reuses the 0047C1D0 prefix owner and impact damage the live
-//! 0047C6E0 composition. Each phase stops per actor.
+//! The world's contact pass (`004791F0`). Terrain contact runs the actor's own
+//! model (H8) against terrain table `00537090`; furniture contact reuses the
+//! shared prefix at `0047C1D0`, and impact damage the live damage chain at
+//! `0047C6E0`. Each phase stops for the one actor that fails, not for the world.
 
 use std::sync::Arc;
 
@@ -147,7 +147,7 @@ pub(in crate::session_platform) enum PairClass {
     /// Powerball's ball 0051F1E0, the Boulders' table but for its +A0
     /// 00403630, which passes over its holder, and +A4 00403660.
     Ball,
-    /// The shared actor table 00527C00 and its near copies (selectors 6, 16,
+    /// The shared actor table 00527C00 and its near copies (classes 6, 16,
     /// 52, 53, 57, 69, 88, 90 and 93): +A0 00402720 and +A4 00405570, with
     /// +54/+5C/+64/+68 all 00401300, so a partner's queries find nothing
     /// either.
@@ -155,10 +155,10 @@ pub(in crate::session_platform) enum PairClass {
     /// The grenade 005268AC and the mine 00525914: +A0 00455610, +A4
     /// 00455830, and +68 00404610, which answers itself.
     Grenade,
-    /// The charge 00525848 (selector 27): the grenade's +A4 and +68, and
+    /// The sticky charge 00525848 (class 27): the grenade's +A4 and +68, and
     /// its own +A0 00456010, which sticks it to an actor of another team.
     StickyCharge,
-    /// The missiles 00525B88 and 005259E8 (selectors 25 and 28): +A0
+    /// The missiles 00525B88 and 005259E8 (classes 25 and 28): +A0
     /// 00455610 as the grenade's, +A4 00455640, and +68 00404610.
     Missile,
     /// The rock 00525648 (class 44): the shared prefix's +A0 00402720
@@ -252,41 +252,41 @@ fn unadmitted(arena: &ObjectArena, actor: ObjectId) -> WorldContactPassError {
         Ok(ActorExtension::Derived(derived)) => match &derived.class {
             DerivedActorClass::Base => "derived base",
             DerivedActorClass::AiUnit(_) => "unadmitted 00428650 family",
-            DerivedActorClass::Turret(_) => "selector 11",
-            DerivedActorClass::AcamVehicle(_) => "selector 2",
-            DerivedActorClass::Objectives(_) => "selector 60",
-            DerivedActorClass::Eye(_) => "selector 77",
+            DerivedActorClass::Turret(_) => "class 11 (turret)",
+            DerivedActorClass::AcamVehicle(_) => "class 2 (ACAM vehicle)",
+            DerivedActorClass::Objectives(_) => "class 60 (objectives)",
+            DerivedActorClass::Eye(_) => "class 77 (eye)",
         },
         Ok(ActorExtension::Shared) => "shared actor",
-        Ok(ActorExtension::Factory(_)) => "selector 15",
-        Ok(ActorExtension::WorldCamera(_)) => "selector 16",
-        Ok(ActorExtension::Warpgate(_)) => "selector 30",
-        Ok(ActorExtension::TerrainBridge(_)) => "selector 37",
-        Ok(ActorExtension::Siren(_)) => "selector 47",
-        Ok(ActorExtension::CourseTarget(_)) => "selector 39",
-        Ok(ActorExtension::PickupSpawner(_)) => "selector 53",
-        Ok(ActorExtension::MiningRig(_)) => "selector 52",
-        Ok(ActorExtension::FallingRock(_)) => "selector 44",
-        Ok(ActorExtension::Powerball) => "selector 57",
-        Ok(ActorExtension::Banner(_)) => "selector 40",
-        Ok(ActorExtension::BannerBase) => "selector 41",
-        Ok(ActorExtension::EcmUnit(_)) => "selector 73",
-        Ok(ActorExtension::RemoteBeamer(_)) => "selector 55",
-        Ok(ActorExtension::PrisonUnit(_)) => "selector 17",
-        Ok(ActorExtension::Receiver) => "selector 56",
-        Ok(ActorExtension::HelniazineZone(_)) => "selector 74",
-        Ok(ActorExtension::PursuitShip(_)) => "selector 61",
-        Ok(ActorExtension::AlienAttack(_)) => "selector 62",
-        Ok(ActorExtension::CaptureNode(_)) => "selector 84",
-        Ok(ActorExtension::EndingDirector(_)) => "selector 78",
-        Ok(ActorExtension::Boulders(_)) => "selector 59",
-        Ok(ActorExtension::ForceField(_)) => "selector 18",
-        Ok(ActorExtension::Barrier(_)) => "selector 69",
-        Ok(ActorExtension::SeismicStabiliser(_)) => "selector 49",
-        Ok(ActorExtension::DyingEffect(_)) => "selector 66",
-        Ok(ActorExtension::IntroStage(_)) => "selector 88",
-        Ok(ActorExtension::CinematicHelper(_)) => "selector 90",
-        Ok(ActorExtension::AttractDemoActor(_)) => "selector 93",
+        Ok(ActorExtension::Factory(_)) => "class 15 (factory)",
+        Ok(ActorExtension::WorldCamera(_)) => "class 16 (world camera)",
+        Ok(ActorExtension::Warpgate(_)) => "class 30 (warpgate)",
+        Ok(ActorExtension::TerrainBridge(_)) => "class 37 (terrain bridge)",
+        Ok(ActorExtension::Siren(_)) => "class 47 (siren)",
+        Ok(ActorExtension::CourseTarget(_)) => "class 39 (course target)",
+        Ok(ActorExtension::PickupSpawner(_)) => "class 53 (pickup spawner)",
+        Ok(ActorExtension::MiningRig(_)) => "class 52 (mining rig)",
+        Ok(ActorExtension::FallingRock(_)) => "class 44 (falling rock)",
+        Ok(ActorExtension::Powerball) => "class 57 (powerball)",
+        Ok(ActorExtension::Banner(_)) => "class 40 (banner)",
+        Ok(ActorExtension::BannerBase) => "class 41 (banner base)",
+        Ok(ActorExtension::EcmUnit(_)) => "class 73 (ECM unit)",
+        Ok(ActorExtension::RemoteBeamer(_)) => "class 55 (remote beamer)",
+        Ok(ActorExtension::PrisonUnit(_)) => "class 17 (prison unit)",
+        Ok(ActorExtension::Receiver) => "class 56 (receiver)",
+        Ok(ActorExtension::HelniazineZone(_)) => "class 74 (Helniazine zone)",
+        Ok(ActorExtension::PursuitShip(_)) => "class 61 (pursuit ship)",
+        Ok(ActorExtension::AlienAttack(_)) => "class 62 (Alien Brain attack)",
+        Ok(ActorExtension::CaptureNode(_)) => "class 84 (capture node)",
+        Ok(ActorExtension::EndingDirector(_)) => "class 78 (ending director)",
+        Ok(ActorExtension::Boulders(_)) => "class 59 (boulders)",
+        Ok(ActorExtension::ForceField(_)) => "class 18 (force field)",
+        Ok(ActorExtension::Barrier(_)) => "class 69 (barrier)",
+        Ok(ActorExtension::SeismicStabiliser(_)) => "class 49 (seismic stabiliser)",
+        Ok(ActorExtension::DyingEffect(_)) => "class 66 (dying effect)",
+        Ok(ActorExtension::IntroStage(_)) => "class 88 (intro stage)",
+        Ok(ActorExtension::CinematicHelper(_)) => "class 90 (cinematic helper)",
+        Ok(ActorExtension::AttractDemoActor(_)) => "class 93 (attract demo actor)",
         Ok(ActorExtension::BehaviorResource(_)) => "behavior resource",
         Err(_) => "not an actor",
     }
@@ -652,7 +652,7 @@ impl WorldContactHost for WorldContactPassHost<'_, '_> {
         let slot = arena.actor(actor)?.rotating.visual.model_word;
         let binding = contact_model(residency, self.model_fallback, slot)?
             .ok_or(WorldContactPassError::MissingModel { actor, slot })?;
-        // Every constructed actor table (selectors 2, 6, 7, 10, 11, 12, 30,
+        // Every constructed actor table (classes 2, 6, 7, 10, 11, 12, 30,
         // 33, 34, 35, 36, 60, 66, 77, 88, 90, 93) holds +48 = 004026B0.
         let basis = arena.actor(actor)?.rotating.basis;
         let position = arena

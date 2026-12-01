@@ -1,4 +1,5 @@
-//! Live 00480610 placement factory and objectives update service composition.
+//! The objectives owner (class 60) in the live world: the placement factory
+//! (`00480610`) and the update service.
 use super::super::world_actor_factory::{
     WorldActorChildHost, WorldActorFactoryRequest, WorldFactoryInitialization, WorldFactoryPosition,
 };

@@ -503,7 +503,7 @@ fn powerball_message_five_retires_a_partner_sender() {
 /// `004887D0`, which reach every actor in range through that actor's own
 /// +B4. With a family actor beside it, the turret's death runs to its end and
 /// the neighbour takes the blast. The retirement's damage owner used to admit
-/// only another selector 11, so such a death stopped part-way: the turret
+/// only another turret (class 11), so such a death stopped part-way: the turret
 /// never finished dying, nor did whatever had set it off.
 #[test]
 fn a_turrets_death_blast_reaches_a_family_actor_beside_it() {

@@ -1,5 +1,6 @@
-//! Shared 00487D70 world-flash host over the actual 00478E00 camera, used by
-//! the family dying camera effect and the furniture camera callback 004375D0.
+//! The world flash (`00487D70`): a flash and screen effect at a point, which
+//! needs the world camera (acquired through `00478E00`). It serves the dying
+//! camera effect and the furniture camera callback `004375D0`.
 
 use crate::object_runtime::{CameraSettings, CreationListeners, ObjectArena, ObjectId};
 use crate::process_particles::factories::ParticleFactoryProcessState;

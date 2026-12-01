@@ -1,4 +1,5 @@
-//! Complete world-load session phase over retained process/application loans.
+//! The session's world-load phase: builds the loaded world from the prepared
+//! world owner, over the process and application resources the session retains.
 use super::*;
 
 pub(crate) enum WorldLoadPresentation<'a> {
