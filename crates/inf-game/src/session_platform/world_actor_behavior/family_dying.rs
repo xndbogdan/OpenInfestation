@@ -97,7 +97,7 @@ impl WorldFamilyBehaviorHost<'_, '_> {
                 arena
                     .run_pership_dying(actor, request, &mut host, self.process_rng)
                     .map_err(|e| {
-                        WorldFamilyBehaviorError::owner("selector34 dying descriptor", e)
+                        WorldFamilyBehaviorError::owner("pership dying descriptor", e)
                     })?;
                 matches!(request, PershipDyingRequest::Change { entering } if entering as u8 != 0)
             }
@@ -105,7 +105,7 @@ impl WorldFamilyBehaviorHost<'_, '_> {
                 arena
                     .run_alien_ship_lifecycle(actor, request, &mut host, self.process_rng)
                     .map_err(|e| {
-                        WorldFamilyBehaviorError::owner("selector35 lifecycle descriptor", e)
+                        WorldFamilyBehaviorError::owner("alien ship lifecycle descriptor", e)
                     })?;
                 request == (AlienShipLifecycleRequest::DyingChange { entering: true })
             }
@@ -208,15 +208,15 @@ impl AlienShipLifecycleHost for DyingServices<'_, '_> {
                     .base
                     .position_words
                     .ok_or_else(|| {
-                        format!("selector35 {actor:?} requires current terrain-scatter position")
+                        format!("alien ship {actor:?} requires current terrain-scatter position")
                     })?;
                 let current = self
                     .owners
                     .residency
                     .resource(12, 0)
-                    .ok_or("selector35 terrain scatter requires current H12")?;
+                    .ok_or("alien ship terrain scatter requires current H12")?;
                 if !self.terrain_source.is_current(&current) {
-                    return Err("selector35 terrain scatter prepared H12 replaced".into());
+                    return Err("alien ship terrain scatter prepared H12 replaced".into());
                 }
                 self.owners.terrain.scatter_cell_flags(
                     crate::terrain_runtime::TerrainFlagScatterRequest {

@@ -36,7 +36,7 @@ impl ParticleEmitterUpdateHost for WorldParticleEmitterHost<'_, '_> {
     ) -> Result<[u16; 3], String> {
         self.camera
             .cached_position
-            .ok_or_else(|| "selector86 requires retained process camera XYZ at005469E8".into())
+            .ok_or_else(|| "particle emitter requires retained process camera XYZ at005469E8".into())
     }
     fn surface_height(
         &mut self,
@@ -47,9 +47,9 @@ impl ParticleEmitterUpdateHost for WorldParticleEmitterHost<'_, '_> {
         let current = self
             .residency
             .resource(12, 0)
-            .ok_or("selector86 requires current H12/0")?;
+            .ok_or("particle emitter requires current H12/0")?;
         if !self.terrain_source.is_current(&current) {
-            return Err("selector86 H12 allocation differs from prepared terrain".into());
+            return Err("particle emitter H12 allocation differs from prepared terrain".into());
         }
         let height = self.terrain.height_at(xz);
         // The actual H14 acquisition occurs after height, including dry worlds.
@@ -61,7 +61,7 @@ impl ParticleEmitterUpdateHost for WorldParticleEmitterHost<'_, '_> {
                 .header(arena, object)
                 .map_err(|e| e.to_string())?
                 .get(4)
-                .ok_or("selector86 H14 flags unavailable")?,
+                .ok_or("particle emitter H14 flags unavailable")?,
         );
         let water = self.terrain.water_surface_height(
             TerrainWaterSurfaceRequest {

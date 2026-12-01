@@ -31,7 +31,7 @@ fn the_vehicle_kills_a_mutant_scientist_it_knocks_hard() {
         })
         .collect();
     assert!(scientists.len() >= 3, "{}", scientists.len());
-    assert_eq!(pair_class(arena, vehicle), Some(PairClass::Selector2));
+    assert_eq!(pair_class(arena, vehicle), Some(PairClass::AcamVehicle));
     let course = arena
         .actor_list()
         .iter()

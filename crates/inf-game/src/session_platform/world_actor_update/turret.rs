@@ -148,7 +148,7 @@ impl TurretUpdateHost for WorldTurretHost<'_, '_> {
                 self.family.rng,
             )
             .map(|_| ())
-            .map_err(|error| live_error("0047AAF0 selector11 child", error))
+            .map_err(|error| live_error("0047AAF0 turret child", error))
     }
 
     fn refresh_model(
@@ -158,7 +158,7 @@ impl TurretUpdateHost for WorldTurretHost<'_, '_> {
     ) -> Result<(), Self::Error> {
         arena
             .refresh_visual_model(actor, self.family.owners.residency)
-            .map_err(|error| live_error("0047A110 selector11 wreck model", error))
+            .map_err(|error| live_error("0047A110 turret wreck model", error))
     }
 
     fn retaliation(
@@ -170,7 +170,7 @@ impl TurretUpdateHost for WorldTurretHost<'_, '_> {
         let null = self.family.owners.factory_process.process_null_handle;
         arena
             .propagate_actor_retaliation(actor, source, null, self.family.rng)
-            .map_err(|error| live_error("0047C840 selector11 retaliation", error))
+            .map_err(|error| live_error("0047C840 turret retaliation", error))
     }
 
     fn queue_shot(
@@ -192,6 +192,6 @@ impl TurretUpdateHost for WorldTurretHost<'_, '_> {
                     process_velocity: None,
                 },
             )
-            .map_err(|error| live_error("0048D0D0 selector11 shot", error))
+            .map_err(|error| live_error("0048D0D0 turret shot", error))
     }
 }

@@ -303,7 +303,7 @@ fn common_parent10_36_and_alien_ship_wrappers_reach_their_distinct_timer_owners(
                 panic!("wrapper must reach its owned virtual");
             };
             if matches!(class, Class::AlienShip) {
-                assert_eq!(phase, "Selector35 descriptor");
+                assert_eq!(phase, "alien ship descriptor");
                 assert!(
                     matches!(source.downcast_ref::<crate::object_runtime::AlienShipDescriptorError<WorldActorTerrainError>>(),
                     Some(crate::object_runtime::AlienShipDescriptorError::RequiredField {

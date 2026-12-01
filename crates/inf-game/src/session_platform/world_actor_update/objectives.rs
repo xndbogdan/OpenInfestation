@@ -57,9 +57,9 @@ impl ObjectivesUpdateHost for WorldObjectivesHost<'_, '_> {
             .factory
             .residency
             .resource(14, 0)
-            .ok_or("selector60 requires current H14/0")?;
+            .ok_or("objectives requires current H14/0")?;
         if !self.instances.is_current(&source) {
-            return Err("selector60 H14 allocation differs from the live command owner".into());
+            return Err("objectives H14 allocation differs from the live command owner".into());
         }
         let reference = row.reference().map_err(|error| error.to_string())?;
         if reference == 0 {
@@ -70,7 +70,7 @@ impl ObjectivesUpdateHost for WorldObjectivesHost<'_, '_> {
         let at = |offset: u32| {
             placement
                 .checked_add(offset)
-                .ok_or("selector60 placement offset overflow")
+                .ok_or("objectives placement offset overflow")
         };
         let resource = allocation
             .dword(placement)
@@ -86,9 +86,9 @@ impl ObjectivesUpdateHost for WorldObjectivesHost<'_, '_> {
             .factory
             .residency
             .resource(12, 0)
-            .ok_or("selector60 requires current H12/0")?;
+            .ok_or("objectives requires current H12/0")?;
         if !self.terrain_source.is_current(&terrain) {
-            return Err("selector60 H12 allocation differs from prepared terrain".into());
+            return Err("objectives H12 allocation differs from prepared terrain".into());
         }
         position[1] = position[1]
             .wrapping_add(self.factory.terrain.height_at([position[0], position[2]]) as u16);
@@ -99,7 +99,7 @@ impl ObjectivesUpdateHost for WorldObjectivesHost<'_, '_> {
             let placement = self.instances.placement_offset(reference)?;
             let field = placement
                 .checked_add(offset)
-                .ok_or("selector60 orientation offset overflow")?;
+                .ok_or("objectives orientation offset overflow")?;
             rotation[index] = allocation.word(field).map_err(|error| error.to_string())?;
         }
         self.factory

@@ -169,7 +169,7 @@ impl WorldFamilyBehaviorHost<'_, '_> {
                 },
                 &mut terrain,
             )
-            .map_err(|error| WorldFamilyBehaviorError::owner("Selector35 descriptor", error))
+            .map_err(|error| WorldFamilyBehaviorError::owner("alien ship descriptor", error))
     }
 
     fn descriptor(
@@ -567,7 +567,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                     },
                 )
                 .map_err(|e| {
-                    WorldFamilyBehaviorError::owner("actual Selector34 +F8 attack change", e)
+                    WorldFamilyBehaviorError::owner("actual pership +F8 attack change", e)
                 }),
             0x0043_fb00 if !matches!(profile, FamilyBehaviorProfile::AlienShip) => arena
                 .change_family_attack(actor, entering, self)
@@ -680,7 +680,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                     },
                 )
                 .map_err(|e| {
-                    WorldFamilyBehaviorError::owner("actual Selector34 +F4 attack update", e)
+                    WorldFamilyBehaviorError::owner("actual pership +F4 attack update", e)
                 }),
             0x0043_5130 if matches!(profile, FamilyBehaviorProfile::AlienShip) => self
                 .alien_ship_descriptor(

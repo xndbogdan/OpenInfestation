@@ -571,7 +571,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
         {
             Ok(()) => {
                 attachment.deadline_approximation_applied = true;
-                eprintln!("FreshIntroDeadlineApproximation: initial selector88 +140=0 selects the nonpositive first-tick carry branch; allocator history remains unowned and +138/+150 are not initialized early");
+                eprintln!("FreshIntroDeadlineApproximation: initial intro stage +140=0 selects the nonpositive first-tick carry branch; allocator history remains unowned and +138/+150 are not initialized early");
             }
             Err(error) => {
                 eprintln!("Intro controller attachment skipped: {error}");
@@ -845,7 +845,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 Err(error) => Err(error.to_string()),
             };
             if let Err(error) = result {
-                eprintln!("World selector64 gate stopped after reached writes: {actor:?} {error}");
+                eprintln!("World course gate stopped after reached writes: {actor:?} {error}");
                 callbacks.course_gate_stops.push((actor, error));
             }
             return;
@@ -917,7 +917,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 match inf_formats::FrontendExecutable::parse(context.assets.executable_bytes()) {
                     Ok(executable) => executable,
                     Err(error) => {
-                        eprintln!("World selector50 source unavailable: {error}");
+                        eprintln!("World hint trigger source unavailable: {error}");
                         return;
                     }
                 };
@@ -927,7 +927,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 resident: Some(context.residency),
             };
             if let Err(error) = arena.tick_hint_trigger(actor, context.microseconds, &command) {
-                eprintln!("World selector50 trigger stopped after reached writes: {actor:?} {error}");
+                eprintln!("World hint trigger stopped after reached writes: {actor:?} {error}");
                 callbacks.hint_trigger_stops.push((actor, error.to_string()));
             }
             return;
@@ -1132,7 +1132,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 match inf_formats::FrontendExecutable::parse(context.assets.executable_bytes()) {
                     Ok(executable) => executable,
                     Err(error) => {
-                        eprintln!("World selector67 source unavailable: {error}");
+                        eprintln!("World engine trail source unavailable: {error}");
                         return;
                     }
                 };
@@ -1146,7 +1146,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             };
             if let Err(error) = arena.tick_engine_trail(actor, context.microseconds, executable, &mut host)
             {
-                eprintln!("World selector67 ribbon stopped after reached writes: {actor:?} {error}");
+                eprintln!("World engine trail ribbon stopped after reached writes: {actor:?} {error}");
                 callbacks.engine_trail_stops.push((actor, error.to_string()));
             }
             return;
@@ -1412,7 +1412,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 match inf_formats::FrontendExecutable::parse(context.assets.executable_bytes()) {
                     Ok(executable) => executable,
                     Err(error) => {
-                        eprintln!("World selector86 source unavailable: {error}");
+                        eprintln!("World particle emitter source unavailable: {error}");
                         return;
                     }
                 };
@@ -1434,7 +1434,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 &mut host,
                 &mut world.rng,
             ) {
-                eprintln!("World selector86 stopped after reached writes: {actor:?} {error}");
+                eprintln!("World particle emitter stopped after reached writes: {actor:?} {error}");
             }
             return;
         }
@@ -1483,7 +1483,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             if arena.dying_effect_state(actor).is_ok_and(|state| state.update_stopped) { return; }
             let executable = match inf_formats::FrontendExecutable::parse(context.assets.executable_bytes()) {
                 Ok(executable) => executable,
-                Err(error) => { eprintln!("World selector66 source unavailable: {error}"); return; }
+                Err(error) => { eprintln!("World dying effect source unavailable: {error}"); return; }
             };
             let mut host = crate::session_platform::world_actor_update::WorldDyingEffectHost {
                 residency: context.residency, terrain: &world.terrain,
@@ -1492,7 +1492,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 phase: u32::from(context.state.current_phase().id()),
             };
             if let Err(error) = arena.tick_dying_effect(actor,context.microseconds,&mut host,&mut world.rng) {
-                eprintln!("World selector66 stopped after reached writes: {actor:?} {error}");
+                eprintln!("World dying effect stopped after reached writes: {actor:?} {error}");
             }
             return;
         }

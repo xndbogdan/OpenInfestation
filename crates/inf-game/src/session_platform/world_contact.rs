@@ -120,12 +120,12 @@ pub(crate) enum WorldContactPassError {
 
 /// Final tables reached by 004790C0 whose +A0/+A4 are owned. Their +48 is
 /// 004026B0, and their +5C/+54/+64/+68 are NULL (00401300) except Scientist
-/// +5C, Selector2 +64, Warpgate +54 and the grenade's +68, which return
+/// +5C, ACAM vehicle +64, Warpgate +54 and the grenade's +68, which return
 /// themselves (00404610).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::session_platform) enum PairClass {
     Family(FamilyUpdateClass),
-    Selector2,
+    AcamVehicle,
     Turret,
     Objectives,
     DyingEffect,
@@ -228,7 +228,7 @@ pub(in crate::session_platform) fn pair_class(
         | ActorExtension::CinematicHelper(_)
         | ActorExtension::AttractDemoActor(_) => Some(PairClass::SharedPrefix),
         ActorExtension::Derived(derived) => match derived.class {
-            DerivedActorClass::AcamVehicle(_) => Some(PairClass::Selector2),
+            DerivedActorClass::AcamVehicle(_) => Some(PairClass::AcamVehicle),
             DerivedActorClass::Turret(_) => Some(PairClass::Turret),
             DerivedActorClass::Objectives(_) => Some(PairClass::Objectives),
             DerivedActorClass::Eye(_) => Some(PairClass::Eye),
@@ -1267,7 +1267,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             // course target answer (themselves), reaching their +D0: the
             // gate's 0048BD90, the factory's 0042F170, where a scientist
             // enters it, the bridge's 0040DAB0 and the target's 0043BEA0.
-            // Partner +64 is Selector2's.
+            // Partner +64 is the ACAM vehicle's.
             PairClass::Family(FamilyUpdateClass::Scientist) => {
                 let partner_d0 = match other_class {
                     PairClass::Warpgate => Some(0x0048_bd90),
@@ -1351,7 +1351,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                 // 004681A7: alive and outside team 0x12, a scientist that
                 // touches a vehicle (partner +64) boards it.
                 if state > 2
-                    && other_class == PairClass::Selector2
+                    && other_class == PairClass::AcamVehicle
                     && arena.actor(actor)?.team != 0x12
                 {
                     return self
@@ -1409,7 +1409,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             PairClass::Ball => return Ok(arena.ball_held_by(actor, other)?),
             // 00402720 returns AL 0.
             PairClass::Family(FamilyUpdateClass::Pership)
-            | PairClass::Selector2
+            | PairClass::AcamVehicle
             | PairClass::Turret
             | PairClass::Objectives
             | PairClass::DyingEffect
@@ -1452,12 +1452,12 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
         match class {
             PairClass::Family(FamilyUpdateClass::Scientist) => {
                 // 00469030: a living mutant scientist (team 0x12, +C4 3)
-                // that the vehicle (partner +64, Selector2 alone) knocks
+                // that the vehicle (partner +64, the ACAM vehicle alone) knocks
                 // faster than 500 dies (0047CE90) before the shared
                 // reaction, as a shot one does.
                 if arena.knock_kills_scientist(
                     actor,
-                    other_class == PairClass::Selector2,
+                    other_class == PairClass::AcamVehicle,
                     own_saved,
                 )? {
                     let null = self.damage.factory_process.process_null_handle;
@@ -1471,7 +1471,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             // 00427C20.
             PairClass::Family(_) => family(arena, self)?,
             // 00427BE0.
-            PairClass::Selector2 | PairClass::Turret | PairClass::Objectives => {
+            PairClass::AcamVehicle | PairClass::Turret | PairClass::Objectives => {
                 arena.settle_pair_contact(actor)?
             }
             // 00455830: touching an actor whose +68 is null detonates it.

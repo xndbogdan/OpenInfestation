@@ -32,9 +32,9 @@ impl DyingEffectHost for WorldDyingEffectHost<'_, '_> {
         let current = self
             .residency
             .resource(12, 0)
-            .ok_or("selector66 requires current H12/0")?;
+            .ok_or("dying effect requires current H12/0")?;
         if !self.terrain_source.is_current(&current) {
-            return Err("selector66 H12 allocation differs from prepared terrain".into());
+            return Err("dying effect H12 allocation differs from prepared terrain".into());
         }
         Ok(self.terrain.height_at(xz) as u16)
     }

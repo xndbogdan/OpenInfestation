@@ -329,7 +329,7 @@ fn production_tracked_tank_dying_entry_runs_the_attached_effect_until_manager_di
         .iter()
         .copied()
         .find(|&object| world.arena.dying_effect_state(object).is_ok())
-        .expect("actual dying child receives a selector66 effect helper");
+        .expect("actual dying child receives a dying effect helper");
     let helper_handle = world.arena.actor(helper).unwrap().handle;
     let referent_handle = world.arena.actor(helper).unwrap().owner_handle;
     let referent = world
