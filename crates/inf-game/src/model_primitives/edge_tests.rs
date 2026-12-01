@@ -523,9 +523,41 @@ fn near_edge_emits_the_exact_effect_near_packet() {
 }
 
 #[test]
+fn a_near_eye_edge_is_drawn_with_the_depth_64_scale() {
+    // Mean depth at or below 0x3F takes 00495E17 in retail, which scales by
+    // a saved pointer's halves; the port clamps to 0x40 and keeps drawing,
+    // so the object's later primitives are not dropped.
+    let run = |depth: u32| {
+        let fixture = Fixture::new(
+            &[0x07, 5, 2, 0, 1, 0],
+            vec![
+                point(100, 200, depth, 0, Some(10)),
+                point(140, 200, depth, 0, Some(20)),
+            ],
+        );
+        let setup = Setup::new(8, 4);
+        let mut host = setup.host(5, false);
+        let outcome = prepare_edge(
+            &fixture.request(ModelDispatch::Near),
+            state(),
+            &tables(),
+            &mut host,
+        )
+        .unwrap();
+        assert_eq!(outcome.commands, 1, "depth {depth}");
+        let command = &host.commands[0];
+        [0x00, 0x08, 0x10, 0x18].map(|offset| command.read_u32(offset))
+    };
+    let reference = run(0x40);
+    for depth in [0x3f, 32, 0] {
+        assert_eq!(run(depth), reference, "depth {depth}");
+    }
+}
+
+#[test]
 fn fault_paths_fail_closed_without_packets() {
-    // Negative material, null material, near-camera mean depth, and a
-    // zero width divisor all fault retail; the port reports each.
+    // Negative material, null material, and a zero width divisor all
+    // fault retail; the port reports each.
     let cases: &[(&[u16], Vec<ModelVertexProjection>, u16, u16)] = &[
         (
             &[0x07, 0xffff, 2, 0, 1, 0],
@@ -541,15 +573,6 @@ fn fault_paths_fail_closed_without_packets() {
             vec![
                 point(100, 200, 1000, 0, Some(10)),
                 point(140, 200, 1000, 0, Some(20)),
-            ],
-            8,
-            4,
-        ),
-        (
-            &[0x07, 5, 2, 0, 1, 0],
-            vec![
-                point(100, 200, 32, 0, Some(10)),
-                point(140, 200, 32, 0, Some(20)),
             ],
             8,
             4,

@@ -144,16 +144,13 @@ pub fn prepare_edge<'a, H: PrimitiveHost<'a>>(
             opcode: 0x07,
             reason: "zero edge width divisor faults retail",
         })?;
-    // Unsigned depth sum, then signed halving; at or below 0x3F retail
-    // scales by the H8 context pointer halves, which has no port
-    // equivalent (address-derived, nondeterministic across runs).
-    let mean = (d0.wrapping_add(d1) as i32) / 2;
-    if mean <= 0x3f {
-        return Err(PrimitiveError::Unsupported {
-            opcode: 0x07,
-            reason: "near-camera pointer-scale edge",
-        });
-    }
+    // Unsigned depth sum, then signed halving. At or below 0x3F, 00495DA5
+    // jumps to 00495E17, which scales by the two WORD halves of the saved
+    // context pointer at [ESP+24h]: stack residue, not a scale retail
+    // computes. The port keeps the model drawn by clamping the depth to
+    // 0x40, the nearest depth the ordinary arm takes, so the near edge keeps
+    // the same focal*parameter/depth scale and stays continuous with it.
+    let mean = ((d0.wrapping_add(d1) as i32) / 2).max(0x40);
     let parameter = f64::from(i32::from(edge.parameter as i16));
     let (u, v) = (
         round_edge_scale(
@@ -321,7 +318,11 @@ fn edge_direction(dx: i32, dy: i32, wide: bool) -> (i32, i32, i32) {
     let unit = (length.wrapping_add(1) as u16 as i16) as i32;
     let unit_dy = (dy.wrapping_shl(15).wrapping_div(unit) as i16) as i32;
     let unit_dx = dx.wrapping_shl(15).wrapping_div(unit);
-    let unit_dx = if wide { unit_dx } else { i32::from(unit_dx as i16) };
+    let unit_dx = if wide {
+        unit_dx
+    } else {
+        i32::from(unit_dx as i16)
+    };
     (unit, unit_dx, unit_dy)
 }
 

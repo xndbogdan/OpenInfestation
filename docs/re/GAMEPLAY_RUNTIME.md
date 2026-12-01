@@ -613,9 +613,7 @@ slot is its placement index less the placements skipped before it. With
 them gone, world 17's start comes under fire. The buggy is destroyed and
 respawns twice through Phase 6, and the mission's doom countdown then ends
 the world into the results page (frame 5080). There, as in worlds 3 and 5,
-a sweep without a profile fails the results page's Restore. World 17 also
-omits one draw, model 614's primitive opcode 0x07, which needs the
-near-camera pointer-scale edge. Since the
+a sweep without a profile fails the results page's Restore. Since the
 [altitude ceiling](CONSTRUCTOR_ASSETS.md#the-altitude-ceiling-selector-48)
 (selector 48) is built, the Defence Satellite's start is under fire too. A
 start without grant `0x30` keeps the ceiling, and the parked buggy above it
@@ -2651,19 +2649,11 @@ vs TTD bundle `.tmp/infestation-ttd/20260928-060800-917-FirstFrameDraw/`):
   lower per child level, and a few bytes apart per caller. The high WORD
   (26) bounds the band's height. The low WORD (-1736 to -3912) widens X
   past the ±0x3FF window unless the edge is near-horizontal near the
-  screen centre. The port keeps this as an unsupported boundary. That stops
-  the model's draw, so a production battle that brings a quixle within 64
-  units of the camera hides the rest of its model 306 for those frames.
-  Retail never stops a model there: each such edge is either rejected by
-  the window, as an ordinary out-of-window edge is, or drawn as that band,
-  and the model's later primitives still draw. Infest01's intro never takes
-  the branch. None of its 9,285 near-handler entries reaches `00495E17`, so
-  only the port's production battle, reshaped by the labeled allocation
-  approximations, brings a quixle that close.
-  Skipping only the edge, or modelling the stack address per invocation
-  depth, would each be a new labeled approximation, and the same choice
-  applies to `1A`/`1B` below depth 64. The choice was deferred on
-  2026-10-08 until decompilation work explains the branch.
+  screen centre. The port draws the edge with the mean depth clamped to
+  0x40, the nearest depth the ordinary scale takes, rather than copying a
+  stack address, so the model's later primitives still draw. Retail's
+  band is garbage, not a scale it computes. Infest01's intro never takes
+  the branch: none of its 9,285 near-handler entries reaches `00495E17`.
   REA's instruction listing of `00495CA0` explains it
   (2026-10-12). The entry stores the context `ECX` at `[ESP+14h]`
   (`00495CA7`), before four pushes move that slot to `[ESP+24h]`. The
@@ -2680,7 +2670,7 @@ vs TTD bundle `.tmp/infestation-ttd/20260928-060800-917-FirstFrameDraw/`):
   they take X from `WORD [EBP-1Ch]`, which neither producer ever writes,
   and keep Y in `WORD [EBP-1Ah]`, which only their far path writes
   (`004A1E0C`, `004A22AC`). There X is stack residue from earlier calls and
-  Y the last far sprite's extent at that frame address. All three remain
+  Y the last far sprite's extent at that frame address. The `1A`/`1B` pair remain
   an open choice: skip only the primitive, or reproduce retail's stack
   contents. Frame-1 yield proven by the Edge07SubmitProbe census
   (119 entries, 119 submits, 0 skips between the frame-1
