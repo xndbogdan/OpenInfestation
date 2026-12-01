@@ -95,6 +95,18 @@ pub trait FamilyUpdateHost {
         actor: ObjectId,
         effect: FamilyUpdateEffect,
     ) -> Result<(), Self::Error>;
+
+    /// 00464930, a carried Alien Brain attack's +90: its own +24 (00464050)
+    /// with `delta`, which needs the world's damage owners. `Ok(false)` when
+    /// the host has none to lend, and the hold stops at 0041243F.
+    fn carried_attack(
+        &mut self,
+        _arena: &mut ObjectArena,
+        _attack: ObjectId,
+        _delta: u32,
+    ) -> Result<bool, Self::Error> {
+        Ok(false)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -234,6 +234,17 @@ pub trait VehicleUpdateHost: VehicleDriveHost {
         direction: [u32; 3],
         fraction: u32,
     ) -> Result<(), Self::Error>;
+    /// 00464930 on a carried Alien Brain attack (selector 62): its +24 with
+    /// `delta`, in the update's order, on the world's owners. `Ok(false)`
+    /// for a host without them.
+    fn carried_attack(
+        &mut self,
+        _arena: &mut ObjectArena,
+        _attack: ObjectId,
+        _delta: u32,
+    ) -> Result<bool, Self::Error> {
+        Ok(false)
+    }
     /// The aim's sight test `0043AD90` from `origin` toward `target`.
     fn sight(
         &mut self,
@@ -277,6 +288,14 @@ impl<H: VehicleUpdateHost> FamilyUpdateHost for StatusHost<'_, H> {
         effect: FamilyUpdateEffect,
     ) -> Result<(), H::Error> {
         self.host.status_effect(arena, actor, effect)
+    }
+    fn carried_attack(
+        &mut self,
+        arena: &mut ObjectArena,
+        attack: ObjectId,
+        delta: u32,
+    ) -> Result<bool, H::Error> {
+        self.host.carried_attack(arena, attack, delta)
     }
 }
 

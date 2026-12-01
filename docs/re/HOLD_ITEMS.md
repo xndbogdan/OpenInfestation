@@ -313,7 +313,8 @@ one.
 ## A carried Alien Brain attack (selector 62) and the brain (85)
 
 Their `+90` is `00464930`: it runs the actor's own `+24` with the delta and
-answers 1. The port's hold stops at `0041243F` for both. Reachability, over
+answers 1. The attack's is ported (see the end of this section); the brain's
+still stops at `0041243F`. Reachability, over
 the eight `00421810` callers: the evacuation's (`00488C31`), the scientist's
 contact (`004681FC`), the cheat's and the evacuation's spawns (`00414A29`,
 `0040DDA9`: resource kind 2, the people) and the factory's items
@@ -328,11 +329,18 @@ that comes within its pickup range of one can take it while it idles (state
 (selector 85, flags `0x2F`, team `0x12`, no other writer of its `+B4`) fails
 the filter. So the attack's `+90` is reachable and the brain's is not.
 
-Porting it runs the attack's update (`tick_selector62`) from the vehicle's
-hold, which needs its ribbons, child factory, radius blasts and world flash.
-The world's damage owners carry those; the vehicle's update host
-(`WorldVehicleHost`) holds neither the furniture queue nor mutable terrain
-and is built at seven sites, so it is held until those owners are lent to it.
+The attack's `+90` runs `tick_selector62` from the vehicle's hold, which
+needs its ribbons, child factory, radius blasts and world flash. The
+vehicle's update host (`WorldVehicleHost`) now owns the mutable terrain
+(the drive and update read it through `VehicleDriveHost::terrain`), the
+furniture queue, the world map and settings `+7C`, and lends them to the
+attack as the world's damage owners, so the update's order is retail's: the
+hold (`004176FF`) comes after the weapons (`00416D78..004176C9`: the aim's
+sight test and the shot) and before the pickup, the splash and the engine's
+sound, and the attack's blasts and draws land between them. A test replays
+that order (`a_carried_attack_runs_in_the_holds_place_in_the_update`). The
+owners' process words are a copy: nothing in a tick writes them. The brain
+keeps the stop: nothing can carry it.
 
 ## Remaining work
 

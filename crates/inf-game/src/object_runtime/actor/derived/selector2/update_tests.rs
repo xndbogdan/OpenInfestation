@@ -191,6 +191,72 @@ impl VehicleUpdateHost for Host<'_> {
         self.events.push(format!("damage predicate {candidate:?}"));
         Ok(false)
     }
+    /// The attack's own services are recorded, each drawing once from the
+    /// process RNG as the world's do (the births and the flash).
+    fn carried_attack(
+        &mut self,
+        arena: &mut ObjectArena,
+        attack: ObjectId,
+        delta: u32,
+    ) -> Result<bool, String> {
+        arena
+            .tick_selector62(attack, delta, &mut AttackCalls(self))
+            .map_err(|error| error.to_string())?;
+        Ok(true)
+    }
+}
+
+/// [`Host`]'s carried attack: every service logs an "attack" event and
+/// draws once.
+struct AttackCalls<'h, 'a>(&'h mut Host<'a>);
+
+impl AttackCalls<'_, '_> {
+    fn note(&mut self, event: String) -> Result<(), String> {
+        let draw = self.0.random()?;
+        self.0.events.push(format!("attack {event} draw {draw:x}"));
+        Ok(())
+    }
+}
+
+impl crate::object_runtime::Selector62Host for AttackCalls<'_, '_> {
+    type Error = String;
+    fn process_null(&self) -> Option<crate::object_runtime::ActorHandle> {
+        Some(crate::object_runtime::ActorHandle::from_raw(0))
+    }
+    fn settings_7c(&self) -> u32 {
+        1
+    }
+    fn create_ribbon(
+        &mut self,
+        _: &mut ObjectArena,
+        _: crate::object_runtime::ActorHandle,
+    ) -> Result<Option<ObjectId>, String> {
+        Ok(None)
+    }
+    fn extend_ribbon(
+        &mut self,
+        _: &mut ObjectArena,
+        _: ObjectId,
+        _: u32,
+        _: [u16; 3],
+    ) -> Result<(), String> {
+        Ok(())
+    }
+    fn spawn(&mut self, _: &mut ObjectArena, resource: u32, _: [u16; 3]) -> Result<(), String> {
+        self.note(format!("spawn {resource:#x}"))
+    }
+    fn blast(
+        &mut self,
+        _: &mut ObjectArena,
+        block: u32,
+        _: [u16; 3],
+        _: crate::object_runtime::ActorHandle,
+    ) -> Result<(), String> {
+        self.note(format!("blast {block:08X}"))
+    }
+    fn flash(&mut self, _: &mut ObjectArena, _: ObjectId, radius: u32) -> Result<(), String> {
+        self.note(format!("flash {radius:#x}"))
+    }
 }
 
 /// A live persistent record exists exactly when the recording's slot is set.
@@ -1190,4 +1256,116 @@ fn a_vehicle_left_for_a_held_unit_runs_its_update_on_the_braked_block() {
     };
     assert_eq!(run(&mut world, true), (0, 1));
     assert_eq!(run(&mut world, false), (0x1234, 2));
+}
+
+/// `00464930`: a carried Alien Brain attack's +90 runs its +24 from the
+/// hold (`004176FF`, after the weapons `00416D78..004176C9` and before the
+/// pickup and the engine's sound), so its blast and the RNG draws it makes
+/// land there. Foldrak Noir (world 14) places three of them.
+#[test]
+fn a_carried_attack_runs_in_the_holds_place_in_the_update() {
+    // The retained load lets the placements it disposes die.
+    let (resident, assets, mut world) =
+        crate::test_worlds::offline_world_retained(14, TerrainSpacing::Units128);
+    let assets: &FrontendAssets = &assets;
+    let executable = FrontendExecutable::parse(assets.executable_bytes()).unwrap();
+    let sine = assets.sine_table().values;
+    let mut sounds = ProcessSoundRuntime::new(executable).unwrap();
+    let arena = &mut world.arena;
+    let attacks: Vec<ObjectId> = arena
+        .actor_list()
+        .iter()
+        .copied()
+        .filter(|&actor| arena.selector62(actor).is_ok() && arena.selector85(actor).is_err())
+        .collect();
+    assert_eq!(attacks.len(), 3, "Foldrak Noir places three attacks");
+    let attack = attacks[0];
+    let player = arena.first_player().unwrap();
+    let vehicle = arena.player_actor(player).unwrap().unwrap();
+    // Carried (slot state 2, captured by the vehicle), in its state 2 with
+    // a blast due.
+    let source = arena.actor(vehicle).unwrap().handle;
+    arena.actor_mut(attack).unwrap().capture_handle_70 = Some(source);
+    let handle = arena.actor(attack).unwrap().handle;
+    let slots = &mut arena.selector2_actor_mut(vehicle).unwrap().handles_1a4;
+    slots.handles[0] = handle;
+    slots.states[0] = Some(2);
+    // The primary weapon is settled and ready, so the fire control shoots.
+    let primary = arena.vehicle_behavior(vehicle).unwrap().byte_10 as i8;
+    let model = read_word::<String>(executable, WEAPON_MODELS + (i32::from(primary) * 2) as u32)
+        .unwrap() as u16;
+    let state = arena.selector2_actor_mut(vehicle).unwrap();
+    state.word_20e = model;
+    state.dwords_210_218[0] = 0xffff;
+    let fields = arena.selector62_mut(attack).unwrap();
+    fields.state_138 = 2;
+    fields.clock_13c = 1_033_333;
+    fields.blast_154 = Some(1_200_001);
+    fields.blasts_158 = 1;
+    fields.point_140 = Some([10_000, 500, 20_000]);
+
+    let process =
+        crate::process_particles::factories::ParticleFactoryProcessState::native_startup();
+    let mut host = Host {
+        sounds: &mut sounds,
+        resident: &resident,
+        terrain: Some(&world.terrain),
+        rng: 0x1234,
+        events: Vec::new(),
+        damage: DamageServices::new(crate::object_runtime::ActorHandle::from_raw(0)),
+    };
+    let request = VehicleUpdateRequest {
+        drive: VehicleDriveRequest {
+            delta: 33_333,
+            executable,
+            ground: VehicleGround {
+                world_flags: world.world_flags,
+                clock: 0,
+                sine_quarter: &sine,
+            },
+            process_null: crate::object_runtime::ActorHandle::from_raw(0),
+            position_step: super::super::drive::VehiclePositionStep::Retail,
+            view_zoom_5c0: &std::cell::Cell::new(0),
+            deliberate_pad_roll: false,
+            network: None,
+        },
+        attract: false,
+        current_world: world.mission.current_world_a0,
+        status_load_factor: Some(0x10000),
+        settings_7c: 1,
+        special_view: false,
+        carry: None,
+        command: PlayerCommandContext {
+            process: Some(&process),
+            executable: Some(executable),
+            resident: Some(&resident),
+        },
+    };
+    let mut controls = PlayerControlBlock::default();
+    controls.fire_20 = 1;
+    world
+        .arena
+        .tick_vehicle_update(vehicle, &mut controls, &request, &mut host)
+        .unwrap();
+    let at = |prefix: &str| host.events.iter().position(|event| event.starts_with(prefix));
+    let events = host.events.join("\n");
+    // The aim's sight test and the shot come before the hold.
+    let aimed = at("sight").unwrap_or_else(|| panic!("the vehicle aims:\n{events}"));
+    let fired = at("queue").unwrap_or_else(|| panic!("the vehicle fires:\n{events}"));
+    assert!(aimed < fired, "{events}");
+    let spawned = at("attack spawn 0x38").unwrap_or_else(|| panic!("the attack blasts:\n{events}"));
+    let blasted = at("attack blast 0053982A").unwrap();
+    let flashed = at("attack flash 0xf00").unwrap();
+    assert!(
+        fired < spawned && spawned < blasted && blasted < flashed,
+        "{events}"
+    );
+    // The engine's sound follows the hold.
+    if let Some(engine) = at("create").or(at("update")) {
+        assert!(flashed < engine, "{events}");
+    }
+    // The attack ran once, on the host's own draws.
+    let ran = host.events.iter().filter(|e| e.starts_with("attack")).count();
+    assert_eq!(ran, 3, "{events}");
+    assert_eq!(world.arena.selector62(attack).unwrap().blasts_158, 2);
 }

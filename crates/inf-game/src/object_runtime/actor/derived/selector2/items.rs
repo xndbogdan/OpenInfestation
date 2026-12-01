@@ -254,9 +254,11 @@ impl ObjectArena {
     /// (`005274C4`, `00526530`) and the registry's classes keep the shared
     /// table's `004026C0` (AL 1): the Bomb (`00525AB4`), the grenades,
     /// mines, missiles and shots (25..28, 31, 32, 38, 68). Of the other
-    /// tables only the Alien Brain's attack (`00464930`), selector 85's and
-    /// the Prison Unit's (`0046E640`) bind their own; the port keeps the
-    /// stop for every class whose table it has not read.
+    /// tables only the Alien Brain's attack (`00464930`, which runs its
+    /// update on the host's owners), selector 85's and the Prison Unit's
+    /// (`0046E640`) bind their own; the port keeps the stop for every class
+    /// whose table it has not read, and for the brain, which nothing can
+    /// carry.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn carried_actor_virtual_90<S: FamilyUpdateHost>(
         &mut self,
@@ -299,8 +301,23 @@ impl ObjectArena {
         // 00464930, the Alien Brain attack's (selector 62) and the brain's
         // (85): runs the actor's +24 with the delta, answers 1. Foldrak
         // Noir's attacks are takeable (flags 0x67, team 0); the brain's team
-        // 0x12 is never. Held: the update needs the world's damage owners,
-        // which the vehicle's host does not carry (HOLD_ITEMS.md).
+        // 0x12 is never, so its +24 (00405FC0) keeps the stop. The attack's
+        // update runs on the host's owners, in this order: it blasts and
+        // draws from the RNG here, after the vehicle's weapons and before
+        // its pickup and drop.
+        if self.selector62(actor).is_ok() && self.selector85(actor).is_err() {
+            return if status
+                .carried_attack(self, actor, delta)
+                .map_err(VehicleDriveError::Host)?
+            {
+                Ok(true)
+            } else {
+                Err(VehicleDriveError::Unported {
+                    vehicle,
+                    address: 0x0041_243f,
+                })
+            };
+        }
         if self.selector12_actor(actor).is_err() {
             return Err(VehicleDriveError::Unported {
                 vehicle,

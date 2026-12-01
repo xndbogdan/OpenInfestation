@@ -38,6 +38,7 @@ use crate::{
     process_tasks::ProcessTaskRuntime,
     session::SessionState,
     session_platform::{
+        particles::damage::{BehaviorFactoryLoan, WorldDamageOwners},
         intro::retirement::{lifecycle_attribute, lifecycle_query, lifecycle_selector18_statistic},
         world_actor_behavior::particles::WorldSelectionServices,
         world_actor_factory::{
@@ -136,6 +137,15 @@ pub(crate) struct WorldVehicleHost<'a, 'exe> {
     /// Owned by the host so a carried attack's blast can change it.
     pub terrain: &'a mut TerrainRuntime,
     pub terrain_source: &'a WorldTerrainSource,
+    /// The world's furniture effect queue, which a carried attack's blasts
+    /// feed.
+    pub furniture: &'a mut crate::world_furniture_effect::FurnitureEffectQueue,
+    /// The world map a radius effect's vehicle message may jam (00420BE0).
+    pub map: Option<&'a mut crate::world_map::WorldMapState>,
+    /// Settings +7C, which the attack's follow target refreshes by.
+    pub settings_7c: u32,
+    /// The world's particle load factor, which the blasts' births scale by.
+    pub particle_load_factor: u32,
     pub world_start: &'a mut WorldStartState,
     pub listeners: &'a mut CreationListeners,
     pub camera_settings: CameraSettings,
@@ -473,6 +483,53 @@ impl VehicleUpdateHost for WorldVehicleHost<'_, '_> {
         let result = arena.drop_vehicle_item(vehicle, index, context, self, &mut rng);
         *self.rng = rng;
         result.map_err(|error| format!("00412880 vehicle drop: {error}"))
+    }
+
+    fn carried_attack(
+        &mut self,
+        arena: &mut ObjectArena,
+        attack: ObjectId,
+        delta: u32,
+    ) -> Result<bool, String> {
+        // No update writes the process words (the menus and the session's
+        // network setup do), so the owners may hold a copy of them.
+        let mut process = *self.factory_process;
+        let mut host = super::WorldBrainAttackHost {
+            settings_7c: self.settings_7c,
+            pickup_text: None,
+            family: super::WorldFamilyUpdateHost {
+                owners: WorldDamageOwners {
+                    mission: &mut *self.mission,
+                    tasks: &mut *self.tasks,
+                    terrain: &mut *self.terrain,
+                    particles: &mut *self.particles,
+                    sounds: &mut *self.sounds,
+                    furniture: &mut *self.furniture,
+                    residency: self.residency,
+                    executable: self.executable,
+                    factory_process: &mut process,
+                    behavior_tables: &mut *self.behavior_tables,
+                    animation_clock: self.animation,
+                    session: self.session,
+                    particle_load_factor: self.particle_load_factor,
+                    behavior_factory: Some(BehaviorFactoryLoan {
+                        listeners: &mut *self.listeners,
+                        sine: self.sine,
+                        world_flags: self.world_flags,
+                    }),
+                    grant_text: self.grant_text,
+                    camera_settings: Some(self.camera_settings),
+                    flash: Some(&mut *self.flash),
+                    map: self.map.as_deref_mut(),
+                },
+                rng: &mut *self.rng,
+                sine_quarter: self.sine,
+            },
+        };
+        arena
+            .tick_selector62(attack, delta, &mut host)
+            .map_err(|error| format!("00464930 carried attack {attack:?}: {error}"))?;
+        Ok(true)
     }
 
     fn carry_item(
