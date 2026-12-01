@@ -204,7 +204,10 @@ impl MapDrawHost for SoftwareMapFrame<'_, '_, '_> {
                 tile: tile.markers,
                 scan_age: request.scan_age,
                 jitter_radius: self.world.map_state.jitter_radius(),
-                initial_jitter_x: None,
+                // 00472E06 reads the first marker's preceding X from a stack
+                // local nothing wrote; the port starts it at 0, as Y starts,
+                // so a jittered map still draws its markers.
+                initial_jitter_x: Some(0),
                 initial_jitter_y: i32::from(request.resource_scanner),
                 network_active: self.world.network_active,
                 material_shifts: shifts,

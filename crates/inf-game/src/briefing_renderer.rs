@@ -980,7 +980,8 @@ impl SoftwareBriefingFrame<'_, '_, '_> {
             tile,
             scan_age: age_millis.wrapping_shl(2),
             jitter_radius: self.world.map_state.jitter_radius(),
-            initial_jitter_x: None,
+            // Stack residue in retail (00472E06); 0, as the map screen's.
+            initial_jitter_x: Some(0),
             initial_jitter_y: 0,
             network_active: self.world.network_active,
             material_shifts: self.scene.pixels.renderer.material_shifts,

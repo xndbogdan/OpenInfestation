@@ -149,7 +149,8 @@ pub struct BriefingMarkerInputs {
     /// Actual map owner DWORD +24, not a presentation default.
     pub jitter_radius: i32,
     /// 00472DF4 reads preceding screen X from an unwritten stack local on
-    /// the first actor. None fails at that read when jitter is nonzero.
+    /// the first actor. The map and briefing pass 0 for that residue; None
+    /// fails at that read when jitter is nonzero.
     pub initial_jitter_x: Option<i32>,
     /// C390 supplies final marker argument zero; EDI starts with that value.
     /// Its low byte also gates the pickup spawners' markers: the map screen
