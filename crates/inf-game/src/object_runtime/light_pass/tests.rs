@@ -474,7 +474,7 @@ fn common_callbacks_clear_only_high_flag_and_exchange_physical_headers() {
         ObjectClassKind::VisualBase,
         ObjectClassKind::RotatingVisualBase,
         ObjectClassKind::RouteNode,
-        ObjectClassKind::Selector86,
+        ObjectClassKind::ParticleEmitter,
         ObjectClassKind::MapAnnotation,
     ]
     .into_iter()

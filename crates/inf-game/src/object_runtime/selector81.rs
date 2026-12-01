@@ -147,14 +147,14 @@ fn corner_height(terrain: &TerrainRuntime, [x, z]: [u16; 2]) -> i32 {
 impl ObjectArena {
     pub fn selector81(&self, object: ObjectId) -> Result<&Selector81State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector81(state) => Ok(state),
+            ObjectClass::SlowPlayerSpawner(state) => Ok(state),
             _ => Err(ObjectError::NotSelector81(object)),
         }
     }
 
     fn selector81_mut(&mut self, object: ObjectId) -> Result<&mut Selector81State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector81(state) => Ok(state),
+            ObjectClass::SlowPlayerSpawner(state) => Ok(state),
             _ => Err(ObjectError::NotSelector81(object)),
         }
     }

@@ -83,7 +83,7 @@ fn registry_resources_match_the_recorded_objects() {
             }
             _ => assert!(matches!(
                 arena.object(object).unwrap().class,
-                ObjectClass::Selector76(_)
+                ObjectClass::Flamethrower(_)
             )),
         }
     }
@@ -171,7 +171,7 @@ fn every_registry_resource_builds_and_tears_down() {
         if selector == 76 {
             assert!(matches!(
                 arena.object(object).unwrap().class,
-                ObjectClass::Selector76(_)
+                ObjectClass::Flamethrower(_)
             ));
         } else {
             let state = arena.behavior_resource(object).unwrap();

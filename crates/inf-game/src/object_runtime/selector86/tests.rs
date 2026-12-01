@@ -57,7 +57,7 @@ fn complete_native_construction_mutation_callbacks_and_destruction_match() {
                     );
                 }
                 "construct" => {
-                    objects.insert(id, arena.allocate(ObjectClassKind::Selector86));
+                    objects.insert(id, arena.allocate(ObjectClassKind::ParticleEmitter));
                 }
                 "initialize" => {
                     let allocation = &allocations[&number(&step["allocation"])];
@@ -288,7 +288,7 @@ fn owned_walk_rereads_overlapping_command_codes() {
     };
     let runtime = retail_runtime();
     let mut arena = ObjectArena::new();
-    let object = arena.allocate(ObjectClassKind::Selector86);
+    let object = arena.allocate(ObjectClassKind::ParticleEmitter);
     assert_eq!(
         crate::object_runtime::construction::run_commands(
             &mut arena,

@@ -367,7 +367,7 @@ fn selector86_cannot_change_another_registered_dispatch_header() {
 #[test]
 fn invalid_write_ranges_and_relocated_pointer_overlaps_leave_existing_state_unchanged() {
     let mut arena = ObjectArena::new();
-    let object = arena.allocate(ObjectClassKind::Selector86);
+    let object = arena.allocate(ObjectClassKind::ParticleEmitter);
     let before = arena.object(object).unwrap().clone();
     let short =
         Arc::new(RuntimeAllocation::new(Arc::from([0_u8; 7]), ByteSpan::new(0, 7)).unwrap());
@@ -430,7 +430,7 @@ fn owned_walk_rereads_shortened_count_before_unmapped_later_command() {
         commands: vec![],
     };
     let mut arena = ObjectArena::new();
-    let object = arena.allocate(ObjectClassKind::Selector86);
+    let object = arena.allocate(ObjectClassKind::ParticleEmitter);
     assert_eq!(
         crate::object_runtime::construction::run_commands(
             &mut arena,

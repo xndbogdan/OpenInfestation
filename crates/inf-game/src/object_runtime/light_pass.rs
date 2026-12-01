@@ -524,7 +524,7 @@ impl ObjectArena {
         let unowned = |reason| Flag0LightPassError::UnownedCallback { object, reason };
         let (radius, rgb) = match &mut state.class {
             // 00432490: the flamethrower glows red with its growth.
-            ObjectClass::Selector76(_) => {
+            ObjectClass::Flamethrower(_) => {
                 let light = self.selector76_light(object)?;
                 return Ok(Some(TerrainLightRequest {
                     world_xz: light.position_xz,
@@ -665,27 +665,27 @@ impl ObjectArena {
                 }
             },
             ObjectClass::Base
-            | ObjectClass::Selector81(_)
-            | ObjectClass::Selector94(_)
-            | ObjectClass::Selector75(_)
-            | ObjectClass::Selector86(_)
-            | ObjectClass::Selector67(_)
+            | ObjectClass::SlowPlayerSpawner(_)
+            | ObjectClass::BannerLauncher(_)
+            | ObjectClass::FurnitureMarker(_)
+            | ObjectClass::ParticleEmitter(_)
+            | ObjectClass::EngineTrail(_)
             | ObjectClass::MapAnnotation(_)
             | ObjectClass::Visual(_)
-            | ObjectClass::Selector22(_)
-            | ObjectClass::Selector65(_)
-            | ObjectClass::Selector50(_)
-            | ObjectClass::Selector48(_)
-            | ObjectClass::Selector43(_)
-            | ObjectClass::Selector42(_)
-            | ObjectClass::Selector64(_)
+            | ObjectClass::FadingVisual(_)
+            | ObjectClass::WaterSplash(_)
+            | ObjectClass::HintTrigger(_)
+            | ObjectClass::AltitudeCeiling(_)
+            | ObjectClass::TimedSpawner(_)
+            | ObjectClass::WakeTrigger(_)
+            | ObjectClass::CourseGate(_)
             | ObjectClass::TimedPickup(_)
             | ObjectClass::RotatingVisual(_)
-            | ObjectClass::Selector45(_)
-            | ObjectClass::Selector46(_)
+            | ObjectClass::SpawnMarker(_)
+            | ObjectClass::ArenaTerritory(_)
             | ObjectClass::Race(_)
-            | ObjectClass::Selector58(_)
-            | ObjectClass::Selector83(_)
+            | ObjectClass::SavePad(_)
+            | ObjectClass::SinkingGround(_)
             | ObjectClass::RouteNode { .. } => {
                 let flags = state.base.flags & !0x0800_0000;
                 mark_flag_change(&mut state.base, flags);

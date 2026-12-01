@@ -651,7 +651,7 @@ fn teleport_leaves_a_world_with_a_furniture_marker() {
     let arena = &session.world.as_ref().unwrap().arena;
     assert!(arena.list(ObjectList::Parking).iter().any(|node| matches!(
         arena.object(node.object).map(|object| &object.class),
-        Ok(ObjectClass::Selector75(_))
+        Ok(ObjectClass::FurnitureMarker(_))
     )));
     act(
         &mut session,

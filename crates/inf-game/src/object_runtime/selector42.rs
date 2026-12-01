@@ -55,14 +55,14 @@ fn ground_square(here: [u16; 3], there: [u16; 3]) -> u32 {
 impl ObjectArena {
     pub fn selector42(&self, object: ObjectId) -> Result<&Selector42State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector42(state) => Ok(state),
+            ObjectClass::WakeTrigger(state) => Ok(state),
             _ => Err(ObjectError::NotSelector42(object)),
         }
     }
 
     fn selector42_mut(&mut self, object: ObjectId) -> Result<&mut Selector42State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector42(state) => Ok(state),
+            ObjectClass::WakeTrigger(state) => Ok(state),
             _ => Err(ObjectError::NotSelector42(object)),
         }
     }

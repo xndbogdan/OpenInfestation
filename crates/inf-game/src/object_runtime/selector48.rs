@@ -84,14 +84,14 @@ pub enum Selector48Error<E: std::fmt::Display> {
 impl ObjectArena {
     pub fn selector48(&self, object: ObjectId) -> Result<&Selector48State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector48(state) => Ok(state),
+            ObjectClass::AltitudeCeiling(state) => Ok(state),
             _ => Err(ObjectError::NotSelector48(object)),
         }
     }
 
     fn selector48_mut(&mut self, object: ObjectId) -> Result<&mut Selector48State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector48(state) => Ok(state),
+            ObjectClass::AltitudeCeiling(state) => Ok(state),
             _ => Err(ObjectError::NotSelector48(object)),
         }
     }

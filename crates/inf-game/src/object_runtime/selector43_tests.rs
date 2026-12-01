@@ -114,7 +114,7 @@ fn spawner_update_matches_the_original() {
         let name = case["name"].as_str().unwrap();
         let get = |key: &str| case[key].as_u64().unwrap() as u32;
         let mut arena = arena();
-        let object = arena.allocate(ObjectClassKind::Selector43);
+        let object = arena.allocate(ObjectClassKind::TimedSpawner);
         let position = words(&case["position"]);
         arena.owned_mut(object).unwrap().state.base.position_words = Some(position);
         let state = arena.selector43_mut(object).unwrap();
@@ -239,7 +239,7 @@ fn field<T>(value: T) -> InstanceField<T> {
 #[test]
 fn commands_set_the_phases_and_the_spread() {
     let mut arena = arena();
-    let object = arena.allocate(ObjectClassKind::Selector43);
+    let object = arena.allocate(ObjectClassKind::TimedSpawner);
     assert_eq!(*arena.selector43(object).unwrap(), Selector43State::new());
     for payload in [
         InstanceCommandPayload::Selector43OnSeconds(field(4)),

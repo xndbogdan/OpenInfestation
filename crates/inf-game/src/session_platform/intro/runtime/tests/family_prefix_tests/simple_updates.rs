@@ -69,7 +69,10 @@ fn simple_update_production_parks_all_42_terrain_lights_and_ticks_real_camera() 
 
 #[test]
 fn simple_update_alternate_forwarders_preserve_unowned_normal_effects() {
-    for kind in [ObjectClassKind::Selector86, ObjectClassKind::TimedPickup] {
+    for kind in [
+        ObjectClassKind::ParticleEmitter,
+        ObjectClassKind::TimedPickup,
+    ] {
         let mut arena = ObjectArena::new();
         let object = arena.allocate(kind);
         let before = arena.object(object).unwrap().clone();

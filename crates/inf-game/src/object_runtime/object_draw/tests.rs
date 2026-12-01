@@ -86,7 +86,7 @@ fn model_word(arena: &mut ObjectArena, object: ObjectId, model: u16) {
         ObjectClass::RotatingVisual(rotating)
         | ObjectClass::RotatingTerrainLight { rotating, .. } => rotating.visual.model_word = model,
         ObjectClass::Actor(actor) => actor.rotating.visual.model_word = model,
-        ObjectClass::Selector76(flame) => flame.rotating.visual.model_word = model,
+        ObjectClass::Flamethrower(flame) => flame.rotating.visual.model_word = model,
         _ => panic!("actual visual receiver"),
     }
 }
@@ -611,7 +611,7 @@ fn physical_flag0_nodes_move_in_order_and_class_only_near_callbacks_keep_other_o
     let mut arena = arena();
     let objects: Vec<_> = [
         ObjectClassKind::Base,
-        ObjectClassKind::Selector86,
+        ObjectClassKind::ParticleEmitter,
         ObjectClassKind::MapAnnotation,
     ]
     .into_iter()
@@ -832,7 +832,7 @@ fn unowned_model_omission_restores_far_and_keeps_pending_prefix_then_uses_fresh_
         let mut arena = arena();
         let object = actor(&mut arena, [0, 1000, 0], 23);
         arena.apply_payload_flags(object, 0x0100_0083).unwrap();
-        let emitter = arena.allocate(ObjectClassKind::Selector86);
+        let emitter = arena.allocate(ObjectClassKind::ParticleEmitter);
         position(&mut arena, emitter, [0, 0, 10], 32);
         let emitter_before = arena.selector86(emitter).unwrap().clone();
         let before = other_custody(&arena);
@@ -1368,7 +1368,7 @@ fn the_flamethrower_draws_its_wave_at_the_thrower_and_at_the_root() {
     shared.words[1] = (-1_f32).to_bits();
     fixture.process.shared_basis = shared;
     let mut arena = arena();
-    let flame = visual(&mut arena, ObjectClassKind::Selector76, [0, 0, 10], 110);
+    let flame = visual(&mut arena, ObjectClassKind::Flamethrower, [0, 0, 10], 110);
     let saved = {
         let state = arena.selector76_mut(flame).unwrap();
         state.owner_position_78 = Some([0, 0, 10]);

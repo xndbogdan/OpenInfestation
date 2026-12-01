@@ -118,24 +118,24 @@ impl ObjectModelCallbacks<'_> {
                 }
             }
             // 0046E050, shared with the timed pickup, over a known DWORD.
-            ObjectClass::Selector22(state) => Ok(if selector == 1 {
+            ObjectClass::FadingVisual(state) => Ok(if selector == 1 {
                 state.fade_44 as u16
             } else {
                 selector as u16
             }),
-            ObjectClass::Selector65(state) => Ok(if selector == 1 {
+            ObjectClass::WaterSplash(state) => Ok(if selector == 1 {
                 state.fade_44 as u16
             } else {
                 selector as u16
             }),
-            ObjectClass::Selector58(state) => Ok(state.model_value(selector)),
-            ObjectClass::Selector64(gate) => Ok(gate.model_value()),
+            ObjectClass::SavePad(state) => Ok(state.model_value(selector)),
+            ObjectClass::CourseGate(gate) => Ok(gate.model_value()),
             // 00475EB0, the territory's +14: its charge +88.
-            ObjectClass::Selector46(territory) => Ok(territory.charge_88 as u16),
+            ObjectClass::ArenaTerritory(territory) => Ok(territory.charge_88 as u16),
             // 004324E0, the flame's +14: query 1 is how much of the flame is
             // left to grow, 0x10000 less +70; any other DWORD comes back as
             // asked.
-            ObjectClass::Selector76(state) => Ok(if selector == 1 {
+            ObjectClass::Flamethrower(state) => Ok(if selector == 1 {
                 0x1_0000_u32.wrapping_sub(state.dword_70) as u16
             } else {
                 selector as u16

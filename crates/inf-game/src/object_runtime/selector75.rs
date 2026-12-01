@@ -72,14 +72,14 @@ pub enum Selector75Error {
 impl ObjectArena {
     pub fn selector75(&self, object: ObjectId) -> Result<&Selector75State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector75(state) => Ok(state),
+            ObjectClass::FurnitureMarker(state) => Ok(state),
             _ => Err(ObjectError::NotSelector75(object)),
         }
     }
 
     fn selector75_mut(&mut self, object: ObjectId) -> Result<&mut Selector75State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector75(state) => Ok(state),
+            ObjectClass::FurnitureMarker(state) => Ok(state),
             _ => Err(ObjectError::NotSelector75(object)),
         }
     }

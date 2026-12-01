@@ -103,13 +103,13 @@ impl ObjectArena {
         match &self.object(object)?.class {
             ObjectClass::RotatingVisual(rotating)
             | ObjectClass::RotatingTerrainLight { rotating, .. } => Ok(rotating),
-            ObjectClass::Selector58(pad) => Ok(&pad.rotating),
-            ObjectClass::Selector45(marker) => Ok(&marker.rotating),
-            ObjectClass::Selector46(territory) => Ok(&territory.rotating),
+            ObjectClass::SavePad(pad) => Ok(&pad.rotating),
+            ObjectClass::SpawnMarker(marker) => Ok(&marker.rotating),
+            ObjectClass::ArenaTerritory(territory) => Ok(&territory.rotating),
             ObjectClass::Race(race) => Ok(&race.rotating),
-            ObjectClass::Selector83(patch) => Ok(&patch.rotating),
-            ObjectClass::Selector64(gate) => Ok(&gate.rotating),
-            ObjectClass::Selector76(state) => Ok(&state.rotating),
+            ObjectClass::SinkingGround(patch) => Ok(&patch.rotating),
+            ObjectClass::CourseGate(gate) => Ok(&gate.rotating),
+            ObjectClass::Flamethrower(state) => Ok(&state.rotating),
             ObjectClass::Actor(actor) => Ok(&actor.rotating),
             _ => Err(ObjectError::NotRotatingVisual(object)),
         }
@@ -122,13 +122,13 @@ impl ObjectArena {
         match &mut self.owned_mut(object)?.state.class {
             ObjectClass::RotatingVisual(rotating)
             | ObjectClass::RotatingTerrainLight { rotating, .. } => Ok(rotating),
-            ObjectClass::Selector58(pad) => Ok(&mut pad.rotating),
-            ObjectClass::Selector45(marker) => Ok(&mut marker.rotating),
-            ObjectClass::Selector46(territory) => Ok(&mut territory.rotating),
+            ObjectClass::SavePad(pad) => Ok(&mut pad.rotating),
+            ObjectClass::SpawnMarker(marker) => Ok(&mut marker.rotating),
+            ObjectClass::ArenaTerritory(territory) => Ok(&mut territory.rotating),
             ObjectClass::Race(race) => Ok(&mut race.rotating),
-            ObjectClass::Selector83(patch) => Ok(&mut patch.rotating),
-            ObjectClass::Selector64(gate) => Ok(&mut gate.rotating),
-            ObjectClass::Selector76(state) => Ok(&mut state.rotating),
+            ObjectClass::SinkingGround(patch) => Ok(&mut patch.rotating),
+            ObjectClass::CourseGate(gate) => Ok(&mut gate.rotating),
+            ObjectClass::Flamethrower(state) => Ok(&mut state.rotating),
             ObjectClass::Actor(actor) => Ok(&mut actor.rotating),
             _ => Err(ObjectError::NotRotatingVisual(object)),
         }

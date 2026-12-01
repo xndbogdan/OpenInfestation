@@ -94,7 +94,7 @@ fn selector86_update_matches_complete_native_control_rng_and_water_segments() {
     for case in fixture["cases"].as_array().unwrap() {
         let input = &case["input"];
         let mut arena = ObjectArena::new();
-        let object = arena.allocate(ObjectClassKind::Selector86);
+        let object = arena.allocate(ObjectClassKind::ParticleEmitter);
         arena
             .initialize_context(
                 object,

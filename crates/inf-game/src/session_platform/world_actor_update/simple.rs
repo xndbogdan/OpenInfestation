@@ -10,34 +10,36 @@ pub(crate) fn tick_simple_object_callback(
 ) -> Result<bool, ObjectError> {
     let forwarding = match &arena.object(object)?.class {
         ObjectClass::Base
-        | ObjectClass::Selector75(_)
+        | ObjectClass::FurnitureMarker(_)
         | ObjectClass::Visual(_)
         | ObjectClass::RotatingVisual(_)
-        | ObjectClass::Selector45(_)
+        | ObjectClass::SpawnMarker(_)
         | ObjectClass::TerrainLight { .. }
         | ObjectClass::RotatingTerrainLight { .. }
         | ObjectClass::RouteNode { .. }
         | ObjectClass::MapAnnotation(_) => true,
         // Their +3C is still 00405140.
-        ObjectClass::Selector86(_)
+        ObjectClass::ParticleEmitter(_)
         | ObjectClass::TimedPickup(_)
-        | ObjectClass::Selector22(_)
-        | ObjectClass::Selector65(_)
-        | ObjectClass::Selector50(_)
-        | ObjectClass::Selector48(_)
-        | ObjectClass::Selector43(_)
-        | ObjectClass::Selector81(_)
-        | ObjectClass::Selector94(_)
-        | ObjectClass::Selector42(_)
-        | ObjectClass::Selector64(_)
-        | ObjectClass::Selector58(_)
-        | ObjectClass::Selector83(_)
-        | ObjectClass::Selector67(_) => alternate_3c,
+        | ObjectClass::FadingVisual(_)
+        | ObjectClass::WaterSplash(_)
+        | ObjectClass::HintTrigger(_)
+        | ObjectClass::AltitudeCeiling(_)
+        | ObjectClass::TimedSpawner(_)
+        | ObjectClass::SlowPlayerSpawner(_)
+        | ObjectClass::BannerLauncher(_)
+        | ObjectClass::WakeTrigger(_)
+        | ObjectClass::CourseGate(_)
+        | ObjectClass::SavePad(_)
+        | ObjectClass::SinkingGround(_)
+        | ObjectClass::EngineTrail(_) => alternate_3c,
         // 72's +24 and +3C are 00405140; 70's and 71's +3C.
         ObjectClass::Race(race) => {
             alternate_3c || matches!(race.part, crate::object_runtime::RacePart::Gate(_))
         }
-        ObjectClass::Actor(_) | ObjectClass::Selector76(_) | ObjectClass::Selector46(_) => false,
+        ObjectClass::Actor(_) | ObjectClass::Flamethrower(_) | ObjectClass::ArenaTerritory(_) => {
+            false
+        }
     };
     if forwarding {
         //405140 does not require the emitter/pickup's normal+24 policy.

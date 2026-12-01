@@ -64,7 +64,7 @@ fn simple_update_forwarding_matches_native_class_tables_and_reappend_order() {
             "terrain_light" => ObjectClassKind::TerrainLight,
             "route" => ObjectClassKind::RouteNode,
             "map" => ObjectClassKind::MapAnnotation,
-            "emitter" => ObjectClassKind::Selector86,
+            "emitter" => ObjectClassKind::ParticleEmitter,
             "pickup" => ObjectClassKind::TimedPickup,
             other => panic!("{other}"),
         };

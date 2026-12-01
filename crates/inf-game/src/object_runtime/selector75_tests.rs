@@ -47,7 +47,7 @@ fn completion(value: &Value) -> [u32; 4] {
 /// completion words.
 fn marker(input: &Value) -> (ObjectArena, ObjectId) {
     let mut arena = ObjectArena::new();
-    let marker = arena.allocate(ObjectClassKind::Selector75);
+    let marker = arena.allocate(ObjectClassKind::FurnitureMarker);
     {
         let base = &mut arena.owned_mut(marker).unwrap().state.base;
         base.placement_word = number(&input["placement"]) as u16;

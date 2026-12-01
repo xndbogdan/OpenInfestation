@@ -780,23 +780,25 @@ pub enum ObjectClassKind {
     TimedPickup,
     /// Selector 14, 0046D840, final 00527208: the world-placed pickup.
     PlacedPickup,
-    /// Selector 58, 004753E0, final 00527838: the rotating-visual pad.
-    Selector58,
-    /// Selector 45, 0045BF00, final 0052616C: an arena's spawn marker.
-    Selector45,
-    /// Selector 46, 00475610, final 005278A0: an arena's territory.
-    Selector46,
-    /// Selectors 70 (0046E770, final 00527390), 71 (0046F7F0, 005273DC)
-    /// and 72 (0046F9E0, 00527428): the race, its wrong-way marker and a
-    /// gate; selector 92 (00403EC0, 0051F2B0), Powerball's goal.
-    Selector70,
-    Selector71,
-    Selector72,
-    Selector92,
-    /// Selector 83, 0043C300, final 00522570: the sinking patch of ground.
-    Selector83,
-    /// Selector 76, 00431ED0, final 00521A40: built only by 0048D820.
-    Selector76,
+    /// Class 58 (constructor 004753E0, table 00527838): the save pad.
+    SavePad,
+    /// Class 45 (constructor 0045BF00, table 0052616C): an arena's spawn marker.
+    SpawnMarker,
+    /// Class 46 (constructor 00475610, table 005278A0): an arena's territory.
+    ArenaTerritory,
+    /// Class 70 (constructor 0046E770, table 00527390): the race.
+    Race,
+    /// Class 71 (constructor 0046F7F0, table 005273DC): the wrong-way zone.
+    WrongWayZone,
+    /// Class 72 (constructor 0046F9E0, table 00527428): a race gate.
+    RaceGate,
+    /// Class 92 (constructor 00403EC0, table 0051F2B0): the Powerball goal.
+    PowerballGoal,
+    /// Class 83 (constructor 0043C300, table 00522570): the sinking ground patch.
+    SinkingGround,
+    /// Class 76 (constructor 00431ED0, table 00521A40): the ACAM's flamethrower.
+    /// Built only by 0048D820.
+    Flamethrower,
     /// 0047A490's intermediate class, final vtable 00527BB4. This does not
     /// admit a derived actor or its additional constructor/lifetime policies.
     RotatingVisualBase,
@@ -806,27 +808,29 @@ pub enum ObjectClassKind {
     RotatingTerrainLight,
     /// Selector 51, final vtable 0051F658 and a fourth embedded list node.
     RouteNode,
-    /// Selector 86, nonvisual emitter, final vtable 005218CC.
-    Selector86,
-    /// Selector 22, fading visual, final vtable 00521830.
-    Selector22,
-    Selector65,
-    /// Selector 43, timed spawner, final vtable 00525730.
-    Selector43,
-    /// Selector 81, world 19's spawner over the base object, final vtable
-    /// 0051FE44.
-    Selector81,
-    Selector94,
-    /// Selector 48, altitude ceiling, final vtable 005225D0.
-    Selector48,
-    /// Selector 75, 004352F0, final vtable 00522008: the furniture marker.
-    Selector75,
-    /// Selector 50, hint trigger, final vtable 00522888.
-    Selector50,
-    /// Selector 42, wake trigger, final vtable 0051F018.
-    Selector42,
-    /// Selector 64, course gate, final vtable 00522A28.
-    Selector64,
+    /// Class 86 (constructor 0042DE50): the nonvisual particle emitter.
+    /// Final vtable 005218CC.
+    ParticleEmitter,
+    /// Class 22 (constructor 0042DBE0, table 00521830): a visual that fades out.
+    FadingVisual,
+    /// Class 65 (constructor 0042DC60, table 0052187C): the water splash.
+    WaterSplash,
+    /// Class 43 (constructor 004541C0, table 00525730): the timed spawner.
+    TimedSpawner,
+    /// Class 81 (constructor 00409250, table 0051FE44): world 19's spawner round a slow player.
+    SlowPlayerSpawner,
+    /// Class 94 (constructor 004458E0, table 00524E20): Capture the Banner's missile launcher.
+    BannerLauncher,
+    /// Class 48 (constructor 0043C7F0, table 005225D0): the altitude ceiling zone.
+    AltitudeCeiling,
+    /// Class 75 (constructor 004352F0, table 00522008): the furniture marker.
+    FurnitureMarker,
+    /// Class 50 (constructor 0043FE60, table 00522888): the placed hint trigger.
+    HintTrigger,
+    /// Class 42 (constructor 00401020, table 0051F018): the trigger that wakes other actors.
+    WakeTrigger,
+    /// Class 64 (constructor 004407C0, table 00522A28): the course gate.
+    CourseGate,
     /// Selector 87, final vtable 00528AB0 and separate embedded +40 node.
     MapAnnotation,
 }
@@ -852,18 +856,24 @@ pub struct TerrainLight {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ObjectClass {
     Base,
-    Selector86(Selector86State),
+    /// Class 86 (constructor 0042DE50): the nonvisual particle emitter.
+    ParticleEmitter(Selector86State),
     MapAnnotation(MapAnnotationState),
     Visual(VisualObject),
     TimedPickup(TimedPickupState),
     RotatingVisual(RotatingVisual),
-    Selector58(Selector58State),
-    Selector45(Selector45State),
-    Selector46(Selector46State),
+    /// Class 58 (constructor 004753E0, table 00527838): the save pad.
+    SavePad(Selector58State),
+    /// Class 45 (constructor 0045BF00, table 0052616C): an arena's spawn marker.
+    SpawnMarker(Selector45State),
+    /// Class 46 (constructor 00475610, table 005278A0): an arena's territory.
+    ArenaTerritory(Selector46State),
     /// Selectors 70, 71 and 72.
     Race(Box<RaceObject>),
-    Selector83(Selector83State),
-    Selector76(Selector76State),
+    /// Class 83 (constructor 0043C300, table 00522570): the sinking ground patch.
+    SinkingGround(Selector83State),
+    /// Class 76 (constructor 00431ED0, table 00521A40): the ACAM's flamethrower.
+    Flamethrower(Selector76State),
     /// Shared 0047A7A0 prefix with an explicit final-class extension. Actor
     /// allocation requires registry, terrain and allocation-position inputs.
     Actor(Box<ActorState>),
@@ -884,19 +894,30 @@ pub enum ObjectClass {
         visual: VisualObject,
         route: RouteNode,
     },
-    Selector22(Selector22State),
-    Selector65(Selector65State),
-    Selector43(Selector43State),
-    Selector81(Selector81State),
-    Selector94(Selector94State),
-    Selector48(Selector48State),
-    Selector75(Selector75State),
-    Selector50(Selector50State),
-    Selector42(Selector42State),
-    Selector64(Selector64State),
+    /// Class 22 (constructor 0042DBE0, table 00521830): a visual that fades out.
+    FadingVisual(Selector22State),
+    /// Class 65 (constructor 0042DC60, table 0052187C): the water splash.
+    WaterSplash(Selector65State),
+    /// Class 43 (constructor 004541C0, table 00525730): the timed spawner.
+    TimedSpawner(Selector43State),
+    /// Class 81 (constructor 00409250, table 0051FE44): world 19's spawner round a slow player.
+    SlowPlayerSpawner(Selector81State),
+    /// Class 94 (constructor 004458E0, table 00524E20): Capture the Banner's missile launcher.
+    BannerLauncher(Selector94State),
+    /// Class 48 (constructor 0043C7F0, table 005225D0): the altitude ceiling zone.
+    AltitudeCeiling(Selector48State),
+    /// Class 75 (constructor 004352F0, table 00522008): the furniture marker.
+    FurnitureMarker(Selector75State),
+    /// Class 50 (constructor 0043FE60, table 00522888): the placed hint trigger.
+    HintTrigger(Selector50State),
+    /// Class 42 (constructor 00401020, table 0051F018): the trigger that wakes other actors.
+    WakeTrigger(Selector42State),
+    /// Class 64 (constructor 004407C0, table 00522A28): the course gate.
+    CourseGate(Selector64State),
+    /// Class 67 (constructor 00486570, table 005286D8): the engine trail ribbon.
     /// 005286D8, the Selector34 ribbon: the base class with its own
     /// destructor, +24 and +2C.
-    Selector67(Selector67State),
+    EngineTrail(Selector67State),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1108,8 +1129,12 @@ impl ObjectArena {
                 },
                 class: match class {
                     ObjectClassKind::Base => ObjectClass::Base,
-                    ObjectClassKind::Selector86 => ObjectClass::Selector86(Selector86State::new()),
-                    ObjectClassKind::Selector75 => ObjectClass::Selector75(Selector75State::new()),
+                    ObjectClassKind::ParticleEmitter => {
+                        ObjectClass::ParticleEmitter(Selector86State::new())
+                    }
+                    ObjectClassKind::FurnitureMarker => {
+                        ObjectClass::FurnitureMarker(Selector75State::new())
+                    }
                     ObjectClassKind::MapAnnotation => {
                         ObjectClass::MapAnnotation(MapAnnotationState::new())
                     }
@@ -1126,18 +1151,28 @@ impl ObjectArena {
                     ObjectClassKind::RotatingVisualBase => {
                         ObjectClass::RotatingVisual(RotatingVisual::new())
                     }
-                    ObjectClassKind::Selector58 => ObjectClass::Selector58(Selector58State::new()),
-                    ObjectClassKind::Selector45 => ObjectClass::Selector45(Selector45State::new()),
+                    ObjectClassKind::SavePad => ObjectClass::SavePad(Selector58State::new()),
+                    ObjectClassKind::SpawnMarker => {
+                        ObjectClass::SpawnMarker(Selector45State::new())
+                    }
                     // 00475610 numbers it one past the count 0055EF28.
-                    ObjectClassKind::Selector46 => ObjectClass::Selector46(Selector46State::new(
-                        self.territories.len() as u32 + 1,
-                    )),
-                    ObjectClassKind::Selector70 => ObjectClass::Race(Box::new(RaceObject::new(70))),
-                    ObjectClassKind::Selector71 => ObjectClass::Race(Box::new(RaceObject::new(71))),
-                    ObjectClassKind::Selector72 => ObjectClass::Race(Box::new(RaceObject::new(72))),
-                    ObjectClassKind::Selector92 => ObjectClass::Race(Box::new(RaceObject::new(92))),
-                    ObjectClassKind::Selector83 => ObjectClass::Selector83(Selector83State::new()),
-                    ObjectClassKind::Selector76 => ObjectClass::Selector76(Selector76State::new()),
+                    ObjectClassKind::ArenaTerritory => ObjectClass::ArenaTerritory(
+                        Selector46State::new(self.territories.len() as u32 + 1),
+                    ),
+                    ObjectClassKind::Race => ObjectClass::Race(Box::new(RaceObject::new(70))),
+                    ObjectClassKind::WrongWayZone => {
+                        ObjectClass::Race(Box::new(RaceObject::new(71)))
+                    }
+                    ObjectClassKind::RaceGate => ObjectClass::Race(Box::new(RaceObject::new(72))),
+                    ObjectClassKind::PowerballGoal => {
+                        ObjectClass::Race(Box::new(RaceObject::new(92)))
+                    }
+                    ObjectClassKind::SinkingGround => {
+                        ObjectClass::SinkingGround(Selector83State::new())
+                    }
+                    ObjectClassKind::Flamethrower => {
+                        ObjectClass::Flamethrower(Selector76State::new())
+                    }
                     ObjectClassKind::TerrainLight => ObjectClass::TerrainLight {
                         visual: VisualObject {
                             radius_word: 0,
@@ -1156,17 +1191,31 @@ impl ObjectArena {
                         },
                         route: RouteNode::new(),
                     },
-                    ObjectClassKind::Selector22 => ObjectClass::Selector22(Selector22State::new()),
-                    ObjectClassKind::Selector65 => ObjectClass::Selector65(Selector65State::new()),
-                    ObjectClassKind::Selector43 => ObjectClass::Selector43(Selector43State::new()),
-                    ObjectClassKind::Selector81 => ObjectClass::Selector81(Selector81State::new()),
-                    ObjectClassKind::Selector94 => {
-                        ObjectClass::Selector94(Selector94State::default())
+                    ObjectClassKind::FadingVisual => {
+                        ObjectClass::FadingVisual(Selector22State::new())
                     }
-                    ObjectClassKind::Selector48 => ObjectClass::Selector48(Selector48State::new()),
-                    ObjectClassKind::Selector50 => ObjectClass::Selector50(Selector50State::new()),
-                    ObjectClassKind::Selector42 => ObjectClass::Selector42(Selector42State::new()),
-                    ObjectClassKind::Selector64 => ObjectClass::Selector64(Selector64State::new()),
+                    ObjectClassKind::WaterSplash => {
+                        ObjectClass::WaterSplash(Selector65State::new())
+                    }
+                    ObjectClassKind::TimedSpawner => {
+                        ObjectClass::TimedSpawner(Selector43State::new())
+                    }
+                    ObjectClassKind::SlowPlayerSpawner => {
+                        ObjectClass::SlowPlayerSpawner(Selector81State::new())
+                    }
+                    ObjectClassKind::BannerLauncher => {
+                        ObjectClass::BannerLauncher(Selector94State::default())
+                    }
+                    ObjectClassKind::AltitudeCeiling => {
+                        ObjectClass::AltitudeCeiling(Selector48State::new())
+                    }
+                    ObjectClassKind::HintTrigger => {
+                        ObjectClass::HintTrigger(Selector50State::new())
+                    }
+                    ObjectClassKind::WakeTrigger => {
+                        ObjectClass::WakeTrigger(Selector42State::new())
+                    }
+                    ObjectClassKind::CourseGate => ObjectClass::CourseGate(Selector64State::new()),
                 },
             },
             memberships,
@@ -1198,15 +1247,15 @@ impl ObjectArena {
             // 00404B20 appends the fourth node after the visual constructor.
             self.routes.pending.push(object);
         }
-        if class == ObjectClassKind::Selector45 {
+        if class == ObjectClassKind::SpawnMarker {
             // 0045BF00 appends +6C to the spawn list.
             self.spawn_markers.push(object);
         }
-        if class == ObjectClassKind::Selector46 {
+        if class == ObjectClassKind::ArenaTerritory {
             // 00475610 appends +7C to the territory list.
             self.territories.push(object);
         }
-        if class == ObjectClassKind::Selector72 {
+        if class == ObjectClassKind::RaceGate {
             // 0046F9E0 appends +7C before the list's tail (0046F9FC).
             self.race_gates.push(object);
         }
@@ -1360,11 +1409,11 @@ impl ObjectArena {
         if matches!(self.object(object)?.class, ObjectClass::RouteNode { .. }) {
             self.unlink_route(object)?;
         }
-        if matches!(self.object(object)?.class, ObjectClass::Selector45(_)) {
+        if matches!(self.object(object)?.class, ObjectClass::SpawnMarker(_)) {
             // 0045BF80 unlinks +6C before entering common 00479D00.
             self.spawn_markers.retain(|id| *id != object);
         }
-        if matches!(self.object(object)?.class, ObjectClass::Selector46(_)) {
+        if matches!(self.object(object)?.class, ObjectClass::ArenaTerritory(_)) {
             // 004756C0 counts it out and unlinks +7C.
             self.territories.retain(|id| *id != object);
         }
@@ -1813,10 +1862,10 @@ impl ObjectArena {
         if matches!(self.object(object)?.class, ObjectClass::Actor(_)) {
             return Err(ObjectError::ActorUpdateBoundary(object));
         }
-        if matches!(self.object(object)?.class, ObjectClass::Selector86(_)) {
+        if matches!(self.object(object)?.class, ObjectClass::ParticleEmitter(_)) {
             return Err(ObjectError::Selector86UpdateBoundary(object));
         }
-        if matches!(self.object(object)?.class, ObjectClass::Selector67(_)) {
+        if matches!(self.object(object)?.class, ObjectClass::EngineTrail(_)) {
             return Err(ObjectError::Selector67UpdateBoundary(object));
         }
         self.set_flag1(object, false)

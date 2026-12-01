@@ -261,7 +261,7 @@ fn common_tables_ignore_unavailable_payload_and_numeric_actor_identity() {
         ObjectClassKind::RotatingVisualBase,
         ObjectClassKind::TerrainLight,
         ObjectClassKind::RouteNode,
-        ObjectClassKind::Selector86,
+        ObjectClassKind::ParticleEmitter,
         ObjectClassKind::MapAnnotation,
     ] {
         let object = arena.allocate(class);
@@ -860,7 +860,7 @@ fn guided_mounts_fold_and_unfold_through_a_crossing_mode_change() {
 fn the_flame_answers_through_004324e0() {
     let raw = executable_bytes();
     let mut arena = ObjectArena::new();
-    let flame = arena.allocate(ObjectClassKind::Selector76);
+    let flame = arena.allocate(ObjectClassKind::Flamethrower);
     for (growth, left) in [
         (1_u32, 0xffff_u16),
         (0x8000, 0x8000),

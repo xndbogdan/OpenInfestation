@@ -8,10 +8,10 @@ fn u(value: &Value) -> u32 {
 
 fn fading(fade: u32, limit: u32) -> (ObjectArena, ObjectId) {
     let mut arena = ObjectArena::new();
-    let object = arena.allocate(ObjectClassKind::Selector22);
+    let object = arena.allocate(ObjectClassKind::FadingVisual);
     assert_eq!(*arena.selector22(object).unwrap(), Selector22State::new());
     match &mut arena.owned_mut(object).unwrap().state.class {
-        ObjectClass::Selector22(state) => {
+        ObjectClass::FadingVisual(state) => {
             state.fade_44 = fade;
             state.limit_48 = limit;
         }

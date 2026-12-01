@@ -56,7 +56,7 @@ fn put_to_sleep(arena: &mut ObjectArena, actor: ObjectId, seconds: i32) {
 }
 
 fn trigger(arena: &mut ObjectArena, position: [u16; 3]) -> ObjectId {
-    let object = arena.allocate(ObjectClassKind::Selector42);
+    let object = arena.allocate(ObjectClassKind::WakeTrigger);
     assert_eq!(*arena.selector42(object).unwrap(), Selector42State::new());
     arena.owned_mut(object).unwrap().state.base.position_words = Some(position);
     object
@@ -251,7 +251,7 @@ fn firing_matches_infest02() {
             .collect();
         let object = trigger(&mut arena, position);
         match &mut arena.owned_mut(object).unwrap().state.class {
-            ObjectClass::Selector42(state) => {
+            ObjectClass::WakeTrigger(state) => {
                 state.radius_squared_44 = radius;
                 state.wake_squared_48 = wake;
                 state.on_draw_4c = u8::from(index == 1);

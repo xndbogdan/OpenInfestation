@@ -74,14 +74,14 @@ impl Selector58State {
 impl ObjectArena {
     pub fn selector58(&self, object: ObjectId) -> Result<&Selector58State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector58(state) => Ok(state),
+            ObjectClass::SavePad(state) => Ok(state),
             _ => Err(ObjectError::NotSelector58(object)),
         }
     }
 
     fn selector58_mut(&mut self, object: ObjectId) -> Result<&mut Selector58State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector58(state) => Ok(state),
+            ObjectClass::SavePad(state) => Ok(state),
             _ => Err(ObjectError::NotSelector58(object)),
         }
     }

@@ -12,7 +12,7 @@ fn flamethrowers(arena: &ObjectArena) -> Vec<ObjectId> {
         for node in arena.list(list) {
             if matches!(
                 arena.object(node.object).map(|object| &object.class),
-                Ok(ObjectClass::Selector76(_))
+                Ok(ObjectClass::Flamethrower(_))
             ) && !found.contains(&node.object)
             {
                 found.push(node.object);

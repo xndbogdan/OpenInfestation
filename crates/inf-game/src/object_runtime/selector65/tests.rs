@@ -62,12 +62,12 @@ fn selector65_update_matches_the_original_routine() {
     let mut thrown = 0;
     for case in cases {
         let mut arena = ObjectArena::new();
-        let object = arena.allocate(ObjectClassKind::Selector65);
+        let object = arena.allocate(ObjectClassKind::WaterSplash);
         assert_eq!(*arena.selector65(object).unwrap(), Selector65State::new());
         let owned = arena.owned_mut(object).unwrap();
         owned.state.base.position_words = Some([0, 1, 2].map(|i| u(&case["position"][i]) as u16));
         match &mut owned.state.class {
-            ObjectClass::Selector65(state) => {
+            ObjectClass::WaterSplash(state) => {
                 state.fade_44 = u(&case["fade"]);
                 state.limit_48 = u(&case["limit"]);
             }

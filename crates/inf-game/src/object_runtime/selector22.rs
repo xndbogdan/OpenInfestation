@@ -31,7 +31,7 @@ impl Selector22State {
 impl ObjectArena {
     pub fn selector22(&self, object: ObjectId) -> Result<&Selector22State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector22(state) => Ok(state),
+            ObjectClass::FadingVisual(state) => Ok(state),
             _ => Err(ObjectError::NotSelector22(object)),
         }
     }
@@ -53,7 +53,7 @@ impl ObjectArena {
             return self.dispose(object);
         }
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector22(state) => state.fade_44 = fade,
+            ObjectClass::FadingVisual(state) => state.fade_44 = fade,
             _ => return Err(ObjectError::NotSelector22(object)),
         }
         Ok(())

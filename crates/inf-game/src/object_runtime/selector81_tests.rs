@@ -68,7 +68,7 @@ fn unit(arena: &mut ObjectArena) -> ObjectId {
 
 /// A spawner on the unit, slow for five seconds, its list built.
 fn spawner(arena: &mut ObjectArena) -> ObjectId {
-    let spawner = arena.allocate(ObjectClassKind::Selector81);
+    let spawner = arena.allocate(ObjectClassKind::SlowPlayerSpawner);
     arena.place_for_tests(spawner, UNIT);
     arena.finish_selector81(spawner).unwrap();
     arena.selector81_mut(spawner).unwrap().still_50 = 5_000_001;
@@ -139,7 +139,7 @@ fn construction_keeps_five_members_and_commands_set_them() {
         ),
     ] {
         let mut arena = arena(policy);
-        let spawner = arena.allocate(ObjectClassKind::Selector81);
+        let spawner = arena.allocate(ObjectClassKind::SlowPlayerSpawner);
         let state = arena.selector81(spawner).unwrap();
         assert_eq!(
             (

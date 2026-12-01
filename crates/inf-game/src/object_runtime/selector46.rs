@@ -112,14 +112,14 @@ fn present(game: &GameNetState, slot: usize) -> bool {
 impl ObjectArena {
     pub fn selector46(&self, object: ObjectId) -> Result<&Selector46State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector46(state) => Ok(state),
+            ObjectClass::ArenaTerritory(state) => Ok(state),
             _ => Err(ObjectError::NotSelector46(object)),
         }
     }
 
     fn selector46_mut(&mut self, object: ObjectId) -> Result<&mut Selector46State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector46(state) => Ok(state),
+            ObjectClass::ArenaTerritory(state) => Ok(state),
             _ => Err(ObjectError::NotSelector46(object)),
         }
     }

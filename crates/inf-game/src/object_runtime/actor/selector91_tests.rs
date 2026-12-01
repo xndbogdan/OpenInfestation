@@ -593,7 +593,7 @@ fn the_goal_scores_as_00403f40() {
         arena.powerball_goals = bytes("goals");
         arena.powerball_seen = bytes("seen");
         let input = &case["goal"];
-        let goal = arena.allocate(crate::object_runtime::ObjectClassKind::Selector92);
+        let goal = arena.allocate(crate::object_runtime::ObjectClassKind::PowerballGoal);
         let base = &mut arena.owned_mut(goal).unwrap().state.base;
         base.size = n(&input["size"]) as u16;
         base.position_words = Some(std::array::from_fn(|i| n(&input["position"][i]) as u16));

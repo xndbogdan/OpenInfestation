@@ -108,7 +108,7 @@ fn canonical_object_query_returns_self_or_null_without_reading_live_component_fi
     ];
     let nonactors = [
         ObjectClassKind::Base,
-        ObjectClassKind::Selector86,
+        ObjectClassKind::ParticleEmitter,
         ObjectClassKind::MapAnnotation,
         ObjectClassKind::VisualBase,
         ObjectClassKind::RotatingVisualBase,

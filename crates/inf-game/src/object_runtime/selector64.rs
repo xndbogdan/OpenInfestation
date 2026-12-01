@@ -62,7 +62,7 @@ pub const SELECTOR64_LINK_MESSAGE: i32 = 0x15;
 impl ObjectArena {
     pub fn selector64(&self, object: ObjectId) -> Result<&Selector64State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector64(state) => Ok(state),
+            ObjectClass::CourseGate(state) => Ok(state),
             _ => Err(ObjectError::NotSelector64(object)),
         }
     }
@@ -72,7 +72,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector64State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector64(state) => Ok(state),
+            ObjectClass::CourseGate(state) => Ok(state),
             _ => Err(ObjectError::NotSelector64(object)),
         }
     }

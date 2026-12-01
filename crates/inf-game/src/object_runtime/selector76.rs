@@ -107,7 +107,7 @@ fn per_600(value: i32) -> i32 {
 impl ObjectArena {
     pub fn selector76(&self, object: ObjectId) -> Result<&Selector76State, ObjectError> {
         match &self.object(object)?.class {
-            super::ObjectClass::Selector76(state) => Ok(state),
+            super::ObjectClass::Flamethrower(state) => Ok(state),
             _ => Err(ObjectError::NotRotatingVisual(object)),
         }
     }
@@ -117,7 +117,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector76State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            super::ObjectClass::Selector76(state) => Ok(state),
+            super::ObjectClass::Flamethrower(state) => Ok(state),
             _ => Err(ObjectError::NotRotatingVisual(object)),
         }
     }

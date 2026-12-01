@@ -201,13 +201,13 @@ impl ObjectArena {
         self.owned_mut(object)
             .expect("fresh allocation")
             .state
-            .class = ObjectClass::Selector67(Selector67State::new(process_null));
+            .class = ObjectClass::EngineTrail(Selector67State::new(process_null));
         object
     }
 
     pub fn selector67(&self, object: ObjectId) -> Result<&Selector67State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector67(state) => Ok(state),
+            ObjectClass::EngineTrail(state) => Ok(state),
             _ => Err(ObjectError::NotSelector67(object)),
         }
     }
@@ -235,7 +235,7 @@ impl ObjectArena {
 
     fn selector67_mut(&mut self, object: ObjectId) -> Result<&mut Selector67State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector67(state) => Ok(state),
+            ObjectClass::EngineTrail(state) => Ok(state),
             _ => Err(ObjectError::NotSelector67(object)),
         }
     }

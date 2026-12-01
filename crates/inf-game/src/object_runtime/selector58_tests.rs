@@ -63,7 +63,7 @@ fn pad() -> Pad {
     arena.owned_mut(vehicle).unwrap().state.base.position_words = Some(VISIT);
     let handle = arena.actor(vehicle).unwrap().handle;
     arena.world_player_mut(player).unwrap().handle_d4 = handle;
-    let pad = arena.allocate(ObjectClassKind::Selector58);
+    let pad = arena.allocate(ObjectClassKind::SavePad);
     arena.owned_mut(pad).unwrap().state.base.position_words = Some(PAD);
     Pad {
         arena,
@@ -146,7 +146,7 @@ fn the_pad_counts_one_visit_until_the_vehicle_leaves() {
         null_handle: ActorHandle::from_raw(0),
     })
     .unwrap();
-    let alone = arena.allocate(ObjectClassKind::Selector58);
+    let alone = arena.allocate(ObjectClassKind::SavePad);
     arena.owned_mut(alone).unwrap().state.base.position_words = Some(PAD);
     arena.selector58_mut(alone).unwrap().byte_6c = 1;
     arena.tick_selector58(alone, 125_000, &mut host).unwrap();

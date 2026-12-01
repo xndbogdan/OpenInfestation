@@ -138,7 +138,7 @@ fn genuine_nonactor_callbacks_need_no_process_or_initialized_draw_data() {
         ObjectClassKind::VisualBase,
         ObjectClassKind::RotatingVisualBase,
         ObjectClassKind::TerrainLight,
-        ObjectClassKind::Selector86,
+        ObjectClassKind::ParticleEmitter,
         ObjectClassKind::MapAnnotation,
         ObjectClassKind::RouteNode,
     ]

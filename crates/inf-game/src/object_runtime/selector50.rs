@@ -63,14 +63,14 @@ pub enum Selector50Error {
 impl ObjectArena {
     pub fn selector50(&self, object: ObjectId) -> Result<&Selector50State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector50(state) => Ok(state),
+            ObjectClass::HintTrigger(state) => Ok(state),
             _ => Err(ObjectError::NotSelector50(object)),
         }
     }
 
     fn selector50_mut(&mut self, object: ObjectId) -> Result<&mut Selector50State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector50(state) => Ok(state),
+            ObjectClass::HintTrigger(state) => Ok(state),
             _ => Err(ObjectError::NotSelector50(object)),
         }
     }

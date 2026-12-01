@@ -94,7 +94,7 @@ fn visuals(arena: &ObjectArena) -> usize {
         for node in arena.list(list) {
             let visual = matches!(
                 arena.object(node.object).map(|object| &object.class),
-                Ok(ObjectClass::Selector22(_))
+                Ok(ObjectClass::FadingVisual(_))
             );
             if visual && !seen.contains(&node.object) {
                 seen.push(node.object);

@@ -23,7 +23,7 @@ fn arena() -> ObjectArena {
 }
 
 fn ceiling(arena: &mut ObjectArena, position: [u16; 3]) -> ObjectId {
-    let object = arena.allocate(ObjectClassKind::Selector48);
+    let object = arena.allocate(ObjectClassKind::AltitudeCeiling);
     arena.owned_mut(object).unwrap().state.base.position_words = Some(position);
     object
 }

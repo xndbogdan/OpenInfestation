@@ -141,7 +141,7 @@ fn selector76_update_matches_every_recorded_tick() {
                 state.rotating.visual.radius_word = receipts.thrower_radius;
             })
             .unwrap();
-        let object = arena.allocate(ObjectClassKind::Selector76);
+        let object = arena.allocate(ObjectClassKind::Flamethrower);
         arena.arm_selector76(object, thrower).unwrap();
         {
             let state = arena.selector76_mut(object).unwrap();
@@ -206,7 +206,7 @@ fn selector76_update_matches_every_recorded_tick() {
 #[test]
 fn selector76_light_glows_with_its_growth() {
     let mut arena = ObjectArena::new();
-    let object = arena.allocate(ObjectClassKind::Selector76);
+    let object = arena.allocate(ObjectClassKind::Flamethrower);
     arena.place_for_tests(object, [40374, 64380, 19247]);
     for (growth, rgb, radius) in [
         (31_251_u32, [60_u8, 38, 38], 744),

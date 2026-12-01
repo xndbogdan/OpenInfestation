@@ -80,14 +80,14 @@ impl ObjectArena {
 
     pub fn selector86(&self, object: ObjectId) -> Result<&Selector86State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector86(state) => Ok(state),
+            ObjectClass::ParticleEmitter(state) => Ok(state),
             _ => Err(ObjectError::NotSelector86(object)),
         }
     }
 
     fn selector86_mut(&mut self, object: ObjectId) -> Result<&mut Selector86State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector86(state) => Ok(state),
+            ObjectClass::ParticleEmitter(state) => Ok(state),
             _ => Err(ObjectError::NotSelector86(object)),
         }
     }

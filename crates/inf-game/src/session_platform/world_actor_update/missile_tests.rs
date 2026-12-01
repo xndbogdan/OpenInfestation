@@ -89,7 +89,7 @@ fn ribbons(arena: &ObjectArena) -> usize {
         for node in arena.list(list) {
             let ribbon = matches!(
                 arena.object(node.object).map(|object| &object.class),
-                Ok(ObjectClass::Selector67(_))
+                Ok(ObjectClass::EngineTrail(_))
             );
             if ribbon && !seen.contains(&node.object) {
                 seen.push(node.object);

@@ -57,7 +57,7 @@ pub enum Selector65Error<E> {
 impl ObjectArena {
     pub fn selector65(&self, object: ObjectId) -> Result<&Selector65State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector65(state) => Ok(state),
+            ObjectClass::WaterSplash(state) => Ok(state),
             _ => Err(ObjectError::NotSelector65(object)),
         }
     }
@@ -87,7 +87,7 @@ impl ObjectArena {
             return Ok(self.dispose(object)?);
         }
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector65(state) => state.fade_44 = fade,
+            ObjectClass::WaterSplash(state) => state.fade_44 = fade,
             _ => return Err(ObjectError::NotSelector65(object).into()),
         }
         let tries = next(rng) & 0x15;

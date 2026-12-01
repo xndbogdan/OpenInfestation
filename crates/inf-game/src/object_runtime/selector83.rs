@@ -107,14 +107,14 @@ fn cells(table: Selector83Table, position: [u16; 3]) -> ([i32; 2], [u16; 2]) {
 impl ObjectArena {
     pub fn selector83(&self, object: ObjectId) -> Result<&Selector83State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector83(state) => Ok(state),
+            ObjectClass::SinkingGround(state) => Ok(state),
             _ => Err(ObjectError::NotSelector83(object)),
         }
     }
 
     fn selector83_mut(&mut self, object: ObjectId) -> Result<&mut Selector83State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector83(state) => Ok(state),
+            ObjectClass::SinkingGround(state) => Ok(state),
             _ => Err(ObjectError::NotSelector83(object)),
         }
     }

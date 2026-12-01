@@ -55,7 +55,7 @@ fn move_to(arena: &mut ObjectArena, object: ObjectId, position: [u16; 3]) {
 
 /// A gate at the origin with the identity basis and an extent of 100.
 fn gate(arena: &mut ObjectArena) -> ObjectId {
-    let gate = arena.allocate(ObjectClassKind::Selector64);
+    let gate = arena.allocate(ObjectClassKind::CourseGate);
     assert_eq!(*arena.selector64(gate).unwrap(), Selector64State::new());
     let base = &mut arena.owned_mut(gate).unwrap().state.base;
     base.position_words = Some([0; 3]);

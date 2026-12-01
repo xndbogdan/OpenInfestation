@@ -113,14 +113,14 @@ pub enum Selector43Error<E: std::fmt::Display> {
 impl ObjectArena {
     pub fn selector43(&self, object: ObjectId) -> Result<&Selector43State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector43(state) => Ok(state),
+            ObjectClass::TimedSpawner(state) => Ok(state),
             _ => Err(ObjectError::NotSelector43(object)),
         }
     }
 
     fn selector43_mut(&mut self, object: ObjectId) -> Result<&mut Selector43State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector43(state) => Ok(state),
+            ObjectClass::TimedSpawner(state) => Ok(state),
             _ => Err(ObjectError::NotSelector43(object)),
         }
     }

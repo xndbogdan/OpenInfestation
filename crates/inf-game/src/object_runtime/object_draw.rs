@@ -692,13 +692,13 @@ impl ObjectArena {
     fn near_callback_draws(&self, source: ObjectId) -> Result<bool, ObjectError> {
         Ok(match &self.object(source)?.class {
             ObjectClass::Base
-            | ObjectClass::Selector81(_)
-            | ObjectClass::Selector94(_)
-            | ObjectClass::Selector75(_)
+            | ObjectClass::SlowPlayerSpawner(_)
+            | ObjectClass::BannerLauncher(_)
+            | ObjectClass::FurnitureMarker(_)
             | ObjectClass::MapAnnotation(_)
-            | ObjectClass::Selector86(_)
-            | ObjectClass::Selector42(_) => false,
-            ObjectClass::Selector67(state) => state.nodes.len() >= 2,
+            | ObjectClass::ParticleEmitter(_)
+            | ObjectClass::WakeTrigger(_) => false,
+            ObjectClass::EngineTrail(state) => state.nodes.len() >= 2,
             ObjectClass::TerrainLight { light, .. }
             | ObjectClass::RotatingTerrainLight { light, .. } => {
                 light.as_ref().is_some_and(|light| light.draw_gate != 0)
@@ -817,20 +817,20 @@ impl ObjectArena {
         match &self.object(source)?.class {
             // 00409990 (00479E90(0)): these tables' draw only parks them.
             ObjectClass::Base
-            | ObjectClass::Selector81(_)
-            | ObjectClass::Selector94(_)
-            | ObjectClass::Selector75(_)
+            | ObjectClass::SlowPlayerSpawner(_)
+            | ObjectClass::BannerLauncher(_)
+            | ObjectClass::FurnitureMarker(_)
             | ObjectClass::MapAnnotation(_) => {
                 self.set_flag0(source, false)?;
                 Ok(())
             }
-            ObjectClass::Selector86(_) => {
+            ObjectClass::ParticleEmitter(_) => {
                 self.set_selector86_draw_distance(source, request.context.far)?;
                 Ok(())
             }
             // 00486B30 returns before any work without a second node.
-            ObjectClass::Selector67(state) if state.nodes.len() < 2 => Ok(()),
-            ObjectClass::Selector67(_) => request
+            ObjectClass::EngineTrail(state) if state.nodes.len() < 2 => Ok(()),
+            ObjectClass::EngineTrail(_) => request
                 .host
                 .draw_ribbon(self, source, request.context)
                 .map_err(|error| match error {
@@ -867,7 +867,7 @@ impl ObjectArena {
                 self.draw_common_visual(source, request, outcome)
             }
             // 004012D0 draws nothing; with +4C set it fires outside UI state 3.
-            ObjectClass::Selector42(_) => {
+            ObjectClass::WakeTrigger(_) => {
                 let ui_state = request
                     .host
                     .ui_state()
@@ -876,7 +876,7 @@ impl ObjectArena {
                 Ok(())
             }
             // 00440640: the gate's light, then the common visual draw.
-            ObjectClass::Selector64(state) => {
+            ObjectClass::CourseGate(state) => {
                 let style = if state.passed_72 != 0 { 0x28 } else { 0x0e };
                 let light = request
                     .host
@@ -893,19 +893,19 @@ impl ObjectArena {
             }
             // Selectors 22, 50 and 58 share the visual base's +2C 0047AFC0.
             ObjectClass::Visual(_)
-            | ObjectClass::Selector22(_)
-            | ObjectClass::Selector65(_)
-            | ObjectClass::Selector50(_)
-            | ObjectClass::Selector48(_)
-            | ObjectClass::Selector43(_)
+            | ObjectClass::FadingVisual(_)
+            | ObjectClass::WaterSplash(_)
+            | ObjectClass::HintTrigger(_)
+            | ObjectClass::AltitudeCeiling(_)
+            | ObjectClass::TimedSpawner(_)
             | ObjectClass::RotatingVisual(_)
-            | ObjectClass::Selector45(_)
-            | ObjectClass::Selector58(_)
-            | ObjectClass::Selector83(_)
+            | ObjectClass::SpawnMarker(_)
+            | ObjectClass::SavePad(_)
+            | ObjectClass::SinkingGround(_)
             | ObjectClass::RouteNode { .. } => self.draw_common_visual(source, request, outcome),
             // 00475D10: the visual in its holder's colour (H6 style 0x26 and
             // the holder, else 0x0E) as the published tint, restored after.
-            ObjectClass::Selector46(territory) => {
+            ObjectClass::ArenaTerritory(territory) => {
                 let style = match territory.owner_90 {
                     0 => 0x0e,
                     owner => 0x26 + i32::from(owner),
@@ -924,7 +924,7 @@ impl ObjectArena {
                 *request.lighting.tint_word = saved;
                 drawn
             }
-            ObjectClass::Selector76(_) => self.draw_selector76(source, request, outcome),
+            ObjectClass::Flamethrower(_) => self.draw_selector76(source, request, outcome),
             // 0047AFC0 for the race and selector 71; a gate's 0046FB50 runs
             // it first, then draws its posts.
             ObjectClass::Race(race) => {
@@ -1459,21 +1459,21 @@ impl ObjectArena {
             ObjectClass::Visual(visual)
             | ObjectClass::TerrainLight { visual, .. }
             | ObjectClass::RouteNode { visual, .. } => visual.model_word,
-            ObjectClass::Selector22(state) => state.visual.model_word,
-            ObjectClass::Selector65(state) => state.visual.model_word,
-            ObjectClass::Selector50(state) => state.visual.model_word,
-            ObjectClass::Selector48(state) => state.visual.model_word,
-            ObjectClass::Selector43(state) => state.visual.model_word,
-            ObjectClass::Selector42(state) => state.visual.model_word,
-            ObjectClass::Selector64(gate) => gate.rotating.visual.model_word,
+            ObjectClass::FadingVisual(state) => state.visual.model_word,
+            ObjectClass::WaterSplash(state) => state.visual.model_word,
+            ObjectClass::HintTrigger(state) => state.visual.model_word,
+            ObjectClass::AltitudeCeiling(state) => state.visual.model_word,
+            ObjectClass::TimedSpawner(state) => state.visual.model_word,
+            ObjectClass::WakeTrigger(state) => state.visual.model_word,
+            ObjectClass::CourseGate(gate) => gate.rotating.visual.model_word,
             ObjectClass::RotatingVisual(rotating)
             | ObjectClass::RotatingTerrainLight { rotating, .. } => rotating.visual.model_word,
-            ObjectClass::Selector58(pad) => pad.rotating.visual.model_word,
-            ObjectClass::Selector45(marker) => marker.rotating.visual.model_word,
-            ObjectClass::Selector46(territory) => territory.rotating.visual.model_word,
+            ObjectClass::SavePad(pad) => pad.rotating.visual.model_word,
+            ObjectClass::SpawnMarker(marker) => marker.rotating.visual.model_word,
+            ObjectClass::ArenaTerritory(territory) => territory.rotating.visual.model_word,
             ObjectClass::Race(race) => race.rotating.visual.model_word,
-            ObjectClass::Selector83(patch) => patch.rotating.visual.model_word,
-            ObjectClass::Selector76(flame) => flame.rotating.visual.model_word,
+            ObjectClass::SinkingGround(patch) => patch.rotating.visual.model_word,
+            ObjectClass::Flamethrower(flame) => flame.rotating.visual.model_word,
             ObjectClass::TimedPickup(pickup) => pickup.visual.model_word,
             ObjectClass::Actor(actor) => actor.rotating.visual.model_word,
             _ => return Err(ObjectError::NotVisual(source)),
@@ -1505,38 +1505,38 @@ impl ObjectArena {
             | ObjectClass::RotatingTerrainLight { rotating, .. } => MenuBasis {
                 words: rotating.basis.words,
             },
-            ObjectClass::Selector58(pad) => MenuBasis {
+            ObjectClass::SavePad(pad) => MenuBasis {
                 words: pad.rotating.basis.words,
             },
-            ObjectClass::Selector45(marker) => MenuBasis {
+            ObjectClass::SpawnMarker(marker) => MenuBasis {
                 words: marker.rotating.basis.words,
             },
-            ObjectClass::Selector46(territory) => MenuBasis {
+            ObjectClass::ArenaTerritory(territory) => MenuBasis {
                 words: territory.rotating.basis.words,
             },
             ObjectClass::Race(race) => MenuBasis {
                 words: race.rotating.basis.words,
             },
-            ObjectClass::Selector83(patch) => MenuBasis {
+            ObjectClass::SinkingGround(patch) => MenuBasis {
                 words: patch.rotating.basis.words,
             },
             // 00521A40's +48 is 004026B0, its own basis: 004323B0 turned it.
-            ObjectClass::Selector76(flame) => MenuBasis {
+            ObjectClass::Flamethrower(flame) => MenuBasis {
                 words: flame.rotating.basis.words,
             },
-            ObjectClass::Selector64(gate) => MenuBasis {
+            ObjectClass::CourseGate(gate) => MenuBasis {
                 words: gate.rotating.basis.words,
             },
             ObjectClass::Actor(actor) => MenuBasis {
                 words: actor.rotating.basis.words,
             },
             ObjectClass::Visual(_)
-            | ObjectClass::Selector22(_)
-            | ObjectClass::Selector65(_)
-            | ObjectClass::Selector50(_)
-            | ObjectClass::Selector48(_)
-            | ObjectClass::Selector43(_)
-            | ObjectClass::Selector42(_)
+            | ObjectClass::FadingVisual(_)
+            | ObjectClass::WaterSplash(_)
+            | ObjectClass::HintTrigger(_)
+            | ObjectClass::AltitudeCeiling(_)
+            | ObjectClass::TimedSpawner(_)
+            | ObjectClass::WakeTrigger(_)
             | ObjectClass::TerrainLight { .. }
             | ObjectClass::RouteNode { .. } => process.shared_basis,
             _ => return Err(ObjectError::NotVisual(source).into()),
@@ -1554,27 +1554,27 @@ impl ObjectArena {
         Ok(match &self.object(source)?.class {
             ObjectClass::Actor(_) => Some(source),
             ObjectClass::Base
-            | ObjectClass::Selector81(_)
-            | ObjectClass::Selector94(_)
-            | ObjectClass::Selector75(_)
-            | ObjectClass::Selector86(_)
-            | ObjectClass::Selector67(_)
+            | ObjectClass::SlowPlayerSpawner(_)
+            | ObjectClass::BannerLauncher(_)
+            | ObjectClass::FurnitureMarker(_)
+            | ObjectClass::ParticleEmitter(_)
+            | ObjectClass::EngineTrail(_)
             | ObjectClass::MapAnnotation(_)
             | ObjectClass::Visual(_)
-            | ObjectClass::Selector22(_)
-            | ObjectClass::Selector65(_)
-            | ObjectClass::Selector50(_)
-            | ObjectClass::Selector48(_)
-            | ObjectClass::Selector43(_)
-            | ObjectClass::Selector42(_)
-            | ObjectClass::Selector64(_)
+            | ObjectClass::FadingVisual(_)
+            | ObjectClass::WaterSplash(_)
+            | ObjectClass::HintTrigger(_)
+            | ObjectClass::AltitudeCeiling(_)
+            | ObjectClass::TimedSpawner(_)
+            | ObjectClass::WakeTrigger(_)
+            | ObjectClass::CourseGate(_)
             | ObjectClass::RotatingVisual(_)
-            | ObjectClass::Selector45(_)
-            | ObjectClass::Selector46(_)
+            | ObjectClass::SpawnMarker(_)
+            | ObjectClass::ArenaTerritory(_)
             | ObjectClass::Race(_)
-            | ObjectClass::Selector58(_)
-            | ObjectClass::Selector83(_)
-            | ObjectClass::Selector76(_)
+            | ObjectClass::SavePad(_)
+            | ObjectClass::SinkingGround(_)
+            | ObjectClass::Flamethrower(_)
             | ObjectClass::TimedPickup(_)
             | ObjectClass::TerrainLight { .. }
             | ObjectClass::RotatingTerrainLight { .. }

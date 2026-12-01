@@ -51,7 +51,7 @@ fn blasts(session: &PortSession<Recording>) -> usize {
         for node in arena.list(list) {
             if matches!(
                 arena.object(node.object).map(|object| &object.class),
-                Ok(ObjectClass::Selector22(_))
+                Ok(ObjectClass::FadingVisual(_))
             ) && !seen.contains(&node.object)
             {
                 seen.push(node.object);

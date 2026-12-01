@@ -84,30 +84,30 @@ impl ObjectArena {
 fn visual_parts(state: &mut ObjectState) -> Option<(&mut BaseObject, &mut VisualObject)> {
     let visual = match &mut state.class {
         ObjectClass::Base
-        | ObjectClass::Selector81(_)
-        | ObjectClass::Selector94(_)
-        | ObjectClass::Selector75(_)
-        | ObjectClass::Selector86(_)
-        | ObjectClass::Selector67(_)
+        | ObjectClass::SlowPlayerSpawner(_)
+        | ObjectClass::BannerLauncher(_)
+        | ObjectClass::FurnitureMarker(_)
+        | ObjectClass::ParticleEmitter(_)
+        | ObjectClass::EngineTrail(_)
         | ObjectClass::MapAnnotation(_) => return None,
         ObjectClass::Visual(visual)
         | ObjectClass::TerrainLight { visual, .. }
         | ObjectClass::RouteNode { visual, .. } => visual,
-        ObjectClass::Selector22(state) => &mut state.visual,
-        ObjectClass::Selector65(state) => &mut state.visual,
-        ObjectClass::Selector50(state) => &mut state.visual,
-        ObjectClass::Selector48(state) => &mut state.visual,
-        ObjectClass::Selector43(state) => &mut state.visual,
-        ObjectClass::Selector42(state) => &mut state.visual,
-        ObjectClass::Selector64(gate) => &mut gate.rotating.visual,
+        ObjectClass::FadingVisual(state) => &mut state.visual,
+        ObjectClass::WaterSplash(state) => &mut state.visual,
+        ObjectClass::HintTrigger(state) => &mut state.visual,
+        ObjectClass::AltitudeCeiling(state) => &mut state.visual,
+        ObjectClass::TimedSpawner(state) => &mut state.visual,
+        ObjectClass::WakeTrigger(state) => &mut state.visual,
+        ObjectClass::CourseGate(gate) => &mut gate.rotating.visual,
         ObjectClass::RotatingVisual(rotating)
         | ObjectClass::RotatingTerrainLight { rotating, .. } => &mut rotating.visual,
-        ObjectClass::Selector58(pad) => &mut pad.rotating.visual,
-        ObjectClass::Selector45(marker) => &mut marker.rotating.visual,
-        ObjectClass::Selector46(territory) => &mut territory.rotating.visual,
+        ObjectClass::SavePad(pad) => &mut pad.rotating.visual,
+        ObjectClass::SpawnMarker(marker) => &mut marker.rotating.visual,
+        ObjectClass::ArenaTerritory(territory) => &mut territory.rotating.visual,
         ObjectClass::Race(race) => &mut race.rotating.visual,
-        ObjectClass::Selector83(patch) => &mut patch.rotating.visual,
-        ObjectClass::Selector76(state) => &mut state.rotating.visual,
+        ObjectClass::SinkingGround(patch) => &mut patch.rotating.visual,
+        ObjectClass::Flamethrower(state) => &mut state.rotating.visual,
         ObjectClass::Actor(actor) => &mut actor.rotating.visual,
         ObjectClass::TimedPickup(pickup) => &mut pickup.visual,
     };

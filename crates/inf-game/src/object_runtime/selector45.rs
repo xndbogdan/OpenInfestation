@@ -47,14 +47,14 @@ fn team(value: u32) -> u32 {
 impl ObjectArena {
     pub fn selector45(&self, object: ObjectId) -> Result<&Selector45State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector45(state) => Ok(state),
+            ObjectClass::SpawnMarker(state) => Ok(state),
             _ => Err(ObjectError::NotSelector45(object)),
         }
     }
 
     fn selector45_mut(&mut self, object: ObjectId) -> Result<&mut Selector45State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector45(state) => Ok(state),
+            ObjectClass::SpawnMarker(state) => Ok(state),
             _ => Err(ObjectError::NotSelector45(object)),
         }
     }

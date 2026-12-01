@@ -65,14 +65,14 @@ pub enum Selector94Error<E: std::fmt::Display> {
 impl ObjectArena {
     pub fn selector94(&self, object: ObjectId) -> Result<&Selector94State, ObjectError> {
         match &self.object(object)?.class {
-            ObjectClass::Selector94(state) => Ok(state),
+            ObjectClass::BannerLauncher(state) => Ok(state),
             _ => Err(ObjectError::NotSelector94(object)),
         }
     }
 
     fn selector94_mut(&mut self, object: ObjectId) -> Result<&mut Selector94State, ObjectError> {
         match &mut self.owned_mut(object)?.state.class {
-            ObjectClass::Selector94(state) => Ok(state),
+            ObjectClass::BannerLauncher(state) => Ok(state),
             _ => Err(ObjectError::NotSelector94(object)),
         }
     }

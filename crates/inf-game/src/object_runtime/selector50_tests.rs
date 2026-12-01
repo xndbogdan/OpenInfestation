@@ -11,7 +11,7 @@ fn field<T>(value: T) -> InstanceField<T> {
 
 fn trigger() -> (ObjectArena, ObjectId) {
     let mut arena = ObjectArena::new();
-    let object = arena.allocate(ObjectClassKind::Selector50);
+    let object = arena.allocate(ObjectClassKind::HintTrigger);
     assert_eq!(*arena.selector50(object).unwrap(), Selector50State::new());
     (arena, object)
 }
