@@ -342,6 +342,20 @@ that order (`a_carried_attack_runs_in_the_holds_place_in_the_update`). The
 owners' process words are a copy: nothing in a tick writes them. The brain
 keeps the stop: nothing can carry it.
 
+The take had its own stop before the hold's: `00421810` binds the attack's
+`+8C` to the shared body `0047D7C0` (its table `00526DC8` differs from the
+shared one in `+00`, `+24`, `+28` and `+90` only), which the port now runs
+for it (`is_carryable_attack`). A probe of Foldrak Noir (the vehicle placed
+beside the first attack, C pressed through the attack's cycle, hidden, 700
+frames of 125 ms) took one while it idled in state 4: the vehicle's `+6C`
+and the attack's both read 4, so the shared body admitted it, and the hold
+then ran its `+90` every update without a stop. A taken attack carries flag
+`0x80` (the shared body's capture), which holds it in state 4 (clock reset to
+2 s each update) and takes it off the update list, so it blasts nothing and
+draws nothing while carried; the ordering above matters only to the
+mechanism. Selections 25, 30, 32 and 33 (network arenas) place no attacks in
+the game modes that load them (0, 2, 3 and 4).
+
 ## Remaining work
 
 The Bomb, the mining rig, the ECM Unit, the Remote Beamer and the Prison

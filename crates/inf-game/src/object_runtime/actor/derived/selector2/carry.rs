@@ -526,8 +526,11 @@ impl ObjectArena {
             }
             return Ok(captured);
         }
-        // The receiver's +8C is the shared body 0047D7C0 itself.
-        if self.is_selector56(actor) {
+        // The receiver's +8C is the shared body 0047D7C0 itself, and so is
+        // the Alien Brain attack's (its table 00526DC8 differs from the
+        // shared one in +00, +24, +28 and +90 only). The brain, selector
+        // 85, fails the pickup filter and keeps the boundary.
+        if self.is_selector56(actor) || self.is_carryable_attack(actor) {
             return self.shared_capture(actor, 1, source, saved, context);
         }
         // 0046E530, the Prison Unit's +8C: after the shared body an attach
@@ -601,6 +604,13 @@ impl ObjectArena {
             )?;
         }
         Ok(())
+    }
+
+    /// An Alien Brain attack (selector 62) that is not the brain (85): the
+    /// one class of that family a vehicle's pickup can take (the brain's
+    /// team is 0x12). Its +8C is the shared body.
+    fn is_carryable_attack(&self, actor: ObjectId) -> bool {
+        self.selector62(actor).is_ok() && self.selector85(actor).is_err()
     }
 
     /// The shared body `0047D7C0` with `operation`, as a class's +8C
@@ -995,7 +1005,10 @@ impl ObjectArena {
         }
         // The Remote Beamer's 00473FB0 and the receiver's 0047D7C0 release
         // through the shared body alone.
-        if self.selector55(actor).is_ok() || self.is_selector56(actor) {
+        if self.selector55(actor).is_ok()
+            || self.is_selector56(actor)
+            || self.is_carryable_attack(actor)
+        {
             return self
                 .shared_capture(actor, 0, null, saved, context)
                 .map(|_| ());
@@ -1212,6 +1225,7 @@ impl ObjectArena {
             return Ok(Some(actor));
         }
         let item = self.is_bomb29(actor)
+            || self.is_carryable_attack(actor)
             || matches!(
                 self.actor(actor)?.extension,
                 crate::object_runtime::ActorExtension::Selector17(_)

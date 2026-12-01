@@ -168,6 +168,10 @@ impl super::super::drive::VehicleDriveHost for NoServices {
 }
 
 impl VehicleUpdateHost for NoServices {
+    /// The hold needs only the answer; the update's own test runs the attack.
+    fn carried_attack(&mut self, _: &mut ObjectArena, _: ObjectId, _: u32) -> Result<bool, String> {
+        Ok(true)
+    }
     fn tow_beam(&mut self, _: u32, _: [u16; 3]) -> Result<(), Self::Error> {
         unreachable!("no tow in this test")
     }
@@ -565,6 +569,81 @@ fn the_vehicle_carries_helniazines_ecm_unit() {
     assert_eq!(arena.selector73(ecm).unwrap().holder_144, null);
     assert_eq!(arena.object(vehicle).unwrap().base.flags, 0x4a10_6937);
     assert_eq!(carrier.attached, [ecm]);
+    assert_eq!(
+        arena.selector2_actor(vehicle).unwrap().handles_1a4.handles[0],
+        null
+    );
+}
+
+/// Foldrak Noir (world 14) places three Alien Brain attacks that a vehicle
+/// can beam up while one idles (flags 0x67 with 0x40 set, team 0). The take
+/// binds the attack's +8C to the shared body 0047D7C0 (its table 00526DC8
+/// differs from the shared one in +00, +24, +28 and +90 only); the hold
+/// then runs its +90 (00464930) and it rides with the vehicle; the drop
+/// releases it through the shared body.
+#[test]
+fn the_vehicle_carries_foldrak_noirs_attack() {
+    let (runtime, assets, world) =
+        crate::test_worlds::offline_world_retained(14, TerrainSpacing::Units128);
+    let vehicle = world.respawn.as_ref().unwrap().vehicle.unwrap();
+    let terrain = world.terrain;
+    let mut arena = world.arena;
+    let null = arena.actor_handles().unwrap().null_handle();
+    let attack = arena
+        .actor_list()
+        .iter()
+        .copied()
+        .find(|&actor| arena.selector62(actor).is_ok() && arena.selector85(actor).is_err())
+        .expect("Foldrak Noir places the attacks");
+    for actor in arena.actor_list().to_vec() {
+        if actor != attack {
+            arena.owned_mut(actor).unwrap().state.base.flags |= 0x80;
+        }
+    }
+    let position = arena.object(attack).unwrap().base.position_words.unwrap();
+    assert_eq!(arena.object(attack).unwrap().base.flags, 0x4890_0067);
+    arena.owned_mut(vehicle).unwrap().state.base.position_words = Some(position);
+    arena.derived_actor_mut(vehicle).unwrap().word_164 = 2500;
+    assert_eq!(
+        arena.vehicle_pickup_scan::<()>(vehicle).unwrap(),
+        Some(attack)
+    );
+    let process = ParticleFactoryProcessState::native_startup();
+    let context = VehicleCarryContext {
+        process: &process,
+        executable: inf_formats::FrontendExecutable::parse(assets.executable_bytes()).unwrap(),
+        resident: &runtime,
+        text_data: None,
+    };
+    let mut carrier = Carrier {
+        terrain: Some(terrain),
+        ..Carrier::default()
+    };
+    let mut rng = 0;
+    // The shared body 0047D7C0 compares the source's +6C with the actor's
+    // before it takes. A world in play (a probe's run: both read 4) has
+    // them equal; the freshly loaded respawn's reads 0 and is refused.
+    assert_eq!(arena.actor(attack).unwrap().word_6c, 4);
+    assert!(!arena
+        .attach_vehicle_item(vehicle, attack, context, &mut carrier, &mut rng)
+        .unwrap());
+    arena.actor_mut(vehicle).unwrap().word_6c = 4;
+    assert!(arena
+        .attach_vehicle_item(vehicle, attack, context, &mut carrier, &mut rng)
+        .unwrap());
+    let source = arena.actor(vehicle).unwrap().handle;
+    assert_eq!(arena.actor(attack).unwrap().capture_handle_70, Some(source));
+    arena
+        .tick_vehicle_hold(vehicle, 125_000, null, Some(0x10000), None, &mut NoServices)
+        .unwrap();
+    assert_eq!(
+        arena.object(attack).unwrap().base.position_words,
+        arena.object(vehicle).unwrap().base.position_words
+    );
+    arena
+        .drop_vehicle_item(vehicle, 0, context, &mut carrier, &mut rng)
+        .unwrap();
+    assert_eq!(arena.actor(attack).unwrap().capture_handle_70, Some(null));
     assert_eq!(
         arena.selector2_actor(vehicle).unwrap().handles_1a4.handles[0],
         null

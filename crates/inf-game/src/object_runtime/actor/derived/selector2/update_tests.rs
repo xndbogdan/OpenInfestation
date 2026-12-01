@@ -1261,7 +1261,9 @@ fn a_vehicle_left_for_a_held_unit_runs_its_update_on_the_braked_block() {
 /// `00464930`: a carried Alien Brain attack's +90 runs its +24 from the
 /// hold (`004176FF`, after the weapons `00416D78..004176C9` and before the
 /// pickup and the engine's sound), so its blast and the RNG draws it makes
-/// land there. Foldrak Noir (world 14) places three of them.
+/// land there. Foldrak Noir (world 14) places three of them. (A taken
+/// attack has flag 0x80 and so idles in state 4, which blasts nothing; the
+/// test sets one in state 2 to follow the order the update gives any blast.)
 #[test]
 fn a_carried_attack_runs_in_the_holds_place_in_the_update() {
     // The retained load lets the placements it disposes die.
