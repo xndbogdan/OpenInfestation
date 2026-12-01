@@ -152,6 +152,14 @@ pub enum SessionMusicRequest {
     /// update (`00487B3C`) and by the paused tick (`0043899D`): a track that has
     /// finished plays again.
     Service,
+    /// Stop the screen's song: `004F60E0`, which `004874D0` calls before the
+    /// next world loads. The selection goes with it; the process retry and
+    /// deadline globals stay.
+    Stop,
+    /// Suspend the song: `00487230` delegates to `004F7500`, saving the packed
+    /// position and closing the device while the selection stays for the later
+    /// resume. The loader `0048DC30` calls it, so nothing plays under a load.
+    Pause,
 }
 
 /// What the port provides to a running session: audio, display, input and storage.

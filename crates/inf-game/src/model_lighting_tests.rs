@@ -52,6 +52,26 @@ fn transformed_normals_round_before_the_lighting_dot_product() {
     assert_eq!(shade_normal([0, 0, 3], &basis, light), [0; 3]); // QWORD indefinite lowDWORD0
 }
 
+#[test]
+fn light_dot_sums_the_x_and_z_products_before_y_as_retail_does() {
+    // 004901B0's own grouping: (x*dx + z*dz) + y*dy, in that order. The x and
+    // z products here cancel exactly, whichever way they are paired with y, so
+    // only retail's order leaves y*dy behind.
+    let light = ModelLighting {
+        direction: [1e20, 4096.0, -1e20],
+        directional_word: 0x00ff_ffff,
+        ambient: [0; 3],
+        ambient_word: 0,
+    };
+    assert_eq!(shade_world([1, 1, 1], light), [255, 255, 255]);
+
+    let [x, y, z] = [1.0f64, 1.0, 1.0];
+    let [dx, dy, dz] = light.direction.map(f64::from);
+    assert_eq!(fistp_low32((x * dx + z * dz) + y * dy), 4096);
+    // y first cancels y*dy instead and leaves zero: the two orders differ.
+    assert_eq!(fistp_low32((y * dy + z * dz) + x * dx), 0);
+}
+
 fn resident() -> ResidentRuntime {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail");
     let mut runtime = ResidentRuntime::new(Installation::open(&root).unwrap()).unwrap();

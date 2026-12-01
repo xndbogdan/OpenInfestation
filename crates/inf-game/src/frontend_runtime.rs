@@ -934,6 +934,8 @@ impl PortSessionServices for SdlPlatform {
                 .music
                 .resume(self.frontend.settings.music_mut(), &mut self.frontend.audio)?,
             SessionMusicRequest::Service => self.frontend.service_music()?,
+            SessionMusicRequest::Stop => self.frontend.music.release(&mut self.frontend.audio)?,
+            SessionMusicRequest::Pause => self.frontend.music.pause(&mut self.frontend.audio)?,
         }
         Ok(())
     }

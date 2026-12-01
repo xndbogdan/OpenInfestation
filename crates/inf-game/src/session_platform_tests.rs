@@ -241,6 +241,51 @@ fn failed_retained_load_keeps_actual_owners_and_prevents_stale_scene_or_replay()
     );
 }
 
+#[test]
+fn world_load_silences_the_old_song_before_selecting_and_resuming_the_new_one() {
+    let (mut session, _) = fixture();
+    let mut state = SessionState::default();
+    session.prepare_offline_player(&mut state).unwrap();
+    session.platform.services.music_requests.clear();
+    session
+        .transition_effect(TransitionEffect::LoadWorld, &mut state)
+        .unwrap();
+    // 004874D0 stops the screen's song, the loader's own 00487230 suspends the
+    // device, and only then does the load run: the old track is silent under
+    // it. The fixture's world 22 is 004874D0's silent selection, so its music
+    // is chosen and left.
+    assert_eq!(
+        session.platform.services.music_requests,
+        [
+            SessionMusicRequest::Stop,
+            SessionMusicRequest::Pause,
+            SessionMusicRequest::Select { native_argument: 1 },
+        ]
+    );
+
+    // Any other world resumes after the load, in the same order.
+    session
+        .world
+        .as_mut()
+        .unwrap()
+        .mission
+        .save
+        .mission_selection = 18;
+    session.platform.services.music_requests.clear();
+    session
+        .transition_effect(TransitionEffect::LoadWorld, &mut state)
+        .unwrap();
+    assert_eq!(
+        session.platform.services.music_requests,
+        [
+            SessionMusicRequest::Stop,
+            SessionMusicRequest::Pause,
+            SessionMusicRequest::Select { native_argument: 1 },
+            SessionMusicRequest::Resume,
+        ]
+    );
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum FrontendEffect {
     Pause,
@@ -328,6 +373,8 @@ struct RecordingServices {
     loading_mode: std::cell::Cell<u8>,
     music_selections: usize,
     music_services: usize,
+    /// Every music request in the order the session made it.
+    music_requests: Vec<SessionMusicRequest>,
     baseline_resets: usize,
     exact_ticks: bool,
     /// Settings +84, the cheat word.
@@ -389,6 +436,7 @@ impl PortSessionServices for RecordingServices {
         }
     }
     fn session_music(&mut self, request: SessionMusicRequest) -> Result<(), Self::Error> {
+        self.music_requests.push(request);
         if request == (SessionMusicRequest::Select { native_argument: 7 }) {
             self.music_selections += 1;
         }

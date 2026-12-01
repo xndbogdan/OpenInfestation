@@ -8,11 +8,28 @@ pub(crate) enum WorldLoadPresentation<'a> {
 }
 
 impl<P: PortPlatform> PortSession<P> {
+    /// One music request to the platform, reported as the session's effect
+    /// failure.
+    fn session_music_request(
+        &mut self,
+        request: SessionMusicRequest,
+    ) -> Result<(), PortSessionErrorOf<P>> {
+        self.platform
+            .session_music(request)
+            .map_err(|error| PortSessionError::Effects(SessionEffectsError::Host(error)))
+    }
+
     pub(crate) fn load_world_effect(
         &mut self,
         state: &mut SessionState,
         presentation: WorldLoadPresentation<'_>,
     ) -> Result<(), PortSessionErrorOf<P>> {
+        // 004874D0 stops the screen's song before the next world, and the
+        // load's own 00487230 closes the device it played from: the old track
+        // is silent under the load. The new world's selection and resume still
+        // follow the load, unchanged.
+        self.session_music_request(SessionMusicRequest::Stop)?;
+        self.session_music_request(SessionMusicRequest::Pause)?;
         crate::crash_log::step(crate::crash_log::Step::Loading);
         self.retain_offline_world_load(state)?;
         if self.world_rng_custody == WorldRngCustody::LoadedWorld {
@@ -242,13 +259,9 @@ impl<P: PortPlatform> PortSession<P> {
                 .map_err(crate::world_loader::WorldLoaderError::Player)
                 .map_err(WorldBackendError::Loader)?;
         }
-        self.platform
-            .session_music(SessionMusicRequest::Select { native_argument: 1 })
-            .map_err(|error| PortSessionError::Effects(SessionEffectsError::Host(error)))?;
+        self.session_music_request(SessionMusicRequest::Select { native_argument: 1 })?;
         if resume_after_load {
-            self.platform
-                .session_music(SessionMusicRequest::Resume)
-                .map_err(|error| PortSessionError::Effects(SessionEffectsError::Host(error)))?;
+            self.session_music_request(SessionMusicRequest::Resume)?;
         }
         Ok(())
     }

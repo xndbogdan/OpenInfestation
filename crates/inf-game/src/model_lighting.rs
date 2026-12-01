@@ -422,7 +422,9 @@ pub fn shade_normal(normal: [i16; 3], basis: &MenuBasis, lighting: ModelLighting
 pub fn shade_world(normal: [i32; 3], lighting: ModelLighting) -> [u8; 3] {
     let [x, y, z] = normal.map(f64::from);
     let [dx, dy, dz] = lighting.direction.map(f64::from);
-    let intensity = fistp_low32((y * dy + z * dz) + x * dx).max(0);
+    // 004901B0 sums the light dot as (x*dx + z*dz) + y*dy; the grouping is
+    // retail's, so a value between two integers rounds the same way.
+    let intensity = fistp_low32((x * dx + z * dz) + y * dy).max(0);
     let directional = lighting.directional_word.to_le_bytes();
     let mut rgb: [i32; 3] = std::array::from_fn(|i| {
         (i32::from(directional[i]).wrapping_mul(intensity) >> 12).wrapping_add(lighting.ambient[i])

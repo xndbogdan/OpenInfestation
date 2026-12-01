@@ -440,16 +440,13 @@ fn pause_failure_retains_saved_position_and_does_not_claim_close() {
 }
 
 #[test]
-fn format_failure_closes_just_opened_backend_and_preserves_first_error() {
+fn format_failure_closes_the_just_opened_device_and_play_goes_on() {
     let (mut audio, mut backend) = selected();
     backend.fail = Some(AudioOperation::SetTimeFormat);
-    assert!(matches!(
-        audio.resume(&mut 15, &mut backend),
-        Err(FrontendAudioError::Backend {
-            operation: AudioOperation::SetTimeFormat,
-            ..
-        })
-    ));
+    let mut volume = 15;
+    // 004F68A0 disposes the probe's open/format error: the close still runs,
+    // but the owner keeps going and the live volume word survives.
+    audio.resume(&mut volume, &mut backend).unwrap();
     assert_eq!(
         backend.calls,
         [
@@ -459,8 +456,74 @@ fn format_failure_closes_just_opened_backend_and_preserves_first_error() {
             Call::Close
         ]
     );
-    assert!(audio.state().stopped);
+    assert!(!audio.state().stopped);
     assert!(!audio.state().device_open);
+    assert!(!audio.state().audio_media_present);
+    assert_eq!(volume, 15);
+}
+
+#[test]
+fn media_probe_failure_is_disposed_and_the_next_resume_plays() {
+    let (mut audio, mut backend) = selected();
+    backend.fail = Some(AudioOperation::MediaPresent);
+    let mut volume = 15;
+    audio.resume(&mut volume, &mut backend).unwrap();
+    assert_eq!(
+        backend.calls,
+        [
+            Call::Volume(u32::MAX),
+            Call::Open,
+            Call::Format,
+            Call::Present
+        ]
+    );
+    assert!(
+        !audio.state().audio_media_present,
+        "no music on a probe error"
+    );
+    assert!(!audio.state().stopped, "004F68A0 disposes the probe error");
+    assert!(!audio.state().active_selection);
+    assert_eq!(volume, 15, "play goes on with the live volume word");
+    assert_eq!(audio.state().selection.unwrap().track_word, 8);
+
+    backend.calls.clear();
+    backend.fail = None;
+    audio.resume(&mut volume, &mut backend).unwrap();
+    assert_eq!(
+        backend.calls,
+        [
+            Call::Volume(u32::MAX),
+            Call::Present,
+            Call::TrackTwo,
+            Call::Length(8),
+            Call::Play(CdPlayRange {
+                from_tmsf: 8,
+                to_tmsf: 9
+            }),
+            Call::Mode,
+            Call::Clock
+        ]
+    );
+    assert!(audio.state().active_selection);
+    assert!(audio.state().audio_media_present);
+}
+
+#[test]
+fn track_two_probe_failure_keeps_the_presence_verdict_as_native_does() {
+    // 004F68A0 writes the audio flag from the media answer before the track
+    // query, and only a successful track answer clears it: a failed track
+    // query leaves it set and the song plays.
+    let (mut audio, mut backend) = selected();
+    backend.fail = Some(AudioOperation::TrackTwoType);
+    let mut volume = 15;
+    audio.resume(&mut volume, &mut backend).unwrap();
+    assert!(audio.state().audio_media_present);
+    assert!(audio.state().active_selection);
+    assert!(!audio.state().stopped);
+    assert!(backend.calls.contains(&Call::Play(CdPlayRange {
+        from_tmsf: 8,
+        to_tmsf: 9
+    })));
 }
 
 #[test]

@@ -291,23 +291,47 @@ impl FrontendAudio {
         })
     }
 
+    /// 004F5DF0's open, without deciding what a failure means: the device,
+    /// then its TMSF format, closing the device again on a format failure.
+    /// 004F68A0's probe disposes the result; the stopping paths latch it.
+    fn open_device<B: FrontendAudioBackend>(
+        &mut self,
+        backend: &mut B,
+    ) -> Result<(), FrontendAudioError<B::Error>> {
+        if self.state.device_open {
+            return Ok(());
+        }
+        backend
+            .open_cd()
+            .map_err(|error| FrontendAudioError::Backend {
+                operation: AudioOperation::Open,
+                error,
+            })?;
+        let result = backend.set_tmsf_format();
+        if let Err(error) = result {
+            // 004F5DF0 closes the just-opened device on format failure;
+            // the first failure remains the reported one.
+            let _ = backend.close_cd();
+            return Err(FrontendAudioError::Backend {
+                operation: AudioOperation::SetTimeFormat,
+                error,
+            });
+        }
+        self.state.device_open = true;
+        Ok(())
+    }
+
     fn ensure_open<B: FrontendAudioBackend>(
         &mut self,
         backend: &mut B,
     ) -> Result<(), FrontendAudioError<B::Error>> {
-        if !self.state.device_open {
-            let result = backend.open_cd();
-            self.effect(AudioOperation::Open, result)?;
-            let result = backend.set_tmsf_format();
-            if let Err(error) = result {
-                // 004F5DF0 closes the just-opened device on format failure;
-                // the first failure remains the reported one.
-                let _ = backend.close_cd();
-                return self.effect(AudioOperation::SetTimeFormat, Err(error));
+        match self.open_device(backend) {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                self.state.stopped = true;
+                Err(error)
             }
-            self.state.device_open = true;
         }
-        Ok(())
     }
 
     fn reset_position(&mut self) {
@@ -344,18 +368,40 @@ impl FrontendAudio {
         Ok(())
     }
 
+    /// 004F68A0's head: open the device, ask whether a disc is there, then ask
+    /// what track two is. Nothing here latches a stop; the caller disposes a
+    /// failure whole. Native sets the audio flag from the media answer before
+    /// the track query runs, so only a successful track answer clears it.
+    fn probe_audio_media<B: FrontendAudioBackend>(
+        &mut self,
+        backend: &mut B,
+    ) -> Result<(), FrontendAudioError<B::Error>> {
+        self.open_device(backend)?;
+        let result = backend.media_present();
+        self.state.audio_media_present = result.map_err(|error| FrontendAudioError::Backend {
+            operation: AudioOperation::MediaPresent,
+            error,
+        })?;
+        match backend.track_two_is_audio() {
+            Ok(false) => self.state.audio_media_present = false,
+            Ok(true) => {}
+            // Disposed: the media answer above stays, as in 004F68A0.
+            Err(_) => {}
+        }
+        Ok(())
+    }
+
     fn play_selected<B: FrontendAudioBackend>(
         &mut self,
         backend: &mut B,
     ) -> Result<(), FrontendAudioError<B::Error>> {
         // 004F68A0 probes both availability queries even if media_present=false.
         self.state.audio_media_present = false;
-        self.ensure_open(backend)?;
-        let result = backend.media_present();
-        self.state.audio_media_present = self.effect(AudioOperation::MediaPresent, result)?;
-        let result = backend.track_two_is_audio();
-        if !self.effect(AudioOperation::TrackTwoType, result)? {
-            self.state.audio_media_present = false;
+        // 004F68A0 disposes its probe's error and returns success: a CD
+        // transport failure here means no music, not a stopped owner, and the
+        // caller keeps the volume word for the next attempt.
+        if self.probe_audio_media(backend).is_err() {
+            return Ok(());
         }
         if !self.state.audio_media_present {
             return Ok(());
@@ -409,9 +455,10 @@ pub fn music_aux_level(word: u32) -> u32 {
 }
 
 // Native 004923C0 destroys returned error objects and several CD paths continue.
-// Apart from the proven length-query fallback, Rust stops on a backend failure
-// with completed effects retained. This is explicit containment, not a claim
-// to reproduce every MCI error/recovery path or release a failed backend handle.
+// Apart from the proven length-query fallback and 004F68A0's disposed
+// availability probe, Rust stops on a backend failure with completed effects
+// retained. This is explicit containment, not a claim to reproduce every MCI
+// error/recovery path or release a failed backend handle.
 
 #[cfg(test)]
 #[path = "frontend_audio_tests.rs"]
