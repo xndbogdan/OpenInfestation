@@ -33,7 +33,7 @@ fn actor(position: Option<[u16; 3]>) -> (ObjectArena, ObjectId) {
     .unwrap();
     let mut constructor_rng = 0;
     let actor = arena
-        .allocate_selector36_actor(
+        .allocate_tracked_tank_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -54,7 +54,7 @@ fn actor(position: Option<[u16; 3]>) -> (ObjectArena, ObjectId) {
         )
         .unwrap();
     assert_eq!(
-        arena.family4236d0_actor(actor).unwrap().table_25c,
+        arena.ground_unit_actor(actor).unwrap().table_25c,
         0x0052_fe58
     );
     assert_eq!(arena.derived_actor(actor).unwrap().health_percent, None);

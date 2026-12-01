@@ -1,7 +1,7 @@
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorRegistryConfig, ActorTerrainInputs,
-    DerivedActorConstructionRequest, Selector12GrantContext,
+    DerivedActorConstructionRequest, ScientistGrantContext,
 };
 
 const SINE: [u16; 4096] = [0; 4096];
@@ -39,17 +39,17 @@ fn fixture(class: FamilyUpdateClass) -> (ObjectArena, ObjectId) {
     };
     let mut rng = 0;
     let actor = match class {
-        FamilyUpdateClass::Family4236d0 => arena.allocate_family4236d0_actor(request, &mut rng),
-        FamilyUpdateClass::Selector10 => arena.allocate_selector10_actor(request, &mut rng),
-        FamilyUpdateClass::Selector12 => arena.allocate_selector12_actor(
+        FamilyUpdateClass::GroundUnit => arena.allocate_ground_unit_actor(request, &mut rng),
+        FamilyUpdateClass::Walker => arena.allocate_walker_actor(request, &mut rng),
+        FamilyUpdateClass::Scientist => arena.allocate_scientist_actor(
             request,
             &mut rng,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &grants,
                 first_player_grants: None,
             },
         ),
-        FamilyUpdateClass::Selector36 => arena.allocate_selector36_actor(request, &mut rng),
+        FamilyUpdateClass::TrackedTank => arena.allocate_tracked_tank_actor(request, &mut rng),
         FamilyUpdateClass::Selector35 => arena.allocate_selector35_actor(request, &mut rng),
         FamilyUpdateClass::Selector34 => arena.allocate_selector34_actor(request, &mut rng),
     }
@@ -134,7 +134,7 @@ impl FamilyUpdateHost for Host {
 
 #[test]
 fn above_water_and_zero_delta_never_discard_unknown_allocation_word() {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector10);
+    let (mut arena, actor) = fixture(FamilyUpdateClass::Walker);
     arena.derived_actor_mut(actor).unwrap().delay = -1;
     arena.actor_mut(actor).unwrap().word_c8 = 100;
     let mut host = Host::default();
@@ -146,7 +146,7 @@ fn above_water_and_zero_delta_never_discard_unknown_allocation_word() {
                 offset: 0x230,
             })
         );
-        assert_eq!(arena.family429e20_actor(actor).unwrap().word_230, None);
+        assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         assert_eq!(arena.actor(actor).unwrap().word_c8, 100);
         assert_eq!(arena.derived_actor(actor).unwrap().delay, -1);
     }
@@ -179,9 +179,9 @@ impl FamilyUpdateHost for WaterSourceHost {
 
 #[test]
 fn drowning_reads_current_process_null_only_after_water_timer_and_health_guards() {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector36);
+    let (mut arena, actor) = fixture(FamilyUpdateClass::TrackedTank);
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([0, (-201_i16) as u16, 0]);
-    arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(4000);
+    arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(4000);
     let mut host = WaterSourceHost {
         inner: Host::default(),
         source: None,
@@ -192,7 +192,7 @@ fn drowning_reads_current_process_null_only_after_water_timer_and_health_guards(
         .unwrap();
     assert_eq!(host.reads.get(), 0);
     assert_eq!(
-        arena.family429e20_actor(actor).unwrap().word_230,
+        arena.probe_unit_actor(actor).unwrap().word_230,
         Some(4001)
     );
     assert_eq!(
@@ -202,7 +202,7 @@ fn drowning_reads_current_process_null_only_after_water_timer_and_health_guards(
     assert_eq!(host.reads.get(), 1);
     assert!(host.inner.effects.is_empty());
     assert_eq!(
-        arena.family429e20_actor(actor).unwrap().word_230,
+        arena.probe_unit_actor(actor).unwrap().word_230,
         Some(4001)
     );
     let source = ActorHandle::from_raw(0x8765_4321);
@@ -234,11 +234,11 @@ fn drowning_reads_current_process_null_only_after_water_timer_and_health_guards(
 
 #[test]
 fn water_has_strict_half_size_threshold_masked_shift_and_word_wrap() {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector36);
+    let (mut arena, actor) = fixture(FamilyUpdateClass::TrackedTank);
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
     base.size = 3;
     base.position_words = Some([0, (-1_i16) as u16, 0]);
-    arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(1);
+    arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(1);
     let mut host = Host::default();
     // Exactly -floor(3/2) is not deeply submerged. The above-water branch
     // subtracts two from one without a floor at zero.
@@ -246,11 +246,11 @@ fn water_has_strict_half_size_threshold_masked_shift_and_word_wrap() {
         .tick_actor_water(actor, 1024, PLANE, &mut host)
         .unwrap();
     assert_eq!(
-        arena.family429e20_actor(actor).unwrap().word_230,
+        arena.probe_unit_actor(actor).unwrap().word_230,
         Some(0xffff)
     );
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([0, (-2_i16) as u16, 0]);
-    arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(4000);
+    arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(4000);
     arena
         .tick_actor_water(
             actor,
@@ -263,7 +263,7 @@ fn water_has_strict_half_size_threshold_masked_shift_and_word_wrap() {
         )
         .unwrap();
     assert_eq!(
-        arena.family429e20_actor(actor).unwrap().word_230,
+        arena.probe_unit_actor(actor).unwrap().word_230,
         Some(4001)
     );
     assert!(host.effects.is_empty());
@@ -281,26 +281,26 @@ fn water_has_strict_half_size_threshold_masked_shift_and_word_wrap() {
         })]
     );
     assert_eq!(
-        arena.family429e20_actor(actor).unwrap().word_230,
+        arena.probe_unit_actor(actor).unwrap().word_230,
         Some(4001)
     );
 }
 
 #[test]
 fn shallow_timer_increment_wraps_and_damage_failure_preserves_prior_word() {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector12);
+    let (mut arena, actor) = fixture(FamilyUpdateClass::Scientist);
     arena.owned_mut(actor).unwrap().state.base.size = 0;
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([0, 0xffff, 0]);
-    arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(4000);
+    arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(4000);
     let mut host = Host::default();
     arena
         .tick_actor_water(actor, 65_535 << 10, PLANE, &mut host)
         .unwrap();
     assert_eq!(
-        arena.family429e20_actor(actor).unwrap().word_230,
+        arena.probe_unit_actor(actor).unwrap().word_230,
         Some(3999)
     );
-    arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(u16::MAX);
+    arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(u16::MAX);
     let effect = FamilyUpdateEffect::Drowning(ActorWaterDamage {
         amount: 1000,
         channel: 5,
@@ -317,21 +317,21 @@ fn shallow_timer_increment_wraps_and_damage_failure_preserves_prior_word() {
         })
     );
     assert_eq!(
-        arena.family429e20_actor(actor).unwrap().word_230,
+        arena.probe_unit_actor(actor).unwrap().word_230,
         Some(u16::MAX)
     );
 }
 
 #[test]
 fn water_reads_maximum_health_only_at_actual_damage_branch() {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector10);
+    let (mut arena, actor) = fixture(FamilyUpdateClass::Walker);
     arena.owned_mut(actor).unwrap().state.base.size = 0;
     arena.actor_mut(actor).unwrap().maximum_health = None;
-    arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(0);
+    arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(0);
     let mut host = Host::default();
     arena.tick_actor_water(actor, 0, PLANE, &mut host).unwrap();
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([0, 0xffff, 0]);
-    arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(4001);
+    arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(4001);
     assert_eq!(
         arena.tick_actor_water(actor, 0, PLANE, &mut host),
         Err(FamilyUpdateError::Uninitialized {
@@ -345,15 +345,15 @@ fn water_reads_maximum_health_only_at_actual_damage_branch() {
 #[test]
 fn negative_activation_delays_preserve_each_class_status_order() {
     for class in [
-        FamilyUpdateClass::Family4236d0,
-        FamilyUpdateClass::Selector10,
-        FamilyUpdateClass::Selector12,
-        FamilyUpdateClass::Selector36,
+        FamilyUpdateClass::GroundUnit,
+        FamilyUpdateClass::Walker,
+        FamilyUpdateClass::Scientist,
+        FamilyUpdateClass::TrackedTank,
         FamilyUpdateClass::Selector35,
     ] {
         let (mut arena, actor) = fixture(class);
         if class != FamilyUpdateClass::Selector35 {
-            arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(0);
+            arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(0);
         }
         arena.derived_actor_mut(actor).unwrap().delay = -1000;
         arena.actor_mut(actor).unwrap().word_c8 = 100;
@@ -375,7 +375,7 @@ fn negative_activation_delays_preserve_each_class_status_order() {
             // 00424830 ticks the status before the delay test.
             if matches!(
                 class,
-                FamilyUpdateClass::Family4236d0 | FamilyUpdateClass::Selector10
+                FamilyUpdateClass::GroundUnit | FamilyUpdateClass::Walker
             ) {
                 50
             } else {
@@ -414,9 +414,9 @@ fn delayed_physics_failure_retains_signed_delay_write_before_callback() {
 
 #[test]
 fn positive_delay_expires_then_returns_without_running_zero_delay_tail() {
-    for class in [FamilyUpdateClass::Selector12, FamilyUpdateClass::Selector36] {
+    for class in [FamilyUpdateClass::Scientist, FamilyUpdateClass::TrackedTank] {
         let (mut arena, actor) = fixture(class);
-        arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(0);
+        arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(0);
         arena.derived_actor_mut(actor).unwrap().delay = 10;
         arena.actor_mut(actor).unwrap().word_c8 = 100;
         let mut host = Host::default();
@@ -437,23 +437,23 @@ fn positive_delay_expires_then_returns_without_running_zero_delay_tail() {
 }
 
 #[test]
-fn selector10_rereads_delay_after_status_but_other_classes_already_passed_guard() {
+fn walker_rereads_delay_after_status_but_other_classes_already_passed_guard() {
     for class in [
-        FamilyUpdateClass::Selector10,
-        FamilyUpdateClass::Selector12,
-        FamilyUpdateClass::Selector36,
+        FamilyUpdateClass::Walker,
+        FamilyUpdateClass::Scientist,
+        FamilyUpdateClass::TrackedTank,
         FamilyUpdateClass::Selector35,
     ] {
         let (mut arena, actor) = fixture(class);
         if class != FamilyUpdateClass::Selector35 {
-            arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(0);
+            arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(0);
         }
         arena.actor_mut(actor).unwrap().word_cc = 100;
         let mut host = Host {
             visual_delay: Some(-1),
             ..Default::default()
         };
-        let expected = if class == FamilyUpdateClass::Selector10 {
+        let expected = if class == FamilyUpdateClass::Walker {
             FamilyUpdateProgress::Returned
         } else {
             FamilyUpdateProgress::BeforeBehaviorDispatch { class }
@@ -473,14 +473,14 @@ fn selector10_rereads_delay_after_status_but_other_classes_already_passed_guard(
 #[test]
 fn weapon_and_word17a_prefixes_stop_at_actual_class_dispatch_boundary() {
     for class in [
-        FamilyUpdateClass::Selector10,
-        FamilyUpdateClass::Selector12,
-        FamilyUpdateClass::Selector36,
+        FamilyUpdateClass::Walker,
+        FamilyUpdateClass::Scientist,
+        FamilyUpdateClass::TrackedTank,
         FamilyUpdateClass::Selector35,
     ] {
         let (mut arena, actor) = fixture(class);
         if class != FamilyUpdateClass::Selector35 {
-            arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(0);
+            arena.probe_unit_actor_mut(actor).unwrap().word_230 = Some(0);
         }
         arena.actor_mut(actor).unwrap().word_cc = 100;
         let state = arena.derived_actor_mut(actor).unwrap();
@@ -496,7 +496,7 @@ fn weapon_and_word17a_prefixes_stop_at_actual_class_dispatch_boundary() {
         );
         assert_eq!(
             arena.derived_actor(actor).unwrap().word_17a,
-            if class == FamilyUpdateClass::Selector10 {
+            if class == FamilyUpdateClass::Walker {
                 0
             } else {
                 3
@@ -506,7 +506,7 @@ fn weapon_and_word17a_prefixes_stop_at_actual_class_dispatch_boundary() {
             host.effects[0],
             FamilyUpdateEffect::StatusTrail { .. }
         ));
-        if class == FamilyUpdateClass::Selector36 {
+        if class == FamilyUpdateClass::TrackedTank {
             assert_eq!(host.effects.len(), 1);
         } else {
             assert_eq!(

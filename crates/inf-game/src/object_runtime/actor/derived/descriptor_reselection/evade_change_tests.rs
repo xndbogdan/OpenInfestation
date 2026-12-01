@@ -47,9 +47,9 @@ fn family_evade_entry_matches_56_original_thunk_and_final_virtual_receipts() {
             world_mask_limits: [3; 2],
         };
         let actor = match input["profile"].as_str().unwrap() {
-            "parent" => arena.allocate_family4236d0_actor(request, &mut 0),
-            "selector10" => arena.allocate_selector10_actor(request, &mut 0),
-            "selector36" => arena.allocate_selector36_actor(request, &mut 0),
+            "parent" => arena.allocate_ground_unit_actor(request, &mut 0),
+            "selector10" => arena.allocate_walker_actor(request, &mut 0),
+            "selector36" => arena.allocate_tracked_tank_actor(request, &mut 0),
             "selector35" => arena.allocate_selector35_actor(request, &mut 0),
             _ => unreachable!(),
         }
@@ -190,7 +190,7 @@ fn family_evade_false_low_byte_and_null_allocation_do_not_read_unavailable_sourc
     })
     .unwrap();
     let actor = arena
-        .allocate_selector10_actor(
+        .allocate_walker_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,

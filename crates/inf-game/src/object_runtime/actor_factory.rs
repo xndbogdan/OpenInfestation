@@ -12,9 +12,9 @@ use super::{
 };
 use crate::object_runtime::{
     ActorCommandContext, ActorConstructionRequest, ActorInitializationRequest,
-    CreationListenerEffects, CreationListeners, Family4236d0InitializationRequest, ObjectArena,
-    ObjectId, RotatingVisualContext, RuntimeAllocation, Selector12GrantContext,
-    Selector12InitializationRequest, Selector34InitializationRequest,
+    CreationListenerEffects, CreationListeners, GroundUnitInitializationRequest, ObjectArena,
+    ObjectId, RotatingVisualContext, RuntimeAllocation, ScientistGrantContext,
+    ScientistInitializationRequest, Selector34InitializationRequest,
     Selector35InitializationRequest,
 };
 use crate::process_particles::factories::ParticleFactoryProcessState;
@@ -26,7 +26,7 @@ pub struct ActorFactoryInputs<'a> {
     pub rotation_words: Option<[u16; 3]>,
     pub local_owner: u8,
     pub first_player_grants: Option<&'a [u32; GRANT_MASK_WORDS]>,
-    /// Executable dependency records required by selector 12's embedded grant owner.
+    /// Executable dependency records required by scientist's embedded grant owner.
     pub grant_table: Option<&'a GrantTable>,
     pub math: &'a NativeBasisMath,
     /// Required by 00425E60 and its concrete extensions; selectors 53/88/90/93
@@ -322,9 +322,9 @@ pub(super) fn initialize_actor(
     } else if matches!(selector, 37 | 39 | 47 | 49) {
         arena.initialize_family40d800_actor(object, initialization, runtime, inputs.math)?;
     } else if selector == 12 {
-        arena.initialize_selector12_actor(
+        arena.initialize_scientist_actor(
             object,
-            Selector12InitializationRequest {
+            ScientistInitializationRequest {
                 actor: initialization,
                 allocation: &plan.allocation,
                 payload_offset: plan.payload_offset,
@@ -355,17 +355,17 @@ pub(super) fn initialize_actor(
             inputs.math,
         )?;
     } else if matches!(selector, 9 | 10 | 21 | 36) {
-        let request = Family4236d0InitializationRequest {
+        let request = GroundUnitInitializationRequest {
             actor: initialization,
             allocation: &plan.allocation,
             payload_offset: plan.payload_offset,
         };
         match selector {
             // 004239C0 itself: the virtual context, then 00423850.
-            9 => arena.initialize_family4236d0_actor(object, request, runtime, inputs.math)?,
-            // Selector 21 keeps 00425270.
-            10 | 21 => arena.initialize_selector10_actor(object, request, runtime, inputs.math)?,
-            _ => arena.initialize_selector36_actor(object, request, runtime, inputs.math)?,
+            9 => arena.initialize_ground_unit_actor(object, request, runtime, inputs.math)?,
+            // nemian keeps 00425270.
+            10 | 21 => arena.initialize_walker_actor(object, request, runtime, inputs.math)?,
+            _ => arena.initialize_tracked_tank_actor(object, request, runtime, inputs.math)?,
         }
     } else {
         arena.initialize_derived_actor(object, initialization, runtime, inputs.math)?;
@@ -472,13 +472,13 @@ pub(super) fn initialize_actor(
     match selector {
         2 => arena.finish_acam_vehicle_initialization(object)?,
         // The family's own +1C.
-        9 => arena.finish_family4236d0_initialization(object)?,
-        10 | 21 => arena.finish_selector10_initialization(object)?,
+        9 => arena.finish_ground_unit_initialization(object)?,
+        10 | 21 => arena.finish_walker_initialization(object)?,
         11 => arena.finish_selector11_initialization(object)?,
-        12 => arena.finish_selector12_initialization(
+        12 => arena.finish_scientist_initialization(
             object,
             inputs.terrain,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: inputs
                     .grant_table
                     .ok_or(ObjectConstructionError::MissingGrantTable { selector })?,
@@ -508,7 +508,7 @@ pub(super) fn initialize_actor(
         37 | 39 | 47 => arena.finish_family40d800_initialization(object)?,
         34 => arena.finish_selector34_initialization(object, inputs.terrain)?,
         35 => arena.finish_selector35_initialization(object)?,
-        36 => arena.finish_selector36_initialization(object)?,
+        36 => arena.finish_tracked_tank_initialization(object)?,
         // 00405DC0 in place of the shared 0047AAD0.
         // Selectors 82's and 91's tables keep the Boulders' +1C.
         59 | 82 | 91 => arena.finish_selector59_initialization(object)?,

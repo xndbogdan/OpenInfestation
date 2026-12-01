@@ -4,7 +4,7 @@ use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorServiceHeapError,
     ActorServiceResourceState, ActorTerrainInputs, DerivedActorConstructionRequest,
     FixedPositionTarget, FixtureActorServiceAllocation, NativeTarget, NativeTargetClass,
-    ObjectClassKind, Selector12GrantContext, TargetNullHandleSource,
+    ObjectClassKind, ScientistGrantContext, TargetNullHandleSource,
 };
 use std::cell::Cell;
 
@@ -12,9 +12,9 @@ const SINE: [u16; 4096] = [0; 4096];
 #[derive(Clone, Copy)]
 enum FixtureClass {
     Parent,
-    Selector10,
-    Selector36,
-    Selector12,
+    Walker,
+    TrackedTank,
+    Scientist,
     Selector35,
 }
 fn request() -> DerivedActorConstructionRequest<'static> {
@@ -44,13 +44,13 @@ fn fixture(class: FixtureClass) -> (ObjectArena, ObjectId, u32) {
     .unwrap();
     let mut rng = 0x1234;
     let actor = match class {
-        FixtureClass::Parent => arena.allocate_family4236d0_actor(request(), &mut rng),
-        FixtureClass::Selector10 => arena.allocate_selector10_actor(request(), &mut rng),
-        FixtureClass::Selector36 => arena.allocate_selector36_actor(request(), &mut rng),
-        FixtureClass::Selector12 => arena.allocate_selector12_actor(
+        FixtureClass::Parent => arena.allocate_ground_unit_actor(request(), &mut rng),
+        FixtureClass::Walker => arena.allocate_walker_actor(request(), &mut rng),
+        FixtureClass::TrackedTank => arena.allocate_tracked_tank_actor(request(), &mut rng),
+        FixtureClass::Scientist => arena.allocate_scientist_actor(
             request(),
             &mut rng,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &inf_formats::GrantTable {
                     virtual_address: inf_formats::GRANT_TABLE_ADDRESS,
                     records: vec![],
@@ -131,9 +131,9 @@ fn false_entry_bypasses_receiver_heap_and_process_sources() {
 fn null_and_non_object_virtual14_keep_only_status_without_clone_or_registry_read() {
     for class in [
         FixtureClass::Parent,
-        FixtureClass::Selector10,
-        FixtureClass::Selector36,
-        FixtureClass::Selector12,
+        FixtureClass::Walker,
+        FixtureClass::TrackedTank,
+        FixtureClass::Scientist,
     ] {
         for target_kind in [
             None,
@@ -195,7 +195,7 @@ fn null_and_non_object_virtual14_keep_only_status_without_clone_or_registry_read
 
 #[test]
 fn released_source_is_checked_after_status_and_distinct_selector35_stops_before_common_mutation() {
-    let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
+    let (mut arena, actor, _) = fixture(FixtureClass::Walker);
     let (_, source_ref) = object_source(&mut arena, actor);
     let old = prior_current(&mut arena, actor);
     arena.release_actor_service(source_ref).unwrap();
@@ -304,7 +304,7 @@ fn clone_failure_keeps_old_current_and_real_pending_allocation_without_process_f
 #[test]
 fn null_clone_is_published_and_continues_suffix_before_reached_xyz_failure() {
     for missing in [None, Some(false), Some(true)] {
-        let (mut arena, actor, _) = fixture(FixtureClass::Selector36);
+        let (mut arena, actor, _) = fixture(FixtureClass::TrackedTank);
         let (source, source_ref) = object_source(&mut arena, actor);
         let old = prior_current(&mut arena, actor);
         arena.owned_mut(actor).unwrap().state.base.size = 65535;
@@ -406,7 +406,7 @@ fn signed_word_wrap_bit31_recovery_and_unsigned_size_preserve_all_other_actor_fi
         ([0, 0, 0], [30000, 30000, 0], 32768, 42426, 0xfffe_0000),
         ([0, 0, 0], [32768, 32768, 32768], 1, 56754, 0xffff_fffc),
     ] {
-        let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
+        let (mut arena, actor, _) = fixture(FixtureClass::Walker);
         let (source, source_ref) = object_source(&mut arena, actor);
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(origin);
         arena.owned_mut(actor).unwrap().state.base.size = size;
@@ -504,7 +504,7 @@ fn update_route_pair(
 #[test]
 fn update_null_current_pending_and_released_resources_stop_without_flag_or_heap_recovery() {
     for state in 0..3 {
-        let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
+        let (mut arena, actor, _) = fixture(FixtureClass::Walker);
         arena.derived_actor_mut(actor).unwrap().target_distance = None;
         arena.family428650_actor_mut(actor).unwrap().word_22e = 0xa500;
         let reference = match state {
@@ -555,9 +555,9 @@ fn update_null_current_pending_and_released_resources_stop_without_flag_or_heap_
 fn update_virtual14_null_sets_only_low_flag_bit_before_distance_position_or_registry_reads() {
     for class in [
         FixtureClass::Parent,
-        FixtureClass::Selector10,
-        FixtureClass::Selector36,
-        FixtureClass::Selector12,
+        FixtureClass::Walker,
+        FixtureClass::TrackedTank,
+        FixtureClass::Scientist,
     ] {
         for kind in [
             NativeTargetClass::FixedPosition,
@@ -601,7 +601,7 @@ fn update_virtual14_null_sets_only_low_flag_bit_before_distance_position_or_regi
 fn update_signed_near_distance_advances_without_segment_or_actor_position_reads_and_without_allocation(
 ) {
     for distance in [0, 255, u32::MAX, 0x8000_0000] {
-        let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
+        let (mut arena, actor, _) = fixture(FixtureClass::Walker);
         let (source, next, reference) = update_route_pair(&mut arena, actor, [50, 60, 70]);
         arena.derived_actor_mut(actor).unwrap().target_distance = Some(distance);
         arena.route_mut(source).unwrap().distance_squared = 0;
@@ -627,7 +627,7 @@ fn update_endpoint_sets_mask_04_only_in_near_branch_and_preserves_far_null_and_z
     for (distance, segment, expected_flags) in
         [(255, 0, 0xa5c4), (256, 0, 0xa5c0), (256, 1, 0xa5c0)]
     {
-        let (mut arena, actor, _) = fixture(FixtureClass::Selector36);
+        let (mut arena, actor, _) = fixture(FixtureClass::TrackedTank);
         let source = update_route_node(&mut arena, 80, 80, 0, [1, 2, 3]);
         arena.finalize_routes().unwrap();
         assert_eq!(arena.route_next(source), Ok(None));
@@ -683,7 +683,7 @@ fn update_far_uses_unsigned_wrapped_squares_with_exact_threshold_equality_and_no
         ([0, 0, 0], [0x8000, 0x8000, 0x8000], 0xc000_0000, false),
         ([0, 0, 0], [0x8000, 0x8000, 0], 0x7fff_ffff, false),
     ] {
-        let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
+        let (mut arena, actor, _) = fixture(FixtureClass::Walker);
         let (source, next, reference) = update_route_pair(&mut arena, actor, next_xyz);
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(actor_xyz);
         arena.derived_actor_mut(actor).unwrap().target_distance = Some(256);
@@ -719,7 +719,7 @@ fn update_wrapping_singleton_same_referent_skips_target_xyz_and_preserves_whole_
 
 #[test]
 fn update_changed_referent_is_retained_before_unknown_position_error_without_reallocation() {
-    let (mut arena, actor, _) = fixture(FixtureClass::Selector36);
+    let (mut arena, actor, _) = fixture(FixtureClass::TrackedTank);
     let (_source, next, reference) = update_route_pair(&mut arena, actor, [50, 60, 70]);
     arena.derived_actor_mut(actor).unwrap().target_distance = Some(0);
     arena.owned_mut(next).unwrap().state.base.position_words = None;
@@ -748,7 +748,7 @@ fn update_changed_referent_is_retained_before_unknown_position_error_without_rea
 
 #[test]
 fn update_unknown_distance_precedes_route_and_position_reads_and_nonroute_keeps_typed_boundary() {
-    let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
+    let (mut arena, actor, _) = fixture(FixtureClass::Walker);
     let source = update_route_node(&mut arena, 110, 110, 0, [1, 2, 3]);
     update_current_route(&mut arena, actor, source);
     arena.derived_actor_mut(actor).unwrap().target_distance = None;
@@ -775,7 +775,7 @@ fn update_unknown_distance_precedes_route_and_position_reads_and_nonroute_keeps_
 
 #[test]
 fn update_keeps_null_clone_change_prefix_and_selector35_distinct_policy_without_callbacks() {
-    let (mut arena, actor, _) = fixture(FixtureClass::Selector10);
+    let (mut arena, actor, _) = fixture(FixtureClass::Walker);
     object_source(&mut arena, actor);
     arena
         .actor_service_heap_mut()
@@ -804,7 +804,7 @@ fn update_keeps_null_clone_change_prefix_and_selector35_distinct_policy_without_
     );
     assert_eq!(format!("{other:?}"), before);
     for present in [false, true] {
-        let profile = crate::object_runtime::FamilyBehaviorProfile::Selector12 {
+        let profile = crate::object_runtime::FamilyBehaviorProfile::Scientist {
             behavior_present: present,
         };
         for index in 0..profile.descriptor_table().unwrap().1 {

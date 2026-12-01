@@ -1,5 +1,5 @@
 //! What a family actor's player-held +44 adds to its own phases, which the
-//! Cranial Implanter's takeover reaches: selector 36's 00481A50 runs its
+//! Cranial Implanter's takeover reaches: tracked_tank's 00481A50 runs its
 //! water (00429D60), the block's intents (00428490), its weapon (0048D030;
 //! with Fire held and its selected entry ready, 0048D0D0 along its nose),
 //! its motion on the intents (+118, 00481C10), its counters (00481180), its
@@ -10,7 +10,7 @@ use inf_formats::{FrontendExecutable, FrontendExecutableError};
 use thiserror::Error;
 
 use super::kinematics::ftol;
-use super::selector36_motion::table_dwords;
+use super::tracked_tank_motion::table_dwords;
 use crate::object_runtime::{
     ActorBehaviorTickError, ActorWeaponFireContext, ActorWeaponFireError, ObjectArena, ObjectError,
     ObjectId, PlayerControlBlock,
@@ -79,9 +79,9 @@ impl ObjectArena {
         } else {
             let axis = block.axes_08[1];
             if block.analog_04 != 0 && axis.wrapping_abs() > FORWARD_DEAD_ZONE {
-                let pointer = match self.selector12_actor(actor) {
+                let pointer = match self.scientist_actor(actor) {
                     Ok(scientist) => scientist.table_290,
-                    Err(_) => self.family4236d0_actor(actor)?.table_254,
+                    Err(_) => self.ground_unit_actor(actor)?.table_254,
                 };
                 let table = table_dwords(executable, pointer, 2)?;
                 let size = i32::from(self.object(actor)?.base.size);

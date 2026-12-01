@@ -83,34 +83,34 @@ pub enum ActorMotionError {
         numerator: i32,
         denominator: i32,
     },
-    #[error("actor {0:?} has no supported selector-12 motion table binding")]
-    UnsupportedSelector12Tables(ObjectId),
+    #[error("actor {0:?} has no supported scientist motion table binding")]
+    UnsupportedScientistTables(ObjectId),
 }
 
 impl ObjectArena {
     /// Constructor 00467070 stores these executable table identities. The
     /// values below are static .data words, not sampled actor state. Reject a
     /// different binding rather than resolving it as the constructor default.
-    pub fn selector12_motion_tables(
+    pub fn scientist_motion_tables(
         &self,
         actor: ObjectId,
     ) -> Result<ActorMotionTables, ActorMotionError> {
         Ok(ActorMotionTables {
-            lateral: self.selector12_lateral_table(actor)?,
-            forward: self.selector12_forward_table(actor)?,
-            angular: self.selector12_angular_table(actor)?,
+            lateral: self.scientist_lateral_table(actor)?,
+            forward: self.scientist_forward_table(actor)?,
+            angular: self.scientist_angular_table(actor)?,
         })
     }
 
-    pub(super) fn selector12_forward_table(
+    pub(super) fn scientist_forward_table(
         &self,
         actor: ObjectId,
     ) -> Result<ActorForwardMotionTable, ActorMotionError> {
         let state = self
-            .selector12_actor(actor)
-            .map_err(|_| ActorMotionError::UnsupportedSelector12Tables(actor))?;
+            .scientist_actor(actor)
+            .map_err(|_| ActorMotionError::UnsupportedScientistTables(actor))?;
         if state.table_290 != 0x0053_a080 {
-            return Err(ActorMotionError::UnsupportedSelector12Tables(actor));
+            return Err(ActorMotionError::UnsupportedScientistTables(actor));
         }
         Ok(ActorForwardMotionTable {
             maximum: 0x3000,
@@ -120,15 +120,15 @@ impl ObjectArena {
         })
     }
 
-    pub(super) fn selector12_angular_table(
+    pub(super) fn scientist_angular_table(
         &self,
         actor: ObjectId,
     ) -> Result<ActorAngularMotionTable, ActorMotionError> {
         let state = self
-            .selector12_actor(actor)
-            .map_err(|_| ActorMotionError::UnsupportedSelector12Tables(actor))?;
+            .scientist_actor(actor)
+            .map_err(|_| ActorMotionError::UnsupportedScientistTables(actor))?;
         if state.table_294 != 0x0053_a090 {
-            return Err(ActorMotionError::UnsupportedSelector12Tables(actor));
+            return Err(ActorMotionError::UnsupportedScientistTables(actor));
         }
         Ok(ActorAngularMotionTable {
             maximum: 0x10000,
@@ -136,15 +136,15 @@ impl ObjectArena {
         })
     }
 
-    pub(super) fn selector12_lateral_table(
+    pub(super) fn scientist_lateral_table(
         &self,
         actor: ObjectId,
     ) -> Result<ActorLateralMotionTable, ActorMotionError> {
         let state = self
-            .selector12_actor(actor)
-            .map_err(|_| ActorMotionError::UnsupportedSelector12Tables(actor))?;
+            .scientist_actor(actor)
+            .map_err(|_| ActorMotionError::UnsupportedScientistTables(actor))?;
         if state.table_28c != 0x0052_fe40 {
-            return Err(ActorMotionError::UnsupportedSelector12Tables(actor));
+            return Err(ActorMotionError::UnsupportedScientistTables(actor));
         }
         Ok(ActorLateralMotionTable {
             threshold: 10_000,

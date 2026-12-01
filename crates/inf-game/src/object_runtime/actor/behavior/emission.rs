@@ -301,7 +301,7 @@ pub struct WeaponFiringRuntime<'a, 'exe> {
     /// that arm at its boundary.
     pub children: Option<
         &'a mut dyn crate::object_runtime::ActorChildHost<
-            Error = crate::object_runtime::Selector36ChildServiceError,
+            Error = crate::object_runtime::TrackedTankChildServiceError,
         >,
     >,
     /// Sonic Shock's map jitter and flash; None keeps the pulse at its

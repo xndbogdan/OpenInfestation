@@ -148,7 +148,7 @@ impl ObjectArena {
         if controls[1] == 0 {
             return Ok(false);
         }
-        self.family429e20_actor(actor)?;
+        self.probe_unit_actor(actor)?;
         host.scan(self, actor, reverse)
             .map_err(|error| FamilyAvoidanceError::Host {
                 effect: "00429FF0 probe scan",
@@ -196,10 +196,10 @@ impl ObjectArena {
             // Native direct XYZ stores do not set the position dirty bits.
             self.owned_mut(actor)?.state.base.position_words = Some(moved);
         }
-        let previous = self.family429e20_actor(actor)?.word_238;
+        let previous = self.probe_unit_actor(actor)?.word_238;
         if previous != 0 && self.family428650_actor(actor)?.word_22e & 0x240 == 0 {
             let step = microseconds >> 10;
-            self.family429e20_actor_mut(actor)?.word_238 = if u32::from(previous) > step {
+            self.probe_unit_actor_mut(actor)?.word_238 = if u32::from(previous) > step {
                 previous.wrapping_sub(step as u16)
             } else {
                 0

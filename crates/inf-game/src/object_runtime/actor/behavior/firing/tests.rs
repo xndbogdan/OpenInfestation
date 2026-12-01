@@ -15,7 +15,7 @@ fn fixture() -> (ObjectArena, ObjectId, ProcessActorBehaviorTables) {
     })
     .unwrap();
     let actor = arena
-        .allocate_selector36_actor(
+        .allocate_tracked_tank_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:

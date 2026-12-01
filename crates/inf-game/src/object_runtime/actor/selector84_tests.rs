@@ -236,7 +236,7 @@ fn a_touch_from_an_answering_partner_captures_an_idle_node() {
             None => arena.actor_handles().unwrap().null_handle(),
         };
         arena.selector84_mut(node).unwrap().link_138 = link.raw();
-        // Selector 12's +5C answers itself; the shared table's, nothing.
+        // scientist's +5C answers itself; the shared table's, nothing.
         let answer = partner["answers"].as_bool().unwrap().then_some(capturer);
         arena.touch_selector84(node, answer).unwrap();
         assert_node(&arena, node, &case["output"], &case);
@@ -272,7 +272,7 @@ fn the_teardown_takes_the_node_from_its_count() {
 
 /// The Alien Brain (world 19) builds its six nodes: each counts on its
 /// payload's team, the five with command 16 hand that team to their linked
-/// placement, and a touch from a selector 12 moves a node between the counts.
+/// placement, and a touch from a scientist moves a node between the counts.
 #[test]
 fn the_alien_brain_builds_its_six_nodes_and_counts_them() {
     let (_resident, _assets, mut world) = crate::test_worlds::offline_world_with_services(

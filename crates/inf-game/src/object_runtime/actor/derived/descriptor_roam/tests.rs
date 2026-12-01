@@ -238,12 +238,12 @@ impl ActorTerrainHost for Host<'_> {
 
 fn profile(name: &str) -> FamilyBehaviorProfile {
     match name {
-        "family-mode1" => FamilyBehaviorProfile::Family4236d0 { mode: 1 },
-        "family-mode2" => FamilyBehaviorProfile::Family4236d0 { mode: 2 },
-        "selector12-absent" => FamilyBehaviorProfile::Selector12 {
+        "family-mode1" => FamilyBehaviorProfile::GroundUnit { mode: 1 },
+        "family-mode2" => FamilyBehaviorProfile::GroundUnit { mode: 2 },
+        "selector12-absent" => FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
-        "selector12-present" => FamilyBehaviorProfile::Selector12 {
+        "selector12-present" => FamilyBehaviorProfile::Scientist {
             behavior_present: true,
         },
         "selector35" => FamilyBehaviorProfile::Selector35,

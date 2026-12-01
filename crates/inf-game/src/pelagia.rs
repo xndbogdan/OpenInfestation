@@ -2222,7 +2222,7 @@ mod tests {
             );
             let mut lines = Vec::new();
             for slot in placements.iter().flatten() {
-                if session.arena.selector12_actor(*slot).is_ok() {
+                if session.arena.scientist_actor(*slot).is_ok() {
                     if let Some(line) = session.arena.take_pelagia_story(*slot) {
                         lines.push(line);
                         assert_eq!(session.arena.take_pelagia_story(*slot), None, "told once");
@@ -2879,7 +2879,7 @@ mod tests {
                 note("gate", x, z, [255, 255, 0], false);
             } else if session.arena.selector15(*slot).is_ok() {
                 note("factory", x, z, [255, 128, 0], false);
-            } else if session.arena.selector12_actor(*slot).is_ok() {
+            } else if session.arena.scientist_actor(*slot).is_ok() {
                 note("scientist", x, z, [0, 255, 255], false);
             } else if session.arena.selector34_actor(*slot).is_ok() {
                 note("pership", x, z, [255, 0, 255], false);

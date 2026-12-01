@@ -74,7 +74,7 @@ impl ObjectArena {
         reverse: bool,
         host: &mut H,
     ) -> Result<(), FamilyObstacleScanError<H::Error>> {
-        self.family429e20_actor(actor)?;
+        self.probe_unit_actor(actor)?;
         self.family428650_actor_mut(actor)?.word_22e &= 0x1f;
         let basis = self.actor(actor)?.rotating.basis;
         let forward = forward_offset(
@@ -152,7 +152,7 @@ impl ObjectArena {
     ) -> Result<(), FamilyObstacleScanError<H::Error>> {
         // No native null guard exists: 00454ED0 immediately reads [ECX+4].
         // Report this feature boundary instead of bypassing the cache.
-        if self.family429e20_actor(actor)?.probe_234.is_none() {
+        if self.probe_unit_actor(actor)?.probe_234.is_none() {
             return Err(FamilyObstacleScanError::MissingCache { actor, ordinal });
         }
         let blocked = host

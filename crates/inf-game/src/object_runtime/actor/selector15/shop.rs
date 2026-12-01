@@ -239,7 +239,7 @@ impl ObjectArena {
     /// its `+64` view (the vehicle answers itself), offers its carried
     /// actors to the factory's `+D0` (`0042F170`) from its last occupied
     /// slot back, while the factory has room. Each carried actor goes
-    /// through its `+5C` view, which only selector 12 answers. A refusal
+    /// through its `+5C` view, which only scientist answers. A refusal
     /// tells the docked player "No scientist to beam in" (`0x311`) and ends
     /// it; only a remote factory or scientist refuses.
     fn beam_down_shop<H: FactoryHost>(
@@ -270,7 +270,7 @@ impl ObjectArena {
             }
             let handle = self.acam_vehicle_actor(docked)?.hold_slots.handles[index as usize];
             if let Some(carried) = self.resolve_actor_handle(handle)? {
-                if self.selector12_actor(carried).is_ok()
+                if self.scientist_actor(carried).is_ok()
                     && !self.factory_take_scientist(factory, carried, host)?
                 {
                     if let Some(player) = self.factory_player(factory, host.process())? {

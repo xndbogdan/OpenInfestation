@@ -1,11 +1,11 @@
-//! Selector12's actual +120/+11C services over the existing world owners.
+//! Scientist's actual +120/+11C services over the existing world owners.
 
 use super::{WorldFamilyBehaviorError, WorldFamilyBehaviorHost};
 use crate::{
     object_runtime::{
         ActorHandle, ActorStateChangeEffect, ActorStateChangeHost, ActorStateChangeQuery,
-        ActorStateChangeRequest, ObjectArena, ObjectId, Selector12DyingHost,
-        Selector12DyingRequest, TargetNullHandleSource,
+        ActorStateChangeRequest, ObjectArena, ObjectId, ScientistDyingHost,
+        ScientistDyingRequest, TargetNullHandleSource,
     },
     process_particles::{
         births::{ParticleBirthInputs, ParticleBurst, ParticleBurstRequest},
@@ -20,11 +20,11 @@ use inf_formats::FrontendExecutable;
 use thiserror::Error;
 
 impl WorldFamilyBehaviorHost<'_, '_> {
-    pub(super) fn selector12_dying(
+    pub(super) fn scientist_dying(
         &mut self,
         arena: &mut ObjectArena,
         actor: ObjectId,
-        request: Selector12DyingRequest,
+        request: ScientistDyingRequest,
     ) -> Result<(), WorldFamilyBehaviorError> {
         let mut host = DyingServices {
             residency: self.residency,
@@ -36,11 +36,11 @@ impl WorldFamilyBehaviorHost<'_, '_> {
             load_factor: self.particle_load_factor,
         };
         arena
-            .run_selector12_dying(actor, request, &mut host, self.process_rng)
+            .run_scientist_dying(actor, request, &mut host, self.process_rng)
             .map_err(|error| {
                 WorldFamilyBehaviorError::owner("Selector12 dying descriptor", error)
             })?;
-        if matches!(request, Selector12DyingRequest::Change { entering } if entering as u8 != 0) {
+        if matches!(request, ScientistDyingRequest::Change { entering } if entering as u8 != 0) {
             eprintln!(
                 "World actor dying: clock {}, {actor:?} selector12 model248 and particle burst completed",
                 self.animation_clock.animation_value(),
@@ -66,7 +66,7 @@ impl TargetNullHandleSource for DyingServices<'_, '_> {
     }
 }
 
-impl Selector12DyingHost for DyingServices<'_, '_> {
+impl ScientistDyingHost for DyingServices<'_, '_> {
     type Error = WorldFamilyBehaviorError;
 
     fn refresh_model(
@@ -174,7 +174,7 @@ impl ActorStateChangeHost for DyingStateZero {
     ) -> Result<(), Self::Error> {
         match effect {
             ActorStateChangeEffect::StateZero { actor, .. } => {
-                if arena.selector12_actor(actor).is_ok() || arena.selector34_actor(actor).is_ok() {
+                if arena.scientist_actor(actor).is_ok() || arena.selector34_actor(actor).is_ok() {
                     // Finals 527058 and 521EAC share +B0=4026E0→479FA0, which
                     // queues disposal. The next 478F4B manager pass destroys.
                     arena.dispose(actor)?;
@@ -190,12 +190,12 @@ impl ActorStateChangeHost for DyingStateZero {
                     }
                     Ok(())
                 } else {
-                    match arena.family4236d0_actor(actor)?.class {
+                    match arena.ground_unit_actor(actor)?.class {
                         // Final520B84/520CC8/527EE0+B0=4026D0 is RET8. These
-                        // corpses do not inherit selector12's disposal rule.
-                        crate::object_runtime::Family4236d0Class::Base
-                        | crate::object_runtime::Family4236d0Class::Selector10(_)
-                        | crate::object_runtime::Family4236d0Class::Selector36(_) => Ok(()),
+                        // corpses do not inherit scientist's disposal rule.
+                        crate::object_runtime::GroundUnitClass::Base
+                        | crate::object_runtime::GroundUnitClass::Walker(_)
+                        | crate::object_runtime::GroundUnitClass::TrackedTank(_) => Ok(()),
                     }
                 }
             }

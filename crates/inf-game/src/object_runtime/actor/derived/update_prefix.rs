@@ -5,19 +5,19 @@
 
 use thiserror::Error;
 
-use super::{Family4236d0Class, Family428650Class, Family429e20Class};
+use super::{GroundUnitClass, Family428650Class, ProbeUnitClass};
 use crate::object_runtime::{ActorHandle, ObjectArena, ObjectError, ObjectId};
 
 mod status_visual;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyUpdateClass {
-    /// The family's own class (selector 9, vtable 00520B84): selector 10's
+    /// The family's own class (vehicle_unit, vtable 00520B84): walker's
     /// 00424830 with its own +118 motion 00424CF0.
-    Family4236d0,
-    Selector10,
-    Selector12,
-    Selector36,
+    GroundUnit,
+    Walker,
+    Scientist,
+    TrackedTank,
     Selector35,
     /// 00434210: Selector35's prefix shape (no 00429D60 water tick); its
     /// class tail is controls 0043429C, motion +118 00434C10 and audio.
@@ -158,13 +158,13 @@ impl ObjectArena {
         actor: ObjectId,
     ) -> Result<FamilyUpdateClass, FamilyUpdateError<std::convert::Infallible>> {
         let class = match &self.family428650_actor(actor)?.class {
-            Family428650Class::Family429e20(state) => match &state.class {
-                Family429e20Class::Family4236d0(state) => match state.class {
-                    Family4236d0Class::Base => FamilyUpdateClass::Family4236d0,
-                    Family4236d0Class::Selector10(_) => FamilyUpdateClass::Selector10,
-                    Family4236d0Class::Selector36(_) => FamilyUpdateClass::Selector36,
+            Family428650Class::ProbeUnit(state) => match &state.class {
+                ProbeUnitClass::GroundUnit(state) => match state.class {
+                    GroundUnitClass::Base => FamilyUpdateClass::GroundUnit,
+                    GroundUnitClass::Walker(_) => FamilyUpdateClass::Walker,
+                    GroundUnitClass::TrackedTank(_) => FamilyUpdateClass::TrackedTank,
                 },
-                Family429e20Class::Selector12(_) => FamilyUpdateClass::Selector12,
+                ProbeUnitClass::Scientist(_) => FamilyUpdateClass::Scientist,
                 _ => return Err(FamilyUpdateError::UnsupportedClass(actor)),
             },
             Family428650Class::Selector35(_) => FamilyUpdateClass::Selector35,
@@ -183,7 +183,7 @@ impl ObjectArena {
         plane: ActorWaterPlane,
         host: &mut H,
     ) -> Result<(), FamilyUpdateError<H::Error>> {
-        self.family429e20_actor(actor)?;
+        self.probe_unit_actor(actor)?;
         let base = &self.object(actor)?.base;
         let position = base
             .position_words
@@ -195,7 +195,7 @@ impl ObjectArena {
         let separation = i32::from(position[1] as i16) - i32::from(plane_y);
         let submerged = separation < 0 && separation < -(i32::from(base.size) / 2);
         let previous =
-            self.family429e20_actor(actor)?
+            self.probe_unit_actor(actor)?
                 .word_230
                 .ok_or(FamilyUpdateError::Uninitialized {
                     actor,
@@ -225,11 +225,11 @@ impl ObjectArena {
                     host,
                 )?;
             } else {
-                self.family429e20_actor_mut(actor)?.word_230 =
+                self.probe_unit_actor_mut(actor)?.word_230 =
                     Some(previous.wrapping_add((microseconds >> 10) as u16));
             }
         } else if previous != 0 {
-            self.family429e20_actor_mut(actor)?.word_230 =
+            self.probe_unit_actor_mut(actor)?.word_230 =
                 Some(previous.wrapping_sub((microseconds >> 9) as u16));
         }
         Ok(())
@@ -324,10 +324,10 @@ impl ObjectArena {
                 .ok_or(FamilyUpdateError::MissingWaterPlane(actor))?;
             self.tick_actor_water(actor, microseconds, plane, host)?;
         }
-        // 00424830, the family's own +24 and selector 10's.
+        // 00424830, the family's own +24 and walker's.
         let shared_424830 = matches!(
             class,
-            FamilyUpdateClass::Family4236d0 | FamilyUpdateClass::Selector10
+            FamilyUpdateClass::GroundUnit | FamilyUpdateClass::Walker
         );
         if shared_424830 {
             self.tick_actor_status(actor, microseconds, request.status_load_factor, host)?;
@@ -362,7 +362,7 @@ impl ObjectArena {
                 self.derived_actor_mut(actor)?.word_17a = if (next as i16) < 0 { 0 } else { next };
             }
         }
-        if class != FamilyUpdateClass::Selector36 && self.derived_actor(actor)?.behavior.is_some() {
+        if class != FamilyUpdateClass::TrackedTank && self.derived_actor(actor)?.behavior.is_some() {
             self.family_update_effect(
                 actor,
                 FamilyUpdateEffect::WeaponTick { microseconds },

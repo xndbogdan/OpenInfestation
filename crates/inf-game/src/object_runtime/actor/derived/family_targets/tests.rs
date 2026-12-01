@@ -3,7 +3,7 @@ use crate::object_runtime::WeightedTargetConstructorNull;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorServiceHeapError,
     ActorServiceResourceState, ActorTerrainInputs, DerivedActorConstructionRequest,
-    FixtureActorServiceAllocation, NativeTarget, Selector12GrantContext, WeightedTargetReferent,
+    FixtureActorServiceAllocation, NativeTarget, ScientistGrantContext, WeightedTargetReferent,
 };
 
 const SINE: [u16; 4096] = [0; 4096];
@@ -34,17 +34,17 @@ fn arena() -> ObjectArena {
     .unwrap()
 }
 #[test]
-fn selector12_four_slots_are_independent_and_destroy_before_lower_owners() {
+fn scientist_four_slots_are_independent_and_destroy_before_lower_owners() {
     let mut arena = arena();
     let table = inf_formats::GrantTable {
         virtual_address: 0,
         records: vec![],
     };
     let actor = arena
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             request(),
             &mut 0,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &table,
                 first_player_grants: None,
             },
@@ -53,7 +53,7 @@ fn selector12_four_slots_are_independent_and_destroy_before_lower_owners() {
     let referent = arena
         .allocate_family428650_actor(request(), &mut 0)
         .unwrap();
-    let constructor = arena.selector12_actor(actor).unwrap();
+    let constructor = arena.scientist_actor(actor).unwrap();
     assert_eq!(constructor.targets_26c_284, [None; 4]);
     assert_eq!(
         [
@@ -64,7 +64,7 @@ fn selector12_four_slots_are_independent_and_destroy_before_lower_owners() {
         ],
         [0; 4]
     );
-    for (index, slot) in FamilyTargetSlot::SELECTOR12.into_iter().enumerate() {
+    for (index, slot) in FamilyTargetSlot::SCIENTIST.into_iter().enumerate() {
         assert_eq!(slot.pointer_offset(), 0x26c + index as u32 * 8);
         assert!(arena
             .publish_family_target(
@@ -85,7 +85,7 @@ fn selector12_four_slots_are_independent_and_destroy_before_lower_owners() {
         );
     }
     arena.clear_family_behavior_targets(actor).unwrap();
-    for slot in FamilyTargetSlot::SELECTOR12 {
+    for slot in FamilyTargetSlot::SCIENTIST {
         assert!(arena
             .family_weighted_target(actor, slot)
             .unwrap()
@@ -94,12 +94,12 @@ fn selector12_four_slots_are_independent_and_destroy_before_lower_owners() {
     }
     // A released middle slot stops at its original virtual dereference. Higher
     // target resources have already been released; lower owners are untouched.
-    let references = arena.selector12_actor(actor).unwrap().targets_26c_284;
+    let references = arena.scientist_actor(actor).unwrap().targets_26c_284;
     let middle = references[1].unwrap();
     arena.release_actor_service(middle).unwrap();
     arena.family428650_actor_mut(actor).unwrap().helper_218 =
         Some(Box::new(super::super::FamilyHelper482ff0::new(None)));
-    let probe_before = arena.family429e20_actor(actor).unwrap().probe_234.clone();
+    let probe_before = arena.probe_unit_actor(actor).unwrap().probe_234.clone();
     let handle = arena.actor(actor).unwrap().handle;
     assert_eq!(
         arena.destroy(crate::object_runtime::ObjectDestructionRequest {
@@ -110,7 +110,7 @@ fn selector12_four_slots_are_independent_and_destroy_before_lower_owners() {
             ActorServiceHeapError::Released(middle)
         ))
     );
-    let state = arena.selector12_actor(actor).unwrap();
+    let state = arena.scientist_actor(actor).unwrap();
     assert_eq!(state.targets_26c_284, references);
     assert!(matches!(
         arena.actor_service_heap().state(references[0].unwrap()),
@@ -123,7 +123,7 @@ fn selector12_four_slots_are_independent_and_destroy_before_lower_owners() {
         );
     }
     assert_eq!(
-        arena.family429e20_actor(actor).unwrap().probe_234,
+        arena.probe_unit_actor(actor).unwrap().probe_234,
         probe_before
     );
     assert!(arena
@@ -136,17 +136,17 @@ fn selector12_four_slots_are_independent_and_destroy_before_lower_owners() {
 }
 
 #[test]
-fn selector12_completed_retirement_relinquishes_all_resource_custody() {
+fn scientist_completed_retirement_relinquishes_all_resource_custody() {
     let mut arena = arena();
     let table = inf_formats::GrantTable {
         virtual_address: 0,
         records: vec![],
     };
     let actor = arena
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             request(),
             &mut 0,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &table,
                 first_player_grants: None,
             },
@@ -155,7 +155,7 @@ fn selector12_completed_retirement_relinquishes_all_resource_custody() {
     let referent = arena
         .allocate_family428650_actor(request(), &mut 0)
         .unwrap();
-    for slot in FamilyTargetSlot::SELECTOR12
+    for slot in FamilyTargetSlot::SCIENTIST
         .into_iter()
         .chain(FamilyTargetSlot::COMMON)
     {
@@ -172,7 +172,7 @@ fn selector12_completed_retirement_relinquishes_all_resource_custody() {
             .unwrap();
     }
     let common_references = arena.family428650_actor(actor).unwrap().targets_1d4_1fc;
-    let selector_references = arena.selector12_actor(actor).unwrap().targets_26c_284;
+    let selector_references = arena.scientist_actor(actor).unwrap().targets_26c_284;
     let retired = arena
         .destroy(crate::object_runtime::ObjectDestructionRequest {
             object: actor,
@@ -199,11 +199,11 @@ fn selector12_completed_retirement_relinquishes_all_resource_custody() {
             Ok(ActorServiceResourceState::Released)
         );
     }
-    let Family428650Class::Family429e20(probe) = family.class else {
+    let Family428650Class::ProbeUnit(probe) = family.class else {
         panic!()
     };
     assert!(probe.probe_234.is_none());
-    let Family429e20Class::Selector12(state) = probe.class else {
+    let ProbeUnitClass::Scientist(state) = probe.class else {
         panic!()
     };
     assert_eq!(state.targets_26c_284, selector_references);
@@ -283,7 +283,7 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
     let mut actors = vec![];
     actors.push(
         arena
-            .allocate_family4236d0_actor(request(), &mut 0)
+            .allocate_ground_unit_actor(request(), &mut 0)
             .unwrap(),
     );
     actors.push(arena.allocate_selector35_actor(request(), &mut 0).unwrap());
@@ -293,10 +293,10 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
     };
     actors.push(
         arena
-            .allocate_selector12_actor(
+            .allocate_scientist_actor(
                 request(),
                 &mut 0,
-                Selector12GrantContext {
+                ScientistGrantContext {
                     table: &table,
                     first_player_grants: None,
                 },
@@ -377,8 +377,8 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
             );
             assert_eq!(arena.object(actor).unwrap().base.flags & 0x0400_0000, 0);
             assert_eq!(arena.object(actor).unwrap().base.dirty_word, old_dirty);
-        } else if arena.family4236d0_actor(actor).is_ok() {
-            assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 1);
+        } else if arena.ground_unit_actor(actor).is_ok() {
+            assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 1);
         }
     }
 }
@@ -387,7 +387,7 @@ fn real_clear_virtuals_release_current_targets_preserve_source_pairs_and_set_cla
 fn destruction_releases_owned_resources_but_invalid_exit_boundary_retains_them() {
     let mut arena = arena();
     let owner = arena
-        .allocate_family4236d0_actor(request(), &mut 0)
+        .allocate_ground_unit_actor(request(), &mut 0)
         .unwrap();
     let referent = arena
         .allocate_family428650_actor(request(), &mut 0)
@@ -639,13 +639,13 @@ fn clear_wrappers_match_eight_original_native_instruction_receipts() {
                 .allocate_family428650_actor(request(), &mut 0)
                 .unwrap(),
             0x425b70 => arena
-                .allocate_family4236d0_actor(request(), &mut 0)
+                .allocate_ground_unit_actor(request(), &mut 0)
                 .unwrap(),
             0x468de0 => arena
-                .allocate_selector12_actor(
+                .allocate_scientist_actor(
                     request(),
                     &mut 0,
-                    Selector12GrantContext {
+                    ScientistGrantContext {
                         table: &table,
                         first_player_grants: None,
                     },
@@ -748,7 +748,7 @@ fn clear_wrappers_match_eight_original_native_instruction_receipts() {
         }
         if method == 0x425b70 {
             assert_eq!(
-                arena.family4236d0_actor(actor).unwrap().byte_260,
+                arena.ground_unit_actor(actor).unwrap().byte_260,
                 case["byte_260"].as_u64().unwrap() as u8
             );
         }

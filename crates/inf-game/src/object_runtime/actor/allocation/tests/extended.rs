@@ -58,14 +58,14 @@ fn extended_constructor_matrix_changes_only_the_old_carries_distance_and_family_
         Constructor::Shared,
         Constructor::Derived,
         Constructor::Family428650,
-        Constructor::Family429e20,
-        Constructor::Family4236d0,
-        Constructor::Selector10,
+        Constructor::ProbeUnit,
+        Constructor::GroundUnit,
+        Constructor::Walker,
         Constructor::Selector11,
-        Constructor::Selector12,
+        Constructor::Scientist,
         Constructor::Selector34,
         Constructor::Selector35,
-        Constructor::Selector36,
+        Constructor::TrackedTank,
         Constructor::Selector77,
         Constructor::Selector30,
     ] {
@@ -154,7 +154,7 @@ fn extended_constructor_matrix_changes_only_the_old_carries_distance_and_family_
     }
     // The existing full four-carry matrix remains unchanged and owns old mode.
     let mut old = selected(OLD);
-    let actor = construct(&mut old, Constructor::Selector12, &mut 0, &grants);
+    let actor = construct(&mut old, Constructor::Scientist, &mut 0, &grants);
     assert_eq!(old.derived_actor(actor).unwrap().target_distance, None);
 }
 
@@ -166,16 +166,16 @@ fn finish(
     grants: &GrantTable,
 ) -> Result<(), crate::object_runtime::DerivedActorError> {
     match class {
-        Constructor::Selector12 => arena.finish_selector12_initialization(
+        Constructor::Scientist => arena.finish_scientist_initialization(
             actor,
             terrain,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: grants,
                 first_player_grants: None,
             },
         ),
-        Constructor::Selector10 | Constructor::Selector36 => {
-            arena.finish_family4236d0_initialization(actor)
+        Constructor::Walker | Constructor::TrackedTank => {
+            arena.finish_ground_unit_initialization(actor)
         }
         _ => unreachable!("actual two post-init gate owners"),
     }
@@ -187,8 +187,8 @@ fn prepare_finish(
     owner: &Arc<RuntimeAllocation>,
 ) {
     match class {
-        Constructor::Selector12 => arena.set_selector12_retained(actor, owner, 0).unwrap(),
-        _ => arena.set_family4236d0_retained(actor, owner, 0).unwrap(),
+        Constructor::Scientist => arena.set_scientist_retained(actor, owner, 0).unwrap(),
+        _ => arena.set_ground_unit_retained(actor, owner, 0).unwrap(),
     }
     // Declared post-context fixture backing; no actor or scene ID policy.
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([0, 2, 0]);
@@ -200,9 +200,9 @@ fn both_fresh_helper_gates_are_explicit_and_preserve_existing_header_and_rows() 
     let terrain = flat_terrain();
     for policy in POLICIES {
         for class in [
-            Constructor::Selector10,
-            Constructor::Selector36,
-            Constructor::Selector12,
+            Constructor::Walker,
+            Constructor::TrackedTank,
+            Constructor::Scientist,
         ] {
             let mut arena = selected(policy);
             let actor = construct(&mut arena, class, &mut 0, &grants);
@@ -252,16 +252,16 @@ fn both_fresh_helper_gates_are_explicit_and_preserve_existing_header_and_rows() 
 fn helper_creation_waits_for_earlier_postinit_reads_and_keeps_clamp_prefix_on_error() {
     let grants = grants();
     let mut arena = selected(EXTENDED);
-    let actor = construct(&mut arena, Constructor::Selector12, &mut 0, &grants);
+    let actor = construct(&mut arena, Constructor::Scientist, &mut 0, &grants);
     let mut bytes = vec![0; 18];
     bytes[16..18].copy_from_slice(&1500_u16.to_le_bytes());
     let allocation = retained(bytes);
-    prepare_finish(&mut arena, actor, Constructor::Selector12, &allocation);
+    prepare_finish(&mut arena, actor, Constructor::Scientist, &allocation);
     arena.derived_actor_mut(actor).unwrap().behavior =
         crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
     assert!(matches!(
-        finish(&mut arena, actor, Constructor::Selector12, None, &grants),
-        Err(crate::object_runtime::DerivedActorError::MissingSelector12Terrain)
+        finish(&mut arena, actor, Constructor::Scientist, None, &grants),
+        Err(crate::object_runtime::DerivedActorError::MissingScientistTerrain)
     ));
     assert_eq!(allocation.word(16).unwrap(), 1000);
     assert!(arena
@@ -270,11 +270,11 @@ fn helper_creation_waits_for_earlier_postinit_reads_and_keeps_clamp_prefix_on_er
         .helper_218
         .is_none());
     assert_eq!(arena.derived_actor(actor).unwrap().target_distance, Some(0));
-    let common = construct(&mut arena, Constructor::Selector10, &mut 0, &grants);
+    let common = construct(&mut arena, Constructor::Walker, &mut 0, &grants);
     arena.derived_actor_mut(common).unwrap().behavior =
         crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
     assert!(matches!(
-        finish(&mut arena, common, Constructor::Selector10, None, &grants),
+        finish(&mut arena, common, Constructor::Walker, None, &grants),
         Err(crate::object_runtime::DerivedActorError::MissingFamily4236d0Payload)
     ));
     assert!(arena
@@ -338,7 +338,7 @@ impl FamilyAttackHost for AttackHost {
 }
 fn attack_fixture(policy: ActorAllocationPolicy) -> (ObjectArena, ObjectId, ObjectId) {
     let mut arena = selected(policy);
-    let actor = construct(&mut arena, Constructor::Selector10, &mut 0, &grants());
+    let actor = construct(&mut arena, Constructor::Walker, &mut 0, &grants());
     let target_actor = arena.allocate_actor(request().actor).unwrap();
     arena.owned_mut(actor).unwrap().state.base.size = 30;
     arena.owned_mut(target_actor).unwrap().state.base.size = 70;
@@ -355,10 +355,10 @@ fn attack_fixture(policy: ActorAllocationPolicy) -> (ObjectArena, ObjectId, Obje
     let reference = arena.import_fixture_target(NativeTarget::ActorFollow(data));
     arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(reference);
     let allocation = retained(vec![0; 18]);
-    prepare_finish(&mut arena, actor, Constructor::Selector10, &allocation);
+    prepare_finish(&mut arena, actor, Constructor::Walker, &allocation);
     arena.derived_actor_mut(actor).unwrap().behavior =
         crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
-    finish(&mut arena, actor, Constructor::Selector10, None, &grants()).unwrap();
+    finish(&mut arena, actor, Constructor::Walker, None, &grants()).unwrap();
     arena.derived_actor_mut(actor).unwrap().sound_ids = Some([0; 4]);
     (arena, actor, target_actor)
 }
@@ -469,7 +469,7 @@ fn actual_attack_equality_keeps_unknown_timer_required_and_retains_signed_half_o
 fn real_object_target_writer_overrides_backing_and_failure_preserves_zero_and_clone_prefix() {
     let grants = grants();
     let mut arena = selected(EXTENDED);
-    let actor = construct(&mut arena, Constructor::Selector12, &mut 0, &grants);
+    let actor = construct(&mut arena, Constructor::Scientist, &mut 0, &grants);
     let source = arena.allocate(ObjectClassKind::RouteNode);
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([0, 0, 0]);
     arena.owned_mut(source).unwrap().state.base.position_words = Some([3, 4, 0]);
@@ -489,10 +489,10 @@ fn real_object_target_writer_overrides_backing_and_failure_preserves_zero_and_cl
     let written_target = arena.derived_actor(actor).unwrap().target;
     assert_ne!(written_target, Some(reference), "actual clone identity");
     let snapshot = arena.object(actor).unwrap().clone();
-    construct(&mut arena, Constructor::Selector12, &mut 0, &grants);
+    construct(&mut arena, Constructor::Scientist, &mut 0, &grants);
     assert_eq!(arena.object(actor).unwrap(), &snapshot);
     // Fresh allocation backing remains in place if XYZ fails after real clone publication.
-    let next = construct(&mut arena, Constructor::Selector12, &mut 0, &grants);
+    let next = construct(&mut arena, Constructor::Scientist, &mut 0, &grants);
     arena.family428650_actor_mut(next).unwrap().targets_1d4_1fc[5] = Some(reference);
     let before_size = arena.family428650_actor(next).unwrap().words_204_208[1];
     assert_eq!(
@@ -560,7 +560,7 @@ impl crate::object_runtime::FamilyGrantGridHost for UnreachedGrantHost {
 #[test]
 fn preferred_update_keeps_zero_grant_lazy_and_extended_distance_does_not_fill_later_fields() {
     use crate::object_runtime::{
-        LiveGrantContext, Selector12PreferredUpdateError, Selector12PreferredUpdateRequest,
+        LiveGrantContext, ScientistPreferredUpdateError, ScientistPreferredUpdateRequest,
     };
     let context = LiveGrantContext {
         process: None,
@@ -570,7 +570,7 @@ fn preferred_update_keeps_zero_grant_lazy_and_extended_distance_does_not_fill_la
     };
     for policy in POLICIES {
         let mut arena = selected(policy);
-        let actor = construct(&mut arena, Constructor::Selector12, &mut 0, &grants());
+        let actor = construct(&mut arena, Constructor::Scientist, &mut 0, &grants());
         arena.owned_mut(actor).unwrap().state.base.position_words = Some([10, 20, 30]);
         let data = arena
             .follow_target(FollowTargetRequest::resolve_actor(
@@ -579,14 +579,14 @@ fn preferred_update_keeps_zero_grant_lazy_and_extended_distance_does_not_fill_la
             .unwrap();
         let reference = arena.import_fixture_target(NativeTarget::ActorFollow(data));
         arena.derived_actor_mut(actor).unwrap().target = Some(reference);
-        let request = Selector12PreferredUpdateRequest {
+        let request = ScientistPreferredUpdateRequest {
             microseconds: 1,
             live_grants: &context,
         };
         let mut host = UnreachedGrantHost;
         arena.actor_mut(actor).unwrap().grant_id = 0;
         arena
-            .update_selector12_preferred_target(actor, request, &mut host)
+            .update_scientist_preferred_target(actor, request, &mut host)
             .unwrap();
         assert_eq!(
             arena.family428650_actor(actor).unwrap().word_22e & 0x0c,
@@ -597,10 +597,10 @@ fn preferred_update_keeps_zero_grant_lazy_and_extended_distance_does_not_fill_la
             None
         );
         arena.actor_mut(actor).unwrap().grant_id = 1;
-        let result = arena.update_selector12_preferred_target(actor, request, &mut host);
+        let result = arena.update_scientist_preferred_target(actor, request, &mut host);
         let expected = if policy == EXTENDED { 0x198 } else { 0x14c };
         assert!(
-            matches!(result, Err(Selector12PreferredUpdateError::RequiredField { actor: stopped, offset }) if stopped == actor && offset == expected)
+            matches!(result, Err(ScientistPreferredUpdateError::RequiredField { actor: stopped, offset }) if stopped == actor && offset == expected)
         );
         assert_eq!(
             arena.family428650_actor(actor).unwrap().words_188_19c[2],
@@ -609,12 +609,12 @@ fn preferred_update_keeps_zero_grant_lazy_and_extended_distance_does_not_fill_la
         if policy == EXTENDED {
             arena.family428650_actor_mut(actor).unwrap().words_188_19c[4] = Some(0);
             assert!(
-                matches!(arena.update_selector12_preferred_target(actor, request, &mut host),
-                Err(Selector12PreferredUpdateError::RequiredField { actor: stopped, offset: 0x190 }) if stopped == actor)
+                matches!(arena.update_scientist_preferred_target(actor, request, &mut host),
+                Err(ScientistPreferredUpdateError::RequiredField { actor: stopped, offset: 0x190 }) if stopped == actor)
             );
             arena.family428650_actor_mut(actor).unwrap().words_188_19c[2] = Some(1000);
             arena
-                .update_selector12_preferred_target(actor, request, &mut host)
+                .update_scientist_preferred_target(actor, request, &mut host)
                 .unwrap();
             assert_eq!(
                 arena.family428650_actor(actor).unwrap().words_188_19c[2],

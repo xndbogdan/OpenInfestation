@@ -4,9 +4,9 @@ use crate::{
     frontend_screen::FrontendProcessState,
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-        ActorTerrainSurface, CameraSettings, DerivedActorConstructionRequest, Family4236d0State,
-        Family429e20State, ObjectClassKind, Selector11State, Selector12GrantContext,
-        Selector12State, Selector36State, Selector60State, Selector77State,
+        ActorTerrainSurface, CameraSettings, DerivedActorConstructionRequest, GroundUnitState,
+        ProbeUnitState, ObjectClassKind, Selector11State, ScientistGrantContext,
+        ScientistState, TrackedTankState, Selector60State, Selector77State,
     },
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
 };
@@ -115,19 +115,19 @@ fn derived_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut DerivedActorSt
     derived
 }
 
-fn family429_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Family429e20State {
+fn probe_unit_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut ProbeUnitState {
     let DerivedActorClass::Family428650(family) = &mut derived_mut(arena, object).class else {
         panic!("actual family428650 constructor")
     };
-    let Family428650Class::Family429e20(family) = &mut family.class else {
-        panic!("actual family429e20 constructor")
+    let Family428650Class::ProbeUnit(family) = &mut family.class else {
+        panic!("actual probe_unit constructor")
     };
     family
 }
 
-fn family423_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Family4236d0State {
-    let Family429e20Class::Family4236d0(family) = &mut family429_mut(arena, object).class else {
-        panic!("actual family4236d0 constructor")
+fn family423_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut GroundUnitState {
+    let ProbeUnitClass::GroundUnit(family) = &mut probe_unit_mut(arena, object).class else {
+        panic!("actual ground_unit constructor")
     };
     family
 }
@@ -146,16 +146,16 @@ fn selector11_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector11S
     state
 }
 
-fn selector12_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector12State {
-    let Family429e20Class::Selector12(state) = &mut family429_mut(arena, object).class else {
-        panic!("actual selector12 constructor")
+fn scientist_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut ScientistState {
+    let ProbeUnitClass::Scientist(state) = &mut probe_unit_mut(arena, object).class else {
+        panic!("actual scientist constructor")
     };
     state
 }
 
-fn selector36_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector36State {
-    let Family4236d0Class::Selector36(state) = &mut family423_mut(arena, object).class else {
-        panic!("actual selector36 constructor")
+fn tracked_tank_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut TrackedTankState {
+    let GroundUnitClass::TrackedTank(state) = &mut family423_mut(arena, object).class else {
+        panic!("actual tracked_tank constructor")
     };
     state
 }
@@ -306,13 +306,13 @@ fn derived_family_getters_return_selector_lowword_and_only_nine_reads_178() {
             .allocate_family428650_actor(derived_request(), &mut 17)
             .unwrap(),
         arena
-            .allocate_family429e20_actor(derived_request(), &mut 17)
+            .allocate_probe_unit_actor(derived_request(), &mut 17)
             .unwrap(),
         arena
-            .allocate_family4236d0_actor(derived_request(), &mut 17)
+            .allocate_ground_unit_actor(derived_request(), &mut 17)
             .unwrap(),
         arena
-            .allocate_selector10_actor(derived_request(), &mut 17)
+            .allocate_walker_actor(derived_request(), &mut 17)
             .unwrap(),
         arena
             .allocate_selector34_actor(derived_request(), &mut 17)
@@ -373,13 +373,13 @@ fn selector11_health_fraction_wraps_signed_dword_and_missing_maximum_is_lazy() {
 }
 
 #[test]
-fn selector36_reads_half_dword_aliases_and_bounds_negative_direct_selectors() {
+fn tracked_tank_reads_half_dword_aliases_and_bounds_negative_direct_selectors() {
     let raw = executable_bytes();
     let mut arena = arena();
     let object = arena
-        .allocate_selector36_actor(derived_request(), &mut 17)
+        .allocate_tracked_tank_actor(derived_request(), &mut 17)
         .unwrap();
-    let state = selector36_mut(&mut arena, object);
+    let state = tracked_tank_mut(&mut arena, object);
     state.word_268 = 0x2222_1111;
     state.word_26c = 0x4444_3333;
     state.word_270 = 0x6666_5555;
@@ -405,7 +405,7 @@ fn selector36_reads_half_dword_aliases_and_bounds_negative_direct_selectors() {
         let before = format!("{arena:?}");
         assert_eq!(
             query(&arena, object, &raw, selector),
-            Err(ObjectModelCallbackError::Selector36Backing {
+            Err(ObjectModelCallbackError::TrackedTankBacking {
                 object,
                 selector: selector as i32
             })
@@ -452,21 +452,21 @@ fn selector60_and_77_keep_word_sign_negation_and_unsigned_selector_gates() {
 }
 
 #[test]
-fn selector12_speed_overflow_thresholds_and_current_loader_flag_are_real_owners() {
+fn scientist_speed_overflow_thresholds_and_current_loader_flag_are_real_owners() {
     let raw = executable_bytes();
     let grants = parse_grant_table(FrontendExecutable::parse(&raw).unwrap()).unwrap();
     let mut arena = arena();
     let object = arena
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             derived_request(),
             &mut 17,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &grants,
                 first_player_grants: None,
             },
         )
         .unwrap();
-    selector12_mut(&mut arena, object).byte_29c = 1;
+    scientist_mut(&mut arena, object).byte_29c = 1;
     for (velocity, speed, gate) in [
         ([0, 0, 0], 0, 0x4000),
         ([3, 4, 0], 5, 0x4000),
@@ -478,15 +478,15 @@ fn selector12_speed_overflow_thresholds_and_current_loader_flag_are_real_owners(
         actor_mut(&mut arena, object).velocity = velocity;
         values(&arena, object, &raw, &[(1, speed), (2, gate), (3, 0)]);
     }
-    selector12_mut(&mut arena, object).byte_29d = 1;
+    scientist_mut(&mut arena, object).byte_29d = 1;
     arena.world_load.flag_54ece4 = false;
     values(&arena, object, &raw, &[(9, 0)]);
     arena.world_load.flag_54ece4 = true;
     values(&arena, object, &raw, &[(9, 1)]);
-    selector12_mut(&mut arena, object).byte_29d = 0;
+    scientist_mut(&mut arena, object).byte_29d = 0;
     values(&arena, object, &raw, &[(9, 0)]);
     actor_mut(&mut arena, object).velocity = [0; 3];
-    selector12_mut(&mut arena, object).byte_29c = 0;
+    scientist_mut(&mut arena, object).byte_29c = 0;
     values(&arena, object, &raw, &[(2, 0)]);
 }
 

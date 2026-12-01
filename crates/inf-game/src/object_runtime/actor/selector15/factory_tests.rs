@@ -1716,7 +1716,7 @@ fn evacuate_sends_infest01s_scientists_into_the_hold() {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| arena.selector12_actor(actor).is_ok())
+        .filter(|&actor| arena.scientist_actor(actor).is_ok())
         .take(2)
         .collect();
     let mut host = fixture.host(null);
@@ -1773,7 +1773,7 @@ fn evacuees_without_a_vehicle_stay_by_the_factory() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| arena.selector12_actor(actor).is_ok())
+        .find(|&actor| arena.scientist_actor(actor).is_ok())
         .unwrap();
     let mut host = fixture.host(null);
     host.evacuees = vec![evacuee];
@@ -1827,7 +1827,7 @@ fn evacuate_from_the_shop_fills_the_hold() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| level.world.arena.selector12_actor(actor).is_ok())
+        .find(|&actor| level.world.arena.scientist_actor(actor).is_ok())
         .unwrap();
     host.evacuees = vec![evacuee];
     command(&mut level, &mut host, 4);
@@ -1851,7 +1851,7 @@ fn loose_scientists(level: &Level1) -> Vec<ObjectId> {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| arena.selector12_actor(actor).is_ok())
+        .filter(|&actor| arena.scientist_actor(actor).is_ok())
         .collect()
 }
 
@@ -1884,10 +1884,10 @@ fn scientists_staff_the_factory() {
         arena.actor_mut(scientist).unwrap().team = 2;
     }
     let grants = |arena: &ObjectArena, scientist| {
-        let crate::object_runtime::Family429e20Class::Selector12(state) =
-            &arena.family429e20_actor(scientist).unwrap().class
+        let crate::object_runtime::ProbeUnitClass::Scientist(state) =
+            &arena.probe_unit_actor(scientist).unwrap().class
         else {
-            panic!("not selector 12");
+            panic!("not scientist");
         };
         state.grants_24c.mask_04
     };
@@ -2327,7 +2327,7 @@ fn a_bought_beamer_beams_a_scientist_to_its_receiver() {
         Some(arrival)
     );
     assert_eq!(arena.actor(person).unwrap().team, 2);
-    let mask = &arena.selector12_actor(person).unwrap().grants_24c.mask_04;
+    let mask = &arena.scientist_actor(person).unwrap().grants_24c.mask_04;
     for id in [0x6d_usize, 0x6e] {
         assert_ne!(mask[id / 32] & (1 << (id % 32)), 0, "grant {id:#x}");
     }

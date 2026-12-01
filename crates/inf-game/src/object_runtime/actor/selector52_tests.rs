@@ -219,7 +219,7 @@ fn a_free_running_rig_drains_or_fills_its_level() {
 
 /// 00454720's ramps (LEA displacements 0xFFFF8002, 0xFFFF0004, 0xFFFE8006,
 /// 0xFFFE4007 and 0xFFFE0008), the floor 0x1800 of selector 3 and the full
-/// test of selector 9.
+/// test of vehicle_unit.
 #[test]
 fn model_values_ramp_with_the_level() {
     let at = |level, selector| {

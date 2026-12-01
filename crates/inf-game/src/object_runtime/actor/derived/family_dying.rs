@@ -1,5 +1,5 @@
-//! Shared 00424280/00424590 dying state, with the actual selector10 and
-//! selector36 virtual wrappers. Lower services retain the live actor and RNG.
+//! Shared 00424280/00424590 dying state, with the actual walker and
+//! tracked_tank virtual wrappers. Lower services retain the live actor and RNG.
 
 mod audio;
 mod entry;
@@ -9,7 +9,7 @@ mod update;
 #[cfg(test)]
 mod native_receipts;
 #[cfg(test)]
-mod selector9_tests;
+mod vehicle_unit_tests;
 
 use crate::{
     object_runtime::{
@@ -64,7 +64,7 @@ pub enum FamilyDyingEffect {
     AttachSpawnedActor {
         child: ObjectId,
     },
-    Selector36Child,
+    TrackedTankChild,
     StageChild {
         resource: u32,
         position: [u16; 3],

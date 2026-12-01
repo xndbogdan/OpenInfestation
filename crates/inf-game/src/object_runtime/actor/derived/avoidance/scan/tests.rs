@@ -23,7 +23,7 @@ fn mutate(arena: &mut ObjectArena, actor: ObjectId, fields: &Value) {
                     .map(|v| std::array::from_fn(|i| v[i].as_u64().unwrap() as u16))
             }
             "cache" => {
-                arena.family429e20_actor_mut(actor).unwrap().probe_234 = value
+                arena.probe_unit_actor_mut(actor).unwrap().probe_234 = value
                     .as_bool()
                     .unwrap()
                     .then(|| Box::new(TerrainProbeAllocation::new(TerrainProbeCache::new(8))))
@@ -82,7 +82,7 @@ fn original_geometry_order_flags_mutations_and_failure_prefixes_match() {
         })
         .unwrap();
         let actor = arena
-            .allocate_family429e20_actor(
+            .allocate_probe_unit_actor(
                 DerivedActorConstructionRequest {
                     actor: ActorConstructionRequest {
                         constructor_null: crate::object_runtime::ActorConstructorNull::RegistrySnapshotApproximation,
@@ -142,12 +142,12 @@ fn original_geometry_order_flags_mutations_and_failure_prefixes_match() {
             Err(other) => panic!("unexpected case{ordinal}: {other:?}"),
         };
         let actual = json!({"error":error,"events":host.events,"flags":arena.family428650_actor(actor).unwrap().word_22e,
-            "position":arena.object(actor).unwrap().base.position_words,"cache":arena.family429e20_actor(actor).unwrap().probe_234.is_some(),
+            "position":arena.object(actor).unwrap().base.position_words,"cache":arena.probe_unit_actor(actor).unwrap().probe_234.is_some(),
             "dirty":arena.object(actor).unwrap().base.dirty_word});
         let mut expected = expected.clone();
         expected.as_object_mut().unwrap().remove("input");
         assert_eq!(actual, expected, "native sequence {ordinal}");
-        assert_eq!(arena.family429e20_actor(actor).unwrap().word_230, None);
+        assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         assert_eq!(arena.family428650_actor(actor).unwrap().word_220, None);
     }
 }

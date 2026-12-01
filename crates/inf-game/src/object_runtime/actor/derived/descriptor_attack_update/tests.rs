@@ -136,7 +136,7 @@ fn first_attack_entry_keeps_constructor_unknown_until_the_later_movement_writer(
     assert_eq!(timer, Some(2_000_000));
     let mut rng = 0x1234_5678;
     // 004297FF entry is followed by 00429876 update within the same +D8.
-    // The outer selector12 target refresh/store at 00467A88/00467A91 has
+    // The outer scientist target refresh/store at 00467A88/00467A91 has
     // not run yet; entry must not synthesize its eventual target status.
     assert_eq!(
         arena.update_family_attack(actor, update_request(33_333), &mut rng, &mut host),

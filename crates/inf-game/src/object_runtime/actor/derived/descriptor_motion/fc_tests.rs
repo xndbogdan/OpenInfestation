@@ -12,18 +12,18 @@ fn current(bias: i32) -> FamilyDescriptorScoreRequest {
         bias,
     }
 }
-fn common(selector36: bool) -> (ObjectArena, ObjectId, Arc<RuntimeAllocation>) {
-    if !selector36 {
-        return retained_fixture(FamilyBehaviorProfile::Family4236d0 { mode: 1 });
+fn common(tracked_tank: bool) -> (ObjectArena, ObjectId, Arc<RuntimeAllocation>) {
+    if !tracked_tank {
+        return retained_fixture(FamilyBehaviorProfile::GroundUnit { mode: 1 });
     }
     let mut arena = self::arena();
     let mut rng = 0;
     let actor = arena
-        .allocate_selector36_actor(request(), &mut rng)
+        .allocate_tracked_tank_actor(request(), &mut rng)
         .unwrap();
     let owner = allocation(vec![0; 32]);
-    arena.set_family4236d0_retained(actor, &owner, 4).unwrap();
-    assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 1);
+    arena.set_ground_unit_retained(actor, &owner, 4).unwrap();
+    assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 1);
     assert_eq!(arena.derived_actor(actor).unwrap().target_distance, None);
     (arena, actor, owner)
 }
@@ -85,7 +85,7 @@ fn route_case(
 #[test]
 fn direct_fc_null_and_signed_distance_gates_bypass_unreached_heap_rng_and_positions() {
     for profile in [
-        FamilyBehaviorProfile::Selector12 {
+        FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
         FamilyBehaviorProfile::Selector35,
@@ -137,7 +137,7 @@ fn unknown_distance_precedes_target_custody_and_common_rng() {
     let reference = fixed(&mut arena);
     arena.release_actor_service(reference).unwrap();
     arena.derived_actor_mut(actor).unwrap().target = Some(reference);
-    arena.family4236d0_actor_mut(actor).unwrap().byte_260 = 0;
+    arena.ground_unit_actor_mut(actor).unwrap().byte_260 = 0;
     let before = format!("{arena:?}");
     assert_eq!(
         arena.score_family_descriptor(
@@ -160,7 +160,7 @@ fn unknown_distance_precedes_target_custody_and_common_rng() {
 
 #[test]
 fn direct_fc_queries_actual_route44_and_keeps_other_layouts_required() {
-    let (mut arena, actor, owner) = retained_fixture(FamilyBehaviorProfile::Selector12 {
+    let (mut arena, actor, owner) = retained_fixture(FamilyBehaviorProfile::Scientist {
         behavior_present: false,
     });
     coefficient(&owner, current(0).kind, 1);
@@ -194,7 +194,7 @@ fn direct_fc_queries_actual_route44_and_keeps_other_layouts_required() {
 fn common_rng_is_lazy_and_retains_exact_one_draw_on_both_threshold_arms() {
     let (mut arena, actor, owner) = common(true);
     coefficient(&owner, current(0).kind, 1);
-    arena.family4236d0_actor_mut(actor).unwrap().byte_260 = 0;
+    arena.ground_unit_actor_mut(actor).unwrap().byte_260 = 0;
     let before = format!("{arena:?}");
     assert_eq!(
         arena.score_family_descriptor(actor, current(0), FamilyDescriptorScoreRng::RequiredAtReach),
@@ -214,7 +214,7 @@ fn common_rng_is_lazy_and_retains_exact_one_draw_on_both_threshold_arms() {
         Ok(1)
     );
     assert_eq!(high, 0xd56d_0006);
-    assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 0);
+    assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 0);
     let mut low = 0;
     assert_eq!(
         arena.score_family_descriptor(
@@ -228,17 +228,17 @@ fn common_rng_is_lazy_and_retains_exact_one_draw_on_both_threshold_arms() {
         })
     );
     assert_eq!(low, 0x0013_d573);
-    assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 0);
+    assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 0);
 }
 
 #[test]
 fn successful_fresh_null_referent_query_writes260_and_nonzero260_skips_rng() {
-    for selector36 in [false, true] {
-        let (mut arena, actor, owner) = common(selector36);
+    for tracked_tank in [false, true] {
+        let (mut arena, actor, owner) = common(tracked_tank);
         coefficient(&owner, current(0).kind, 0xffff);
         let reference = fixed(&mut arena);
         install(&mut arena, actor, reference, 0);
-        arena.family4236d0_actor_mut(actor).unwrap().byte_260 = 7;
+        arena.ground_unit_actor_mut(actor).unwrap().byte_260 = 7;
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
         assert_eq!(
             arena.score_family_descriptor(
@@ -248,7 +248,7 @@ fn successful_fresh_null_referent_query_writes260_and_nonzero260_skips_rng() {
             ),
             Ok(0xffffi32.wrapping_add(i32::MAX))
         );
-        assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 1);
+        assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 1);
         //The next reached retained read is live, not the earlier coefficient.
         coefficient(&owner, current(0).kind, 3);
         assert_eq!(
@@ -269,12 +269,12 @@ fn common_fresh_heap_failure_precedes260_but_route_and_position_failures_keep260
     let reference = fixed(&mut arena);
     arena.release_actor_service(reference).unwrap();
     install(&mut arena, actor, reference, 257);
-    arena.family4236d0_actor_mut(actor).unwrap().byte_260 = 9;
+    arena.ground_unit_actor_mut(actor).unwrap().byte_260 = 9;
     assert!(matches!(
         arena.score_family_descriptor(actor, current(0), FamilyDescriptorScoreRng::RequiredAtReach),
         Err(FamilyDescriptorScoreError::Object(_))
     ));
-    assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 9);
+    assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 9);
     let route = node(&mut arena, [1, 2, 3]);
     let reference = object_target(&mut arena, route);
     install(&mut arena, actor, reference, 0);
@@ -284,19 +284,19 @@ fn common_fresh_heap_failure_precedes260_but_route_and_position_failures_keep260
             ObjectError::RouteUnfinalized(route)
         ))
     );
-    assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 1);
+    assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 1);
     let second = node(&mut arena, [4, 5, 6]);
     let reference = object_target(&mut arena, second);
     install(&mut arena, actor, reference, 0);
     arena.owned_mut(second).unwrap().state.base.position_words = None;
-    arena.family4236d0_actor_mut(actor).unwrap().byte_260 = 9;
+    arena.ground_unit_actor_mut(actor).unwrap().byte_260 = 9;
     assert_eq!(
         arena.score_family_descriptor(actor, current(0), FamilyDescriptorScoreRng::RequiredAtReach),
         Err(FamilyDescriptorScoreError::Object(
             ObjectError::RoutePositionUnknown(second)
         ))
     );
-    assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 1);
+    assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 1);
 }
 
 #[test]
@@ -312,12 +312,12 @@ fn ordinary_previous_null_returns_after260_without_actor_position_or_basis_work(
     let reference = object_target(&mut arena, route);
     install(&mut arena, actor, reference, 0);
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
-    arena.family4236d0_actor_mut(actor).unwrap().byte_260 = 5;
+    arena.ground_unit_actor_mut(actor).unwrap().byte_260 = 5;
     assert_eq!(
         arena.score_family_descriptor(actor, current(0), FamilyDescriptorScoreRng::RequiredAtReach),
         Ok(1)
     );
-    assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 1);
+    assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 1);
 }
 
 #[test]
@@ -328,7 +328,7 @@ fn literal_current_x_geometry_and_signed_word_cross_threshold_are_preserved() {
         arena.score_family_descriptor(actor, current(0), FamilyDescriptorScoreRng::RequiredAtReach),
         Ok(1)
     );
-    assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 1);
+    assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 1);
     //Two signedLOWWORD -32768 cross components sum to0x80000000. A signed
     //squared-sum comparison would wrongly reach the aligned forward and clear260.
     let (mut arena, actor, _) =
@@ -337,7 +337,7 @@ fn literal_current_x_geometry_and_signed_word_cross_threshold_are_preserved() {
         arena.score_family_descriptor(actor, current(0), FamilyDescriptorScoreRng::RequiredAtReach),
         Ok(1)
     );
-    assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 1);
+    assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 1);
     for (x, expected) in [(255u16, 0u8), (256, 1), (0x8000, 1), (0xffff, 0)] {
         let (mut arena, actor, _) = route_case([0, 0, 0], [0, 1, 0], [x, 0, 0], [0.0, 1.0, 0.0]);
         assert_eq!(
@@ -349,7 +349,7 @@ fn literal_current_x_geometry_and_signed_word_cross_threshold_are_preserved() {
             Ok(1)
         );
         assert_eq!(
-            arena.family4236d0_actor(actor).unwrap().byte_260,
+            arena.ground_unit_actor(actor).unwrap().byte_260,
             expected,
             "x={x:04x}"
         );
@@ -377,7 +377,7 @@ fn strict_dot_equality_nan_and_word_wrapped_direction_keep_native_outcomes() {
             ),
             Ok(1)
         );
-        assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, expected);
+        assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, expected);
     }
     let (mut arena, actor, _) =
         route_case([0, 0, 0], [0x8000, 0, 0], [0x8000, 0, 0], [-1.0, 0.0, 0.0]);
@@ -385,5 +385,5 @@ fn strict_dot_equality_nan_and_word_wrapped_direction_keep_native_outcomes() {
         arena.score_family_descriptor(actor, current(0), FamilyDescriptorScoreRng::RequiredAtReach),
         Ok(1)
     );
-    assert_eq!(arena.family4236d0_actor(actor).unwrap().byte_260, 0);
+    assert_eq!(arena.ground_unit_actor(actor).unwrap().byte_260, 0);
 }

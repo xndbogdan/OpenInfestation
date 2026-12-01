@@ -11,7 +11,7 @@
 //! a node to its team's word, the teardown takes it away, and a capture
 //! moves it. The brain (selector 85) wakes once the aliens hold none. A
 //! node is captured by touching it with an actor whose +5C answers, which
-//! among the classes the port builds is selector 12 alone (00404610,
+//! among the classes the port builds is scientist alone (00404610,
 //! itself): the node takes that actor's team, passes it to its linked
 //! actor and starts its clock, which drives its three model registers.
 
@@ -214,7 +214,7 @@ impl ObjectArena {
     }
 
     /// 0043C150, the contact: `capturer` is what the partner's +5C answers
-    /// (selector 12 answers itself; every other class the port builds,
+    /// (scientist answers itself; every other class the port builds,
     /// nothing). An idle node moves from its team's count to the capturer's
     /// team, passes the team to its linked actor and starts its clock; any
     /// answer clears the alien flag.

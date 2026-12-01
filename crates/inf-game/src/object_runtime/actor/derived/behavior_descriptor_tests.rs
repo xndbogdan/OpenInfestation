@@ -9,7 +9,7 @@ use crate::{
     name_entry::name_entry_rng_next,
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-        DerivedActorConstructionRequest, Selector12GrantContext,
+        DerivedActorConstructionRequest, ScientistGrantContext,
     },
 };
 
@@ -40,17 +40,17 @@ fn fixture(profile: Option<FamilyBehaviorProfile>) -> (ObjectArena, ObjectId) {
     };
     let actor = match profile {
         None => arena.allocate_family428650_actor(request, &mut 0).unwrap(),
-        Some(FamilyBehaviorProfile::Family4236d0 { mode }) => {
-            let actor = arena.allocate_family4236d0_actor(request, &mut 0).unwrap();
-            arena.family4236d0_actor_mut(actor).unwrap().word_266 = mode;
+        Some(FamilyBehaviorProfile::GroundUnit { mode }) => {
+            let actor = arena.allocate_ground_unit_actor(request, &mut 0).unwrap();
+            arena.ground_unit_actor_mut(actor).unwrap().word_266 = mode;
             actor
         }
-        Some(FamilyBehaviorProfile::Selector12 { behavior_present }) => {
+        Some(FamilyBehaviorProfile::Scientist { behavior_present }) => {
             let actor = arena
-                .allocate_selector12_actor(
+                .allocate_scientist_actor(
                     request,
                     &mut 0,
-                    Selector12GrantContext {
+                    ScientistGrantContext {
                         table: &inf_formats::GrantTable {
                             virtual_address: inf_formats::GRANT_TABLE_ADDRESS,
                             records: vec![],
@@ -164,13 +164,13 @@ impl FamilyBehaviorHost for Host {
 
 fn profile(name: &str) -> FamilyBehaviorProfile {
     match name {
-        "family-mode0" => FamilyBehaviorProfile::Family4236d0 { mode: 0 },
-        "family-mode1" => FamilyBehaviorProfile::Family4236d0 { mode: 1 },
-        "family-mode2" => FamilyBehaviorProfile::Family4236d0 { mode: 2 },
-        "selector12-absent" => FamilyBehaviorProfile::Selector12 {
+        "family-mode0" => FamilyBehaviorProfile::GroundUnit { mode: 0 },
+        "family-mode1" => FamilyBehaviorProfile::GroundUnit { mode: 1 },
+        "family-mode2" => FamilyBehaviorProfile::GroundUnit { mode: 2 },
+        "selector12-absent" => FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
-        "selector12-present" => FamilyBehaviorProfile::Selector12 {
+        "selector12-present" => FamilyBehaviorProfile::Scientist {
             behavior_present: true,
         },
         "selector35" => FamilyBehaviorProfile::Selector35,
@@ -272,7 +272,7 @@ fn authenticated_duration_wrappers_match_all_indices_kernels_and_rng_boundaries(
 fn unsupported_positive_duration_index_fails_before_rng_and_preserves_actor() {
     let (mut arena, actor) = fixture(None);
     let before = arena.family428650_actor(actor).unwrap().clone();
-    let profile = FamilyBehaviorProfile::Family4236d0 { mode: 0 };
+    let profile = FamilyBehaviorProfile::GroundUnit { mode: 0 };
     let mut host = Host::new(123);
     assert_eq!(
         arena.family_behavior_duration(actor, profile, 3, "duration", &mut host),
@@ -347,7 +347,7 @@ fn authenticated_concrete_d8_profiles_and_signed_timer_prefixes_match() {
             profile,
             FamilyBehaviorProfile::Selector35 | FamilyBehaviorProfile::Selector34
         ) {
-            assert_eq!(arena.family429e20_actor(actor).unwrap().word_230, None);
+            assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         }
     }
 }
@@ -355,11 +355,11 @@ fn authenticated_concrete_d8_profiles_and_signed_timer_prefixes_match() {
 #[test]
 fn positive_helper_entries_read_unwritten_weight_only_on_wrappers_that_fade() {
     for profile in [
-        FamilyBehaviorProfile::Family4236d0 { mode: 1 },
-        FamilyBehaviorProfile::Selector12 {
+        FamilyBehaviorProfile::GroundUnit { mode: 1 },
+        FamilyBehaviorProfile::Scientist {
             behavior_present: true,
         },
-        FamilyBehaviorProfile::Selector12 {
+        FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
     ] {
@@ -384,7 +384,7 @@ fn positive_helper_entries_read_unwritten_weight_only_on_wrappers_that_fade() {
         );
         if matches!(
             profile,
-            FamilyBehaviorProfile::Selector12 {
+            FamilyBehaviorProfile::Scientist {
                 behavior_present: false
             }
         ) {
@@ -416,11 +416,11 @@ fn positive_helper_entries_read_unwritten_weight_only_on_wrappers_that_fade() {
 #[test]
 fn actual_wrapper_fades_positive_history_before_descriptor_update() {
     for profile in [
-        FamilyBehaviorProfile::Family4236d0 { mode: 1 },
-        FamilyBehaviorProfile::Selector12 {
+        FamilyBehaviorProfile::GroundUnit { mode: 1 },
+        FamilyBehaviorProfile::Scientist {
             behavior_present: true,
         },
-        FamilyBehaviorProfile::Selector12 {
+        FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
         FamilyBehaviorProfile::Selector35,
@@ -463,7 +463,7 @@ fn actual_wrapper_fades_positive_history_before_descriptor_update() {
             .unwrap();
         if matches!(
             profile,
-            FamilyBehaviorProfile::Selector12 {
+            FamilyBehaviorProfile::Scientist {
                 behavior_present: false
             } | FamilyBehaviorProfile::Selector35
         ) {

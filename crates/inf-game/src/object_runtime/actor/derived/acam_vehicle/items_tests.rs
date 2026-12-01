@@ -26,7 +26,7 @@ fn level1() -> Level1 {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| arena.selector12_actor(actor).is_ok())
+        .find(|&actor| arena.scientist_actor(actor).is_ok())
         .expect("Level 1 has a scientist");
     for actor in arena.actor_list().to_vec() {
         arena.owned_mut(actor).unwrap().state.base.flags |= 0x80;
@@ -282,7 +282,7 @@ fn carrying(count: usize, health: u16) -> Hold {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| arena.selector12_actor(actor).is_ok())
+        .filter(|&actor| arena.scientist_actor(actor).is_ok())
         .take(count)
         .collect();
     assert_eq!(scientists.len(), count);
@@ -843,7 +843,7 @@ fn another_machines_actor_in_the_hold_tells_its_owner() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| arena.selector12_actor(actor).is_ok())
+        .find(|&actor| arena.scientist_actor(actor).is_ok())
         .unwrap();
     let handle = arena.actor(scientist).unwrap().handle;
     let identity = arena.actor(vehicle).unwrap().word_6c;

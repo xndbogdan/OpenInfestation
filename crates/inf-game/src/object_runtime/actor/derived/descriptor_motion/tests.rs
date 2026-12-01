@@ -7,7 +7,7 @@ use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
     DerivedActorConstructionRequest, FamilyBehaviorProfile, RuntimeAllocationError,
-    Selector12GrantContext,
+    ScientistGrantContext,
 };
 
 const SINE: [u16; 4096] = [0; 4096];
@@ -48,18 +48,18 @@ fn allocation(bytes: Vec<u8>) -> Arc<RuntimeAllocation> {
 fn fixture(profile: FamilyBehaviorProfile) -> (ObjectArena, ObjectId) {
     let mut arena = arena();
     let actor = match profile {
-        FamilyBehaviorProfile::Family4236d0 { mode } => {
+        FamilyBehaviorProfile::GroundUnit { mode } => {
             let actor = arena
-                .allocate_family4236d0_actor(request(), &mut 0)
+                .allocate_ground_unit_actor(request(), &mut 0)
                 .unwrap();
-            arena.family4236d0_actor_mut(actor).unwrap().word_266 = mode;
+            arena.ground_unit_actor_mut(actor).unwrap().word_266 = mode;
             actor
         }
-        FamilyBehaviorProfile::Selector12 { .. } => arena
-            .allocate_selector12_actor(
+        FamilyBehaviorProfile::Scientist { .. } => arena
+            .allocate_scientist_actor(
                 request(),
                 &mut 0,
-                Selector12GrantContext {
+                ScientistGrantContext {
                     table: &inf_formats::GrantTable {
                         virtual_address: inf_formats::GRANT_TABLE_ADDRESS,
                         records: vec![],
@@ -86,11 +86,11 @@ fn retain(
     offset: u32,
 ) {
     match profile {
-        FamilyBehaviorProfile::Family4236d0 { .. } => arena
-            .set_family4236d0_retained(actor, owner, offset)
+        FamilyBehaviorProfile::GroundUnit { .. } => arena
+            .set_ground_unit_retained(actor, owner, offset)
             .unwrap(),
-        FamilyBehaviorProfile::Selector12 { .. } => {
-            arena.set_selector12_retained(actor, owner, offset).unwrap()
+        FamilyBehaviorProfile::Scientist { .. } => {
+            arena.set_scientist_retained(actor, owner, offset).unwrap()
         }
         FamilyBehaviorProfile::Selector35 => {
             arena.set_selector35_retained(actor, owner, offset).unwrap()
@@ -103,13 +103,13 @@ fn retain(
 
 fn profile(name: &str) -> FamilyBehaviorProfile {
     match name {
-        "family-mode1" => FamilyBehaviorProfile::Family4236d0 { mode: 1 },
-        "family-mode2" => FamilyBehaviorProfile::Family4236d0 { mode: 2 },
+        "family-mode1" => FamilyBehaviorProfile::GroundUnit { mode: 1 },
+        "family-mode2" => FamilyBehaviorProfile::GroundUnit { mode: 2 },
         "selector35" => FamilyBehaviorProfile::Selector35,
-        "selector12-absent" => FamilyBehaviorProfile::Selector12 {
+        "selector12-absent" => FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
-        "selector12-present" => FamilyBehaviorProfile::Selector12 {
+        "selector12-present" => FamilyBehaviorProfile::Scientist {
             behavior_present: true,
         },
         _ => panic!("unsupported score receipt profile"),
@@ -172,14 +172,14 @@ fn descriptor_motion_scores_match_312_original_wrapper_receipts_without_writes()
         assert_eq!(arena.derived_actor(actor).unwrap(), &before, "{case}");
         assert_eq!(arena.family428650_actor(actor).unwrap().word_220, None);
         if !matches!(profile, FamilyBehaviorProfile::Selector35) {
-            assert_eq!(arena.family429e20_actor(actor).unwrap().word_230, None);
+            assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         }
     }
 }
 
 #[test]
 fn descriptor_motion_zero_is_lazy_and_repeated_reads_use_shared_live_bytes() {
-    let profile = FamilyBehaviorProfile::Family4236d0 { mode: 1 };
+    let profile = FamilyBehaviorProfile::GroundUnit { mode: 1 };
     let (mut arena, actor) = fixture(profile);
     let owner = allocation(vec![0; 14]);
     retain(&mut arena, actor, profile, &owner, 0);
@@ -206,7 +206,7 @@ fn descriptor_motion_zero_is_lazy_and_repeated_reads_use_shared_live_bytes() {
         (FamilyDescriptorScoreKind::Max1e0And1f0, i32::MIN),
         (FamilyDescriptorScoreKind::Score1e8, i32::MIN + 1),
         (FamilyDescriptorScoreKind::HalfRadius164Common, -1),
-        (FamilyDescriptorScoreKind::HalfRadius164Selector12, -1),
+        (FamilyDescriptorScoreKind::HalfRadius164Scientist, -1),
     ] {
         let request = FamilyDescriptorScoreRequest {
             kind,
@@ -275,14 +275,14 @@ fn descriptor_motion_preserves_missing_owners_and_class_admission_boundaries() {
     };
     for (profile, missing) in [
         (
-            FamilyBehaviorProfile::Family4236d0 { mode: 1 },
+            FamilyBehaviorProfile::GroundUnit { mode: 1 },
             DerivedActorError::MissingFamily4236d0Payload,
         ),
         (
-            FamilyBehaviorProfile::Selector12 {
+            FamilyBehaviorProfile::Scientist {
                 behavior_present: false,
             },
-            DerivedActorError::MissingSelector12Payload,
+            DerivedActorError::MissingScientistPayload,
         ),
         (
             FamilyBehaviorProfile::Selector35,

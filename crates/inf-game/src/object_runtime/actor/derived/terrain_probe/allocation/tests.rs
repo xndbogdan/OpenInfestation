@@ -10,7 +10,7 @@ const UNUSED_SINE: [u16; 4096] = [0; 4096];
 fn subject(arena: &mut ObjectArena) -> ObjectId {
     let mut random_state = 0;
     let actor = arena
-        .allocate_family429e20_actor(
+        .allocate_probe_unit_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -30,7 +30,7 @@ fn subject(arena: &mut ObjectArena) -> ObjectId {
             &mut random_state,
         )
         .unwrap();
-    arena.family429e20_actor_mut(actor).unwrap().probe_234 = Some(Box::new(
+    arena.probe_unit_actor_mut(actor).unwrap().probe_234 = Some(Box::new(
         TerrainProbeAllocation::new(TerrainProbeCache::new(8)),
     ));
     actor
@@ -47,7 +47,7 @@ fn fixture() -> (ObjectArena, ObjectId) {
 }
 fn decoded(arena: &ObjectArena, actor: ObjectId) -> &TerrainProbeCache {
     arena
-        .family429e20_actor(actor)
+        .probe_unit_actor(actor)
         .unwrap()
         .probe_234
         .as_ref()
@@ -59,7 +59,7 @@ fn decoded(arena: &ObjectArena, actor: ObjectId) -> &TerrainProbeCache {
 fn hit_bypasses_callback_and_unknown_services() {
     let (mut arena, actor) = fixture();
     arena
-        .family429e20_actor_mut(actor)
+        .probe_unit_actor_mut(actor)
         .unwrap()
         .probe_234
         .as_mut()
@@ -80,7 +80,7 @@ fn callback_sees_installed_owner_and_completion_uses_captured_cells_fresh_storag
     let (mut arena, actor) = fixture();
     let identity = Rc::downgrade(
         &arena
-            .family429e20_actor(actor)
+            .probe_unit_actor(actor)
             .unwrap()
             .probe_234
             .as_ref()
@@ -90,7 +90,7 @@ fn callback_sees_installed_owner_and_completion_uses_captured_cells_fresh_storag
     let result = arena.probe_family_terrain_cache(actor, [64, 64], |arena, current, point| {
         assert_eq!((current, point), (actor, [64, 64]));
         let allocation = arena
-            .family429e20_actor_mut(current)
+            .probe_unit_actor_mut(current)
             .unwrap()
             .probe_234
             .as_mut()
@@ -126,7 +126,7 @@ fn miss_error_retains_window_and_callback_writes_without_encoding() {
     let result = arena.probe_family_terrain_cache(actor, [4096, 4096], |arena, current, point| {
         assert_eq!(point, [4096, 4096]);
         let cache = arena
-            .family429e20_actor_mut(current)
+            .probe_unit_actor_mut(current)
             .unwrap()
             .probe_234
             .as_mut()
@@ -159,7 +159,7 @@ fn decoded_equal_clone_has_fresh_identity_and_cannot_complete_old_allocation() {
     let (mut arena, actor) = fixture();
     let result = arena.probe_family_terrain_cache(actor, [4096, 4096], |arena, current, _| {
         let old = arena
-            .family429e20_actor(current)
+            .probe_unit_actor(current)
             .unwrap()
             .probe_234
             .as_ref()
@@ -167,7 +167,7 @@ fn decoded_equal_clone_has_fresh_identity_and_cannot_complete_old_allocation() {
         let replacement = old.clone();
         assert_eq!(old, &replacement);
         assert!(!Rc::ptr_eq(&old.identity, &replacement.identity));
-        arena.family429e20_actor_mut(current).unwrap().probe_234 = Some(replacement);
+        arena.probe_unit_actor_mut(current).unwrap().probe_234 = Some(replacement);
         Ok::<_, &'static str>(1)
     });
     assert_eq!(
@@ -189,7 +189,7 @@ fn removed_cache_is_not_restored_and_token_does_not_retain_storage() {
     let (mut arena, actor) = fixture();
     let identity = Rc::downgrade(
         &arena
-            .family429e20_actor(actor)
+            .probe_unit_actor(actor)
             .unwrap()
             .probe_234
             .as_ref()
@@ -197,11 +197,11 @@ fn removed_cache_is_not_restored_and_token_does_not_retain_storage() {
             .identity,
     );
     let result = arena.probe_family_terrain_cache(actor, [64, 64], |arena, current, _| {
-        arena.family429e20_actor_mut(current).unwrap().probe_234 = None;
+        arena.probe_unit_actor_mut(current).unwrap().probe_234 = None;
         Ok::<_, &'static str>(1)
     });
     assert_eq!(result, Err(FamilyTerrainProbeError::MissingCache(actor)));
-    assert!(arena.family429e20_actor(actor).unwrap().probe_234.is_none());
+    assert!(arena.probe_unit_actor(actor).unwrap().probe_234.is_none());
     assert!(identity.upgrade().is_none());
 }
 
@@ -238,7 +238,7 @@ fn same_allocation_storage_fault_retains_prefix_and_never_substitutes_a_sample()
     let (mut arena, actor) = fixture();
     let result = arena.probe_family_terrain_cache(actor, [64, 64], |arena, current, _| {
         let cache = arena
-            .family429e20_actor_mut(current)
+            .probe_unit_actor_mut(current)
             .unwrap()
             .probe_234
             .as_mut()
@@ -273,12 +273,12 @@ impl FamilyTerrainProbeMissHost for MissHost {
         arena: &mut ObjectArena,
         actor: ObjectId,
     ) -> Result<&TerrainRuntime, Self::Error> {
-        assert!(arena.family429e20_actor(actor).unwrap().probe_234.is_some());
+        assert!(arena.probe_unit_actor(actor).unwrap().probe_234.is_some());
         self.calls.push("terrain");
         Ok(&self.terrain)
     }
     fn collide(&mut self, arena: &mut ObjectArena, actor: ObjectId) -> Result<(), Self::Error> {
-        assert!(arena.family429e20_actor(actor).unwrap().probe_234.is_some());
+        assert!(arena.probe_unit_actor(actor).unwrap().probe_234.is_some());
         assert_eq!(
             arena.object(actor).unwrap().base.position_words,
             Some(self.expected_position)

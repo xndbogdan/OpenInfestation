@@ -598,7 +598,7 @@ fn level1_placements_resolve_to_constructed_or_skipped() {
 }
 
 /// Terra Nova (world 2, leaf 12) placed one selector the port did not build:
-/// the family's own class (selector 9), its trucks and assault craft.
+/// the family's own class (vehicle_unit), its trucks and assault craft.
 #[test]
 fn terra_nova_places_only_selectors_the_port_builds() {
     let walk = walk_leaf_placements(12, 2);
@@ -607,8 +607,8 @@ fn terra_nova_places_only_selectors_the_port_builds() {
         .constructed
         .iter()
         .filter(|&&object| {
-            walk.arena.family4236d0_actor(object).is_ok_and(|state| {
-                matches!(state.class, crate::object_runtime::Family4236d0Class::Base)
+            walk.arena.ground_unit_actor(object).is_ok_and(|state| {
+                matches!(state.class, crate::object_runtime::GroundUnitClass::Base)
             })
         })
         .count();
@@ -1309,8 +1309,8 @@ fn boulders_build_and_load_as_infest03_and_infest04() {
     }
 }
 
-/// Selector 21's eight placements (leaves 11, 14, 25 and 31) build as
-/// selector 10 with their swings at 0x2001.
+/// nemian's eight placements (leaves 11, 14, 25 and 31) build as
+/// walker with their swings at 0x2001.
 #[test]
 fn nemian_placements_build_with_their_swings() {
     let mut built = 0;
@@ -1322,7 +1322,7 @@ fn nemian_placements_build_with_their_swings() {
             walk.skipped
         );
         for &object in &walk.constructed {
-            let Ok(state) = walk.arena.selector10_actor(object) else {
+            let Ok(state) = walk.arena.walker_actor(object) else {
                 continue;
             };
             if let Some(swing) = state.swing {
@@ -2233,7 +2233,7 @@ mod retained_manager {
 #[test]
 fn level1_respawn_carries_the_saved_items_back_into_the_vehicle() {
     // Every retail save carries +190 items (2,2,2) or (2,3,2). H13 slots 2
-    // and 3 are both selector 12: 0046A890 creates each through the
+    // and 3 are both scientist: 0046A890 creates each through the
     // vehicle's +4C and 00421810 captures it into a +1A4 slot.
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail");
     let mut runtime = ResidentRuntime::new(Installation::open(&root).unwrap()).unwrap();
@@ -2374,7 +2374,7 @@ fn level1_respawn_carries_the_saved_items_back_into_the_vehicle() {
             arena.object(item).unwrap().base.resource_word,
             [2, 3, 2][index]
         );
-        assert!(arena.selector12_actor(item).is_ok());
+        assert!(arena.scientist_actor(item).is_ok());
         let actor = arena.actor(item).unwrap();
         // 0047D7C0 saved the prior flags in both places and marked +80.
         let prior = actor.flags_before_capture.unwrap();

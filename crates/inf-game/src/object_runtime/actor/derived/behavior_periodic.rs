@@ -40,7 +40,7 @@ const COMMON_RECORDS: [FamilyPeriodicRecord; 3] = [
     },
 ];
 
-const SELECTOR12_RECORDS: [FamilyPeriodicRecord; 5] = [
+const SCIENTIST_RECORDS: [FamilyPeriodicRecord; 5] = [
     FamilyPeriodicRecord {
         callback: 0x0042_7490,
         actor_offset: 0x26c,
@@ -60,18 +60,18 @@ const SELECTOR12_RECORDS: [FamilyPeriodicRecord; 5] = [
     },
 ];
 
-// 00532A20: the two common records, then Selector12's +1FC record with
+// 00532A20: the two common records, then Scientist's +1FC record with
 // input factory 00427640 (Selector35 keeps that factory DWORD null).
 const SELECTOR34_RECORDS: [FamilyPeriodicRecord; 3] =
-    [COMMON_RECORDS[0], COMMON_RECORDS[1], SELECTOR12_RECORDS[1]];
+    [COMMON_RECORDS[0], COMMON_RECORDS[1], SCIENTIST_RECORDS[1]];
 
 impl FamilyBehaviorProfile {
     /// Original literal records at005307B0/0053A0E0/00533D80/00532A20, pinned against
     /// the authenticated executable by the static/native comparison tests.
     pub fn periodic_record(self, index: u16) -> Option<FamilyPeriodicRecord> {
         let records = match self {
-            Self::Selector12 { .. } => SELECTOR12_RECORDS.as_slice(),
-            Self::Family4236d0 { .. } | Self::Selector35 => COMMON_RECORDS.as_slice(),
+            Self::Scientist { .. } => SCIENTIST_RECORDS.as_slice(),
+            Self::GroundUnit { .. } | Self::Selector35 => COMMON_RECORDS.as_slice(),
             Self::Selector34 => SELECTOR34_RECORDS.as_slice(),
         };
         records.get(usize::from(index)).copied()

@@ -11,8 +11,8 @@ use crate::{
     object_runtime::{
         ActorWaterPlane, ArenaIntroInputs, ArenaIntroRequest, ArenaIntroServices,
         CreationListenerEffects, CreationListeners, FamilyUpdateClass, FamilyUpdateProgress,
-        FamilyUpdateRequest, IntroAdmissionInputs, ObjectArena, ObjectId, Selector12TailRequest,
-        Selector36TailPrefixRequest, Selector77TickRequest, Selector90MotionMode,
+        FamilyUpdateRequest, IntroAdmissionInputs, ObjectArena, ObjectId, ScientistTailRequest,
+        TrackedTankTailPrefixRequest, Selector77TickRequest, Selector90MotionMode,
         Selector93TickRequest,
     },
     process_particles::{factories::ParticleFactoryProcessState, ProcessParticleRuntime},
@@ -278,7 +278,7 @@ impl<P: PortPlatform> PortSession<P> {
         crate::event_log::tick(self.process.animation().value(), world.rng, microseconds);
         crate::crash_log::step(crate::crash_log::Step::WorldTick);
         // 00478F44 clears the byte that 00479827 sets after a normal object
-        // draw, so draw-time readers such as selector10's trails see zero.
+        // draw, so draw-time readers such as walker's trails see zero.
         self.object_draw_process.completion_53b890 = 0;
         let inputs = self.platform.world_tick_inputs();
         refresh_player_message_environment(
@@ -2600,17 +2600,17 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
             }
             return;
         }
-        // 00425CD0, the +3C of a selector-10 or 21 actor another machine
+        // 00425CD0, the +3C of a walker or 21 actor another machine
         // owns: its helper's +4 alone. A stop is logged once and tried again
         // each pass.
-        if alternate_3c && arena.selector10_actor(actor).is_ok() {
+        if alternate_3c && arena.walker_actor(actor).is_ok() {
             let result = inf_formats::FrontendExecutable::parse(context.assets.executable_bytes())
                 .map_err(|error| error.to_string())
                 .and_then(|executable| {
                     arena
-                        .tick_remote_selector10(
+                        .tick_remote_walker(
                             actor,
-                            crate::object_runtime::Selector10HelperTickRequest {
+                            crate::object_runtime::WalkerHelperTickRequest {
                                 microseconds: context.microseconds,
                                 executable,
                                 random_state: &mut world.rng,
@@ -3113,10 +3113,10 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 // (selectors 10, 21 and 36) update at retail's 30 fps step
                 // (`PortFixes::paced_actors`).
                 let microseconds = match class {
-                    FamilyUpdateClass::Selector12
+                    FamilyUpdateClass::Scientist
                     | FamilyUpdateClass::Selector35
-                    | FamilyUpdateClass::Selector10
-                    | FamilyUpdateClass::Selector36 => {
+                    | FamilyUpdateClass::Walker
+                    | FamilyUpdateClass::TrackedTank => {
                         match context.paced_microseconds {
                             Some(microseconds) => microseconds,
                             None => {
@@ -3126,14 +3126,14 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                 // Stepped at the paced updates alone they turned
                                 // at half that rate, flipping between two of
                                 // their three frames.
-                                if class == FamilyUpdateClass::Selector36
+                                if class == FamilyUpdateClass::TrackedTank
                                     && !callbacks
                                         .family_prefix_stops
                                         .iter()
                                         .any(|stop| stop.actor == actor)
                                 {
                                     if let Err(error) = arena
-                                        .publish_selector36_counters::<String>(
+                                        .publish_tracked_tank_counters::<String>(
                                             actor,
                                             context.actor_motion,
                                         )
@@ -3147,7 +3147,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     }
                     _ => context.microseconds,
                 };
-                if class == FamilyUpdateClass::Selector12 {
+                if class == FamilyUpdateClass::Scientist {
                     crate::event_log::scientist(arena, actor);
                 } else if class == FamilyUpdateClass::Selector35 {
                     crate::event_log::small_ship(arena, actor);
@@ -3258,7 +3258,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                         match arena.dispatch_actor_family_behavior(
                             actor, microseconds, helper_inputs, &mut behavior,
                         ) {
-                            Ok(()) if class == FamilyUpdateClass::Selector12 => {
+                            Ok(()) if class == FamilyUpdateClass::Scientist => {
                                 let mut terrain = WorldActorCollisionHost {
                                     model_process: context.model_process,
                                     residency: context.residency,
@@ -3269,9 +3269,9 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                     furniture: context.furniture_draw,
                                     shared_basis: context.actor_shared_basis,
                                 };
-                                match arena.tick_selector12_tail(
+                                match arena.tick_scientist_tail(
                                     actor,
-                                    Selector12TailRequest {
+                                    ScientistTailRequest {
                                         firing: crate::object_runtime::ActorWeaponFireContext {
                                             tables: context.behavior_tables,
                                             rng: &mut world.rng,
@@ -3295,13 +3295,13 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                             context.furniture_query,
                                         );
                                         eprintln!("World actor motion tail stopped after reached writes: {actor:?} {class:?} virtual+24: {error}");
-                                        FamilyPrefixStopReason::Selector12TailFailed(error)
+                                        FamilyPrefixStopReason::ScientistTailFailed(error)
                                     }
                                 }
                             }
-                            // 00424830: selector 10's and the family's own (selector
+                            // 00424830: walker's and the family's own (selector
                             // 9), alike but for +118.
-                            Ok(()) if matches!(class, FamilyUpdateClass::Selector10 | FamilyUpdateClass::Family4236d0) => {
+                            Ok(()) if matches!(class, FamilyUpdateClass::Walker | FamilyUpdateClass::GroundUnit) => {
                                 let mut terrain = WorldActorCollisionHost {
                                     model_process: context.model_process,
                                     residency: context.residency, source: &world.terrain_source,
@@ -3310,8 +3310,8 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                     furniture: context.furniture_draw,
                                     shared_basis: context.actor_shared_basis,
                                 };
-                                match arena.tick_selector10_tail_prefix(actor,
-                                    crate::object_runtime::Selector10TailPrefixRequest {
+                                match arena.tick_walker_tail_prefix(actor,
+                                    crate::object_runtime::WalkerTailPrefixRequest {
                                         firing: crate::object_runtime::ActorWeaponFireContext {
                                             tables: context.behavior_tables,
                                             rng: &mut world.rng,
@@ -3321,7 +3321,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                         settings_7c: context.inputs.settings_7c,
                                         terrain: &mut terrain,
                                     }) {
-                                    Ok(crate::object_runtime::Selector10TailNextPhase::Motion { controls }) => {
+                                    Ok(crate::object_runtime::WalkerTailNextPhase::Motion { controls }) => {
                                         let mut terrain = WorldActorTerrainHost {
                                             residency: context.residency, source: &world.terrain_source,
                                             prepared: &world.terrain,
@@ -3329,23 +3329,23 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                         let mut header = crate::world_actor_contact::WorldActorContactHeaderHost {
                                             residency: context.residency,
                                         };
-                                        let motion = if class == FamilyUpdateClass::Family4236d0 {
-                                            arena.tick_family4236d0_motion(actor,
-                                                crate::object_runtime::Family4236d0MotionRequest {
+                                        let motion = if class == FamilyUpdateClass::GroundUnit {
+                                            arena.tick_ground_unit_motion(actor,
+                                                crate::object_runtime::GroundUnitMotionRequest {
                                                     microseconds: microseconds, controls, executable,
                                                     environment: crate::object_runtime::ActorContactEnvironment {
                                                         animation_clock: context.animation_clock,
                                                         plane_policy: &world.terrain, up: context.up, sine_quarter: sine,
                                                     },
                                                 }, &mut terrain, &mut header)
-                                                .map(|()| crate::object_runtime::Selector10MotionNextPhase::PersistentAudio)
+                                                .map(|()| crate::object_runtime::WalkerMotionNextPhase::PersistentAudio)
                                                 .map_err(|error| {
                                                     eprintln!("World family Motion424CF0 stopped after reached writes: {actor:?} {error}");
-                                                    FamilyPrefixStopReason::Family4236d0MotionFailed(error)
+                                                    FamilyPrefixStopReason::GroundUnitMotionFailed(error)
                                                 })
                                         } else {
-                                            arena.tick_selector10_motion(actor,
-                                            crate::object_runtime::Selector10MotionRequest {
+                                            arena.tick_walker_motion(actor,
+                                            crate::object_runtime::WalkerMotionRequest {
                                                 microseconds: microseconds, controls, executable,
                                                 environment: crate::object_runtime::ActorContactEnvironment {
                                                     animation_clock: context.animation_clock,
@@ -3356,31 +3356,31 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                             }, &mut terrain, &mut header)
                                                 .map_err(|error| {
                                                     eprintln!("World class10 Motion425400 stopped after reached writes: {actor:?} {error}");
-                                                    FamilyPrefixStopReason::Selector10MotionFailed(error)
+                                                    FamilyPrefixStopReason::WalkerMotionFailed(error)
                                                 })
-                                                // 00405600 continues selector 21's motion with its swings.
+                                                // 00405600 continues nemian's motion with its swings.
                                                 .and_then(|phase| {
                                                     let swinging = arena
-                                                        .selector10_actor(actor)
+                                                        .walker_actor(actor)
                                                         .is_ok_and(|state| state.swing.is_some());
                                                     if swinging {
-                                                        arena.tick_selector21_swing(actor, microseconds, &mut world.rng)
+                                                        arena.tick_nemian_swing(actor, microseconds, &mut world.rng)
                                                             .map_err(|error| {
                                                                 eprintln!("World class21 swing stopped after reached writes: {actor:?} {error}");
-                                                                FamilyPrefixStopReason::Selector21SwingFailed(error)
+                                                                FamilyPrefixStopReason::NemianSwingFailed(error)
                                                             })?;
                                                     }
                                                     Ok(phase)
                                                 })
                                         };
                                         match motion {
-                                            Ok(crate::object_runtime::Selector10MotionNextPhase::PersistentAudio) => {
-                                                match arena.tick_selector10_persistent_audio(actor,
+                                            Ok(crate::object_runtime::WalkerMotionNextPhase::PersistentAudio) => {
+                                                match arena.tick_walker_persistent_audio(actor,
                                                     context.residency, &mut *context.sounds) {
                                                     Ok(()) => return,
                                                     Err(error) => {
                                                         eprintln!("World class10 audio stopped after reached writes: {actor:?} {error}");
-                                                        FamilyPrefixStopReason::Selector10PersistentAudioFailed(error)
+                                                        FamilyPrefixStopReason::WalkerPersistentAudioFailed(error)
                                                     }
                                                 }
                                             }
@@ -3389,7 +3389,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                     }
                                     Err(error) => {
                                         eprintln!("World class10 tail stopped after reached writes: {actor:?} {error}");
-                                        FamilyPrefixStopReason::Selector10TailFailed(error)
+                                        FamilyPrefixStopReason::WalkerTailFailed(error)
                                     }
                                 }
                             }
@@ -3467,7 +3467,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                     }
                                 }
                             }
-                            Ok(()) if class == FamilyUpdateClass::Selector36 => {
+                            Ok(()) if class == FamilyUpdateClass::TrackedTank => {
                                 let mut child = crate::session_platform::world_actor_factory::WorldActorChildHost {
                                     residency: context.residency,
                                     executable,
@@ -3490,9 +3490,9 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                     furniture: context.furniture_draw,
                                     shared_basis: context.actor_shared_basis,
                                 };
-                                match arena.tick_selector36_tail_prefix(
+                                match arena.tick_tracked_tank_tail_prefix(
                                     actor,
-                                    Selector36TailPrefixRequest {
+                                    TrackedTankTailPrefixRequest {
                                         behavior_tables: context.behavior_tables,
                                         process_velocity: Some(crate::object_runtime::PROCESS_VELOCITY_0055F0F8),
                                         microseconds: microseconds,
@@ -3506,7 +3506,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                         child: &mut child,
                                     },
                                 ) {
-                                    Ok(crate::object_runtime::Selector36TailNextPhase::Motion { controls }) => {
+                                    Ok(crate::object_runtime::TrackedTankTailNextPhase::Motion { controls }) => {
                                         let mut terrain = WorldActorTerrainHost {
                                             residency: context.residency,
                                             source: &world.terrain_source,
@@ -3515,8 +3515,8 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                         let mut header = crate::world_actor_contact::WorldActorContactHeaderHost {
                                             residency: context.residency,
                                         };
-                                        match arena.tick_selector36_motion(actor,
-                                            crate::object_runtime::Selector36MotionRequest {
+                                        match arena.tick_tracked_tank_motion(actor,
+                                            crate::object_runtime::TrackedTankMotionRequest {
                                                 microseconds: microseconds,
                                                 controls,
                                                 executable,
@@ -3532,7 +3532,7 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                                 math: &math,
                                                 inverse_sine: context.inverse_sine,
                                             }, &mut terrain, &mut header) {
-                                            Ok(crate::object_runtime::Selector36MotionNextPhase::PersistentAudio481b10 { controls }) => {
+                                            Ok(crate::object_runtime::TrackedTankMotionNextPhase::PersistentAudio481b10 { controls }) => {
                                                 let mut camera_context = crate::session_platform::world_actor_factory::WorldCameraFactoryContext::new(
                                                     crate::session_platform::world_actor_factory::WorldCameraInputs {
                                                         residency: context.residency, sine_quarter: sine,
@@ -3540,26 +3540,26 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                                                         process: Some(&*context.factory_process), animation_clock: context.clock,
                                                     });
                                                 let mut factory = camera_context.factory(&world.terrain, world.world_flags, listeners);
-                                                match arena.tick_selector36_persistent_audio(actor,
-                                                    crate::object_runtime::Selector36PersistentAudioRequest { controls },
+                                                match arena.tick_tracked_tank_persistent_audio(actor,
+                                                    crate::object_runtime::TrackedTankPersistentAudioRequest { controls },
                                                     &mut factory, context.residency, &mut *context.sounds,
                                                     &mut context.voices) {
                                                     Ok(()) => return,
                                                     Err(error) => {
                                                         eprintln!("World Selector36 persistent audio stopped after reached writes: {actor:?} {error}");
-                                                        FamilyPrefixStopReason::Selector36PersistentAudioFailed(error)
+                                                        FamilyPrefixStopReason::TrackedTankPersistentAudioFailed(error)
                                                     }
                                                 }
                                             }
                                             Err(error) => {
                                                 eprintln!("World actor Selector36 Motion481C10 failed after reached writes: {actor:?} {error}");
-                                                FamilyPrefixStopReason::Selector36MotionFailed(error)
+                                                FamilyPrefixStopReason::TrackedTankMotionFailed(error)
                                             }
                                         }
                                     }
                                     Err(error) => {
                                         eprintln!("World actor Selector36 tail failed after reached writes: {actor:?} {error}");
-                                        FamilyPrefixStopReason::Selector36TailFailed(error)
+                                        FamilyPrefixStopReason::TrackedTankTailFailed(error)
                                     }
                                 }
                             }
@@ -4250,9 +4250,9 @@ fn tick_world_player(
             }
         }
         PlayerVehicleCall::Update44
-            if updates.player_vehicle_stop.is_none() && arena.selector36_actor(actor).is_ok() =>
+            if updates.player_vehicle_stop.is_none() && arena.tracked_tank_actor(actor).is_ok() =>
         {
-            // 00481A50, selector 36's +44: the player drives the creature the
+            // 00481A50, tracked_tank's +44: the player drives the creature the
             // implant took, through the class's own phases in native order.
             let outcome = (|| -> Result<(), String> {
                 let executable =
@@ -4324,7 +4324,7 @@ fn tick_world_player(
                     )
                     .map_err(|error| format!("00481A7B weapon: {error}"))?;
                 // 00481AE0: +118, the motion (00481C10) on the intents.
-                let crate::object_runtime::Selector36MotionNextPhase::PersistentAudio481b10 {
+                let crate::object_runtime::TrackedTankMotionNextPhase::PersistentAudio481b10 {
                     controls: audio,
                 } = {
                     let mut terrain_host = WorldActorTerrainHost {
@@ -4336,9 +4336,9 @@ fn tick_world_player(
                         residency: context.residency,
                     };
                     arena
-                        .tick_selector36_motion(
+                        .tick_tracked_tank_motion(
                             actor,
-                            crate::object_runtime::Selector36MotionRequest {
+                            crate::object_runtime::TrackedTankMotionRequest {
                                 microseconds: delta,
                                 controls: intents,
                                 executable,
@@ -4359,7 +4359,7 @@ fn tick_world_player(
                 };
                 // 00481AE8: the counters (00481180).
                 arena
-                    .publish_selector36_counters::<String>(actor, context.actor_motion)
+                    .publish_tracked_tank_counters::<String>(actor, context.actor_motion)
                     .map_err(|error| format!("00481180: {error}"))?;
                 // 00481AF5: the engine sound (00481B10).
                 {
@@ -4376,9 +4376,9 @@ fn tick_world_player(
                     let mut factory =
                         camera_context.factory(&*terrain, world_flags, &mut *listeners);
                     arena
-                        .tick_selector36_persistent_audio(
+                        .tick_tracked_tank_persistent_audio(
                             actor,
-                            crate::object_runtime::Selector36PersistentAudioRequest {
+                            crate::object_runtime::TrackedTankPersistentAudioRequest {
                                 controls: audio,
                             },
                             &mut factory,
@@ -4402,7 +4402,7 @@ fn tick_world_player(
             }
         }
         PlayerVehicleCall::Update44
-            if updates.player_vehicle_stop.is_none() && arena.family4236d0_actor(actor).is_ok() =>
+            if updates.player_vehicle_stop.is_none() && arena.ground_unit_actor(actor).is_ok() =>
         {
             // 00424C40, the +44 of selectors 9, 10 and 21: the player drives
             // the truck, assault craft or creature the implant took. It is
@@ -4477,8 +4477,8 @@ fn tick_world_player(
                         },
                     )
                     .map_err(|error| format!("00424C6B weapon: {error}"))?;
-                // 00424CD0: +118 on the intents: selector 9's 00424CF0,
-                // selector 10's 00425400 or selector 21's 00405600 (the
+                // 00424CD0: +118 on the intents: vehicle_unit's 00424CF0,
+                // walker's 00425400 or nemian's 00405600 (the
                 // same with its swings).
                 {
                     let mut terrain_host = WorldActorTerrainHost {
@@ -4495,11 +4495,11 @@ fn tick_world_player(
                         up: context.up,
                         sine_quarter: sine,
                     };
-                    if arena.selector10_actor(actor).is_ok() {
+                    if arena.walker_actor(actor).is_ok() {
                         arena
-                            .tick_selector10_motion(
+                            .tick_walker_motion(
                                 actor,
-                                crate::object_runtime::Selector10MotionRequest {
+                                crate::object_runtime::WalkerMotionRequest {
                                     microseconds: delta,
                                     controls: intents,
                                     executable,
@@ -4513,18 +4513,18 @@ fn tick_world_player(
                             )
                             .map_err(|error| format!("00425400: {error}"))?;
                         if arena
-                            .selector10_actor(actor)
+                            .walker_actor(actor)
                             .is_ok_and(|state| state.swing.is_some())
                         {
                             arena
-                                .tick_selector21_swing(actor, delta, &mut *rng)
+                                .tick_nemian_swing(actor, delta, &mut *rng)
                                 .map_err(|error| format!("00405600: {error}"))?;
                         }
                     } else {
                         arena
-                            .tick_family4236d0_motion(
+                            .tick_ground_unit_motion(
                                 actor,
-                                crate::object_runtime::Family4236d0MotionRequest {
+                                crate::object_runtime::GroundUnitMotionRequest {
                                     microseconds: delta,
                                     controls: intents,
                                     executable,
@@ -4630,7 +4630,7 @@ fn tick_world_player(
             }
         }
         PlayerVehicleCall::Update44
-            if updates.player_vehicle_stop.is_none() && arena.selector12_actor(actor).is_ok() =>
+            if updates.player_vehicle_stop.is_none() && arena.scientist_actor(actor).is_ok() =>
         {
             // 00467DA0, the +44 of selectors 12 and 13: the player walks the
             // scientist the implant took: the water (00429D60), the block's
@@ -4691,9 +4691,9 @@ fn tick_world_player(
                 let math = inf_formats::native_basis::NativeBasisMath::new(*sine);
                 let mut prepared: &crate::terrain_runtime::TerrainRuntime = &*terrain;
                 arena
-                    .tick_selector12_motion(
+                    .tick_scientist_motion(
                         actor,
-                        crate::object_runtime::Selector12MotionRequest {
+                        crate::object_runtime::ScientistMotionRequest {
                             microseconds: delta,
                             turn_control: turn,
                             forward_control: forward,

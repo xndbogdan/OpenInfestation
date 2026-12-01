@@ -24,7 +24,7 @@
 //!   - `hint` at 0046C760: the player command `id` and its `silent` byte;
 //!   - `grant` at 004750C0, every call: the grant id, the low word of its raw
 //!     `code` (the setter `set_live_grant`, and `inf_formats::grant_into`,
-//!     which the pickup, selector12 and selector15 grants go through);
+//!     which the pickup, scientist and selector15 grants go through);
 //!   - `damage` at 0047C6E0: the packet's strength and channel (`packet`),
 //!     the target's resource word +30 (`target`) and the `source` handle;
 //!   - `particle` at 00464FB0: `category`, `position` (six bytes, `??` where
@@ -38,7 +38,7 @@
 //!   - `object_draw` at 00479570: the caller's `eye` and `far`;
 //!   - `intro` at 00443B10, selector 88's stage exit or entry: its `stage`
 //!     +148, `entering`, `timer` +144 and `elapsed` +138, little-endian;
-//!   - `scientist` at 004679F0, each selector-12 update: `r`, its position
+//!   - `scientist` at 004679F0, each scientist update: `r`, its position
 //!     +32, team +B4, state +C4, model word +42 and velocity +8E, as a
 //!     scenario's `funcs` reads them.
 //!
@@ -394,7 +394,7 @@ pub fn vehicle_fields(
     ])
 }
 
-/// 004679F0's entry, a scenario's funcs `scientist`: the selector-12
+/// 004679F0's entry, a scenario's funcs `scientist`: the scientist
 /// actor's position +32, team +B4, state +C4, model word +42 and velocity
 /// +8E, as the lab reads them (`??` for an unknown position).
 pub fn scientist(arena: &ObjectArena, actor: ObjectId) {

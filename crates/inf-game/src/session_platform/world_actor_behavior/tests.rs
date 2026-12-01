@@ -120,7 +120,7 @@ fn with_host<T>(
 fn constructor_actor(arena: &mut ObjectArena, host: &WorldFamilyBehaviorHost<'_, '_>) -> ObjectId {
     let mut constructor_rng = 0x8765_4321;
     arena
-        .allocate_family4236d0_actor(
+        .allocate_ground_unit_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -149,7 +149,7 @@ fn constants_and_literal_noop_bypass_actor_backing_without_rng() {
         let nonactor = arena.allocate(ObjectClassKind::Base);
         let before = format!("{arena:?}");
         let rng = *host.process_rng;
-        let profile = FamilyBehaviorProfile::Family4236d0 { mode: 0 };
+        let profile = FamilyBehaviorProfile::GroundUnit { mode: 0 };
         assert_eq!(
             FamilyBehaviorHost::score(host, arena, nonactor, profile, 2, true, i32::MIN).unwrap(),
             1
@@ -162,7 +162,7 @@ fn constants_and_literal_noop_bypass_actor_backing_without_rng() {
             host,
             arena,
             nonactor,
-            FamilyBehaviorProfile::Family4236d0 { mode: 1 },
+            FamilyBehaviorProfile::GroundUnit { mode: 1 },
             5,
             u32::MAX,
         )
@@ -194,7 +194,7 @@ fn periodic_temporary_retains_actual_captured_identity_until_explicit_release() 
             8
         );
         assert_eq!(arena.actor_service_heap().retained_bytes(input).unwrap(), 8);
-        let profile = FamilyBehaviorProfile::Selector12 {
+        let profile = FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         };
         let mut record = profile.periodic_record(1).unwrap();
@@ -238,7 +238,7 @@ fn periodic_temporary_retains_actual_captured_identity_until_explicit_release() 
 fn point_change_reads_actual_process_after_allocation_and_retains_reached_status_on_error() {
     with_host(|arena, host| {
         let actor = constructor_actor(arena, host);
-        let profile = FamilyBehaviorProfile::Family4236d0 { mode: 0 };
+        let profile = FamilyBehaviorProfile::GroundUnit { mode: 0 };
         let rng = *host.process_rng;
         let expected = arena.object(actor).unwrap().base.position_words;
         // This owner differs deliberately from the registry's sentinel.
@@ -423,15 +423,15 @@ fn selected_family_particle_adapter_reads_actual_current_session_not_requested_p
     });
 }
 
-//Actual435170 -> final Selector12+124 RET4; supplied callback scheduling only.
-#[path = "tests/selector12_empty_update.rs"]
-mod selector12_empty_update;
+//Actual435170 -> final Scientist+124 RET4; supplied callback scheduling only.
+#[path = "tests/scientist_empty_update.rs"]
+mod scientist_empty_update;
 
 #[path = "tests/selector35_lifecycle.rs"]
 mod selector35_lifecycle;
 
 #[test]
-fn family_dying_state_zero_preserves_native_corpses_instead_of_selector12_disposal() {
+fn family_dying_state_zero_preserves_native_corpses_instead_of_scientist_disposal() {
     with_host(|arena, host| {
         for table in [0x0052_0b84, 0x0052_0cc8, 0x0052_7ee0] {
             assert_eq!(host.executable.word(table + 0xb0).unwrap(), 0x0040_26d0);
@@ -444,7 +444,7 @@ fn family_dying_state_zero_preserves_native_corpses_instead_of_selector12_dispos
             .actor_list()
             .iter()
             .copied()
-            .filter(|&actor| arena.family4236d0_actor(actor).is_ok())
+            .filter(|&actor| arena.ground_unit_actor(actor).is_ok())
             .collect();
         assert!(!actors.is_empty());
         for actor in actors {

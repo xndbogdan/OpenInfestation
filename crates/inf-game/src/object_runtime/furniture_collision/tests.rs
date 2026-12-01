@@ -3,7 +3,7 @@ use crate::{
     frontend_assets::FrontendAssets,
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-        DerivedActorConstructionRequest, FamilyTerrainProbeMissHost, Selector12GrantContext,
+        DerivedActorConstructionRequest, FamilyTerrainProbeMissHost, ScientistGrantContext,
     },
     terrain_runtime::{TerrainHeightScale, TerrainSampling},
 };
@@ -75,7 +75,7 @@ fn arena(position: Option<[u16; 3]>) -> (ObjectArena, ObjectId) {
         records: Vec::new(),
     };
     let id = a
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -93,7 +93,7 @@ fn arena(position: Option<[u16; 3]>) -> (ObjectArena, ObjectId) {
                 world_mask_limits: [3; 2],
             },
             &mut 0,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &grants,
                 first_player_grants: None,
             },
@@ -523,7 +523,7 @@ fn actual_cache_miss_zero_lookup_restores_xyz_guard_and_completes_same_allocatio
     };
     let previous = a.object(id).unwrap().base.position_words;
     let cache = a
-        .family429e20_actor(id)
+        .probe_unit_actor(id)
         .unwrap()
         .probe_234
         .as_ref()
@@ -541,7 +541,7 @@ fn actual_cache_miss_zero_lookup_restores_xyz_guard_and_completes_same_allocatio
     assert_eq!(a.object(id).unwrap().base.position_words, previous);
     assert_eq!(a.family428650_actor(id).unwrap().word_22e & 0x8000, 0);
     assert_eq!(
-        a.family429e20_actor(id)
+        a.probe_unit_actor(id)
             .unwrap()
             .probe_234
             .as_ref()
@@ -595,7 +595,7 @@ fn actual_cache_miss_active_error_keeps_temporary_xyz_guard_and_uncompleted_resu
     );
     assert_ne!(a.family428650_actor(id).unwrap().word_22e & 0x8000, 0);
     assert!(a
-        .family429e20_actor(id)
+        .probe_unit_actor(id)
         .unwrap()
         .probe_234
         .as_ref()

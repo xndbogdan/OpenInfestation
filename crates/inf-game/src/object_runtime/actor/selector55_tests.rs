@@ -90,7 +90,7 @@ fn the_filter_matches_00473ee0() {
 }
 
 /// [`ObjectArena::person_view`]'s premise: of the actor tables the port
-/// builds, only selector 12's +5C answers (00404610); every other binds the
+/// builds, only scientist's +5C answers (00404610); every other binds the
 /// shared NULL 00401300.
 #[test]
 fn only_selector_12_answers_the_person_view() {

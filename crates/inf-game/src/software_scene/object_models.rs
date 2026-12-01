@@ -181,7 +181,7 @@ impl crate::object_runtime::ObjectCustomVertexEffects for ObjectCustomEffects<'_
     }
 }
 
-impl crate::object_runtime::Selector10LegGround for ObjectCustomEffects<'_, '_> {
+impl crate::object_runtime::WalkerLegGround for ObjectCustomEffects<'_, '_> {
     fn height(&mut self, x: u16, z: u16, _: u32) -> i16 {
         self.services.world.terrain.height_at([x, z])
     }
@@ -203,7 +203,7 @@ impl crate::object_runtime::Selector10LegGround for ObjectCustomEffects<'_, '_> 
     }
 }
 
-impl crate::object_runtime::Selector10CustomServices for ObjectCustomEffects<'_, '_> {
+impl crate::object_runtime::WalkerCustomServices for ObjectCustomEffects<'_, '_> {
     fn clock(&self) -> u32 {
         self.animation.animation_value()
     }
@@ -417,7 +417,7 @@ pub struct SoftwareObjectEffectServices<'a> {
     /// +4C); None keeps the actor-resource arm at its boundary.
     pub children: Option<
         &'a mut dyn crate::object_runtime::ActorChildHost<
-            Error = crate::object_runtime::Selector36ChildServiceError,
+            Error = crate::object_runtime::TrackedTankChildServiceError,
         >,
     >,
     /// Sonic Shock's map jitter and flash; None keeps the pulse at its
@@ -876,7 +876,7 @@ impl Flag0ObjectDrawHost for SoftwareObjectDrawHost<'_, '_, '_> {
                 phase: services.phase,
                 children: services.children.as_deref_mut().map(
                     |children| -> &mut dyn crate::object_runtime::ActorChildHost<
-                        Error = crate::object_runtime::Selector36ChildServiceError,
+                        Error = crate::object_runtime::TrackedTankChildServiceError,
                     > { children },
                 ),
                 pulse: services

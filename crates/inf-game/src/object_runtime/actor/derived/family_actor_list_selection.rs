@@ -1,11 +1,11 @@
-//! Actor-list virtual +104: common 00428F40 and selector12's 00468350.
+//! Actor-list virtual +104: common 00428F40 and scientist's 00468350.
 //! Their three-axis WORD metrics retain distinct selection/publication policies.
 //! Canonical query borrows end before the actual mutable candidate gate.
 
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
-use super::{Family428650Class, Family429e20Class, FamilyTargetSlot};
+use super::{Family428650Class, ProbeUnitClass, FamilyTargetSlot};
 use crate::object_runtime::{
     ActorConstructionError, ActorExtension, ActorHandle, ActorInteractionError,
     BehaviorPredicateContext, DerivedActorClass, FamilyCandidateGateError,
@@ -18,7 +18,7 @@ use crate::process_tasks::{
     ProcessTaskRuntime, TaskOwner, TaskStorageError,
 };
 
-mod selector12;
+mod scientist;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FamilyActorListSelectionError<E> {
@@ -67,14 +67,14 @@ impl TaskRelationHost for CanonicalTaskQueries<'_> {
         context: TaskRelationContext<'_>,
         actor: ObjectId,
     ) -> Result<Option<ObjectId>, ObjectError> {
-        // Only selector12's represented final table has +5C = 00404610.
+        // Only scientist's represented final table has +5C = 00404610.
         // All other represented final tables have the pure null 00401300.
         Ok(match &context.arena.actor(actor)?.extension {
             ActorExtension::Derived(state) => match &state.class {
                 DerivedActorClass::Family428650(state) => match &state.class {
-                    Family428650Class::Family429e20(state) => match &state.class {
-                        Family429e20Class::Selector12(_) => Some(actor),
-                        Family429e20Class::Base | Family429e20Class::Family4236d0(_) => None,
+                    Family428650Class::ProbeUnit(state) => match &state.class {
+                        ProbeUnitClass::Scientist(_) => Some(actor),
+                        ProbeUnitClass::Base | ProbeUnitClass::GroundUnit(_) => None,
                     },
                     Family428650Class::Base
                     | Family428650Class::Selector34(_)
@@ -159,7 +159,7 @@ struct ActorListSelection {
 
 impl ObjectArena {
     /// Dispatch the actual represented +104 class: common 00428F40 or
-    /// selector12 00468350. Both native stack arguments are unused. Static
+    /// scientist 00468350. Both native stack arguments are unused. Static
     /// selector13 has no represented constructor; no update dispatch attaches.
     ///
     /// This same typed arena represents the captured native game/list owner.
@@ -175,9 +175,9 @@ impl ObjectArena {
     ) -> Result<bool, FamilyActorListSelectionError<H::Error>> {
         let actor = request.actor;
         // Actual class custody selects the body independently of mutable B4.
-        if matches!(&self.family428650_actor(actor)?.class, Family428650Class::Family429e20(state) if matches!(state.class, Family429e20Class::Selector12(_)))
+        if matches!(&self.family428650_actor(actor)?.class, Family428650Class::ProbeUnit(state) if matches!(state.class, ProbeUnitClass::Scientist(_)))
         {
-            return self.select_selector12_actor_list_targets(request, context, host);
+            return self.select_scientist_actor_list_targets(request, context, host);
         }
         self.select_common_actor_list_targets(request, context, host)
     }
@@ -484,4 +484,4 @@ mod tests;
 mod native_receipts;
 
 #[cfg(test)]
-mod selector12_native_receipts;
+mod scientist_native_receipts;

@@ -1,4 +1,4 @@
-//! Selector35 +124=0043DB90. Unlike selector12's similarly shaped point
+//! Selector35 +124=0043DB90. Unlike scientist's similarly shaped point
 //! update, this uses unsigned DIV and writes fixed Y=-5000 without190.
 use super::*;
 

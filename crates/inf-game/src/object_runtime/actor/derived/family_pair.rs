@@ -1,6 +1,6 @@
-//! Shared pair reaction 00427C20: virtual +A4 of the Selector10/34/35/36
-//! tables, and the tail of Selector12's 00469030. Its common prefix is also
-//! all of 00427BE0, the +A4 of Selector2/11. Also Selector10/36's pair
+//! Shared pair reaction 00427C20: virtual +A4 of the Walker/34/35/36
+//! tables, and the tail of Scientist's 00469030. Its common prefix is also
+//! all of 00427BE0, the +A4 of Selector2/11. Also Walker/36's pair
 //! accept +A0, 00425B90.
 
 use thiserror::Error;
@@ -27,7 +27,7 @@ pub struct FamilyPairReactionRequest<'a> {
 pub enum FamilyRescueAccept {
     /// Returns 0, after any reached flag write.
     Declined,
-    /// 00425BE0: a team-0 unit takes a Selector12 aboard: the caller runs
+    /// 00425BE0: a team-0 unit takes a Scientist aboard: the caller runs
     /// [`ObjectArena::board_family_unit`], flashes at the person
     /// (00489A90(2)) and disposes of it (00479FA0), and the pair accepts.
     Boarding,
@@ -44,8 +44,8 @@ pub enum FamilyPairReactionError {
 }
 
 impl ObjectArena {
-    /// 00425B90, Selector10/36 virtual +A0. Both actors at +C4 3 and a
-    /// partner whose +5C answers (only Selector12's table) clear the ship's
+    /// 00425B90, Walker/36 virtual +A0. Both actors at +C4 3 and a
+    /// partner whose +5C answers (only Scientist's table) clear the ship's
     /// flag 10000000; bit 28 lies outside the 1FF dirty mask. A ship with a
     /// team then declines.
     pub fn accept_family_rescue(
@@ -53,10 +53,10 @@ impl ObjectArena {
         actor: ObjectId,
         partner: ObjectId,
     ) -> Result<FamilyRescueAccept, ObjectError> {
-        self.family4236d0_actor(actor)?;
+        self.ground_unit_actor(actor)?;
         if self.actor(actor)?.life_state != 3
             || self.actor(partner)?.life_state != 3
-            || self.selector12_actor(partner).is_err()
+            || self.scientist_actor(partner).is_err()
         {
             return Ok(FamilyRescueAccept::Declined);
         }
@@ -97,33 +97,33 @@ impl ObjectArena {
             18 => 1,
             _ => 1 + u16::from(behavior_present),
         };
-        self.set_family4236d0_mode(actor, mode)
+        self.set_ground_unit_mode(actor, mode)
     }
 
     /// `00425A40`: a differing mode ends the current behavior first, its
     /// descriptor's change with false (only bodies that write nothing are
     /// admitted) and the class's `+10C` ([`Self::clear_family_behavior_targets`]),
     /// `+184` becoming -1; then `+22E` gains `0x0C` and `+266` the mode.
-    fn set_family4236d0_mode(&mut self, actor: ObjectId, mode: u16) -> Result<(), ObjectError> {
+    fn set_ground_unit_mode(&mut self, actor: ObjectId, mode: u16) -> Result<(), ObjectError> {
         let mode = if mode < 3 { mode } else { 0 };
-        let old = self.family4236d0_actor(actor)?.word_266;
+        let old = self.ground_unit_actor(actor)?.word_266;
         if old == mode {
             return Ok(());
         }
         let index = self.family428650_actor(actor)?.word_184;
         if index != -1 {
             let descriptor =
-                crate::object_runtime::FamilyBehaviorProfile::Family4236d0 { mode: old }
+                crate::object_runtime::FamilyBehaviorProfile::GroundUnit { mode: old }
                     .descriptor(index)
                     .ok_or(ObjectError::FamilyBehaviorDestructionBoundary(actor))?;
-            if !super::family4236d0::exit_writes_nothing(descriptor.change_address) {
+            if !super::ground_unit::exit_writes_nothing(descriptor.change_address) {
                 return Err(ObjectError::FamilyBehaviorDestructionBoundary(actor));
             }
             self.clear_family_behavior_targets(actor)?;
             self.family428650_actor_mut(actor)?.word_184 = -1;
         }
         self.family428650_actor_mut(actor)?.word_22e |= 0x0c;
-        self.family4236d0_actor_mut(actor)?.word_266 = mode;
+        self.ground_unit_actor_mut(actor)?.word_266 = mode;
         Ok(())
     }
 

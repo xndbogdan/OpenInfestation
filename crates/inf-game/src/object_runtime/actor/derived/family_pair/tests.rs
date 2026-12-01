@@ -186,12 +186,12 @@ fn rescue_actor(
         world_mask_limits: [3, 3],
     };
     match class {
-        "selector10" => arena.allocate_selector10_actor(request, &mut 0),
-        "selector36" => arena.allocate_selector36_actor(request, &mut 0),
-        "selector12" => arena.allocate_selector12_actor(
+        "selector10" => arena.allocate_walker_actor(request, &mut 0),
+        "selector36" => arena.allocate_tracked_tank_actor(request, &mut 0),
+        "selector12" => arena.allocate_scientist_actor(
             request,
             &mut 0,
-            crate::object_runtime::Selector12GrantContext {
+            crate::object_runtime::ScientistGrantContext {
                 table: grants,
                 first_player_grants: None,
             },
@@ -269,7 +269,7 @@ fn family_rescue_accept_matches_native_00425b90() {
                 _ => 1 + u16::from(armed),
             };
             assert_eq!(
-                arena.family4236d0_actor(ship).unwrap().word_266,
+                arena.ground_unit_actor(ship).unwrap().word_266,
                 mode,
                 "{name}"
             );

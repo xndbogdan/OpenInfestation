@@ -17,8 +17,8 @@ use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorExtension, ActorHandle, ActorRegistryConfig,
         ActorTerrainInputs, DerivedActorClass, DerivedActorConstructionRequest, Family428650Class,
-        Family429e20Class, ObjectClass, ObjectClassKind, ObjectState, Selector12GrantContext,
-        Selector12State, WorldPlayer,
+        ProbeUnitClass, ObjectClass, ObjectClassKind, ObjectState, ScientistGrantContext,
+        ScientistState, WorldPlayer,
     },
     HandlerResources, Installation, ResidencyRequest,
 };
@@ -290,14 +290,14 @@ fn resident_custody(resident: &ResidentRuntime) -> String {
     )
 }
 
-fn allocate_selector12(arena: &mut ObjectArena) -> ObjectId {
+fn allocate_scientist(arena: &mut ObjectArena) -> ObjectId {
     let grants = GrantTable {
         virtual_address: GRANT_TABLE_ADDRESS,
         records: Vec::new(),
     };
     let mut rng = 0;
     arena
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -315,7 +315,7 @@ fn allocate_selector12(arena: &mut ObjectArena) -> ObjectId {
                 world_mask_limits: [3, 3],
             },
             &mut rng,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &grants,
                 first_player_grants: None,
             },
@@ -349,9 +349,9 @@ impl Owners {
         arena.allocate(ObjectClassKind::VisualBase);
         let first = arena.add_world_player(supplied_mask(&input["first"]));
         let second = arena.add_world_player(supplied_mask(&input["second"]));
-        let actor = allocate_selector12(&mut arena);
+        let actor = allocate_scientist(&mut arena);
         arena
-            .selector12_actor_mut(actor)
+            .scientist_actor_mut(actor)
             .unwrap()
             .grants_24c
             .mask_04 = supplied_mask(&input["actor"]);
@@ -372,7 +372,7 @@ impl Owners {
             }
         }
         let mut foreign = registry_arena();
-        let absent = allocate_selector12(&mut foreign);
+        let absent = allocate_scientist(&mut foreign);
         Self {
             arena,
             first,
@@ -387,8 +387,8 @@ impl Owners {
         match name.as_str().unwrap() {
             "first" => GrantOwner::Player9c(self.first),
             "second" => GrantOwner::Player9c(self.second),
-            "actor" => GrantOwner::Selector12Actor24c(self.actor),
-            "unmapped" => GrantOwner::Selector12Actor24c(self.absent),
+            "actor" => GrantOwner::ScientistActor24c(self.actor),
+            "unmapped" => GrantOwner::ScientistActor24c(self.absent),
             other => panic!("unadmitted owner {other}"),
         }
     }
@@ -419,7 +419,7 @@ impl Owners {
     }
 }
 
-fn selector_in_state(state: &mut ObjectState) -> &mut Selector12State {
+fn selector_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ObjectClass::Actor(actor) = &mut state.class else {
         panic!("actual actor")
     };
@@ -429,11 +429,11 @@ fn selector_in_state(state: &mut ObjectState) -> &mut Selector12State {
     let DerivedActorClass::Family428650(family) = &mut derived.class else {
         panic!("actual common family")
     };
-    let Family428650Class::Family429e20(probe) = &mut family.class else {
+    let Family428650Class::ProbeUnit(probe) = &mut family.class else {
         panic!("actual probe family")
     };
-    let Family429e20Class::Selector12(selector) = &mut probe.class else {
-        panic!("actual selector12")
+    let ProbeUnitClass::Scientist(selector) = &mut probe.class else {
+        panic!("actual scientist")
     };
     selector
 }

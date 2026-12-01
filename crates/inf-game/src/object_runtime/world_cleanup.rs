@@ -16,7 +16,7 @@ use thiserror::Error;
 
 use super::{
     ActorExtension, ActorVehicleCleanupNotificationError, ActorVehicleCleanupNotificationRequest,
-    DerivedActorClass, DerivedActorError, Family4236d0Class, Family428650Class, Family429e20Class,
+    DerivedActorClass, DerivedActorError, GroundUnitClass, Family428650Class, ProbeUnitClass,
     GrantOwner, LiveGrantContext, LiveGrantError, LiveGrantOperation, LiveGrantRequest,
     ObjectArena, ObjectClass, ObjectError, ObjectId, ObjectList, ObjectNode, ObjectNodeKind,
     PlayerActorLookupContext, PlayerAttachError, PlayerId, PlayerMessageError,
@@ -340,13 +340,13 @@ fn callback(class: &ObjectClass) -> Callback {
                 DerivedActorClass::AcamVehicle(_) => Callback::Vehicle,
                 DerivedActorClass::Family428650(family) => match &family.class {
                     Family428650Class::Selector35(_) => Callback::Selector35,
-                    Family428650Class::Family429e20(probe) => match &probe.class {
-                        Family429e20Class::Family4236d0(family) => match &family.class {
-                            Family4236d0Class::Base
-                            | Family4236d0Class::Selector10(_)
-                            | Family4236d0Class::Selector36(_) => Callback::Common,
+                    Family428650Class::ProbeUnit(probe) => match &probe.class {
+                        ProbeUnitClass::GroundUnit(family) => match &family.class {
+                            GroundUnitClass::Base
+                            | GroundUnitClass::Walker(_)
+                            | GroundUnitClass::TrackedTank(_) => Callback::Common,
                         },
-                        Family429e20Class::Base | Family429e20Class::Selector12(_) => {
+                        ProbeUnitClass::Base | ProbeUnitClass::Scientist(_) => {
                             Callback::Common
                         }
                     },

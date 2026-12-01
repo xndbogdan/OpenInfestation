@@ -1581,7 +1581,7 @@ fn original_class12_source(
     let ObjectConstructionOutcome::Constructed(source) = result else {
         panic!("original H13 global3 constructor12 admitted");
     };
-    assert!(arena.selector12_actor(source).is_ok());
+    assert!(arena.scientist_actor(source).is_ok());
     source
 }
 
@@ -1838,11 +1838,11 @@ fn original_scientist_custom_retains_height_and_full_eye_output_before_projectio
     // and cannot be described as ManagerLate (which forces world-only mode1).
 }
 
-// Genuine selector36 allocation domain; these tests do not claim full H13
+// Genuine tracked_tank allocation domain; these tests do not claim full H13
 // postinitialization or parent492 traversal. Original497 bytes stay unchanged.
 fn special11_service_source(arena: &mut ObjectArena) -> ObjectId {
     let source = arena
-        .allocate_selector36_actor(
+        .allocate_tracked_tank_actor(
             DerivedActorConstructionRequest {
                 actor: allocation(),
                 world_mask_limits: [3, 3],
@@ -1851,16 +1851,16 @@ fn special11_service_source(arena: &mut ObjectArena) -> ObjectId {
         )
         .unwrap();
     assert_eq!(
-        arena.selector36_actor(source).unwrap().words_278_27c,
+        arena.tracked_tank_actor(source).unwrap().words_278_27c,
         [None; 3]
     );
-    assert_eq!(arena.family4236d0_actor(source).unwrap().word_264, 0);
+    assert_eq!(arena.ground_unit_actor(source).unwrap().word_264, 0);
     source
 }
 
 fn special11_service_custody_except_capture(arena: &ObjectArena, source: ObjectId) -> String {
     use crate::object_runtime::{
-        ActorExtension, DerivedActorClass, Family4236d0Class, Family428650Class, Family429e20Class,
+        ActorExtension, DerivedActorClass, GroundUnitClass, Family428650Class, ProbeUnitClass,
         ObjectClass,
     };
     let current = arena.object(source).unwrap();
@@ -1875,15 +1875,15 @@ fn special11_service_custody_except_capture(arena: &ObjectArena, source: ObjectI
     let DerivedActorClass::Family428650(family) = &mut derived.class else {
         panic!("actual family");
     };
-    let Family428650Class::Family429e20(family) = &mut family.class else {
+    let Family428650Class::ProbeUnit(family) = &mut family.class else {
         panic!("actual family");
     };
-    let Family429e20Class::Family4236d0(family) = &mut family.class else {
+    let ProbeUnitClass::GroundUnit(family) = &mut family.class else {
         panic!("actual family");
     };
     family.word_264 = 0;
-    let Family4236d0Class::Selector36(state) = &mut family.class else {
-        panic!("actual selector36");
+    let GroundUnitClass::TrackedTank(state) = &mut family.class else {
+        panic!("actual tracked_tank");
     };
     state.words_278_27c = [None; 3];
     let whole = format!("{arena:?}");
@@ -2023,10 +2023,10 @@ fn original497_common_and_late_first_record_capture_same_source_and_caller_origi
             assert_eq!(call.output, caller_rebase(call.words, context.view.eye));
         }
         assert_eq!(
-            arena.selector36_actor(source).unwrap().words_278_27c,
+            arena.tracked_tank_actor(source).unwrap().words_278_27c,
             observed.last().unwrap().words.map(Some)
         );
-        assert_eq!(arena.family4236d0_actor(source).unwrap().word_264, 0x0800);
+        assert_eq!(arena.ground_unit_actor(source).unwrap().word_264, 0x0800);
         assert_eq!(
             special11_service_custody_except_capture(&arena, source),
             arena_before
@@ -2147,10 +2147,10 @@ fn original497_actual_capture_rebase_and_world_store_survive_later_projector_fai
         Some(ModelVertexInput::World(expected))
     );
     assert_eq!(
-        arena.selector36_actor(source).unwrap().words_278_27c,
+        arena.tracked_tank_actor(source).unwrap().words_278_27c,
         captured.map(Some)
     );
-    assert_eq!(arena.family4236d0_actor(source).unwrap().word_264, 0x0800);
+    assert_eq!(arena.ground_unit_actor(source).unwrap().word_264, 0x0800);
     assert_eq!(
         special11_service_custody_except_capture(&arena, source),
         arena_before

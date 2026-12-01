@@ -26,7 +26,7 @@ fn the_vehicle_kills_a_mutant_scientist_it_knocks_hard() {
         .iter()
         .copied()
         .filter(|&actor| {
-            pair_class(arena, actor) == Some(PairClass::Family(FamilyUpdateClass::Selector12))
+            pair_class(arena, actor) == Some(PairClass::Family(FamilyUpdateClass::Scientist))
                 && arena.actor(actor).unwrap().life_state == 3
         })
         .collect();
@@ -166,7 +166,7 @@ fn a_scientist_takes_an_enemy_gate_for_its_side() {
         .iter()
         .copied()
         .filter(|&actor| {
-            pair_class(arena, actor) == Some(PairClass::Family(FamilyUpdateClass::Selector12))
+            pair_class(arena, actor) == Some(PairClass::Family(FamilyUpdateClass::Scientist))
         })
         .collect();
     assert!(scientists.len() >= 2, "{}", scientists.len());
@@ -309,7 +309,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
         .iter()
         .copied()
         .filter(|&actor| {
-            pair_class(arena, actor) == Some(PairClass::Family(FamilyUpdateClass::Selector12))
+            pair_class(arena, actor) == Some(PairClass::Family(FamilyUpdateClass::Scientist))
         })
         .collect();
     assert!(scientists.len() >= 2, "{}", scientists.len());
@@ -484,7 +484,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
     };
     assert_eq!(
         pair_class(arena, scientist),
-        Some(PairClass::Family(FamilyUpdateClass::Selector12))
+        Some(PairClass::Family(FamilyUpdateClass::Scientist))
     );
     assert_eq!(arena.actor(scientist).unwrap().team, 2);
     assert_eq!(

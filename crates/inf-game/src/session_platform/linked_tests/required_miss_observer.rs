@@ -290,7 +290,7 @@ fn replay(armed: bool) -> Replay {
             .iter()
             .find(|stop| stop.actor == packet.actor)
             .expect("original stop remains retained");
-        let crate::world_backend::FamilyPrefixStopReason::Selector12TailFailed(error) =
+        let crate::world_backend::FamilyPrefixStopReason::ScientistTailFailed(error) =
             &stop.reason
         else {
             panic!("observation must not replace the actual typed stop")
@@ -308,7 +308,7 @@ fn replay(armed: bool) -> Replay {
         assert_eq!(
             json!(world
                 .arena
-                .family429e20_actor(actor)
+                .probe_unit_actor(actor)
                 .unwrap()
                 .probe_234
                 .as_ref()
@@ -350,65 +350,65 @@ fn actual_linked_first_miss_stages_publish_source_identity_without_mutating_the_
         .collect();
     let producer_source_sha256 = std::collections::BTreeMap::from([
         (
-            "object_runtime/actor/derived/selector12_descriptor_changes.rs",
+            "object_runtime/actor/derived/scientist_descriptor_changes.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/selector12_descriptor_changes.rs"
+                    "../../object_runtime/actor/derived/scientist_descriptor_changes.rs"
                 ))
             ),
         ),
         (
-            "object_runtime/actor/derived/selector12_point_update.rs",
+            "object_runtime/actor/derived/scientist_point_update.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/selector12_point_update.rs"
+                    "../../object_runtime/actor/derived/scientist_point_update.rs"
                 ))
             ),
         ),
         (
-            "object_runtime/actor/derived/selector10_tail.rs",
+            "object_runtime/actor/derived/walker_tail.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/selector10_tail.rs"
+                    "../../object_runtime/actor/derived/walker_tail.rs"
                 ))
             ),
         ),
         (
-            "object_runtime/actor/derived/selector10_motion.rs",
+            "object_runtime/actor/derived/walker_motion.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/selector10_motion.rs"
+                    "../../object_runtime/actor/derived/walker_motion.rs"
                 ))
             ),
         ),
         (
-            "object_runtime/actor/derived/selector10_audio.rs",
+            "object_runtime/actor/derived/walker_audio.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/selector10_audio.rs"
+                    "../../object_runtime/actor/derived/walker_audio.rs"
                 ))
             ),
         ),
         (
-            "object_runtime/actor/derived/selector10_helper.rs",
+            "object_runtime/actor/derived/walker_helper.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/selector10_helper.rs"
+                    "../../object_runtime/actor/derived/walker_helper.rs"
                 ))
             ),
         ),
         (
-            "object_runtime/actor/derived/selector10_helper/tick.rs",
+            "object_runtime/actor/derived/walker_helper/tick.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/selector10_helper/tick.rs"
+                    "../../object_runtime/actor/derived/walker_helper/tick.rs"
                 ))
             ),
         ),
@@ -507,11 +507,11 @@ fn actual_linked_first_miss_stages_publish_source_identity_without_mutating_the_
             ),
         ),
         (
-            "object_runtime/actor/derived/selector36_motion.rs",
+            "object_runtime/actor/derived/tracked_tank_motion.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/selector36_motion.rs"
+                    "../../object_runtime/actor/derived/tracked_tank_motion.rs"
                 ))
             ),
         ),
@@ -551,11 +551,11 @@ fn actual_linked_first_miss_stages_publish_source_identity_without_mutating_the_
             ),
         ),
         (
-            "object_runtime/actor/derived/selector36_audio.rs",
+            "object_runtime/actor/derived/tracked_tank_audio.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/selector36_audio.rs"
+                    "../../object_runtime/actor/derived/tracked_tank_audio.rs"
                 ))
             ),
         ),
@@ -622,11 +622,11 @@ fn actual_linked_first_miss_stages_publish_source_identity_without_mutating_the_
             ),
         ),
         (
-            "object_runtime/actor/derived/family4236d0.rs",
+            "object_runtime/actor/derived/ground_unit.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/family4236d0.rs"
+                    "../../object_runtime/actor/derived/ground_unit.rs"
                 ))
             ),
         ),
@@ -640,11 +640,11 @@ fn actual_linked_first_miss_stages_publish_source_identity_without_mutating_the_
             ),
         ),
         (
-            "object_runtime/actor/derived/selector12.rs",
+            "object_runtime/actor/derived/scientist.rs",
             format!(
                 "{:x}",
                 Sha256::digest(include_bytes!(
-                    "../../object_runtime/actor/derived/selector12.rs"
+                    "../../object_runtime/actor/derived/scientist.rs"
                 ))
             ),
         ),

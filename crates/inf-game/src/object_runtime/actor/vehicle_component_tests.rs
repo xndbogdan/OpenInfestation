@@ -3,7 +3,7 @@
 use super::*;
 use crate::object_runtime::{
     ActorRegistryConfig, ActorTerrainInputs, ActorTerrainSurface, ObjectClassKind,
-    Selector12GrantContext,
+    ScientistGrantContext,
 };
 use crate::terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing};
 use inf_formats::{
@@ -101,13 +101,13 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>, ObjectId) {
             .allocate_family428650_actor(derived(), &mut rng)
             .unwrap(),
         arena
-            .allocate_family429e20_actor(derived(), &mut rng)
+            .allocate_probe_unit_actor(derived(), &mut rng)
             .unwrap(),
         arena
-            .allocate_family4236d0_actor(derived(), &mut rng)
+            .allocate_ground_unit_actor(derived(), &mut rng)
             .unwrap(),
         arena
-            .allocate_selector10_actor(derived(), &mut rng)
+            .allocate_walker_actor(derived(), &mut rng)
             .unwrap(),
         arena
             .allocate_selector34_actor(derived(), &mut rng)
@@ -116,7 +116,7 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>, ObjectId) {
             .allocate_selector35_actor(derived(), &mut rng)
             .unwrap(),
         arena
-            .allocate_selector36_actor(derived(), &mut rng)
+            .allocate_tracked_tank_actor(derived(), &mut rng)
             .unwrap(),
         arena
             .allocate_selector11_actor(derived(), &mut rng)
@@ -148,10 +148,10 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>, ObjectId) {
     };
     actors.push(
         arena
-            .allocate_selector12_actor(
+            .allocate_scientist_actor(
                 derived(),
                 &mut rng,
-                Selector12GrantContext {
+                ScientistGrantContext {
                     table: &table,
                     first_player_grants: None,
                 },

@@ -25,13 +25,13 @@ pub use contact::{
     ActorContactEnvironment, ActorContactError, ActorContactHeaderHost, ActorContactOutput,
     ActorContactRequest, ActorContactStackPolicy,
 };
-mod selector36_audio;
-pub use selector36_audio::{
-    ActorAudioCameraHost, Selector36PersistentAudioError, Selector36PersistentAudioRequest,
+mod tracked_tank_audio;
+pub use tracked_tank_audio::{
+    ActorAudioCameraHost, TrackedTankPersistentAudioError, TrackedTankPersistentAudioRequest,
 };
-mod selector36_motion;
-pub use selector36_motion::{
-    Selector36MotionError, Selector36MotionNextPhase, Selector36MotionRequest,
+mod tracked_tank_motion;
+pub use tracked_tank_motion::{
+    TrackedTankMotionError, TrackedTankMotionNextPhase, TrackedTankMotionRequest,
 };
 mod descriptor_attack_update;
 mod descriptor_dormant;
@@ -50,14 +50,14 @@ pub use descriptor_reselection::{
     FamilyEvadeEntryKind, FamilyEvadeEntryRequest, FamilyTimedDescriptorError,
     FamilyTimedDescriptorKind, FamilyTimedDescriptorRequest,
 };
-mod family4236d0;
+mod ground_unit;
 mod family_dying;
 pub use family_dying::{
     FamilyDyingAudio, FamilyDyingEffect, FamilyDyingError, FamilyDyingHost, FamilyDyingRequest,
     FamilyDyingSpawnRequest,
 };
 mod family428650;
-mod family429e20;
+mod probe_unit;
 mod family_actor_list_selection;
 mod family_helper_history;
 mod family_pair;
@@ -74,48 +74,48 @@ mod physics;
 mod player_drive;
 pub use player_drive::{FamilyIntentError, FamilyPlayerWeaponError};
 mod probe_miss;
-mod selector10;
-mod selector10_tail;
-pub use selector10_tail::{
-    Selector10TailNextPhase, Selector10TailPrefixError, Selector10TailPrefixRequest,
+mod walker;
+mod walker_tail;
+pub use walker_tail::{
+    WalkerTailNextPhase, WalkerTailPrefixError, WalkerTailPrefixRequest,
 };
-mod selector10_motion;
-pub use selector10_motion::{
-    Selector10MotionError, Selector10MotionNextPhase, Selector10MotionRequest,
+mod walker_motion;
+pub use walker_motion::{
+    WalkerMotionError, WalkerMotionNextPhase, WalkerMotionRequest,
 };
-mod selector10_audio;
-pub use selector10_audio::Selector10PersistentAudioError;
-pub(crate) use selector10_helper::unit_48f080;
-pub use selector10_helper::{
-    segment_probe_43a380, selector10_custom_425870, SegmentProbe, Selector10CustomInputs,
-    Selector10CustomServices, Selector10HelperTickError, Selector10HelperTickRequest,
-    Selector10LegError, Selector10LegGround, WheelGround,
+mod walker_audio;
+pub use walker_audio::WalkerPersistentAudioError;
+pub(crate) use walker_helper::unit_48f080;
+pub use walker_helper::{
+    segment_probe_43a380, walker_custom_425870, SegmentProbe, WalkerCustomInputs,
+    WalkerCustomServices, WalkerHelperTickError, WalkerHelperTickRequest,
+    WalkerLegError, WalkerLegGround, WheelGround,
 };
-mod selector10_helper;
+mod walker_helper;
 mod selector11;
-mod selector12;
-mod selector12_descriptor_changes;
-mod selector12_point_update;
-mod selector12_preferred_update;
-pub use selector12_point_update::{Selector12PointUpdateError, Selector12PointUpdateRequest};
-pub use selector12_preferred_update::{
-    Selector12PreferredUpdateError, Selector12PreferredUpdateRequest,
+mod scientist;
+mod scientist_descriptor_changes;
+mod scientist_point_update;
+mod scientist_preferred_update;
+pub use scientist_point_update::{ScientistPointUpdateError, ScientistPointUpdateRequest};
+pub use scientist_preferred_update::{
+    ScientistPreferredUpdateError, ScientistPreferredUpdateRequest,
 };
-mod selector12_motion;
-mod selector12_tail;
-pub use selector12_descriptor_changes::{
-    Selector12DescriptorChangeError, Selector12DescriptorChangeKind,
-    Selector12DescriptorChangeRequest,
+mod scientist_motion;
+mod scientist_tail;
+pub use scientist_descriptor_changes::{
+    ScientistDescriptorChangeError, ScientistDescriptorChangeKind,
+    ScientistDescriptorChangeRequest,
 };
 mod acam_vehicle;
 mod selector34;
 mod selector35;
-mod selector36;
-mod selector36_child;
-mod selector36_tail_prefix;
-pub use selector36_tail_prefix::{
-    ProcessActorMotionState, Selector36ChildServiceError, Selector36TailNextPhase,
-    Selector36TailPrefixError, Selector36TailPrefixRequest,
+mod tracked_tank;
+mod tracked_tank_child;
+mod tracked_tank_tail_prefix;
+pub use tracked_tank_tail_prefix::{
+    ProcessActorMotionState, TrackedTankChildServiceError, TrackedTankTailNextPhase,
+    TrackedTankTailPrefixError, TrackedTankTailPrefixRequest,
 };
 mod selector60;
 pub use selector60::{
@@ -160,14 +160,14 @@ pub use descriptor_points::{
     FamilyPointTargetChangeError, FamilyPointTargetChangeKind, FamilyPointTargetChangeRequest,
 };
 pub use descriptor_roam::{FamilyRoamUpdateError, FamilyRoamUpdateRequest};
-pub use family4236d0::{
-    Family4236d0Class, Family4236d0InitializationRequest, Family4236d0MotionError,
-    Family4236d0MotionRequest, Family4236d0State, RetainedActorAllocation,
+pub use ground_unit::{
+    GroundUnitClass, GroundUnitInitializationRequest, GroundUnitMotionError,
+    GroundUnitMotionRequest, GroundUnitState, RetainedActorAllocation,
 };
 pub use family428650::{
     Family428650Class, Family428650State, FamilyHandleEntry, FamilyHelper482ff0,
 };
-pub use family429e20::{Family429e20Class, Family429e20State};
+pub use probe_unit::{ProbeUnitClass, ProbeUnitState};
 pub use family_actor_list_selection::FamilyActorListSelectionError;
 pub use family_helper_history::{
     FamilyAttackUpdateServices, FamilyHelperHistoryError, FamilyHelperHistoryInputs,
@@ -187,25 +187,25 @@ pub use kinematics::{
 };
 pub use physics::ActorPhysicsRequest;
 pub use probe_miss::{FamilyTerrainProbeMissError, FamilyTerrainProbeMissHost};
-pub(crate) use selector10::selector21_value;
-pub use selector10::Selector10State;
-pub use selector10_helper::{
-    Selector10Helper, Selector10HelperChild, Selector10HelperChildClass, Selector10HelperClass,
+pub(crate) use walker::nemian_value;
+pub use walker::WalkerState;
+pub use walker_helper::{
+    WalkerHelper, WalkerHelperChild, WalkerHelperChildClass, WalkerHelperClass,
 };
 pub use selector11::{
     Selector11RadiusBlock, Selector11RadiusError, Selector11RadiusOrigin,
     Selector11RetirementError, Selector11RetirementHost, Selector11ScanHost, Selector11State,
     Selector11TickRequest, Selector11UpdateError, Selector11UpdateHost,
 };
-pub use selector12::{
-    Selector12DyingError, Selector12DyingHost, Selector12DyingRequest, Selector12GrantContext,
-    Selector12GrantDifferenceError, Selector12GrantDifferenceRequest, Selector12GrantOwner,
-    Selector12InitializationRequest, Selector12State,
+pub use scientist::{
+    ScientistDyingError, ScientistDyingHost, ScientistDyingRequest, ScientistGrantContext,
+    ScientistGrantDifferenceError, ScientistGrantDifferenceRequest, ScientistGrantOwner,
+    ScientistInitializationRequest, ScientistState,
 };
-pub use selector12_motion::{
-    Selector12MotionError, Selector12MotionRequest, Selector12TerrainHost,
+pub use scientist_motion::{
+    ScientistMotionError, ScientistMotionRequest, ScientistTerrainHost,
 };
-pub use selector12_tail::{Selector12TailError, Selector12TailProbeError, Selector12TailRequest};
+pub use scientist_tail::{ScientistTailError, ScientistTailProbeError, ScientistTailRequest};
 pub use selector34::{RetainedSelector34Data, Selector34InitializationRequest, Selector34State};
 pub use selector34::{
     Selector34AttackContext, Selector34AttackError, Selector34ControlsError,
@@ -221,7 +221,7 @@ pub use selector35::{
     Selector35MotionRequest, Selector35PersistentAudioError, Selector35PickupError,
     Selector35RouteProcessState, Selector35State, Selector35TailError, Selector35TailRequest,
 };
-pub use selector36::Selector36State;
+pub use tracked_tank::TrackedTankState;
 pub(in crate::object_runtime) use selector60::Selector60Rows;
 pub use selector60::{RetainedSpawnList, Selector60Error, Selector60Row, Selector60State};
 pub use selector77::{
@@ -233,7 +233,7 @@ pub use target_producers::{
     terrain_furniture_grant, FamilyGrantGridError, FamilyGrantGridHost,
     FamilyGrantGridPointRequest, FamilyRadiusScoreInput, FamilyTargetProducerError,
     FamilyTargetProducerHost, FamilyTargetProducerMode, FamilyTargetProducerRequest,
-    FamilyTerrainGrantRequest, Selector12GrantGridRequest,
+    FamilyTerrainGrantRequest, ScientistGrantGridRequest,
 };
 pub use terrain_probe::{
     FamilyTerrainProbeError, TerrainProbeAllocation, TerrainProbeCache, TerrainProbeError,
@@ -341,26 +341,26 @@ pub enum DerivedActorError {
     MissingAcamVehicleTable(ObjectId),
     #[error("vehicle behavior owner {0:?} has fewer than the 16 records 0046B110 writes")]
     ShortVehicleBehavior(ObjectId),
-    #[error("derived actor {0:?} is not selector 12")]
-    NotSelector12(ObjectId),
-    #[error("selector-12 payload lacks the 00468330 retained input")]
-    MissingSelector12Payload,
-    #[error("selector-12 postinitialization requires a resident terrain surface")]
-    MissingSelector12Terrain,
+    #[error("derived actor {0:?} is not scientist")]
+    NotScientist(ObjectId),
+    #[error("scientist payload lacks the 00468330 retained input")]
+    MissingScientistPayload,
+    #[error("scientist postinitialization requires a resident terrain surface")]
+    MissingScientistTerrain,
     #[error(transparent)]
     Grant(#[from] inf_formats::GrantClosureError),
-    #[error("derived actor {0:?} is not selector 10")]
-    NotSelector10(ObjectId),
-    #[error("actor {0:?} is not selector 21")]
-    NotSelector21(ObjectId),
+    #[error("derived actor {0:?} is not walker")]
+    NotWalker(ObjectId),
+    #[error("actor {0:?} is not nemian")]
+    NotNemian(ObjectId),
     #[error("derived actor {0:?}'s +24 is not the family's 00424830")]
     NotFamilyUpdate424830(ObjectId),
-    #[error("selector-10 payload lacks the 00425290 extension")]
-    MissingSelector10Payload,
-    #[error("actor {0:?} requires the unsupported selector-10 helper replacement path")]
-    Selector10HelperReplacementBoundary(ObjectId),
-    #[error("derived actor {0:?} is not selector 36")]
-    NotSelector36(ObjectId),
+    #[error("walker payload lacks the 00425290 extension")]
+    MissingWalkerPayload,
+    #[error("actor {0:?} requires the unsupported walker helper replacement path")]
+    WalkerHelperReplacementBoundary(ObjectId),
+    #[error("derived actor {0:?} is not tracked_tank")]
+    NotTrackedTank(ObjectId),
     #[error("actor payload lacks the 00423850 family extension")]
     MissingFamily4236d0Payload,
     #[error("actor {0:?} requires unimplemented family behavior-exit callbacks")]

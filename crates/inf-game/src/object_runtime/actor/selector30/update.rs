@@ -212,8 +212,8 @@ impl ObjectArena {
             if team == 0x12 && self.actor(candidate)?.team != 0x12 {
                 continue;
             }
-            // 0048B78D: virtual +5C, which only Selector12's table answers.
-            if gate_18e != 0 && self.selector12_actor(candidate).is_err() {
+            // 0048B78D: virtual +5C, which only Scientist's table answers.
+            if gate_18e != 0 && self.scientist_actor(candidate).is_err() {
                 continue;
             }
             let other = self
@@ -234,7 +234,7 @@ impl ObjectArena {
                 // 0048B810: 0047A660 into the gate's frame.
                 let local = basis.inverse_words(delta);
                 let radial = radial_squared(local);
-                let nearer = if gate_18e != 0 && self.selector12_actor(candidate).is_ok() {
+                let nearer = if gate_18e != 0 && self.scientist_actor(candidate).is_ok() {
                     // 0048B84A: within 9/8 of the ring, either side.
                     let depth_here = i32::from(local[2]).abs();
                     (radial < half_squared.wrapping_mul(9) >> 3 && depth_here < i32::from(depth))
@@ -291,7 +291,7 @@ impl ObjectArena {
 
     /// 0048B4EE..0048B705: the actor tracked last update. Inside the ring
     /// and no longer in front of it (local Z at most 0) it passes, as does
-    /// a selector-12 actor anywhere near a +18E gate. With +190 no alien may
+    /// a scientist actor anywhere near a +18E gate. With +190 no alien may
     /// be left; with +18C and +191 the first player must own that grant.
     fn selector30_crossing<H: Selector30UpdateHost>(
         &mut self,
@@ -318,8 +318,8 @@ impl ObjectArena {
             state.word_18c,
             state.byte_191,
         );
-        let selector12 = gate_18e != 0 && self.selector12_actor(passing).is_ok();
-        if !selector12 && (radial_squared(local) >= half_squared || local[2] > 0) {
+        let scientist = gate_18e != 0 && self.scientist_actor(passing).is_ok();
+        if !scientist && (radial_squared(local) >= half_squared || local[2] > 0) {
             return Ok(());
         }
         if byte_190 != 0 {

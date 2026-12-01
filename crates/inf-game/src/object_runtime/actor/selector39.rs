@@ -327,7 +327,7 @@ impl ObjectArena {
                 DerivedActorClass::Turret(_) => self.selector11_link_message(target, code)?,
                 DerivedActorClass::Objectives(_) => self.selector60_link_message(target, code)?,
                 // 004270B0 (central derived, the family/probe/4236 bases and
-                // selectors 10/34/35/36/77) and selector 12's 00468BE0 act
+                // selectors 10/34/35/36/77) and scientist's 00468BE0 act
                 // only on codes 0xD and 0x16.
                 DerivedActorClass::Base
                 | DerivedActorClass::Eye(_)

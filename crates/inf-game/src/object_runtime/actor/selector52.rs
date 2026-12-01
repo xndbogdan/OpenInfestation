@@ -3,7 +3,7 @@
 //! 00527C00 but for +00 (004110E0, the same 0047AA60 teardown), +04 (the
 //! commands 00454880), +14 (the model values 00454720), +24 (the update
 //! 00454630), +8C (004547E0, its pickup and drop, which the vehicle's carry
-//! owns for selector 12 alone) and +98 (004546F0, messages 7 and 8).
+//! owns for scientist alone) and +98 (004546F0, messages 7 and 8).
 //!
 //! A course target's after-load sends its linked rigs message 7 (0043B720),
 //! and while any link holds a rig it calls the resource mines within 2000

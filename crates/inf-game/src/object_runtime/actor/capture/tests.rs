@@ -2,7 +2,7 @@ use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorRegistryConfig, ActorTerrainInputs,
     DerivedActorConstructionRequest, ObjectList, ObjectNode, ObjectNodeKind,
-    Selector12GrantContext,
+    ScientistGrantContext,
 };
 
 const REGISTRY_NULL: ActorHandle = ActorHandle::from_raw(0x0801_0000);
@@ -153,18 +153,18 @@ fn constructor_holes_are_unknown_across_shared_and_derived_prefixes() {
         virtual_address: inf_formats::GRANT_TABLE_ADDRESS,
         records: Vec::new(),
     };
-    let selector12 = f
+    let scientist = f
         .arena
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             request,
             &mut 0,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &grants,
                 first_player_grants: Some(&[0; 6]),
             },
         )
         .unwrap();
-    for actor in [f.actor, derived, family, selector12] {
+    for actor in [f.actor, derived, family, scientist] {
         let state = f.arena.actor(actor).unwrap();
         assert_eq!(state.capture_source, None);
         assert_eq!(state.flags_before_capture, None);

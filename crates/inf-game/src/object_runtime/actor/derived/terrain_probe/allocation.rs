@@ -101,7 +101,7 @@ impl ObjectArena {
         miss: impl FnOnce(&mut Self, ObjectId, [u16; 2]) -> Result<u32, E>,
     ) -> Result<u8, FamilyTerrainProbeError<E>> {
         let prepared = self
-            .family429e20_actor_mut(actor)?
+            .probe_unit_actor_mut(actor)?
             .probe_234
             .as_mut()
             .ok_or(FamilyTerrainProbeError::MissingCache(actor))?
@@ -116,7 +116,7 @@ impl ObjectArena {
         let sample = miss(self, actor, token.prepared.position_words)
             .map_err(|error| FamilyTerrainProbeError::Cache(TerrainProbeError::Host(error)))?;
         let current = self
-            .family429e20_actor_mut(actor)?
+            .probe_unit_actor_mut(actor)?
             .probe_234
             .as_mut()
             .ok_or(FamilyTerrainProbeError::MissingCache(actor))?;

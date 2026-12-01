@@ -39,8 +39,8 @@ fn fixture(input: &Value, stop_refresh: bool) -> (ObjectArena, ObjectId, [Native
         },
         world_mask_limits: [3, 3],
     };
-    let actor = arena.allocate_selector10_actor(request(), &mut 0).unwrap();
-    let referent = arena.allocate_selector10_actor(request(), &mut 0).unwrap();
+    let actor = arena.allocate_walker_actor(request(), &mut 0).unwrap();
+    let referent = arena.allocate_walker_actor(request(), &mut 0).unwrap();
     arena.owned_mut(actor).unwrap().state.base.position_words = Some(xyz(&input["position"]));
     let refresh = if stop_refresh {
         "error"

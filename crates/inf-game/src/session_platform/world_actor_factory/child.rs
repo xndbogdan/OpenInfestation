@@ -14,7 +14,7 @@ use crate::{
         ActorFactoryInputs, BaseContext, CameraSettings, ConstructionFailurePolicy,
         ConstructionPositionSource, CreationListenerEffects, CreationListeners,
         DerivedActorFactoryInputs, ObjectArena, ObjectClass, ObjectConstructionOutcome,
-        ObjectConstructionRequest, ObjectId, Selector36ChildServiceError, VehicleFactoryInputs,
+        ObjectConstructionRequest, ObjectId, TrackedTankChildServiceError, VehicleFactoryInputs,
     },
     process_particles::factories::ParticleFactoryProcessState,
     terrain_runtime::TerrainRuntime,
@@ -120,7 +120,7 @@ impl WorldActorChildHost<'_, '_> {
         arena: &mut ObjectArena,
         request: WorldActorFactoryRequest<'_>,
         rng: &mut u32,
-    ) -> Result<Option<ObjectId>, Selector36ChildServiceError> {
+    ) -> Result<Option<ObjectId>, TrackedTankChildServiceError> {
         //47AB1D captures this before460310, including resource rejection.
         //Modes0/1 do not otherwise consume the captured argument in4600D0.
         self.process
@@ -301,12 +301,12 @@ impl WorldActorChildHost<'_, '_> {
         )
         .map_err(|error| match error {
             crate::object_runtime::ObjectConstructionError::Retained { object, source } => {
-                Selector36ChildServiceError::RetainedConstruction {
+                TrackedTankChildServiceError::RetainedConstruction {
                     object,
                     reason: source.to_string(),
                 }
             }
-            other => Selector36ChildServiceError::Owner(other.to_string()),
+            other => TrackedTankChildServiceError::Owner(other.to_string()),
         })?;
         Ok(match outcome {
             ObjectConstructionOutcome::Constructed(object) => {
@@ -425,7 +425,7 @@ impl BehaviorResourceFactory for BehaviorResourceOwners<'_> {
 }
 
 impl ActorChildHost for WorldActorChildHost<'_, '_> {
-    type Error = Selector36ChildServiceError;
+    type Error = TrackedTankChildServiceError;
 
     fn create_child_object(
         &mut self,
@@ -498,11 +498,11 @@ impl ActorChildHost for WorldActorChildHost<'_, '_> {
         //Other parent tables must establish their own virtual policy first.
         let admitted = arena.acam_vehicle_actor(parent).is_ok()
             || arena.selector15(parent).is_ok()
-            || arena.selector10_actor(parent).is_ok()
+            || arena.walker_actor(parent).is_ok()
             || arena.selector11_actor(parent).is_ok()
-            || arena.selector12_actor(parent).is_ok()
+            || arena.scientist_actor(parent).is_ok()
             || arena.selector35_actor(parent).is_ok()
-            || arena.selector36_actor(parent).is_ok()
+            || arena.tracked_tank_actor(parent).is_ok()
             || arena.selector77_actor(parent).is_ok();
         if !admitted {
             return Err(

@@ -9,7 +9,7 @@ use crate::{
     },
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-        DerivedActorConstructionRequest, ObjectClassKind, Selector12GrantContext, WorldPlayer,
+        DerivedActorConstructionRequest, ObjectClassKind, ScientistGrantContext, WorldPlayer,
     },
     HandlerResources, Installation, ResidencyRequest,
 };
@@ -42,14 +42,14 @@ fn arena() -> ObjectArena {
     arena
 }
 
-fn selector12(arena: &mut ObjectArena) -> ObjectId {
+fn scientist(arena: &mut ObjectArena) -> ObjectId {
     let grants = GrantTable {
         virtual_address: GRANT_TABLE_ADDRESS,
         records: Vec::new(),
     };
     let mut rng = 0;
     arena
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -67,7 +67,7 @@ fn selector12(arena: &mut ObjectArena) -> ObjectId {
                 world_mask_limits: [3, 3],
             },
             &mut rng,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &grants,
                 first_player_grants: None,
             },
@@ -283,21 +283,21 @@ fn owner_authentication_precedes_adjacent_mask_and_full_network_bypasses_records
 }
 
 #[test]
-fn selector12_null_and_unrepresented_binding_remain_late_offline_policies() {
+fn scientist_null_and_unrepresented_binding_remain_late_offline_policies() {
     let mut arena = arena();
-    let actor = selector12(&mut arena);
+    let actor = scientist(&mut arena);
     arena
-        .selector12_actor_mut(actor)
+        .scientist_actor_mut(actor)
         .unwrap()
         .grants_24c
         .mask_04 = high_owned();
     arena
-        .selector12_actor_mut(actor)
+        .scientist_actor_mut(actor)
         .unwrap()
         .grants_24c
         .vtable_00 = 0xdead_beef;
     arena.actor_mut(actor).unwrap().team = u32::MAX;
-    let target = GrantOwner::Selector12Actor24c(actor);
+    let target = GrantOwner::ScientistActor24c(actor);
     assert!(matches!(
         set(&mut arena, target, 1, &absent_context()),
         Err(LiveGrantError::MissingProcess { .. })
@@ -309,7 +309,7 @@ fn selector12_null_and_unrepresented_binding_remain_late_offline_policies() {
     };
     set(&mut arena, target, 2, &context).unwrap();
     arena
-        .selector12_actor_mut(actor)
+        .scientist_actor_mut(actor)
         .unwrap()
         .grants_24c
         .notification_owner_1c = 0x1234_5678;
@@ -321,7 +321,7 @@ fn selector12_null_and_unrepresented_binding_remain_late_offline_policies() {
         ..absent_context()
     };
     set(&mut arena, target, 4, &context).unwrap();
-    let selector = arena.selector12_actor(actor).unwrap();
+    let selector = arena.scientist_actor(actor).unwrap();
     let mut expected = high_owned();
     expected[0] |= 0x1e;
     assert_eq!(selector.grants_24c.mask_04, expected);
@@ -696,16 +696,16 @@ fn merge_source_first_empty_bypass_and_child_failure_stop_later_source_ids() {
             &absent_context(),
         )
         .unwrap();
-    let actor = selector12(&mut arena);
+    let actor = scientist(&mut arena);
     let base = arena.allocate(ObjectClassKind::Base);
     assert!(matches!(arena.mutate_live_grants(LiveGrantRequest {
-        target: GrantOwner::Selector12Actor24c(base), operation: LiveGrantOperation::Merge { source: GrantOwner::Player9c(missing) },
+        target: GrantOwner::ScientistActor24c(base), operation: LiveGrantOperation::Merge { source: GrantOwner::Player9c(missing) },
     }, &absent_context()), Err(LiveGrantError::Player(PlayerAttachError::UnknownPlayer(id))) if id == missing));
     arena.world_player_mut(source).unwrap().grants_9c = mask(&[1, 64]);
     assert!(matches!(
         arena.mutate_live_grants(
             LiveGrantRequest {
-                target: GrantOwner::Selector12Actor24c(actor),
+                target: GrantOwner::ScientistActor24c(actor),
                 operation: LiveGrantOperation::Merge {
                     source: GrantOwner::Player9c(source)
                 },
@@ -715,7 +715,7 @@ fn merge_source_first_empty_bypass_and_child_failure_stop_later_source_ids() {
         Err(LiveGrantError::MissingProcess { .. })
     ));
     assert_eq!(
-        arena.selector12_actor(actor).unwrap().grants_24c.mask_04,
+        arena.scientist_actor(actor).unwrap().grants_24c.mask_04,
         mask(&[1])
     );
     assert_eq!(
@@ -774,7 +774,7 @@ fn merge_ignores_source_high_ids_preserves_target_high_bits_and_same_owner_bypas
 #[test]
 fn copy_transfers_all_six_words_without_context_headers_messages_or_closure() {
     let mut arena = arena();
-    let actor = selector12(&mut arena);
+    let actor = scientist(&mut arena);
     let values = [
         0xa5a5_0001,
         0x1234_5678,
@@ -783,7 +783,7 @@ fn copy_transfers_all_six_words_without_context_headers_messages_or_closure() {
         0,
         0xffff_ffff,
     ];
-    let selector = arena.selector12_actor_mut(actor).unwrap();
+    let selector = arena.scientist_actor_mut(actor).unwrap();
     selector.grants_24c.mask_04 = values;
     selector.grants_24c.notification_owner_1c = u32::MAX;
     selector.grants_24c.vtable_00 = 0xdead_beef;
@@ -802,7 +802,7 @@ fn copy_transfers_all_six_words_without_context_headers_messages_or_closure() {
             LiveGrantRequest {
                 target: GrantOwner::Player9c(player),
                 operation: LiveGrantOperation::Copy {
-                    source: GrantOwner::Selector12Actor24c(actor),
+                    source: GrantOwner::ScientistActor24c(actor),
                 },
             },
             &absent_context(),
@@ -835,7 +835,7 @@ fn copy_equal_identity_still_authenticates_source_before_target() {
     let invalid = GrantOwner::Player9c(missing);
     for target in [
         invalid,
-        GrantOwner::Selector12Actor24c(arena.allocate(ObjectClassKind::Base)),
+        GrantOwner::ScientistActor24c(arena.allocate(ObjectClassKind::Base)),
     ] {
         assert!(
             matches!(arena.mutate_live_grants(LiveGrantRequest { target, operation: LiveGrantOperation::Copy { source: invalid } }, &absent_context()),

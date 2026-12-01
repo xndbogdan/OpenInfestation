@@ -33,7 +33,7 @@ mod projectile_retirement;
 mod furniture_radius;
 
 #[path = "session_platform/world_actor_factory/child/tests.rs"]
-mod selector36_child;
+mod tracked_tank_child;
 
 #[path = "session_platform/world_actor_factory/child/behavior_resource_tests.rs"]
 mod behavior_resource_cache;

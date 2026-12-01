@@ -1,4 +1,4 @@
-//! Common +100 selection 00428DB0, distinct selector12 selection 004686E0,
+//! Common +100 selection 00428DB0, distinct scientist selection 004686E0,
 //! scanner 00428BB0 and shared inline-table services 00482F50/00482FD0/00482D50.
 //! No actor update or scene attaches these kernels implicitly.
 
@@ -6,7 +6,7 @@ use crate::object_runtime::WeightedTargetConstructorNull;
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
-use super::{Family428650Class, Family429e20Class, FamilyTargetSlot};
+use super::{Family428650Class, ProbeUnitClass, FamilyTargetSlot};
 use crate::frontend_camera::AnimationClockSource;
 use crate::object_runtime::{
     ActorConstructionError, ActorHandle, BehaviorParticleAdapter, BehaviorParticleServices,
@@ -17,7 +17,7 @@ use crate::object_runtime::{
 use crate::process_particles::factories::ParticleFactoryProcessState;
 use crate::process_tasks::{ProcessTaskRuntime, TaskStorageError};
 
-/// The captured inline +1A0 allocation, including selector12's identical
+/// The captured inline +1A0 allocation, including scientist's identical
 /// storage. Row borrows never survive a candidate callback.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyTargetTable {
@@ -326,7 +326,7 @@ impl ObjectArena {
         let actor = request.actor;
         let radius = self.derived_actor(actor)?.radius as u32;
         let radius_squared = radius.wrapping_mul(radius);
-        // Admission of the exact family query tables, including selector12's
+        // Admission of the exact family query tables, including scientist's
         // identical +7C. Other derived-class virtuals are not inferred here.
         self.family428650_actor(actor)?;
         // Canonical +7C = 004027A0, after the radius capture. Its raw result
@@ -428,7 +428,7 @@ impl ObjectArena {
     }
 
     /// Actual represented family virtual +100; its two native stack arguments
-    /// are unused. Class custody selects distinct common/selector12 policies;
+    /// are unused. Class custody selects distinct common/scientist policies;
     /// mutable actor+B4 and scene identities do not select the callback.
     pub fn select_family_targets<H: FamilySelectionHost>(
         &mut self,
@@ -437,9 +437,9 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<bool, FamilySelectionError<H::Error>> {
         let actor = request.actor;
-        if matches!(&self.family428650_actor(actor)?.class, Family428650Class::Family429e20(state) if matches!(state.class, Family429e20Class::Selector12(_)))
+        if matches!(&self.family428650_actor(actor)?.class, Family428650Class::ProbeUnit(state) if matches!(state.class, ProbeUnitClass::Scientist(_)))
         {
-            return self.select_selector12_targets(request, context, host);
+            return self.select_scientist_targets(request, context, host);
         }
         self.select_common_family_targets(request, context, host)
     }
@@ -544,7 +544,7 @@ impl ObjectArena {
     }
 }
 
-mod selector12;
+mod scientist;
 
 #[cfg(test)]
 mod tests;
@@ -553,7 +553,7 @@ mod tests;
 mod native_receipts;
 
 #[cfg(test)]
-mod selector12_native_receipts;
+mod scientist_native_receipts;
 
 #[cfg(test)]
 pub(super) mod native_support;

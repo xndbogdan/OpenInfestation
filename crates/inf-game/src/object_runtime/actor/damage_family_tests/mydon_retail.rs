@@ -1,4 +1,4 @@
-//! Terra Nova's two mydons (resource 96, selector 10, team 1) where the
+//! Terra Nova's two mydons (resource 96, walker, team 1) where the
 //! recording `Infest05.run` held them when its player's cannon hit one:
 //! `00428040` admitted the vehicle and called the broadcast `004281B0` at
 //! `1D313C:63E`. The broadcast reaches same-team, same-resource units within

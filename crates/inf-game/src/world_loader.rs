@@ -288,7 +288,7 @@ pub fn load_world(
     let mut objects = Vec::with_capacity(placements.inputs().len());
     let mut skipped = Vec::new();
     for placement in placements.inputs() {
-        // Selector 12 queries the current first player's live grant mask.
+        // scientist queries the current first player's live grant mask.
         let first_grants = match arena.first_player() {
             Some(player) => Some(arena.world_player(player)?.grants_9c),
             None => None,

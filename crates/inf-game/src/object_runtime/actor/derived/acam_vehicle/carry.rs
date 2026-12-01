@@ -505,8 +505,8 @@ impl ObjectArena {
         saved: &mut ActorCaptureSavedFlags,
         context: VehicleCarryContext<'_>,
     ) -> Result<bool, VehicleCarryError<E>> {
-        if self.selector12_actor(actor).is_ok() {
-            return self.capture_selector12(actor, source, saved, context);
+        if self.scientist_actor(actor).is_ok() {
+            return self.capture_scientist(actor, source, saved, context);
         }
         if self.selector73(actor).is_ok() {
             return self.capture_selector73(actor, source, saved, context);
@@ -775,7 +775,7 @@ impl ObjectArena {
     /// 00468220, class 12's +8C, on its capture arm (a nonzero low byte
     /// of the operation; the take passes 1). The drop's release arm is
     /// [`Self::release_carried_actor`].
-    fn capture_selector12<E>(
+    fn capture_scientist<E>(
         &mut self,
         actor: ObjectId,
         source: ActorHandle,
@@ -829,7 +829,7 @@ impl ObjectArena {
             LiveGrantRequest {
                 target: GrantOwner::Player9c(player),
                 operation: LiveGrantOperation::Merge {
-                    source: GrantOwner::Selector12Actor24c(actor),
+                    source: GrantOwner::ScientistActor24c(actor),
                 },
             },
             &LiveGrantContext {
@@ -861,7 +861,7 @@ impl ObjectArena {
         host: &mut H,
         rng: &mut u32,
     ) -> Result<bool, VehicleCarryError<H::Error>> {
-        self.selector12_actor(scientist)?;
+        self.scientist_actor(scientist)?;
         let handle = self.actor(vehicle)?.handle;
         let lookup = PlayerActorLookupContext {
             process: Some(context.process),
@@ -1044,7 +1044,7 @@ impl ObjectArena {
             }
             return Ok(());
         }
-        if self.selector12_actor(actor).is_err() {
+        if self.scientist_actor(actor).is_err() {
             return Err(VehicleCarryError::CaptureBoundary(actor));
         }
         let helper = self.family428650_actor(actor)?.helper_218.is_some();
@@ -1221,7 +1221,7 @@ impl ObjectArena {
         &self,
         actor: ObjectId,
     ) -> Result<Option<ObjectId>, VehicleCarryError<E>> {
-        if self.selector12_actor(actor).is_ok() {
+        if self.scientist_actor(actor).is_ok() {
             return Ok(Some(actor));
         }
         let item = self.is_bomb29(actor)
@@ -1240,7 +1240,7 @@ impl ObjectArena {
         Err(VehicleCarryError::ViewBoundary(actor))
     }
 
-    /// 00468C40 on a selector-12 view. An unchanged team returns at once.
+    /// 00468C40 on a scientist view. An unchanged team returns at once.
     /// 00468C40, class 12's team change, on the carried actor's view.
     pub(in crate::object_runtime) fn join_vehicle_team<E>(
         &mut self,

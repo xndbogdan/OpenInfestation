@@ -18,7 +18,7 @@ fn actor_fixture(spec: &Value) -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let actor = arena
-        .allocate_family429e20_actor(
+        .allocate_probe_unit_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:

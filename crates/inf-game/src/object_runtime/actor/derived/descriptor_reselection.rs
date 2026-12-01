@@ -27,7 +27,7 @@ pub struct FamilyTimedDescriptorRequest {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyEvadeEntryKind {
-    /// Parent/selector10/selector36 final+128=423E50.
+    /// Parent/walker/tracked_tank final+128=423E50.
     Common128,
     /// Selector35 final+128=43DE00, with the late +234/+230 suffix.
     Selector35128,
@@ -85,7 +85,7 @@ impl ObjectArena {
         }
         match request.kind {
             FamilyEvadeEntryKind::Common128 => {
-                self.family4236d0_actor(actor)?;
+                self.ground_unit_actor(actor)?;
             }
             FamilyEvadeEntryKind::Selector35128 => {
                 self.selector35_actor(actor)?;
@@ -147,7 +147,7 @@ impl ObjectArena {
         request: FamilyTimedDescriptorRequest,
         rng: &mut u32,
     ) -> Result<(), FamilyTimedDescriptorError> {
-        self.family4236d0_actor(actor)?;
+        self.ground_unit_actor(actor)?;
         let missing = |offset| FamilyTimedDescriptorError::MissingField { actor, offset };
         let timer =
             self.family428650_actor(actor)?.words_188_19c[1].ok_or_else(|| missing(0x18c))?;

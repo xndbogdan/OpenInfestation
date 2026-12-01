@@ -12,8 +12,8 @@ impl ObjectArena {
         current: bool,
         rng: &mut FamilyDescriptorScoreRng<'_>,
     ) -> Result<i32, Error> {
-        let common = self.family4236d0_actor(actor).is_ok();
-        if !common && self.selector12_actor(actor).is_err() && self.selector35_actor(actor).is_err()
+        let common = self.ground_unit_actor(actor).is_ok();
+        if !common && self.scientist_actor(actor).is_err() && self.selector35_actor(actor).is_err()
         {
             return Err(Error::RequiredActorVirtual {
                 actor,
@@ -26,7 +26,7 @@ impl ObjectArena {
         if !common || !current {
             return Ok(source);
         }
-        if self.family4236d0_actor(actor)?.byte_260 == 0 {
+        if self.ground_unit_actor(actor)?.byte_260 == 0 {
             let state = match rng {
                 FamilyDescriptorScoreRng::Available(state) => &mut **state,
                 FamilyDescriptorScoreRng::RequiredAtReach => {
@@ -50,7 +50,7 @@ impl ObjectArena {
                 address: 0x0042_4f86,
             })?;
         let object = self.native_target(reference)?.object_referent();
-        self.family4236d0_actor_mut(actor)?.byte_260 = 1;
+        self.ground_unit_actor_mut(actor)?.byte_260 = 1;
         let Some(object) = object else {
             return Ok(source);
         };
@@ -105,7 +105,7 @@ impl ObjectArena {
         let dot =
             (direction[2] * forward[2] + direction[1] * forward[1]) + direction[0] * forward[0];
         if dot > f64::from(f32::from_bits(0x3f66_6666)) {
-            self.family4236d0_actor_mut(actor)?.byte_260 = 0;
+            self.ground_unit_actor_mut(actor)?.byte_260 = 0;
         }
         Ok(source)
     }

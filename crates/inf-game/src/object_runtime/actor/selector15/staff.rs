@@ -91,7 +91,7 @@ impl ObjectArena {
         Ok(false)
     }
 
-    /// `0042F170`, the factory's `+D0`, offered `scientist` (a selector-12
+    /// `0042F170`, the factory's `+D0`, offered `scientist` (a scientist
     /// actor). Returns whether the factory took it.
     pub fn factory_take_scientist<H: FactoryStaffHost>(
         &mut self,
@@ -106,7 +106,7 @@ impl ObjectArena {
             LiveGrantRequest {
                 target: GrantOwner::Selector15Factory198(factory),
                 operation: LiveGrantOperation::Merge {
-                    source: GrantOwner::Selector12Actor24c(scientist),
+                    source: GrantOwner::ScientistActor24c(scientist),
                 },
             },
             &host.grants(),

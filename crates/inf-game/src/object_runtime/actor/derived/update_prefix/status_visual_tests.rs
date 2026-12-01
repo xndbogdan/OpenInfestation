@@ -247,7 +247,7 @@ fn receipt() -> Receipt {
 }
 
 fn supplied_arena(case: &Case) -> (ObjectArena, ObjectId) {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector12);
+    let (mut arena, actor) = fixture(FamilyUpdateClass::Scientist);
     let base = &mut arena.owned_mut(actor).unwrap().state.base;
     base.size = case.size;
     base.dirty_word = case.dirty;
@@ -308,7 +308,7 @@ fn authenticated_status_visual_preserves_native_packets_draw_order_and_failure_p
         assert_eq!(host.events, case.events, "{}", case.name);
         assert_eq!(snapshot(&arena, actor), case.final_state, "{}", case.name);
         assert_eq!(host.rng, case.final_rng, "{}", case.name);
-        assert_eq!(arena.family429e20_actor(actor).unwrap().word_230, None);
+        assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         assert_eq!(arena.family428650_actor(actor).unwrap().word_220, None);
         if let Some(position) = case.mutation.as_ref().and_then(|value| value.position) {
             assert_eq!(

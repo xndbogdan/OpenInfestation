@@ -1,5 +1,5 @@
 use super::*;
-use crate::{name_entry::name_entry_rng_next, object_runtime::Family4236d0Class};
+use crate::{name_entry::name_entry_rng_next, object_runtime::GroundUnitClass};
 
 impl ObjectArena {
     pub(super) fn family_dying_update<H: FamilyDyingHost + ?Sized>(
@@ -9,13 +9,13 @@ impl ObjectArena {
         host: &mut H,
         rng: &mut u32,
     ) -> Result<(), FamilyDyingError<H::Error>> {
-        let selector36 = matches!(
-            self.family4236d0_actor(actor)?.class,
-            Family4236d0Class::Selector36(_)
+        let tracked_tank = matches!(
+            self.ground_unit_actor(actor)?.class,
+            GroundUnitClass::TrackedTank(_)
         );
         self.shared_dying_update(actor, microseconds, host, rng)?;
-        if selector36 {
-            self.selector36_dying_trail(actor, host, rng)?;
+        if tracked_tank {
+            self.tracked_tank_dying_trail(actor, host, rng)?;
         }
         Ok(())
     }
@@ -28,7 +28,7 @@ impl ObjectArena {
         host: &mut H,
         rng: &mut u32,
     ) -> Result<(), FamilyDyingError<H::Error>> {
-        let family = self.family4236d0_actor(actor)?;
+        let family = self.ground_unit_actor(actor)?;
         let stage = family.word_240;
         let table = family.table_244;
         let elapsed = self.family428650_actor(actor)?.words_188_19c[0].ok_or(
@@ -48,22 +48,22 @@ impl ObjectArena {
             }
             host.stage_change(self, actor, 0, rng)
                 .map_err(|error| service(0x4245c0, error))?;
-            let next = self.family4236d0_actor(actor)?.word_240.wrapping_add(1);
-            self.family4236d0_actor_mut(actor)?.word_240 = next;
+            let next = self.ground_unit_actor(actor)?.word_240.wrapping_add(1);
+            self.ground_unit_actor_mut(actor)?.word_240 = next;
             host.stage_change(self, actor, 1, rng)
                 .map_err(|error| service(0x4245d9, error))?;
-            if self.family4236d0_actor(actor)?.word_240 == 1
-                && self.family4236d0_actor(actor)?.word_264 & 0x20 == 0
+            if self.ground_unit_actor(actor)?.word_240 == 1
+                && self.ground_unit_actor(actor)?.word_264 & 0x20 == 0
             {
                 host.stage_change(self, actor, 0, rng)
                     .map_err(|error| service(0x4245f7, error))?;
-                let next = self.family4236d0_actor(actor)?.word_240.wrapping_add(1);
-                self.family4236d0_actor_mut(actor)?.word_240 = next;
+                let next = self.ground_unit_actor(actor)?.word_240.wrapping_add(1);
+                self.ground_unit_actor_mut(actor)?.word_240 = next;
                 host.stage_change(self, actor, 1, rng)
                     .map_err(|error| service(0x424610, error))?;
             }
         }
-        match self.family4236d0_actor(actor)?.word_240 {
+        match self.ground_unit_actor(actor)?.word_240 {
             1 => {
                 // Native captures each scale before its random draw, keeps
                 // low32 IMUL, then performs signed SAR8 and comparison.
@@ -197,7 +197,7 @@ impl ObjectArena {
 
     /// 00481FC0 always consumes its first RNG after normal shared return,
     /// including a state-zero transition. Integer division precedes stage>3.
-    fn selector36_dying_trail<H: FamilyDyingHost + ?Sized>(
+    fn tracked_tank_dying_trail<H: FamilyDyingHost + ?Sized>(
         &mut self,
         actor: ObjectId,
         host: &mut H,
@@ -207,7 +207,7 @@ impl ObjectArena {
             return Ok(());
         }
         let random = i32::from(name_entry_rng_next(rng) as u16);
-        let family = self.family4236d0_actor(actor)?;
+        let family = self.ground_unit_actor(actor)?;
         let stage = family.word_240;
         let table = family.table_244;
         let elapsed = self.family428650_actor(actor)?.words_188_19c[0].ok_or(

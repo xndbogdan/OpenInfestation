@@ -360,7 +360,7 @@ fn original_complete_host_wrappers_and_final_component_tables_are_exact() {
 }
 
 #[test]
-fn original_selector12_virtual124_ret4_and_active_other_class_chain_are_exact() {
+fn original_scientist_virtual124_ret4_and_active_other_class_chain_are_exact() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail");
     let raw = std::fs::read(root.join("Infest.exe")).unwrap();
     assert_eq!(

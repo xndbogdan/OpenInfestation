@@ -8,7 +8,7 @@
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
-use super::{Family428650Class, Family429e20Class};
+use super::{Family428650Class, ProbeUnitClass};
 use crate::object_runtime::{FollowTargetRequest, ObjectArena, ObjectError, ObjectId};
 
 /// The status `00423AA5` publishes at `+228`: "Follow Player".
@@ -24,14 +24,14 @@ pub enum FamilyFollowPlayerError {
 
 impl ObjectArena {
     /// Whether the actor's final table is one of the 004236D0 family's.
-    pub(super) fn follows_player_as_family4236d0(
+    pub(super) fn follows_player_as_ground_unit(
         &self,
         actor: ObjectId,
     ) -> Result<bool, ObjectError> {
         Ok(matches!(
             &self.family428650_actor(actor)?.class,
-            Family428650Class::Family429e20(state)
-                if matches!(&state.class, Family429e20Class::Family4236d0(_))
+            Family428650Class::ProbeUnit(state)
+                if matches!(&state.class, ProbeUnitClass::GroundUnit(_))
         ))
     }
 
@@ -89,7 +89,7 @@ impl ObjectArena {
         if !entering {
             return Ok(());
         }
-        if !self.follows_player_as_family4236d0(actor)? {
+        if !self.follows_player_as_ground_unit(actor)? {
             return Err(FamilyFollowPlayerError::RequiredActorVirtual(actor));
         }
         self.family428650_actor_mut(actor)?.word_228 = FOLLOW_PLAYER_STATUS;

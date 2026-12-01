@@ -498,7 +498,7 @@ fn new_target_keeps_writes_on_selection_failure_and_broadcast_reads_current_fiel
 {
     let (mut arena, _, mut host, mut rng) = setup();
     let actor = arena
-        .allocate_family4236d0_actor(construction([0; 3]), &mut 1)
+        .allocate_ground_unit_actor(construction([0; 3]), &mut 1)
         .unwrap();
     arena.owned_mut(actor).unwrap().state.base.flags = 0x4000;
     host.fail_selection = true;
@@ -580,9 +580,9 @@ fn retail_vtables_pin_family_d4_and_actual_114_dispatch() {
         (0x0052_0f34u32, 0x0040_1310), //428650
         (0x0052_1164, 0x0040_1310),    //429E20
         (0x0052_0b84, 0x0043_f3d0),    //4236D0
-        (0x0052_0cc8, 0x0043_f3d0),    //selector10
-        (0x0052_7058, 0x0040_1310),    //selector12
-        (0x0052_7ee0, 0x0043_f3d0),    //selector36
+        (0x0052_0cc8, 0x0043_f3d0),    //walker
+        (0x0052_7058, 0x0040_1310),    //scientist
+        (0x0052_7ee0, 0x0043_f3d0),    //tracked_tank
         (0x0052_273c, 0x0043_f3d0),    //selector35
         (0x0052_1eac, 0x0043_f3d0),    //selector34
     ] {

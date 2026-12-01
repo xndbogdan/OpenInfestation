@@ -7,7 +7,7 @@
 use thiserror::Error;
 
 use super::{
-    DerivedActorError, Family428650Class, Family429e20Class, FamilyHelperHistoryError,
+    DerivedActorError, Family428650Class, ProbeUnitClass, FamilyHelperHistoryError,
     FamilyHelperHistoryInputs,
 };
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
@@ -25,9 +25,9 @@ pub use periodic::{FamilyPeriodicProbeRequest, FamilyPeriodicRecord};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FamilyBehaviorProfile {
     /// 00425AF0: WORD +266 indexes three pairs at 00530790.
-    Family4236d0 { mode: u16 },
+    GroundUnit { mode: u16 },
     /// 00468D10: virtual +7C is the admitted +140 behavior owner.
-    Selector12 { behavior_present: bool },
+    Scientist { behavior_present: bool },
     /// 0043F880, following its separate +210/+20C timer prefix.
     Selector35,
     /// 00435050: Selector35's +210/+20C prefix over its own tables.
@@ -37,14 +37,14 @@ pub enum FamilyBehaviorProfile {
 impl FamilyBehaviorProfile {
     pub fn descriptor_table(self) -> Option<(u32, i32)> {
         match self {
-            Self::Family4236d0 { mode: 0 } => Some((0x0053_0740, 3)),
-            Self::Family4236d0 { mode: 1 } => Some((0x0053_074c, 8)),
-            Self::Family4236d0 { mode: 2 } => Some((0x0053_076c, 9)),
-            Self::Family4236d0 { .. } => None,
-            Self::Selector12 {
+            Self::GroundUnit { mode: 0 } => Some((0x0053_0740, 3)),
+            Self::GroundUnit { mode: 1 } => Some((0x0053_074c, 8)),
+            Self::GroundUnit { mode: 2 } => Some((0x0053_076c, 9)),
+            Self::GroundUnit { .. } => None,
+            Self::Scientist {
                 behavior_present: false,
             } => Some((0x0053_a098, 8)),
-            Self::Selector12 {
+            Self::Scientist {
                 behavior_present: true,
             } => Some((0x0053_a0b8, 9)),
             Self::Selector35 => Some((0x0053_3d38, 12)),
@@ -54,8 +54,8 @@ impl FamilyBehaviorProfile {
 
     pub fn periodic_table(self) -> (u32, i32) {
         match self {
-            Self::Family4236d0 { .. } => (0x0053_07b0, 3),
-            Self::Selector12 { .. } => (0x0053_a0e0, 5),
+            Self::GroundUnit { .. } => (0x0053_07b0, 3),
+            Self::Scientist { .. } => (0x0053_a0e0, 5),
             Self::Selector35 => (0x0053_3d80, 3),
             Self::Selector34 => (0x0053_2a20, 3),
         }
@@ -116,7 +116,7 @@ pub trait FamilyBehaviorHost {
         bias: i32,
     ) -> Result<i32, Self::Error>;
     /// Unowned actor virtual +110, used only for a noncurrent candidate.
-    /// The dispatcher executes recovered family4236d0/selector12/selector35
+    /// The dispatcher executes recovered ground_unit/scientist/selector35
     /// methods through random and their live retained allocations instead.
     fn candidate_bias(
         &mut self,
@@ -209,9 +209,9 @@ impl ObjectArena {
         actor: ObjectId,
     ) -> Result<FamilyBehaviorProfile, FamilyBehaviorError<E>> {
         match &self.family428650_actor(actor)?.class {
-            Family428650Class::Family429e20(state) => match &state.class {
-                Family429e20Class::Family4236d0(state) => {
-                    let profile = FamilyBehaviorProfile::Family4236d0 {
+            Family428650Class::ProbeUnit(state) => match &state.class {
+                ProbeUnitClass::GroundUnit(state) => {
+                    let profile = FamilyBehaviorProfile::GroundUnit {
                         mode: state.word_266,
                     };
                     if profile.descriptor_table().is_none() {
@@ -219,7 +219,7 @@ impl ObjectArena {
                     }
                     Ok(profile)
                 }
-                Family429e20Class::Selector12(_) => Ok(FamilyBehaviorProfile::Selector12 {
+                ProbeUnitClass::Scientist(_) => Ok(FamilyBehaviorProfile::Scientist {
                     behavior_present: self.derived_actor(actor)?.behavior.is_some(),
                 }),
                 _ => Err(FamilyBehaviorError::UnsupportedProfile(actor)),
@@ -262,15 +262,15 @@ impl ObjectArena {
                     }
                 }
             }
-            FamilyBehaviorProfile::Family4236d0 { .. }
-            | FamilyBehaviorProfile::Selector12 {
+            FamilyBehaviorProfile::GroundUnit { .. }
+            | FamilyBehaviorProfile::Scientist {
                 behavior_present: true,
             } => {
                 if self.family428650_actor(actor)?.helper_218.is_some() {
                     self.fade_family_helper_history(actor, microseconds, helper_inputs)?;
                 }
             }
-            FamilyBehaviorProfile::Selector12 {
+            FamilyBehaviorProfile::Scientist {
                 behavior_present: false,
             } => {}
         }
@@ -536,9 +536,9 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<i32, FamilyBehaviorError<H::Error>> {
         let recovered = match &self.family428650_actor(actor)?.class {
-            Family428650Class::Family429e20(state) => matches!(
+            Family428650Class::ProbeUnit(state) => matches!(
                 state.class,
-                Family429e20Class::Selector12(_) | Family429e20Class::Family4236d0(_)
+                ProbeUnitClass::Scientist(_) | ProbeUnitClass::GroundUnit(_)
             ),
             Family428650Class::Selector35(_) | Family428650Class::Selector34(_) => true,
             _ => false,
@@ -559,20 +559,20 @@ impl ObjectArena {
         // changed, and missing custody must preserve the preceding draw.
         let (allocation, retained_offset, word_offset, missing) =
             match &self.family428650_actor(actor)?.class {
-                Family428650Class::Family429e20(state) => match &state.class {
-                    Family429e20Class::Selector12(state) => {
+                Family428650Class::ProbeUnit(state) => match &state.class {
+                    ProbeUnitClass::Scientist(state) => {
                         let retained = state
                             .retained_23c
                             .as_ref()
-                            .ok_or(DerivedActorError::MissingSelector12Payload)?;
+                            .ok_or(DerivedActorError::MissingScientistPayload)?;
                         (
                             retained.allocation(),
                             retained.allocation_offset,
                             0x10,
-                            DerivedActorError::MissingSelector12Payload,
+                            DerivedActorError::MissingScientistPayload,
                         )
                     }
-                    Family429e20Class::Family4236d0(state) => {
+                    ProbeUnitClass::GroundUnit(state) => {
                         let retained = state
                             .retained_23c
                             .as_ref()

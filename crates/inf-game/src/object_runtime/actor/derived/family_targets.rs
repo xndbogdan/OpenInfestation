@@ -1,7 +1,7 @@
 //! Family target storage and lifetime policies. Slot names retain native
 //! offsets until each score producer's gameplay meaning is independently owned.
 
-use super::{Family428650Class, Family429e20Class};
+use super::{Family428650Class, ProbeUnitClass};
 use crate::object_runtime::{
     NativeTargetError, NativeWeightedTarget, ObjectArena, ObjectError, ObjectId,
     WeightedTargetRequest,
@@ -31,7 +31,7 @@ impl FamilyTargetSlot {
         Self::Target1fc,
     ];
 
-    pub const SELECTOR12: [Self; 4] = [
+    pub const SCIENTIST: [Self; 4] = [
         Self::Target26c,
         Self::Target274,
         Self::Target27c,
@@ -46,17 +46,17 @@ impl FamilyTargetSlot {
             Self::Target1ec => TargetStorage::Common(3),
             Self::Target1f4 => TargetStorage::Common(4),
             Self::Target1fc => TargetStorage::Common(5),
-            Self::Target26c => TargetStorage::Selector12(0),
-            Self::Target274 => TargetStorage::Selector12(1),
-            Self::Target27c => TargetStorage::Selector12(2),
-            Self::Target284 => TargetStorage::Selector12(3),
+            Self::Target26c => TargetStorage::Scientist(0),
+            Self::Target274 => TargetStorage::Scientist(1),
+            Self::Target27c => TargetStorage::Scientist(2),
+            Self::Target284 => TargetStorage::Scientist(3),
         }
     }
 
     pub fn pointer_offset(self) -> u32 {
         match self.storage() {
             TargetStorage::Common(index) => 0x1d4 + index as u32 * 8,
-            TargetStorage::Selector12(index) => 0x26c + index as u32 * 8,
+            TargetStorage::Scientist(index) => 0x26c + index as u32 * 8,
         }
     }
 
@@ -68,14 +68,14 @@ impl FamilyTargetSlot {
 #[derive(Clone, Copy)]
 enum TargetStorage {
     Common(usize),
-    Selector12(usize),
+    Scientist(usize),
 }
 
 #[derive(Clone, Copy)]
 enum TargetClearPolicy {
     CurrentOnly,
-    Family4236d0,
-    Selector12,
+    GroundUnit,
+    Scientist,
     Scalar293d0,
 }
 
@@ -93,10 +93,10 @@ impl ObjectArena {
                     score: family.words_1d8_200[index],
                 }
             }
-            TargetStorage::Selector12(index) => {
-                let Family429e20Class::Selector12(state) = &self.family429e20_actor(actor)?.class
+            TargetStorage::Scientist(index) => {
+                let ProbeUnitClass::Scientist(state) = &self.probe_unit_actor(actor)?.class
                 else {
-                    return Err(ObjectError::NotSelector12(actor));
+                    return Err(ObjectError::NotScientist(actor));
                 };
                 NativeWeightedTarget {
                     target: state.targets_26c_284[index],
@@ -111,7 +111,7 @@ impl ObjectArena {
         })
     }
 
-    /// One adapter for the common six and independent selector12 four pairs. Preserve the
+    /// One adapter for the common six and independent scientist four pairs. Preserve the
     /// shared publisher's early score/identity writes even when a reached
     /// referent read or allocation service fails.
     pub fn publish_family_target(
@@ -128,11 +128,11 @@ impl ObjectArena {
                 family.targets_1d4_1fc[index] = pair.target;
                 family.words_1d8_200[index] = pair.score;
             }
-            TargetStorage::Selector12(index) => {
-                let Family429e20Class::Selector12(state) =
-                    &mut self.family429e20_actor_mut(actor)?.class
+            TargetStorage::Scientist(index) => {
+                let ProbeUnitClass::Scientist(state) =
+                    &mut self.probe_unit_actor_mut(actor)?.class
                 else {
-                    return Err(ObjectError::NotSelector12(actor).into());
+                    return Err(ObjectError::NotScientist(actor).into());
                 };
                 state.targets_26c_284[index] = pair.target;
                 *[
@@ -163,17 +163,17 @@ impl ObjectArena {
     }
 
     /// Actual virtual +10C policies. Base/probe-only classes invoke 00429460
-    /// alone; family4236d0/selector12 and scalar293d0 classes have suffixes.
+    /// alone; ground_unit/scientist and scalar293d0 classes have suffixes.
     pub fn clear_family_behavior_targets(&mut self, actor: ObjectId) -> Result<(), ObjectError> {
         let policy = match &self.family428650_actor(actor)?.class {
             Family428650Class::Base => TargetClearPolicy::CurrentOnly,
             Family428650Class::Selector34(_) | Family428650Class::Selector35(_) => {
                 TargetClearPolicy::Scalar293d0
             }
-            Family428650Class::Family429e20(state) => match state.class {
-                Family429e20Class::Base => TargetClearPolicy::CurrentOnly,
-                Family429e20Class::Family4236d0(_) => TargetClearPolicy::Family4236d0,
-                Family429e20Class::Selector12(_) => TargetClearPolicy::Selector12,
+            Family428650Class::ProbeUnit(state) => match state.class {
+                ProbeUnitClass::Base => TargetClearPolicy::CurrentOnly,
+                ProbeUnitClass::GroundUnit(_) => TargetClearPolicy::GroundUnit,
+                ProbeUnitClass::Scientist(_) => TargetClearPolicy::Scientist,
             },
         };
         self.clear_family_current_targets(actor)?;
@@ -200,8 +200,8 @@ impl ObjectArena {
                 state.word_230 = 150;
                 state.byte_238 = 1;
             }
-            Family428650Class::Family429e20(state) => {
-                if let Family429e20Class::Family4236d0(state) = &mut state.class {
+            Family428650Class::ProbeUnit(state) => {
+                if let ProbeUnitClass::GroundUnit(state) = &mut state.class {
                     state.byte_260 = 1;
                 }
             }

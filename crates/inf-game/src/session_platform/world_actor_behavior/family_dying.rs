@@ -429,7 +429,7 @@ impl FamilyDyingHost for DyingServices<'_, '_> {
         arena: &mut ObjectArena,
         actor: ObjectId,
     ) -> Result<NativeBasis, String> {
-        arena.family4236d0_actor(actor).map_err(|e| e.to_string())?;
+        arena.ground_unit_actor(actor).map_err(|e| e.to_string())?;
         Ok(arena
             .actor(actor)
             .map_err(|e| e.to_string())?
@@ -631,10 +631,10 @@ impl FamilyDyingHost for DyingServices<'_, '_> {
                 )
                 .map(|_| ())
                 .map_err(|e| e.to_string()),
-            FamilyDyingEffect::Selector36Child => {
+            FamilyDyingEffect::TrackedTankChild => {
                 let math = NativeBasisMath::new(*self.sine);
                 arena
-                    .spawn_selector36_child(
+                    .spawn_tracked_tank_child(
                         actor,
                         &mut self.factory(&math, &mut RequiredListenerEffects),
                         rng,

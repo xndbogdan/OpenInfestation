@@ -5,7 +5,7 @@ use crate::object_runtime::{
 };
 
 const SINE: [u16; 4096] = [0; 4096];
-const PROFILE: FamilyBehaviorProfile = FamilyBehaviorProfile::Family4236d0 { mode: 1 };
+const PROFILE: FamilyBehaviorProfile = FamilyBehaviorProfile::GroundUnit { mode: 1 };
 
 fn fixture() -> (ObjectArena, ObjectId) {
     let mut arena = ObjectArena::with_actor_registry(ActorRegistryConfig {
@@ -374,7 +374,7 @@ fn executable_profile_tables_and_update_callbacks_are_pinned_to_retail_data() {
     let assets = crate::frontend_assets::FrontendAssets::open(&root).unwrap();
     let executable = inf_formats::FrontendExecutable::parse(assets.executable_bytes()).unwrap();
     for mode in 0..3 {
-        let profile = FamilyBehaviorProfile::Family4236d0 { mode };
+        let profile = FamilyBehaviorProfile::GroundUnit { mode };
         let (table, count) = profile.descriptor_table().unwrap();
         assert_eq!(
             executable.word(0x0053_0790 + u32::from(mode) * 8).unwrap(),

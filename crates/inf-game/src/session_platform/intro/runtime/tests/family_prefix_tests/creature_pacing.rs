@@ -1,4 +1,4 @@
-//! Terra Nova's mydons (resource 96, selector 10) in contact, at the port's
+//! Terra Nova's mydons (resource 96, walker) in contact, at the port's
 //! 16.384 ms world tick. A contact's bump, a channel-1 packet through
 //! `0047C6E0`, runs `00428040`, which sets `+22E` bit 0; the creature's next
 //! update (`00424830`'s `+D8`, `00425AF0`) then chooses its behavior

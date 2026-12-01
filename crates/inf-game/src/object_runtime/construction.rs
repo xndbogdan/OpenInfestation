@@ -16,7 +16,7 @@ use thiserror::Error;
 use super::{
     ActorCommandContext, ActorCommandError, BaseContext, DerivedActorConstructionRequest,
     DerivedActorError, ObjectArena, ObjectClass, ObjectClassKind, ObjectError, ObjectId,
-    RuntimeAllocation, RuntimeAllocationError, Selector12GrantContext, Selector60Error,
+    RuntimeAllocation, RuntimeAllocationError, ScientistGrantContext, Selector60Error,
     TerrainLight,
 };
 use crate::ResidentRuntime;
@@ -186,14 +186,14 @@ pub enum ObjectConstructionError {
     Selector16Boundary,
     #[error("constructor {selector} requires the executable grant dependency table")]
     MissingGrantTable { selector: u16 },
-    #[error("selector 12 command 23 requires an owned H14 allocation")]
-    MissingSelector12CommandOwner,
+    #[error("scientist command 23 requires an owned H14 allocation")]
+    MissingScientistCommandOwner,
     #[error("selector 35 command 23 requires an owned H14 allocation")]
     MissingSelector35CommandOwner,
     #[error("selector 34 command 23 requires an owned H14 allocation")]
     MissingSelector34CommandOwner,
     #[error("selector {selector} command 24 requires an owned H14 allocation")]
-    MissingFamily4236d0CommandOwner { selector: u16 },
+    MissingGroundUnitCommandOwner { selector: u16 },
     #[error(transparent)]
     Selector30(#[from] super::Selector30Error),
     #[error(transparent)]
@@ -602,14 +602,14 @@ fn construct_planned(
             }
             arena.allocate_selector30_actor(inputs.allocation)?
         } else {
-            // Selector12 reads grants during allocation and terrain during
+            // Scientist reads grants during allocation and terrain during
             // postinitialization. Missing host owners fail before publication.
             if selector == 12 {
                 if inputs.grant_table.is_none() {
                     return Err(ObjectConstructionError::MissingGrantTable { selector });
                 }
                 if inputs.terrain.is_none() {
-                    return Err(DerivedActorError::MissingSelector12Terrain.into());
+                    return Err(DerivedActorError::MissingScientistTerrain.into());
                 }
             }
             let derived = inputs
@@ -639,14 +639,14 @@ fn construct_planned(
                 }
                 // Case 9: 0x268 bytes and 004236D0 alone, the family's
                 // own class (vtable 00520B84).
-                9 => arena.allocate_family4236d0_actor(allocation, derived.rng)?,
-                10 => arena.allocate_selector10_actor(allocation, derived.rng)?,
-                21 => arena.allocate_selector21_actor(allocation, derived.rng)?,
+                9 => arena.allocate_ground_unit_actor(allocation, derived.rng)?,
+                10 => arena.allocate_walker_actor(allocation, derived.rng)?,
+                21 => arena.allocate_nemian_actor(allocation, derived.rng)?,
                 11 => arena.allocate_selector11_actor(allocation, derived.rng)?,
-                12 => arena.allocate_selector12_actor(
+                12 => arena.allocate_scientist_actor(
                     allocation,
                     derived.rng,
-                    Selector12GrantContext {
+                    ScientistGrantContext {
                         table: inputs
                             .grant_table
                             .expect("preflight requires the grant table"),
@@ -655,7 +655,7 @@ fn construct_planned(
                 )?,
                 34 => arena.allocate_selector34_actor(allocation, derived.rng)?,
                 35 => arena.allocate_selector35_actor(allocation, derived.rng)?,
-                36 => arena.allocate_selector36_actor(allocation, derived.rng)?,
+                36 => arena.allocate_tracked_tank_actor(allocation, derived.rng)?,
                 60 => arena.allocate_selector60_actor(allocation, derived.rng)?,
                 77 => arena.allocate_selector77_actor(allocation, derived.rng)?,
                 79 => arena.allocate_selector79_actor(allocation, derived.rng)?,
@@ -1462,13 +1462,13 @@ pub(super) fn run_commands(
                 true
             } else if matches!(selector, 9 | 10 | 21 | 36) && view.code.value == 24 {
                 let allocation = allocation
-                    .ok_or(ObjectConstructionError::MissingFamily4236d0CommandOwner { selector })?;
+                    .ok_or(ObjectConstructionError::MissingGroundUnitCommandOwner { selector })?;
                 let InstanceCommandPayload::RetainedPayloadPointer { allocation_offset } =
                     view.payload
                 else {
                     return Err(ActorCommandError::Payload(view.code.value).into());
                 };
-                arena.set_family4236d0_retained(
+                arena.set_ground_unit_retained(
                     object,
                     allocation.runtime_allocation(),
                     allocation_offset,
@@ -1476,13 +1476,13 @@ pub(super) fn run_commands(
                 true
             } else if selector == 12 && view.code.value == 23 {
                 let allocation =
-                    allocation.ok_or(ObjectConstructionError::MissingSelector12CommandOwner)?;
+                    allocation.ok_or(ObjectConstructionError::MissingScientistCommandOwner)?;
                 let InstanceCommandPayload::RetainedPayloadPointer { allocation_offset } =
                     view.payload
                 else {
                     return Err(ActorCommandError::Payload(view.code.value).into());
                 };
-                arena.set_selector12_retained(
+                arena.set_scientist_retained(
                     object,
                     allocation.runtime_allocation(),
                     allocation_offset,
@@ -1517,11 +1517,11 @@ pub(super) fn run_commands(
                 )?;
                 true
             } else if matches!(selector, 10 | 21) {
-                arena.apply_selector10_command(object, &view, context)?
+                arena.apply_walker_command(object, &view, context)?
             } else if selector == 12 {
-                arena.apply_selector12_command(object, &view, context)?
+                arena.apply_scientist_command(object, &view, context)?
             } else if matches!(selector, 9 | 36) {
-                arena.apply_family4236d0_command(object, &view, context)?
+                arena.apply_ground_unit_command(object, &view, context)?
             } else if selector == 34 {
                 arena.apply_selector34_command(object, &view, context)?
             } else if selector == 35 {
@@ -2306,12 +2306,12 @@ mod selector30_35_factory_tests;
 mod selector34_factory_tests;
 
 #[cfg(test)]
-#[path = "selector36_factory_tests.rs"]
-mod selector36_factory_tests;
+#[path = "tracked_tank_factory_tests.rs"]
+mod tracked_tank_factory_tests;
 
 #[cfg(test)]
-#[path = "selector10_factory_tests.rs"]
-mod selector10_factory_tests;
+#[path = "walker_factory_tests.rs"]
+mod walker_factory_tests;
 
 #[cfg(test)]
 #[path = "map_annotation/factory_tests.rs"]

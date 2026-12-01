@@ -1,5 +1,5 @@
 use super::*;
-use crate::object_runtime::Family4236d0Class;
+use crate::object_runtime::GroundUnitClass;
 
 impl ObjectArena {
     pub(super) fn family_dying_stage<H: FamilyDyingHost + ?Sized>(
@@ -9,28 +9,28 @@ impl ObjectArena {
         host: &mut H,
         rng: &mut u32,
     ) -> Result<(), FamilyDyingError<H::Error>> {
-        let selector10 = matches!(
-            self.family4236d0_actor(actor)?.class,
-            Family4236d0Class::Selector10(_)
+        let walker = matches!(
+            self.ground_unit_actor(actor)?.class,
+            GroundUnitClass::Walker(_)
         );
-        let selector36 = matches!(
-            self.family4236d0_actor(actor)?.class,
-            Family4236d0Class::Selector36(_)
+        let tracked_tank = matches!(
+            self.ground_unit_actor(actor)?.class,
+            GroundUnitClass::TrackedTank(_)
         );
         if entering as u8 != 0 {
-            match self.family4236d0_actor(actor)?.word_240 {
+            match self.ground_unit_actor(actor)?.word_240 {
                 0 => {
-                    if selector10 && self.family4236d0_actor(actor)?.word_264 & 8 != 0 {
+                    if walker && self.ground_unit_actor(actor)?.word_264 & 8 != 0 {
                         //446C60/445B90 already own all eight child frees.
-                        drop(self.selector10_actor_mut(actor)?.helper_26c.take());
+                        drop(self.walker_actor_mut(actor)?.helper_26c.take());
                     }
-                    if self.family4236d0_actor(actor)?.word_264 & 2 != 0 {
+                    if self.ground_unit_actor(actor)?.word_264 & 2 != 0 {
                         self.dying_model_transition(actor, host, rng)?;
                     }
                 }
                 1 => {
                     let basis = host.actor_basis(self, actor).map_err(|error| {
-                        service(if selector10 { 0x4240ae } else { 0x423f0e }, error)
+                        service(if walker { 0x4240ae } else { 0x423f0e }, error)
                     })?;
                     let mut vector = [basis.words[7], basis.words[8], basis.words[9]];
                     for _ in 0..3 {
@@ -59,12 +59,12 @@ impl ObjectArena {
                         // startup vectors: 424080 uses55F280,423EE0 uses55F290.
                         host.rotate_pickup_vector(
                             &mut vector,
-                            if selector10 { 0x55f280 } else { 0x55f290 },
+                            if walker { 0x55f280 } else { 0x55f290 },
                             0x5555,
                         )
                         .map_err(|error| service(0x491d10, error))?;
                     }
-                    if self.family4236d0_actor(actor)?.word_264 & 0x20 != 0 {
+                    if self.ground_unit_actor(actor)?.word_264 & 0x20 != 0 {
                         let position = self.dying_position(actor, 0x424168)?;
                         self.dying_effect(
                             actor,
@@ -87,23 +87,23 @@ impl ObjectArena {
                             )?;
                         }
                     }
-                    if selector10 && self.family4236d0_actor(actor)?.word_264 & 0x10 != 0 {
-                        drop(self.selector10_actor_mut(actor)?.helper_26c.take());
+                    if walker && self.ground_unit_actor(actor)?.word_264 & 0x10 != 0 {
+                        drop(self.walker_actor_mut(actor)?.helper_26c.take());
                     }
-                    if self.family4236d0_actor(actor)?.word_264 & 4 != 0 {
+                    if self.ground_unit_actor(actor)?.word_264 & 4 != 0 {
                         self.dying_model_transition(actor, host, rng)?;
                     }
                 }
                 _ => {}
             }
         }
-        if selector36 {
+        if tracked_tank {
             //00481EA0 calls the complete shared423EE0 before its fresh tests.
-            if self.family4236d0_actor(actor)?.word_240 == 0
+            if self.ground_unit_actor(actor)?.word_240 == 0
                 && entering as u8 != 0
                 && self.actor(actor)?.team != 0
             {
-                let payload = self.selector36_actor(actor)?.payload_274.as_ref().ok_or(
+                let payload = self.tracked_tank_actor(actor)?.payload_274.as_ref().ok_or(
                     FamilyDyingError::RequiredField {
                         actor,
                         offset: 0x274,
@@ -114,17 +114,17 @@ impl ObjectArena {
                     .allocation()
                     .byte(payload.allocation_offset.wrapping_add(0x74))
                     .map_err(DerivedActorError::from)?;
-                if flags & 2 != 0 && self.family4236d0_actor(actor)?.word_264 & 0x1000 == 0 {
+                if flags & 2 != 0 && self.ground_unit_actor(actor)?.word_264 & 0x1000 == 0 {
                     self.dying_effect(
                         actor,
-                        FamilyDyingEffect::Selector36Child,
+                        FamilyDyingEffect::TrackedTankChild,
                         0x481ee1,
                         host,
                         rng,
                     )?;
                 }
             }
-            if self.family4236d0_actor(actor)?.word_240 == 1 && entering as u8 != 0 {
+            if self.ground_unit_actor(actor)?.word_240 == 1 && entering as u8 != 0 {
                 let position = self.dying_position(actor, 0x481efb)?;
                 let mut child_position = position;
                 child_position[1] = child_position[1].wrapping_sub(50);
@@ -168,7 +168,7 @@ impl ObjectArena {
         host: &mut H,
         rng: &mut u32,
     ) -> Result<(), FamilyDyingError<H::Error>> {
-        let model = self.family4236d0_actor(actor)?.word_262;
+        let model = self.ground_unit_actor(actor)?.word_262;
         self.owned_mut(actor)?.state.base.dirty_word |= 0x100;
         self.actor_mut(actor)?.rotating.visual.model_word = model;
         self.dying_effect(actor, FamilyDyingEffect::RefreshModel, 0x47a110, host, rng)?;

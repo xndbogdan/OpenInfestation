@@ -265,10 +265,10 @@ fn selector35_rescue_matches_the_original() {
             arena.world_player_mut(*first).unwrap().primary_actor_handle = handle;
         }
         let partner = if i["partner"] == "scientist" {
-            arena.allocate_selector12_actor(
+            arena.allocate_scientist_actor(
                 request(),
                 &mut 0,
-                crate::object_runtime::Selector12GrantContext {
+                crate::object_runtime::ScientistGrantContext {
                     table: &grants,
                     first_player_grants: None,
                 },

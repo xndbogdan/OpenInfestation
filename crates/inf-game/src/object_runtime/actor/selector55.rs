@@ -162,7 +162,7 @@ impl ObjectArena {
             .is_ok_and(|actor| matches!(actor.extension, ActorExtension::Receiver))
     }
 
-    /// Virtual +5C over the actor list: selector 12's table answers itself
+    /// Virtual +5C over the actor list: scientist's table answers itself
     /// (00404610); every other actor table the port builds binds the shared
     /// NULL (00401300).
     pub(in crate::object_runtime) fn person_view(
@@ -170,7 +170,7 @@ impl ObjectArena {
         actor: ObjectId,
     ) -> Result<Option<ObjectId>, ObjectError> {
         self.actor(actor)?;
-        Ok(self.selector12_actor(actor).is_ok().then_some(actor))
+        Ok(self.scientist_actor(actor).is_ok().then_some(actor))
     }
 
     /// `00473D70`, the beamer's +24.
@@ -222,7 +222,7 @@ impl ObjectArena {
         for id in BEAMED_GRANTS {
             self.mutate_live_grants(
                 LiveGrantRequest {
-                    target: GrantOwner::Selector12Actor24c(view),
+                    target: GrantOwner::ScientistActor24c(view),
                     operation: LiveGrantOperation::SetRaw { id },
                 },
                 &LiveGrantContext {

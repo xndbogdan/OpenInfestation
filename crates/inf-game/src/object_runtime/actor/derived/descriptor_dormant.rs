@@ -1,5 +1,5 @@
 //! Dormant descriptor wrappers 00469380/004693A0 dispatch the actual actor
-//! +E0/+DC. The shared10/36 and selector12 bodies retain distinct flag/terrain
+//! +E0/+DC. The shared10/36 and scientist bodies retain distinct flag/terrain
 //! policies; selector35 particle callbacks are a reached required owner.
 
 use super::{FamilyUpdateClass, FamilyUpdateError};
@@ -54,7 +54,7 @@ impl ObjectArena {
             FamilyDormantRequest::Change { entering: false } => Ok(()),
             FamilyDormantRequest::Change { entering: true } => {
                 self.family428650_actor_mut(actor)?.word_228 = 0x0053_0d44;
-                if class != FamilyUpdateClass::Selector12 {
+                if class != FamilyUpdateClass::Scientist {
                     //00424790 leaves list bits0/1 intact; only low flag changes
                     //mark byte38 bit2. Do not use the list-membership setters.
                     let base = &mut self.owned_mut(actor)?.state.base;
@@ -63,7 +63,7 @@ impl ObjectArena {
                 }
                 Ok(())
             }
-            FamilyDormantRequest::Update { .. } if class == FamilyUpdateClass::Selector12 => {
+            FamilyDormantRequest::Update { .. } if class == FamilyUpdateClass::Scientist => {
                 // Actual 00404840 is RET4: no delta, terrain, XYZ or RNG read.
                 Ok(())
             }

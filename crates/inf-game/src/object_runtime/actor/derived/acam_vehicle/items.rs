@@ -318,7 +318,7 @@ impl ObjectArena {
                 })
             };
         }
-        if self.selector12_actor(actor).is_err() {
+        if self.scientist_actor(actor).is_err() {
             return Err(VehicleDriveError::Unported {
                 vehicle,
                 address: 0x0041_243f,

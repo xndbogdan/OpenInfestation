@@ -15,7 +15,7 @@ use crate::{
         FamilyPeriodicProbeRequest, FamilyPointTargetChangeRequest, FamilyRoamUpdateRequest,
         FamilySelectionRequest, FamilyTargetProducerHost, FamilyTargetProducerRequest,
         NativeHeapRef, NativeTargetError, ObjectArena, ObjectError, ObjectId,
-        ProcessActorBehaviorTables, Selector12DescriptorChangeRequest, Selector12GrantGridRequest,
+        ProcessActorBehaviorTables, ScientistDescriptorChangeRequest, ScientistGrantGridRequest,
         TargetNullHandleSource, WeightedTargetConstructorNull,
     },
     process_particles::{factories::ParticleFactoryProcessState, ProcessParticleRuntime},
@@ -310,7 +310,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                 .map(u32::from)
                 .map_err(|e| WorldFamilyBehaviorError::owner("periodic target producer", e));
         }
-        if let Some(grid) = Selector12GrantGridRequest::from_periodic(request) {
+        if let Some(grid) = ScientistGrantGridRequest::from_periodic(request) {
             let mut host = grant_grid::WorldGrantGridHost {
                 residency: self.residency,
                 executable: self.executable,
@@ -319,7 +319,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                 process: self.factory_process,
             };
             return arena
-                .produce_selector12_grant_grid(actor, grid, &mut host)
+                .produce_scientist_grant_grid(actor, grid, &mut host)
                 .map(u32::from)
                 .map_err(|e| WorldFamilyBehaviorError::owner("00468E30 grant grid", e));
         }
@@ -401,10 +401,10 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
     ) -> Result<(), Self::Error> {
         let descriptor = Self::descriptor(actor, profile, index)?;
         if let Some(request) =
-            Selector12DescriptorChangeRequest::from_descriptor(profile, descriptor, entering)
+            ScientistDescriptorChangeRequest::from_descriptor(profile, descriptor, entering)
         {
             return arena
-                .change_selector12_descriptor_target(
+                .change_scientist_descriptor_target(
                     actor,
                     request,
                     WeightedTargetConstructorNull::Process(&*self.factory_process),
@@ -427,7 +427,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
             0x0043_5150
                 if matches!(
                     profile,
-                    FamilyBehaviorProfile::Family4236d0 { .. }
+                    FamilyBehaviorProfile::GroundUnit { .. }
                         | FamilyBehaviorProfile::Selector35
                         | FamilyBehaviorProfile::Selector34
                 ) =>
@@ -502,7 +502,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                         },
                     ),
                 ),
-            0x0043_fe40 if matches!(profile, FamilyBehaviorProfile::Family4236d0 { .. }) => self
+            0x0043_fe40 if matches!(profile, FamilyBehaviorProfile::GroundUnit { .. }) => self
                 .run_dying_descriptor(
                     arena,
                     actor,
@@ -522,11 +522,11 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                         },
                     ),
                 ),
-            0x0043_fe40 if matches!(profile, FamilyBehaviorProfile::Selector12 { .. }) => self
-                .selector12_dying(
+            0x0043_fe40 if matches!(profile, FamilyBehaviorProfile::Scientist { .. }) => self
+                .scientist_dying(
                     arena,
                     actor,
-                    crate::object_runtime::Selector12DyingRequest::Change {
+                    crate::object_runtime::ScientistDyingRequest::Change {
                         entering: u32::from(entering),
                     },
                 ),
@@ -574,7 +574,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                 .map_err(|e| WorldFamilyBehaviorError::owner("actual virtual+F8 attack change", e)),
             // Follow Player 00425D70 calls actual +134, 00423A80 for the
             // 004236D0 family, whose mode-2 table alone holds it.
-            0x0042_5d70 if matches!(profile, FamilyBehaviorProfile::Family4236d0 { .. }) => arena
+            0x0042_5d70 if matches!(profile, FamilyBehaviorProfile::GroundUnit { .. }) => arena
                 .change_family_follow_player(actor, entering)
                 .map_err(|e| WorldFamilyBehaviorError::owner("Follow Player descriptor change", e)),
             // 00435220 runs the actor's +E4, 00428AB0 on both escort tables.
@@ -707,7 +707,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                 )
             }
             address @ (0x0043_5170 | 0x0042_5d90)
-                if matches!(profile, FamilyBehaviorProfile::Family4236d0 { .. }) =>
+                if matches!(profile, FamilyBehaviorProfile::GroundUnit { .. }) =>
             {
                 arena
                     .update_family_timed_descriptor(
@@ -743,7 +743,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                         crate::object_runtime::Selector35LifecycleRequest::DormantUpdate,
                     ),
                 ),
-            0x0043_5240 if matches!(profile, FamilyBehaviorProfile::Family4236d0 { .. }) => self
+            0x0043_5240 if matches!(profile, FamilyBehaviorProfile::GroundUnit { .. }) => self
                 .run_dying_descriptor(
                     arena,
                     actor,
@@ -759,18 +759,18 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                         crate::object_runtime::Selector34DyingRequest::Update { microseconds },
                     ),
                 ),
-            0x0043_5240 if matches!(profile, FamilyBehaviorProfile::Selector12 { .. }) => self
-                .selector12_dying(
+            0x0043_5240 if matches!(profile, FamilyBehaviorProfile::Scientist { .. }) => self
+                .scientist_dying(
                     arena,
                     actor,
-                    crate::object_runtime::Selector12DyingRequest::Update,
+                    crate::object_runtime::ScientistDyingRequest::Update,
                 ),
             0x0043_5170 | 0x0042_5d90
-                if matches!(profile, FamilyBehaviorProfile::Selector12 { .. }) =>
+                if matches!(profile, FamilyBehaviorProfile::Scientist { .. }) =>
             {
                 //435170/425D90 call actual+124/+130. Final527058 selects404840
                 //RET4: authenticate class custody, then read no scalar/service.
-                arena.selector12_actor(actor).map_err(|e| {
+                arena.scientist_actor(actor).map_err(|e| {
                     WorldFamilyBehaviorError::owner("actual Selector12+124 RET4 update", e)
                 })?;
                 Ok(())
@@ -789,10 +789,10 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                     )
                     .map_err(|e| WorldFamilyBehaviorError::owner("dormant descriptor update", e))
             }
-            0x0046_9210 if matches!(profile, FamilyBehaviorProfile::Selector12 { .. }) => arena
-                .update_selector12_point_target(
+            0x0046_9210 if matches!(profile, FamilyBehaviorProfile::Scientist { .. }) => arena
+                .update_scientist_point_target(
                     actor,
-                    crate::object_runtime::Selector12PointUpdateRequest {
+                    crate::object_runtime::ScientistPointUpdateRequest {
                         microseconds,
                         settings_7c: self.settings_7c,
                         rng: &mut *self.process_rng,
@@ -801,7 +801,7 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                 .map_err(|e| {
                     WorldFamilyBehaviorError::owner("actual Selector12+148 point update", e)
                 }),
-            0x0046_9310 if matches!(profile, FamilyBehaviorProfile::Selector12 { .. }) => {
+            0x0046_9310 if matches!(profile, FamilyBehaviorProfile::Scientist { .. }) => {
                 //The actual update owns fresh target/grant gates before14C.
                 //Constructor-NULL24C notification binding bypasses H0/formatter;
                 //missing later sources retain canonical live-grant error prefixes.
@@ -820,9 +820,9 @@ impl FamilyBehaviorHost for WorldFamilyBehaviorHost<'_, '_> {
                     process,
                 };
                 arena
-                    .update_selector12_preferred_target(
+                    .update_scientist_preferred_target(
                         actor,
-                        crate::object_runtime::Selector12PreferredUpdateRequest {
+                        crate::object_runtime::ScientistPreferredUpdateRequest {
                             microseconds,
                             live_grants: &grants,
                         },

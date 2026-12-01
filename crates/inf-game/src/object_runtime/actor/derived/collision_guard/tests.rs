@@ -1,7 +1,7 @@
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-    DerivedActorConstructionRequest, Selector12GrantContext,
+    DerivedActorConstructionRequest, ScientistGrantContext,
 };
 use serde_json::{json, Value};
 use std::{cell::Cell, rc::Rc};
@@ -12,13 +12,13 @@ const SINE: [u16; 4096] = [0; 4096];
 enum Class {
     Derived,
     Family428650,
-    Family429e20,
-    Family4236d0,
-    Selector10,
-    Selector12,
+    ProbeUnit,
+    GroundUnit,
+    Walker,
+    Scientist,
     Selector34,
     Selector35,
-    Selector36,
+    TrackedTank,
 }
 
 fn actor_fixture(class: Class) -> (ObjectArena, ObjectId) {
@@ -47,13 +47,13 @@ fn actor_fixture(class: Class) -> (ObjectArena, ObjectId) {
     let actor = match class {
         Class::Derived => arena.allocate_derived_actor(request, &mut 0),
         Class::Family428650 => arena.allocate_family428650_actor(request, &mut 0),
-        Class::Family429e20 => arena.allocate_family429e20_actor(request, &mut 0),
-        Class::Family4236d0 => arena.allocate_family4236d0_actor(request, &mut 0),
-        Class::Selector10 => arena.allocate_selector10_actor(request, &mut 0),
-        Class::Selector12 => arena.allocate_selector12_actor(
+        Class::ProbeUnit => arena.allocate_probe_unit_actor(request, &mut 0),
+        Class::GroundUnit => arena.allocate_ground_unit_actor(request, &mut 0),
+        Class::Walker => arena.allocate_walker_actor(request, &mut 0),
+        Class::Scientist => arena.allocate_scientist_actor(
             request,
             &mut 0,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &inf_formats::GrantTable {
                     virtual_address: inf_formats::GRANT_TABLE_ADDRESS,
                     records: vec![],
@@ -63,7 +63,7 @@ fn actor_fixture(class: Class) -> (ObjectArena, ObjectId) {
         ),
         Class::Selector34 => arena.allocate_selector34_actor(request, &mut 0),
         Class::Selector35 => arena.allocate_selector35_actor(request, &mut 0),
-        Class::Selector36 => arena.allocate_selector36_actor(request, &mut 0),
+        Class::TrackedTank => arena.allocate_tracked_tank_actor(request, &mut 0),
     }
     .unwrap();
     (arena, actor)
@@ -149,7 +149,7 @@ fn native_guard_and_forwarding_preserve_operands_al_and_mutation_prefixes() {
         7
     );
     for (index, spec) in cases.iter().enumerate() {
-        let (mut arena, actor) = actor_fixture(Class::Family429e20);
+        let (mut arena, actor) = actor_fixture(Class::ProbeUnit);
         mutate(
             &mut arena,
             actor,
@@ -214,11 +214,11 @@ impl FamilyCollisionGuardHost<UnownedOperands> for ForbiddenContinuation {
 #[test]
 fn guard_routes_all_represented_vtables_without_position_or_operand_acquisition() {
     for class in [
-        Class::Family429e20,
-        Class::Family4236d0,
-        Class::Selector10,
-        Class::Selector12,
-        Class::Selector36,
+        Class::ProbeUnit,
+        Class::GroundUnit,
+        Class::Walker,
+        Class::Scientist,
+        Class::TrackedTank,
     ] {
         let (mut arena, actor) = actor_fixture(class);
         arena.family428650_actor_mut(actor).unwrap().word_22e = 0xffff;

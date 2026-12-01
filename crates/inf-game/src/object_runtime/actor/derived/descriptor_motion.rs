@@ -5,7 +5,7 @@
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
-use super::{DerivedActorError, Family428650Class, Family429e20Class, FamilyBehaviorDescriptor};
+use super::{DerivedActorError, Family428650Class, ProbeUnitClass, FamilyBehaviorDescriptor};
 use crate::object_runtime::{
     ActorConstructionError, ActorHandle, ObjectArena, ObjectError, ObjectId, RuntimeAllocation,
 };
@@ -17,25 +17,25 @@ pub enum FamilyDescriptorScoreKind {
     Max1e0And1f0,
     Score1e8,
     HalfRadius164Common,
-    HalfRadius164Selector12,
+    HalfRadius164Scientist,
     /// 00425DF0 ignores all three stack arguments and the actor receiver.
     ConstantOne,
     /// 00469370 ignores all three stack arguments and the actor receiver.
     ConstantZero,
     /// Distinct wrappers of actual virtual +F0 (00405730).
     Max1d8And1f8Common,
-    Max1d8And1f8Selector12,
-    /// 00469130 -> Selector12 virtual +128 (004688F0).
-    Selector12Score270,
+    Max1d8And1f8Scientist,
+    /// 00469130 -> Scientist virtual +128 (004688F0).
+    ScientistScore270,
     /// Distinct wrappers of actual direct 00428320.
     HomeDistanceCommon,
-    HomeDistanceSelector12,
+    HomeDistanceScientist,
     VirtualFc,
     Virtual12c,
-    ///00469190 -> actual Selector12 virtual+134 (00461C20), DWORD+278.
-    Virtual134Selector12,
-    ///004692B0 -> actual Selector12 virtual+140 (00467840), lazy current carry.
-    Virtual140Selector12,
+    ///00469190 -> actual Scientist virtual+134 (00461C20), DWORD+278.
+    Virtual134Scientist,
+    ///004692B0 -> actual Scientist virtual+140 (00467840), lazy current carry.
+    Virtual140Scientist,
     Source43e360,
     Source428990,
     /// 004351E0: Selector34's 0043FCE0 twin reading +23C WORD +0E.
@@ -50,18 +50,18 @@ impl FamilyDescriptorScoreKind {
             Self::Max1e0And1f0 => 0x0043_fb20,
             Self::Score1e8 => 0x0043_51b0,
             Self::HalfRadius164Common => 0x0043_fb60,
-            Self::HalfRadius164Selector12 => 0x0046_9230,
+            Self::HalfRadius164Scientist => 0x0046_9230,
             Self::ConstantOne => 0x0042_5df0,
             Self::ConstantZero => 0x0046_9370,
             Self::Max1d8And1f8Common => 0x0043_fac0,
-            Self::Max1d8And1f8Selector12 => 0x0046_9330,
-            Self::Selector12Score270 => 0x0046_9130,
+            Self::Max1d8And1f8Scientist => 0x0046_9330,
+            Self::ScientistScore270 => 0x0046_9130,
             Self::HomeDistanceCommon => 0x0042_5db0,
-            Self::HomeDistanceSelector12 => 0x0046_9270,
+            Self::HomeDistanceScientist => 0x0046_9270,
             Self::VirtualFc => 0x0043_fa40,
             Self::Virtual12c => 0x0042_5d30,
-            Self::Virtual134Selector12 => 0x0046_9190,
-            Self::Virtual140Selector12 => 0x0046_92b0,
+            Self::Virtual134Scientist => 0x0046_9190,
+            Self::Virtual140Scientist => 0x0046_92b0,
             Self::Source43e360 => 0x0043_fc60,
             Self::Source428990 => 0x0043_fce0,
             Self::Source428990Selector34 => 0x0043_51e0,
@@ -74,14 +74,14 @@ impl FamilyDescriptorScoreKind {
     pub const fn coefficient_offset(self) -> Option<u32> {
         Some(match self {
             Self::ConstantOne | Self::ConstantZero => return None,
-            Self::Max1d8And1f8Common | Self::Virtual12c | Self::Virtual140Selector12 => 0,
+            Self::Max1d8And1f8Common | Self::Virtual12c | Self::Virtual140Scientist => 0,
             Self::Max1e0And1f0 => 2,
-            Self::Selector12Score270 | Self::HomeDistanceCommon => 4,
+            Self::ScientistScore270 | Self::HomeDistanceCommon => 4,
             Self::Score1e8 => 6,
-            Self::HalfRadius164Common | Self::Virtual134Selector12 => 8,
-            Self::HomeDistanceSelector12 | Self::VirtualFc => 0x0a,
-            Self::HalfRadius164Selector12 | Self::Source43e360 => 0x0c,
-            Self::Max1d8And1f8Selector12 | Self::Source428990Selector34 => 0x0e,
+            Self::HalfRadius164Common | Self::Virtual134Scientist => 8,
+            Self::HomeDistanceScientist | Self::VirtualFc => 0x0a,
+            Self::HalfRadius164Scientist | Self::Source43e360 => 0x0c,
+            Self::Max1d8And1f8Scientist | Self::Source428990Selector34 => 0x0e,
             Self::Source428990 => 0x10,
             Self::Source43d730 | Self::Source43d8f0 => 0x12,
         })
@@ -109,18 +109,18 @@ impl FamilyDescriptorScoreRequest {
             0x0043_fb20 => FamilyDescriptorScoreKind::Max1e0And1f0,
             0x0043_51b0 => FamilyDescriptorScoreKind::Score1e8,
             0x0043_fb60 => FamilyDescriptorScoreKind::HalfRadius164Common,
-            0x0046_9230 => FamilyDescriptorScoreKind::HalfRadius164Selector12,
+            0x0046_9230 => FamilyDescriptorScoreKind::HalfRadius164Scientist,
             0x0042_5df0 => FamilyDescriptorScoreKind::ConstantOne,
             0x0046_9370 => FamilyDescriptorScoreKind::ConstantZero,
             0x0043_fac0 => FamilyDescriptorScoreKind::Max1d8And1f8Common,
-            0x0046_9330 => FamilyDescriptorScoreKind::Max1d8And1f8Selector12,
-            0x0046_9130 => FamilyDescriptorScoreKind::Selector12Score270,
+            0x0046_9330 => FamilyDescriptorScoreKind::Max1d8And1f8Scientist,
+            0x0046_9130 => FamilyDescriptorScoreKind::ScientistScore270,
             0x0042_5db0 => FamilyDescriptorScoreKind::HomeDistanceCommon,
-            0x0046_9270 => FamilyDescriptorScoreKind::HomeDistanceSelector12,
+            0x0046_9270 => FamilyDescriptorScoreKind::HomeDistanceScientist,
             0x0043_fa40 => FamilyDescriptorScoreKind::VirtualFc,
             0x0042_5d30 => FamilyDescriptorScoreKind::Virtual12c,
-            0x0046_9190 => FamilyDescriptorScoreKind::Virtual134Selector12,
-            0x0046_92b0 => FamilyDescriptorScoreKind::Virtual140Selector12,
+            0x0046_9190 => FamilyDescriptorScoreKind::Virtual134Scientist,
+            0x0046_92b0 => FamilyDescriptorScoreKind::Virtual140Scientist,
             0x0043_fc60 => FamilyDescriptorScoreKind::Source43e360,
             0x0043_fce0 => FamilyDescriptorScoreKind::Source428990,
             0x0043_51e0 => FamilyDescriptorScoreKind::Source428990Selector34,
@@ -222,19 +222,19 @@ impl ObjectArena {
                 words[1].max(words[3]) as i32
             }
             Kind::Score1e8 => self.family428650_actor(actor)?.words_1d8_200[2] as i32,
-            Kind::HalfRadius164Common | Kind::HalfRadius164Selector12 => {
+            Kind::HalfRadius164Common | Kind::HalfRadius164Scientist => {
                 self.derived_actor(actor)?.radius / 2
             }
-            Kind::Max1d8And1f8Common | Kind::Max1d8And1f8Selector12 => {
+            Kind::Max1d8And1f8Common | Kind::Max1d8And1f8Scientist => {
                 // Actual final vtable +F0 is 00405730 for each represented
                 // retained class. Its first DWORD is +1F8, then unsigned +1D8.
                 let words = &self.family428650_actor(actor)?.words_1d8_200;
                 words[4].max(words[0]) as i32
             }
-            Kind::Selector12Score270 => {
-                // Non-Selector12 callers have a different actual +128. Do not
-                // reinterpret their adjacent fields as the Selector12 owner.
-                let state = self.selector12_actor(actor).map_err(|_| {
+            Kind::ScientistScore270 => {
+                // Non-Scientist callers have a different actual +128. Do not
+                // reinterpret their adjacent fields as the Scientist owner.
+                let state = self.scientist_actor(actor).map_err(|_| {
                     FamilyDescriptorScoreError::RequiredActorVirtual {
                         actor,
                         callback: request.kind.address(),
@@ -249,13 +249,13 @@ impl ObjectArena {
                     state.word_270 as i32
                 }
             }
-            Kind::HomeDistanceCommon | Kind::HomeDistanceSelector12 => {
+            Kind::HomeDistanceCommon | Kind::HomeDistanceScientist => {
                 self.descriptor_home_distance(actor)?
             }
-            Kind::Virtual134Selector12 => {
+            Kind::Virtual134Scientist => {
                 // Final527058+134 is 00461C20: only DWORD+278, with no target,
                 // weapon, position, current flag or passed argument read.
-                let state = self.selector12_actor(actor).map_err(|_| {
+                let state = self.scientist_actor(actor).map_err(|_| {
                     FamilyDescriptorScoreError::RequiredActorVirtual {
                         actor,
                         callback: request.kind.address(),
@@ -265,8 +265,8 @@ impl ObjectArena {
                 state.word_278 as i32
             }
             Kind::VirtualFc => self.descriptor_fc_source(actor, request.current, &mut rng)?,
-            Kind::Virtual140Selector12 => {
-                let state = self.selector12_actor(actor).map_err(|_| {
+            Kind::Virtual140Scientist => {
+                let state = self.scientist_actor(actor).map_err(|_| {
                     FamilyDescriptorScoreError::RequiredActorVirtual {
                         actor,
                         callback: request.kind.address(),
@@ -299,7 +299,7 @@ impl ObjectArena {
             Kind::Virtual12c => {
                 // Only the 004236D0 family's mode-2 table holds 00425D30;
                 // its four final tables share +12C = 00423B40.
-                if !self.follows_player_as_family4236d0(actor)? {
+                if !self.follows_player_as_ground_unit(actor)? {
                     return Err(FamilyDescriptorScoreError::RequiredActorVirtual {
                         actor,
                         callback: request.kind.address(),
@@ -432,7 +432,7 @@ impl ObjectArena {
             Kind::Max1e0And1f0
                 | Kind::Score1e8
                 | Kind::HalfRadius164Common
-                | Kind::HalfRadius164Selector12
+                | Kind::HalfRadius164Scientist
         ) {
             // These wrappers reacquire +23C and its unsigned WORD after the
             // source call, including common FC byte260/RNG writes; retain the real read.
@@ -555,19 +555,19 @@ impl ObjectArena {
         actor: ObjectId,
     ) -> Result<(&RuntimeAllocation, u32), FamilyDescriptorScoreError> {
         let (allocation, offset) = match &self.family428650_actor(actor)?.class {
-            Family428650Class::Family429e20(state) => match &state.class {
-                Family429e20Class::Family4236d0(state) => {
+            Family428650Class::ProbeUnit(state) => match &state.class {
+                ProbeUnitClass::GroundUnit(state) => {
                     let retained = state
                         .retained_23c
                         .as_ref()
                         .ok_or(DerivedActorError::MissingFamily4236d0Payload)?;
                     (retained.allocation(), retained.allocation_offset)
                 }
-                Family429e20Class::Selector12(state) => {
+                ProbeUnitClass::Scientist(state) => {
                     let retained = state
                         .retained_23c
                         .as_ref()
-                        .ok_or(DerivedActorError::MissingSelector12Payload)?;
+                        .ok_or(DerivedActorError::MissingScientistPayload)?;
                     (retained.allocation(), retained.allocation_offset)
                 }
                 _ => {

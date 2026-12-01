@@ -42,10 +42,10 @@ pub(in crate::object_runtime::actor::derived) fn construct_supplied_actor(
             )
             .unwrap();
             arena
-                .allocate_selector12_actor(
+                .allocate_scientist_actor(
                     request,
                     rng,
-                    Selector12GrantContext {
+                    ScientistGrantContext {
                         table: &table,
                         first_player_grants: None,
                     },
@@ -84,7 +84,7 @@ pub(super) fn supply_actor_fields(
     actor.team = number(&supplied["class"]);
     actor.life_state = number(&supplied["lifecycle"]);
     actor.damage_table = ActorDamageTable::Payload(Arc::clone(&responses));
-    if layout == FixtureLayout::Selector12ActorList104 {
+    if layout == FixtureLayout::ScientistActorList104 {
         actor.grant_id = number(&supplied["grant_word7a"]) as u16;
         if let crate::object_runtime::ActorExtension::Warpgate(state) = &mut actor.extension {
             state.byte_18e = number(&supplied["interaction_byte18e"]) as u8;
@@ -122,7 +122,7 @@ pub(super) fn supply_actor_fields(
                 }; 4],
             })
         });
-        if layout == FixtureLayout::Selector12ActorList104 {
+        if layout == FixtureLayout::ScientistActorList104 {
             if let super::super::super::Family428650Class::Selector35(state) = &mut family.class {
                 state.bytes_240[2] = supplied["notification_byte242"]
                     .as_u64()
@@ -143,7 +143,7 @@ pub(in crate::object_runtime::actor::derived) fn supplied_arena(
         // The new callback may bypass an unavailable current process NULL.
         // Registry construction has its independent explicit setup operand.
         null_handle: ActorHandle::from_raw(number(
-            &input[if layout == FixtureLayout::Selector12ActorList104 {
+            &input[if layout == FixtureLayout::ScientistActorList104 {
                 "registry_null"
             } else {
                 "process_null"
@@ -168,7 +168,7 @@ pub(in crate::object_runtime::actor::derived) fn supplied_arena(
         let supplied = &input["actors"][NAMES[index]];
         if layout == FixtureLayout::InlineTable100 {
             assert_eq!(supplied["vtable"], 0x520f34);
-        } else if layout == FixtureLayout::Selector12Inline100 {
+        } else if layout == FixtureLayout::ScientistInline100 {
             assert_eq!(
                 supplied["vtable"],
                 if index == 0 { 0x527058 } else { 0x520f34 }
@@ -179,7 +179,7 @@ pub(in crate::object_runtime::actor::derived) fn supplied_arena(
                 0x520f34 | 0x520e58 | 0x51f080 | 0x527058 | 0x527c00
             ));
         } else {
-            assert_eq!(layout, FixtureLayout::Selector12ActorList104);
+            assert_eq!(layout, FixtureLayout::ScientistActorList104);
             if index == 0 {
                 assert_eq!(supplied["vtable"], 0x527058);
             } else {
@@ -201,24 +201,24 @@ pub(in crate::object_runtime::actor::derived) fn supplied_arena(
         if arena.family428650_actor(id).is_ok() {
             let supplied = &input["actors"][NAMES[index]];
             let fields: &[(usize, &str)] = match layout {
-                FixtureLayout::InlineTable100 | FixtureLayout::Selector12Inline100 => {
+                FixtureLayout::InlineTable100 | FixtureLayout::ScientistInline100 => {
                     &[(0, "primary"), (1, "secondary")]
                 }
                 FixtureLayout::ActorList104 if index == 0 => {
                     &[(4, "primary"), (3, "reverse"), (2, "group")]
                 }
                 FixtureLayout::ActorList104 => &[],
-                FixtureLayout::Selector12ActorList104 if index == 0 => {
+                FixtureLayout::ScientistActorList104 if index == 0 => {
                     &[(3, "secondary"), (4, "primary")]
                 }
-                FixtureLayout::Selector12ActorList104 => &[],
+                FixtureLayout::ScientistActorList104 => &[],
             };
             for &(slot, key) in fields {
                 let old = match layout {
-                    FixtureLayout::InlineTable100 | FixtureLayout::Selector12Inline100 => {
+                    FixtureLayout::InlineTable100 | FixtureLayout::ScientistInline100 => {
                         &supplied["targets"][key]
                     }
-                    FixtureLayout::ActorList104 | FixtureLayout::Selector12ActorList104 => {
+                    FixtureLayout::ActorList104 | FixtureLayout::ScientistActorList104 => {
                         &input["list_targets"][key]
                     }
                 };
@@ -234,7 +234,7 @@ pub(in crate::object_runtime::actor::derived) fn supplied_arena(
             }
         }
     }
-    if layout == FixtureLayout::Selector12ActorList104 {
+    if layout == FixtureLayout::ScientistActorList104 {
         let self_id = ids[0].unwrap();
         let mask: [u32; 6] = input["actors"]["self"]["grant_mask"]
             .as_array()
@@ -244,18 +244,18 @@ pub(in crate::object_runtime::actor::derived) fn supplied_arena(
             .collect::<Vec<_>>()
             .try_into()
             .unwrap();
-        let super::super::super::Family429e20Class::Selector12(state) =
-            &mut arena.family429e20_actor_mut(self_id).unwrap().class
+        let super::super::super::ProbeUnitClass::Scientist(state) =
+            &mut arena.probe_unit_actor_mut(self_id).unwrap().class
         else {
-            panic!("actual selector12 target and grant owner")
+            panic!("actual scientist target and grant owner")
         };
         state.grants_24c.mask_04 = mask;
         for (slot, key) in [(1, "resource"), (2, "grant")] {
             let old = &input["list_targets"][key];
             let target =
                 supplied_target(old, ids[3].unwrap()).map(|data| arena.import_fixture_target(data));
-            let super::super::super::Family429e20Class::Selector12(state) =
-                &mut arena.family429e20_actor_mut(self_id).unwrap().class
+            let super::super::super::ProbeUnitClass::Scientist(state) =
+                &mut arena.probe_unit_actor_mut(self_id).unwrap().class
             else {
                 unreachable!()
             };

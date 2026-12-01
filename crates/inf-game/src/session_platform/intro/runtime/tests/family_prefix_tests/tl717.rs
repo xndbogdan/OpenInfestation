@@ -1,4 +1,4 @@
-//! Exxodus's TL717 (base resource 88, selector 21 in mode 4, placement 12)
+//! Exxodus's TL717 (base resource 88, nemian in mode 4, placement 12)
 //! over the loaded world and the production updates: its walker starts from
 //! rest (the stride phase +34 and its legs' bytes are fresh-heap carries),
 //! and a killing hit carries it through the family's death.
@@ -37,7 +37,7 @@ fn exxodus_tl717_walks_and_dies() {
     assert!(
         world
             .arena
-            .selector10_actor(actor)
+            .walker_actor(actor)
             .is_ok_and(|state| state.swing.is_some()),
         "selector 21"
     );

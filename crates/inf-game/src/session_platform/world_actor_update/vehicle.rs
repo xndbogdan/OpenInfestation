@@ -745,7 +745,7 @@ impl VehicleDropHost for WorldVehicleHost<'_, '_> {
     }
 }
 
-/// The owners of a dropped actor's fresh target search (selector 12's
+/// The owners of a dropped actor's fresh target search (scientist's
 /// +104, `00468350`, with both arguments zero).
 pub(crate) struct DroppedTargetSearch<'a, 'exe> {
     pub tables: &'a mut ProcessActorBehaviorTables,

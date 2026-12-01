@@ -14,7 +14,7 @@ use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
         ActorTerrainSurface, CameraSettings, DerivedActorConstructionRequest,
-        Selector12GrantContext,
+        ScientistGrantContext,
     },
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
 };
@@ -116,12 +116,12 @@ fn construct_actor(
     match table {
         0x0052_0e58 => arena.allocate_derived_actor(request, &mut constructor_rng),
         0x0052_0f34 => arena.allocate_family428650_actor(request, &mut constructor_rng),
-        0x0052_1164 => arena.allocate_family429e20_actor(request, &mut constructor_rng),
-        0x0052_0b84 => arena.allocate_family4236d0_actor(request, &mut constructor_rng),
-        0x0052_0cc8 => arena.allocate_selector10_actor(request, &mut constructor_rng),
+        0x0052_1164 => arena.allocate_probe_unit_actor(request, &mut constructor_rng),
+        0x0052_0b84 => arena.allocate_ground_unit_actor(request, &mut constructor_rng),
+        0x0052_0cc8 => arena.allocate_walker_actor(request, &mut constructor_rng),
         0x0052_1eac => arena.allocate_selector34_actor(request, &mut constructor_rng),
         0x0052_273c => arena.allocate_selector35_actor(request, &mut constructor_rng),
-        0x0052_7ee0 => arena.allocate_selector36_actor(request, &mut constructor_rng),
+        0x0052_7ee0 => arena.allocate_tracked_tank_actor(request, &mut constructor_rng),
         0x0051_f080 => arena.allocate_selector11_actor(request, &mut constructor_rng),
         0x0052_0860 => {
             // Selector2's real constructor requires supplied H12 and origin.
@@ -171,10 +171,10 @@ fn construct_actor(
         0x0051_fbb0 => arena.allocate_selector77_actor(request, &mut constructor_rng),
         0x0052_7058 => {
             let table = parse_grant_table(executable).unwrap();
-            arena.allocate_selector12_actor(
+            arena.allocate_scientist_actor(
                 request,
                 &mut constructor_rng,
-                Selector12GrantContext {
+                ScientistGrantContext {
                     table: &table,
                     first_player_grants: None,
                 },

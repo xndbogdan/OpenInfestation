@@ -17,11 +17,11 @@ fn combat_auxiliary_actor_getter_matches_native_wrappers_clock_and_captured_sour
         let mut actors = Vec::new();
         for field in ["words", "alternate_words"] {
             let actor = objects
-                .allocate_selector36_actor(derived_request(), &mut 17)
+                .allocate_tracked_tank_actor(derived_request(), &mut 17)
                 .unwrap();
             let words: [u16; 7] = std::array::from_fn(|i| input[field][i].as_u64().unwrap() as u16);
             family423_mut(&mut objects, actor).word_266 = words[0];
-            let state = selector36_mut(&mut objects, actor);
+            let state = tracked_tank_mut(&mut objects, actor);
             state.word_268 = u32::from(words[1]) | (u32::from(words[2]) << 16);
             state.word_26c = u32::from(words[3]) | (u32::from(words[4]) << 16);
             state.word_270 = u32::from(words[5]) | (u32::from(words[6]) << 16);

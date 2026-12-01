@@ -15,7 +15,7 @@ fn fixture(spec: &Value) -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let actor = arena
-        .allocate_family429e20_actor(
+        .allocate_probe_unit_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -47,7 +47,7 @@ fn fixture(spec: &Value) -> (ObjectArena, ObjectId) {
     arena.actor_mut(actor).unwrap().spin[1] = spec["angular"].as_i64().unwrap_or(0) as u32;
     arena.family428650_actor_mut(actor).unwrap().word_22e =
         spec["initial_flags"].as_u64().unwrap_or(12) as u16;
-    arena.family429e20_actor_mut(actor).unwrap().word_238 =
+    arena.probe_unit_actor_mut(actor).unwrap().word_238 =
         spec["timer"].as_u64().unwrap_or(0) as u16;
     (arena, actor)
 }
@@ -63,7 +63,7 @@ fn mutate(arena: &mut ObjectArena, actor: ObjectId, mutation: &Value) {
                     value.as_u64().unwrap() as u16
             }
             "timer" => {
-                arena.family429e20_actor_mut(actor).unwrap().word_238 =
+                arena.probe_unit_actor_mut(actor).unwrap().word_238 =
                     value.as_u64().unwrap() as u16
             }
             "size" => {
@@ -175,7 +175,7 @@ fn original_flag_matrix_preserves_all_probe_combinations_and_both_directions() {
             arena.family428650_actor(actor).unwrap().word_22e,
             controls[0],
             controls[1],
-            arena.family429e20_actor(actor).unwrap().word_238,
+            arena.probe_unit_actor(actor).unwrap().word_238,
             position[0],
             position[1],
             position[2],
@@ -187,7 +187,7 @@ fn original_flag_matrix_preserves_all_probe_combinations_and_both_directions() {
             base.dirty_word, 0x81,
             "direct movement does not set dirty bits"
         );
-        assert_eq!(arena.family429e20_actor(actor).unwrap().word_230, None);
+        assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         assert_eq!(arena.family428650_actor(actor).unwrap().word_220, None);
     }
 }
@@ -243,7 +243,7 @@ fn original_avoidance_edges_and_failure_prefixes_match() {
             "flags {ordinal}"
         );
         assert_eq!(
-            serde_json::json!(arena.family429e20_actor(actor).unwrap().word_238),
+            serde_json::json!(arena.probe_unit_actor(actor).unwrap().word_238),
             expected["timer"],
             "timer {ordinal}"
         );

@@ -5,7 +5,7 @@
 use inf_formats::native_basis::isqrt_48efc0;
 use thiserror::Error;
 
-use super::{Family428650Class, Family429e20Class};
+use super::{Family428650Class, ProbeUnitClass};
 use crate::object_runtime::{
     NativeTargetError, ObjectArena, ObjectError, ObjectId, WeightedTargetConstructorNull,
 };
@@ -46,10 +46,10 @@ impl ObjectArena {
         let family = self.family428650_actor(actor)?;
         let owned = matches!(
             &family.class,
-            Family428650Class::Family429e20(state)
+            Family428650Class::ProbeUnit(state)
                 if matches!(
                     &state.class,
-                    Family429e20Class::Family4236d0(_) | Family429e20Class::Selector12(_)
+                    ProbeUnitClass::GroundUnit(_) | ProbeUnitClass::Scientist(_)
                 )
         );
         if !owned {
@@ -132,10 +132,10 @@ impl ObjectArena {
         let family = self.family428650_actor(actor)?;
         let owned = matches!(
             &family.class,
-            Family428650Class::Family429e20(state)
+            Family428650Class::ProbeUnit(state)
                 if matches!(
                     &state.class,
-                    Family429e20Class::Family4236d0(_) | Family429e20Class::Selector12(_)
+                    ProbeUnitClass::GroundUnit(_) | ProbeUnitClass::Scientist(_)
                 )
         );
         if !owned {

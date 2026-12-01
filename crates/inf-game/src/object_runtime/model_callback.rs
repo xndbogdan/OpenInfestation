@@ -15,7 +15,7 @@ use thiserror::Error;
 
 use super::{
     AcamVehicleState, ActorExtension, ActorState, DerivedActorClass, DerivedActorState,
-    Family4236d0Class, Family428650Class, Family429e20Class, ObjectArena, ObjectClass, ObjectError,
+    GroundUnitClass, Family428650Class, ProbeUnitClass, ObjectArena, ObjectClass, ObjectError,
     ObjectId, Selector30State, Selector39State,
 };
 use crate::frontend_camera::AnimationClockSource;
@@ -58,8 +58,8 @@ pub enum ObjectModelCallbackError {
         row: i8,
         rows: usize,
     },
-    #[error("object {object:?} selector36 model callback {selector} requires preceding backing")]
-    Selector36Backing { object: ObjectId, selector: i32 },
+    #[error("object {object:?} tracked_tank model callback {selector} requires preceding backing")]
+    TrackedTankBacking { object: ObjectId, selector: i32 },
 }
 
 /// Weapon model 3, the guided missiles' (primary weapon 5 in `00530590`).
@@ -274,9 +274,9 @@ impl ObjectModelCallbacks<'_> {
                 Family428650Class::Base
                 | Family428650Class::Selector34(_)
                 | Family428650Class::Selector35(_) => Ok(derived_value(derived, selector)),
-                Family428650Class::Family429e20(family) => match &family.class {
-                    Family429e20Class::Base => Ok(derived_value(derived, selector)),
-                    Family429e20Class::Selector12(state) => {
+                Family428650Class::ProbeUnit(family) => match &family.class {
+                    ProbeUnitClass::Base => Ok(derived_value(derived, selector)),
+                    ProbeUnitClass::Scientist(state) => {
                         // 00468920 reads WORD90,92,8E and computes the wrapped
                         // speed even for selectors whose result does not use it.
                         let [x, y, z] = actor.velocity.map(|word| i32::from(word as i16));
@@ -300,14 +300,14 @@ impl ObjectModelCallbacks<'_> {
                             _ => 0,
                         })
                     }
-                    Family429e20Class::Family4236d0(family) => match &family.class {
-                        // 00405700: selector 21's swings, then 004260A0.
-                        Family4236d0Class::Selector10(state) => {
-                            Ok(super::actor::selector21_value(state, selector)
+                    ProbeUnitClass::GroundUnit(family) => match &family.class {
+                        // 00405700: nemian's swings, then 004260A0.
+                        GroundUnitClass::Walker(state) => {
+                            Ok(super::actor::nemian_value(state, selector)
                                 .unwrap_or_else(|| derived_value(derived, selector)))
                         }
-                        Family4236d0Class::Base => Ok(derived_value(derived, selector)),
-                        Family4236d0Class::Selector36(state) => {
+                        GroundUnitClass::Base => Ok(derived_value(derived, selector)),
+                        GroundUnitClass::TrackedTank(state) => {
                             if selector as i32 <= 6 {
                                 Ok(match selector {
                                     1 => state.word_268 as u16,
@@ -317,7 +317,7 @@ impl ObjectModelCallbacks<'_> {
                                     5 => state.word_270 as u16,
                                     6 => (state.word_270 >> 16) as u16,
                                     _ => {
-                                        return Err(ObjectModelCallbackError::Selector36Backing {
+                                        return Err(ObjectModelCallbackError::TrackedTankBacking {
                                             object: self.source,
                                             selector: selector as i32,
                                         })

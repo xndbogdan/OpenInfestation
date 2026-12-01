@@ -707,8 +707,8 @@ fn supported_first_world_placements_construct_in_order_with_specialized_callback
     // This does not establish later loader callbacks or full loading parity.
 }
 
-/// Constructs the first retail selector-12 placement in a fresh arena.
-fn construct_first_selector12(
+/// Constructs the first retail scientist placement in a fresh arena.
+fn construct_first_scientist(
     first_player_grants: Option<&[u32; inf_formats::GRANT_MASK_WORDS]>,
     grant_table: Option<&inf_formats::GrantTable>,
 ) -> (
@@ -788,14 +788,14 @@ fn construct_first_selector12(
 }
 
 #[test]
-fn selector12_merges_first_player_grants_in_order_without_copying_high_bits() {
+fn scientist_merges_first_player_grants_in_order_without_copying_high_bits() {
     let table = grant_table();
     // Retail offline closure plus ID 191, which lies above 00475350's 0..AE loop.
     let source = [0x2472, 0, 0x4100, 0x1440_0000, 8, 1 << 31];
-    let (arena, _, result) = construct_first_selector12(Some(&source), Some(&table));
+    let (arena, _, result) = construct_first_scientist(Some(&source), Some(&table));
     let object = constructed(result);
     let id = u32::from(arena.actor(object).unwrap().grant_id);
-    let state = arena.selector12_actor(object).unwrap();
+    let state = arena.scientist_actor(object).unwrap();
     let mut expected = [0; inf_formats::GRANT_MASK_WORDS];
     inf_formats::merge_grants(&mut expected, &table, &source).unwrap();
     assert_eq!(expected, [0x2472, 0, 0x4100, 0x1440_0000, 8, 0]);
@@ -810,26 +810,26 @@ fn selector12_merges_first_player_grants_in_order_without_copying_high_bits() {
 }
 
 #[test]
-fn selector12_absent_first_player_leaves_only_its_own_grant_and_byte_29d() {
+fn scientist_absent_first_player_leaves_only_its_own_grant_and_byte_29d() {
     let table = grant_table();
-    let (arena, _, result) = construct_first_selector12(None, Some(&table));
+    let (arena, _, result) = construct_first_scientist(None, Some(&table));
     let object = constructed(result);
     let id = u32::from(arena.actor(object).unwrap().grant_id);
-    let state = arena.selector12_actor(object).unwrap();
+    let state = arena.scientist_actor(object).unwrap();
     let expected = inf_formats::grant_closure(&table, &[id]).unwrap();
     assert_eq!(state.grants_24c.mask_04, expected);
     assert_eq!(state.byte_29d, 0);
     // A present player with an empty mask is distinct: every nonzero ID is unowned.
-    let (arena, _, result) = construct_first_selector12(Some(&[0; 6]), Some(&table));
+    let (arena, _, result) = construct_first_scientist(Some(&[0; 6]), Some(&table));
     let object = constructed(result);
-    let state = arena.selector12_actor(object).unwrap();
+    let state = arena.scientist_actor(object).unwrap();
     assert_eq!(state.grants_24c.mask_04, expected);
     assert_eq!(state.byte_29d, u8::from(id != 0));
 }
 
 #[test]
-fn selector12_missing_grant_table_fails_before_publication_or_rng() {
-    let (arena, rng, result) = construct_first_selector12(None, None);
+fn scientist_missing_grant_table_fails_before_publication_or_rng() {
+    let (arena, rng, result) = construct_first_scientist(None, None);
     assert!(matches!(
         result,
         Err(ObjectConstructionError::MissingGrantTable { selector: 12 })
@@ -1563,14 +1563,14 @@ fn attach_branches_store_null_refuse_unknown_and_default_actors_and_take_creatur
     let handle = arena.actor(refusing).unwrap().handle;
     assert!(!arena.attach_player(player, handle, &mut factory).unwrap());
     assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, null);
-    // Selector 12's 00405750 accepts: the player takes it, and the camera
+    // scientist's 00405750 accepts: the player takes it, and the camera
     // follows it.
-    let selector12 = objects
+    let scientist = objects
         .iter()
         .find(|(selector, _)| *selector == 12)
         .unwrap()
         .1;
-    let handle = arena.actor(selector12).unwrap().handle;
+    let handle = arena.actor(scientist).unwrap().handle;
     assert!(arena.attach_player(player, handle, &mut factory).unwrap());
     assert_eq!(
         arena.world_player(player).unwrap().remote_unit_handle,

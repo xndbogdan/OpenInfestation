@@ -6,7 +6,7 @@ use crate::{
         ActorExtension, BehaviorActorResourceRequest, BehaviorComponentPacketSourceRequest,
         BehaviorComponentQuery, BehaviorPacketCopy, BehaviorParticleEffectRequest,
         BehaviorParticleServiceContext, BehaviorParticleServices, BehaviorPredicateContext,
-        DerivedActorClass, Family428650Class, Family429e20Class, FamilySelectionServices,
+        DerivedActorClass, Family428650Class, ProbeUnitClass, FamilySelectionServices,
         ObjectArena, ObjectClass, ObjectId,
     },
     process_tasks::ProcessTaskRuntime,
@@ -159,10 +159,10 @@ impl BehaviorParticleServices for WorldSelectionServices<'_> {
                             Family428650Class::Base
                             | Family428650Class::Selector34(_)
                             | Family428650Class::Selector35(_) => {}
-                            Family428650Class::Family429e20(state) => match &state.class {
-                                Family429e20Class::Base
-                                | Family429e20Class::Family4236d0(_)
-                                | Family429e20Class::Selector12(_) => {}
+                            Family428650Class::ProbeUnit(state) => match &state.class {
+                                ProbeUnitClass::Base
+                                | ProbeUnitClass::GroundUnit(_)
+                                | ProbeUnitClass::Scientist(_) => {}
                             },
                         },
                     },

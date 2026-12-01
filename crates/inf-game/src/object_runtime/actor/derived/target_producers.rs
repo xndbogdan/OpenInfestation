@@ -223,5 +223,5 @@ impl ObjectArena {
 mod grant_grid;
 pub use grant_grid::{
     terrain_furniture_grant, FamilyGrantGridError, FamilyGrantGridHost,
-    FamilyGrantGridPointRequest, FamilyTerrainGrantRequest, Selector12GrantGridRequest,
+    FamilyGrantGridPointRequest, FamilyTerrainGrantRequest, ScientistGrantGridRequest,
 };

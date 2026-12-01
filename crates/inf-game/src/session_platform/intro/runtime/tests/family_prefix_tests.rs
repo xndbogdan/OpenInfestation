@@ -12,7 +12,7 @@ mod brain;
 mod creature_pacing;
 mod director;
 mod ending;
-mod selector12_dying;
+mod scientist_dying;
 mod selector35_tail;
 mod selector80;
 mod selector86;
@@ -436,7 +436,7 @@ fn selected_water_next(world: &WorldSession, actor: ObjectId, microseconds: u32)
     let separation = i32::from(position[1] as i16) - i32::from(plane_y);
     let previous = world
         .arena
-        .family429e20_actor(actor)
+        .probe_unit_actor(actor)
         .unwrap()
         .word_230
         .expect("selected production carry supplies WORD230");
@@ -472,7 +472,7 @@ fn expected_water_object(
     let DerivedActorClass::Family428650(family) = &mut derived.class else {
         panic!("actual family")
     };
-    let Family428650Class::Family429e20(water) = &mut family.class else {
+    let Family428650Class::ProbeUnit(water) = &mut family.class else {
         panic!("actual water family")
     };
     water.word_230 = Some(timer);
@@ -480,14 +480,14 @@ fn expected_water_object(
 }
 
 #[test]
-fn production_family_prefix_preserves_class_specific_stops_and_the_live_selector12() {
+fn production_family_prefix_preserves_class_specific_stops_and_the_live_scientist() {
     let (runtime, assets, mut world, _maps) = loaded();
     pause_controller(&mut world);
     let executable = inf_formats::FrontendExecutable::parse(assets.executable_bytes()).unwrap();
     let matrix = [
-        (FamilyUpdateClass::Selector10, 0x0052_0cc8, 0x0042_4830),
-        (FamilyUpdateClass::Selector12, 0x0052_7058, 0x0046_79f0),
-        (FamilyUpdateClass::Selector36, 0x0052_7ee0, 0x0048_1710),
+        (FamilyUpdateClass::Walker, 0x0052_0cc8, 0x0042_4830),
+        (FamilyUpdateClass::Scientist, 0x0052_7058, 0x0046_79f0),
+        (FamilyUpdateClass::TrackedTank, 0x0052_7ee0, 0x0048_1710),
     ];
     let mut actors = Vec::new();
     let mut water_expected = Vec::new();
@@ -501,7 +501,7 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_selector
             .find(|&actor| world.arena.family_update_class(actor) == Ok(class))
             .unwrap();
         assert_eq!(
-            world.arena.family429e20_actor(actor).unwrap().word_230,
+            world.arena.probe_unit_actor(actor).unwrap().word_230,
             Some(0)
         );
         assert_eq!(
@@ -524,11 +524,11 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_selector
     let live = actors[1];
     assert_eq!(
         world.arena.family_update_class(live),
-        Ok(FamilyUpdateClass::Selector12)
+        Ok(FamilyUpdateClass::Scientist)
     );
     let cache_before = world
         .arena
-        .family429e20_actor(live)
+        .probe_unit_actor(live)
         .unwrap()
         .probe_234
         .as_ref()
@@ -538,7 +538,7 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_selector
     let cache_address = std::ptr::from_ref(
         &**world
             .arena
-            .family429e20_actor(live)
+            .probe_unit_actor(live)
             .unwrap()
             .probe_234
             .as_ref()
@@ -561,14 +561,14 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_selector
             .filter(|stop| stop.actor == actor)
             .collect::<Vec<_>>();
         match matrix[index].0 {
-            FamilyUpdateClass::Selector12 => {
+            FamilyUpdateClass::Scientist => {
                 assert!(
                     reached.is_empty(),
                     "the real miss/avoidance/motion returned normally"
                 );
                 let cache = world
                     .arena
-                    .family429e20_actor(actor)
+                    .probe_unit_actor(actor)
                     .unwrap()
                     .probe_234
                     .as_ref()
@@ -596,23 +596,23 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_selector
                     .position_words
                     .is_some());
             }
-            FamilyUpdateClass::Selector10 => {
+            FamilyUpdateClass::Walker => {
                 assert_eq!(reached.len(), 1);
-                assert_eq!(reached[0].class, FamilyUpdateClass::Selector10);
+                assert_eq!(reached[0].class, FamilyUpdateClass::Walker);
                 use crate::object_runtime::{
                     FamilyAvoidanceError, FamilyObstacleScanError, FamilyTerrainProbeMissError,
-                    FurnitureCollisionPrefixError, Selector10TailPrefixError,
-                    Selector12TailProbeError,
+                    FurnitureCollisionPrefixError, WalkerTailPrefixError,
+                    ScientistTailProbeError,
                 };
                 // This fixture has not run the renderer's projection selection.
                 // The new tail reaches its real first avoidance/collision query.
-                let FamilyPrefixStopReason::Selector10TailFailed(
-                    Selector10TailPrefixError::Avoidance(FamilyAvoidanceError::Host {
+                let FamilyPrefixStopReason::WalkerTailFailed(
+                    WalkerTailPrefixError::Avoidance(FamilyAvoidanceError::Host {
                         error:
                             FamilyObstacleScanError::Host {
                                 ordinal: 1,
                                 error:
-                                    Selector12TailProbeError::Miss {
+                                    ScientistTailProbeError::Miss {
                                         error: FamilyTerrainProbeMissError::Host { error, .. },
                                         ..
                                     },
@@ -648,7 +648,7 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_selector
                     }
                 ));
             }
-            FamilyUpdateClass::Selector36 => {
+            FamilyUpdateClass::TrackedTank => {
                 assert!(reached.is_empty(), "supplied class36 matrix must complete audio or retain its actual typed boundary: {reached:?}");
                 assert!(
                     world
@@ -664,7 +664,7 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_selector
         }
         assert_eq!(world.arena.derived_actor(actor).unwrap().delay, 0);
         assert_eq!(
-            world.arena.family429e20_actor(actor).unwrap().word_230,
+            world.arena.probe_unit_actor(actor).unwrap().word_230,
             Some(water_expected[index])
         );
         assert_eq!(
@@ -713,7 +713,7 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_selector
         Some(elapsed_before.wrapping_add(40_000))
     );
     assert_eq!(
-        world.arena.family429e20_actor(live).unwrap().word_230,
+        world.arena.probe_unit_actor(live).unwrap().word_230,
         Some(live_water_expected)
     );
     assert_eq!(
@@ -724,7 +724,7 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_selector
         std::ptr::from_ref(
             &**world
                 .arena
-                .family429e20_actor(live)
+                .probe_unit_actor(live)
                 .unwrap()
                 .probe_234
                 .as_ref()
@@ -1140,7 +1140,7 @@ fn ordinary_selected_water_returns_and_alternate_callbacks_preserve_the_followin
         .iter()
         .copied()
         .filter(|&actor| {
-            world.arena.family_update_class(actor) == Ok(FamilyUpdateClass::Selector12)
+            world.arena.family_update_class(actor) == Ok(FamilyUpdateClass::Scientist)
         })
         .collect();
     assert!(!water.is_empty());
@@ -1157,7 +1157,7 @@ fn ordinary_selected_water_returns_and_alternate_callbacks_preserve_the_followin
     only_callbacks(&mut world, &order);
     for &actor in &water {
         assert_eq!(
-            world.arena.family429e20_actor(actor).unwrap().word_230,
+            world.arena.probe_unit_actor(actor).unwrap().word_230,
             Some(0)
         );
         assert_eq!(
@@ -1204,7 +1204,7 @@ fn ordinary_selected_water_returns_and_alternate_callbacks_preserve_the_followin
 }
 
 #[test]
-fn production_selector12_composes_real_behavior_and_null_target_motion() {
+fn production_scientist_composes_real_behavior_and_null_target_motion() {
     let (runtime, assets, mut world, _maps) = loaded();
     pause_controller(&mut world);
     let actor = world
@@ -1212,7 +1212,7 @@ fn production_selector12_composes_real_behavior_and_null_target_motion() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| world.arena.family_update_class(actor) == Ok(FamilyUpdateClass::Selector12))
+        .find(|&actor| world.arena.family_update_class(actor) == Ok(FamilyUpdateClass::Scientist))
         .unwrap();
     assert_eq!(world.arena.actor(actor).unwrap().life_state, 3);
     set_delay(&mut world, &runtime, actor, 0);
@@ -1224,7 +1224,7 @@ fn production_selector12_composes_real_behavior_and_null_target_motion() {
     );
     world
         .arena
-        .set_selector12_retained(actor, &allocation, 0)
+        .set_scientist_retained(actor, &allocation, 0)
         .unwrap();
     let mut position = world
         .arena

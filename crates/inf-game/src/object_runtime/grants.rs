@@ -40,7 +40,7 @@ use crate::{
 /// message token selected from that owner is independently arena-qualified.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GrantOwner {
-    Selector12Actor24c(ObjectId),
+    ScientistActor24c(ObjectId),
     Player9c(PlayerId),
     /// The factory's mask `+198`, which docking merges into the player's
     /// and then overwrites with it.
@@ -104,7 +104,7 @@ pub enum LiveGrantError {
     },
     #[error("grant {id:#06x} reaches unowned adjacent record bytes {address:#010x}+{bytes}")]
     AdjacentRecord { id: u16, address: u32, bytes: usize },
-    #[error("selector12 {actor:?} has unowned raw grant notification binding {raw:#010x}")]
+    #[error("scientist {actor:?} has unowned raw grant notification binding {raw:#010x}")]
     NotificationBinding { actor: ObjectId, raw: u32 },
     #[error("grant string {index:#06x} requires the current H0 pool")]
     MissingResidency { index: u16 },
@@ -136,7 +136,7 @@ impl ObjectArena {
     /// Complete six-word backing, one captured arena and fixed-normal Player9c
     /// message identity are admitted. Partial native masks, raw aliases,
     /// replaced H0 tables, arbitrary +B8 binding changes and arena/ID ABA remain
-    /// outside this policy. Selector12's actual raw NULL binding is supported;
+    /// outside this policy. Scientist's actual raw NULL binding is supported;
     /// its nonzero unrepresented binding stops only when reached offline.
     pub fn mutate_live_grants(
         &mut self,
@@ -181,8 +181,8 @@ impl ObjectArena {
     fn live_grant_word(&self, owner: GrantOwner, word_index: usize) -> Result<u32, LiveGrantError> {
         // Authenticate the actual reached owner before its storage bound.
         let mask = match owner {
-            GrantOwner::Selector12Actor24c(actor) => {
-                &self.selector12_actor(actor)?.grants_24c.mask_04
+            GrantOwner::ScientistActor24c(actor) => {
+                &self.scientist_actor(actor)?.grants_24c.mask_04
             }
             GrantOwner::Player9c(player) => &self.world_player(player)?.grants_9c,
             GrantOwner::Selector15Factory198(factory) => {
@@ -201,8 +201,8 @@ impl ObjectArena {
         value: u32,
     ) -> Result<(), LiveGrantError> {
         let mask = match owner {
-            GrantOwner::Selector12Actor24c(actor) => {
-                &mut self.selector12_actor_mut(actor)?.grants_24c.mask_04
+            GrantOwner::ScientistActor24c(actor) => {
+                &mut self.scientist_actor_mut(actor)?.grants_24c.mask_04
             }
             GrantOwner::Player9c(player) => &mut self.world_player_mut(player)?.grants_9c,
             GrantOwner::Selector15Factory198(factory) => {

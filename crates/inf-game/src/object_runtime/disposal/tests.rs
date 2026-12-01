@@ -3,7 +3,7 @@ use crate::object_runtime::{
     ActorConstructionRequest, ActorConstructorNull, ActorHandle, ActorRegistryConfig,
     ActorServiceResourceState, ActorTerrainInputs, DerivedActorConstructionRequest,
     FamilyTargetSlot, ObjectClassKind, ObjectDestructionRequest, ObjectNodeKind,
-    Selector12GrantContext, WeightedTargetConstructorNull, WeightedTargetReferent,
+    ScientistGrantContext, WeightedTargetConstructorNull, WeightedTargetReferent,
     WeightedTargetRequest,
 };
 use crate::process_particles::factories::ParticleFactoryProcessState;
@@ -32,7 +32,7 @@ fn fixture() -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let actor = arena
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
@@ -49,7 +49,7 @@ fn fixture() -> (ObjectArena, ObjectId) {
                 world_mask_limits: [3, 3],
             },
             &mut 0,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &inf_formats::GrantTable {
                     virtual_address: 0,
                     records: vec![],
@@ -126,8 +126,8 @@ fn disposal_records_actual_placement_death_and_releases_actor_handle_and_nodes()
 fn destructor_release_failure_is_latched_after_real_prefix_and_healthy_disposal_continues() {
     let (mut arena, actor) = fixture();
     descriptor(&mut arena, actor, 7);
-    arena.selector12_actor_mut(actor).unwrap().byte_29c = 7;
-    for slot in FamilyTargetSlot::SELECTOR12 {
+    arena.scientist_actor_mut(actor).unwrap().byte_29c = 7;
+    for slot in FamilyTargetSlot::SCIENTIST {
         arena
             .publish_family_target(
                 actor,
@@ -140,7 +140,7 @@ fn destructor_release_failure_is_latched_after_real_prefix_and_healthy_disposal_
             )
             .unwrap();
     }
-    let targets = arena.selector12_actor(actor).unwrap().targets_26c_284;
+    let targets = arena.scientist_actor(actor).unwrap().targets_26c_284;
     arena.release_actor_service(targets[1].unwrap()).unwrap();
     arena.dispose(actor).unwrap();
     let healthy = arena.allocate(ObjectClassKind::Base);
@@ -163,10 +163,10 @@ fn destructor_release_failure_is_latched_after_real_prefix_and_healthy_disposal_
         ObjectDisposalPhase::DeletingDestructor
     );
     assert_eq!(arena.family428650_actor(actor).unwrap().word_184, -1);
-    assert_eq!(arena.selector12_actor(actor).unwrap().byte_29c, 0);
+    assert_eq!(arena.scientist_actor(actor).unwrap().byte_29c, 0);
     assert_eq!(arena.owned(actor).unwrap().memberships, memberships);
     assert_eq!(
-        arena.selector12_actor(actor).unwrap().targets_26c_284,
+        arena.scientist_actor(actor).unwrap().targets_26c_284,
         targets
     );
     for reference in targets[1..].iter().flatten() {

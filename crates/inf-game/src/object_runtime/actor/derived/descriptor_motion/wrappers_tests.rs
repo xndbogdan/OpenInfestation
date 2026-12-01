@@ -62,14 +62,14 @@ fn constants_bypass_receiver_retained_and_bias() {
 fn actual_descriptor_tables_select_all_exact_score_wrappers() {
     let mut callbacks = std::collections::BTreeSet::new();
     for profile in [
-        FamilyBehaviorProfile::Family4236d0 { mode: 0 },
-        FamilyBehaviorProfile::Family4236d0 { mode: 1 },
-        FamilyBehaviorProfile::Family4236d0 { mode: 2 },
+        FamilyBehaviorProfile::GroundUnit { mode: 0 },
+        FamilyBehaviorProfile::GroundUnit { mode: 1 },
+        FamilyBehaviorProfile::GroundUnit { mode: 2 },
         FamilyBehaviorProfile::Selector35,
-        FamilyBehaviorProfile::Selector12 {
+        FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
-        FamilyBehaviorProfile::Selector12 {
+        FamilyBehaviorProfile::Scientist {
             behavior_present: true,
         },
     ] {
@@ -94,14 +94,14 @@ fn actual_descriptor_tables_select_all_exact_score_wrappers() {
 #[test]
 fn required_sources_read_coefficient_before_reached_typed_boundary() {
     use FamilyDescriptorScoreKind as K;
-    let profile = FamilyBehaviorProfile::Family4236d0 { mode: 1 };
+    let profile = FamilyBehaviorProfile::GroundUnit { mode: 1 };
     let (mut arena, actor, owner) = retained_fixture(profile);
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
     arena.family428650_actor_mut(actor).unwrap().position_222 = None;
     for (kind, virtual_slot, direct) in [
         (K::VirtualFc, Some(0xfc), None),
-        (K::Virtual134Selector12, Some(0x134), None),
-        (K::Virtual140Selector12, Some(0x140), None),
+        (K::Virtual134Scientist, Some(0x134), None),
+        (K::Virtual140Scientist, Some(0x140), None),
         (K::Source43e360, None, Some(0x0043_e360)),
         (K::Source428990, None, Some(0x0042_8990)),
         (K::Source43d730, None, Some(0x0043_d730)),
@@ -161,7 +161,7 @@ fn required_sources_read_coefficient_before_reached_typed_boundary() {
 
 #[test]
 fn zero_still_requires_its_actual_retained_word() {
-    let profile = FamilyBehaviorProfile::Family4236d0 { mode: 1 };
+    let profile = FamilyBehaviorProfile::GroundUnit { mode: 1 };
     let (mut arena, actor) = fixture(profile);
     let kind = FamilyDescriptorScoreKind::Source43d8f0;
     assert_eq!(
@@ -192,8 +192,8 @@ fn zero_still_requires_its_actual_retained_word() {
 fn f0_unsigned_max_uses_distinct_coefficients_and_live_shared_bytes() {
     use FamilyDescriptorScoreKind as K;
     for profile in [
-        FamilyBehaviorProfile::Family4236d0 { mode: 1 },
-        FamilyBehaviorProfile::Selector12 {
+        FamilyBehaviorProfile::GroundUnit { mode: 1 },
+        FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
         FamilyBehaviorProfile::Selector35,
@@ -216,7 +216,7 @@ fn f0_unsigned_max_uses_distinct_coefficients_and_live_shared_bytes() {
             .unwrap()
             .targets_1d4_1fc
             .fill(Some(released));
-        for kind in [K::Max1d8And1f8Common, K::Max1d8And1f8Selector12] {
+        for kind in [K::Max1d8And1f8Common, K::Max1d8And1f8Scientist] {
             coefficient(&owner, kind, 0);
             assert_eq!(
                 arena.score_family_descriptor(
@@ -265,15 +265,15 @@ fn f0_unsigned_max_uses_distinct_coefficients_and_live_shared_bytes() {
 }
 
 #[test]
-fn selector12_virtual128_b4_gate_and_byte_shift_are_exact() {
-    let profile = FamilyBehaviorProfile::Selector12 {
+fn scientist_virtual128_b4_gate_and_byte_shift_are_exact() {
+    let profile = FamilyBehaviorProfile::Scientist {
         behavior_present: false,
     };
     let (mut arena, actor, owner) = retained_fixture(profile);
-    let kind = FamilyDescriptorScoreKind::Selector12Score270;
+    let kind = FamilyDescriptorScoreKind::ScientistScore270;
     coefficient(&owner, kind, 1);
-    arena.selector12_actor_mut(actor).unwrap().word_270 = 0x4000_0001;
-    arena.selector12_actor_mut(actor).unwrap().byte_29d = 0;
+    arena.scientist_actor_mut(actor).unwrap().word_270 = 0x4000_0001;
+    arena.scientist_actor_mut(actor).unwrap().byte_29d = 0;
     assert_eq!(
         arena.score_family_descriptor(
             actor,
@@ -282,7 +282,7 @@ fn selector12_virtual128_b4_gate_and_byte_shift_are_exact() {
         ),
         Ok(0x4000_0001)
     );
-    arena.selector12_actor_mut(actor).unwrap().byte_29d = 0x80;
+    arena.scientist_actor_mut(actor).unwrap().byte_29d = 0x80;
     assert_eq!(
         arena.score_family_descriptor(
             actor,
@@ -319,7 +319,7 @@ fn selector12_virtual128_b4_gate_and_byte_shift_are_exact() {
         Ok(4)
     );
     assert_eq!(format!("{arena:?}"), before);
-    let profile = FamilyBehaviorProfile::Family4236d0 { mode: 1 };
+    let profile = FamilyBehaviorProfile::GroundUnit { mode: 1 };
     let (mut arena, actor, owner) = retained_fixture(profile);
     assert_eq!(
         arena.score_family_descriptor(
@@ -347,9 +347,9 @@ fn selector12_virtual128_b4_gate_and_byte_shift_are_exact() {
 #[test]
 fn home_wrappers_preserve_word_wrap_bit31_repair_and_signed_radius_clamp() {
     use FamilyDescriptorScoreKind as K;
-    let profile = FamilyBehaviorProfile::Family4236d0 { mode: 1 };
+    let profile = FamilyBehaviorProfile::GroundUnit { mode: 1 };
     let (mut arena, actor, owner) = retained_fixture(profile);
-    for kind in [K::HomeDistanceCommon, K::HomeDistanceSelector12] {
+    for kind in [K::HomeDistanceCommon, K::HomeDistanceScientist] {
         coefficient(&owner, kind, 1);
         for (position, home, radius, expected) in [
             ([0, 0, 0], [0xffff, 0, 0], 10, 1),
@@ -378,7 +378,7 @@ fn home_wrappers_preserve_word_wrap_bit31_repair_and_signed_radius_clamp() {
 
 #[test]
 fn home_missing_fields_stop_only_after_nonzero_coefficient() {
-    let profile = FamilyBehaviorProfile::Family4236d0 { mode: 1 };
+    let profile = FamilyBehaviorProfile::GroundUnit { mode: 1 };
     let (mut arena, actor, owner) = retained_fixture(profile);
     let kind = FamilyDescriptorScoreKind::HomeDistanceCommon;
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
@@ -614,17 +614,17 @@ const NATIVE_BODIES: &[(usize, usize, &str)] = &[
 ];
 
 #[test]
-fn selector12_virtual134_reads_live_published_score_without_target_or_weapon_reads() {
+fn scientist_virtual134_reads_live_published_score_without_target_or_weapon_reads() {
     use crate::object_runtime::{
         FamilyTargetSlot, WeightedTargetConstructorNull, WeightedTargetReferent,
         WeightedTargetRequest,
     };
-    let profile = FamilyBehaviorProfile::Selector12 {
+    let profile = FamilyBehaviorProfile::Scientist {
         behavior_present: false,
     };
     let (mut arena, actor, owner) = retained_fixture(profile);
-    let kind = FamilyDescriptorScoreKind::Virtual134Selector12;
-    assert_eq!(arena.selector12_actor(actor).unwrap().word_278, 0);
+    let kind = FamilyDescriptorScoreKind::Virtual134Scientist;
+    assert_eq!(arena.scientist_actor(actor).unwrap().word_278, 0);
     coefficient(&owner, kind, 3);
     assert_eq!(
         arena.score_family_descriptor(
@@ -650,7 +650,7 @@ fn selector12_virtual134_reads_live_published_score_without_target_or_weapon_rea
             },
         )
         .unwrap());
-    assert_eq!(arena.selector12_actor(actor).unwrap().word_278, 0x8000_0003);
+    assert_eq!(arena.scientist_actor(actor).unwrap().word_278, 0x8000_0003);
     let target = arena
         .family_weighted_target(actor, FamilyTargetSlot::Target274)
         .unwrap()
@@ -677,7 +677,7 @@ fn selector12_virtual134_reads_live_published_score_without_target_or_weapon_rea
         (0, i32::MIN, 0x8000_0001),
     ] {
         coefficient(&owner, kind, factor);
-        arena.selector12_actor_mut(actor).unwrap().word_278 = source;
+        arena.scientist_actor_mut(actor).unwrap().word_278 = source;
         let before = format!("{arena:?}");
         let expected = if factor == 0 {
             0
@@ -702,8 +702,8 @@ fn selector12_virtual134_reads_live_published_score_without_target_or_weapon_rea
 fn false_current_fc_reads_actual_score200_without_target_or_rng_work() {
     let kind = FamilyDescriptorScoreKind::VirtualFc;
     for profile in [
-        FamilyBehaviorProfile::Family4236d0 { mode: 1 },
-        FamilyBehaviorProfile::Selector12 {
+        FamilyBehaviorProfile::GroundUnit { mode: 1 },
+        FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         },
         FamilyBehaviorProfile::Selector35,
@@ -749,7 +749,7 @@ fn false_current_fc_reads_actual_score200_without_target_or_rng_work() {
         );
         coefficient(&owner, kind, 1);
         let before = format!("{arena:?}");
-        let expected = if matches!(profile, FamilyBehaviorProfile::Family4236d0 { .. }) {
+        let expected = if matches!(profile, FamilyBehaviorProfile::GroundUnit { .. }) {
             Err(FamilyDescriptorScoreError::MissingCurrentTarget {
                 actor,
                 address: 0x0042_4f86,
@@ -771,12 +771,12 @@ fn false_current_fc_reads_actual_score200_without_target_or_rng_work() {
 }
 
 #[test]
-fn selector12_virtual140_new_candidate_uses_unsigned_scores_without_unknown_carry_reads() {
-    let profile = FamilyBehaviorProfile::Selector12 {
+fn scientist_virtual140_new_candidate_uses_unsigned_scores_without_unknown_carry_reads() {
+    let profile = FamilyBehaviorProfile::Scientist {
         behavior_present: false,
     };
     let (mut arena, actor, owner) = retained_fixture(profile);
-    let kind = FamilyDescriptorScoreKind::Virtual140Selector12;
+    let kind = FamilyDescriptorScoreKind::Virtual140Scientist;
     assert_eq!(
         arena.family428650_actor(actor).unwrap().words_188_19c[2],
         None
@@ -788,7 +788,7 @@ fn selector12_virtual140_new_candidate_uses_unsigned_scores_without_unknown_carr
         (1, u32::MAX, 0xffff, i32::MAX),
         (u32::MAX, 0x8000_0000, 1, -1),
     ] {
-        let state = arena.selector12_actor_mut(actor).unwrap();
+        let state = arena.scientist_actor_mut(actor).unwrap();
         state.word_280 = left;
         state.word_288 = right;
         coefficient(&owner, kind, factor);
@@ -808,16 +808,16 @@ fn selector12_virtual140_new_candidate_uses_unsigned_scores_without_unknown_carr
 }
 
 #[test]
-fn selector12_virtual140_current_reads_unknown190_only_after_all_rawnull_gates() {
+fn scientist_virtual140_current_reads_unknown190_only_after_all_rawnull_gates() {
     use crate::object_runtime::{
         FamilyTargetSlot, WeightedTargetConstructorNull, WeightedTargetReferent,
         WeightedTargetRequest,
     };
-    let profile = FamilyBehaviorProfile::Selector12 {
+    let profile = FamilyBehaviorProfile::Scientist {
         behavior_present: false,
     };
     let (mut arena, actor, owner) = retained_fixture(profile);
-    let kind = FamilyDescriptorScoreKind::Virtual140Selector12;
+    let kind = FamilyDescriptorScoreKind::Virtual140Scientist;
     let current = |bias| FamilyDescriptorScoreRequest {
         current: true,
         ..scored(kind, bias)
@@ -858,8 +858,8 @@ fn selector12_virtual140_current_reads_unknown190_only_after_all_rawnull_gates()
         .unwrap();
     let target = arena.family428650_actor(actor).unwrap().targets_1d4_1fc[0].unwrap();
     arena.release_actor_service(target).unwrap();
-    arena.selector12_actor_mut(actor).unwrap().word_280 = 0x4000_0001;
-    arena.selector12_actor_mut(actor).unwrap().word_288 = 7;
+    arena.scientist_actor_mut(actor).unwrap().word_280 = 0x4000_0001;
+    arena.scientist_actor_mut(actor).unwrap().word_288 = 7;
     //Explicit raw-pointer fixture placements keep the sameReleased ref; only
     //one field is present per case, and this getter never clones/frees it.
     for index in [0usize, 1, 4, 3] {

@@ -68,9 +68,9 @@ impl crate::object_runtime::CreationListenerEffects for ObserveConstructorNull {
 }
 
 #[test]
-fn selector36_child_listener_and_retained_prefix_use_current_process_null() {
+fn tracked_tank_child_listener_and_retained_prefix_use_current_process_null() {
     use crate::object_runtime::{
-        ActorHandle, CreationListenerInterface, Selector36ChildServiceError,
+        ActorHandle, CreationListenerInterface, TrackedTankChildServiceError,
     };
     let mut session = loaded();
     let null = ActorHandle::from_raw(0x7654_3210);
@@ -82,10 +82,10 @@ fn selector36_child_listener_and_retained_prefix_use_current_process_null() {
             .actor_list()
             .iter()
             .copied()
-            .find(|&id| arena.selector36_actor(id).is_ok())
+            .find(|&id| arena.tracked_tank_actor(id).is_ok())
             .unwrap();
         let payload = arena
-            .selector36_actor(parent)
+            .tracked_tank_actor(parent)
             .unwrap()
             .payload_274
             .as_ref()
@@ -106,7 +106,7 @@ fn selector36_child_listener_and_retained_prefix_use_current_process_null() {
                 rng,
             )
             .unwrap_err();
-        let Selector36ChildServiceError::RetainedConstruction { object, .. } = error else {
+        let TrackedTankChildServiceError::RetainedConstruction { object, .. } = error else {
             panic!("listener failure must retain the newly allocated child")
         };
         assert_eq!(arena.actor(object).unwrap().owner_handle, null);
@@ -117,7 +117,7 @@ fn selector36_child_listener_and_retained_prefix_use_current_process_null() {
 }
 
 #[test]
-fn selector36_child_live_factory_retains_child_and_changes_parent_model() {
+fn tracked_tank_child_live_factory_retains_child_and_changes_parent_model() {
     let mut session = loaded();
     with_host(&mut session, |arena, host, rng| {
         let parent = arena
@@ -125,13 +125,13 @@ fn selector36_child_live_factory_retains_child_and_changes_parent_model() {
             .iter()
             .copied()
             .find(|id| {
-                arena.selector36_actor(*id).is_ok()
+                arena.tracked_tank_actor(*id).is_ok()
                     && arena.actor(*id).unwrap().team != 0
-                    && arena.family4236d0_actor(*id).unwrap().word_264 & 0x1000 == 0
+                    && arena.ground_unit_actor(*id).unwrap().word_264 & 0x1000 == 0
             })
-            .expect("loaded intro selector36 actor");
+            .expect("loaded intro tracked_tank actor");
         let payload = arena
-            .selector36_actor(parent)
+            .tracked_tank_actor(parent)
             .unwrap()
             .payload_274
             .as_ref()
@@ -154,7 +154,7 @@ fn selector36_child_live_factory_retains_child_and_changes_parent_model() {
         let classification = arena.actor(parent).unwrap().team;
         let basis = arena.actor(parent).unwrap().rotating.basis;
         arena
-            .spawn_selector36_child(parent, host, rng)
+            .spawn_tracked_tank_child(parent, host, rng)
             .unwrap_or_else(|error| panic!("actual child H13/{resource} failed: {error:?}"));
         let child = arena
             .actor_list()
@@ -176,19 +176,19 @@ fn selector36_child_live_factory_retains_child_and_changes_parent_model() {
             model
         );
         assert_eq!(
-            arena.family4236d0_actor(parent).unwrap().word_264 & 0x1800,
+            arena.ground_unit_actor(parent).unwrap().word_264 & 0x1800,
             0x1000
         );
         assert_eq!(arena.actor(parent).unwrap().size_eighth, 0);
-        assert_eq!(arena.selector36_actor(parent).unwrap().word_27e, u16::MAX);
+        assert_eq!(arena.tracked_tank_actor(parent).unwrap().word_27e, u16::MAX);
         //Normal completion's1000 gate prevents another admission.
-        arena.spawn_selector36_child(parent, host, rng).unwrap();
+        arena.spawn_tracked_tank_child(parent, host, rng).unwrap();
         assert_eq!(arena.actor_list().len(), before.len() + 1);
     });
 }
 
 #[test]
-fn selector36_child_factory_resource_reject_precedes_parent_read() {
+fn tracked_tank_child_factory_resource_reject_precedes_parent_read() {
     let mut session = loaded();
     session.factory_process.network_flag = 1;
     with_host(&mut session, |arena, host, rng| {
@@ -234,11 +234,11 @@ fn a_launcher_lends_its_own_basis_to_the_shot_it_builds() {
             .copied()
             .find(|&actor| {
                 arena.acam_vehicle_actor(actor).is_err()
-                    && arena.selector10_actor(actor).is_err()
+                    && arena.walker_actor(actor).is_err()
                     && arena.selector11_actor(actor).is_err()
-                    && arena.selector12_actor(actor).is_err()
+                    && arena.scientist_actor(actor).is_err()
                     && arena.selector35_actor(actor).is_err()
-                    && arena.selector36_actor(actor).is_err()
+                    && arena.tracked_tank_actor(actor).is_err()
             })
             .expect("the world builds other actors");
         assert!(host.child_source_basis(arena, other).is_err());

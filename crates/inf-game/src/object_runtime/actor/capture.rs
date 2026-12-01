@@ -1,5 +1,5 @@
 //! Direct shared capture/release 0047D7C0. This is not virtual+8C dispatch:
-//! Selector12/13 and other wrappers retain their separate reached prefixes.
+//! Scientist/13 and other wrappers retain their separate reached prefixes.
 //! Caller saved storage is independent; raw aliases/list-owner rebinding and
 //! arena replacement/ObjectId ABA are outside the typed ownership domain.
 

@@ -8,7 +8,7 @@ use crate::object_runtime::{
     ActorServiceResourceState, ActorTerrainInputs, BehaviorComponentQuery, BehaviorCreationRequest,
     BehaviorPacketCopy, BehaviorPacketSourceRequest, BehaviorPredicateHost, BehaviorTemporary,
     DerivedActorConstructionRequest, FixtureActorServiceAllocation, FollowTargetRequest,
-    NativeTarget, NativeTargetClass, ProcessActorBehaviorTables, Selector12GrantContext,
+    NativeTarget, NativeTargetClass, ProcessActorBehaviorTables, ScientistGrantContext,
 };
 use crate::process_particles::factories::ParticleFactoryProcessState;
 use crate::process_tasks::ProcessTaskRuntime;
@@ -622,7 +622,7 @@ fn three_publishers_continue_after_true_and_keep_crossed_third_failure_prefix() 
 }
 
 #[test]
-fn canonical_component_task_uses_actual_selector12_presence_and_distinct_owner_callback() {
+fn canonical_component_task_uses_actual_scientist_presence_and_distinct_owner_callback() {
     let mut f = Fixture::new();
     let owner = f.family(Some([0; 3]), 18);
     let ordinary = f.derived([0; 3], 1);
@@ -644,10 +644,10 @@ fn canonical_component_task_uses_actual_selector12_presence_and_distinct_owner_c
             .unwrap();
     let vehicle = f
         .arena
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             request(Some([0; 3])),
             &mut f.rng,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &grants,
                 first_player_grants: None,
             },
@@ -662,5 +662,5 @@ fn canonical_component_task_uses_actual_selector12_presence_and_distinct_owner_c
     assert_eq!(f.run(vehicle), Ok(false)); // actual distinct body, class1 skips interaction.
 }
 
-#[path = "selector12_tests.rs"]
-mod selector12_tests;
+#[path = "scientist_tests.rs"]
+mod scientist_tests;

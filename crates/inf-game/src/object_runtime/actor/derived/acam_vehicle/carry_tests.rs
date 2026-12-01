@@ -59,7 +59,7 @@ fn level1() -> Level1 {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| arena.selector12_actor(actor).is_ok());
+        .filter(|&actor| arena.scientist_actor(actor).is_ok());
     let (kept, dropped) = (scientists.next().unwrap(), scientists.next().unwrap());
     let base = &mut arena.owned_mut(vehicle).unwrap().state.base;
     base.position_words = Some(VEHICLE_POSITION);
@@ -365,7 +365,7 @@ fn a_team_1_scientist_joins_the_vehicles_team() {
         .iter()
         .copied()
         .find(|&actor| {
-            arena.selector12_actor(actor).is_ok() && arena.actor(actor).unwrap().team == 1
+            arena.scientist_actor(actor).is_ok() && arena.actor(actor).unwrap().team == 1
         })
         .unwrap();
     let guards: Vec<ObjectId> = arena
@@ -478,7 +478,7 @@ fn boarding() -> Boarding {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| arena.selector12_actor(actor).is_ok())
+        .filter(|&actor| arena.scientist_actor(actor).is_ok())
         .collect();
     assert_eq!(scientists.len(), 4);
     assert!(scientists
@@ -525,10 +525,10 @@ fn board(level: &mut Boarding, scientist: ObjectId) -> (DropHost<'static>, bool)
 
 fn player_holds_grants(level: &Boarding, scientist: ObjectId) -> bool {
     let arena = &level.world.arena;
-    let crate::object_runtime::Family429e20Class::Selector12(state) =
-        &arena.family429e20_actor(scientist).unwrap().class
+    let crate::object_runtime::ProbeUnitClass::Scientist(state) =
+        &arena.probe_unit_actor(scientist).unwrap().class
     else {
-        panic!("not selector 12");
+        panic!("not scientist");
     };
     let player = arena.world_player(level.world.player.unwrap()).unwrap();
     state

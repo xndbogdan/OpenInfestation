@@ -1,0 +1,63 @@
+//! 00429E20, the probe-owning sibling of the scalar 004293D0 family.
+//! 00429E70 frees the probe buffer and header before common-family cleanup.
+
+use super::{
+    ground_unit::GroundUnitState, family428650::Family428650Class, scientist::ScientistState,
+    terrain_probe::TerrainProbeAllocation, DerivedActorConstructionRequest,
+};
+use crate::object_runtime::{ActorConstructionError, ObjectArena, ObjectError, ObjectId};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ProbeUnitClass {
+    Base,
+    GroundUnit(Box<GroundUnitState>),
+    Scientist(Box<ScientistState>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProbeUnitState {
+    pub class: ProbeUnitClass,
+    /// 00429D60 consumes the low WORD. 00429E20 leaves it unwritten;
+    /// above-water decay does not establish a fresh value.
+    pub word_230: Option<u16>,
+    pub probe_234: Option<Box<TerrainProbeAllocation>>,
+    pub word_238: u16,
+    pub word_23a: Option<u16>,
+}
+
+impl ObjectArena {
+    pub fn allocate_probe_unit_actor(
+        &mut self,
+        request: DerivedActorConstructionRequest<'_>,
+        rng: &mut u32,
+    ) -> Result<ObjectId, ActorConstructionError> {
+        let object = self.allocate_family428650_actor(request, rng)?;
+        let word_230 = self.actor_allocation.initial_word();
+        self.family428650_actor_mut(object)?.class =
+            Family428650Class::ProbeUnit(Box::new(ProbeUnitState {
+                class: ProbeUnitClass::Base,
+                word_230,
+                probe_234: None,
+                word_238: 0,
+                word_23a: None,
+            }));
+        Ok(object)
+    }
+
+    pub fn probe_unit_actor(&self, object: ObjectId) -> Result<&ProbeUnitState, ObjectError> {
+        match &self.family428650_actor(object)?.class {
+            Family428650Class::ProbeUnit(state) => Ok(state),
+            _ => Err(ObjectError::NotProbeUnit(object)),
+        }
+    }
+
+    pub(in crate::object_runtime) fn probe_unit_actor_mut(
+        &mut self,
+        object: ObjectId,
+    ) -> Result<&mut ProbeUnitState, ObjectError> {
+        match &mut self.family428650_actor_mut(object)?.class {
+            Family428650Class::ProbeUnit(state) => Ok(state),
+            _ => Err(ObjectError::NotProbeUnit(object)),
+        }
+    }
+}

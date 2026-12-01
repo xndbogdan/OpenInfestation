@@ -13,7 +13,7 @@ pub struct FamilyBehaviorDescriptor {
     pub score_address: u32,
     pub change_address: u32,
     pub update_address: u32,
-    /// Selector12's four-slot descriptor vtables have no duration method.
+    /// Scientist's four-slot descriptor vtables have no duration method.
     /// Its supplied wrapper 004690F0 owns that policy independently.
     pub duration_address: Option<u32>,
 }
@@ -86,7 +86,7 @@ const SELECTOR34: [FamilyBehaviorDescriptor; 8] = [
 
 // Original initializer leaves 00466D80..00467020. Present+140 adds the
 // ninth singleton at index4; it does not replace later objects or their vtables.
-const SELECTOR12: [FamilyBehaviorDescriptor; 9] = [
+const SCIENTIST: [FamilyBehaviorDescriptor; 9] = [
     FamilyBehaviorDescriptor::new(0x54ecd0, 0x526fc8, [0x469370, 0x469380, 0x4693a0], None),
     FamilyBehaviorDescriptor::new(0x54ecd8, 0x526fd8, [0x469370, 0x43fe40, 0x435240], None),
     FamilyBehaviorDescriptor::new(0x54ecc0, 0x526fe8, [0x469130, 0x469170, 0x435170], None),
@@ -108,17 +108,17 @@ impl FamilyBehaviorProfile {
         }
         let index = index as usize;
         Some(match self {
-            Self::Family4236d0 { mode: 0 } if index == 2 => FAMILY[9],
-            Self::Family4236d0 { .. } => FAMILY[index],
+            Self::GroundUnit { mode: 0 } if index == 2 => FAMILY[9],
+            Self::GroundUnit { .. } => FAMILY[index],
             Self::Selector35 => SELECTOR35[index],
             Self::Selector34 => SELECTOR34[index],
-            Self::Selector12 {
+            Self::Scientist {
                 behavior_present: false,
-            } => SELECTOR12[index],
-            Self::Selector12 {
+            } => SCIENTIST[index],
+            Self::Scientist {
                 behavior_present: true,
             } => {
-                SELECTOR12[match index {
+                SCIENTIST[match index {
                     4 => 8,
                     5.. => index - 1,
                     _ => index,
@@ -128,7 +128,7 @@ impl FamilyBehaviorProfile {
     }
 
     pub(super) fn duration_kernel(self, index: i32) -> Option<(u32, u32)> {
-        if matches!(self, Self::Selector12 { .. }) {
+        if matches!(self, Self::Scientist { .. }) {
             // Wrapper 004690F0 ignores index, including out-of-table values.
             return Some((125_000, 5));
         }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::object_runtime::{mark_flag_change, Family4236d0Class};
+use crate::object_runtime::{mark_flag_change, GroundUnitClass};
 use inf_formats::native_basis::isqrt_48efc0;
 
 impl ObjectArena {
@@ -14,11 +14,11 @@ impl ObjectArena {
         if entering as u8 == 0 {
             return Ok(());
         }
-        let selector10 = matches!(
-            self.family4236d0_actor(actor)?.class,
-            Family4236d0Class::Selector10(_)
+        let walker = matches!(
+            self.ground_unit_actor(actor)?.class,
+            GroundUnitClass::Walker(_)
         );
-        self.family4236d0_actor_mut(actor)?.word_240 = 0;
+        self.ground_unit_actor_mut(actor)?.word_240 = 0;
         host.stage_change(self, actor, 1, rng)
             .map_err(|error| service(0x4242a5, error))?;
         self.family428650_actor_mut(actor)?.word_228 = 0x0053_0d3c;
@@ -91,7 +91,7 @@ impl ObjectArena {
         let position = self.dying_position(actor, 0x424340)?;
         self.derived_actor_mut(actor)?.engine_scale_a = Some(0x8000);
         self.derived_actor_mut(actor)?.engine_scale_b = Some(0x8000);
-        let flags = self.family4236d0_actor(actor)?.word_264;
+        let flags = self.ground_unit_actor(actor)?.word_264;
         let types = if flags & 0x40 != 0 { [5, 5] } else { [1, 1] };
         let mut burst = burst(position, 16, 1, types);
         if flags & 0x0a != 0 {
@@ -113,7 +113,7 @@ impl ObjectArena {
                 rng,
             )?;
         }
-        let count = (self.family4236d0_actor(actor)?.word_264 & 0x0380) >> 7;
+        let count = (self.ground_unit_actor(actor)?.word_264 & 0x0380) >> 7;
         if count != 0 {
             let player = host
                 .player_position(self)
@@ -197,9 +197,9 @@ impl ObjectArena {
             )?;
             self.derived_actor_mut(actor)?.engine_sound = None;
         }
-        if selector10 {
+        if walker {
             // Both helper tables524EA8/524EC8 +08 select445F60 (MOV byte0C).
-            if let Some(helper) = &mut self.selector10_actor_mut(actor)?.helper_26c {
+            if let Some(helper) = &mut self.walker_actor_mut(actor)?.helper_26c {
                 helper.byte_0c = 0;
             }
         }

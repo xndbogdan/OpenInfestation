@@ -21,7 +21,7 @@ use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
         ActorTerrainSurface, CameraSettings, DerivedActorConstructionRequest, ObjectClass,
-        ObjectState, PlayerId, Selector12GrantContext, Selector12State,
+        ObjectState, PlayerId, ScientistGrantContext, ScientistState,
     },
     process_particles::factories::ParticleFactoryProcessState,
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
@@ -59,12 +59,12 @@ fn construct_actor(
     match binding {
         "derived" => arena.allocate_derived_actor(request, &mut constructor_rng),
         "family" => arena.allocate_family428650_actor(request, &mut constructor_rng),
-        "probe_base" => arena.allocate_family429e20_actor(request, &mut constructor_rng),
-        "family4236" => arena.allocate_family4236d0_actor(request, &mut constructor_rng),
-        "selector10" => arena.allocate_selector10_actor(request, &mut constructor_rng),
+        "probe_base" => arena.allocate_probe_unit_actor(request, &mut constructor_rng),
+        "family4236" => arena.allocate_ground_unit_actor(request, &mut constructor_rng),
+        "selector10" => arena.allocate_walker_actor(request, &mut constructor_rng),
         "selector34" => arena.allocate_selector34_actor(request, &mut constructor_rng),
         "selector35" => arena.allocate_selector35_actor(request, &mut constructor_rng),
-        "selector36" => arena.allocate_selector36_actor(request, &mut constructor_rng),
+        "selector36" => arena.allocate_tracked_tank_actor(request, &mut constructor_rng),
         "selector11" => arena.allocate_selector11_actor(request, &mut constructor_rng),
         "selector2" => {
             // Selector2 really requires supplied H12/origin. This complete
@@ -113,10 +113,10 @@ fn construct_actor(
         "selector12" => {
             assert!(arena.first_player().is_none());
             let grants = parse_grant_table(executable).unwrap();
-            arena.allocate_selector12_actor(
+            arena.allocate_scientist_actor(
                 request,
                 &mut constructor_rng,
-                Selector12GrantContext {
+                ScientistGrantContext {
                     table: &grants,
                     first_player_grants: None,
                 },
@@ -138,7 +138,7 @@ fn construct_actor(
     .unwrap()
 }
 
-fn selector_in_state(state: &mut ObjectState) -> &mut Selector12State {
+fn selector_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ObjectClass::Actor(actor) = &mut state.class else {
         panic!("actor")
     };
@@ -148,11 +148,11 @@ fn selector_in_state(state: &mut ObjectState) -> &mut Selector12State {
     let DerivedActorClass::Family428650(family) = &mut derived.class else {
         panic!("family")
     };
-    let Family428650Class::Family429e20(probe) = &mut family.class else {
+    let Family428650Class::ProbeUnit(probe) = &mut family.class else {
         panic!("probe")
     };
-    let Family429e20Class::Selector12(selector) = &mut probe.class else {
-        panic!("selector12")
+    let ProbeUnitClass::Scientist(selector) = &mut probe.class else {
+        panic!("scientist")
     };
     selector
 }

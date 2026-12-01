@@ -12,11 +12,11 @@ use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
         DerivedActorConstructionRequest, RuntimeAllocation, RuntimeAllocationError,
-        Selector12GrantContext,
+        ScientistGrantContext,
     },
 };
 
-const PROFILE: FamilyBehaviorProfile = FamilyBehaviorProfile::Selector12 {
+const PROFILE: FamilyBehaviorProfile = FamilyBehaviorProfile::Scientist {
     behavior_present: false,
 };
 const UNUSED_SINE: [u16; 4096] = [0; 4096];
@@ -24,42 +24,42 @@ const UNUSED_SINE: [u16; 4096] = [0; 4096];
 #[derive(Clone, Copy, Debug)]
 enum Class {
     Base,
-    Family4236d0,
-    Selector10,
-    Selector12,
+    GroundUnit,
+    Walker,
+    Scientist,
     Selector34,
     Selector35,
-    Selector36,
+    TrackedTank,
 }
 
 impl Class {
     fn from_case(case: &Value) -> Self {
         match case["actor_class"].as_str().unwrap_or("selector12") {
-            "family4236d0" => Self::Family4236d0,
-            "selector10" => Self::Selector10,
-            "selector12" => Self::Selector12,
+            "family4236d0" => Self::GroundUnit,
+            "selector10" => Self::Walker,
+            "selector12" => Self::Scientist,
             "selector34" => Self::Selector34,
             "selector35" => Self::Selector35,
-            "selector36" => Self::Selector36,
+            "selector36" => Self::TrackedTank,
             _ => panic!("unknown fixture actor class"),
         }
     }
 
     fn word_offset(self) -> u32 {
         match self {
-            Self::Selector12 => 0x10,
+            Self::Scientist => 0x10,
             Self::Selector35 => 0x0e,
-            Self::Family4236d0 | Self::Selector10 | Self::Selector34 | Self::Selector36 => 0x0c,
+            Self::GroundUnit | Self::Walker | Self::Selector34 | Self::TrackedTank => 0x0c,
             Self::Base => panic!("base bias remains a host effect"),
         }
     }
 
     fn missing_error(self) -> DerivedActorError {
         match self {
-            Self::Selector12 => DerivedActorError::MissingSelector12Payload,
+            Self::Scientist => DerivedActorError::MissingScientistPayload,
             Self::Selector34 => DerivedActorError::MissingSelector34Payload,
             Self::Selector35 => DerivedActorError::MissingSelector35Payload,
-            Self::Family4236d0 | Self::Selector10 | Self::Selector36 => {
+            Self::GroundUnit | Self::Walker | Self::TrackedTank => {
                 DerivedActorError::MissingFamily4236d0Payload
             }
             Self::Base => panic!("base bias remains a host effect"),
@@ -74,11 +74,11 @@ impl Class {
         offset: u32,
     ) {
         match self {
-            Self::Selector12 => arena.set_selector12_retained(actor, allocation, offset),
+            Self::Scientist => arena.set_scientist_retained(actor, allocation, offset),
             Self::Selector34 => arena.set_selector34_retained(actor, allocation, offset),
             Self::Selector35 => arena.set_selector35_retained(actor, allocation, offset),
-            Self::Family4236d0 | Self::Selector10 | Self::Selector36 => {
-                arena.set_family4236d0_retained(actor, allocation, offset)
+            Self::GroundUnit | Self::Walker | Self::TrackedTank => {
+                arena.set_ground_unit_retained(actor, allocation, offset)
             }
             Self::Base => panic!("base bias remains a host effect"),
         }
@@ -88,7 +88,7 @@ impl Class {
     fn assert_allocation_holes(self, arena: &ObjectArena, actor: ObjectId) {
         assert_eq!(arena.family428650_actor(actor).unwrap().word_220, None);
         if !matches!(self, Self::Selector34 | Self::Selector35 | Self::Base) {
-            assert_eq!(arena.family429e20_actor(actor).unwrap().word_230, None);
+            assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, None);
         }
     }
 }
@@ -117,11 +117,11 @@ fn fixture(class: Class) -> (ObjectArena, ObjectId) {
         world_mask_limits: [3, 3],
     };
     let actor = match class {
-        Class::Selector12 => arena
-            .allocate_selector12_actor(
+        Class::Scientist => arena
+            .allocate_scientist_actor(
                 request,
                 &mut 0,
-                Selector12GrantContext {
+                ScientistGrantContext {
                     table: &GrantTable {
                         virtual_address: inf_formats::GRANT_TABLE_ADDRESS,
                         records: vec![],
@@ -131,11 +131,11 @@ fn fixture(class: Class) -> (ObjectArena, ObjectId) {
             )
             .unwrap(),
         Class::Base => arena.allocate_family428650_actor(request, &mut 0).unwrap(),
-        Class::Family4236d0 => arena.allocate_family4236d0_actor(request, &mut 0).unwrap(),
-        Class::Selector10 => arena.allocate_selector10_actor(request, &mut 0).unwrap(),
+        Class::GroundUnit => arena.allocate_ground_unit_actor(request, &mut 0).unwrap(),
+        Class::Walker => arena.allocate_walker_actor(request, &mut 0).unwrap(),
         Class::Selector34 => arena.allocate_selector34_actor(request, &mut 0).unwrap(),
         Class::Selector35 => arena.allocate_selector35_actor(request, &mut 0).unwrap(),
-        Class::Selector36 => arena.allocate_selector36_actor(request, &mut 0).unwrap(),
+        Class::TrackedTank => arena.allocate_tracked_tank_actor(request, &mut 0).unwrap(),
     };
     (arena, actor)
 }
@@ -395,7 +395,7 @@ fn dispatcher_matches_original_duration_order_live_aliases_and_later_failure() {
         state.words_204_208[0] = Some(100);
         state.words_204_208[1] = Some(0x1234_5678);
         state.byte_22c = 0x51;
-        if let Ok(state) = arena.family4236d0_actor_mut(actor) {
+        if let Ok(state) = arena.ground_unit_actor_mut(actor) {
             state.byte_260 = 0x62;
         }
         match &mut arena.family428650_actor_mut(actor).unwrap().class {
@@ -484,7 +484,7 @@ fn dispatcher_matches_original_duration_order_live_aliases_and_later_failure() {
             u32::from(arena.object(actor).unwrap().base.dirty_word),
             word(&clear["dirty_word"])
         );
-        if let Ok(state) = arena.family4236d0_actor(actor) {
+        if let Ok(state) = arena.ground_unit_actor(actor) {
             assert_eq!(u32::from(state.byte_260), word(&clear["byte_260"]));
         }
         // Shared 0043F910 suffix under both final vtables.
@@ -525,12 +525,12 @@ fn supplied_wrapper_and_actual_actor_vtable_remain_independent() {
     );
     assert_eq!(host.events[1], json!({"kind":"host_bias"}));
 
-    let (mut arena, selector12) = fixture(Class::Selector12);
-    let ordinary = FamilyBehaviorProfile::Family4236d0 { mode: 1 };
-    let mut host = Host::new(0x12345678, Class::Selector12);
+    let (mut arena, scientist) = fixture(Class::Scientist);
+    let ordinary = FamilyBehaviorProfile::GroundUnit { mode: 1 };
+    let mut host = Host::new(0x12345678, Class::Scientist);
     assert_eq!(
         arena
-            .family_behavior_duration(selector12, ordinary, 2, "duration", &mut host)
+            .family_behavior_duration(scientist, ordinary, 2, "duration", &mut host)
             .unwrap(),
         ((host.events[0]["value"].as_u64().unwrap() as u32 & 0xffff) + 46_875) << 6
     );
@@ -538,9 +538,9 @@ fn supplied_wrapper_and_actual_actor_vtable_remain_independent() {
     assert_eq!(host.events.len(), 1);
     assert_eq!(host.events[0]["kind"], "random");
     assert_eq!(
-        arena.family_behavior_candidate_bias(selector12, &mut host),
+        arena.family_behavior_candidate_bias(scientist, &mut host),
         Err(FamilyBehaviorError::Derived(
-            DerivedActorError::MissingSelector12Payload
+            DerivedActorError::MissingScientistPayload
         ))
     );
     assert_eq!(host.events.len(), 2);

@@ -11,13 +11,13 @@ use crate::object_runtime::{
 
 const SINE: [u16; 4096] = [0; 4096];
 const PROFILES: [FamilyBehaviorProfile; 7] = [
-    FamilyBehaviorProfile::Family4236d0 { mode: 0 },
-    FamilyBehaviorProfile::Family4236d0 { mode: 1 },
-    FamilyBehaviorProfile::Family4236d0 { mode: 2 },
-    FamilyBehaviorProfile::Selector12 {
+    FamilyBehaviorProfile::GroundUnit { mode: 0 },
+    FamilyBehaviorProfile::GroundUnit { mode: 1 },
+    FamilyBehaviorProfile::GroundUnit { mode: 2 },
+    FamilyBehaviorProfile::Scientist {
         behavior_present: false,
     },
-    FamilyBehaviorProfile::Selector12 {
+    FamilyBehaviorProfile::Scientist {
         behavior_present: true,
     },
     FamilyBehaviorProfile::Selector35,

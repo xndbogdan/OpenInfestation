@@ -390,13 +390,13 @@ fn pelagias_gate_wakes_and_takes_the_vehicle_by_the_teleports_load() {
     use crate::object_runtime::PlayerCommandOutcome::Owned;
     assert_eq!(hint_seen(arena), Owned(false));
     let scientist = world.report.placements[32].expect("Level 1 places a scientist");
-    assert!(arena.selector12_actor(scientist).is_ok());
+    assert!(arena.scientist_actor(scientist).is_ok());
     arena.wake_pelagia_gate(gate, scientist, &context).unwrap();
     let state = arena.selector30_actor(gate).unwrap();
     assert_eq!((state.word_164, state.word_15c, state.word_160), (0, 1, 1));
     assert!(!arena.pelagia_gate_locked(gate));
     // The reporter lights its bulb: it has something to tell the player.
-    assert_eq!(arena.selector12_actor(scientist).unwrap().byte_29d, 1);
+    assert_eq!(arena.scientist_actor(scientist).unwrap().byte_29d, 1);
     assert_eq!(hint_seen(arena), Owned(true));
     let vehicle = arena.first_player_primary_actor().unwrap().unwrap();
     let mut host = Host::new(Some(player));

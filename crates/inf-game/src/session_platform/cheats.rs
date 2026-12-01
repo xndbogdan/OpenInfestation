@@ -1103,7 +1103,7 @@ impl<P: PortPlatform> PortSession<P> {
                     .map_err(|error| format!("0047CE90: {error:?}"))?;
                 continue;
             }
-            if world.arena.selector12_actor(object).is_err() {
+            if world.arena.scientist_actor(object).is_err() {
                 continue;
             }
             let id = grant(&world.arena)?;

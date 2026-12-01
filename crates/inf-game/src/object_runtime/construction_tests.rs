@@ -675,10 +675,10 @@ fn base_resource_and_command_phase_matches_unmodified_native_receipt() {
 
 /// Every family-428650 table binds +38 to 004270E0, which copies the home
 /// position +222 when the actor is admitted. Oolbryte's supply truck
-/// (selector 9, the family's own class, placement 98 at (37202, 20987))
+/// (vehicle_unit, the family's own class, placement 98 at (37202, 20987))
 /// and its supply ship (selector 35) take their homes where they stand, so
 /// the home-distance score (00425DB0) no longer meets an unwritten +224;
-/// so do world 15's four Nemians (selector 21).
+/// so do world 15's four Nemians (nemian).
 #[test]
 fn family_actors_take_their_homes_at_admission() {
     let (_runtime, _assets, world) =
@@ -689,8 +689,8 @@ fn family_actors_take_their_homes_at_admission() {
         if let Ok(family) = arena.family428650_actor(actor) {
             assert!(family.position_222.is_some(), "world 15 {actor:?}");
             if matches!(
-                arena.family4236d0_actor(actor).map(|state| &state.class),
-                Ok(crate::object_runtime::Family4236d0Class::Selector10(state)) if state.swing.is_some()
+                arena.ground_unit_actor(actor).map(|state| &state.class),
+                Ok(crate::object_runtime::GroundUnitClass::Walker(state)) if state.swing.is_some()
             ) {
                 nemians += 1;
             }

@@ -5,7 +5,7 @@
 use crate::{
     object_runtime::{
         resident_model_metadata, FamilyAvoidanceError, FamilyObstacleScanError, ObjectArena,
-        ObjectId, Selector12TailError, Selector12TailProbeError,
+        ObjectId, ScientistTailError, ScientistTailProbeError,
     },
     render_resources::{
         RenderResourceData, RenderResourceKind, RenderResourceRequest, RenderResources,
@@ -94,15 +94,15 @@ pub(crate) fn frame_context(frame: FrameContext) {
 }
 
 pub(crate) fn miss<E>(
-    error: &Selector12TailError<E>,
+    error: &ScientistTailError<E>,
 ) -> Option<(ObjectId, u8, [u16; 2], &'static str)> {
-    let Selector12TailError::Avoidance(FamilyAvoidanceError::Host {
+    let ScientistTailError::Avoidance(FamilyAvoidanceError::Host {
         effect,
         error:
             FamilyObstacleScanError::Host {
                 ordinal,
                 error:
-                    Selector12TailProbeError::Miss {
+                    ScientistTailProbeError::Miss {
                         actor,
                         position_words,
                         ..
@@ -118,7 +118,7 @@ pub(crate) fn miss<E>(
 pub(crate) fn observe<E: std::fmt::Display>(
     arena: &ObjectArena,
     caller: ObjectId,
-    error: &Selector12TailError<E>,
+    error: &ScientistTailError<E>,
     resident: &ResidentRuntime,
     source: &WorldTerrainSource,
     terrain: &TerrainRuntime,
@@ -281,7 +281,7 @@ pub(crate) fn finish_collision_prefix_observation(
 /// A moved window is an explicit diagnostic status, not an invented sample.
 pub(crate) fn post_step_cache(arena: &ObjectArena, packet: &MissPacket) -> Result<Value, String> {
     let owner = arena
-        .family429e20_actor(packet.actor)
+        .probe_unit_actor(packet.actor)
         .map_err(|e| e.to_string())?
         .probe_234
         .as_ref()
@@ -418,7 +418,7 @@ fn capture(
         .family_update_class(actor)
         .map_err(|e| e.to_string())?;
     let cache_owner = arena
-        .family429e20_actor(actor)
+        .probe_unit_actor(actor)
         .map_err(|e| e.to_string())?
         .probe_234
         .as_ref()

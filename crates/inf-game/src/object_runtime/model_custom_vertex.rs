@@ -1,5 +1,5 @@
 //! Reached captured-object virtual+10, family2/10, exact class30/36/60 captures,
-//! the class60 exact7 trail, selector10's legs, the vehicle's exact3 wheels,
+//! the class60 exact7 trail, walker's legs, the vehicle's exact3 wheels,
 //! selector77 LOWBYTE2/10 and the shared actor table's 0047A240.
 //!
 //! Class policy comes from the final native table, never a model, placement,
@@ -10,9 +10,9 @@
 use thiserror::Error;
 
 use super::{
-    selector10_custom_425870, ActorExtension, DerivedActorClass, DerivedActorError,
-    Family4236d0Class, Family428650Class, Family429e20Class, ObjectArena, ObjectClass, ObjectError,
-    ObjectId, Selector10CustomInputs, Selector10CustomServices, Selector10LegError,
+    walker_custom_425870, ActorExtension, DerivedActorClass, DerivedActorError,
+    GroundUnitClass, Family428650Class, ProbeUnitClass, ObjectArena, ObjectClass, ObjectError,
+    ObjectId, WalkerCustomInputs, WalkerCustomServices, WalkerLegError,
 };
 use crate::model_vertices::{
     FurnitureCustomTrail, ModelCustomVertexRequest, ModelVertexFault, ModelVertices,
@@ -39,7 +39,7 @@ pub trait ObjectCustomVertexEffects {
     fn random(&mut self) -> Result<u32, String>;
     /// 00489D90 with a valid type; its NULL return is not an error.
     fn birth_trail(&mut self, trail: FurnitureCustomTrail) -> Result<(), String>;
-    /// Selector10's leg services, with the executable's descriptor tables
+    /// Walker's leg services, with the executable's descriptor tables
     /// and the 0053DF00 sine table.
     fn legs(&mut self) -> Result<ObjectLegServices<'_>, String>;
     /// 004894A0 with type 0, flags 0 and no shadow: a wheel's dust.
@@ -54,7 +54,7 @@ pub trait ObjectCustomVertexEffects {
 
 /// The ground, clock, flags, byte 0053B890, RNG and trails 00425870 reaches.
 pub struct ObjectLegServices<'a> {
-    pub services: &'a mut dyn Selector10CustomServices,
+    pub services: &'a mut dyn WalkerCustomServices,
     pub executable: inf_formats::FrontendExecutable<'a>,
     pub sine: std::sync::Arc<[u16; 4096]>,
 }
@@ -87,16 +87,16 @@ pub enum ObjectCustomVertexError {
     Effects { object: ObjectId, reason: String },
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
-    #[error("object {object:?} selector10 legs: {error}")]
+    #[error("object {object:?} walker legs: {error}")]
     Legs {
         object: ObjectId,
-        error: Selector10LegError,
+        error: WalkerLegError,
     },
 }
 
 impl ObjectArena {
-    /// Actual table policy selects familyLOWBYTE2/10, selector10 legs
-    /// LOWBYTE0/1/5, selector30 full8, selector36 full11, selector60 full7
+    /// Actual table policy selects familyLOWBYTE2/10, walker legs
+    /// LOWBYTE0/1/5, selector30 full8, tracked_tank full11, selector60 full7
     /// trail or cached9, selector77LOWBYTE2/10, or the shared actor's full10
     /// capture and ground.
     /// Unsigned439E10 uses current caller slot bytes for each reached capture.
@@ -181,19 +181,19 @@ impl ObjectArena {
             }
             //4823F5 compares the full DWORD before forwarding unchanged this,
             //context and extras at482453. Only exact11 captures actor278.
-            Some(ObjectCustomCallbackOrigin::Selector36Wrapper4823f0) => {
+            Some(ObjectCustomCallbackOrigin::TrackedTankWrapper4823f0) => {
                 if request.compute.selector == 11 {
-                    return self.capture_selector36_model_vertex(request);
+                    return self.capture_tracked_tank_model_vertex(request);
                 }
             }
             //00425870 owns low bytes 0, 1 and 5 and forwards every other
             //low byte, unchanged, to 004260C0 at00425A20.
-            Some(ObjectCustomCallbackOrigin::Selector10Legs425870)
+            Some(ObjectCustomCallbackOrigin::WalkerLegs425870)
                 if matches!(request.compute.selector & 0xff, 0 | 1 | 5) =>
             {
-                return self.selector10_model_vertex(request);
+                return self.walker_model_vertex(request);
             }
-            Some(ObjectCustomCallbackOrigin::Selector10Legs425870) => {}
+            Some(ObjectCustomCallbackOrigin::WalkerLegs425870) => {}
             //00415D37 compares the full DWORD; every other selector jumps
             //to 004260C0 with this, context and extras unchanged.
             Some(ObjectCustomCallbackOrigin::AcamVehicleWheels415d30)
@@ -362,13 +362,13 @@ impl ObjectArena {
 
     /// Exact full-DWORD11 of 004823F0. The actual BYTE265 flag precedes
     /// extra0 and439E10. Captured278/27A/27C survive later caller failures.
-    fn capture_selector36_model_vertex(
+    fn capture_tracked_tank_model_vertex(
         &mut self,
         request: ObjectCustomVertexRequest<'_>,
     ) -> Result<(), ObjectCustomVertexError> {
         let source = request.source;
         //482400 OR BYTE265,8. The retained WORD264 owns both byte halves.
-        self.family4236d0_actor_mut(source)?.word_264 |= 0x0800;
+        self.ground_unit_actor_mut(source)?.word_264 |= 0x0800;
         let index = request.compute.extras.first().copied().ok_or(
             ObjectCustomVertexError::RequiredExtra {
                 object: source,
@@ -377,7 +377,7 @@ impl ObjectArena {
             },
         )?;
         let world = request.vertices.row_words_439e10(index)?;
-        let Family4236d0Class::Selector36(state) = &mut self.family4236d0_actor_mut(source)?.class
+        let GroundUnitClass::TrackedTank(state) = &mut self.ground_unit_actor_mut(source)?.class
         else {
             unreachable!("actual source callback checked");
         };
@@ -389,10 +389,10 @@ impl ObjectArena {
         Ok(())
     }
 
-    /// 00425870 on an actual selector10: the helper's leg solve, then the
+    /// 00425870 on an actual walker: the helper's leg solve, then the
     /// lifecycle-1 trail at the hip row. A base child's selector 5 leaves
     /// the output unwritten, as natively.
-    fn selector10_model_vertex(
+    fn walker_model_vertex(
         &mut self,
         request: ObjectCustomVertexRequest<'_>,
     ) -> Result<(), ObjectCustomVertexError> {
@@ -408,9 +408,9 @@ impl ObjectArena {
         let basis = std::array::from_fn(|i| f32::from_bits(actor.rotating.basis.words[i + 1]));
         let lifecycle = actor.life_state as i32;
         let word_188 = self.family428650_actor(object)?.words_188_19c[0];
-        let family = self.family4236d0_actor(object)?;
+        let family = self.ground_unit_actor(object)?;
         let (word_240, table_244) = (family.word_240, family.table_244);
-        let inputs = Selector10CustomInputs {
+        let inputs = WalkerCustomInputs {
             selector,
             extras: request.compute.extras,
             rows: request.vertices,
@@ -422,8 +422,8 @@ impl ObjectArena {
             executable: legs.executable,
             sine: &legs.sine,
         };
-        let helper = self.selector10_actor_mut(object)?.helper_26c.as_deref_mut();
-        if let Some(output) = selector10_custom_425870(helper, &inputs, legs.services)
+        let helper = self.walker_actor_mut(object)?.helper_26c.as_deref_mut();
+        if let Some(output) = walker_custom_425870(helper, &inputs, legs.services)
             .map_err(|error| ObjectCustomVertexError::Legs { object, error })?
         {
             *request.output = Some(output);
@@ -653,16 +653,16 @@ enum ObjectCustomCallbackOrigin {
     Shared47a240,
     Selector15Factory42e3d0,
     AcamVehicleWheels415d30,
-    Selector10Legs425870,
+    WalkerLegs425870,
     Selector30Capture48b290,
-    Selector36Wrapper4823f0,
+    TrackedTankWrapper4823f0,
     Selector60Cached480cf0,
     Selector77Capture4074e0,
 }
 
 fn object_custom_callback_origin(class: &DerivedActorClass) -> Option<ObjectCustomCallbackOrigin> {
     use ObjectCustomCallbackOrigin::{
-        Direct4260c0, Selector36Wrapper4823f0, Selector60Cached480cf0,
+        Direct4260c0, TrackedTankWrapper4823f0, Selector60Cached480cf0,
     };
     match class {
         DerivedActorClass::Base | DerivedActorClass::Turret(_) => Some(Direct4260c0),
@@ -670,13 +670,13 @@ fn object_custom_callback_origin(class: &DerivedActorClass) -> Option<ObjectCust
             Family428650Class::Base
             | Family428650Class::Selector34(_)
             | Family428650Class::Selector35(_) => Some(Direct4260c0),
-            Family428650Class::Family429e20(family) => match &family.class {
-                Family429e20Class::Base | Family429e20Class::Selector12(_) => Some(Direct4260c0),
-                Family429e20Class::Family4236d0(family) => match &family.class {
-                    Family4236d0Class::Base => Some(Direct4260c0),
-                    Family4236d0Class::Selector36(_) => Some(Selector36Wrapper4823f0),
-                    Family4236d0Class::Selector10(_) => {
-                        Some(ObjectCustomCallbackOrigin::Selector10Legs425870)
+            Family428650Class::ProbeUnit(family) => match &family.class {
+                ProbeUnitClass::Base | ProbeUnitClass::Scientist(_) => Some(Direct4260c0),
+                ProbeUnitClass::GroundUnit(family) => match &family.class {
+                    GroundUnitClass::Base => Some(Direct4260c0),
+                    GroundUnitClass::TrackedTank(_) => Some(TrackedTankWrapper4823f0),
+                    GroundUnitClass::Walker(_) => {
+                        Some(ObjectCustomCallbackOrigin::WalkerLegs425870)
                     }
                 },
             },

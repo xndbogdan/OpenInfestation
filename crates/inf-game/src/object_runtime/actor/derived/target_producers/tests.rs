@@ -29,12 +29,12 @@ fn arena() -> ObjectArena {
     })
     .unwrap()
 }
-fn selector12(arena: &mut ObjectArena, position: [u16; 3]) -> ObjectId {
+fn scientist(arena: &mut ObjectArena, position: [u16; 3]) -> ObjectId {
     arena
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             request(position),
             &mut 0,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &inf_formats::GrantTable {
                     virtual_address: 0,
                     records: vec![],
@@ -46,11 +46,11 @@ fn selector12(arena: &mut ObjectArena, position: [u16; 3]) -> ObjectId {
 }
 fn profile(factory: bool) -> FamilyBehaviorProfile {
     if factory {
-        FamilyBehaviorProfile::Selector12 {
+        FamilyBehaviorProfile::Scientist {
             behavior_present: false,
         }
     } else {
-        FamilyBehaviorProfile::Family4236d0 { mode: 0 }
+        FamilyBehaviorProfile::GroundUnit { mode: 0 }
     }
 }
 fn periodic(mode: &str, factory: bool) -> FamilyPeriodicProbeRequest {
@@ -244,7 +244,7 @@ fn literal_periodic_producers_match_original_native_wrapper_factory_and_lifecycl
         if case["resolves"] == false {
             arena.actor_handles.as_mut().unwrap().release(handle);
         }
-        let actor = selector12(&mut arena, position(case, "actor_position"));
+        let actor = scientist(&mut arena, position(case, "actor_position"));
         arena.derived_actor_mut(actor).unwrap().radius = case["radius"].as_i64().unwrap() as i32;
         if case["empty_players"] != true {
             arena.add_world_player([0; 6]);
@@ -308,8 +308,8 @@ fn literal_periodic_producers_match_original_native_wrapper_factory_and_lifecycl
         };
         let old = old.map(|data| arena.import_fixture_target(data));
         if producer.destination() == FamilyTargetSlot::Target26c {
-            let Family429e20Class::Selector12(state) =
-                &mut arena.family429e20_actor_mut(actor).unwrap().class
+            let ProbeUnitClass::Scientist(state) =
+                &mut arena.probe_unit_actor_mut(actor).unwrap().class
             else {
                 panic!()
             };
@@ -436,7 +436,7 @@ fn request_validation_and_missing_position_stop_before_rng_or_input_dereference(
     original.record.actor_offset = 0x1fc;
     assert!(FamilyTargetProducerRequest::from_periodic(original).is_none());
     let mut arena = arena();
-    let actor = selector12(&mut arena, [0, 0, 0]);
+    let actor = scientist(&mut arena, [0, 0, 0]);
     let candidate = arena
         .allocate_family428650_actor(request([1, 0, 0]), &mut 0)
         .unwrap();

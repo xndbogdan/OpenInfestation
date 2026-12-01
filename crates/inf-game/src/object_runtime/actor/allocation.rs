@@ -23,7 +23,7 @@ pub enum ActorAllocationPolicy {
     /// Herding 00427AA0 reads first) and +19C (004294A0's descriptor
     /// reselection countdown). Infest01 shows both zero for two intro
     /// Selector35 allocations and heap string residue for a third, so zero
-    /// here is not native parity. Its two spawned Selector12s read +150 zero
+    /// here is not native parity. Its two spawned Scientists read +150 zero
     /// at their first Attack update read 004298CE, before any tail store.
     /// Selector11's own +19C aim timer, Selector30's held handle +158 and
     /// Selector35's route distance +260 follow the same zero, as does the

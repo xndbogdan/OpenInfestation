@@ -7,8 +7,8 @@ use crate::object_runtime::{
     ObjectClassKind, ProcessActorBehaviorTables,
 };
 
-#[path = "selector12_tests.rs"]
-mod selector12_tests;
+#[path = "scientist_tests.rs"]
+mod scientist_tests;
 
 const NULL: ActorHandle = ActorHandle::from_raw(0x1234_5678);
 const SINE: [u16; 4096] = [0; 4096];

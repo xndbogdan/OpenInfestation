@@ -119,7 +119,7 @@ pub(crate) enum WorldContactPassError {
 }
 
 /// Final tables reached by 004790C0 whose +A0/+A4 are owned. Their +48 is
-/// 004026B0, and their +5C/+54/+64/+68 are NULL (00401300) except Selector12
+/// 004026B0, and their +5C/+54/+64/+68 are NULL (00401300) except Scientist
 /// +5C, Selector2 +64, Selector30 +54 and the grenade's +68, which return
 /// themselves (00404610).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1247,9 +1247,9 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             // flag 10000000; a team-0 one takes the soldier aboard, which
             // flashes where it stood and goes (00425BE0..00425C1E).
             PairClass::Family(
-                FamilyUpdateClass::Family4236d0
-                | FamilyUpdateClass::Selector10
-                | FamilyUpdateClass::Selector36,
+                FamilyUpdateClass::GroundUnit
+                | FamilyUpdateClass::Walker
+                | FamilyUpdateClass::TrackedTank,
             ) => {
                 if arena.accept_family_rescue(actor, other)? == FamilyRescueAccept::Boarding {
                     arena.board_family_unit(actor, other)?;
@@ -1268,7 +1268,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             // gate's 0048BD90, the factory's 0042F170, where a scientist
             // enters it, the bridge's 0040DAB0 and the target's 0043BEA0.
             // Partner +64 is Selector2's.
-            PairClass::Family(FamilyUpdateClass::Selector12) => {
+            PairClass::Family(FamilyUpdateClass::Scientist) => {
                 let partner_d0 = match other_class {
                     PairClass::Selector30 => Some(0x0048_bd90),
                     PairClass::Selector15 => Some(0x0042_f170),
@@ -1450,7 +1450,7 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
             )
         };
         match class {
-            PairClass::Family(FamilyUpdateClass::Selector12) => {
+            PairClass::Family(FamilyUpdateClass::Scientist) => {
                 // 00469030: a living mutant scientist (team 0x12, +C4 3)
                 // that the vehicle (partner +64, Selector2 alone) knocks
                 // faster than 500 dies (0047CE90) before the shared
@@ -1558,10 +1558,10 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
                     },
                 )
                 .map_err(|error| WorldContactPassError::Missile(error.to_string()))?,
-            // 0043C150: the partner's +5C, which selector 12 alone answers
+            // 0043C150: the partner's +5C, which scientist alone answers
             // (with itself), hands the node its team.
             PairClass::Selector84 => {
-                let capturer = (other_class == PairClass::Family(FamilyUpdateClass::Selector12))
+                let capturer = (other_class == PairClass::Family(FamilyUpdateClass::Scientist))
                     .then_some(other);
                 arena
                     .touch_selector84(actor, capturer)
@@ -1617,10 +1617,10 @@ impl ActorPairHost for WorldContactPassHost<'_, '_> {
         let paced = self.paced_skip
             && matches!(
                 arena.family_update_class(actor),
-                Ok(crate::object_runtime::FamilyUpdateClass::Selector10
-                    | crate::object_runtime::FamilyUpdateClass::Selector12
+                Ok(crate::object_runtime::FamilyUpdateClass::Walker
+                    | crate::object_runtime::FamilyUpdateClass::Scientist
                     | crate::object_runtime::FamilyUpdateClass::Selector35
-                    | crate::object_runtime::FamilyUpdateClass::Selector36)
+                    | crate::object_runtime::FamilyUpdateClass::TrackedTank)
             );
         let request_was = paced
             .then(|| {

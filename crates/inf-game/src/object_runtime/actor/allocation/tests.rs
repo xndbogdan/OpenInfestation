@@ -11,7 +11,7 @@ use crate::object_runtime::{
     ActorHandleError, ActorRegistryConfig, ActorTerrainError, ActorTerrainInputs,
     ActorTerrainSurface, ActorWaterPlane, DerivedActorClass, DerivedActorConstructionRequest,
     Family428650Class, FamilyUpdateEffect, FamilyUpdateHost, ObjectClassKind, ObjectId,
-    Selector12GrantContext,
+    ScientistGrantContext,
 };
 
 // H12 is genuinely absent in these supplied-constructor fixtures. Its native
@@ -55,14 +55,14 @@ enum Constructor {
     Shared,
     Derived,
     Family428650,
-    Family429e20,
-    Family4236d0,
-    Selector10,
+    ProbeUnit,
+    GroundUnit,
+    Walker,
     Selector11,
-    Selector12,
+    Scientist,
     Selector34,
     Selector35,
-    Selector36,
+    TrackedTank,
     Selector77,
     Selector30,
 }
@@ -78,21 +78,21 @@ fn construct(
         Constructor::Shared => arena.allocate_actor(request.actor),
         Constructor::Derived => arena.allocate_derived_actor(request, rng),
         Constructor::Family428650 => arena.allocate_family428650_actor(request, rng),
-        Constructor::Family429e20 => arena.allocate_family429e20_actor(request, rng),
-        Constructor::Family4236d0 => arena.allocate_family4236d0_actor(request, rng),
-        Constructor::Selector10 => arena.allocate_selector10_actor(request, rng),
+        Constructor::ProbeUnit => arena.allocate_probe_unit_actor(request, rng),
+        Constructor::GroundUnit => arena.allocate_ground_unit_actor(request, rng),
+        Constructor::Walker => arena.allocate_walker_actor(request, rng),
         Constructor::Selector11 => arena.allocate_selector11_actor(request, rng),
-        Constructor::Selector12 => arena.allocate_selector12_actor(
+        Constructor::Scientist => arena.allocate_scientist_actor(
             request,
             rng,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: grants,
                 first_player_grants: None,
             },
         ),
         Constructor::Selector34 => arena.allocate_selector34_actor(request, rng),
         Constructor::Selector35 => arena.allocate_selector35_actor(request, rng),
-        Constructor::Selector36 => arena.allocate_selector36_actor(request, rng),
+        Constructor::TrackedTank => arena.allocate_tracked_tank_actor(request, rng),
         Constructor::Selector77 => arena.allocate_selector77_actor(request, rng),
         Constructor::Selector30 => arena.allocate_selector30_actor(request.actor),
     }
@@ -147,14 +147,14 @@ fn normalize_expected_carries(arena: &mut ObjectArena, object: ObjectId, class: 
         Constructor::Family428650 | Constructor::Selector34 | Constructor::Selector35 => {
             arena.family428650_actor_mut(object).unwrap().word_220 = Some(0);
         }
-        Constructor::Family429e20
-        | Constructor::Family4236d0
-        | Constructor::Selector10
-        | Constructor::Selector12
-        | Constructor::Selector36 => {
+        Constructor::ProbeUnit
+        | Constructor::GroundUnit
+        | Constructor::Walker
+        | Constructor::Scientist
+        | Constructor::TrackedTank => {
             let state = arena.family428650_actor_mut(object).unwrap();
             state.word_220 = Some(0);
-            let Family428650Class::Family429e20(state) = &mut state.class else {
+            let Family428650Class::ProbeUnit(state) = &mut state.class else {
                 panic!("real inherited constructor")
             };
             state.word_230 = Some(0);
@@ -182,14 +182,14 @@ fn explicit_policy_changes_only_the_four_inherited_constructor_carries() {
         Constructor::Shared,
         Constructor::Derived,
         Constructor::Family428650,
-        Constructor::Family429e20,
-        Constructor::Family4236d0,
-        Constructor::Selector10,
+        Constructor::ProbeUnit,
+        Constructor::GroundUnit,
+        Constructor::Walker,
         Constructor::Selector11,
-        Constructor::Selector12,
+        Constructor::Scientist,
         Constructor::Selector34,
         Constructor::Selector35,
-        Constructor::Selector36,
+        Constructor::TrackedTank,
         Constructor::Selector77,
         Constructor::Selector30,
     ] {
@@ -300,10 +300,10 @@ fn selection_is_once_and_survives_an_empty_arena_after_actual_actor_retirement()
     );
     assert_eq!(format!("{arena:?}"), before);
     let later = arena
-        .allocate_family429e20_actor(request(), &mut 0)
+        .allocate_probe_unit_actor(request(), &mut 0)
         .unwrap();
     assert_eq!(arena.family428650_actor(later).unwrap().word_220, Some(0));
-    assert_eq!(arena.family429e20_actor(later).unwrap().word_230, Some(0));
+    assert_eq!(arena.probe_unit_actor(later).unwrap().word_230, Some(0));
 }
 
 #[test]
@@ -403,14 +403,14 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
         .select_actor_allocation_policy(ActorAllocationPolicy::FreshHeapZeroCarryApproximation)
         .unwrap();
     let family = arena
-        .allocate_family429e20_actor(request(), &mut 0)
+        .allocate_probe_unit_actor(request(), &mut 0)
         .unwrap();
     let eye = arena.allocate_selector77_actor(request(), &mut 0).unwrap();
     // Explicit supplied post-construction history. These stores do not stand
     // in for an unimplemented Eye update or captured original heap values.
     let state = arena.family428650_actor_mut(family).unwrap();
     state.word_220 = Some(0x1234);
-    let Family428650Class::Family429e20(state) = &mut state.class else {
+    let Family428650Class::ProbeUnit(state) = &mut state.class else {
         unreachable!()
     };
     state.word_230 = Some(0x5678);
@@ -422,7 +422,7 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
     let before_family = arena.object(family).unwrap().clone();
     let before_eye = arena.object(eye).unwrap().clone();
     let later_family = arena
-        .allocate_family429e20_actor(request(), &mut 0)
+        .allocate_probe_unit_actor(request(), &mut 0)
         .unwrap();
     let later_eye = arena.allocate_selector77_actor(request(), &mut 0).unwrap();
     assert_eq!(arena.object(family).unwrap(), &before_family);
@@ -432,7 +432,7 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
         Some(0)
     );
     assert_eq!(
-        arena.family429e20_actor(later_family).unwrap().word_230,
+        arena.probe_unit_actor(later_family).unwrap().word_230,
         Some(0)
     );
     let later = arena.selector77_actor(later_eye).unwrap();
@@ -442,7 +442,7 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
         (None, None, None)
     );
     assert_eq!(
-        arena.family429e20_actor(later_family).unwrap().word_23a,
+        arena.probe_unit_actor(later_family).unwrap().word_23a,
         None
     );
     assert_eq!(
@@ -479,7 +479,7 @@ fn the_selected_carry_is_read_and_mutated_by_the_real_water_consumer() {
     let mut actual_request = request();
     actual_request.actor.allocation_position = Some([10, 0xffff, 30]);
     let actor = arena
-        .allocate_family429e20_actor(actual_request, &mut 0)
+        .allocate_probe_unit_actor(actual_request, &mut 0)
         .unwrap();
     let mut host = UnreachedEffects;
     arena
@@ -493,11 +493,11 @@ fn the_selected_carry_is_read_and_mutated_by_the_real_water_consumer() {
             &mut host,
         )
         .unwrap();
-    assert_eq!(arena.family429e20_actor(actor).unwrap().word_230, Some(2));
+    assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, Some(2));
     arena
-        .allocate_family429e20_actor(request(), &mut 0)
+        .allocate_probe_unit_actor(request(), &mut 0)
         .unwrap();
-    assert_eq!(arena.family429e20_actor(actor).unwrap().word_230, Some(2));
+    assert_eq!(arena.probe_unit_actor(actor).unwrap().word_230, Some(2));
     // No damage or random callback was supplied successfully. The actual
     // previous<=4000 submerged branch only writes its low-WORD timer.
 }

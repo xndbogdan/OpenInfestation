@@ -38,7 +38,7 @@ pub use derived::{
 };
 pub use derived::{FamilyIntentError, FamilyPlayerWeaponError};
 pub use derived::{FamilyPairReactionError, FamilyPairReactionRequest, FamilyRescueAccept};
-pub use derived::{Selector12DyingError, Selector12DyingHost, Selector12DyingRequest};
+pub use derived::{ScientistDyingError, ScientistDyingHost, ScientistDyingRequest};
 pub use derived::{
     Selector60SpawnResult, Selector60SpawnRow, Selector60UpdateError, Selector60UpdateHost,
 };
@@ -86,7 +86,7 @@ pub use selector53::{Selector53Error, Selector53State};
 mod selector47;
 pub use selector47::{Selector47Error, Selector47Host, Selector47State, SIREN_SOUND};
 mod selector52;
-pub(crate) use derived::selector21_value;
+pub(crate) use derived::nemian_value;
 pub(crate) use selector17::selector17_value;
 pub use selector17::{PrisonHost, Selector17Error, Selector17State, PRISON_RADIUS};
 pub(crate) use selector52::selector52_value;
@@ -209,17 +209,17 @@ pub(crate) use derived::native_trunc_low32;
 pub use derived::FamilyActorListSelectionError;
 pub(in crate::object_runtime) use derived::Selector60Rows;
 pub use derived::{
-    segment_probe_43a380, selector10_custom_425870, SegmentProbe, Selector10CustomInputs,
-    Selector10CustomServices, Selector10LegError, Selector10LegGround, WheelGround,
+    segment_probe_43a380, walker_custom_425870, SegmentProbe, WalkerCustomInputs,
+    WalkerCustomServices, WalkerLegError, WalkerLegGround, WheelGround,
 };
 pub use derived::{
     terrain_furniture_grant, AcamVehicleState, ActorAngularAxis, ActorAngularMotionRequest,
     ActorAngularMotionTable, ActorForwardMotionRequest, ActorForwardMotionTable,
     ActorLateralMotionRequest, ActorLateralMotionTable, ActorMessage, ActorMotionError,
     ActorMotionTables, ActorPhysicsRequest, ActorWaterDamage, ActorWaterPlane, DerivedActorClass,
-    DerivedActorConstructionRequest, DerivedActorError, DerivedActorState, Family4236d0Class,
-    Family4236d0InitializationRequest, Family4236d0State, Family428650Class, Family428650State,
-    Family429e20Class, Family429e20State, FamilyAttackError, FamilyAttackHost,
+    DerivedActorConstructionRequest, DerivedActorError, DerivedActorState, GroundUnitClass,
+    GroundUnitInitializationRequest, GroundUnitState, Family428650Class, Family428650State,
+    ProbeUnitClass, ProbeUnitState, FamilyAttackError, FamilyAttackHost,
     FamilyAvoidanceError, FamilyAvoidanceHost, FamilyBehaviorDescriptor,
     FamilyBehaviorDispatchRequest, FamilyBehaviorError, FamilyBehaviorHost, FamilyBehaviorProfile,
     FamilyCollisionGuardError, FamilyCollisionGuardHost, FamilyCollisionGuardRequest,
@@ -233,17 +233,17 @@ pub use derived::{
     FamilyTerrainProbeMissHost, FamilyUpdateClass, FamilyUpdateEffect, FamilyUpdateError,
     FamilyUpdateHost, FamilyUpdateProgress, FamilyUpdateRequest, NativeFamilyUpdateError,
     NativeFamilyUpdateHost, RetainedActorAllocation, RetainedSelector34Data,
-    RetainedSelector35Data, RetainedSpawnList, Selector10Helper, Selector10HelperChild,
-    Selector10HelperChildClass, Selector10HelperClass, Selector10State, Selector11RadiusBlock,
+    RetainedSelector35Data, RetainedSpawnList, WalkerHelper, WalkerHelperChild,
+    WalkerHelperChildClass, WalkerHelperClass, WalkerState, Selector11RadiusBlock,
     Selector11RadiusError, Selector11RadiusOrigin, Selector11RetirementError,
     Selector11RetirementHost, Selector11ScanHost, Selector11State, Selector11TickRequest,
-    Selector11UpdateError, Selector11UpdateHost, Selector12DescriptorChangeError,
-    Selector12DescriptorChangeKind, Selector12DescriptorChangeRequest, Selector12GrantContext,
-    Selector12GrantDifferenceError, Selector12GrantDifferenceRequest, Selector12GrantGridRequest,
-    Selector12InitializationRequest, Selector12MotionError, Selector12MotionRequest,
-    Selector12PointUpdateError, Selector12PointUpdateRequest, Selector12PreferredUpdateError,
-    Selector12PreferredUpdateRequest, Selector12State, Selector12TailError,
-    Selector12TailProbeError, Selector12TailRequest, Selector12TerrainHost,
+    Selector11UpdateError, Selector11UpdateHost, ScientistDescriptorChangeError,
+    ScientistDescriptorChangeKind, ScientistDescriptorChangeRequest, ScientistGrantContext,
+    ScientistGrantDifferenceError, ScientistGrantDifferenceRequest, ScientistGrantGridRequest,
+    ScientistInitializationRequest, ScientistMotionError, ScientistMotionRequest,
+    ScientistPointUpdateError, ScientistPointUpdateRequest, ScientistPreferredUpdateError,
+    ScientistPreferredUpdateRequest, ScientistState, ScientistTailError,
+    ScientistTailProbeError, ScientistTailRequest, ScientistTerrainHost,
     Selector34AttackContext, Selector34AttackError, Selector34ControlsError,
     Selector34ControlsRequest, Selector34DyingEffect, Selector34DyingError, Selector34DyingHost,
     Selector34DyingRequest, Selector34InitializationRequest, Selector34MotionControls,
@@ -254,7 +254,7 @@ pub use derived::{
     Selector35LifecycleHost, Selector35LifecycleRequest, Selector35MotionControls,
     Selector35MotionError, Selector35MotionRequest, Selector35PersistentAudioError,
     Selector35PickupError, Selector35RouteProcessState, Selector35State, Selector35TailError,
-    Selector35TailRequest, Selector36State, Selector60Error, Selector60Row, Selector60State,
+    Selector35TailRequest, TrackedTankState, Selector60Error, Selector60Row, Selector60State,
     Selector77State, Selector79Message, Selector79State, Selector80State, TerrainProbeAllocation,
     TerrainProbeCache, TerrainProbeError, VehicleCarryContext, VehicleCarryEffect,
     VehicleCarryError, VehicleCarryHost, VehicleDamageError, VehicleDamageHost, VehicleDeathError,
@@ -267,15 +267,15 @@ pub use derived::{
 };
 pub use derived::{
     ActorAudioCameraHost, ActorContactEnvironment, ActorContactError, ActorContactHeaderHost,
-    ActorContactOutput, ActorContactRequest, ActorContactStackPolicy, Selector36MotionError,
-    Selector36MotionNextPhase, Selector36MotionRequest, Selector36PersistentAudioError,
-    Selector36PersistentAudioRequest,
+    ActorContactOutput, ActorContactRequest, ActorContactStackPolicy, TrackedTankMotionError,
+    TrackedTankMotionNextPhase, TrackedTankMotionRequest, TrackedTankPersistentAudioError,
+    TrackedTankPersistentAudioRequest,
 };
 pub use derived::{
     EyeDeathError, EyeDeathHost, Selector77Shot, Selector77TickRequest, Selector77UpdateError,
     Selector77UpdateHost, EYE_DEATH_CHILD, EYE_STALK_MODEL,
 };
-pub use derived::{Family4236d0MotionError, Family4236d0MotionRequest};
+pub use derived::{GroundUnitMotionError, GroundUnitMotionRequest};
 pub use derived::{
     FamilyAttackUpdateError, FamilyAttackUpdateHost, FamilyAttackUpdateRequest,
     FamilyAttackUpdateServices, FamilyDormantError, FamilyDormantRequest, FamilyEvadeEntryKind,
@@ -293,13 +293,13 @@ pub use derived::{
     FamilyTargetScanRequest, FamilyTargetSelection, FamilyTargetTable, FamilyTargetTableError,
 };
 pub use derived::{
-    ProcessActorMotionState, Selector36ChildServiceError, Selector36TailNextPhase,
-    Selector36TailPrefixError, Selector36TailPrefixRequest,
+    ProcessActorMotionState, TrackedTankChildServiceError, TrackedTankTailNextPhase,
+    TrackedTankTailPrefixError, TrackedTankTailPrefixRequest,
 };
 pub use derived::{
-    Selector10HelperTickError, Selector10HelperTickRequest, Selector10MotionError,
-    Selector10MotionNextPhase, Selector10MotionRequest, Selector10PersistentAudioError,
-    Selector10TailNextPhase, Selector10TailPrefixError, Selector10TailPrefixRequest,
+    WalkerHelperTickError, WalkerHelperTickRequest, WalkerMotionError,
+    WalkerMotionNextPhase, WalkerMotionRequest, WalkerPersistentAudioError,
+    WalkerTailNextPhase, WalkerTailPrefixError, WalkerTailPrefixRequest,
 };
 pub use family40d800::Actor40d800State;
 pub use grant_notification::{

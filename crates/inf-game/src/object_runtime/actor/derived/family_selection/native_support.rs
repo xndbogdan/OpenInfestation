@@ -22,7 +22,7 @@ use crate::{
         BehaviorParticleCreationSources, BehaviorParticleEffectRequest,
         BehaviorParticleServiceContext, DerivedActorConstructionRequest, FamilyHelper482ff0,
         FamilyHelperHistoryRecord, FixedPositionTarget, FixtureActorServiceAllocation,
-        NativeTarget, NativeTargetClass, ObjectPositionTarget, Selector12GrantContext,
+        NativeTarget, NativeTargetClass, ObjectPositionTarget, ScientistGrantContext,
     },
     process_particles::{
         factories::{
@@ -206,14 +206,14 @@ pub(in crate::object_runtime::actor::derived) fn supplied_target(
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::object_runtime::actor::derived) enum FixtureLayout {
     InlineTable100,
-    Selector12Inline100,
+    ScientistInline100,
     ActorList104,
-    Selector12ActorList104,
+    ScientistActorList104,
 }
 
 impl FixtureLayout {
     fn is_actor_list(self) -> bool {
-        matches!(self, Self::ActorList104 | Self::Selector12ActorList104)
+        matches!(self, Self::ActorList104 | Self::ScientistActorList104)
     }
 }
 
@@ -355,7 +355,7 @@ impl Services {
                     assert_eq!(patch["padding"], json!([null, null]));
                 }
                 "advance_animation_clock" => {
-                    assert_eq!(self.layout, FixtureLayout::Selector12ActorList104);
+                    assert_eq!(self.layout, FixtureLayout::ScientistActorList104);
                     self.animation_clock
                         .as_mut()
                         .expect("actual live clock owner for supplied advance")
@@ -408,7 +408,7 @@ impl Services {
                 }
                 return;
             }
-            if self.layout == FixtureLayout::Selector12ActorList104 {
+            if self.layout == FixtureLayout::ScientistActorList104 {
                 match (offset, data.len()) {
                     (0x7a, 2) => {
                         arena.actor_mut(id).unwrap().grant_id = word(&data).unwrap();
@@ -443,10 +443,10 @@ impl Services {
                 match offset {
                     0x2c => arena.owned_mut(id).unwrap().state.base.flags = value,
                     0xb4 => arena.actor_mut(id).unwrap().team = value,
-                    0xc4 if self.layout == FixtureLayout::Selector12ActorList104 => {
+                    0xc4 if self.layout == FixtureLayout::ScientistActorList104 => {
                         arena.actor_mut(id).unwrap().life_state = value;
                     }
-                    0x244 if self.layout == FixtureLayout::Selector12ActorList104 => {
+                    0x244 if self.layout == FixtureLayout::ScientistActorList104 => {
                         let super::super::Family428650Class::Selector35(state) =
                             &mut arena.family428650_actor_mut(id).unwrap().class
                         else {
@@ -454,11 +454,11 @@ impl Services {
                         };
                         state.word_244 = value;
                     }
-                    0x250..=0x264 if self.layout == FixtureLayout::Selector12ActorList104 => {
-                        let super::super::Family429e20Class::Selector12(state) =
-                            &mut arena.family429e20_actor_mut(id).unwrap().class
+                    0x250..=0x264 if self.layout == FixtureLayout::ScientistActorList104 => {
+                        let super::super::ProbeUnitClass::Scientist(state) =
+                            &mut arena.probe_unit_actor_mut(id).unwrap().class
                         else {
-                            panic!("actual selector12 grant mask owner")
+                            panic!("actual scientist grant mask owner")
                         };
                         state.grants_24c.mask_04[(offset - 0x250) / 4] = value;
                     }
@@ -960,7 +960,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
         dword(&bytes(&wanted["process_null"])),
         "{name} fresh process null"
     );
-    if host.layout == FixtureLayout::Selector12ActorList104 {
+    if host.layout == FixtureLayout::ScientistActorList104 {
         assert_eq!(
             host.animation_clock.as_ref().map(|clock| clock.value()),
             wanted["clock_ticks"].as_u64().map(|value| value as u32),
@@ -1076,7 +1076,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
             );
         }
         assert_eq!(Some(actor.size_eighth), word(&raw[0x74..0x76]));
-        if host.layout == FixtureLayout::Selector12ActorList104 {
+        if host.layout == FixtureLayout::ScientistActorList104 {
             assert_eq!(
                 Some(actor.grant_id),
                 word(&raw[0x7a..0x7c]),
@@ -1100,7 +1100,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
                 }
             }
             if index == 0 {
-                let mask = &arena.selector12_actor(id).unwrap().grants_24c.mask_04;
+                let mask = &arena.scientist_actor(id).unwrap().grants_24c.mask_04;
                 for (index, actual) in mask.iter().enumerate() {
                     let offset = 0x250 + index * 4;
                     assert_eq!(
@@ -1200,7 +1200,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
                 }
             }
             let fields: &[FamilyTargetSlot] = match host.layout {
-                FixtureLayout::InlineTable100 | FixtureLayout::Selector12Inline100 => {
+                FixtureLayout::InlineTable100 | FixtureLayout::ScientistInline100 => {
                     &[FamilyTargetSlot::Target1d4, FamilyTargetSlot::Target1dc]
                 }
                 FixtureLayout::ActorList104 => &[
@@ -1210,7 +1210,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
                     FamilyTargetSlot::Target1ec,
                     FamilyTargetSlot::Target1f4,
                 ],
-                FixtureLayout::Selector12ActorList104 if index == 0 => &[
+                FixtureLayout::ScientistActorList104 if index == 0 => &[
                     FamilyTargetSlot::Target1d4,
                     FamilyTargetSlot::Target1dc,
                     FamilyTargetSlot::Target1ec,
@@ -1218,7 +1218,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
                     FamilyTargetSlot::Target27c,
                     FamilyTargetSlot::Target1f4,
                 ],
-                FixtureLayout::Selector12ActorList104 => {
+                FixtureLayout::ScientistActorList104 => {
                     &[FamilyTargetSlot::Target1d4, FamilyTargetSlot::Target1dc]
                 }
             };

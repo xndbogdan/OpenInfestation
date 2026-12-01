@@ -3,7 +3,7 @@ use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
         ActorTerrainSurface, CameraSettings, DerivedActorConstructionRequest, ObjectClass,
-        ObjectClassKind, ObjectState, Selector12GrantContext, Selector12State,
+        ObjectClassKind, ObjectState, ScientistGrantContext, ScientistState,
     },
     process_particles::factories::ParticleFactoryProcessState,
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
@@ -53,7 +53,7 @@ fn mask(ids: &[u16]) -> [u32; 6] {
     result
 }
 
-fn selector12(arena: &mut ObjectArena, ids: &[u16], byte: u8) -> ObjectId {
+fn scientist(arena: &mut ObjectArena, ids: &[u16], byte: u8) -> ObjectId {
     let first_player_grants = arena
         .first_player()
         .map(|player| arena.world_player(player).unwrap().grants_9c);
@@ -65,29 +65,29 @@ fn selector12(arena: &mut ObjectArena, ids: &[u16], byte: u8) -> ObjectId {
     };
     let mut rng = 0;
     let actor = arena
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             request(),
             &mut rng,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &table,
                 first_player_grants: first_player_grants.as_ref(),
             },
         )
         .unwrap();
-    let state = selector12_mut(arena, actor);
+    let state = scientist_mut(arena, actor);
     state.grants_24c.mask_04 = mask(ids);
     state.byte_29d = byte;
     actor
 }
 
-fn selector12_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut Selector12State {
-    let Family428650Class::Family429e20(probe) =
+fn scientist_mut(arena: &mut ObjectArena, actor: ObjectId) -> &mut ScientistState {
+    let Family428650Class::ProbeUnit(probe) =
         &mut arena.family428650_actor_mut(actor).unwrap().class
     else {
         panic!("actual probe family")
     };
-    let Family429e20Class::Selector12(state) = &mut probe.class else {
-        panic!("actual selector12 constructor")
+    let ProbeUnitClass::Scientist(state) = &mut probe.class else {
+        panic!("actual scientist constructor")
     };
     state
 }
@@ -157,19 +157,19 @@ fn canonical_actors() -> (ObjectArena, Vec<(&'static str, ObjectId)>) {
         (
             "probe",
             arena
-                .allocate_family429e20_actor(request(), &mut rng)
+                .allocate_probe_unit_actor(request(), &mut rng)
                 .unwrap(),
         ),
         (
             "family4236",
             arena
-                .allocate_family4236d0_actor(request(), &mut rng)
+                .allocate_ground_unit_actor(request(), &mut rng)
                 .unwrap(),
         ),
         (
             "selector10",
             arena
-                .allocate_selector10_actor(request(), &mut rng)
+                .allocate_walker_actor(request(), &mut rng)
                 .unwrap(),
         ),
         (
@@ -187,7 +187,7 @@ fn canonical_actors() -> (ObjectArena, Vec<(&'static str, ObjectId)>) {
         (
             "selector36",
             arena
-                .allocate_selector36_actor(request(), &mut rng)
+                .allocate_tracked_tank_actor(request(), &mut rng)
                 .unwrap(),
         ),
         (
@@ -233,13 +233,13 @@ fn canonical_actors() -> (ObjectArena, Vec<(&'static str, ObjectId)>) {
             arena.allocate_selector90(request().actor).unwrap(),
         ),
     ];
-    actors.push(("selector12", selector12(&mut arena, &[1, 174], 0xfe)));
+    actors.push(("selector12", scientist(&mut arena, &[1, 174], 0xfe)));
     actors.push(("selector2", vehicle(&mut arena)));
     assert_eq!(actors.len(), 18);
     (arena, actors)
 }
 
-fn selector_in_state(state: &mut ObjectState) -> &mut Selector12State {
+fn selector_in_state(state: &mut ObjectState) -> &mut ScientistState {
     let ObjectClass::Actor(actor) = &mut state.class else {
         panic!("actor")
     };
@@ -249,11 +249,11 @@ fn selector_in_state(state: &mut ObjectState) -> &mut Selector12State {
     let DerivedActorClass::Family428650(family) = &mut derived.class else {
         panic!("family")
     };
-    let Family428650Class::Family429e20(probe) = &mut family.class else {
+    let Family428650Class::ProbeUnit(probe) = &mut family.class else {
         panic!("probe")
     };
-    let Family429e20Class::Selector12(state) = &mut probe.class else {
-        panic!("selector12")
+    let ProbeUnitClass::Scientist(state) = &mut probe.class else {
+        panic!("scientist")
     };
     state
 }
@@ -475,7 +475,7 @@ fn empty_list_and_nonvehicle_receivers_bypass_missing_process_and_registry() {
     );
     let mut arena = arena();
     let shared = arena.allocate_actor(request().actor).unwrap();
-    let selector = selector12(&mut arena, &[1], 0xa5);
+    let selector = scientist(&mut arena, &[1], 0xa5);
     arena.actor_handles = None;
     notify(
         &mut arena,
@@ -483,7 +483,7 @@ fn empty_list_and_nonvehicle_receivers_bypass_missing_process_and_registry() {
         PlayerActorLookupContext { process: None },
         &[],
     );
-    assert_eq!(selector12_mut(&mut arena, selector).byte_29d, 0xa5);
+    assert_eq!(scientist_mut(&mut arena, selector).byte_29d, 0xa5);
     notify(
         &mut arena,
         ActorGrantDifferenceDelivery::Actor(shared),
@@ -495,10 +495,10 @@ fn empty_list_and_nonvehicle_receivers_bypass_missing_process_and_registry() {
 #[test]
 fn mixed_fifo_failure_keeps_earlier_grant_write_and_skips_later_receiver() {
     let mut arena = arena();
-    let first = selector12(&mut arena, &[1], 0xfe);
+    let first = scientist(&mut arena, &[1], 0xfe);
     let shared = arena.allocate_actor(request().actor).unwrap();
     let vehicle = vehicle(&mut arena);
-    let later = selector12(&mut arena, &[174], 0xa5);
+    let later = scientist(&mut arena, &[174], 0xa5);
     arena.add_world_player(mask(&[]));
     assert_eq!(arena.actor_list(), &[first, shared, vehicle, later]);
     let expected = snapshot(&arena, &[(first, 1)]);
@@ -529,15 +529,15 @@ fn mixed_fifo_failure_keeps_earlier_grant_write_and_skips_later_receiver() {
 fn stopped_construction_notification_receivers_skip_lookup_and_writes_while_fifo_continues() {
     let mut arena = arena();
     let stopped_vehicle = vehicle(&mut arena);
-    let stopped_grant = selector12(&mut arena, &[1], 0xa5);
-    let healthy = selector12(&mut arena, &[174], 0xfe);
+    let stopped_grant = scientist(&mut arena, &[1], 0xa5);
+    let healthy = scientist(&mut arena, &[174], 0xfe);
     arena.add_world_player(mask(&[]));
     for actor in [stopped_vehicle, stopped_grant] {
         arena.stop_object_construction(actor).unwrap();
     }
     let nodes = arena.actor_list().to_vec();
     // Missing process would fail selector2's lookup. Only the healthy
-    // selector12 receives event22 and changes its grant-difference byte.
+    // scientist receives event22 and changes its grant-difference byte.
     notify(
         &mut arena,
         ActorGrantDifferenceDelivery::ActorList,
@@ -551,8 +551,8 @@ fn stopped_construction_notification_receivers_skip_lookup_and_writes_while_fifo
 fn stopped_disposal_notifications_skip_lookup_and_writes_while_healthy_fifo_continues() {
     let mut arena = arena();
     let stopped_vehicle = vehicle(&mut arena);
-    let stopped_grant = selector12(&mut arena, &[1], 0xa5);
-    let healthy = selector12(&mut arena, &[174], 0xfe);
+    let stopped_grant = scientist(&mut arena, &[1], 0xa5);
+    let healthy = scientist(&mut arena, &[174], 0xfe);
     arena.add_world_player(mask(&[]));
     for actor in [stopped_vehicle, stopped_grant] {
         arena.dispose(actor).unwrap();
@@ -574,7 +574,7 @@ fn stopped_disposal_notifications_skip_lookup_and_writes_while_healthy_fifo_cont
     );
     assert_eq!(arena.actor_list(), nodes);
     assert_eq!(
-        arena.selector12_actor(stopped_grant).unwrap().byte_29d,
+        arena.scientist_actor(stopped_grant).unwrap().byte_29d,
         0xa5
     );
 }
@@ -582,8 +582,8 @@ fn stopped_disposal_notifications_skip_lookup_and_writes_while_healthy_fifo_cont
 #[test]
 fn parked_and_disposed_actors_remain_in_fifo_until_actual_destroy() {
     let mut arena = arena();
-    let parked = selector12(&mut arena, &[1], 0xfe);
-    let disposed = selector12(&mut arena, &[174], 0xa5);
+    let parked = scientist(&mut arena, &[1], 0xfe);
+    let disposed = scientist(&mut arena, &[174], 0xa5);
     let removed = arena.allocate_actor(request().actor).unwrap();
     arena.add_world_player(mask(&[]));
     arena.set_flag0(parked, false).unwrap();
@@ -608,7 +608,7 @@ fn parked_and_disposed_actors_remain_in_fifo_until_actual_destroy() {
 #[test]
 fn each_broadcast_reloads_live_first_player_and_masks_after_real_appends() {
     let mut arena = arena();
-    let first = selector12(&mut arena, &[1], 0xfe);
+    let first = scientist(&mut arena, &[1], 0xfe);
     notify(
         &mut arena,
         ActorGrantDifferenceDelivery::ActorList,
@@ -622,7 +622,7 @@ fn each_broadcast_reloads_live_first_player_and_masks_after_real_appends() {
         PlayerActorLookupContext { process: None },
         &[(first, 1)],
     );
-    let later = selector12(&mut arena, &[174], 0xa5);
+    let later = scientist(&mut arena, &[174], 0xa5);
     arena.add_world_player(mask(&[1, 174]));
     assert_eq!(arena.first_player(), Some(player));
     notify(
@@ -632,7 +632,7 @@ fn each_broadcast_reloads_live_first_player_and_masks_after_real_appends() {
         &[(first, 1), (later, 1)],
     );
     arena.players.list[0].grants_9c = mask(&[1]);
-    selector12_mut(&mut arena, later).grants_24c.mask_04 = mask(&[1]);
+    scientist_mut(&mut arena, later).grants_24c.mask_04 = mask(&[1]);
     notify(
         &mut arena,
         ActorGrantDifferenceDelivery::ActorList,
@@ -736,9 +736,9 @@ fn vehicle_cleanup_all_19_actual_classes_preserve_full_state_without_grant_suffi
 }
 
 #[test]
-fn vehicle_cleanup_selector12_bypasses_first_player_masks_and_29d_but_event22_does_not() {
+fn vehicle_cleanup_scientist_bypasses_first_player_masks_and_29d_but_event22_does_not() {
     let mut arena = arena();
-    let receiver = selector12(&mut arena, &[1, 174], 0xa5);
+    let receiver = scientist(&mut arena, &[1, 174], 0xa5);
     arena.add_world_player(mask(&[]));
     arena.add_world_player(mask(&[1, 174]));
     arena.actor_handles = None;
@@ -747,7 +747,7 @@ fn vehicle_cleanup_selector12_bypasses_first_player_masks_and_29d_but_event22_do
         receiver,
         PlayerActorLookupContext { process: None },
     );
-    assert_eq!(selector12_mut(&mut arena, receiver).byte_29d, 0xa5);
+    assert_eq!(scientist_mut(&mut arena, receiver).byte_29d, 0xa5);
     // Same real receiver and backing, distinct authentic event policy.
     notify(
         &mut arena,
@@ -755,7 +755,7 @@ fn vehicle_cleanup_selector12_bypasses_first_player_masks_and_29d_but_event22_do
         PlayerActorLookupContext { process: None },
         &[(receiver, 1)],
     );
-    assert_eq!(selector12_mut(&mut arena, receiver).byte_29d, 1);
+    assert_eq!(scientist_mut(&mut arena, receiver).byte_29d, 1);
     cleanup(
         &mut arena,
         receiver,
@@ -862,7 +862,7 @@ fn vehicle_cleanup_captured_source_is_unread_and_empty_or_nonvehicle_lists_need_
     );
     let mut arena = arena();
     let source = arena.allocate_actor(request().actor).unwrap();
-    let receiver = selector12(&mut arena, &[1], 0xa5);
+    let receiver = scientist(&mut arena, &[1], 0xa5);
     arena
         .destroy(crate::object_runtime::ObjectDestructionRequest {
             object: source,
@@ -878,13 +878,13 @@ fn vehicle_cleanup_captured_source_is_unread_and_empty_or_nonvehicle_lists_need_
             PlayerActorLookupContext { process: None },
         );
     }
-    assert_eq!(selector12_mut(&mut arena, receiver).byte_29d, 0xa5);
+    assert_eq!(scientist_mut(&mut arena, receiver).byte_29d, 0xa5);
 }
 
 #[test]
 fn vehicle_cleanup_uses_current_fifo_including_parked_disposed_and_new_receivers() {
     let mut arena = arena();
-    let source = selector12(&mut arena, &[1], 0xfe);
+    let source = scientist(&mut arena, &[1], 0xfe);
     let removed = arena.allocate_actor(request().actor).unwrap();
     arena
         .destroy(crate::object_runtime::ObjectDestructionRequest {
@@ -898,7 +898,7 @@ fn vehicle_cleanup_uses_current_fifo_including_parked_disposed_and_new_receivers
         PlayerActorLookupContext { process: None },
     );
     let receiver = vehicle(&mut arena);
-    let later = selector12(&mut arena, &[174], 0xa5);
+    let later = scientist(&mut arena, &[174], 0xa5);
     arena.add_world_player(mask(&[]));
     arena.set_flag0(receiver, false).unwrap();
     arena.set_flag1(receiver, false).unwrap();
@@ -914,7 +914,7 @@ fn vehicle_cleanup_uses_current_fifo_including_parked_disposed_and_new_receivers
             PlayerActorLookupError::MissingProcessNullHandle
         ))
     ));
-    // Event10 has no earlier selector12 write to roll back or replay. The
+    // Event10 has no earlier scientist write to roll back or replay. The
     // parked vehicle still requires its actual lookup; bytes stay FE/A5.
     assert_eq!(snapshot(&arena, &[]), before);
     let process = ParticleFactoryProcessState::native_startup();

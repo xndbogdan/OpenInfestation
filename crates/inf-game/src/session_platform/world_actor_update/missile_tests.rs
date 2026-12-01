@@ -394,15 +394,15 @@ fn the_vehicles_row_seven_implant_takes_the_player_and_then_a_creature() {
     assert_eq!(ribbons(&world.arena), 1);
     assert!(!in_disposal(&world.arena, implant));
     // A creature whose +88 is 00405750: the family 004236D0's classes or
-    // selector 12 (Infest04's selector 36 spawned later).
+    // scientist (Infest04's tracked_tank spawned later).
     let creature = world
         .arena
         .actor_list()
         .iter()
         .copied()
         .find(|&actor| {
-            world.arena.family4236d0_actor(actor).is_ok()
-                || world.arena.selector12_actor(actor).is_ok()
+            world.arena.ground_unit_actor(actor).is_ok()
+                || world.arena.scientist_actor(actor).is_ok()
         })
         .expect("a creature on Artoria");
     let creature_handle = world.arena.actor(creature).unwrap().handle;

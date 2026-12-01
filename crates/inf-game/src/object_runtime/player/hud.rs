@@ -297,8 +297,8 @@ impl ObjectArena {
                 }
                 Err(_)
                     if self.selector16(unit).is_ok()
-                        || self.family4236d0_actor(unit).is_ok()
-                        || self.selector12_actor(unit).is_ok() =>
+                        || self.ground_unit_actor(unit).is_ok()
+                        || self.scientist_actor(unit).is_ok() =>
                 {
                     let handle = self.actor(unit)?.handle;
                     let owner = self.find_player_for_actor_handle(

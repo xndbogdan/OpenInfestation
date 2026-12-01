@@ -256,7 +256,7 @@ pub enum WorldTickQuantum {
     Exact { micros: u32 },
 }
 
-/// How often the scientists (selector 12), the alien ships (selector 35)
+/// How often the scientists (scientist), the alien ships (selector 35)
 /// and the creatures (selectors 10, 21 and 36) update. Retail updates them
 /// every frame, and their gait and flight depend on the step: at 60 fps a
 /// scientist's push (`00467DF0`, about 6 a update) never beats the 10 that
@@ -877,7 +877,7 @@ pub struct PortSession<P> {
     camera_globals: crate::object_runtime::CameraGlobalState,
     /// 0053FF00 from the same executable retained by the asset catalog.
     camera_inverse_sine: [i16; 1024],
-    /// Authored process BYTE0053A128, read by alive Selector12 motion467DF0.
+    /// Authored process BYTE0053A128, read by alive Scientist motion467DF0.
     /// Seeded once from the executable; world/screen/display replacement keeps
     /// this owner. No recovered direct native writer is currently represented.
     surface_snap_53a128: u8,
@@ -2528,4 +2528,4 @@ impl<P: PortPlatform> SessionHost for PortSession<P> {
 mod tests;
 
 #[cfg(test)]
-mod selector12_surface_snap_native_tests;
+mod scientist_surface_snap_native_tests;

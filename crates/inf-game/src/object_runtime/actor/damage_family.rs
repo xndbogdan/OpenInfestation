@@ -8,7 +8,7 @@ use thiserror::Error;
 
 use super::{
     ActorDamageCallback, ActorDamageReactionError, ActorDamageReactionHost, Family428650Class,
-    Family429e20Class,
+    ProbeUnitClass,
 };
 use crate::{
     name_entry::name_entry_rng_next,
@@ -86,7 +86,7 @@ pub enum ActorFamilyDamageError<E> {
 
 impl ObjectArena {
     ///0047C6E0's source component virtual+108 under the actual final tables:
-    ///Family429E20 binds 00429C70; Base, Selector34 and Selector35 bind RET4
+    ///ProbeUnit binds 00429C70; Base, Selector34 and Selector35 bind RET4
     ///00466D40. Every damage host reaches this one binding.
     pub fn source_component_108(
         &mut self,
@@ -94,7 +94,7 @@ impl ObjectArena {
         target: ObjectId,
     ) -> Result<(), ObjectError> {
         match &self.family428650_actor(component)?.class {
-            Family428650Class::Family429e20(_) => {
+            Family428650Class::ProbeUnit(_) => {
                 self.notify_family_projectile_hit(component, target)
             }
             Family428650Class::Base
@@ -120,7 +120,7 @@ impl ObjectArena {
         if self.actor(target)?.handle != expected {
             return Ok(());
         }
-        self.family429e20_actor_mut(source)?.word_238 = 3000;
+        self.probe_unit_actor_mut(source)?.word_238 = 3000;
         self.family428650_actor_mut(source)?
             .helper_218
             .as_mut()
@@ -209,7 +209,7 @@ impl ObjectArena {
                 },
             )?;
             let broadcast = if admitted {
-                // Base428650/429E20 and selector12 have the actual RET-only
+                // Base428650/429E20 and scientist have the actual RET-only
                 // 00401310. Other admitted family classes use 0043F3D0.
                 if self.family_damage_select_target_100(actor)? {
                     host.select_target_100(self, actor, rng).map_err(|error| {
@@ -380,8 +380,8 @@ impl ObjectArena {
     fn family_damage_select_target_100(&self, actor: ObjectId) -> Result<bool, ObjectError> {
         Ok(match &self.family428650_actor(actor)?.class {
             Family428650Class::Base => false,
-            Family428650Class::Family429e20(state) => {
-                matches!(state.class, Family429e20Class::Family4236d0(_))
+            Family428650Class::ProbeUnit(state) => {
+                matches!(state.class, ProbeUnitClass::GroundUnit(_))
             }
             Family428650Class::Selector34(_) | Family428650Class::Selector35(_) => true,
         })

@@ -34,7 +34,7 @@
 
 use thiserror::Error;
 
-use super::{ActorExtension, DerivedActorClass, Family428650Class, Family429e20Class};
+use super::{ActorExtension, DerivedActorClass, Family428650Class, ProbeUnitClass};
 use crate::object_runtime::{
     ActorMessage, DerivedActorError, ObjectArena, ObjectError, ObjectId, PlayerActorLookupContext,
     PlayerId, VehicleMessageEffect, VehicleMessageError,
@@ -93,7 +93,7 @@ enum Receiver {
     Selector79,
     Selector11,
     Selector2,
-    Selector12,
+    Scientist,
     Selector60,
     Shared4045f0,
     Selector53,
@@ -150,9 +150,9 @@ impl ObjectArena {
                 DerivedActorClass::Eye(eye) if eye.pair.is_some() => Some(Receiver::Selector79),
                 DerivedActorClass::Base | DerivedActorClass::Eye(_) => Some(Receiver::Family4270b0),
                 DerivedActorClass::Family428650(family) => match &family.class {
-                    Family428650Class::Family429e20(probe) => match &probe.class {
-                        Family429e20Class::Selector12(_) => Some(Receiver::Selector12),
-                        Family429e20Class::Base | Family429e20Class::Family4236d0(_) => {
+                    Family428650Class::ProbeUnit(probe) => match &probe.class {
+                        ProbeUnitClass::Scientist(_) => Some(Receiver::Scientist),
+                        ProbeUnitClass::Base | ProbeUnitClass::GroundUnit(_) => {
                             Some(Receiver::Family4270b0)
                         }
                     },
@@ -269,7 +269,7 @@ impl ObjectArena {
                 7 | 8 => Err(unported(0x0040_2420)),
                 _ => Ok(ActorMessageReply::Done(0)),
             },
-            Receiver::Selector12 => match code {
+            Receiver::Scientist => match code {
                 0xd if self.object(actor)?.base.flags & 0x80 == 0 => Ok(ActorMessageReply::Retire),
                 0x16 => Err(unported(0x0046_8be0)),
                 _ => Ok(ActorMessageReply::Done(0)),

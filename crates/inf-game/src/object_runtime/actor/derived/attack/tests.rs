@@ -96,7 +96,7 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
         })
         .unwrap();
         let actor = arena
-            .allocate_family429e20_actor(construction(), &mut 0)
+            .allocate_probe_unit_actor(construction(), &mut 0)
             .unwrap();
         let a = arena.allocate_actor(construction().actor).unwrap();
         let b = arena.allocate_actor(construction().actor).unwrap();

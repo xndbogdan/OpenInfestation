@@ -2,14 +2,14 @@
 //!
 //! Every represented receiver returns full DWORD0. Selector2 nevertheless
 //! performs its real actor-handle/player lookup before either event suffix.
-//! Selector12 consumes its live grant-difference phase only for event22;
+//! Scientist consumes its live grant-difference phase only for event22;
 //! the vehicle-cleanup event10 bypasses that phase and its +29D writes.
 
 use thiserror::Error;
 
 use super::{
-    ActorExtension, ActorState, DerivedActorClass, Family4236d0Class, Family428650Class,
-    Family429e20Class, Selector12GrantDifferenceError, Selector12GrantDifferenceRequest,
+    ActorExtension, ActorState, DerivedActorClass, GroundUnitClass, Family428650Class,
+    ProbeUnitClass, ScientistGrantDifferenceError, ScientistGrantDifferenceRequest,
 };
 use crate::object_runtime::{
     ObjectArena, ObjectError, ObjectId, PlayerActorLookupContext, PlayerActorLookupError,
@@ -35,7 +35,7 @@ pub enum ActorGrantDifferenceNotificationError {
     #[error(transparent)]
     PlayerLookup(#[from] PlayerActorLookupError),
     #[error(transparent)]
-    GrantDifference(#[from] Selector12GrantDifferenceError),
+    GrantDifference(#[from] ScientistGrantDifferenceError),
     #[error("0047DBC8's captured actor-list node {0:?} was removed")]
     RemovedCurrentNode(ObjectId),
 }
@@ -64,7 +64,7 @@ pub enum ActorVehicleCleanupNotificationError {
 enum CanonicalBinding {
     NoOp,
     AcamVehicleLookup,
-    Selector12,
+    Scientist,
     /// 004557F0 (selectors 26, 27 and 38): event 0xA from a sender whose
     /// +84 is this actor's +88 sets +14E and returns 1.
     OwnerEvent10,
@@ -81,14 +81,14 @@ fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
         ActorExtension::Derived(derived) => match &derived.class {
             DerivedActorClass::AcamVehicle(_) => CanonicalBinding::AcamVehicleLookup,
             DerivedActorClass::Family428650(family) => match &family.class {
-                Family428650Class::Family429e20(probe) => match &probe.class {
-                    Family429e20Class::Selector12(_) => CanonicalBinding::Selector12,
-                    Family429e20Class::Family4236d0(family) => match &family.class {
-                        Family4236d0Class::Base
-                        | Family4236d0Class::Selector10(_)
-                        | Family4236d0Class::Selector36(_) => CanonicalBinding::NoOp,
+                Family428650Class::ProbeUnit(probe) => match &probe.class {
+                    ProbeUnitClass::Scientist(_) => CanonicalBinding::Scientist,
+                    ProbeUnitClass::GroundUnit(family) => match &family.class {
+                        GroundUnitClass::Base
+                        | GroundUnitClass::Walker(_)
+                        | GroundUnitClass::TrackedTank(_) => CanonicalBinding::NoOp,
                     },
-                    Family429e20Class::Base => CanonicalBinding::NoOp,
+                    ProbeUnitClass::Base => CanonicalBinding::NoOp,
                 },
                 Family428650Class::Base
                 | Family428650Class::Selector34(_)
@@ -181,8 +181,8 @@ impl NotificationMode for GrantDifferenceMode {
         context: PlayerActorLookupContext<'_>,
     ) -> Result<u32, Self::Error> {
         match arena.notification_receiver_prefix::<Self::Error>(actor, context)? {
-            CanonicalBinding::Selector12 => Ok(arena
-                .notify_selector12_grant_difference(Selector12GrantDifferenceRequest { actor })?),
+            CanonicalBinding::Scientist => Ok(arena
+                .notify_scientist_grant_difference(ScientistGrantDifferenceRequest { actor })?),
             CanonicalBinding::NoOp
             | CanonicalBinding::AcamVehicleLookup
             | CanonicalBinding::OwnerEvent10
@@ -267,7 +267,7 @@ impl ObjectArena {
     /// The source is captured without dereferencing or validating it. Only
     /// reached FIFO receivers are authenticated; selector2 still requires the
     /// live process NULL before reading the event. No player/mask/29D phase
-    /// occurs at selector12. Earlier callbacks and list/source custody survive
+    /// occurs at scientist. Earlier callbacks and list/source custody survive
     /// a later error. The same stable arena/process domain as event22 applies.
     pub fn notify_actor_vehicle_cleanup(
         &mut self,

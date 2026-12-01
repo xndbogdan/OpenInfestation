@@ -46,7 +46,7 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<u8, FamilyCollisionGuardError<H::Error>> {
         let actor = request.actor;
-        self.family429e20_actor(actor)?;
+        self.probe_unit_actor(actor)?;
         let flags = &mut self.family428650_actor_mut(actor)?.word_22e;
         if *flags & 0x8000 != 0 {
             // 0042A76C..0042A77A reads no stack operand and clears only 8000.

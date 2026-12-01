@@ -1,7 +1,7 @@
 use super::*;
 use crate::object_runtime::{
     ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
-    DerivedActorConstructionRequest, ObjectList, ObjectNodeKind, Selector12GrantContext,
+    DerivedActorConstructionRequest, ObjectList, ObjectNodeKind, ScientistGrantContext,
 };
 use crate::terrain_runtime::{native_probe_fixture_terrain, TerrainRuntime};
 const SINE: [u16; 4096] = [0; 4096];
@@ -29,18 +29,18 @@ fn fixture(class: FamilyUpdateClass) -> (ObjectArena, ObjectId) {
         world_mask_limits: [3; 2],
     };
     let actor = match class {
-        FamilyUpdateClass::Family4236d0 => {
-            arena.allocate_family4236d0_actor(request, &mut 0).unwrap()
+        FamilyUpdateClass::GroundUnit => {
+            arena.allocate_ground_unit_actor(request, &mut 0).unwrap()
         }
-        FamilyUpdateClass::Selector10 => arena.allocate_selector10_actor(request, &mut 0).unwrap(),
-        FamilyUpdateClass::Selector36 => arena.allocate_selector36_actor(request, &mut 0).unwrap(),
+        FamilyUpdateClass::Walker => arena.allocate_walker_actor(request, &mut 0).unwrap(),
+        FamilyUpdateClass::TrackedTank => arena.allocate_tracked_tank_actor(request, &mut 0).unwrap(),
         FamilyUpdateClass::Selector35 => arena.allocate_selector35_actor(request, &mut 0).unwrap(),
         FamilyUpdateClass::Selector34 => arena.allocate_selector34_actor(request, &mut 0).unwrap(),
-        FamilyUpdateClass::Selector12 => arena
-            .allocate_selector12_actor(
+        FamilyUpdateClass::Scientist => arena
+            .allocate_scientist_actor(
                 request,
                 &mut 0,
-                Selector12GrantContext {
+                ScientistGrantContext {
                     table: &inf_formats::GrantTable {
                         virtual_address: inf_formats::GRANT_TABLE_ADDRESS,
                         records: vec![],
@@ -90,11 +90,11 @@ impl ActorTerrainHost for Terrain {
     }
 }
 #[test]
-fn dormant_false_and_selector12_update_bypass_unread_owners() {
+fn dormant_false_and_scientist_update_bypass_unread_owners() {
     for class in [
-        FamilyUpdateClass::Selector10,
-        FamilyUpdateClass::Selector36,
-        FamilyUpdateClass::Selector12,
+        FamilyUpdateClass::Walker,
+        FamilyUpdateClass::TrackedTank,
+        FamilyUpdateClass::Scientist,
     ] {
         let (mut arena, actor) = fixture(class);
         arena.owned_mut(actor).unwrap().state.base.position_words = None;
@@ -109,7 +109,7 @@ fn dormant_false_and_selector12_update_bypass_unread_owners() {
             ),
             Ok(())
         );
-        if class == FamilyUpdateClass::Selector12 {
+        if class == FamilyUpdateClass::Scientist {
             for microseconds in [0, u32::MAX] {
                 assert_eq!(
                     arena.dispatch_family_dormant(
@@ -126,11 +126,11 @@ fn dormant_false_and_selector12_update_bypass_unread_owners() {
     }
 }
 #[test]
-fn dormant_entry_preserves_selector12_flags_and_shared_membership() {
+fn dormant_entry_preserves_scientist_flags_and_shared_membership() {
     for class in [
-        FamilyUpdateClass::Selector10,
-        FamilyUpdateClass::Selector36,
-        FamilyUpdateClass::Selector12,
+        FamilyUpdateClass::Walker,
+        FamilyUpdateClass::TrackedTank,
+        FamilyUpdateClass::Scientist,
     ] {
         let (mut arena, actor) = fixture(class);
         arena.set_flag0(actor, true).unwrap();
@@ -156,7 +156,7 @@ fn dormant_entry_preserves_selector12_flags_and_shared_membership() {
         let base = &arena.object(actor).unwrap().base;
         assert_eq!(
             (base.flags, base.dirty_word),
-            if class == FamilyUpdateClass::Selector12 {
+            if class == FamilyUpdateClass::Scientist {
                 (flags, 0x8000)
             } else {
                 (flags & 0xffff_fefb, 0x8002)
@@ -169,7 +169,7 @@ fn dormant_entry_preserves_selector12_flags_and_shared_membership() {
 }
 #[test]
 fn shared_dormant_uses_captured_xz_and_post_acquisition_y_before_disposal() {
-    for class in [FamilyUpdateClass::Selector10, FamilyUpdateClass::Selector36] {
+    for class in [FamilyUpdateClass::Walker, FamilyUpdateClass::TrackedTank] {
         for (y, disposes) in [(14, false), (13, true), (100, false), (10, true)] {
             let (mut arena, actor) = fixture(class);
             arena.owned_mut(actor).unwrap().state.base.size = 40;
@@ -214,7 +214,7 @@ fn shared_dormant_uses_captured_xz_and_post_acquisition_y_before_disposal() {
 }
 #[test]
 fn required_ground_failure_keeps_host_prefix_and_never_disposes() {
-    let (mut arena, actor) = fixture(FamilyUpdateClass::Selector36);
+    let (mut arena, actor) = fixture(FamilyUpdateClass::TrackedTank);
     let mut host = Terrain::new();
     host.fail = true;
     host.position_after_acquisition = Some([4, 5, 6]);

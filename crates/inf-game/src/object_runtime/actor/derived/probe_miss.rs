@@ -42,7 +42,7 @@ impl ObjectArena {
         xz: [u16; 2],
         host: &mut H,
     ) -> Result<bool, FamilyTerrainProbeMissError<H::Error>> {
-        self.family429e20_actor(actor)?;
+        self.probe_unit_actor(actor)?;
         let plane = if self.derived_actor(actor)?.byte_160 == 0 {
             TerrainProbePlanePolicy::RejectBelow
         } else {

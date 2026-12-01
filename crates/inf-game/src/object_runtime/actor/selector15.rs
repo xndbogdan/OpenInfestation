@@ -11,7 +11,7 @@ use inf_formats::{
 };
 
 use super::{
-    derived::Selector12GrantOwner,
+    derived::ScientistGrantOwner,
     family40d800::{Actor40d800State, FamilyLinkChange},
     ActorCommandContext, ActorCommandError, ActorConstructionError, ActorConstructionRequest,
     ActorConstructorNull, ActorExtension, ActorInitializationRequest,
@@ -28,7 +28,7 @@ pub use broadcast::{UnitBroadcast, UnitBroadcastCode, UnitBroadcastOutcome};
 pub use factory::{FactoryError, FactoryHost, FactoryStaffHost, StaffReleaseHost};
 pub(super) use staff::FACTORY_NEUTRALISED_TEXT;
 
-/// The grant owner type both selector 12 (+24C) and selector 15 (+198) embed.
+/// The grant owner type both scientist (+24C) and selector 15 (+198) embed.
 const GRANT_OWNER_VTABLE: u32 = 0x0052_7818;
 /// 0042E330 replaces the model with H8 0xBD when +15C is 1.
 const SELECTOR15_ALTERNATE_MODEL: u16 = 0xbd;
@@ -67,7 +67,7 @@ pub struct Selector15State {
     /// (`0042E506`) captures on every draw. The constructor leaves it
     /// unwritten.
     pub dock_190: Option<[u16; 3]>,
-    pub grants_198: Selector12GrantOwner,
+    pub grants_198: ScientistGrantOwner,
     /// The bound shop menu: nonzero while one exists. The port stores 1,
     /// not the native pointer.
     pub word_1b8: u32,
@@ -94,7 +94,7 @@ impl Selector15State {
             product_18c: None,
             amount_18e: None,
             dock_190: None,
-            grants_198: Selector12GrantOwner {
+            grants_198: ScientistGrantOwner {
                 vtable_00: GRANT_OWNER_VTABLE,
                 mask_04: [0; GRANT_MASK_WORDS],
                 notification_owner_1c: 0,

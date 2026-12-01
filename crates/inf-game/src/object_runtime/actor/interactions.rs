@@ -3,7 +3,7 @@
 //! The actor-bearing APIs authenticate the actual represented class before
 //! dispatch. Direct constant-body calls with stale pointers, arbitrary virtual
 //! overrides and raw aliases are outside that custody. These owners do not add
-//! the selector12/13 00468350 walk or production actor dispatch.
+//! the scientist/13 00468350 walk or production actor dispatch.
 
 use thiserror::Error;
 
@@ -88,7 +88,7 @@ fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
             DerivedActorClass::Family428650(family) => match &family.class {
                 Family428650Class::Selector35(_) => CanonicalBinding::Selector35,
                 Family428650Class::Base
-                | Family428650Class::Family429e20(_)
+                | Family428650Class::ProbeUnit(_)
                 | Family428650Class::Selector34(_) => CanonicalBinding::NullComponentNoOp,
             },
             DerivedActorClass::Base

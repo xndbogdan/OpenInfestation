@@ -81,9 +81,9 @@ impl GrantSetTarget<'_> {
                 GrantOwner::Player9c(player) => {
                     Ok(Some((player, arena.player_message(player)?.identity())))
                 }
-                GrantOwner::Selector12Actor24c(actor) => {
+                GrantOwner::ScientistActor24c(actor) => {
                     let raw = arena
-                        .selector12_actor(actor)?
+                        .scientist_actor(actor)?
                         .grants_24c
                         .notification_owner_1c;
                     if raw == 0 {

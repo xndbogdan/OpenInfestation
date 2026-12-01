@@ -272,7 +272,7 @@ impl ObjectArena {
         let kind = self.actor(person)?.grant_id;
         self.selector17_mut(prison)?.kind_15c = kind;
         // 004752E0(0x15) on the view's grants +24C: bit 0x15 of its mask.
-        let mask = self.selector12_actor(view)?.grants_24c.mask_04[0];
+        let mask = self.scientist_actor(view)?.grants_24c.mask_04[0];
         if mask & (1 << HOLDING_GRANT) != 0 {
             self.selector17_mut(prison)?.holding_15e = 1;
             self.prison_task_source(prison, own, true, host)?;

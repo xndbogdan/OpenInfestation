@@ -20,7 +20,7 @@ impl ObjectArena {
         sounds: &mut ProcessSoundRuntime,
         voices: &mut V,
     ) -> Result<(), FamilyDyingError<ProcessSoundRecordError>> {
-        self.family4236d0_actor(actor)?;
+        self.ground_unit_actor(actor)?;
         let position = |arena: &ObjectArena| {
             arena
                 .object(actor)?

@@ -375,8 +375,8 @@ impl ObjectArena {
         state.rotating.basis = basis;
         self.actor_mut(gate)?.spin = spin.map(|w| w as u32);
         self.owned_mut(actor)?.state.base.position_words = Some(landing);
-        // 0048C27B: +5C, which only Selector12's table answers.
-        if self.selector12_actor(actor).is_ok() {
+        // 0048C27B: +5C, which only Scientist's table answers.
+        if self.scientist_actor(actor).is_ok() {
             self.family428650_actor_mut(actor)?.word_22e |= 0x0c;
         }
         if player.is_some() {

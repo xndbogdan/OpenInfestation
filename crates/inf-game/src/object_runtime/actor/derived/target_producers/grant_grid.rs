@@ -1,21 +1,21 @@
-//! Selector12 periodic 00468E30 and shared terrain grant lookup 00436BC0.
+//! Scientist periodic 00468E30 and shared terrain grant lookup 00436BC0.
 //! The first H12 pointer supplies height; each grant lookup independently
 //! acquires current H12 and, after the sparse gates, current H11. No RNG.
 
 use inf_formats::{grant_is_owned, GrantClosureError, TerrainCell};
 use thiserror::Error;
 
-use super::super::{Family429e20Class, FamilyBehaviorProfile, FamilyPeriodicProbeRequest};
+use super::super::{ProbeUnitClass, FamilyBehaviorProfile, FamilyPeriodicProbeRequest};
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 use crate::terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSpacing};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Selector12GrantGridRequest {
+pub struct ScientistGrantGridRequest {
     periodic: FamilyPeriodicProbeRequest,
 }
-impl Selector12GrantGridRequest {
+impl ScientistGrantGridRequest {
     pub fn from_periodic(periodic: FamilyPeriodicProbeRequest) -> Option<Self> {
-        if !matches!(periodic.profile, FamilyBehaviorProfile::Selector12 { .. })
+        if !matches!(periodic.profile, FamilyBehaviorProfile::Scientist { .. })
             || periodic.index != 4
             || periodic.profile.periodic_record(periodic.index)? != periodic.record
         {
@@ -207,10 +207,10 @@ impl ObjectArena {
     /// Full 468E30 scan and publisher cadence. Supported spacing/mask policy
     /// projects native upper-register carries to LOWWORD without changing counts
     /// or any consumer coordinate. It does not admit arbitrary corrupted globals.
-    pub fn produce_selector12_grant_grid<H: FamilyGrantGridHost>(
+    pub fn produce_scientist_grant_grid<H: FamilyGrantGridHost>(
         &mut self,
         actor: ObjectId,
-        _request: Selector12GrantGridRequest,
+        _request: ScientistGrantGridRequest,
         host: &mut H,
     ) -> Result<bool, FamilyGrantGridError<H::Error>> {
         let height_source =
@@ -245,10 +245,10 @@ impl ObjectArena {
                     host,
                 )?;
                 if grant != 0 {
-                    let Family429e20Class::Selector12(state) =
-                        &self.family429e20_actor(actor)?.class
+                    let ProbeUnitClass::Scientist(state) =
+                        &self.probe_unit_actor(actor)?.class
                     else {
-                        return Err(ObjectError::NotSelector12(actor).into());
+                        return Err(ObjectError::NotScientist(actor).into());
                     };
                     if !grant_is_owned(&state.grants_24c.mask_04, u32::from(grant))? {
                         let mask = u32::from(host.fraction_mask().units() - 1);

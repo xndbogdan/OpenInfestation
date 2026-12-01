@@ -15,7 +15,7 @@ fn fixture(position: [u16; 3]) -> (ObjectArena, ObjectId) {
     })
     .unwrap();
     let actor = arena
-        .allocate_selector12_actor(
+        .allocate_scientist_actor(
             DerivedActorConstructionRequest {
                 actor: ActorConstructionRequest {
                     constructor_null:
@@ -33,7 +33,7 @@ fn fixture(position: [u16; 3]) -> (ObjectArena, ObjectId) {
                 world_mask_limits: [3, 3],
             },
             &mut 0,
-            Selector12GrantContext {
+            ScientistGrantContext {
                 table: &inf_formats::GrantTable {
                     virtual_address: 0,
                     records: vec![],
@@ -44,11 +44,11 @@ fn fixture(position: [u16; 3]) -> (ObjectArena, ObjectId) {
         .unwrap();
     (arena, actor)
 }
-fn request() -> Selector12GrantGridRequest {
-    let profile = FamilyBehaviorProfile::Selector12 {
+fn request() -> ScientistGrantGridRequest {
+    let profile = FamilyBehaviorProfile::Scientist {
         behavior_present: false,
     };
-    Selector12GrantGridRequest::from_periodic(FamilyPeriodicProbeRequest {
+    ScientistGrantGridRequest::from_periodic(FamilyPeriodicProbeRequest {
         profile,
         index: 4,
         record: profile.periodic_record(4).unwrap(),
@@ -156,10 +156,10 @@ impl FamilyGrantGridHost for Host {
             }
         }
         if self.own_on_acquire == Some(self.acquire_count) {
-            let Family429e20Class::Selector12(state) =
-                &mut arena.family429e20_actor_mut(actor).unwrap().class
+            let ProbeUnitClass::Scientist(state) =
+                &mut arena.probe_unit_actor_mut(actor).unwrap().class
             else {
-                panic!("actual selector12 fixture");
+                panic!("actual scientist fixture");
             };
             state.grants_24c.mask_04[0] |= 2;
         }
@@ -234,7 +234,7 @@ fn stored_point(arena: &ObjectArena, actor: ObjectId) -> Option<[u16; 3]> {
 }
 
 #[test]
-fn only_literal_selector12_fifth_no_factory_record_is_admitted() {
+fn only_literal_scientist_fifth_no_factory_record_is_admitted() {
     let actual = request().periodic();
     assert_eq!(actual.record.actor_offset, 0x284);
     assert_eq!(actual.record.callback, 0x468e30);
@@ -252,16 +252,16 @@ fn only_literal_selector12_fifth_no_factory_record_is_admitted() {
         },
     ] {
         assert!(
-            Selector12GrantGridRequest::from_periodic(FamilyPeriodicProbeRequest {
+            ScientistGrantGridRequest::from_periodic(FamilyPeriodicProbeRequest {
                 record,
                 ..actual
             })
             .is_none()
         );
     }
-    let profile = FamilyBehaviorProfile::Family4236d0 { mode: 0 };
+    let profile = FamilyBehaviorProfile::GroundUnit { mode: 0 };
     assert!(
-        Selector12GrantGridRequest::from_periodic(FamilyPeriodicProbeRequest { profile, ..actual })
+        ScientistGrantGridRequest::from_periodic(FamilyPeriodicProbeRequest { profile, ..actual })
             .is_none()
     );
 }
@@ -272,7 +272,7 @@ fn captured_height_and_fresh_lookup_resource_are_distinct_and_refresh_null_is_ig
     let mut host = Host::new(&[(0, 0, 0xfd)]);
     host.null_acquire = Some(43);
     assert!(arena
-        .produce_selector12_grant_grid(actor, request(), &mut host)
+        .produce_scientist_grant_grid(actor, request(), &mut host)
         .unwrap());
     assert_eq!(stored_point(&arena, actor), Some([0, (-32_i16) as u16, 0]));
     assert_eq!(host.published[0].0.score, 6234);
@@ -295,7 +295,7 @@ fn captured_height_and_fresh_lookup_resource_are_distinct_and_refresh_null_is_ig
     host.null_acquire = None;
     host.published.clear();
     assert!(arena
-        .produce_selector12_grant_grid(actor, request(), &mut host)
+        .produce_scientist_grant_grid(actor, request(), &mut host)
         .unwrap());
     assert!(!host.published[0].1);
     assert_eq!(
@@ -318,7 +318,7 @@ fn zero_and_owned_grants_bypass_height_and_publish_null_after_whole_scan() {
             host.grant = 0;
         }
         assert!(!arena
-            .produce_selector12_grant_grid(actor, request(), &mut host)
+            .produce_scientist_grant_grid(actor, request(), &mut host)
             .unwrap());
         assert_eq!(host.published[0].0.position_words, None);
         assert_eq!(host.published[0].0.score, 0);
@@ -335,7 +335,7 @@ fn null_target_allocation_does_not_change_positive_scan_return_or_score_prefix()
         .script([FixtureActorServiceAllocation::Null]);
     let mut host = Host::new(&[(0, 0, 1)]);
     assert!(arena
-        .produce_selector12_grant_grid(actor, request(), &mut host)
+        .produce_scientist_grant_grid(actor, request(), &mut host)
         .unwrap());
     let pair = arena
         .family_weighted_target(actor, FamilyTargetSlot::Target284)
@@ -352,7 +352,7 @@ fn allocation_failure_retains_reached_actual_publisher_score() {
         .script([FixtureActorServiceAllocation::Error(71)]);
     let mut host = Host::new(&[(0, 0, 1)]);
     assert!(matches!(
-        arena.produce_selector12_grant_grid(actor, request(), &mut host),
+        arena.produce_scientist_grant_grid(actor, request(), &mut host),
         Err(FamilyGrantGridError::Host {
             phase: "427390 Target284 publisher",
             error: "target publication"
@@ -371,7 +371,7 @@ fn h12_precedes_position_and_required_marker_null_precedes_h11() {
     arena.owned_mut(actor).unwrap().state.base.position_words = None;
     let mut host = Host::new(&[]);
     assert!(matches!(
-        arena.produce_selector12_grant_grid(actor, request(), &mut host),
+        arena.produce_scientist_grant_grid(actor, request(), &mut host),
         Err(FamilyGrantGridError::MissingPosition { offset: 0x32, .. })
     ));
     assert_eq!(host.events, ["h12:1"]);
@@ -415,7 +415,7 @@ fn mutable_acquisition_keeps_scan_origin_but_rereads_xyz_radius_and_ownership() 
     let mut host = Host::new(&[(0, 0, 1)]);
     host.mutation = Some((2, [100, 50, 200], 3000));
     assert!(arena
-        .produce_selector12_grant_grid(actor, request(), &mut host)
+        .produce_scientist_grant_grid(actor, request(), &mut host)
         .unwrap());
     assert_eq!(
         host.published[0].0.position_words,
@@ -437,7 +437,7 @@ fn lookup_failure_keeps_old_target_and_reached_resource_prefix_without_publicati
     let (mut arena, actor) = fixture([0; 3]);
     let mut host = Host::new(&[(0, 0, 1)]);
     arena
-        .produce_selector12_grant_grid(actor, request(), &mut host)
+        .produce_scientist_grant_grid(actor, request(), &mut host)
         .unwrap();
     let before = arena
         .family_weighted_target(actor, FamilyTargetSlot::Target284)
@@ -445,7 +445,7 @@ fn lookup_failure_keeps_old_target_and_reached_resource_prefix_without_publicati
     let mut host = Host::new(&[(0, 0, 1), (0, 2, 2)]);
     host.fail_h11 = Some(2);
     assert!(matches!(
-        arena.produce_selector12_grant_grid(actor, request(), &mut host),
+        arena.produce_scientist_grant_grid(actor, request(), &mut host),
         Err(FamilyGrantGridError::Host {
             phase: "436BC0 H11 row",
             error: "H11 custody"
@@ -468,7 +468,7 @@ fn missing_captured_height_and_outside_mask_grant_fail_at_the_reached_owner() {
     let mut host = Host::new(&[(0, 0, 1)]);
     host.acquisitions = [None].into();
     assert!(matches!(
-        arena.produce_selector12_grant_grid(actor, request(), &mut host),
+        arena.produce_scientist_grant_grid(actor, request(), &mut host),
         Err(FamilyGrantGridError::RequiredTerrain {
             phase: "468E30 captured height"
         })
@@ -478,7 +478,7 @@ fn missing_captured_height_and_outside_mask_grant_fail_at_the_reached_owner() {
     let mut host = Host::new(&[(0, 0, 1)]);
     host.grant = 192;
     assert!(matches!(
-        arena.produce_selector12_grant_grid(actor, request(), &mut host),
+        arena.produce_scientist_grant_grid(actor, request(), &mut host),
         Err(FamilyGrantGridError::Grant(GrantClosureError::Id(192)))
     ));
     assert!(!host.events.iter().any(|e| e == "f8"));
@@ -490,13 +490,13 @@ fn signed_nonpositive_score_and_equal_positive_scores_preserve_native_selection(
     let mut host = Host::new(&[(0, 0, 1), (0, 2, 2)]);
     host.surfaces[0] = terrain(0, &[]);
     assert!(arena
-        .produce_selector12_grant_grid(actor, request(), &mut host)
+        .produce_scientist_grant_grid(actor, request(), &mut host)
         .unwrap());
     assert_eq!(host.published[0].0.position_words, Some([0, 0, 0]));
     arena.derived_actor_mut(actor).unwrap().radius = -1;
     let mut host = Host::new(&[(0, 0, 1)]);
     assert!(!arena
-        .produce_selector12_grant_grid(actor, request(), &mut host)
+        .produce_scientist_grant_grid(actor, request(), &mut host)
         .unwrap());
     assert_eq!(host.published[0].0.position_words, None);
 }
@@ -507,7 +507,7 @@ fn supported_fine_scan_preserves_wrapping_world_and_live_tail_spacing_reads() {
     let mut host = Host::new(&[(0, 0, 1)]);
     host.spacing = TerrainSpacing::Units128;
     assert!(arena
-        .produce_selector12_grant_grid(actor, request(), &mut host)
+        .produce_scientist_grant_grid(actor, request(), &mut host)
         .unwrap());
     assert_eq!(
         host.events.iter().filter(|e| e.as_str() == "f0").count(),

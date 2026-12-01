@@ -4,7 +4,7 @@ use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorHandle, ActorRegistryConfig, ActorTerrainInputs,
         ActorTerrainSurface, CameraSettings, DerivedActorConstructionRequest, ObjectClassKind,
-        Selector12GrantContext, Selector30State, Selector35State,
+        ScientistGrantContext, Selector30State, Selector35State,
     },
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
 };
@@ -53,13 +53,13 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>) {
             .allocate_family428650_actor(request(), &mut rng)
             .unwrap(),
         arena
-            .allocate_family429e20_actor(request(), &mut rng)
+            .allocate_probe_unit_actor(request(), &mut rng)
             .unwrap(),
         arena
-            .allocate_family4236d0_actor(request(), &mut rng)
+            .allocate_ground_unit_actor(request(), &mut rng)
             .unwrap(),
         arena
-            .allocate_selector10_actor(request(), &mut rng)
+            .allocate_walker_actor(request(), &mut rng)
             .unwrap(),
         arena
             .allocate_selector34_actor(request(), &mut rng)
@@ -68,7 +68,7 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>) {
             .allocate_selector35_actor(request(), &mut rng)
             .unwrap(),
         arena
-            .allocate_selector36_actor(request(), &mut rng)
+            .allocate_tracked_tank_actor(request(), &mut rng)
             .unwrap(),
         arena
             .allocate_selector11_actor(request(), &mut rng)
@@ -98,10 +98,10 @@ fn canonical_actors() -> (ObjectArena, Vec<ObjectId>) {
     };
     actors.push(
         arena
-            .allocate_selector12_actor(
+            .allocate_scientist_actor(
                 request(),
                 &mut rng,
-                Selector12GrantContext {
+                ScientistGrantContext {
                     table: &grants,
                     first_player_grants: None,
                 },

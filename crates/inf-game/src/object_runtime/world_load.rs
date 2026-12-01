@@ -61,7 +61,7 @@ impl DisposalDispatch for LoadDisposalDispatch {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WorldLoadState {
     pub actor_serial_3d0: u32,
-    /// Cleared by selector 88's 00443930; read with selector-12 byte +29D.
+    /// Cleared by selector 88's 00443930; read with scientist byte +29D.
     pub flag_54ece4: bool,
     /// 0054ED48, which each placed pickup's 0046D7D0 takes and increments.
     pub pickup_serial_54ed48: u32,

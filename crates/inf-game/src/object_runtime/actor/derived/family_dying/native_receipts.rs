@@ -6,7 +6,7 @@ use super::*;
 use crate::{
     object_runtime::{
         ActorConstructionRequest, ActorConstructorNull, ActorRegistryConfig, ActorTerrainInputs,
-        DerivedActorConstructionRequest, Selector10Helper,
+        DerivedActorConstructionRequest, WalkerHelper,
     },
     platform_audio::ResidentSoundResource,
     process_sound::{
@@ -35,8 +35,8 @@ fn snapshot(arena: &ObjectArena, id: ObjectId, rng: u32, process_null: u32) -> V
     let base = &arena.object(id).unwrap().base;
     let actor = arena.actor(id).unwrap();
     let derived = arena.derived_actor(id).unwrap();
-    let family = arena.family4236d0_actor(id).unwrap();
-    let helper = arena.selector10_actor(id).unwrap().helper_26c.as_ref();
+    let family = arena.ground_unit_actor(id).unwrap();
+    let helper = arena.walker_actor(id).unwrap().helper_26c.as_ref();
     json!({"flags":base.flags,"source":actor.handle.raw(),"kind":actor.team,
         "state":actor.life_state,"sound":derived.engine_sound.is_some(),
         "scale0":derived.engine_scale_a.unwrap(),"scale1":derived.engine_scale_b.unwrap(),
@@ -72,7 +72,7 @@ fn supply(
             "mode" => arena.derived_actor_mut(actor).unwrap().word_174 = Some(n(v)),
             "elapsed" => arena.family428650_actor_mut(actor).unwrap().words_188_19c[0] = Some(n(v)),
             "status" => arena.family428650_actor_mut(actor).unwrap().word_228 = n(v),
-            "stage" => arena.family4236d0_actor_mut(actor).unwrap().word_240 = n(v),
+            "stage" => arena.ground_unit_actor_mut(actor).unwrap().word_240 = n(v),
             "size" => arena.owned_mut(actor).unwrap().state.base.size = n(v) as u16,
             "dirty" => arena.owned_mut(actor).unwrap().state.base.dirty_word = n(v) as u16,
             "model" => arena.actor_mut(actor).unwrap().rotating.visual.model_word = n(v) as u16,
@@ -80,19 +80,19 @@ fn supply(
             "death_sound" => {
                 arena.derived_actor_mut(actor).unwrap().sound_ids = Some([0, 0, 0, n(v) as u16])
             }
-            "death_model" => arena.family4236d0_actor_mut(actor).unwrap().word_262 = n(v) as u16,
-            "death_flags" => arena.family4236d0_actor_mut(actor).unwrap().word_264 = n(v) as u16,
+            "death_model" => arena.ground_unit_actor_mut(actor).unwrap().word_262 = n(v) as u16,
+            "death_flags" => arena.ground_unit_actor_mut(actor).unwrap().word_264 = n(v) as u16,
             "position" => arena.owned_mut(actor).unwrap().state.base.position_words = Some(xyz(v)),
             "helper" => {
-                let target = &mut arena.selector10_actor_mut(actor).unwrap().helper_26c;
+                let target = &mut arena.walker_actor_mut(actor).unwrap().helper_26c;
                 if v == false {
                     *target = None;
                 } else if target.is_none() {
-                    *target = Selector10Helper::for_selector(1);
+                    *target = WalkerHelper::for_selector(1);
                 }
             }
             "helper_byte" => {
-                if let Some(h) = &mut arena.selector10_actor_mut(actor).unwrap().helper_26c {
+                if let Some(h) = &mut arena.walker_actor_mut(actor).unwrap().helper_26c {
                     h.byte_0c = n(v) as u8;
                 }
             }
@@ -128,11 +128,11 @@ fn fixture() -> (ObjectArena, ObjectId, ObjectId) {
         },
         world_mask_limits: [3, 3],
     };
-    let actor = arena.allocate_selector10_actor(request(), &mut 0).unwrap();
-    let child = arena.allocate_selector10_actor(request(), &mut 0).unwrap();
+    let actor = arena.allocate_walker_actor(request(), &mut 0).unwrap();
+    let child = arena.allocate_walker_actor(request(), &mut 0).unwrap();
     arena.owned_mut(child).unwrap().state.base.dirty_word = 0x8000;
     arena.actor_mut(child).unwrap().team = 0xa5a5_a5a5;
-    arena.family4236d0_actor_mut(actor).unwrap().table_244 = 0x0400_c000;
+    arena.ground_unit_actor_mut(actor).unwrap().table_244 = 0x0400_c000;
     (arena, actor, child)
 }
 
@@ -535,7 +535,7 @@ fn family_dying_matches_native_entry_update_and_pickup_stage_receipts() {
 }
 
 #[test]
-fn family_dying_complete_native_bodies_and_selector10_dispatch_are_guarded() {
+fn family_dying_complete_native_bodies_and_walker_dispatch_are_guarded() {
     use sha2::{Digest, Sha256};
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail");
     let assets = crate::frontend_assets::FrontendAssets::open(&root).unwrap();

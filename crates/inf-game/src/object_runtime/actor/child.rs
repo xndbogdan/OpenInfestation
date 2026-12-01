@@ -58,7 +58,7 @@ pub trait ActorChildHost {
         object: ObjectId,
     ) -> Result<Option<ObjectId>, Self::Error>;
 
-    /// Parent virtual+48. Selector36 uses 004026B0, returning parent+44.
+    /// Parent virtual+48. TrackedTank uses 004026B0, returning parent+44.
     fn child_source_basis(
         &mut self,
         arena: &mut ObjectArena,

@@ -63,7 +63,7 @@ fn case(input: &Value) -> Case {
     })
     .unwrap();
     let actor = arena
-        .allocate_family4236d0_actor(request(), &mut 0)
+        .allocate_ground_unit_actor(request(), &mut 0)
         .unwrap();
     arena.owned_mut(actor).unwrap().state.base.position_words = Some(words(&input["position"]));
     arena.derived_actor_mut(actor).unwrap().radius = u(&input["radius"]) as i32;
@@ -87,7 +87,7 @@ fn case(input: &Value) -> Case {
     owner
         .write_word(0, u(&input["coefficient"]) as u16)
         .unwrap();
-    arena.set_family4236d0_retained(actor, &owner, 0).unwrap();
+    arena.set_ground_unit_retained(actor, &owner, 0).unwrap();
     let player = input["player"].as_bool().unwrap().then(|| {
         let unit = arena.allocate_derived_actor(request(), &mut 0).unwrap();
         arena.owned_mut(unit).unwrap().state.base.position_words =
@@ -209,7 +209,7 @@ fn every_native_change_matches_the_port() {
     assert_eq!(seen, 14);
 }
 
-/// Another class's +12C (selector 35's 0043F4A0, selector 12's 004672F0)
+/// Another class's +12C (selector 35's 0043F4A0, scientist's 004672F0)
 /// is not 00423B40: it stays required after the coefficient read.
 #[test]
 fn other_classes_still_require_their_own_virtual() {
@@ -265,7 +265,7 @@ fn terra_novas_craft_attacks_first_and_follows_a_nearby_player_once_clear() {
         .iter()
         .copied()
         .find(|&actor| {
-            arena.family4236d0_actor(actor).is_ok()
+            arena.ground_unit_actor(actor).is_ok()
                 && arena
                     .object(actor)
                     .ok()
@@ -274,9 +274,9 @@ fn terra_novas_craft_attacks_first_and_follows_a_nearby_player_once_clear() {
         })
         .expect("placement 83");
     assert_eq!(arena.actor(craft).unwrap().team, 2);
-    assert_eq!(arena.family4236d0_actor(craft).unwrap().word_266, 2);
+    assert_eq!(arena.ground_unit_actor(craft).unwrap().word_266, 2);
     assert_eq!(arena.derived_actor(craft).unwrap().radius, 2500);
-    let profile = crate::object_runtime::FamilyBehaviorProfile::Family4236d0 { mode: 2 };
+    let profile = crate::object_runtime::FamilyBehaviorProfile::GroundUnit { mode: 2 };
     let craft_at = arena.object(craft).unwrap().base.position_words.unwrap();
     let scores = |arena: &mut ObjectArena, player_offset: u16| {
         arena.owned_mut(vehicle).unwrap().state.base.position_words = Some([

@@ -30,11 +30,11 @@ fn combat_source_notification_matches_all_native_429c70_guards() {
         let input = &case["input"];
         let (mut arena, _, _, _) = setup();
         let source = arena
-            .allocate_family429e20_actor(construction([0; 3]), &mut 1)
+            .allocate_probe_unit_actor(construction([0; 3]), &mut 1)
             .unwrap();
         let target = arena.allocate_actor(construction([0; 3]).actor).unwrap();
         arena.actor_mut(target).unwrap().handle = ActorHandle::from_raw(word(&input["source"]));
-        arena.family429e20_actor_mut(source).unwrap().word_238 = word(&input["timer"]) as u16;
+        arena.probe_unit_actor_mut(source).unwrap().word_238 = word(&input["timer"]) as u16;
         if input["parameter"].as_bool().unwrap() {
             let reference =
                 arena.import_fixture_target(NativeTarget::FixedPosition(FixedPositionTarget {
@@ -54,7 +54,7 @@ fn combat_source_notification_matches_all_native_429c70_guards() {
         }
         arena.notify_family_projectile_hit(source, target).unwrap();
         assert_eq!(
-            arena.family429e20_actor(source).unwrap().word_238,
+            arena.probe_unit_actor(source).unwrap().word_238,
             word(&case["output"]["timer"]) as u16,
             "case{index}"
         );
@@ -74,7 +74,7 @@ fn combat_source_notification_matches_all_native_429c70_guards() {
 }
 
 /// 0047C6E0's +108 dispatch is one binding for every damage host:
-/// Family429E20 runs 00429C70, while the Base, Selector34 and Selector35
+/// ProbeUnit runs 00429C70, while the Base, Selector34 and Selector35
 /// tables bind RET4 00466D40 and leave a matching helper untouched.
 #[test]
 fn source_component_108_follows_the_final_family_tables() {
@@ -86,8 +86,8 @@ fn source_component_108_follows_the_final_family_tables() {
         focus_08: None,
         word_10: 0,
     }));
-    let family429e20 = arena
-        .allocate_family429e20_actor(construction([0; 3]), &mut 1)
+    let probe_unit = arena
+        .allocate_probe_unit_actor(construction([0; 3]), &mut 1)
         .unwrap();
     let selector34 = arena
         .allocate_selector34_actor(construction([0; 3]), &mut 1)
@@ -95,7 +95,7 @@ fn source_component_108_follows_the_final_family_tables() {
     let selector35 = arena
         .allocate_selector35_actor(construction([0; 3]), &mut 1)
         .unwrap();
-    for source in [base, family429e20, selector34, selector35] {
+    for source in [base, probe_unit, selector34, selector35] {
         arena.derived_actor_mut(source).unwrap().target = Some(tracked);
         arena.family428650_actor_mut(source).unwrap().helper_218 =
             Some(Box::new(FamilyHelper482ff0 {
@@ -111,11 +111,11 @@ fn source_component_108_follows_the_final_family_tables() {
             .as_ref()
             .unwrap()
             .words_00_04[1];
-        let notified = source == family429e20;
+        let notified = source == probe_unit;
         assert_eq!(helper, Some(if notified { 0 } else { 7 }), "{source:?}");
     }
     assert_eq!(
-        arena.family429e20_actor(family429e20).unwrap().word_238,
+        arena.probe_unit_actor(probe_unit).unwrap().word_238,
         3000
     );
     assert_eq!(

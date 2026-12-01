@@ -355,48 +355,48 @@ pub enum FamilyPrefixStopReason {
     AfterBehaviorDispatch,
     Selector35TailFailed(crate::session_platform::world_actor_update::WorldSelector35TailError),
     Selector34TailFailed(crate::session_platform::world_actor_update::WorldSelector34TailError),
-    Selector10TailFailed(
-        crate::object_runtime::Selector10TailPrefixError<
+    WalkerTailFailed(
+        crate::object_runtime::WalkerTailPrefixError<
             crate::world_actor_collision::WorldActorCollisionError,
         >,
     ),
-    Selector10MotionFailed(
-        crate::object_runtime::Selector10MotionError<
+    WalkerMotionFailed(
+        crate::object_runtime::WalkerMotionError<
             crate::world_actor_terrain::WorldActorTerrainError,
             crate::world_actor_contact::WorldActorContactHeaderError,
         >,
     ),
-    Selector10PersistentAudioFailed(crate::object_runtime::Selector10PersistentAudioError),
-    /// Selector 21's swings after selector 10's motion (00405615).
-    Selector21SwingFailed(crate::object_runtime::DerivedActorError),
-    /// The family's own +118 00424CF0 (selector 9).
-    Family4236d0MotionFailed(
-        crate::object_runtime::Family4236d0MotionError<
+    WalkerPersistentAudioFailed(crate::object_runtime::WalkerPersistentAudioError),
+    /// nemian's swings after walker's motion (00405615).
+    NemianSwingFailed(crate::object_runtime::DerivedActorError),
+    /// The family's own +118 00424CF0 (vehicle_unit).
+    GroundUnitMotionFailed(
+        crate::object_runtime::GroundUnitMotionError<
             crate::world_actor_terrain::WorldActorTerrainError,
             crate::world_actor_contact::WorldActorContactHeaderError,
         >,
     ),
     /// Exact481B10 stopped after its reached camera/record prefix.
-    Selector36PersistentAudioFailed(
-        crate::object_runtime::Selector36PersistentAudioError<
+    TrackedTankPersistentAudioFailed(
+        crate::object_runtime::TrackedTankPersistentAudioError<
             crate::object_runtime::PlayerAttachError,
         >,
     ),
-    Selector36MotionFailed(
-        crate::object_runtime::Selector36MotionError<
+    TrackedTankMotionFailed(
+        crate::object_runtime::TrackedTankMotionError<
             crate::world_actor_terrain::WorldActorTerrainError,
             crate::world_actor_contact::WorldActorContactHeaderError,
         >,
     ),
-    Selector36TailFailed(
-        crate::object_runtime::Selector36TailPrefixError<
+    TrackedTankTailFailed(
+        crate::object_runtime::TrackedTankTailPrefixError<
             crate::world_actor_collision::WorldActorCollisionError,
         >,
     ),
-    /// Selector12 reached its real post-D8 target/steering/motion tail. An
+    /// Scientist reached its real post-D8 target/steering/motion tail. An
     /// error preserves that partial visit and is never retried as a fresh tick.
-    Selector12TailFailed(
-        crate::object_runtime::Selector12TailError<
+    ScientistTailFailed(
+        crate::object_runtime::ScientistTailError<
             crate::world_actor_collision::WorldActorCollisionError,
         >,
     ),

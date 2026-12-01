@@ -29,7 +29,7 @@ fn the_tow_matches_00417e40() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| arena.selector12_actor(actor).is_ok())
+        .find(|&actor| arena.scientist_actor(actor).is_ok())
         .unwrap();
     for actor in arena.actor_list().to_vec() {
         arena.owned_mut(actor).unwrap().state.base.flags |= 0x80;

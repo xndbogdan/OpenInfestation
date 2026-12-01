@@ -1,4 +1,4 @@
-//! Exxodus's tanks (selector 36) under `PortFixes::paced_actors`. Retail steps
+//! Exxodus's tanks (tracked_tank) under `PortFixes::paced_actors`. Retail steps
 //! a tank's tread phases `+270/+272` (`00481180`, from its update `00481710`)
 //! at every update, so at 60 fps at every world tick; its model alone reads
 //! them (`00481E50`'s selectors 5 and 6, a frame of three each). A paced tank
@@ -24,7 +24,7 @@ fn a_held_tanks_treads_step_at_every_tick() {
         .actor_list()
         .iter()
         .copied()
-        .filter(|&actor| world.arena.selector36_actor(actor).is_ok())
+        .filter(|&actor| world.arena.tracked_tank_actor(actor).is_ok())
         .collect();
     assert_eq!(tanks.len(), 6, "Exxodus places six tanks");
     only_callbacks(&mut world, &tanks);
@@ -36,7 +36,7 @@ fn a_held_tanks_treads_step_at_every_tick() {
     let phases = |world: &WorldSession| -> Vec<u32> {
         tanks
             .iter()
-            .map(|&tank| world.arena.selector36_actor(tank).unwrap().word_270)
+            .map(|&tank| world.arena.tracked_tank_actor(tank).unwrap().word_270)
             .collect()
     };
     let mut carry = WorldTickCarry::default();

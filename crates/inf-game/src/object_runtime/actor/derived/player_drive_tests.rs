@@ -118,14 +118,14 @@ struct DriveCall {
     args: Vec<serde_json::Value>,
 }
 
-/// 00481A50 against the unchanged executable (check_selector36_drive.py):
+/// 00481A50 against the unchanged executable (check_tracked_tank_drive.py):
 /// the intents the motion (+118) and the sound receive, whether the weapon
 /// ticks, and what the queue 0048D0D0 receives, over digital and analog
 /// blocks, the nose's speed, each +254 table and every fire gate, in the
 /// native order: the water, the weapon, the motion, the counters, the
 /// sound, the status.
 #[test]
-fn the_selector36_drive_matches_the_native_intents_and_weapon() {
+fn the_tracked_tank_drive_matches_the_native_intents_and_weapon() {
     let receipt: DriveReceipt = serde_json::from_str(include_str!(
         "../../../../tests/fixtures/selector36_drive_native.json"
     ))
@@ -145,7 +145,7 @@ fn the_selector36_drive_matches_the_native_intents_and_weapon() {
         .unwrap();
         let mut constructor_rng = 0;
         let actor = arena
-            .allocate_selector36_actor(
+            .allocate_tracked_tank_actor(
                 crate::object_runtime::DerivedActorConstructionRequest {
                     actor: ActorConstructionRequest {
                         constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
@@ -165,7 +165,7 @@ fn the_selector36_drive_matches_the_native_intents_and_weapon() {
             )
             .unwrap();
         arena.owned_mut(actor).unwrap().state.base.size = case.size;
-        arena.family4236d0_actor_mut(actor).unwrap().table_254 = case.table;
+        arena.ground_unit_actor_mut(actor).unwrap().table_254 = case.table;
         {
             let state = arena.actor_mut(actor).unwrap();
             state.rotating.basis.words = case.basis.map(f32::to_bits);
@@ -237,7 +237,7 @@ fn the_selector36_drive_matches_the_native_intents_and_weapon() {
 
 /// 00424C40, the +44 of selectors 9, 10 and 21, against the unchanged
 /// executable (check_family_drive.py): the same intents and fire decisions
-/// as selector 36's drive over every +254 table, the assault craft's and
+/// as tracked_tank's drive over every +254 table, the assault craft's and
 /// the trucks' 0052FF08 among them, in its own shorter order: the water,
 /// the weapon, the motion (+118), the status. No counters and no engine
 /// sound.
@@ -261,7 +261,7 @@ fn the_family_drive_matches_the_native_intents_and_weapon() {
         })
         .unwrap();
         let actor = arena
-            .allocate_family4236d0_actor(
+            .allocate_ground_unit_actor(
                 crate::object_runtime::DerivedActorConstructionRequest {
                     actor: ActorConstructionRequest {
                         constructor_null: ActorConstructorNull::RegistrySnapshotApproximation,
@@ -281,7 +281,7 @@ fn the_family_drive_matches_the_native_intents_and_weapon() {
             )
             .unwrap();
         arena.owned_mut(actor).unwrap().state.base.size = case.size;
-        arena.family4236d0_actor_mut(actor).unwrap().table_254 = case.table;
+        arena.ground_unit_actor_mut(actor).unwrap().table_254 = case.table;
         {
             let state = arena.actor_mut(actor).unwrap();
             state.rotating.basis.words = case.basis.map(f32::to_bits);
@@ -364,10 +364,10 @@ fn a_held_scientists_analog_intents_read_its_290_table() {
         .actor_list()
         .iter()
         .copied()
-        .find(|&actor| arena.selector12_actor(actor).is_ok())
+        .find(|&actor| arena.scientist_actor(actor).is_ok())
         .expect("Level 1's scientists");
     assert_eq!(
-        arena.selector12_actor(scientist).unwrap().table_290,
+        arena.scientist_actor(scientist).unwrap().table_290,
         0x0053_a080
     );
     let bytes = executable.mapped(0x0053_a080, 8).unwrap().bytes;

@@ -10,7 +10,7 @@ use crate::{
     model_vertices::{FurnitureCustomTrail, ModelCustomVertexRequest, ModelVertices},
     object_runtime::{
         ObjectCustomVertexEffects, ObjectCustomVertexRequest, ObjectLegServices,
-        Selector10CustomServices, Selector10LegGround,
+        WalkerCustomServices, WalkerLegGround,
     },
     terrain_runtime::{TerrainRuntime, TerrainSpacing, TerrainWaterSurfaceRequest},
 };
@@ -74,7 +74,7 @@ impl ObjectCustomVertexEffects for Wheel<'_> {
     }
 }
 
-impl Selector10LegGround for Wheel<'_> {
+impl WalkerLegGround for Wheel<'_> {
     fn height(&mut self, x: u16, z: u16, _: u32) -> i16 {
         self.terrain.height_at([x, z])
     }
@@ -92,7 +92,7 @@ impl Selector10LegGround for Wheel<'_> {
     }
 }
 
-impl Selector10CustomServices for Wheel<'_> {
+impl WalkerCustomServices for Wheel<'_> {
     fn clock(&self) -> u32 {
         self.clock
     }

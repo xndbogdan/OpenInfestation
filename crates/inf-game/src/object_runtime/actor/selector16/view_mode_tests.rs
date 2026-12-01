@@ -158,13 +158,13 @@ fn authored_derived_class_policies_reuse_flag0_owner_and_signed_byte() {
     let mut arena = arena();
     let mut rng = 1;
     // Every represented derived constructor whose+80 matrix is427670 uses
-    // the same policy. This includes the first newly reached selector10.
+    // the same policy. This includes the first newly reached walker.
     let actors = [
         arena
             .allocate_family428650_actor(request(None), &mut rng)
             .unwrap(),
         arena
-            .allocate_selector10_actor(request(None), &mut rng)
+            .allocate_walker_actor(request(None), &mut rng)
             .unwrap(),
         arena
             .allocate_selector11_actor(request(None), &mut rng)

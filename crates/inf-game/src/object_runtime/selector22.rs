@@ -1,7 +1,7 @@
 //! Selector 22: constructor 0042DBE0 over the visual base 0047A030, final
 //! vtable 00521830. It differs from the visual base 00527B68 only in update
 //! +24 (0042DC00) and model value +14 (0046E050, whose value 1 is WORD +44).
-//! The dying Selector36 creates it through H13 argument 0x3A.
+//! The dying TrackedTank creates it through H13 argument 0x3A.
 
 use super::{ObjectArena, ObjectClass, ObjectError, ObjectId, VisualObject};
 

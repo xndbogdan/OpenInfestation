@@ -45,7 +45,7 @@ const SELECTOR34_INITIALIZERS: [(u32, u32, u32); 8] = [
     (0x0043_3ad0, 0x0043_3ae0, 0x0043_3b10),
 ];
 
-const SELECTOR12_INITIALIZERS: [(u32, u32, u32); 9] = [
+const SCIENTIST_INITIALIZERS: [(u32, u32, u32); 9] = [
     (0x0046_6d70, 0x0046_6d80, 0x0046_6db0),
     (0x0046_6dc0, 0x0046_6dd0, 0x0046_6e00),
     (0x0046_6e10, 0x0046_6e20, 0x0046_6e50),
@@ -77,7 +77,7 @@ fn descriptor_tables_are_what_the_initializers_construct() {
         (&FAMILY[..], &FAMILY_INITIALIZERS[..]),
         (&SELECTOR35[..], &SELECTOR35_INITIALIZERS[..]),
         (&SELECTOR34[..], &SELECTOR34_INITIALIZERS[..]),
-        (&SELECTOR12[..], &SELECTOR12_INITIALIZERS[..]),
+        (&SCIENTIST[..], &SCIENTIST_INITIALIZERS[..]),
     ] {
         assert_eq!(table.len(), initializers.len());
         for (row, &(initializer, construct, constructor)) in table.iter().zip(initializers) {

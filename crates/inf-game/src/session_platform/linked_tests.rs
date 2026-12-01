@@ -3257,7 +3257,7 @@ fn settle<'f, 'r>(
 }
 
 #[test]
-fn selector12_surface_snap_is_mapped_once_and_retained_by_actual_session_owners() {
+fn scientist_surface_snap_is_mapped_once_and_retained_by_actual_session_owners() {
     let (mut ctx, _tables, startup) = setup("selector12-surface-snap-retention");
     let authored = FrontendExecutable::parse(ctx.session.assets().executable_bytes())
         .unwrap()
@@ -3317,7 +3317,7 @@ fn selector12_surface_snap_is_mapped_once_and_retained_by_actual_session_owners(
 #[test]
 fn load_game_resumes_a_retail_save_with_its_carried_units() {
     // Retail Infest.sav record 4, "Jameson - Terra Nova": mission 2, player
-    // items (2,2,2). H13 slot 2 constructs selector 12, which 0046A890
+    // items (2,2,2). H13 slot 2 constructs scientist, which 0046A890
     // carries back into the vehicle's +1A4 slots.
     let (mut ctx, tables, startup) = setup("load-game");
     let snapshot = ctx.session.residency().clone();
@@ -3376,7 +3376,7 @@ fn load_game_resumes_a_retail_save_with_its_carried_units() {
     assert_eq!(slots.states, [Some(2); 3]);
     for handle in slots.handles {
         let item = world.arena.resolve_actor_handle(handle).unwrap().unwrap();
-        assert!(world.arena.selector12_actor(item).is_ok());
+        assert!(world.arena.scientist_actor(item).is_ok());
         assert_eq!(world.arena.object(item).unwrap().base.flags & 0xc0, 0xc0);
     }
 }

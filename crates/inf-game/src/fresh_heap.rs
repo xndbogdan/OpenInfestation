@@ -59,14 +59,14 @@
 //! 50h/60h hold zero, ref61 holds string residue 50430070, and neither ref60
 //! (whose Roam entry writes it first) nor ref61 reads that residue in the
 //! intro. Inherited water WORD +230 is 00429D60's breath counter. In
-//! Infest01, Selector36 placement 4Eh holds heap residue B70C there, still far
+//! Infest01, TrackedTank placement 4Eh holds heap residue B70C there, still far
 //! above the 4000 drowning threshold when it dives at clock 706. Retail
 //! therefore drowns it at once, 3000 to 1536 health over 24 ticks, while zero
 //! needs 33 submerged ticks and leaves it at 3000. At the sampled ticks, no
 //! other intro actor's health depends on +230.
 //! Derived DWORD +150, the target status that Attack update 004298CE can read
 //! before the class tail first stores it, follows the same labeled zero. In
-//! Infest01 both spawned Selector12s hold zero at that first read.
+//! Infest01 both spawned Scientists hold zero at that first read.
 //! Selector11 DWORD +19C, the aim time 004019E0 accumulates and a targetless
 //! update tests before any store, and Selector30 DWORD +158, the held handle
 //! 0048B3F0 resolves every update, follow it too. All eight intro turrets

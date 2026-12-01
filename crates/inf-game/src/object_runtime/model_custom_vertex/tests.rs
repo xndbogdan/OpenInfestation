@@ -602,10 +602,10 @@ fn supported_policy_comes_from_actual_nested_class_and_excludes_other_final_call
             .allocate_family428650_actor(allocation(), &mut rng)
             .unwrap(),
         arena
-            .allocate_family429e20_actor(allocation(), &mut rng)
+            .allocate_probe_unit_actor(allocation(), &mut rng)
             .unwrap(),
         arena
-            .allocate_family4236d0_actor(allocation(), &mut rng)
+            .allocate_ground_unit_actor(allocation(), &mut rng)
             .unwrap(),
         arena
             .allocate_selector34_actor(allocation(), &mut rng)
@@ -614,21 +614,21 @@ fn supported_policy_comes_from_actual_nested_class_and_excludes_other_final_call
             .allocate_selector35_actor(allocation(), &mut rng)
             .unwrap(),
         arena
-            .allocate_selector12_actor(
+            .allocate_scientist_actor(
                 allocation(),
                 &mut rng,
-                crate::object_runtime::Selector12GrantContext {
+                crate::object_runtime::ScientistGrantContext {
                     table: &grants,
                     first_player_grants: None,
                 },
             )
             .unwrap(),
         arena
-            .allocate_selector36_actor(allocation(), &mut rng)
+            .allocate_tracked_tank_actor(allocation(), &mut rng)
             .unwrap(),
         // 00425870 forwards every low byte but 0, 1 and 5 to 004260C0.
         arena
-            .allocate_selector10_actor(allocation(), &mut rng)
+            .allocate_walker_actor(allocation(), &mut rng)
             .unwrap(),
     ];
     for source in sources {
@@ -1163,14 +1163,14 @@ fn family_height_row_errors_precede_required_y_and_preserve_full_custody() {
 }
 
 #[test]
-fn selector36_wrapper_keeps_forwarded_family_aliases_unowned() {
+fn tracked_tank_wrapper_keeps_forwarded_family_aliases_unowned() {
     let mut objects = arena();
     let source = objects
-        .allocate_selector36_actor(allocation(), &mut 17)
+        .allocate_tracked_tank_actor(allocation(), &mut 17)
         .unwrap();
     assert_eq!(
         object_custom_callback_origin(&objects.derived_actor(source).unwrap().class),
-        Some(ObjectCustomCallbackOrigin::Selector36Wrapper4823f0),
+        Some(ObjectCustomCallbackOrigin::TrackedTankWrapper4823f0),
     );
     objects.copy_actor_position(source, [7, 0xffff, 9]).unwrap();
     let rows = vertices([1, 2, 3]);
@@ -1209,15 +1209,15 @@ fn special11_custody_except_capture(
     let DerivedActorClass::Family428650(family) = &mut derived.class else {
         panic!("actual family");
     };
-    let Family428650Class::Family429e20(family) = &mut family.class else {
+    let Family428650Class::ProbeUnit(family) = &mut family.class else {
         panic!("actual family");
     };
-    let Family429e20Class::Family4236d0(family) = &mut family.class else {
+    let ProbeUnitClass::GroundUnit(family) = &mut family.class else {
         panic!("actual family");
     };
     family.word_264 = prior_word_264;
-    let Family4236d0Class::Selector36(state) = &mut family.class else {
-        panic!("actual selector36");
+    let GroundUnitClass::TrackedTank(state) = &mut family.class else {
+        panic!("actual tracked_tank");
     };
     state.words_278_27c = prior_capture;
     let whole = format!("{objects:?}");
@@ -1226,18 +1226,18 @@ fn special11_custody_except_capture(
 }
 
 #[test]
-fn selector36_exact11_sets_capture_bit_and_actual_words_before_signed_output() {
+fn tracked_tank_exact11_sets_capture_bit_and_actual_words_before_signed_output() {
     let mut objects = arena();
     let source = objects
-        .allocate_selector36_actor(allocation(), &mut 17)
+        .allocate_tracked_tank_actor(allocation(), &mut 17)
         .unwrap();
     assert_eq!(
-        objects.selector36_actor(source).unwrap().words_278_27c,
+        objects.tracked_tank_actor(source).unwrap().words_278_27c,
         [None; 3]
     );
     // Supplied current bits distinguish an OR from replacing the whole WORD.
     // Native ctor itself initializes this WORD to0; no native later writer claim.
-    objects.family4236d0_actor_mut(source).unwrap().word_264 = 0x9213;
+    objects.ground_unit_actor_mut(source).unwrap().word_264 = 0x9213;
     assert!(objects
         .object(source)
         .unwrap()
@@ -1254,9 +1254,9 @@ fn selector36_exact11_sets_capture_bit_and_actual_words_before_signed_output() {
     let mut output = Some([7, 8, 9]);
     // No extra1, XYZ, behavior storage, terrain, basis or word74 is required.
     compute(&mut objects, source, 11, &[0], &rows, &mut output).unwrap();
-    assert_eq!(objects.family4236d0_actor(source).unwrap().word_264, 0x9a13);
+    assert_eq!(objects.ground_unit_actor(source).unwrap().word_264, 0x9a13);
     assert_eq!(
-        objects.selector36_actor(source).unwrap().words_278_27c,
+        objects.tracked_tank_actor(source).unwrap().words_278_27c,
         [Some(0x8001), Some(0x8000), Some(0xffff)]
     );
     assert_eq!(output, Some([-32767, -32768, -1]));
@@ -1277,18 +1277,18 @@ fn selector36_exact11_sets_capture_bit_and_actual_words_before_signed_output() {
     )
     .unwrap();
     assert_eq!(
-        objects.selector36_actor(source).unwrap().words_278_27c,
+        objects.tracked_tank_actor(source).unwrap().words_278_27c,
         [Some(4), Some(5), Some(6)]
     );
     assert_eq!(output, Some([4, 5, 6]));
-    assert_eq!(objects.family4236d0_actor(source).unwrap().word_264, 0x9a13);
+    assert_eq!(objects.ground_unit_actor(source).unwrap().word_264, 0x9a13);
 }
 
 #[test]
-fn selector36_exact11_row_errors_retain_the_earlier_bit_old_capture_and_output() {
+fn tracked_tank_exact11_row_errors_retain_the_earlier_bit_old_capture_and_output() {
     let mut objects = arena();
     let source = objects
-        .allocate_selector36_actor(allocation(), &mut 17)
+        .allocate_tracked_tank_actor(allocation(), &mut 17)
         .unwrap();
     let rows = vertices([1, 2, 3]);
     let mut output = Some([7, 8, 9]);
@@ -1301,9 +1301,9 @@ fn selector36_exact11_row_errors_retain_the_earlier_bit_old_capture_and_output()
             index: 0
         })
     );
-    assert_eq!(objects.family4236d0_actor(source).unwrap().word_264, 0x0800);
+    assert_eq!(objects.ground_unit_actor(source).unwrap().word_264, 0x0800);
     assert_eq!(
-        objects.selector36_actor(source).unwrap().words_278_27c,
+        objects.tracked_tank_actor(source).unwrap().words_278_27c,
         [None; 3]
     );
     assert_eq!(
@@ -1333,9 +1333,9 @@ fn selector36_exact11_row_errors_retain_the_earlier_bit_old_capture_and_output()
             ObjectCustomVertexError::Vertex(ModelVertexFault::UnknownWorld { index: 2 }),
         ),
     ] {
-        let state = objects.family4236d0_actor_mut(source).unwrap();
+        let state = objects.ground_unit_actor_mut(source).unwrap();
         state.word_264 = 0x9213;
-        let Family4236d0Class::Selector36(state) = &mut state.class else {
+        let GroundUnitClass::TrackedTank(state) = &mut state.class else {
             unreachable!();
         };
         state.words_278_27c = [Some(91), None, Some(93)];
@@ -1344,9 +1344,9 @@ fn selector36_exact11_row_errors_retain_the_earlier_bit_old_capture_and_output()
             compute(&mut objects, source, 11, &extras, &rows, &mut output),
             Err(expected)
         );
-        assert_eq!(objects.family4236d0_actor(source).unwrap().word_264, 0x9a13);
+        assert_eq!(objects.ground_unit_actor(source).unwrap().word_264, 0x9a13);
         assert_eq!(
-            objects.selector36_actor(source).unwrap().words_278_27c,
+            objects.tracked_tank_actor(source).unwrap().words_278_27c,
             [Some(91), None, Some(93)]
         );
         assert_eq!(

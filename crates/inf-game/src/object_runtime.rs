@@ -49,7 +49,7 @@ pub use actor::{
     FamilyDyingSpawnRequest,
 };
 pub use actor::{FamilyPairReactionError, FamilyPairReactionRequest, FamilyRescueAccept};
-pub use actor::{Selector12DyingError, Selector12DyingHost, Selector12DyingRequest};
+pub use actor::{ScientistDyingError, ScientistDyingHost, ScientistDyingRequest};
 pub use disposal::{
     ObjectDisposalError, ObjectDisposalFailurePolicy, ObjectDisposalPhase, ObjectDisposalReport,
     ObjectDisposalRequest, ObjectDisposalState, ObjectDisposalStop,
@@ -137,10 +137,10 @@ pub use actor::{
     FamilyObjectTargetUpdateError, FamilyPointTargetChangeError, FamilyPointTargetChangeKind,
     FamilyPointTargetChangeRequest, FamilyRoamUpdateError, FamilyRoamUpdateRequest,
     FamilyTerrainGrantRequest, FamilyTimedDescriptorError, FamilyTimedDescriptorKind,
-    FamilyTimedDescriptorRequest, Selector12DescriptorChangeError, Selector12DescriptorChangeKind,
-    Selector12DescriptorChangeRequest, Selector12GrantGridRequest, Selector12PointUpdateError,
-    Selector12PointUpdateRequest, Selector12PreferredUpdateError, Selector12PreferredUpdateRequest,
-    Selector12TailError, Selector12TailProbeError, Selector12TailRequest, TerrainSphereError,
+    FamilyTimedDescriptorRequest, ScientistDescriptorChangeError, ScientistDescriptorChangeKind,
+    ScientistDescriptorChangeRequest, ScientistGrantGridRequest, ScientistPointUpdateError,
+    ScientistPointUpdateRequest, ScientistPreferredUpdateError, ScientistPreferredUpdateRequest,
+    ScientistTailError, ScientistTailProbeError, ScientistTailRequest, TerrainSphereError,
     TerrainSphereGrid,
 };
 pub use actor::{
@@ -171,8 +171,8 @@ pub use actor::{
     CameraGlobalState, CameraHeightRequest, CameraParameterBlock, CameraParameterState, CameraPose,
     CameraPoseError, CameraPoseHost, CameraPoseTickRequest, CameraSettings, CameraSlewError,
     CameraSlewRequest, DerivedActorClass, DerivedActorConstructionRequest, DerivedActorError,
-    DerivedActorState, DomePoint, DomeQuad, Family4236d0Class, Family4236d0InitializationRequest,
-    Family4236d0State, Family428650Class, Family428650State, Family429e20Class, Family429e20State,
+    DerivedActorState, DomePoint, DomeQuad, GroundUnitClass, GroundUnitInitializationRequest,
+    GroundUnitState, Family428650Class, Family428650State, ProbeUnitClass, ProbeUnitState,
     Family455560State, Family455560Tail, Family485f50State, FamilyAttackError, FamilyAttackHost,
     FamilyAvoidanceError, FamilyAvoidanceHost, FamilyBehaviorDescriptor,
     FamilyBehaviorDispatchRequest, FamilyBehaviorError, FamilyBehaviorHost, FamilyBehaviorProfile,
@@ -191,14 +191,14 @@ pub use actor::{
     MissileSteerHost, NativeCameraHost, NativeCameraInputs, NativeCameraServices,
     NativeFamilyUpdateError, NativeFamilyUpdateHost, NativeIntroServices, NativeIntroServicesError,
     PrisonHost, RetainedActorAllocation, RetainedInstanceCommand, RetainedSelector34Data,
-    RetainedSelector35Data, RetainedSpawnList, Selector10Helper, Selector10HelperChild,
-    Selector10HelperChildClass, Selector10HelperClass, Selector10State, Selector11RadiusBlock,
+    RetainedSelector35Data, RetainedSpawnList, WalkerHelper, WalkerHelperChild,
+    WalkerHelperChildClass, WalkerHelperClass, WalkerState, Selector11RadiusBlock,
     Selector11RadiusError, Selector11RadiusOrigin, Selector11RetirementError,
     Selector11RetirementHost, Selector11ScanHost, Selector11State, Selector11TickRequest,
-    Selector11UpdateError, Selector11UpdateHost, Selector12GrantContext,
-    Selector12GrantDifferenceError, Selector12GrantDifferenceRequest,
-    Selector12InitializationRequest, Selector12MotionError, Selector12MotionRequest,
-    Selector12State, Selector12TerrainHost, Selector16State, Selector17Error, Selector17State,
+    Selector11UpdateError, Selector11UpdateHost, ScientistGrantContext,
+    ScientistGrantDifferenceError, ScientistGrantDifferenceRequest,
+    ScientistInitializationRequest, ScientistMotionError, ScientistMotionRequest,
+    ScientistState, ScientistTerrainHost, Selector16State, Selector17Error, Selector17State,
     Selector18Error, Selector18Host, Selector18State, Selector30Error, Selector30PassError,
     Selector30PassHost, Selector30State, Selector30TickRequest, Selector30UpdateError,
     Selector30UpdateHost, Selector34AttackContext, Selector34AttackError, Selector34ControlsError,
@@ -211,7 +211,7 @@ pub use actor::{
     Selector35LifecycleHost, Selector35LifecycleRequest, Selector35MotionControls,
     Selector35MotionError, Selector35MotionRequest, Selector35PersistentAudioError,
     Selector35PickupError, Selector35RouteProcessState, Selector35State, Selector35TailError,
-    Selector35TailRequest, Selector36State, Selector40State, Selector44DeathHost, Selector44Error,
+    Selector35TailRequest, TrackedTankState, Selector40State, Selector44DeathHost, Selector44Error,
     Selector44Host, Selector44State, Selector47Error, Selector47Host, Selector47State,
     Selector49DeathHost, Selector49Error, Selector49State, Selector49UpdateHost, Selector52Error,
     Selector52Host, Selector52State, Selector53Error, Selector53State, Selector55State,
@@ -240,8 +240,8 @@ pub use actor::{
     VEHICLE_COLLISION_PITCH, VEHICLE_COLLISION_SOUND, VEHICLE_HIT_FLASH_RADIUS,
 };
 pub use actor::{
-    segment_probe_43a380, selector10_custom_425870, SegmentProbe, Selector10CustomInputs,
-    Selector10CustomServices, Selector10LegError, Selector10LegGround, WheelGround,
+    segment_probe_43a380, walker_custom_425870, SegmentProbe, WalkerCustomInputs,
+    WalkerCustomServices, WalkerLegError, WalkerLegGround, WheelGround,
 };
 pub use actor::{
     selector74_point_height, Selector74Error, Selector74Host, Selector74State, SELECTOR74_PARTICLE,
@@ -249,9 +249,9 @@ pub use actor::{
 pub use actor::{ActorAllocationPolicy, ActorAllocationPolicyError};
 pub use actor::{
     ActorAudioCameraHost, ActorContactEnvironment, ActorContactError, ActorContactHeaderHost,
-    ActorContactOutput, ActorContactRequest, ActorContactStackPolicy, Selector36MotionError,
-    Selector36MotionNextPhase, Selector36MotionRequest, Selector36PersistentAudioError,
-    Selector36PersistentAudioRequest,
+    ActorContactOutput, ActorContactRequest, ActorContactStackPolicy, TrackedTankMotionError,
+    TrackedTankMotionNextPhase, TrackedTankMotionRequest, TrackedTankPersistentAudioError,
+    TrackedTankPersistentAudioRequest,
 };
 pub use actor::{
     ActorCaptureContext, ActorCaptureError, ActorCaptureHost, ActorCapturePlayerCommand,
@@ -292,7 +292,7 @@ pub use actor::{
     Selector77UpdateHost, Selector93TickRequest, Selector93UpdateError, EYE_DEATH_CHILD,
     EYE_STALK_MODEL,
 };
-pub use actor::{Family4236d0MotionError, Family4236d0MotionRequest};
+pub use actor::{GroundUnitMotionError, GroundUnitMotionRequest};
 pub use actor::{
     FamilyActorListSelectionError, FamilySelectionCandidate, FamilySelectionError,
     FamilySelectionHost, FamilySelectionRequest, FamilySelectionServices, FamilyTargetScanError,
@@ -300,13 +300,13 @@ pub use actor::{
     FamilyTargetTableError,
 };
 pub use actor::{
-    ProcessActorMotionState, Selector36ChildServiceError, Selector36TailNextPhase,
-    Selector36TailPrefixError, Selector36TailPrefixRequest,
+    ProcessActorMotionState, TrackedTankChildServiceError, TrackedTankTailNextPhase,
+    TrackedTankTailPrefixError, TrackedTankTailPrefixRequest,
 };
 pub use actor::{
-    Selector10HelperTickError, Selector10HelperTickRequest, Selector10MotionError,
-    Selector10MotionNextPhase, Selector10MotionRequest, Selector10PersistentAudioError,
-    Selector10TailNextPhase, Selector10TailPrefixError, Selector10TailPrefixRequest,
+    WalkerHelperTickError, WalkerHelperTickRequest, WalkerMotionError,
+    WalkerMotionNextPhase, WalkerMotionRequest, WalkerPersistentAudioError,
+    WalkerTailNextPhase, WalkerTailPrefixError, WalkerTailPrefixRequest,
 };
 pub use actor::{
     Selector61DeathHost, Selector61Error, Selector61Host, Selector61State, Selector61UpdateRequest,
@@ -500,9 +500,9 @@ pub enum ObjectError {
     #[error("object {0:?} is not in the 00428650 actor family")]
     NotFamily428650(ObjectId),
     #[error("object {0:?} is not in the 00429E20 actor family")]
-    NotFamily429e20(ObjectId),
+    NotProbeUnit(ObjectId),
     #[error("object {0:?} is not in the 004236D0 actor family")]
-    NotFamily4236d0(ObjectId),
+    NotGroundUnit(ObjectId),
     #[error("actor {0:?} requires the selected world's four completion words (an arena world's are game fields past the mission)")]
     MissingWorldCompletion(ObjectId),
     #[error(transparent)]
@@ -690,8 +690,8 @@ pub enum ObjectError {
     UninitializedTerrainLight(ObjectId),
     #[error("object {0:?} is not a route node")]
     NotRouteNode(ObjectId),
-    #[error("object {0:?} is not a selector12 actor")]
-    NotSelector12(ObjectId),
+    #[error("object {0:?} is not a scientist actor")]
+    NotScientist(ObjectId),
     #[error("unknown or expired route group {0:?}")]
     UnknownRouteGroup(RouteGroupId),
     #[error("route predecessor recursion cycles at object {0:?}")]
@@ -1434,16 +1434,16 @@ impl ObjectArena {
                 .expect("annotation node");
             self.map_annotations.remove(index);
         }
-        if self.family4236d0_actor(object).is_ok() {
-            // Selector10's helper prefix precedes shared 004237D0. That
+        if self.ground_unit_actor(object).is_ok() {
+            // Walker's helper prefix precedes shared 004237D0. That
             // destructor installs its own vtable before descriptor dispatch,
-            // including when reached through the Selector36 jump wrapper.
-            self.destroy_family4236d0_behavior_prefix(object)?;
-        } else if self.selector12_actor(object).is_ok() {
+            // including when reached through the TrackedTank jump wrapper.
+            self.destroy_ground_unit_behavior_prefix(object)?;
+        } else if self.scientist_actor(object).is_ok() {
             // 004671E0 exits the selected descriptor before releasing any
             // class target, probe or common resource. This owner needs no
             // update/entry services: the native argument is false.
-            self.exit_selector12_behavior_for_destruction(object)?;
+            self.exit_scientist_behavior_for_destruction(object)?;
         } else if self.selector34_actor(object).is_ok() {
             // 00433B90 exits the selected 005329F8 descriptor (argument
             // false) before delegating to the shared 00428750 destructor.
@@ -1517,12 +1517,12 @@ impl ObjectArena {
             }
             if let ActorExtension::Derived(derived) = &mut actor.extension {
                 if let DerivedActorClass::Family428650(family) = &mut derived.class {
-                    if let Family428650Class::Family429e20(probe_family) = &mut family.class {
-                        if let Family429e20Class::Family4236d0(_) = &mut probe_family.class {
+                    if let Family428650Class::ProbeUnit(probe_family) = &mut family.class {
+                        if let ProbeUnitClass::GroundUnit(_) = &mut probe_family.class {
                             // The helper/004237D0 descriptor prefix completed
                             // before this loan of the lower probe owners.
                             debug_assert!(family.word_184 < 0);
-                        } else if let Family429e20Class::Selector12(state) = &mut probe_family.class
+                        } else if let ProbeUnitClass::Scientist(state) = &mut probe_family.class
                         {
                             // The 004671E0 descriptor exit above completed
                             // before this mutable loan of the lower owners.

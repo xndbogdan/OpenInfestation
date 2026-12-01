@@ -1522,7 +1522,7 @@ fn a_smoke_grenade_neutralises_a_mutant_factory() {
         .iter()
         .copied()
         .filter(|&actor| {
-            world.arena.selector12_actor(actor).is_ok()
+            world.arena.scientist_actor(actor).is_ok()
                 && world.arena.actor(actor).unwrap().life_state == 3
         })
         .take(2)
