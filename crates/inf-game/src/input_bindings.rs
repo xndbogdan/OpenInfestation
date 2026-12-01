@@ -8,12 +8,15 @@ use super::{
     InputRuntime, InputStateError,
 };
 
+/// Names an input context: the set of screens that receive input together.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InputContextId(pub(super) Handle);
 
+/// Names an input device.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DeviceId(pub(super) Handle);
 
+/// Names a set of digital bindings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BindingSetId(Handle);
 
@@ -40,6 +43,7 @@ pub struct AxisRest {
 }
 
 impl AxisRest {
+    /// True if the axis value lies outside its dead zone around the centre.
     pub fn off_centre(self, value: i32) -> bool {
         value.abs_diff(self.centre) > self.dead_zone
     }
@@ -124,10 +128,12 @@ impl Device {
 }
 
 impl DeviceButtons {
+    /// True if the button with this code is held.
     pub fn pressed(self, code: u8) -> bool {
         self.0[usize::from(code >> 5)] & (1u32 << (code & 31)) != 0
     }
 
+    /// Records that a button is held or released.
     pub fn set(&mut self, code: u8, pressed: bool) {
         let word = &mut self.0[usize::from(code >> 5)];
         let bit = 1u32 << (code & 31);
@@ -185,6 +191,7 @@ impl InputRuntime {
         }
     }
 
+    /// Creates an input device.
     pub fn create_device(
         &mut self,
         initial_buttons: DeviceButtons,
@@ -236,6 +243,7 @@ impl InputRuntime {
         Ok(())
     }
 
+    /// The buttons currently held on a device.
     pub fn device_buttons(&self, device: DeviceId) -> Result<DeviceButtons, InputStateError> {
         self.devices
             .get(device.0)
@@ -249,6 +257,7 @@ impl InputRuntime {
         Ok(InputContextId(self.contexts.insert(Context::default())))
     }
 
+    /// The input context that is currently selected, if any.
     pub fn selected_context(&self) -> Option<InputContextId> {
         self.selected_context
     }

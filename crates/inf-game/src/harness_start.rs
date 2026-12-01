@@ -124,10 +124,14 @@ const WORLDS: u32 = 25;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(untagged)]
 pub enum IdList {
+    /// A list of numbers.
     Ids(Vec<u32>),
+    /// A named group of numbers.
     Word(String),
 }
 
+/// The start harness settings read from the state file: the world, start, position and what the
+/// player owns.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HarnessStart {
@@ -175,24 +179,32 @@ pub struct HarnessSpawn {
     pub heading: Option<i16>,
 }
 
+/// Everything that can go wrong while reading the start harness state.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum HarnessStartError {
+    /// The state file could not be read.
     #[error("start state {path}: {reason}")]
     File { path: String, reason: String },
+    /// A word in the state file is not understood.
     #[error("{field}: \"{word}\" is neither \"all\" nor \"none\"")]
     Word { field: &'static str, word: String },
+    /// A number in the state file is not valid.
     #[error("{field}: ID {id} is past its {limit}")]
     Id {
         field: &'static str,
         id: u32,
         limit: u32,
     },
+    /// The world number is not valid.
     #[error("world {0} is past the 25 mission worlds")]
     World(u32),
+    /// The weapon number is not valid.
     #[error("ammo: weapon {0} is past the sixteen weapons")]
     Weapon(usize),
+    /// The grant name is not valid.
     #[error("known: {0}")]
     Grant(String),
+    /// The save to start from could not be loaded.
     #[error("save: {0}")]
     Save(String),
 }

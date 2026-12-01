@@ -79,10 +79,13 @@ pub(crate) fn device_vertex(
     }
 }
 
+/// Everything that can go wrong with the hardware device of a window.
 #[derive(Debug, Error)]
 pub enum DeviceError {
+    /// The OpenGL device failed.
     #[error(transparent)]
     OpenGl(#[from] GlDeviceError),
+    /// The Vulkan device failed.
     #[error(transparent)]
     Vulkan(#[from] VkDeviceError),
 }
@@ -90,11 +93,14 @@ pub enum DeviceError {
 /// A window's hardware device.
 #[derive(Clone, Debug)]
 pub enum Device {
+    /// An OpenGL device.
     OpenGl(Rc<GlDevice>),
+    /// A Vulkan device.
     Vulkan(Rc<VkHandle>),
 }
 
 impl Device {
+    /// Which renderer this device belongs to.
     pub fn backend(&self) -> RendererBackend {
         match self {
             Self::OpenGl(_) => RendererBackend::OpenGl,
@@ -187,7 +193,9 @@ impl Device {
 /// One frame's surfaces and pending draws on a device.
 #[derive(Debug)]
 pub enum FrameDevice {
+    /// A frame on an OpenGL device.
     OpenGl(GlFrame),
+    /// A frame on a Vulkan device.
     Vulkan(VkFrameHandle),
 }
 

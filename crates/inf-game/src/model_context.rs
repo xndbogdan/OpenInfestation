@@ -16,6 +16,7 @@ use crate::{
     menu_basis::{MenuBasisMath, RotationPlane},
 };
 
+/// The state of a model while it is drawn: the world state and the saved basis.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ModelContext {
     /// Context +08..+10; published unchanged at 0055F1C4..0055F1CC.
@@ -37,6 +38,7 @@ impl ModelContext {
         }
     }
 
+    /// The saved transform basis of the model.
     pub const fn saved_basis(&self) -> &MenuBasis {
         &self.saved_basis
     }
@@ -181,6 +183,7 @@ pub struct ModelProjection {
     pub fade: [i32; 2],
 }
 
+/// Which drawing table a model is drawn through, near or far.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelDispatch {
     /// 00540DC0, context+60=0.
@@ -189,6 +192,7 @@ pub enum ModelDispatch {
     Far,
 }
 
+/// The transform a model publishes for the view.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ModelTransform {
     /// 0055F1F8/FC/200.
@@ -263,6 +267,8 @@ impl ModelTransform {
         turned
     }
 
+    /// Which drawing table the model is drawn through, or none if it lies outside the view or is
+    /// too far away.
     pub fn admission(
         &self,
         header: ModelHeader,

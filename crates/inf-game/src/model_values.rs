@@ -27,26 +27,36 @@ pub(crate) fn packed_immediate(raw: u16) -> Option<u16> {
     Some(if raw & 0x40 != 0 { !value } else { value })
 }
 
+/// Faults in the register machine a model's values run on.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum ModelValueFault {
+    /// A register was read before it was written.
     #[error("model register {index} has not been initialized in this invocation")]
     UninitializedRegister { index: u8 },
+    /// A register is shared with the context and cannot be used.
     #[error("model register {index} aliases native context state outside the value owner")]
     ContextAliasedRegister { index: u8 },
+    /// The register number is not valid.
     #[error("model register destination {index} is outside the packed index range")]
     InvalidRegister { index: i16 },
+    /// The opcode is not supported.
     #[error("model opcode {opcode:#04x} is not supported by this value operation")]
     UnsupportedOpcode { opcode: u8 },
+    /// The instruction is not valid.
     #[error("model value opcode {opcode:#04x} has an incompatible decoded record")]
     InvalidInstruction { opcode: u8 },
+    /// The run was stopped.
     #[error("model value invocation stopped after an execution failure")]
     Stopped,
 }
 
+/// Everything that can go wrong while reading a model value.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum ModelValueError<E> {
+    /// The register machine faulted.
     #[error(transparent)]
     Fault(#[from] ModelValueFault),
+    /// The game failed to supply a value.
     #[error("model packed-value callback failed: {0}")]
     Callback(E),
 }
@@ -62,8 +72,10 @@ pub trait ModelValueCallback {
         -> Result<u16, Self::Error>;
 }
 
+/// What a model branch does next.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelValueBranch {
+    /// The branch is not taken.
     FallThrough,
     /// 004A0C90 adds this signed WORD count to the first argument pointer,
     /// which is two bytes after the command. The program owner validates and
@@ -73,6 +85,7 @@ pub enum ModelValueBranch {
     },
 }
 
+/// A model's operand words and registers.
 #[derive(Clone, Debug)]
 pub struct ModelValues {
     registers: [Option<u16>; INDEPENDENT_REGISTERS],
@@ -120,6 +133,7 @@ impl ModelValues {
         Ok(child)
     }
 
+    /// True if the run stopped early.
     pub fn stopped(&self) -> bool {
         self.stopped
     }

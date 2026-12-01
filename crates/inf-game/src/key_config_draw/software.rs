@@ -21,20 +21,28 @@ use crate::{
     software_scene::{SoftwareScene, SoftwareSceneError},
 };
 
+/// Everything that can go wrong while drawing the key configuration screen on the CPU.
 #[derive(Debug, Error)]
 pub enum KeyConfigDrawError {
+    /// The frontend preamble could not be drawn.
     #[error("key configuration preamble: {0}")]
     Preamble(#[from] FrontendRendererError),
+    /// The screen registry failed.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// The scene could not be drawn.
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
+    /// The menu could not be drawn.
     #[error(transparent)]
     Menu(#[from] SoftwareMenuError),
+    /// A binding row could not be drawn.
     #[error("key configuration binding row: {0}")]
     Row(#[from] BindingRowError<RenderResourceError>),
+    /// The menu state is not valid.
     #[error("key configuration menu: {0}")]
     MenuState(String),
+    /// The screen is not ready to draw.
     #[error("key configuration screen is not ready to draw")]
     NotReady,
 }

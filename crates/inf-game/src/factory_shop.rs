@@ -27,6 +27,7 @@ use crate::menu::{MenuData, MenuDerivedData, MenuLayouts};
 
 /// The shop menu's constructor and vtable (`00431000`, `00521A14`).
 pub const SHOP_MENU_CONSTRUCTOR: u32 = 0x0043_1000;
+/// Retail address of the shop menu's vtable.
 pub const SHOP_MENU_VTABLE: u32 = 0x0052_1a14;
 
 /// The row templates by their index from `00532478`.
@@ -59,9 +60,13 @@ const RECOVERY_TEXT: u32 = 0x302;
 
 /// The draw callbacks `00431000` substitutes in its copies.
 pub const FACILITIES_TITLE_DRAW: u32 = 0x0042_fd70;
+/// Retail address of the routine that draws a product row.
 pub const PRODUCT_ROW_DRAW: u32 = 0x0042_f870;
+/// Retail address of the routine that draws the energy distribution title.
 pub const DISTRIBUTION_TITLE_DRAW: u32 = 0x0042_fc00;
+/// Retail address of the routine that draws the build progress bar.
 pub const BUILD_PROGRESS_DRAW: u32 = 0x0043_0e30;
+/// Retail address of the routine that draws the fitting progress bar.
 pub const FITTING_PROGRESS_DRAW: u32 = 0x0043_0d70;
 
 /// Row flag 0x40 disables a product row; the Energy Distribution rows of
@@ -72,20 +77,28 @@ const ROW_UNOWNED_UPGRADE: u32 = 0x48;
 /// At most eight product rows are visible.
 const VISIBLE_PRODUCTS: i32 = 8;
 
+/// Everything that can go wrong while building the shop menu from the executable.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FactoryShopError {
+    /// The shop tables could not be read.
     #[error(transparent)]
     Tables(#[from] FactoryShopTableError),
+    /// The shop does not have the expected number of row templates.
     #[error("00431000 has {0} row templates, not ten")]
     Templates(usize),
+    /// The shop does not have the expected number of layouts.
     #[error("00431000 copies a layout group of {0} records, not four")]
     Layouts(usize),
+    /// The factory is in a state the shop does not know.
     #[error("factory state {0} is outside 00431000's seven cases")]
     State(u32),
+    /// A product the shop should list does not exist.
     #[error("0042F250 returns NULL for factory +15C {kind} at product {index}")]
     Product { kind: u32, index: u32 },
+    /// A weapon entry lies past the unit's entries.
     #[error("0046D310 reads weapon entry {index} past the unit's {count} entries")]
     WeaponEntry { index: u32, count: usize },
+    /// A grant ID does not fit in the ownership mask.
     #[error("grant ID {0:#x} is outside the six-DWORD masks")]
     GrantId(u32),
 }
@@ -101,6 +114,7 @@ pub struct FactoryShopTables {
 }
 
 impl FactoryShopTables {
+    /// Builds the shop menu data from the executable.
     pub fn parse(source: FrontendExecutable<'_>) -> Result<Self, FactoryShopError> {
         let rows = inf_formats::parse_factory_shop_rows(source)?;
         if rows.len() != 10 {

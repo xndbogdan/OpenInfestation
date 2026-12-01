@@ -78,6 +78,7 @@ pub(crate) fn log_depth_sign_approximation() {
     }
 }
 
+/// The viewport bounds and attribute counts the clipping works with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct D3dViewportState {
     /// Signed renderer WORDs at +48/+4A/+4C/+4E, inclusive.
@@ -89,14 +90,19 @@ pub struct D3dViewportState {
     pub mode: u32,
 }
 
+/// Everything that can go wrong while clipping to the viewport.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum D3dViewportError {
+    /// The polygon is neither a triangle nor a quad.
     #[error("native viewport adapter requires a triangle or quad, received {0} vertices")]
     VertexCount(usize),
+    /// The viewport bounds are upside down.
     #[error("native viewport bounds are inverted")]
     InvertedBounds,
+    /// A value is not a finite number.
     #[error("native viewport adapter requires finite input and output attributes")]
     NonFinite,
+    /// The clipped polygon needs more room than the original's ten-vertex buffer.
     #[error("clipped polygon exceeds the native ten-vertex temporary buffer")]
     Capacity,
 }

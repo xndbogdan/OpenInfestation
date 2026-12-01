@@ -32,6 +32,7 @@ pub struct ModelVertexProjection {
 }
 
 impl ModelVertexProjection {
+    /// Reads a 32-bit value of the projected vertex at an offset, if all four bytes are known.
     pub fn read_u32(&self, offset: usize) -> Option<u32> {
         let bytes = self.bytes.get(offset..offset.checked_add(4)?)?;
         Some(u32::from_le_bytes([
@@ -50,6 +51,7 @@ impl ModelVertexProjection {
     }
 }
 
+/// One vertex slot of a model: its world position and its projection.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ModelVertexSlot {
     /// Native +00/+04/+08, in world coordinates, not raw model coordinates.
@@ -57,6 +59,7 @@ pub struct ModelVertexSlot {
     pub projection: ModelVertexProjection,
 }
 
+/// What a vertex is worked out from: a local point or a generated world point.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelVertexInput {
     /// 004EBFE0 calls the selected projection entry at context+3C -> +1C.
@@ -106,10 +109,13 @@ pub struct ModelCustomVertexRequest<'a> {
     pub extras: &'a [u16],
 }
 
+/// Everything that can go wrong while working out a custom vertex.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum ModelCustomVertexError<E> {
+    /// A vertex fault.
     #[error(transparent)]
     Fault(#[from] ModelVertexFault),
+    /// The game failed to supply a value.
     #[error("required custom vertex service failed: {0}")]
     Host(E),
 }
@@ -215,40 +221,57 @@ pub trait ModelVertexProjector {
     }
 }
 
+/// Faults while working out a model's vertices.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum ModelVertexFault {
+    /// The scratch memory failed.
     #[error(transparent)]
     Scratch(#[from] ModelScratchError),
+    /// The slot is not valid.
     #[error("model vertex slot {index} is outside {count} allocated slots")]
     InvalidSlot { index: i32, count: usize },
+    /// The world position is not known.
     #[error("world coordinates for model vertex slot {index} are uninitialized")]
     UnknownWorld { index: i32 },
+    /// The initialization is not valid.
     #[error("model vertex allocation or initial ranges do not match its raw vertex source")]
     InvalidInitialization,
+    /// The opcode is not supported.
     #[error("model opcode {opcode:#04x} is not supported by the vertex owner")]
     UnsupportedOpcode { opcode: u8 },
+    /// A surface callback needs terrain that is missing.
     #[error("selected renderer {callback:?} surface callback requires current terrain backing")]
     MissingSurfaceTerrain { callback: ModelSurfaceCallback },
+    /// The instruction is not valid.
     #[error("model vertex opcode {opcode:#04x} has an incompatible decoded record")]
     InvalidInstruction { opcode: u8 },
+    /// A custom vertex was read before it was written.
     #[error("custom vertex callback selector {selector} leaves its output unwritten")]
     UnwrittenCustomVertex { selector: i32 },
+    /// A custom vertex has no owner.
     #[error("required custom vertex callback is unowned")]
     UnownedCustomVertex,
+    /// The sine table is missing.
     #[error("opcode 2C projector reached an enabled world wave and needs the sine table")]
     MissingSineTable,
+    /// The run was stopped.
     #[error("model vertex invocation stopped after an execution failure")]
     Stopped,
 }
 
+/// Everything that can go wrong while running a model's vertex commands.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum ModelVertexError<C = Infallible, P = Infallible> {
+    /// A vertex fault.
     #[error(transparent)]
     Fault(#[from] ModelVertexFault),
+    /// A model value could not be read.
     #[error("model vertex packed value failed: {0}")]
     Value(ModelValueError<C>),
+    /// The projection failed.
     #[error("model vertex projection failed: {0}")]
     Projection(P),
+    /// A custom vertex could not be worked out.
     #[error(transparent)]
     Custom(ModelCustomVertexError<C>),
 }
@@ -264,6 +287,7 @@ enum ModelVertexStorage {
     },
 }
 
+/// The vertices of a model.
 #[derive(Clone, Debug)]
 pub struct ModelVertices {
     // Existing primitive consumers borrow this semantic cache. Raw parent copy
@@ -293,7 +317,9 @@ pub struct ModelVertices {
 /// the shared default table retains 004EBCD0/004EBCF0.
 #[derive(Clone, Copy, Debug)]
 pub enum ModelSurfaceBinding<'a> {
+    /// The surface routines of the shared default table.
     Default,
+    /// The surface routines that read the terrain.
     Terrain {
         /// Missing residency is a reached service boundary, not Default mode.
         terrain: Option<&'a crate::terrain_runtime::TerrainRuntime>,
@@ -305,6 +331,7 @@ pub enum ModelSurfaceBinding<'a> {
     },
 }
 
+/// Which of the two surface routines a vertex asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelSurfaceCallback {
     /// Renderer table+10: 004EBCD0 or 0044FF50.
@@ -313,6 +340,7 @@ pub enum ModelSurfaceCallback {
     Project,
 }
 
+/// What the surface routines need: their binding and the sine table.
 pub struct ModelSurfaceCallbackInputs<'a> {
     pub binding: ModelSurfaceBinding<'a>,
     /// Original sine table; read only at a reached 00410F60 wave gate.
@@ -324,11 +352,14 @@ pub struct ModelSurfaceCallbackInputs<'a> {
 /// opcode BYTE before shifting it left eight bits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelVertexCommand {
+    /// A command word from the renderer.
     RendererWord(u16),
+    /// A command from an opcode of the side program.
     AuxiliaryOpcode(u8),
 }
 
 impl ModelVertexCommand {
+    /// The command as a signed integer, the way the original converts it.
     pub fn native_value(self) -> i32 {
         match self {
             Self::RendererWord(word) => i32::from(word as i16),
@@ -372,6 +403,7 @@ pub struct ModelSurfaceVertexRequest {
 }
 
 impl ModelSurfaceVertexRequest {
+    /// Builds the request from a renderer instruction.
     pub fn from_renderer(
         instruction: &ModelInstruction,
         callback: ModelSurfaceCallback,
@@ -533,10 +565,12 @@ impl ModelVertices {
         self.slots[index].world = Some(world);
     }
 
+    /// The vertex slots.
     pub fn slots(&self) -> &[ModelVertexSlot] {
         &self.slots
     }
 
+    /// True if the run stopped early.
     pub fn stopped(&self) -> bool {
         self.stopped
     }
@@ -657,10 +691,12 @@ impl ModelVertices {
         Some(exact(twins, origin))
     }
 
+    /// The vertex slot with the given index.
     pub fn slot(&self, index: i16) -> Result<&ModelVertexSlot, ModelVertexFault> {
         Ok(&self.slots[self.checked_index(i32::from(index))?])
     }
 
+    /// The world position of a vertex.
     pub fn world(&self, index: i16) -> Result<[i32; 3], ModelVertexFault> {
         self.read_world(i32::from(index))
     }

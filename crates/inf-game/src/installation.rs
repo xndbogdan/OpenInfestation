@@ -28,6 +28,7 @@ pub struct Installation {
 }
 
 impl Installation {
+    /// Opens the installation in a data folder and reads its preload file.
     pub fn open(data_root: &Path) -> Result<Self> {
         let path = retail_path(data_root, "PreLoad.dat");
         let preload_bytes = read_required(&path)?;
@@ -43,14 +44,17 @@ impl Installation {
         })
     }
 
+    /// The folder the installation was opened from.
     pub fn data_root(&self) -> &Path {
         &self.data_root
     }
 
+    /// The installation's preload data.
     pub fn preload(&self) -> &Preload {
         &self.preload
     }
 
+    /// The installation's preload file as raw bytes.
     pub fn preload_bytes(&self) -> &[u8] {
         &self.preload_bytes
     }

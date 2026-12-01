@@ -32,6 +32,7 @@ pub(crate) struct ExactTwins {
 }
 
 impl ExactTwins {
+    /// Makes exact slots from an origin and a slot count.
     pub fn new(origin: [f64; 3], slots: usize) -> Self {
         Self {
             origin,

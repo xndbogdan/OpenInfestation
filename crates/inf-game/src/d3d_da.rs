@@ -38,6 +38,7 @@ use crate::{
     software_frame::FlatVertex,
 };
 
+/// A DA triangle read from a draw command.
 #[derive(Clone, Copy, Debug)]
 pub struct DaTriangle<'a> {
     pub vertices: [FlatVertex; 3],
@@ -58,19 +59,25 @@ pub struct DaTriangle<'a> {
     pub descriptor_0200: bool,
 }
 
+/// Everything that can go wrong while reading a DA triangle.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum DaPixelError {
+    /// The draw command does not carry the data a triangle needs.
     #[error("DA triangle requires callback 004A3A00/two blocks or 004A3A40/three blocks")]
     Packet,
+    /// A field the triangle needs is missing from the command.
     #[error("DA triangle is missing {field} at payload offset {offset:#x}")]
     Unknown { field: &'static str, offset: usize },
+    /// The command has no texture for the triangle.
     #[error("DA triangle requires a Handler-3 relocation at payload+1C")]
     Texture,
+    /// The texture selector does not name a real texture.
     #[error("DA sprite selector {0} does not identify a physical descriptor")]
     Selector(usize),
     #[error(
         "DA primary pass completed; descriptor 0x200 with renderer +44 requires the second pass"
     )]
+    /// The first pass is done and a second texture pass is still needed.
     SecondaryPass,
 }
 

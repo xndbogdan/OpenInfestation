@@ -22,9 +22,12 @@ pub struct SolidPolygon<const N: usize> {
     pub color: SolidColor<N>,
 }
 
+/// The colour of a solid polygon: a plain material, or a material with fog towards a far colour.
 #[derive(Clone, Copy, Debug)]
 pub enum SolidColor<const N: usize> {
+    /// A plain material colour.
     Material(u32),
+    /// A material colour with fog towards a far colour.
     Fog {
         material: u32,
         far_color: u32,
@@ -32,10 +35,14 @@ pub enum SolidColor<const N: usize> {
     },
 }
 
+/// A solid-colour quad.
 pub type SolidQuad = SolidPolygon<4>;
+/// The colour of a solid-colour quad.
 pub type SolidQuadColor = SolidColor<4>;
+/// A solid-colour triangle.
 pub type SolidTriangle = SolidPolygon<3>;
 
+/// Reads a solid-colour quad from a draw command.
 pub fn read_solid_quad(command: &PrimitiveCommand<'_>) -> Result<SolidQuad, SoftwarePixelError> {
     read_solid(
         command,
@@ -131,6 +138,7 @@ fn read_solid<const N: usize>(
     })
 }
 
+/// Prepares a solid-colour quad for drawing.
 pub fn prepare_solid_quad(quad: &SolidQuad, state: D3dFlatState) -> D3dFlatSubmission<4, 2> {
     let k = ((!quad.mode >> 14) & 1) as usize;
     D3dFlatSubmission {

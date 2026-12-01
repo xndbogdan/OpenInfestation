@@ -68,10 +68,13 @@ pub enum FreeLookTarget {
     /// An actor that does not resolve, is the vehicle or is named 0x113, or
     /// furniture without a grant: no panel, and the countdown stays.
     Hidden,
+    /// The scope is on a unit.
     Actor(FreeLookActor),
+    /// The scope is on a piece of furniture.
     Furniture(FreeLookFurniture),
 }
 
+/// A unit seen through the free look scope.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FreeLookActor {
     /// WORD +76, an H0 slot.
@@ -85,6 +88,7 @@ pub struct FreeLookActor {
     pub gate: Option<u32>,
 }
 
+/// A piece of furniture seen through the free look scope.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FreeLookFurniture {
     /// The grant's record WORD +0 (`00475320`), an H0 slot.

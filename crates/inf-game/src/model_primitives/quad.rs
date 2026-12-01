@@ -11,6 +11,7 @@ use super::{
 use crate::{model_context::ModelDispatch, model_execution::ModelPrimitiveRequest};
 use inf_formats::ModelInstructionKind;
 
+/// Prepares model instruction E2, a textured quad.
 pub fn prepare_quad<'a, H: PrimitiveHost<'a>>(
     request: &ModelPrimitiveRequest<'_>,
     state: PrimitiveState,

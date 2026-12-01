@@ -15,6 +15,7 @@ use crate::{
     software_frame::FlatVertex,
 };
 
+/// A textured quad read from a draw command.
 #[derive(Clone, Copy, Debug)]
 pub struct TexturedQuad<'a> {
     pub vertices: [FlatVertex; 4],
@@ -24,22 +25,32 @@ pub struct TexturedQuad<'a> {
     pub shading: TexturedQuadShading,
 }
 
+/// How a textured quad is shaded: plain when near, with colour and fog when far.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TexturedQuadShading {
+    /// Near the camera, with no fog.
     Near,
+    /// Far from the camera, drawn with a colour and fog.
     Far { color: u32, fog: [u8; 4] },
 }
 
+/// How a textured polygon is blended with what is behind it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum D3dTextureBlend {
+    /// The texture replaces what is behind it.
     Copy,
+    /// The texture is added to what is behind it.
     Additive,
+    /// The texture darkens what is behind it by the inverse of its colour.
     InverseSourceColor,
+    /// The texture is blended by its alpha.
     SourceAlpha,
 }
 
+/// Whether fog is applied to a textured polygon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum D3dTextureFog {
+    /// No fog.
     Disabled,
     /// Native pretransformed vertices carry visibility in specular alpha.
     Vertex {
@@ -48,11 +59,13 @@ pub enum D3dTextureFog {
 }
 
 impl D3dTextureFog {
+    /// True if fog is applied.
     pub fn enabled(self) -> bool {
         matches!(self, Self::Vertex { .. })
     }
 }
 
+/// The blend, fog and depth settings a textured polygon is drawn with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct D3dTexturePolicy {
     pub depth_enable: Option<u32>,
@@ -62,6 +75,7 @@ pub struct D3dTexturePolicy {
     pub fog: D3dTextureFog,
 }
 
+/// A textured polygon ready to draw: its vertices, texture and the renderer state it needs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct D3dTexturedSubmission<const V: usize = 4, const T: usize = 2> {
     pub vertices: [D3dTlVertex; V],
@@ -71,34 +85,49 @@ pub struct D3dTexturedSubmission<const V: usize = 4, const T: usize = 2> {
     pub near_depth: u32,
 }
 
+/// Everything that can go wrong while reading or sampling a textured polygon.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum TexturedPixelError {
+    /// The draw command does not carry the data a quad needs.
     #[error("ordinary quad requires callback 00466150/00466160 and three payload blocks")]
     Packet,
+    /// The draw command does not carry the data a triangle needs.
     #[error("textured triangle requires callback 004A38F0/0044EA50 and five payload blocks")]
     TrianglePacket,
+    /// The triangle has no texture.
     #[error("near textured triangle requires a Handler-3 relocation at payload +1C")]
     TriangleTexture,
+    /// The draw command does not carry the data a shared-shade triangle needs.
     #[error("shared-shade triangle requires callback 004A38C0/004A3900 and three payload blocks")]
     DePacket,
+    /// The shared-shade triangle has no texture.
     #[error("shared-shade triangle requires a Handler-3 relocation at payload +1C")]
     DeTexture,
+    /// The draw command does not carry the data a primitive with texture coordinates needs.
     #[error("near UV primitive requires callback 004A3990/four blocks or 004A3A20/five blocks")]
     UvPacket,
+    /// The primitive with texture coordinates has no texture.
     #[error("near UV primitive requires a Handler-3 relocation at payload offset {0:#x}")]
     UvTexture(usize),
+    /// A field the command needs is missing.
     #[error("textured packet is missing {field} at payload offset {offset:#x}")]
     Unknown { field: &'static str, offset: usize },
+    /// The command has no texture.
     #[error("ordinary quad requires a Handler-3 relocation at payload +24")]
     Texture,
+    /// The texture selector does not name a real texture.
     #[error("sprite selector {0} does not identify a physical descriptor")]
     Selector(usize),
+    /// The first pass is done and a second texture pass is still needed.
     #[error("descriptor 0200 with renderer +44 requires the secondary texture pass")]
     SecondaryPass,
+    /// A renderer state value is not supported.
     #[error("texture sampling requires supported native {field} state, received {value}")]
     State { field: &'static str, value: u32 },
+    /// The sample reached a texel that was never uploaded, or a value that is not a number.
     #[error("texture sampling reached an unuploaded texel or nonfinite attribute")]
     Sample,
+    /// The depths needed for perspective sampling are zero or of mixed sign.
     #[error("CPU perspective sampling requires nonzero reciprocal depths of one sign")]
     ReciprocalDepthSign,
 }
@@ -172,6 +201,7 @@ pub fn read_textured_quad<'a>(
     }))
 }
 
+/// The sprite render mode for a mode word.
 pub const fn sprite_mode(mode: u32) -> SpriteRenderMode {
     if mode & 1 == 0 {
         SpriteRenderMode::Mode0

@@ -19,6 +19,7 @@ use crate::{
     software_frame::FlatVertex,
 };
 
+/// A textured triangle read from a draw command.
 #[derive(Clone, Copy, Debug)]
 pub struct TexturedTriangle<'a> {
     pub vertices: [FlatVertex; 3],
@@ -119,12 +120,16 @@ pub fn read_textured_triangle<'a>(
     }))
 }
 
+/// How a textured triangle is shaded: plain when near, with colour and fog when far.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TexturedTriangleShading {
+    /// Near the camera, with no fog.
     Near,
+    /// Far from the camera, drawn with a colour and fog.
     Far { color: u32, fog: [u8; 3] },
 }
 
+/// A textured triangle that takes one shade for all its corners.
 #[derive(Clone, Copy, Debug)]
 pub struct SharedShadeTriangle<'a> {
     pub vertices: [FlatVertex; 3],
@@ -295,12 +300,16 @@ pub fn prepare_de_triangle(
     })
 }
 
+/// Whether the triangle needs a second texture pass after the first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TexturedTriangleContinuation {
+    /// The triangle is finished after one pass.
     Complete,
+    /// A second texture pass must be drawn as well.
     SecondaryPassRequired,
 }
 
+/// The first pass of the triangle ready to draw, and whether a second pass follows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TexturedTriangleSubmission {
     pub primary: D3dTexturedSubmission<3, 1>,

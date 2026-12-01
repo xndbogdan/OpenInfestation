@@ -18,17 +18,21 @@ use crate::{
     scene_quad::DirectFlatQuad,
 };
 
+/// What the full-screen overlay needs from the resources: the material colours it draws with.
 pub trait GameplayOverlayResources: MenuTextResources {
     /// Converted resident H7 DWORD, as returned by 00405540.
     fn material_word(&self, argument: i32) -> Result<u32, Self::Error>;
 }
 
+/// What the full-screen overlay needs from the screen to draw: flat quads and text.
 pub trait GameplayOverlayHost {
     type Error;
     fn flat_quad(&mut self, quad: DirectFlatQuad) -> Result<(), Self::Error>;
     fn raw_text(&mut self, request: &mut RawMenuTextRequest<'_>) -> Result<(), Self::Error>;
 }
 
+/// Everything the overlay needs to draw one frame: the current world, the surface size and its
+/// age.
 #[derive(Clone, Copy, Debug)]
 pub struct GameplayOverlayRequest {
     /// Live G+250 / mission+A0, distinct from serialized world selection.
@@ -39,12 +43,16 @@ pub struct GameplayOverlayRequest {
     pub glyph_base_color: MenuColor,
 }
 
+/// Everything that can go wrong while drawing the overlay.
 #[derive(Debug, Error)]
 pub enum GameplayOverlayError<R, H> {
+    /// A resource could not be read.
     #[error("gameplay overlay resource: {0}")]
     Resource(R),
+    /// The screen could not draw.
     #[error("gameplay overlay submission: {0}")]
     Backend(H),
+    /// The overlay text could not be laid out.
     #[error(transparent)]
     Layout(#[from] MenuTextLayoutError),
 }

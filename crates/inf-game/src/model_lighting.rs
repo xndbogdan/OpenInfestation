@@ -28,6 +28,7 @@ pub struct ModelLighting {
     pub ambient_word: u32,
 }
 
+/// The shade of one model point.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ModelShade {
     pub rgb: Option<[u8; 3]>,
@@ -35,6 +36,7 @@ pub struct ModelShade {
 }
 
 impl ModelShade {
+    /// Reads a shade from a 32-bit word.
     pub fn from_word(word: u32) -> Self {
         let [r, g, b, high] = word.to_le_bytes();
         Self {
@@ -54,22 +56,31 @@ impl ModelShade {
     }
 }
 
+/// Everything that can go wrong while setting up model shades.
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum ModelLightingError {
+    /// The ambient slots are not valid.
     #[error("model shade allocation needs two ambient slots, received {0}")]
     AmbientSlots(u16),
+    /// The slot is not valid.
     #[error("model shade slot {0} is out of bounds")]
     Slot(u16),
+    /// The scratch allocation does not fit.
     #[error("model scratch allocation ends at {end:#x}, beyond the native 0xFA000-byte arena")]
     ScratchAllocation { end: usize },
+    /// A scratch slot could not be read.
     #[error("model shade reference {slot} reads outside the mapped native scratch arena")]
     ScratchRead { slot: i32 },
+    /// The shade ranges are not valid.
     #[error("model shade preprocessing boundaries {0:?} are invalid")]
     Ranges([u16; 3]),
+    /// The normal is not valid.
     #[error("model normal source for shade slot {0} is outside its source entry")]
     Normal(u16),
+    /// The scratch memory failed.
     #[error(transparent)]
     Scratch(#[from] ModelScratchError),
+    /// The run was stopped.
     #[error("model shading stopped after an execution failure")]
     Stopped,
 }
@@ -89,6 +100,7 @@ pub(crate) struct ModelScratchAllocation {
 
 #[cfg(test)]
 impl ModelScratchAllocation {
+    /// Sets up the shades of a model with a given number of vertices and shade slots.
     pub fn new(cursor: usize, vertices: u16, shades: u16) -> Result<Self, ModelLightingError> {
         let shade_base = cursor + usize::from(vertices) * 24;
         let end = shade_base + usize::from(shades) * 4;
@@ -103,6 +115,7 @@ impl ModelScratchAllocation {
     }
 }
 
+/// The shades of a model.
 #[derive(Clone, Debug)]
 pub struct ModelShades {
     slots: Vec<ModelShade>,
@@ -257,6 +270,7 @@ impl ModelShades {
         }
     }
 
+    /// The shade of a model point slot.
     pub fn shade(&self, slot: ModelSlotRef) -> Result<ModelShade, ModelLightingError> {
         self.slots
             .get(usize::from(slot.raw()))
@@ -264,6 +278,7 @@ impl ModelShades {
             .ok_or(ModelLightingError::Slot(slot.raw()))
     }
 
+    /// True if the run stopped early.
     pub fn stopped(&self) -> bool {
         self.stopped
     }

@@ -22,14 +22,18 @@ use crate::render_resources::{
 };
 use crate::scene_sprite::{DirectSpriteMode, DirectSpriteQuad};
 
+/// Everything that can go wrong while reading an optional loading screen string.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum LoadingStringError<E> {
+    /// A string slot lies beyond the table capacity.
     #[error("loading optional H0 slot {slot} equals the unchecked native capacity {capacity}")]
     CapacityBoundary { slot: i32, capacity: usize },
+    /// The string source failed.
     #[error("loading optional string source: {0}")]
     Source(E),
 }
 
+/// What the loading screen needs from the resources: its strings and sprites.
 pub trait LoadingDrawResources: MenuTextResources {
     /// Capture required H3 identity without adding a dimensions read.
     fn required_sprite(&self, argument: i32) -> Result<(), Self::Error>;
@@ -88,6 +92,7 @@ impl LoadingDrawResources for RenderResources<'_> {
     }
 }
 
+/// What the loading screen needs to draw: text and sprites on the screen.
 pub trait LoadingDrawHost: MenuTextHost {
     /// Fresh Tick acquisition, distinct from callback's initial NULL check.
     fn acquire_renderer(&mut self) -> Result<(), Self::Error>;
@@ -109,6 +114,7 @@ pub trait LoadingDrawHost: MenuTextHost {
     fn submit_loading_quad(&mut self, quad: DirectSpriteQuad) -> Result<(), Self::Error>;
 }
 
+/// Everything the loading screen needs to draw one frame.
 pub struct LoadingDrawRequest<'a> {
     pub tick: LoadingTickRequest<'a>,
     /// Actual captured renderer context's existing glyph metadata. It is not
@@ -116,20 +122,27 @@ pub struct LoadingDrawRequest<'a> {
     pub context_origin_pixels: [i32; 2],
 }
 
+/// Everything that can go wrong while drawing the loading screen.
 #[derive(Debug, Error)]
 pub enum LoadingDrawError<R, H> {
+    /// A resource could not be read.
     #[error("required loading resource: {0}")]
     Resource(R),
+    /// An optional string could not be read.
     #[error(transparent)]
     OptionalString(#[from] LoadingStringError<R>),
+    /// The text could not be laid out.
     #[error(transparent)]
     Layout(#[from] MenuTextLayoutError),
+    /// The text could not be drawn.
     #[error("loading text: {0}")]
     Text(MenuTextError<R, H>),
+    /// The screen failed to draw.
     #[error("required loading renderer phase: {0}")]
     Host(H),
 }
 
+/// Draws one frame of the loading screen, as the original routine at 0040E6B0 does.
 pub fn draw_loading_tick_40e6b0<R: LoadingDrawResources, H: LoadingDrawHost>(
     request: LoadingDrawRequest<'_>,
     resources: &R,

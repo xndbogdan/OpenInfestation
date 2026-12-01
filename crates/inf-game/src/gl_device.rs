@@ -133,22 +133,29 @@ void main() {
 }
 "#;
 
+/// Everything that can go wrong while setting up or using the OpenGL device.
 #[derive(Debug, Error)]
 pub enum GlDeviceError {
+    /// The OpenGL context could not be made.
     #[error("OpenGL context: {0}")]
     Context(String),
+    /// A required OpenGL feature is missing.
     #[error("OpenGL entry point {0} is unavailable")]
     Missing(&'static str),
+    /// A shader failed to compile.
     #[error("OpenGL {stage} shader: {log}")]
     Shader { stage: &'static str, log: String },
+    /// The shader program failed to link.
     #[error("OpenGL program: {0}")]
     Link(String),
+    /// The frame buffer could not be built.
     #[error("OpenGL {width}x{height} framebuffer is incomplete (status {status:#06x})")]
     Framebuffer {
         width: u32,
         height: u32,
         status: GLenum,
     },
+    /// An OpenGL call reported an error.
     #[error("OpenGL error {code:#06x} while {operation}")]
     Call {
         code: GLenum,

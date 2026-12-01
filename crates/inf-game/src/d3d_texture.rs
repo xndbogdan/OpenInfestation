@@ -1,3 +1,7 @@
+//! The CPU copies of textures that the Direct3D path uploads: each sprite is placed on a 256 by
+//! 256 surface the way the retail renderer does it, so the software and test paths see the same
+//! texels.
+//!
 //! Portable CPU allocations for the native Direct3D Handler-3 upload policy.
 //!
 //! Each descriptor owns a separate 256x256 ARGB8888 surface. This explicit
@@ -15,6 +19,7 @@ use thiserror::Error;
 use crate::modern_tuning::{BandSearch, BandTuning};
 use crate::render_resources::{RenderResource, RenderResourceData};
 
+/// Size in pixels of the square surface a texture is placed on.
 pub const TEXTURE_SURFACE_SIZE: u32 = 256;
 
 /// Upload inputs from the live device owner. The output format is explicitly
@@ -27,9 +32,11 @@ pub struct NativeTextureUploadState {
     pub global_policy: u32,
 }
 
+/// Names one uploaded texture in the store.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TextureAllocationId(usize);
 
+/// One texture as uploaded: its pixels placed on the surface.
 #[derive(Clone, Debug)]
 pub struct CpuTexture {
     pub allocation_id: TextureAllocationId,
@@ -119,20 +126,28 @@ impl CpuTexture {
     }
 }
 
+/// Everything that can go wrong while uploading a texture.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TextureUploadError {
+    /// The resource is not a sprite.
     #[error("texture upload requires a Handler-3 render resource")]
     ResourceKind,
+    /// The texture selector lies outside the descriptor table.
     #[error("texture selector {selector} is outside the physical descriptor table")]
     Selector { selector: usize },
+    /// The texture does not fit the surface.
     #[error("texture dimensions {width}x{height} do not fit a native bordered 256x256 surface")]
     Dimensions { width: u16, height: u16 },
+    /// The upload policy needs a feature that is not supported.
     #[error("texture upload global policy {0:#010x} requires the unsupported color-key family")]
     GlobalPolicy(u32),
+    /// The sprite data is missing or the wrong length.
     #[error("texture source span is missing or has an incompatible length")]
     SourceSpan,
+    /// The sprite's pixel encoding does not match its flags.
     #[error("texture descriptor encoding disagrees with flag02")]
     Encoding,
+    /// The sprite could not be decoded.
     #[error(transparent)]
     Sprite(#[from] SpriteError),
 }
@@ -157,6 +172,7 @@ pub struct CpuTextureStore<'a> {
 }
 
 impl<'a> CpuTextureStore<'a> {
+    /// Makes an empty texture store.
     pub fn new() -> Self {
         Self::default()
     }
@@ -166,14 +182,17 @@ impl<'a> CpuTextureStore<'a> {
         self.textures.get(id.0).map(|cached| &cached.texture)
     }
 
+    /// The number of textures in the store.
     pub fn len(&self) -> usize {
         self.textures.len()
     }
 
+    /// True if the store holds no textures.
     pub fn is_empty(&self) -> bool {
         self.textures.is_empty()
     }
 
+    /// Finds the uploaded texture for a resource, uploading it first if needed.
     pub fn resolve(
         &mut self,
         resource: RenderResource<'a>,

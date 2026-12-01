@@ -11,6 +11,8 @@ use crate::platform_audio::PlatformAudio;
 
 const RATE: u64 = 44_100;
 
+/// Writes the game's mixed sound to a WAV file, one fixed step at a time, for the `--audio-out`
+/// option.
 pub struct AudioOut {
     file: BufWriter<File>,
     frames: u64,
@@ -19,6 +21,7 @@ pub struct AudioOut {
 }
 
 impl AudioOut {
+    /// Creates the WAV file at the path.
     pub fn create(path: &Path) -> io::Result<Self> {
         let mut file = BufWriter::new(File::create(path)?);
         write_header(&mut file, 0)?;

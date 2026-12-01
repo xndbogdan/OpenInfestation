@@ -51,6 +51,7 @@ pub struct D3dFlatPolicy {
     pub fog_enabled: bool,
 }
 
+/// How a flat polygon is clipped before it is drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum D3dFlatClip {
     /// Invoke `004BCCE0` with the complete mode word before submission.
@@ -59,6 +60,7 @@ pub enum D3dFlatClip {
     Bypass,
 }
 
+/// A flat polygon ready to draw: its vertices, colour and the renderer state it needs.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct D3dFlatSubmission<const V: usize = 3, const T: usize = 1> {
     pub vertices: [D3dTlVertex; V],

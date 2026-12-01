@@ -11,6 +11,7 @@ use crate::{
     software_frame::{FlatVertex, SoftwarePixelError},
 };
 
+/// A terrain quad with a colour at each corner.
 #[derive(Clone, Copy, Debug)]
 pub struct ColoredTerrainQuad {
     pub vertices: [FlatVertex; 4],
@@ -20,6 +21,7 @@ pub struct ColoredTerrainQuad {
     pub far: Option<(u32, [u8; 4])>,
 }
 
+/// Reads a coloured terrain quad from a draw command.
 pub fn read_colored_terrain(
     command: &PrimitiveCommand<'_>,
 ) -> Result<ColoredTerrainQuad, SoftwarePixelError> {
@@ -107,6 +109,7 @@ pub fn colored_terrain_fog(quad: &ColoredTerrainQuad, state: D3dFlatState) -> Op
         .map(|(word, _)| material_rgb(word, state.material_shifts))
 }
 
+/// Prepares a coloured terrain quad for drawing.
 pub fn prepare_colored_terrain(
     quad: &ColoredTerrainQuad,
     state: D3dFlatState,

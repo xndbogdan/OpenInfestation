@@ -25,6 +25,7 @@ use super::{
 use crate::{model_context::ModelDispatch, model_execution::ModelPrimitiveRequest};
 use inf_formats::{ModelInstructionKind, ModelTriangleLighting};
 
+/// Prepares model instruction D8, a flat triangle with a material.
 pub fn prepare_d8<'a, H: PrimitiveHost<'a>>(
     request: &ModelPrimitiveRequest<'_>,
     state: PrimitiveState,

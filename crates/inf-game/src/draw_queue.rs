@@ -14,6 +14,7 @@ use thiserror::Error;
 
 mod memory;
 
+/// One draw command waiting in the queue, with its depth for sorting.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DrawSubmission<C> {
     /// Original sort word, compared as signed i32. Its producer may encode
@@ -27,6 +28,8 @@ pub struct DrawSubmission<C> {
     pub command: C,
 }
 
+/// What the queue asks the renderer to run for one command: where the command sits and which
+/// receiver it goes to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DrawInvocation {
     pub command_offset: u32,
@@ -40,21 +43,28 @@ impl DrawInvocation {
     }
 }
 
+/// The faults the draw queue can hit, which the original reported as error codes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum DrawQueueFault {
+    /// The requested size is too large.
     #[error("draw arena size or payload block count exceeds supported 32-bit allocation")]
     AllocationSize,
+    /// The queue has no room left for the command.
     #[error("draw arena exhausted: requested {requested} bytes with {available} remaining")]
     ArenaFull { requested: u32, available: u32 },
+    /// A group was closed that was never opened.
     #[error("draw group close has no open group")]
     GroupUnderflow,
+    /// A command was added while no group was open.
     #[error("new draw commands require an open group; reset the completed batch first")]
     NoOpenGroup,
+    /// The queue was stopped.
     #[error("draw queue stopped after an earlier failure; reset it before reuse")]
     Stopped,
 }
 
 impl DrawQueueFault {
+    /// The error code the original reported for the fault, if it had one.
     pub fn native_error_code(self) -> Option<u32> {
         match self {
             // 00528F68/70 -> native4949A0 exception records.
@@ -65,14 +75,18 @@ impl DrawQueueFault {
     }
 }
 
+/// Everything that can go wrong while collecting or replaying draw commands.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum DrawQueueError<E = Infallible> {
+    /// The queue itself failed.
     #[error(transparent)]
     Fault(#[from] DrawQueueFault),
+    /// The renderer failed while replaying.
     #[error("required draw queue backend operation failed")]
     Host(E),
 }
 
+/// A snapshot of how full the queue is and which groups are open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DrawQueueState {
     pub capacity: u32,
@@ -145,6 +159,7 @@ impl<C> DrawQueue<C> {
         !self.stopped && self.stack.as_slice() == [0]
     }
 
+    /// Makes a queue with room for the given number of blocks.
     pub fn new(capacity: u32) -> Result<Self, DrawQueueFault> {
         // 004A4320/004A43A0 align to16. Reject the native overflow instead of
         // manufacturing an undersized arena from an unrepresentable request.
@@ -195,6 +210,7 @@ impl<C> DrawQueue<C> {
         self.replay_completed = false;
     }
 
+    /// The current state of the queue.
     pub fn state(&self) -> DrawQueueState {
         DrawQueueState {
             capacity: self.capacity,
@@ -222,6 +238,7 @@ impl<C> DrawQueue<C> {
                     .count()
     }
 
+    /// The commands in the queue, in order.
     pub fn payloads(&self) -> impl Iterator<Item = &C> {
         self.nodes.iter().filter_map(|node| match &node.command {
             Command::Payload(payload) => Some(payload),
@@ -229,6 +246,7 @@ impl<C> DrawQueue<C> {
         })
     }
 
+    /// The commands in the queue, in order, to change them.
     pub fn payloads_mut(&mut self) -> impl Iterator<Item = &mut C> {
         self.nodes
             .iter_mut()
@@ -238,6 +256,7 @@ impl<C> DrawQueue<C> {
             })
     }
 
+    /// Adds a draw command to the queue.
     pub fn submit(
         &mut self,
         submission: DrawSubmission<C>,

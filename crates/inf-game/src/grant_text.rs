@@ -8,21 +8,27 @@
 
 use thiserror::Error;
 
+/// The most bytes of text a grant message can hold.
 pub const GRANT_TEXT_MAX_PAYLOAD: usize = 191;
 
 /// A captured H0 result. NULL differs from a nonNULL record whose backing is
 /// unavailable. A record is scanned through its first NUL only when reached.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GrantTextSource<'a> {
+    /// The text was not found.
     Null,
+    /// A text record, if its backing data is available.
     Record(Option<&'a [u8]>),
 }
 
+/// What a grant message is made from: one record, or a category followed by a record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GrantTextRequest<'a> {
+    /// A message made of one record.
     Single {
         record: GrantTextSource<'a>,
     },
+    /// A message made of a category and a record.
     Pair {
         category: GrantTextSource<'a>,
         record: GrantTextSource<'a>,
@@ -60,6 +66,7 @@ pub struct PickupTextData<'a> {
     pub hyphen_high: Option<u8>,
 }
 
+/// What a pickup message is made from: a prefix, a name and an optional detail.
 #[derive(Clone, Copy, Debug)]
 pub struct PickupTextRequest<'a> {
     pub prefix: GrantTextSource<'a>,
@@ -68,52 +75,73 @@ pub struct PickupTextRequest<'a> {
     pub detail: Option<GrantTextSource<'a>>,
 }
 
+/// A part of a grant message.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GrantTextArgument {
+    /// The category part.
     Category,
+    /// The record part.
     Record,
+    /// The detail part.
     Detail,
 }
 
+/// Where the text of a record comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GrantTextBacking {
+    /// The record's own text.
     Record,
+    /// A substitute used when the text was not found.
     NullSubstitute,
 }
 
+/// A separator character put between parts of a message.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GrantTextLiteral {
+    /// A colon.
     Colon,
+    /// A space.
     Space,
+    /// A hyphen.
     Hyphen,
 }
 
+/// Everything that can go wrong while formatting a grant message.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum GrantTextError {
+    /// The text of a record is not available.
     #[error("grant text {0:?} record backing is unavailable")]
     MissingRecordBacking(GrantTextArgument),
+    /// A substitute for missing text is not available.
     #[error("grant text {0:?} requires the current 00545900 binding")]
     MissingNullBinding(GrantTextArgument),
+    /// The text of a substitute is not available.
     #[error("grant text {0:?} requires the current NULL-substitute backing")]
     MissingNullBacking(GrantTextArgument),
+    /// The text has no terminating zero.
     #[error("grant text {argument:?} {backing:?} has no reached NUL terminator")]
     Unterminated {
         argument: GrantTextArgument,
         backing: GrantTextBacking,
     },
+    /// A separator is not available.
     #[error("grant text literal {0:?} requires the current 00545C74 binding")]
     MissingClassificationBinding(GrantTextLiteral),
+    /// A separator byte is not available.
     #[error("grant text literal {0:?} classification high byte is unavailable")]
     MissingClassificationByte(GrantTextLiteral),
     #[error(
         "grant text literal {literal:?} high byte {high_byte:#04x} requires the bit80 CRT branch"
     )]
+    /// A separator falls on a character boundary it must not.
     ClassificationBoundary {
         literal: GrantTextLiteral,
         high_byte: u8,
     },
+    /// The message is longer than the limit.
     #[error("complete grant text exceeds 191 payload bytes plus NUL")]
     OutputTooLong,
+    /// The pickup message is longer than the limit.
     #[error("complete pickup text exceeds 255 payload bytes plus NUL")]
     PickupOutputTooLong,
     /// A data-supplied format with a conversion other than `%s` or `%%`.
@@ -132,6 +160,7 @@ pub struct FormattedGrantText {
 }
 
 impl FormattedGrantText {
+    /// The message bytes including the terminating zero.
     pub fn bytes_with_nul(&self) -> &[u8] {
         &self.bytes
     }

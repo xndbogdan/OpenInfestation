@@ -6,6 +6,7 @@ use crate::{
 };
 use inf_formats::{FrontendExecutable, FrontendExecutableError};
 use thiserror::Error;
+/// The shared owners of a model process: scratch memory and graphics.
 #[derive(Clone, Debug)]
 pub struct ModelProcessOwners {
     pub scratch: ProcessModelScratch,
@@ -13,12 +14,16 @@ pub struct ModelProcessOwners {
     ///Immutable original0053DF00 table, shared by auxiliary basis rotations.
     pub(crate) basis_math: std::sync::Arc<crate::menu_basis::MenuBasisMath>,
 }
+/// Everything that can go wrong while building the model process owners.
 #[derive(Debug, Error)]
 pub enum ModelProcessOwnerError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// The scratch memory could not be set up.
     #[error(transparent)]
     Scratch(#[from] ModelScratchError),
+    /// The graphics could not be set up.
     #[error(transparent)]
     Graphics(#[from] ProcessModelGraphicsError),
 }

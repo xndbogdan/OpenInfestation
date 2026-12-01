@@ -39,12 +39,19 @@ use crate::{
     scene_sprite::{DirectSpriteMode, DirectSpriteQuad},
 };
 
+/// Retail address of the routine that draws the energy distribution title.
 pub const DISTRIBUTION_TITLE_DRAW: u32 = crate::factory_shop::DISTRIBUTION_TITLE_DRAW;
+/// Retail address of the routine that draws a level row.
 pub const LEVEL_ROW_DRAW: u32 = 0x0043_0ab0;
+/// Retail address of the routine that draws a product row.
 pub const PRODUCT_ROW_DRAW: u32 = crate::factory_shop::PRODUCT_ROW_DRAW;
+/// Retail address of the routine that draws a staff row.
 pub const STAFF_ROW_DRAW: u32 = 0x0043_0c50;
+/// Retail address of the routine that draws the build progress bar.
 pub const BUILD_PROGRESS_DRAW: u32 = crate::factory_shop::BUILD_PROGRESS_DRAW;
+/// Retail address of the routine that draws the fitting progress bar.
 pub const FITTING_PROGRESS_DRAW: u32 = crate::factory_shop::FITTING_PROGRESS_DRAW;
+/// Retail address of the routine that draws the facilities title.
 pub const FACILITIES_TITLE_DRAW: u32 = crate::factory_shop::FACILITIES_TITLE_DRAW;
 
 /// `0042FA70`'s sprite and vertex DWORD.
@@ -80,15 +87,19 @@ pub struct ShopDrawTables {
     pub grant_models: [u16; GRANT_TEXT_IDS],
 }
 
+/// Everything that can go wrong while reading the shop's drawing tables.
 #[derive(Debug, Error)]
 pub enum ShopDrawTablesError {
+    /// The shop menu data could not be built.
     #[error(transparent)]
     Shop(#[from] FactoryShopError),
+    /// The grant table could not be read.
     #[error(transparent)]
     Grants(#[from] GrantTableError),
 }
 
 impl ShopDrawTables {
+    /// Reads the shop's drawing tables from the executable.
     pub fn parse(source: FrontendExecutable<'_>) -> Result<Self, ShopDrawTablesError> {
         Ok(Self {
             shop: FactoryShopTables::parse(source)?,
@@ -212,22 +223,31 @@ pub trait ShopDrawHost {
     fn command(&mut self, player: PlayerId, raw_id: u32) -> Result<(), Self::Error>;
 }
 
+/// Everything that can go wrong while drawing a shop row.
 #[derive(Debug, Error)]
 pub enum ShopDrawError<E> {
+    /// The screen failed to draw.
     #[error("shop draw host: {0:?}")]
     Host(E),
+    /// A product record could not be found.
     #[error("{callback:#010x} reads product record {address:#010x}, which no product list holds")]
     ProductRecord { callback: u32, address: u32 },
+    /// A level row refers to a level that does not exist.
     #[error("00430AB0 reads token level {0}, past the seven")]
     LevelIndex(u32),
+    /// The selection is not a valid row.
     #[error("0042FD70 reads selection {0}, outside the menu's items")]
     Selection(i32),
+    /// A value the row needs was never written.
     #[error("{callback:#010x} reads the factory's unwritten {field}")]
     Unwritten { callback: u32, field: &'static str },
+    /// A grant ID is not valid.
     #[error("grant ID {0:#x} is past 00475320's tables")]
     GrantId(u16),
+    /// A row's text could not be formatted.
     #[error("{callback:#010x} formats {format:?} with arguments it does not pass")]
     Format { callback: u32, format: String },
+    /// The shop menu data could not be built.
     #[error(transparent)]
     Shop(#[from] FactoryShopError),
 }
@@ -279,6 +299,7 @@ pub struct ShopBar {
 }
 
 impl ShopBar {
+    /// The two quads that draw the bar: its background and its fill.
     pub fn quads(self) -> [DirectSpriteQuad; 2] {
         let Self { x, y, .. } = self;
         let end = x.wrapping_add(self.length);

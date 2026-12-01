@@ -72,6 +72,7 @@ const CROWN_MOST: f32 = 2.0;
 /// How long a ring spreads on the water, and the most the puddles take at
 /// once, the nearest (`pt_frame.glsl`'s `spray_rings`).
 const RING_SECONDS: f32 = 0.9;
+/// The most spray rings drawn on the water at one time.
 pub const MOST_RINGS: usize = 16;
 /// How long a drop's streak is, in seconds of its motion.
 const STREAK_SECONDS: f32 = 0.03;

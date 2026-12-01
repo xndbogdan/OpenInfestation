@@ -22,7 +22,9 @@ pub use analog::{
     AnalogConsumerState, AnalogPolicy, AxisTransform,
 };
 
+/// Number of slots in the input event ring.
 pub const INPUT_RING_SLOTS: usize = 32;
+/// The most events the input queue holds at one time.
 pub const INPUT_QUEUE_CAPACITY: usize = INPUT_RING_SLOTS - 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,6 +34,7 @@ struct Handle {
     generation: u64,
 }
 
+/// Names a screen or object that receives input events.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ConsumerId(Handle);
 
@@ -125,6 +128,7 @@ pub struct ActionDescriptor {
     pub flags: u32,
 }
 
+/// One input event handed to a screen: the routine to run, its context, the value and the time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InputCallback {
     pub address: u32,
@@ -137,6 +141,7 @@ pub struct InputCallback {
     pub timestamp_micros: u64,
 }
 
+/// What the input system needs from the game: the clock, and a way to run an event routine.
 pub trait InputHost {
     type Error;
 
@@ -158,63 +163,88 @@ pub struct EventPacket {
 }
 
 impl EventPacket {
+    /// The microsecond time of the event.
     pub fn timestamp_micros(&self) -> u64 {
         self.timestamp_micros
     }
+    /// True if the event was timed.
     pub fn sampled(&self) -> bool {
         self.sampled
     }
 }
 
+/// What happened to an input event when it was sent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EventDisposition {
+    /// The event was queued.
     Queued,
+    /// The event was handled right away.
     Immediate,
+    /// The event was dropped because the queue was full.
     DroppedFull,
 }
 
+/// Everything that can go wrong in the input system's bookkeeping.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum InputStateError {
+    /// The consumer does not exist.
     #[error("invalid or released input consumer")]
     InvalidConsumer,
+    /// The consumer's routine is already bound to a different action.
     #[error("descriptor identity was reused with different callback or flags")]
     DescriptorConflict,
+    /// The consumer has been referenced too many times.
     #[error("input consumer reference count overflow")]
     ReferenceOverflow,
+    /// Nothing holds a reference to the consumer.
     #[error("no externally owned reference remains for this consumer")]
     NoConsumerReference,
+    /// The input context does not exist.
     #[error("invalid or released input context")]
     InvalidContext,
+    /// The device does not exist.
     #[error("invalid input device")]
     InvalidDevice,
+    /// The binding set does not exist.
     #[error("invalid or released binding set")]
     InvalidBindingSet,
+    /// The analog consumer does not exist.
     #[error("invalid or released analog input consumer")]
     InvalidAnalogConsumer,
+    /// The analog binding set does not exist.
     #[error("invalid or released analog binding set")]
     InvalidAnalogBindingSet,
+    /// The axis number is not valid.
     #[error("analog axis {0} is outside the eight native device axes")]
     InvalidAxis(u32),
+    /// An analog action asks for a timer, which is not supported.
     #[error("analog timer period {0} microseconds requires an unimplemented timer owner")]
     UnsupportedAnalogTimer(i32),
+    /// The input was polled again from inside a poll.
     #[error("recursive input polling is unsupported")]
     RecursivePoll,
     #[error(
         "recursive device notification or binding mutation during notification is unsupported"
     )]
+    /// A device notification is still being handled.
     DeviceNotificationInProgress,
+    /// The input system has been stopped.
     #[error("input stopped after a host failure; completed callbacks cannot be replayed")]
     Stopped,
 }
 
+/// Everything that can go wrong while the input system works.
 #[derive(Debug, Error)]
 pub enum InputError<E> {
+    /// The input system's bookkeeping failed.
     #[error(transparent)]
     State(#[from] InputStateError),
+    /// The game failed while handling an event.
     #[error("input host failed: {0}")]
     Host(E),
 }
 
+/// The state of one input consumer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ConsumerState {
     pub references: u32,
@@ -296,6 +326,7 @@ impl Default for InputRuntime {
 }
 
 impl InputRuntime {
+    /// Starts the input system from the clock of the previous poll.
     pub fn new(previous_poll_clock_micros: u64) -> Self {
         Self {
             consumers: Arena::default(),
@@ -338,6 +369,7 @@ impl InputRuntime {
         self.republish_analog = on;
     }
 
+    /// Carries the held times of buttons over to the next poll.
     pub fn carry_durations(&mut self) {
         self.carry_durations = true;
     }
@@ -352,12 +384,15 @@ impl InputRuntime {
             (elapsed != 0 && world_delta != elapsed).then_some((world_delta, elapsed));
     }
 
+    /// The number of events waiting in the queue.
     pub fn queued_len(&self) -> usize {
         (self.write + INPUT_RING_SLOTS - self.read) % INPUT_RING_SLOTS
     }
+    /// The input system's clock in microseconds.
     pub fn clock_micros(&self) -> u64 {
         self.clock_micros
     }
+    /// True if the input system has been stopped.
     pub fn stopped(&self) -> bool {
         self.stopped
     }
@@ -466,6 +501,7 @@ impl InputRuntime {
         }
     }
 
+    /// The state of a consumer.
     pub fn consumer_state(&self, id: ConsumerId) -> Result<ConsumerState, InputStateError> {
         Ok(self.consumer(id)?.state)
     }

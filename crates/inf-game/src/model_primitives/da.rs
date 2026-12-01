@@ -20,6 +20,7 @@ use super::{
 use crate::{model_context::ModelDispatch, model_execution::ModelPrimitiveRequest};
 use inf_formats::{ModelInstructionKind, ModelTriangleLighting};
 
+/// Prepares model instruction DA, an unshaded textured triangle.
 pub fn prepare_da<'a, H: PrimitiveHost<'a>>(
     request: &ModelPrimitiveRequest<'_>,
     state: PrimitiveState,

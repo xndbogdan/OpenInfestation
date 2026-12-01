@@ -29,6 +29,7 @@ pub enum DisplayMode {
 }
 
 impl DisplayMode {
+    /// Every display mode, in menu order.
     pub const ALL: [Self; 3] = [Self::Window, Self::FullScreen, Self::Borderless];
 
     /// Display row value; 0 and 1 are retail's.
@@ -40,6 +41,7 @@ impl DisplayMode {
         }
     }
 
+    /// The display mode for a Display row value.
     pub const fn from_index(index: u32) -> Self {
         match index {
             0 => Self::Window,
@@ -154,6 +156,7 @@ pub struct MonitorModes {
 }
 
 impl MonitorModes {
+    /// Builds the list of monitor sizes from the desktop size and the sizes the monitor reports.
     pub fn new(desktop: Option<[u32; 2]>, reported: impl IntoIterator<Item = [u32; 2]>) -> Self {
         let mut reported: Vec<_> = reported.into_iter().collect();
         reported.sort_unstable();
@@ -161,6 +164,7 @@ impl MonitorModes {
         Self { desktop, reported }
     }
 
+    /// The sizes the monitor reports, smallest first.
     pub fn reported(&self) -> &[[u32; 2]] {
         &self.reported
     }

@@ -12,6 +12,7 @@ use std::{cell::RefCell, fmt, rc::Rc};
 use inf_formats::FrontendLoaderZeroRange;
 use thiserror::Error;
 
+/// Size in bytes of the scratch memory models draw with.
 pub const MODEL_SCRATCH_BYTES: usize = 0xfa000;
 const NATIVE_POOL: u32 = 0x0056_4728;
 const NATIVE_CURSOR_END: u32 = 0x0065_e72c;
@@ -30,6 +31,7 @@ const PRE_POOL_ZERO_BYTES: i64 = (NATIVE_POOL - 0x0056_45e0) as i64;
 #[derive(Clone)]
 pub struct ProcessModelScratch(Rc<RefCell<Arena>>);
 
+/// A claim on the scratch memory for the length of one draw.
 #[derive(Clone, Debug)]
 pub struct ModelScratchDrawScope {
     owner: Rc<()>,
@@ -44,16 +46,23 @@ impl PartialEq for ModelScratchDrawScope {
 }
 impl Eq for ModelScratchDrawScope {}
 
+/// Where a draw stands: not started, running or stopped.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ModelScratchDrawState {
+    /// No draw has started.
     Ready,
+    /// A draw is running.
     Running(ModelScratchDrawScope),
+    /// A draw stopped early.
     Stopped(ModelScratchDrawScope),
 }
 
+/// How a draw ended.
 #[derive(Clone, Copy, Debug)]
 pub enum ModelScratchDrawExit {
+    /// The draw ended normally.
     NormalReturn,
+    /// The draw ended because of an error.
     StoppedOnError,
 }
 
@@ -71,6 +80,7 @@ pub struct ModelScratchLayout {
     pub end: usize,
 }
 
+/// A mark of how much scratch memory had been handed out.
 #[derive(Clone, Debug)]
 pub struct RegisteredAllocationMark {
     owner: Rc<()>,
@@ -95,6 +105,7 @@ pub struct ModelScratchAllocation {
 }
 
 impl ModelScratchAllocation {
+    /// The mark of the allocation.
     pub fn mark(&self) -> &RegisteredAllocationMark {
         &self.mark
     }
@@ -126,43 +137,61 @@ struct Arena {
     journal: Option<(usize, Vec<Option<u8>>)>,
 }
 
+/// Everything that can go wrong with the scratch memory.
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum ModelScratchError {
+    /// A range the loader fills with zeros was not proved to be zero.
     #[error("loader-zero proof {start:#x}..{end:#x} does not cover scratch and cursor")]
     LoaderZeroProof { start: u32, end: u32 },
+    /// A save file is open.
     #[error("model scratch already keeps a save")]
     SaveOpen,
+    /// There is no save.
     #[error("model scratch keeps no save to put back")]
     NoSave,
+    /// The scratch memory is already borrowed.
     #[error("model scratch owner is already borrowed")]
     BorrowConflict,
+    /// The draw is in the wrong state.
     #[error("model scratch needs {expected}; actual state is {actual:?}")]
     DrawState {
         expected: &'static str,
         actual: ModelScratchDrawState,
     },
+    /// The claim belongs to another memory.
     #[error("model scratch scope belongs to another owner")]
     ForeignScope,
+    /// The claim is out of date.
     #[error("model scratch scope {0} is not current")]
     StaleScope(u64),
+    /// The identifiers ran out.
     #[error("model scratch registration identity exhausted")]
     IdentityExhausted,
+    /// An allocation overflowed.
     #[error("model scratch byte arithmetic overflowed")]
     AllocationOverflow,
+    /// The allocation does not fit.
     #[error("model scratch allocation ends at {end:#x}, beyond 0xFA000 bytes")]
     Capacity { end: usize },
+    /// The allocation belongs to another memory.
     #[error("model scratch allocation belongs to another owner")]
     ForeignAllocation,
+    /// The allocation was already given back.
     #[error("model scratch allocation mark {0} is no longer registered")]
     RetiredAllocation(u64),
+    /// The layout does not match.
     #[error("model scratch allocation layout differs from its registration")]
     LayoutMismatch,
+    /// Allocations were given back in the wrong order.
     #[error("model scratch retirement requires mark {expected}, received {actual}")]
     AllocationOrder { expected: u64, actual: u64 },
+    /// Allocations were not given back.
     #[error("model scratch normal return still has {0} registered allocations")]
     UnretiredAllocations(usize),
+    /// The memory cursor is not where it should be.
     #[error("model scratch cursor {actual:#x} differs from registered {expected:#x}")]
     Cursor { expected: usize, actual: usize },
+    /// A slot is out of range.
     #[error("model scratch {kind} row {index}/{count} field {offset}+{width} is invalid")]
     SlotRange {
         kind: &'static str,
@@ -171,8 +200,10 @@ pub enum ModelScratchError {
         offset: usize,
         width: usize,
     },
+    /// A pool range is out of range.
     #[error("model scratch read {offset:#x}+{width} is outside the arena")]
     PoolRange { offset: usize, width: usize },
+    /// A mapped shade is out of range.
     #[error("signed shade {slot} reaches unmapped model scratch offset {offset}")]
     MappedShade { slot: i32, offset: i64 },
 }
@@ -277,6 +308,7 @@ impl ProcessModelScratch {
             .cursor)
     }
 
+    /// Where the current draw stands.
     pub fn state(&self) -> Result<ModelScratchDrawState, ModelScratchError> {
         Ok(self
             .0
@@ -286,6 +318,7 @@ impl ProcessModelScratch {
             .clone())
     }
 
+    /// Starts a draw and claims the scratch memory for it.
     pub fn begin_draw(&self) -> Result<ModelScratchDrawScope, ModelScratchError> {
         let mut arena = self
             .0
@@ -311,6 +344,7 @@ impl ProcessModelScratch {
         Ok(scope)
     }
 
+    /// Hands out space from the scratch memory.
     pub fn allocate(
         &self,
         scope: &ModelScratchDrawScope,
@@ -404,6 +438,7 @@ impl ProcessModelScratch {
         Ok(())
     }
 
+    /// Ends a draw and gives its scratch memory back.
     pub fn finish_draw(
         &self,
         scope: &ModelScratchDrawScope,
@@ -506,6 +541,7 @@ impl ProcessModelScratch {
         arena.require_allocation(allocation, false)
     }
 
+    /// Reads a vertex from scratch memory.
     pub fn read_vertex<const N: usize>(
         &self,
         allocation: &ModelScratchAllocation,
@@ -534,6 +570,7 @@ impl ProcessModelScratch {
         Ok(())
     }
 
+    /// Writes a vertex into scratch memory.
     pub fn write_vertex<const N: usize>(
         &self,
         allocation: &ModelScratchAllocation,
@@ -544,6 +581,7 @@ impl ProcessModelScratch {
         self.write_slot(allocation, index, offset, bytes, SlotKind::Vertex)
     }
 
+    /// Reads a shade from scratch memory.
     pub fn read_shade<const N: usize>(
         &self,
         allocation: &ModelScratchAllocation,
@@ -553,6 +591,7 @@ impl ProcessModelScratch {
         self.read_slot(allocation, index, offset, SlotKind::Shade)
     }
 
+    /// Writes a shade into scratch memory.
     pub fn write_shade<const N: usize>(
         &self,
         allocation: &ModelScratchAllocation,

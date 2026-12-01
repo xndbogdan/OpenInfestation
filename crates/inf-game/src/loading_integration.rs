@@ -35,6 +35,7 @@ pub struct LoadingContextSource<'a> {
     pub owner: ContextOwnerId,
 }
 
+/// What the loading screen's drawing takes in while a world loads.
 pub struct LoadingDrawInputs<'a> {
     pub tick: LoadingTickRequest<'a>,
     pub residency: &'a ResidentRuntime,
@@ -53,6 +54,7 @@ pub trait LoadingPresentationHost {
     fn dispose_loading_error(&mut self, error: String);
 }
 
+/// What a world load takes in: the files it reads and the loading screen it shows.
 pub struct WorldLoadingInputs<'a> {
     pub reads: &'a mut ResourceReadState,
     pub process: &'a mut LoadingProcessState,
@@ -63,9 +65,11 @@ pub struct WorldLoadingInputs<'a> {
     pub presentation: &'a mut dyn LoadingPresentationHost,
 }
 
+/// How the loading of a world reports progress.
 pub enum WorldLoadReads<'a> {
     /// Passive preparation/session fixtures have no app clock/renderer loan.
     NoCallbacks,
+    /// The world is read with the loading screen shown.
     Interactive(WorldLoadingInputs<'a>),
 }
 

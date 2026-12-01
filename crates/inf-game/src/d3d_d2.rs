@@ -25,6 +25,7 @@ use crate::{
     software_frame::FlatVertex,
 };
 
+/// A D2 triangle read from a draw command: corners, texture, flags and per-corner shades.
 #[derive(Clone, Copy, Debug)]
 pub struct D2Triangle<'a> {
     pub vertices: [FlatVertex; 3],
@@ -37,28 +38,38 @@ pub struct D2Triangle<'a> {
     pub shading: TexturedTriangleShading,
 }
 
+/// Whether the triangle needs a second texture pass after the first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum D2Continuation {
+    /// The triangle is finished after one pass.
     Complete,
+    /// A second texture pass must be drawn as well.
     SecondaryPassRequired,
 }
 
+/// The first pass of a D2 triangle ready to draw, and whether a second pass follows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct D2Submission {
     pub primary: D3dTexturedSubmission<3, 1>,
     pub continuation: D2Continuation,
 }
 
+/// Everything that can go wrong while reading a D2 triangle.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum D2PixelError {
+    /// The draw command does not carry the data a triangle needs.
     #[error("D2 triangle requires callback 004A3930/three blocks or 004A3960/four blocks")]
     Packet,
+    /// A field the triangle needs is missing from the command.
     #[error("D2 triangle is missing {field} at payload offset {offset:#x}")]
     Unknown { field: &'static str, offset: usize },
+    /// The command has no texture for the triangle.
     #[error("D2 triangle requires a Handler-3 relocation at payload+1C")]
     Texture,
+    /// The texture selector does not name a real texture.
     #[error("D2 sprite selector {0} does not identify a physical descriptor")]
     Selector(usize),
+    /// The first pass is done and a second texture pass is still needed.
     #[error("D2 primary pass completed; descriptor0200 plus renderer+44 requires the secondary texture pass")]
     SecondaryPass,
 }

@@ -20,10 +20,13 @@ use crate::name_entry::name_entry_rng_next;
 const STARTUP_ADDRESS: u32 = 0x0054_6918;
 const STARTUP_BYTES: usize = 60;
 
+/// Everything that can go wrong while starting the loading screen's state.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum LoadingStartupError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// The data is not of a supported kind.
     #[error("loading startup requires the supported file-backed .data profile")]
     UnsupportedDataProfile,
 }
@@ -74,6 +77,7 @@ impl LoadingProcessState {
     }
 }
 
+/// Where a call to the loading screen's update routine came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoadingCallbackOrigin {
     /// 004F3DE0 passes the literal stack argument1.
@@ -83,6 +87,7 @@ pub enum LoadingCallbackOrigin {
 }
 
 impl LoadingCallbackOrigin {
+    /// The status the caller expects back.
     pub const fn caller_status(self) -> i32 {
         match self {
             Self::ResourceRead => 1,
@@ -91,6 +96,7 @@ impl LoadingCallbackOrigin {
     }
 }
 
+/// One call of the loading screen's update routine.
 pub struct LoadingCallbackRequest<'a> {
     pub state: &'a mut LoadingProcessState,
     pub effect_bytes: &'a mut [u8; 16],
@@ -111,6 +117,7 @@ pub struct LoadingTickRequest<'a> {
     pub caller_status: i32,
 }
 
+/// What the loading screen's update routine needs from the game.
 pub trait LoadingCallbackHost {
     type Error;
     /// Actual 004A4890 clock, outside the guarded renderer phases.

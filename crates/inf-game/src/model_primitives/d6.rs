@@ -21,6 +21,7 @@ use super::{
 use crate::{model_context::ModelDispatch, model_execution::ModelPrimitiveRequest};
 use inf_formats::{ModelInstructionKind, ModelQuadLighting};
 
+/// Prepares model instruction D6, a textured quad with a shade at each corner.
 pub fn prepare_d6<'a, H: PrimitiveHost<'a>>(
     request: &ModelPrimitiveRequest<'_>,
     state: PrimitiveState,

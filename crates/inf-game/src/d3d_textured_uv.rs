@@ -18,13 +18,16 @@ use crate::{
     software_frame::FlatVertex,
 };
 
+/// The shape of the polygon: a triangle or a quad.
 #[derive(Clone, Copy, Debug)]
 pub enum TexturedUvGeometry {
+    /// A triangle.
     Triangle {
         vertices: [FlatVertex; 3],
         /// Signed DWORDs, in units of 1/65536 of allocation bounds.
         uv: [[i32; 2]; 3],
     },
+    /// A quad.
     Quad {
         vertices: [FlatVertex; 4],
         /// Signed DWORDs, in units of 1/65536 of allocation bounds.
@@ -32,6 +35,7 @@ pub enum TexturedUvGeometry {
     },
 }
 
+/// A polygon with texture coordinates read from a draw command.
 #[derive(Clone, Copy, Debug)]
 pub struct TexturedUvPrimitive<'a> {
     pub geometry: TexturedUvGeometry,
@@ -44,13 +48,18 @@ pub struct TexturedUvPrimitive<'a> {
 /// Far triangle consumes three fog bytes; the fourth array element is unused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TexturedUvShading {
+    /// Near the camera, with no fog.
     Near,
+    /// Far from the camera, drawn with a colour and fog.
     Far { color: u32, fog: [u8; 4] },
 }
 
+/// Whether the polygon needs a second texture pass after the first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TexturedUvContinuation {
+    /// The polygon is finished after one pass.
     Complete,
+    /// A second texture pass must be drawn as well.
     SecondaryPassRequired,
 }
 
@@ -61,9 +70,12 @@ pub struct TexturedUvSubmission {
     pub continuation: TexturedUvContinuation,
 }
 
+/// A polygon ready to draw, either a triangle or a quad.
 #[derive(Clone, Debug, PartialEq)]
 pub enum D3dTexturedUvSubmission {
+    /// A triangle ready to draw.
     Triangle(D3dTexturedSubmission<3, 1>),
+    /// A quad ready to draw.
     Quad(D3dTexturedSubmission<4, 2>),
 }
 

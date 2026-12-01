@@ -21,12 +21,16 @@ use crate::{
     menu_basis::{MenuBasisMath, RotationPlane},
 };
 
+/// Everything that can go wrong while setting up the loading screen's model background.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum LoadingModelStartupError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// The loader is not of a supported kind.
     #[error("loading model template requires the supported loader-zero .data profile")]
     UnsupportedLoaderProfile,
+    /// A start-up routine of the loader could not be run.
     #[error("loading model initializer operand at {address:#010x} is unsupported")]
     Initializer { address: u32 },
 }
@@ -96,15 +100,19 @@ impl LoadingModelTemplate {
         })
     }
 
+    /// The view the background model is drawn in.
     pub fn view(&self) -> SceneView {
         self.view
     }
+    /// The fade the background model is drawn with.
     pub fn fade(&self) -> SceneFade {
         self.fade
     }
+    /// The distance fog colour of the background.
     pub fn far_color(&self) -> u32 {
         self.far_color
     }
+    /// The background's mode word.
     pub fn mode(&self) -> u32 {
         self.mode
     }
@@ -118,6 +126,7 @@ pub struct LoadingModelProjection {
     pub center: [i32; 2],
 }
 
+/// Everything needed to draw the loading screen's model background once.
 pub struct LoadingModelRequest<'a> {
     pub state: &'a LoadingProcessState,
     pub template: &'a LoadingModelTemplate,
@@ -126,6 +135,7 @@ pub struct LoadingModelRequest<'a> {
     pub math: &'a MenuBasisMath,
 }
 
+/// What the background model needs from the screen to be drawn.
 pub trait LoadingModelHost {
     type Error;
     /// Operations are executed by the same captured renderer/short-resource
@@ -141,6 +151,7 @@ pub trait LoadingModelHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// Draws the loading screen's model background, as the original routine at 0040E7CB does.
 pub fn draw_loading_model_40e7cb<H: LoadingModelHost>(
     request: LoadingModelRequest<'_>,
     host: &mut H,

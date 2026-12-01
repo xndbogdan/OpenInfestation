@@ -69,6 +69,7 @@ use crate::{
 /// Settings `+6C`, the Camera Style row: retail's 0 Normal and 1 Cinematic,
 /// and the port's 2 Remastered, its highest value.
 pub const CAMERA_STYLE_CELL: usize = 0x6c / 4;
+/// The Camera Style value of the remastered camera.
 pub const CAMERA_STYLE_REMASTERED: u32 = 2;
 
 /// The camera the Camera Style row draws.
@@ -209,8 +210,11 @@ const FRAME_RATE: f32 = 4.0;
 /// the chase, 97% of a full swing within half a second.
 const ORBIT_CENTRE: u8 = 0x80;
 const ORBIT_DEAD_ZONE: u8 = 0x10;
+/// The furthest the right stick swings the remastered camera around the craft, in radians.
 pub const ORBIT_YAW: f32 = 150.0 * std::f32::consts::PI / 180.0;
+/// The furthest the right stick raises the remastered camera, in radians.
 pub const ORBIT_PITCH_UP: f32 = 60.0 * std::f32::consts::PI / 180.0;
+/// The furthest the right stick lowers the remastered camera, in radians.
 pub const ORBIT_PITCH_DOWN: f32 = 35.0 * std::f32::consts::PI / 180.0;
 const ORBIT_FOLLOW_SECONDS: f32 = 0.08;
 const ORBIT_RETURN_SECONDS: f32 = 0.15;

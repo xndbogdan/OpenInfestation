@@ -32,6 +32,7 @@ use crate::{
     render_resources::{RenderResourceData, RenderResourceError},
 };
 
+/// Prepares the model instruction that draws sprite quads only inside the fog distance.
 pub fn prepare_ground<'a, H: PrimitiveHost<'a>>(
     request: &ModelPrimitiveRequest<'_>,
     state: PrimitiveState,

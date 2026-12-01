@@ -20,6 +20,7 @@ use crate::{
     software_frame::FlatVertex,
 };
 
+/// A D6 quad read from a draw command.
 #[derive(Clone, Copy, Debug)]
 pub struct D6Quad<'a> {
     pub vertices: [FlatVertex; 4],
@@ -30,28 +31,38 @@ pub struct D6Quad<'a> {
     pub shading: crate::d3d_textured::TexturedQuadShading,
 }
 
+/// Whether the quad needs a second texture pass after the first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum D6QuadContinuation {
+    /// The quad is finished after one pass.
     Complete,
+    /// A second texture pass must be drawn as well.
     SecondaryPassRequired,
 }
 
+/// The first pass of a D6 quad ready to draw, and whether a second pass follows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct D6QuadSubmission {
     pub primary: D3dTexturedSubmission<4, 2>,
     pub continuation: D6QuadContinuation,
 }
 
+/// Everything that can go wrong while reading a D6 quad.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum D6PixelError {
+    /// The draw command does not carry the data a quad needs.
     #[error("D6 quad requires callback 0044EA60/four blocks or 0044EA70/four blocks")]
     Packet,
+    /// A field the quad needs is missing from the command.
     #[error("D6 quad is missing {field} at payload offset {offset:#x}")]
     Unknown { field: &'static str, offset: usize },
+    /// The command has no texture for the quad.
     #[error("D6 quad requires a Handler-3 relocation at payload+24")]
     Texture,
+    /// The texture selector does not name a real texture.
     #[error("D6 sprite selector {0} does not identify a physical descriptor")]
     Selector(usize),
+    /// The first pass is done and a second texture pass is still needed.
     #[error("D6 primary pass completed; descriptor0200 plus renderer+44 requires the secondary texture pass")]
     SecondaryPass,
 }

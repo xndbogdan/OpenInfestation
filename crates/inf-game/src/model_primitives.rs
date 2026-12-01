@@ -18,28 +18,45 @@ use crate::{
 };
 
 mod clipping;
+/// Model drawing instruction D0.
 pub mod d0;
+/// Model drawing instruction D2.
 pub mod d2;
+/// Model drawing instruction D4.
 pub mod d4;
+/// Model drawing instruction D6.
 pub mod d6;
+/// Model drawing instruction D8.
 pub mod d8;
+/// Model drawing instruction DA.
 pub mod da;
+/// Model drawing instruction DC.
 pub mod dc;
+/// Model drawing instruction DE.
 pub mod de;
+/// Model drawing instruction E0.
 pub mod e0;
+/// Model drawing instruction E4.
 pub mod e4;
+/// Model drawing instruction E6.
 pub mod e6;
+/// Model line (edge) instruction.
 pub mod edge;
+/// Model effect sprite instruction.
 pub mod effect;
+/// Model triangle fan instruction.
 pub mod fan;
+/// Model ground sprite instruction.
 pub mod ground;
 mod material_clipping;
 mod material_per_corner_clipping;
 mod per_corner_clipping;
+/// Model drawing instruction E2.
 pub mod quad;
 mod shared_shade_clipping;
 mod uv_only_clipping;
 
+/// Prepares one model drawing instruction as a draw command.
 pub fn prepare<'a, H: PrimitiveHost<'a>>(
     request: &ModelPrimitiveRequest<'_>,
     state: PrimitiveState,
@@ -71,6 +88,7 @@ pub fn prepare<'a, H: PrimitiveHost<'a>>(
     }
 }
 
+/// The tables of draw routines the retail executable holds, one for near and one for far.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PrimitiveTables {
     /// Original 00528BD0, indexed by the OR of vertex clip bytes. This is an
@@ -86,6 +104,7 @@ pub struct PrimitiveTables {
 }
 
 impl PrimitiveTables {
+    /// Reads the draw routine tables from the executable.
     pub fn from_executable(
         source: FrontendExecutable<'_>,
     ) -> Result<Self, FrontendExecutableError> {
@@ -137,50 +156,86 @@ pub struct PrimitiveState {
     pub projection: ModelProjection,
 }
 
+/// The draw routines a model instruction can choose, each with a near and a far form.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrimitiveCallback {
+    /// Textured triangle, near the camera.
     TexturedTriangleNear,
+    /// Textured triangle, far from the camera.
     TexturedTriangleFar,
+    /// Flat triangle, near the camera.
     FlatTriangleNear,
+    /// Flat triangle, far from the camera.
     FlatTriangleFar,
+    /// Flat quad, near the camera.
     FlatQuadNear,
+    /// Flat quad, far from the camera.
     FlatQuadFar,
+    /// Textured quad, near the camera.
     TexturedQuadNear,
+    /// Textured quad, far from the camera.
     TexturedQuadFar,
+    /// Triangle with texture coordinates only, near the camera.
     TexturedUvTriangleNear,
+    /// Triangle with texture coordinates only, far from the camera.
     TexturedUvTriangleFar,
+    /// Quad with texture coordinates only, near the camera.
     TexturedUvQuadNear,
+    /// Quad with texture coordinates only, far from the camera.
     TexturedUvQuadFar,
+    /// Triangle with one shade and texture coordinates, near the camera.
     SharedShadeUvTriangleNear,
+    /// Triangle with one shade and texture coordinates, far from the camera.
     SharedShadeUvTriangleFar,
+    /// Quad with one shade and texture coordinates, near the camera.
     SharedShadeUvQuadNear,
+    /// Quad with one shade and texture coordinates, far from the camera.
     SharedShadeUvQuadFar,
+    /// Quad with a shade at each corner and texture coordinates, near the camera.
     TexturedShadeUvQuadNear,
+    /// Quad with a shade at each corner and texture coordinates, far from the camera.
     TexturedShadeUvQuadFar,
+    /// Effect quad, near the camera.
     EffectQuadNear,
+    /// Effect quad, far from the camera.
     EffectQuadFar,
+    /// Triangle with one shared shade, near the camera.
     SharedShadeTriangleNear,
+    /// Triangle with one shared shade, far from the camera.
     SharedShadeTriangleFar,
+    /// Quad with one shared shade, near the camera.
     SharedShadeQuadNear,
+    /// Quad with one shared shade, far from the camera.
     SharedShadeQuadFar,
+    /// Triangle without shading (DA), near the camera.
     DaTriangleNear,
+    /// Triangle without shading (DA), far from the camera.
     DaTriangleFar,
+    /// Triangle with one shared shade (DC), near the camera.
     DcTriangleNear,
+    /// Triangle with one shared shade (DC), far from the camera.
     DcTriangleFar,
+    /// Triangle with a shade at each corner (D2), near the camera.
     D2TriangleNear,
+    /// Triangle with a shade at each corner (D2), far from the camera.
     D2TriangleFar,
+    /// Quad with a shade at each corner (D6), near the camera.
     D6QuadNear,
+    /// Quad with a shade at each corner (D6), far from the camera.
     D6QuadFar,
     /// 0044EA80/90: D4's per-corner material quads and terrain's colored
     /// quads (0044D030).
     ColoredQuadNear,
+    /// Quad with a colour at each corner, far from the camera.
     ColoredQuadFar,
     /// 004A38E0/004A3920: D8's material triangles.
     SolidTriangleNear,
+    /// Solid triangle, far from the camera.
     SolidTriangleFar,
 }
 
 impl PrimitiveCallback {
+    /// The retail address of the routine.
     pub const fn native_address(self) -> u32 {
         match self {
             Self::TexturedTriangleNear => 0x004a_38f0,
@@ -327,6 +382,7 @@ pub struct PrimitiveCommand<'a> {
 }
 
 impl<'a> PrimitiveCommand<'a> {
+    /// Starts a draw command for a routine, depth and size.
     pub fn new(callback: PrimitiveCallback, depth: u32, payload_blocks: usize) -> Self {
         Self {
             callback,
@@ -362,6 +418,7 @@ impl<'a> PrimitiveCommand<'a> {
                 |(_, exact)| *exact,
             )
     }
+    /// Writes a 32-bit value into the draw command.
     pub fn write_u32(&mut self, offset: usize, value: u32) {
         for (target, byte) in self.payload[offset..offset + 4]
             .iter_mut()
@@ -370,14 +427,17 @@ impl<'a> PrimitiveCommand<'a> {
             *target = Some(byte);
         }
     }
+    /// Writes a colour into the draw command.
     pub fn write_rgb(&mut self, offset: usize, rgb: [u8; 3]) {
         for (target, byte) in self.payload[offset..offset + 3].iter_mut().zip(rgb) {
             *target = Some(byte);
         }
     }
+    /// Writes a byte into the draw command.
     pub fn write_byte(&mut self, offset: usize, byte: u8) {
         self.payload[offset] = Some(byte);
     }
+    /// Writes a texture into the draw command.
     pub fn write_texture(&mut self, offset: usize, resource: Option<RenderResource<'a>>) {
         if let Some(resource) = resource {
             self.payload[offset..offset + 4].fill(None);
@@ -387,6 +447,7 @@ impl<'a> PrimitiveCommand<'a> {
             self.texture = None;
         }
     }
+    /// Reads a 32-bit value from the draw command.
     pub fn read_u32(&self, offset: usize) -> Option<u32> {
         let bytes = self.payload.get(offset..offset.checked_add(4)?)?;
         Some(u32::from_le_bytes([
@@ -447,8 +508,10 @@ pub enum TextureSortIdentity {
 }
 
 // Leave 40000000 (the native untextured opaque key) below all portable textures.
+/// The highest texture number the portable sort word can hold.
 pub const MAX_PORTABLE_TEXTURE_ENTRY_ORDINAL: u32 = 0x003f_fffe;
 
+/// A texture number is too large for the sort word.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 #[error("portable texture entry ordinal {ordinal} exceeds opaque sort-band capacity")]
 pub struct TextureSortError {
@@ -456,6 +519,7 @@ pub struct TextureSortError {
 }
 
 impl TextureSortIdentity {
+    /// Builds the sort word of a texture.
     pub fn sort_word(self, selector: u8) -> Result<u32, TextureSortError> {
         match self {
             Self::NativeEntryAddress(base) => {
@@ -485,34 +549,46 @@ pub trait PrimitiveHost<'a>: ModelValueCallback {
     fn submit(&mut self, command: PrimitiveCommand<'a>) -> Result<(), Self::Error>;
 }
 
+/// What preparing one draw instruction produced.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PrimitiveOutcome {
     pub commands: usize,
     pub rejected: usize,
 }
 
+/// Everything that can go wrong while preparing a draw instruction.
 #[derive(Debug, Error)]
 pub enum PrimitiveError<E> {
+    /// The game failed to supply a value.
     #[error("required primitive backend failed")]
     Host(E),
+    /// A render resource could not be read.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// A texture sort word could not be built.
     #[error(transparent)]
     TextureSort(#[from] TextureSortError),
+    /// A model value could not be read.
     #[error("primitive packed value: {0}")]
     Value(ModelValueError<E>),
+    /// A vertex could not be worked out.
     #[error(transparent)]
     Vertex(#[from] ModelVertexFault),
+    /// The lighting failed.
     #[error(transparent)]
     Lighting(#[from] ModelLightingError),
+    /// A field the instruction needs is missing.
     #[error("primitive requires unwritten {field} at slot {index}")]
     Unknown { field: &'static str, index: usize },
+    /// A record could not be read.
     #[error("incompatible primitive record at source byte {0:#x}")]
     Record(usize),
+    /// The instruction is not supported.
     #[error("primitive opcode {opcode:#04x} requires {reason}")]
     Unsupported { opcode: u8, reason: &'static str },
 }
 
+/// A model vertex projected to the screen the way the original does it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NativeProjectedVertex {
     pub xy: u32,

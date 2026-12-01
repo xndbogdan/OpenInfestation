@@ -45,14 +45,19 @@ pub struct BindingRowPlan {
     pub joystick: Option<Vec<u8>>,
 }
 
+/// Everything that can go wrong while drawing a binding row.
 #[derive(Debug, Error)]
 pub enum BindingRowError<R> {
+    /// The row is not valid.
     #[error("binding row {0} is outside the 44 authored rows")]
     Row(u32),
+    /// The key bindings could not be read.
     #[error(transparent)]
     Bindings(#[from] KeyBindingError),
+    /// The key has no name.
     #[error("binding code {0:#04x} is past the 0xDE key names")]
     KeyName(u8),
+    /// A resource could not be read.
     #[error("binding row resource: {0}")]
     Resource(R),
 }

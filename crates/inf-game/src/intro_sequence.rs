@@ -13,39 +13,59 @@ use thiserror::Error;
 /// The four aliased count/pointer pairs retained at intro_stage +13C.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IntroActorList {
+    /// The primary list of intro actors.
     Primary14,
+    /// The sequential list of intro actors.
     Sequential1c,
+    /// The secondary list of intro actors.
     Secondary24,
+    /// The exit list of intro actors.
     Exit2c,
 }
 
 /// Header +00/+04/+08/+0C, passed unchanged to 00404F00.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IntroRoute {
+    /// The primary route of the intro.
     Primary00,
+    /// The secondary route of the intro.
     Secondary04,
+    /// The route that advances the intro.
     Advance08,
+    /// The route that ends the intro.
     Exit0c,
 }
 
+/// A 32-bit field of the intro's helper objects.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IntroWord {
+    /// A value at offset 138 of the helper.
     Helper138,
+    /// A value at offset 13C of the helper.
     Helper13c,
+    /// The delay value derived at offset 144 of the helper.
     DerivedDelay144,
 }
 
+/// An 8-bit field of the intro's helper objects.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IntroByte {
+    /// A byte at offset 140 of the helper.
     Helper140,
+    /// A byte at offset 142 of the helper.
     Helper142,
+    /// A camera byte at offset 184.
     Camera184,
+    /// A camera byte at offset 187.
     Camera187,
 }
 
+/// Which of two lists an intro actor is added to or removed from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IntroMembership {
+    /// The first list.
     Flag0,
+    /// The second list.
     Flag1,
 }
 
@@ -54,6 +74,7 @@ pub enum IntroMembership {
 /// replacement ownership; a failed allocation installs null as retail does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IntroEffect<A> {
+    /// Add an actor to a list or remove it.
     Membership {
         actor: A,
         list: IntroMembership,
@@ -65,10 +86,12 @@ pub enum IntroEffect<A> {
         and_mask: u32,
         or_mask: u32,
     },
+    /// Mark parts of an actor as changed.
     Dirty {
         actor: A,
         bits: u16,
     },
+    /// Set an actor's model resource.
     Resource42 {
         actor: A,
         value: u16,
@@ -77,6 +100,7 @@ pub enum IntroEffect<A> {
     RefreshVisual {
         actor: A,
     },
+    /// Copy one actor's position onto another.
     PositionFrom {
         actor: A,
         source: A,
@@ -91,11 +115,13 @@ pub enum IntroEffect<A> {
         helper: A,
         handle: u32,
     },
+    /// Set a 32-bit field of an actor.
     Word {
         actor: A,
         field: IntroWord,
         value: i32,
     },
+    /// Set an 8-bit field of an actor.
     Byte {
         actor: A,
         field: IntroByte,
@@ -120,6 +146,7 @@ pub enum IntroEffect<A> {
         camera: A,
         mode: u32,
     },
+    /// Remove the controller.
     DisposeController {
         actor: A,
     },
@@ -127,6 +154,7 @@ pub enum IntroEffect<A> {
     RetireSequential {
         actor: A,
     },
+    /// Run one tick of a helper.
     TickHelper {
         helper: A,
         scheduler_microseconds: u32,
@@ -186,6 +214,7 @@ pub struct IntroAllocationWords {
     pub sequential_timer_150: Option<i32>,
 }
 
+/// The state of the intro sequence: its controller and the helpers and timers it steers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IntroSequence<A> {
     pub controller: A,
@@ -199,27 +228,37 @@ pub struct IntroSequence<A> {
     pub secondary_helper_158: Option<A>,
 }
 
+/// Which of the intro's two helpers is meant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IntroHelper {
+    /// The primary helper.
     Primary,
+    /// The secondary helper.
     Secondary,
 }
 
+/// Everything that can go wrong while the intro sequence runs.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum IntroError<E> {
+    /// The game failed to carry out an intro step.
     #[error("intro host operation failed")]
     Host(E),
+    /// The intro needs a helper that does not exist.
     #[error("intro reached a null {0:?} helper dereference")]
     MissingHelper(IntroHelper),
+    /// The intro needs a camera that does not exist.
     #[error("intro reached a null world camera dereference")]
     MissingCamera,
+    /// The intro needs a route that does not exist.
     #[error("intro reached a null route dereference at {0:?}")]
     MissingRoute(IntroRoute),
+    /// The intro reads a timer that was never set.
     #[error("intro stage8 reads unwritten sequential timer +150")]
     UnwrittenSequentialTimer,
 }
 
 impl<A: Copy + Eq> IntroSequence<A> {
+    /// Starts the intro sequence for a controller.
     pub fn new(controller: A, allocation: IntroAllocationWords) -> Self {
         Self {
             controller,

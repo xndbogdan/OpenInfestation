@@ -43,18 +43,25 @@ const LIVE_BUTTONS: u32 = 0x0053_4f6c;
 const DEFAULT_BUTTONS: u32 = 0x0053_4f70;
 const ACTION_NAMES: u32 = 0x0053_61d0;
 
+/// Everything that can go wrong while reading or changing key bindings.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum KeyBindingError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// A row refers to an action that is not valid.
     #[error("key binding row {row} names action {action}, outside the two authored tables")]
     Action { row: usize, action: u16 },
+    /// The action is not known.
     #[error("key binding action {0} is outside the 44 authored actions")]
     UnknownAction(u16),
+    /// A key name could not be found.
     #[error("action name at {0:#010x} has no terminator within 64 bytes")]
     Name(u32),
+    /// A joystick button has no name.
     #[error("authored joystick record at {0:#010x} binds a descriptor with no action name")]
     UnnamedButton(u32),
+    /// The input table could not be read.
     #[error(transparent)]
     Table(#[from] InputTableError),
 }
@@ -91,6 +98,7 @@ pub struct KeyBindingTables {
 }
 
 impl KeyBindingTables {
+    /// Reads the default key bindings from the retail executable.
     pub fn from_executable(
         source: FrontendExecutable<'_>,
         key_names: &KeyNameTable,
@@ -292,6 +300,7 @@ impl KeyBindings {
         }
     }
 
+    /// The binding record of an action.
     pub fn record(&self, action: u16) -> Result<KeyRecord, KeyBindingError> {
         self.records
             .get(usize::from(action))
@@ -299,6 +308,7 @@ impl KeyBindings {
             .ok_or(KeyBindingError::UnknownAction(action))
     }
 
+    /// The joystick button assignments.
     pub fn buttons(&self) -> [u32; JOYSTICK_BUTTONS] {
         self.buttons
     }

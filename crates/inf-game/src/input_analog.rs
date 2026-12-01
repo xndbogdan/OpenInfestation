@@ -10,12 +10,15 @@ use super::{
     InputHost, InputRuntime, InputStateError, StateTarget,
 };
 
+/// Names a screen or object that receives analog axis values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AnalogConsumerId(Handle);
 
+/// Names a set of analog bindings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AnalogBindingSetId(Handle);
 
+/// Describes an analog action: what it calls when an axis moves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AnalogActionDescriptor {
     pub action: ActionDescriptor,
@@ -32,12 +35,14 @@ pub struct AxisTransform {
 }
 
 impl AxisTransform {
+    /// The axis conversion the original game uses when nothing else is set.
     pub const NATIVE_DEFAULT: Self = Self {
         offset: 0,
         q31_factor: 0x4000_0000,
         integer_factor: 2,
     };
 
+    /// Converts a raw axis value to the value the game sees.
     pub fn apply(self, value: i32) -> i32 {
         let intermediate = value
             .wrapping_add(self.offset)
@@ -49,10 +54,13 @@ impl AxisTransform {
 /// 004F0C00 tests the FIRST record's flags bit 0 for the entire set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnalogPolicy {
+    /// A new value replaces the old one.
     Replace,
+    /// New values are added to the old one as they change.
     AccumulateChanges,
 }
 
+/// One analog binding: which axis feeds which consumer and how its value is converted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AnalogBinding {
     pub consumer: AnalogConsumerId,
@@ -60,6 +68,7 @@ pub struct AnalogBinding {
     pub transform: AxisTransform,
 }
 
+/// The state of one analog consumer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AnalogConsumerState {
     pub references: u32,
@@ -152,6 +161,7 @@ impl InputRuntime {
         Ok(())
     }
 
+    /// Releases an analog consumer.
     pub fn release_analog_consumer(&mut self, id: AnalogConsumerId) -> Result<(), InputStateError> {
         let consumer = self.analog_consumer_mut(id)?;
         if consumer.external_references == 0 {
@@ -173,6 +183,7 @@ impl InputRuntime {
         Ok(())
     }
 
+    /// The state of an analog consumer.
     pub fn analog_consumer_state(
         &self,
         id: AnalogConsumerId,
@@ -185,6 +196,7 @@ impl InputRuntime {
         Ok(self.analog_consumer(id)?.state.published_value)
     }
 
+    /// Creates a set of analog bindings.
     pub fn create_analog_binding_set(
         &mut self,
         device: DeviceId,

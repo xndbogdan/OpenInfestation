@@ -132,6 +132,8 @@ struct Frame<'a> {
     music: bool,
 }
 
+/// The background ambience of the current world: the sound beds that play under the music or in
+/// place of it.
 #[derive(Default)]
 pub struct Ambience {
     /// The world the beds are for, and its beds: its own, then the one

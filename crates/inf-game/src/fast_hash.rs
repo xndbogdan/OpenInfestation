@@ -11,6 +11,8 @@ use std::{
 
 const SEED: u64 = 0x51_7c_c1_b7_27_22_0a_95;
 
+/// A fast, simple hasher for the port's in-memory tables. It is not safe against chosen keys, so
+/// it is only for internal data.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FxHasher {
     hash: u64,
@@ -71,8 +73,11 @@ impl Hasher for FxHasher {
     }
 }
 
+/// Builds the fast hasher.
 pub type FxBuild = BuildHasherDefault<FxHasher>;
+/// A hash map that uses the fast hasher.
 pub type FastMap<K, V> = HashMap<K, V, FxBuild>;
+/// A hash set that uses the fast hasher.
 pub type FastSet<K> = HashSet<K, FxBuild>;
 
 #[cfg(test)]

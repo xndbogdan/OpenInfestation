@@ -22,6 +22,7 @@ pub const KEY_LIST_CAPACITY: u32 = 4;
 /// 00445840 copies at most fourteen name bytes (`strncpy(15)`, `buf[14] = 0`).
 pub const KEY_TEXT_BYTES: usize = 14;
 
+/// Everything that can go wrong while turning key presses into text.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum KeyTextError {
     /// 004F5230 writes every set code without a capacity check, then clears
@@ -48,6 +49,7 @@ pub struct KeyTextLatch {
 }
 
 impl KeyTextLatch {
+    /// True if the key is still held from the earlier press.
     pub fn held(self) -> bool {
         self.held
     }

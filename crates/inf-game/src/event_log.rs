@@ -95,6 +95,7 @@ pub fn open(path: &Path, args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
+/// True while the event log is recording.
 pub fn enabled() -> bool {
     ENABLED.load(Ordering::Relaxed) && !silent()
 }

@@ -20,6 +20,7 @@ use crate::{
     software_frame::FlatVertex,
 };
 
+/// A textured quad with per-corner shades and texture coordinates, read from a draw command.
 #[derive(Clone, Copy, Debug)]
 pub struct TexturedShadeUvQuad<'a> {
     pub vertices: [FlatVertex; 4],
@@ -32,28 +33,38 @@ pub struct TexturedShadeUvQuad<'a> {
     pub shading: TexturedQuadShading,
 }
 
+/// Whether the quad needs a second texture pass after the first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TexturedShadeUvContinuation {
+    /// The quad is finished after one pass.
     Complete,
+    /// A second texture pass must be drawn as well.
     SecondaryPassRequired,
 }
 
+/// The first pass of the quad ready to draw, and whether a second pass follows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TexturedShadeUvSubmission {
     pub primary: D3dTexturedSubmission<4, 2>,
     pub continuation: TexturedShadeUvContinuation,
 }
 
+/// Everything that can go wrong while reading the quad.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum TexturedShadeUvPixelError {
+    /// The draw command does not carry the data a quad needs.
     #[error("explicit-UV Gouraud quad requires callback 004A3940/004A3970 and six blocks")]
     Packet,
+    /// A field the quad needs is missing from the command.
     #[error("explicit-UV Gouraud quad is missing {field} at payload offset {offset:#x}")]
     Unknown { field: &'static str, offset: usize },
+    /// The command has no texture for the quad.
     #[error("explicit-UV Gouraud quad requires a Handler-3 relocation at payload+24")]
     Texture,
+    /// The texture selector does not name a real texture.
     #[error("explicit-UV Gouraud quad selector {0} does not identify a physical descriptor")]
     Selector(usize),
+    /// The first pass is done and a second texture pass is still needed.
     #[error("explicit-UV Gouraud primary pass completed; descriptor0200 plus renderer+44 requires the secondary pass")]
     SecondaryPass,
 }

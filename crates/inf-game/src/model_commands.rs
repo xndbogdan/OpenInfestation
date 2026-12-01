@@ -96,20 +96,28 @@ pub trait ModelCommandServices<'a>: ModelValueCallback {
     }
 }
 
+/// Everything that can go wrong while running a model's commands into the draw queue.
 #[derive(Debug, Error)]
 pub enum ModelCommandError<E> {
+    /// A service the model needs failed.
     #[error("required model command service failed: {0}")]
     Service(E),
+    /// The model graphics failed.
     #[error(transparent)]
     Process(#[from] crate::process_model_graphics::ProcessModelGraphicsError),
+    /// A render resource could not be read.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// The draw queue failed.
     #[error(transparent)]
     Queue(#[from] DrawQueueFault),
+    /// A primitive could not be prepared.
     #[error("native primitive: {0}")]
     Primitive(PrimitiveError<Infallible>),
+    /// The run was stopped.
     #[error("model command backend stopped after an earlier failure")]
     Stopped,
+    /// The model's view could not be published.
     #[error("primitive does not match the published model transform or projection table")]
     Publication,
 }
@@ -150,6 +158,7 @@ pub struct ModelCommandBackend<'a, 'q, S> {
 }
 
 impl<'a, 'q, S: ModelCommandServices<'a>> ModelCommandBackend<'a, 'q, S> {
+    /// Starts running a model's commands for one draw.
     pub fn new(
         resources: RenderResources<'a>,
         tables: &'a PrimitiveTables,
@@ -177,15 +186,19 @@ impl<'a, 'q, S: ModelCommandServices<'a>> ModelCommandBackend<'a, 'q, S> {
             exact_screens: None,
         }
     }
+    /// True if the run stopped early.
     pub fn stopped(&self) -> bool {
         self.stopped
     }
+    /// What the run produced.
     pub fn outcome(&self) -> PrimitiveOutcome {
         self.outcome
     }
+    /// The view the model publishes when it is drawn, if any.
     pub fn publication(&self) -> Option<(ModelContext, ModelTransform)> {
         self.publication
     }
+    /// The dispatch the model asks for, if any.
     pub fn dispatch(&self) -> Option<ModelDispatch> {
         self.dispatch
     }

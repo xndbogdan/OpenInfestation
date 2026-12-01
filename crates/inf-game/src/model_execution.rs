@@ -31,6 +31,7 @@ use crate::{
     },
 };
 
+/// The setting a model is drawn in: view, fog and lighting.
 #[derive(Clone, Copy, Debug)]
 pub struct ModelEnvironment {
     pub view: SceneView,
@@ -48,6 +49,7 @@ pub struct ModelExecutionLimits {
     pub invocation_depth: usize,
 }
 
+/// Whether a model is drawn as the root of the scene or inside another model.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelRootMode {
     /// 0049FEA0/0049FEF0, with visibility, projection and shade initialization.
@@ -56,6 +58,7 @@ pub enum ModelRootMode {
     ManagerLate,
 }
 
+/// Everything needed to draw one model once.
 #[derive(Clone, Copy, Debug)]
 pub struct ModelDrawRequest<'a> {
     /// Actual retained process arena, shared unchanged by both root modes and children.
@@ -84,6 +87,7 @@ pub struct ModelPrimitiveRequest<'a> {
     pub state_words: &'a [u16],
 }
 
+/// What the model runner needs from the game: values the commands read, and callbacks.
 pub trait ModelExecutionHost: ModelValueCallback {
     /// Publish 0048FB40's world and composed-view state at the native boundary.
     fn publish_transform(
@@ -142,6 +146,7 @@ pub trait ModelExecutionHost: ModelValueCallback {
     }
 }
 
+/// What one model run produced.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ModelExecutionOutcome {
     pub invocations: usize,
@@ -302,32 +307,46 @@ pub const BRIEFING_PREVIEW_MAP_FRAME_REGISTERS: [(i16, u16); 16] = [
     (21, 0x3f80),
 ];
 
+/// Everything that can go wrong while running a model.
 #[derive(Debug, Error)]
 pub enum ModelExecutionError<E> {
+    /// A render resource could not be read.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// A model value could not be read.
     #[error("model packed value: {0}")]
     Value(ModelValueError<E>),
+    /// A vertex could not be worked out.
     #[error("model vertex: {0}")]
     Vertex(ModelVertexError<E>),
+    /// The lighting failed.
     #[error(transparent)]
     Lighting(#[from] ModelLightingError),
+    /// The scratch memory failed.
     #[error(transparent)]
     Scratch(#[from] ModelScratchError),
+    /// The game failed to supply a value.
     #[error("required model backend operation failed")]
     Host(E),
+    /// The model uses an opcode that is not supported.
     #[error("model opcode {opcode:#04x} at source byte {offset:#x} is unsupported")]
     Unsupported { opcode: u8, offset: usize },
+    /// A record could not be read.
     #[error("invalid model record at source byte {0:#x}")]
     Record(usize),
+    /// A child model is not valid.
     #[error("child model slot {0} is invalid at the native model-header dereference")]
     InvalidChild(i16),
+    /// A late root model is not valid.
     #[error("late root model slot {0} is NULL at the required native model-header dereference")]
     InvalidLateRoot(i16),
+    /// A branch jumps to an invalid place.
     #[error("branch at source byte {offset:#x} does not target a decoded instruction boundary")]
     Branch { offset: usize },
+    /// A limit was reached.
     #[error("model execution reached its explicit instruction/depth limit")]
     Limit,
+    /// The run was stopped.
     #[error("model execution stopped after an earlier failure")]
     Stopped,
 }
@@ -375,6 +394,7 @@ pub fn hovercraft_fans_unmirrored(model: u16, orientation: u16, fix: bool) -> bo
 }
 
 impl<'a> ModelExecutor<'a> {
+    /// Starts running a model.
     pub fn new(
         resources: RenderResources<'a>,
         sine_table: Arc<[u16; 4096]>,
@@ -411,6 +431,7 @@ impl<'a> ModelExecutor<'a> {
         self.outside_view = on;
     }
 
+    /// Sets how the stack registers are treated.
     pub fn set_stack_register_policy(&mut self, policy: ModelStackRegisterPolicy) {
         self.stack_registers = policy;
     }
@@ -437,10 +458,12 @@ impl<'a> ModelExecutor<'a> {
         self.hovercraft_fans = enabled;
     }
 
+    /// True if the run stopped early.
     pub fn stopped(&self) -> bool {
         self.stopped
     }
 
+    /// Draws a model by running its commands.
     pub fn draw<H: ModelExecutionHost>(
         &mut self,
         request: ModelDrawRequest<'_>,

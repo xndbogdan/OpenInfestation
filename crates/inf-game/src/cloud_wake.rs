@@ -27,6 +27,7 @@ use crate::object_runtime::ObjectId;
 /// The most holes and flashes the frame block carries (`pt_frame.glsl`'s
 /// `CLOUD_HOLES` and `CLOUD_FLASHES`).
 pub const MOST_HOLES: usize = 32;
+/// The most blast flashes lighting the clouds at one time.
 pub const MOST_FLASHES: usize = 4;
 /// How often a tube or a tunnel lays a point, in the game clock's
 /// microseconds.

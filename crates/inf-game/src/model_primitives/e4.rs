@@ -31,6 +31,7 @@ use super::{
 use crate::{model_context::ModelDispatch, model_execution::ModelPrimitiveRequest};
 use inf_formats::{ModelInstructionKind, ModelQuadLighting, ModelSlotRef};
 
+/// Prepares model instruction E4, a quad with a material and one shade for all corners.
 pub fn prepare_e4<'a, H: PrimitiveHost<'a>>(
     request: &ModelPrimitiveRequest<'_>,
     state: PrimitiveState,

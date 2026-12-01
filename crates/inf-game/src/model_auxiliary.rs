@@ -138,44 +138,62 @@ pub(crate) struct AuxiliaryDirectRequest<'a> {
     pub residency: Option<&'a crate::ResidentRuntime>,
 }
 
+/// Everything that can go wrong while running a model's side program.
 #[derive(Debug, Error)]
 pub enum AuxiliaryModelError {
+    /// The scratch memory failed.
     #[error(transparent)]
     Scratch(#[from] ModelScratchError),
+    /// The model graphics failed.
     #[error(transparent)]
     Graphics(#[from] ProcessModelGraphicsError),
+    /// A vertex could not be read.
     #[error(transparent)]
     Vertex(#[from] ModelVertexFault),
+    /// A vertex could not be worked out.
     #[error("auxiliary vertex producer failed: {0}")]
     VertexExecution(ModelVertexError<std::convert::Infallible, ProcessModelGraphicsError>),
+    /// A model needs its side program but has none.
     #[error("active model at {model:#x} requires decoded auxiliary program")]
     RequiredProgram { model: usize },
+    /// A model needs an operation that is not provided.
     #[error("required auxiliary opcode {opcode:02X} at {address:#x}")]
     RequiredOperation { opcode: u8, address: usize },
+    /// A packed value is needed but not provided.
     #[error("auxiliary packed value {raw:04X} at {address:#x} requires the original register/callback context")]
     RequiredPackedValue { raw: u16, address: usize },
+    /// An object value could not be read.
     #[error(transparent)]
     ObjectValue(#[from] crate::object_runtime::ObjectModelCallbackError),
+    /// A child model's resources are needed but missing.
     #[error("auxiliary child model {slot} requires current H8 residency")]
     RequiredChildResources { slot: u16 },
+    /// A child model is needed but missing.
     #[error("auxiliary child model {slot} resolved to native NULL")]
     RequiredChildModel { slot: u16 },
+    /// A child model's resource could not be read.
     #[error(transparent)]
     ChildResource(#[from] crate::object_runtime::ObjectError),
+    /// A callback is needed but not provided.
     #[error("required auxiliary callback {table:08X}+{offset:02X} at {address:#x}")]
     RequiredCallback {
         table: u32,
         offset: u8,
         address: usize,
     },
+    /// The operation is not valid.
     #[error("auxiliary operation {opcode:02X} has incompatible decoded data at {address:#x}")]
     InvalidOperation { opcode: u8, address: usize },
+    /// A branch jumps to an invalid place.
     #[error("auxiliary branch target {address:#x} is not an instruction or terminator")]
     BranchTarget { address: usize },
+    /// A backward branch is needed but not provided.
     #[error("reached backward auxiliary95 at {address:#x} to {target:#x} requires an owned termination/progress contract")]
     RequiredBackwardBranch { address: usize, target: usize },
+    /// A contact point is needed but not provided.
     #[error("auxiliary contact DWORD+{offset:02X} is still unwritten")]
     RequiredContact { offset: u8 },
+    /// The terrain sphere test failed.
     #[error(transparent)]
     TerrainSphere(#[from] TerrainSphereError),
 }

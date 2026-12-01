@@ -20,19 +20,25 @@ use crate::{
     software_frame::FlatVertex,
 };
 
+/// How a shared-shade polygon is shaded: plain when near, with colour and fog when far.
 #[derive(Clone, Copy, Debug)]
 pub enum SharedShadeUvShading<const N: usize> {
+    /// Near the camera, with no fog.
     Near,
+    /// Far from the camera, drawn with a colour and fog.
     Far { color: u32, fog: [u8; N] },
 }
 
+/// The shape of a shared-shade polygon: a triangle or a quad.
 #[derive(Clone, Copy, Debug)]
 pub enum SharedShadeUvGeometry {
+    /// A triangle.
     Triangle {
         vertices: [FlatVertex; 3],
         uv: [[i32; 2]; 3],
         shading: SharedShadeUvShading<3>,
     },
+    /// A quad.
     Quad {
         vertices: [FlatVertex; 4],
         uv: [[i32; 2]; 4],
@@ -46,6 +52,7 @@ enum PacketGeometry {
     Quad,
 }
 
+/// A shared-shade polygon read from a draw command.
 #[derive(Clone, Copy, Debug)]
 pub struct SharedShadeUvPrimitive<'a> {
     pub geometry: SharedShadeUvGeometry,
@@ -56,29 +63,38 @@ pub struct SharedShadeUvPrimitive<'a> {
     pub rgb: [u8; 3],
 }
 
+/// Whether the polygon needs a second texture pass after the first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SharedShadeUvContinuation {
+    /// The polygon is finished after one pass.
     Complete,
     /// The native primary draw precedes the still-unowned secondary setup.
     SecondaryPassRequired,
 }
 
+/// The first pass of a shared-shade polygon ready to draw, and whether a second pass follows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SharedShadeUvSubmission {
     pub primary: D3dTexturedUvSubmission,
     pub continuation: SharedShadeUvContinuation,
 }
 
+/// Everything that can go wrong while reading a shared-shade polygon.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum SharedShadeUvPixelError {
+    /// The draw command does not carry the data the polygon needs.
     #[error("shared-shade UV packet requires its native callback and block layout")]
     Packet,
+    /// A field the polygon needs is missing from the command.
     #[error("shared-shade UV packet is missing {field} at payload offset {offset:#x}")]
     Unknown { field: &'static str, offset: usize },
+    /// The command has no texture for the polygon.
     #[error("shared-shade UV packet requires a Handler-3 relocation at payload+{0:x}")]
     Texture(usize),
+    /// The texture selector does not name a real texture.
     #[error("shared-shade UV selector {0} does not identify a physical descriptor")]
     Selector(usize),
+    /// The first pass is done and a second texture pass is still needed.
     #[error("shared-shade UV primary pass completed; descriptor0200 plus renderer+44 requires the secondary pass")]
     SecondaryPass,
 }

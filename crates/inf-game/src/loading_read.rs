@@ -13,9 +13,12 @@ use std::io::{self, Read};
 
 use thiserror::Error;
 
+/// The routine called while a resource file is read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ResourceReadCallback {
+    /// No routine is called.
     None,
+    /// The loading screen's routine is called.
     LoadingCallback,
 }
 
@@ -56,6 +59,7 @@ pub trait ResourceReadHost {
     fn invoke_loading_callback(&mut self, state: &mut ResourceReadState, raw_progress: u32) -> u32;
 }
 
+/// One request to read a resource file, with the reader and the host that tracks progress.
 pub struct ResourceReadRequest<'a, R: Read + ?Sized, H: ResourceReadHost + ?Sized> {
     pub state: &'a mut ResourceReadState,
     pub source: &'a mut R,
@@ -63,18 +67,23 @@ pub struct ResourceReadRequest<'a, R: Read + ?Sized, H: ResourceReadHost + ?Size
     pub host: &'a mut H,
 }
 
+/// Everything that can go wrong while reading a resource file.
 #[derive(Debug, Error)]
 pub enum ResourceReadError {
+    /// The total length is not valid.
     #[error("resource destination length {length} does not fit the native DWORD total")]
     TotalLength { length: usize },
+    /// A range lies outside the backing data.
     #[error("resource read [{offset}, {offset}+{length}) exceeds supplied backing {total}")]
     BackingRange {
         offset: u32,
         length: u32,
         total: u32,
     },
+    /// A chunk of zero length was requested.
     #[error("resource read reached a zero-progress chunk at {offset} before total {total}")]
     ZeroChunk { offset: u32, total: u32 },
+    /// The file could not be read.
     #[error("resource exact read at {offset}, length {length}, failed: {source}")]
     Io {
         offset: u32,
@@ -82,6 +91,7 @@ pub enum ResourceReadError {
         #[source]
         source: io::Error,
     },
+    /// The progress routine returned a value that stops the read.
     #[error("resource callback returned native nonzero value {value:#010x}")]
     CallbackReturn { value: u32 },
 }

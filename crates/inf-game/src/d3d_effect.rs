@@ -27,12 +27,16 @@ use crate::{
 /// affine coordinates and bit 4000 the 0-2 diagonal.
 const MODE_FREE: u32 = 0x4120;
 
+/// How an effect quad is shaded: plain when near, with colour and fog when far.
 #[derive(Clone, Copy, Debug)]
 pub enum EffectQuadShading {
+    /// Near the camera, with no fog.
     Near,
+    /// Far from the camera, drawn with a colour and fog.
     Far { color: u32, fog: [u8; 4] },
 }
 
+/// An effect quad read from a draw command.
 #[derive(Clone, Copy, Debug)]
 pub struct EffectQuad<'a> {
     pub vertices: [FlatVertex; 4],
@@ -49,29 +53,38 @@ pub struct EffectQuad<'a> {
     pub shading: EffectQuadShading,
 }
 
+/// Whether the quad needs a second texture pass after the first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EffectQuadContinuation {
+    /// The quad is finished after one pass.
     Complete,
     /// Native commits the primary fans before starting the unowned secondary.
     SecondaryPassRequired,
 }
 
+/// The first pass of an effect quad ready to draw, and whether a second pass follows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EffectQuadSubmission {
     pub primary: D3dTexturedSubmission<4, 2>,
     pub continuation: EffectQuadContinuation,
 }
 
+/// Everything that can go wrong while reading an effect quad.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum EffectPixelError {
+    /// The draw command does not carry the data a quad needs.
     #[error("effect quad requires near 0040EF30/three blocks or far 00411D50/four blocks")]
     Packet,
+    /// A field the quad needs is missing from the command.
     #[error("effect quad is missing {field} at payload offset {offset:#x}")]
     Unknown { field: &'static str, offset: usize },
+    /// The command has no texture for the quad.
     #[error("effect quad requires a Handler-3 relocation at payload+24")]
     Texture,
+    /// The texture selector does not name a real texture.
     #[error("effect sprite selector {0} does not identify a physical descriptor")]
     Selector(usize),
+    /// The first pass is done and a second texture pass is still needed.
     #[error("effect primary pass completed; descriptor0200 plus renderer+44 requires the secondary texture pass")]
     SecondaryPass,
 }
