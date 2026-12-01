@@ -133,12 +133,14 @@ pub struct FurnitureCustomTrail {
 
 /// Reached process operands for 004358A0, deliberately without inert defaults.
 pub trait FurnitureCustomVertexHost {
+    /// The error this host reports.
     type Error;
 
     /// Raw signedDWORD0055F154, not capped simulation delta.
     fn load_factor(&mut self) -> Result<i32, Self::Error>;
     /// Actual 0048F060 result and shared process RNG mutation.
     fn random(&mut self) -> Result<u32, Self::Error>;
+    /// Starts a trail for a furniture item.
     fn birth_trail(&mut self, request: FurnitureCustomTrail) -> Result<(), Self::Error>;
 }
 
@@ -193,8 +195,10 @@ pub fn compute_furniture_custom_vertex<H: FurnitureCustomVertexHost + ?Sized>(
 /// Projection is required, including its partial writes on failure. Returning
 /// EAX causes the caller to write the full DWORD at slot+10 only on success.
 pub trait ModelVertexProjector {
+    /// The error this host reports.
     type Error;
 
+    /// Projects a model vertex to the screen.
     fn project(
         &mut self,
         input: ModelVertexInput,
@@ -456,6 +460,7 @@ impl ModelSurfaceVertexRequest {
 /// alias mutation and vertex-buffer rebinding remain outside it. Unpublished
 /// partial temporary writes belong to the service, not the destination slot.
 pub trait ModelSurfaceVertexCallbacks {
+    /// Generates the vertex of a surface callback.
     fn generate(
         &mut self,
         vertices: &ModelVertices,

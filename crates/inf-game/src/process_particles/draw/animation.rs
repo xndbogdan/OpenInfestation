@@ -3,14 +3,18 @@
 use inf_formats::{FrontendExecutable, FrontendExecutableError};
 use thiserror::Error;
 
+/// Everything that can go wrong while reading a particle animation.
 #[derive(Debug, Error)]
 pub enum ParticleAnimationError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// An animation has no frames.
     #[error("particle animation table {table:08X} has zero frames")]
     ZeroFrames { table: u32 },
 }
 
+/// The address of an animation frame in the executable.
 pub fn frame_address(
     executable: FrontendExecutable<'_>,
     table: u32,
@@ -27,6 +31,7 @@ pub fn frame_address(
     Ok(base.wrapping_sub(index * 10))
 }
 
+/// One frame of a particle animation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParticleAnimationFrame {
     pub sprite_slot: i16,
@@ -36,6 +41,7 @@ pub struct ParticleAnimationFrame {
 }
 
 impl ParticleAnimationFrame {
+    /// Reads an animation frame from the executable.
     pub fn read(
         executable: FrontendExecutable<'_>,
         address: u32,

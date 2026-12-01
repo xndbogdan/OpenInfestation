@@ -10,6 +10,7 @@ use serde::Serialize;
 
 use crate::{HandlerResources, SceneContext};
 
+/// One overlay that has been loaded, with its bytes and its parsed handler resources.
 #[derive(Debug)]
 pub struct LoadedOverlay {
     pub(crate) key: OverlayKey,
@@ -22,30 +23,37 @@ pub struct LoadedOverlay {
 }
 
 impl LoadedOverlay {
+    /// The overlay's key.
     pub fn key(&self) -> &OverlayKey {
         &self.key
     }
 
+    /// The overlay's file path.
     pub fn path(&self) -> &Path {
         &self.path
     }
 
+    /// The overlay's bytes.
     pub fn bytes(&self) -> &[u8] {
         &self.bytes
     }
 
+    /// The overlay's resource requests.
     pub fn requests(&self) -> &RequestTable {
         &self.requests
     }
 
+    /// How the overlay is divided into regions.
     pub fn layout(&self) -> &OverlayLayout {
         &self.layout
     }
 
+    /// The overlay's parsed resources, one per handler.
     pub fn handlers(&self) -> &[HandlerResources] {
         &self.handlers
     }
 
+    /// The region and resources of one handler.
     pub fn handler(&self, handler: u8) -> Option<(&HandlerRegion, &HandlerResources)> {
         self.layout
             .regions
@@ -88,18 +96,22 @@ impl LoadedScene {
         }
     }
 
+    /// The level, difficulty and language of the scene.
     pub fn context(&self) -> SceneContext {
         self.context
     }
 
+    /// The overlays of the scene.
     pub fn overlays(&self) -> &[LoadedOverlay] {
         &self.overlays
     }
 
+    /// Where each resource of the scene lives.
     pub fn registrations(&self) -> &[ResourceRegistration] {
         &self.registrations
     }
 
+    /// The registration of a resource by handler and game-wide number.
     pub fn resource(&self, handler: u8, global_index: u16) -> Option<&ResourceRegistration> {
         let index = self
             .slots
@@ -108,6 +120,7 @@ impl LoadedScene {
         index.map(|index| &self.registrations[index])
     }
 
+    /// A summary of the scene.
     pub fn summary(&self) -> SceneSummary {
         let handlers = std::array::from_fn(|handler| HandlerSummary {
             handler: handler as u8,
@@ -176,10 +189,13 @@ impl LoadedScene {
     }
 }
 
+/// Whether a scene's resources belong to the scene or stay resident across scenes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ResourceScope {
+    /// The resources belong to the scene alone.
     IndependentScene,
+    /// The resources stay resident.
     ResidentResources,
 }
 
@@ -204,6 +220,7 @@ pub struct SceneSummary {
     pub handlers: [HandlerSummary; HANDLER_COUNT],
 }
 
+/// A summary of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct OverlaySummary {
     pub key: OverlayKey,
@@ -212,6 +229,7 @@ pub struct OverlaySummary {
     pub handlers: Vec<u8>,
 }
 
+/// A summary of one handler's resources.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct HandlerSummary {
     pub handler: u8,

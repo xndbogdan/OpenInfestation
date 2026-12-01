@@ -91,21 +91,28 @@ static BLIT_VERTEX: &[u8] = include_bytes!("../shaders/vk_blit.vert.spv");
 static BLIT_FRAGMENT: &[u8] = include_bytes!("../shaders/vk_blit.frag.spv");
 static DOWNSAMPLE_FRAGMENT: &[u8] = include_bytes!("../shaders/vk_downsample.frag.spv");
 
+/// Everything that can go wrong with the Vulkan device.
 #[derive(Debug, Error)]
 pub enum VkDeviceError {
+    /// The Vulkan library could not be loaded.
     #[error("Vulkan loader: {0}")]
     Loader(String),
+    /// The device's thread failed.
     #[error("Vulkan device thread: {0}")]
     Thread(String),
+    /// A Vulkan call failed.
     #[error("Vulkan {operation}: {result}")]
     Call {
         operation: &'static str,
         result: vk::Result,
     },
+    /// The window surface could not be made.
     #[error("Vulkan surface: {0}")]
     Surface(String),
+    /// No suitable device was found.
     #[error("no Vulkan 1.3 device with graphics{0}, dynamic rendering and synchronization2")]
     NoDevice(&'static str),
+    /// Memory could not be allocated.
     #[error("Vulkan memory: {0}")]
     Memory(String),
 }

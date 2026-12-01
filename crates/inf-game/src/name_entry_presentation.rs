@@ -20,12 +20,16 @@ use crate::{
     software_scene::{SoftwareScene, SoftwareSceneError},
 };
 
+/// Everything that can go wrong while presenting the name-entry overlay.
 #[derive(Debug, Error)]
 pub enum NameEntryPresentationError {
+    /// The scene failed.
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
+    /// A resource could not be submitted to the scene.
     #[error(transparent)]
     Submission(#[from] SceneResourceError<SoftwareSceneError>),
+    /// The text could not be drawn.
     #[error(transparent)]
     Text(#[from] MenuTextError<RenderResourceError, SoftwareGlyphError>),
 }
@@ -39,6 +43,7 @@ pub struct SoftwareNameEntry<'a, 'f, 'r> {
 }
 
 impl<'a, 'f, 'r> SoftwareNameEntry<'a, 'f, 'r> {
+    /// Starts presenting on a scene with the given resources.
     pub fn new(scene: &'a mut SoftwareScene<'f, 'r>, resources: RenderResources<'r>) -> Self {
         Self {
             scene,

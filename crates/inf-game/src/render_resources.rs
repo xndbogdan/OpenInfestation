@@ -10,17 +10,25 @@ use thiserror::Error;
 
 use crate::{HandlerResources, ResidentRegistration, ResidentRuntime};
 
+/// What kind of resource the renderer asks for: a string, sprite, font, style, material or model.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RenderResourceKind {
+    /// A text string.
     String,
+    /// A sprite.
     Sprite,
+    /// A font.
     Font,
+    /// A text style.
     Style,
+    /// A material.
     Material,
+    /// A model.
     Model,
 }
 
 impl RenderResourceKind {
+    /// The overlay handler that holds this kind of resource.
     pub const fn handler(self) -> u8 {
         match self {
             Self::String => 0,
@@ -31,11 +39,13 @@ impl RenderResourceKind {
             Self::Model => 8,
         }
     }
+    /// The memory pool the original keeps this kind of resource in.
     pub const fn native_pool(self) -> u32 {
         crate::native_pools::NATIVE_HANDLER_POOLS[self.handler() as usize].pool
     }
 }
 
+/// A request for one resource by kind and slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RenderResourceRequest {
     pub kind: RenderResourceKind,
@@ -45,27 +55,37 @@ pub struct RenderResourceRequest {
 }
 
 impl RenderResourceRequest {
+    /// The slot of the requested resource.
     pub const fn slot(self) -> i16 {
         self.argument as i16
     }
 }
 
+/// Where a resource comes from.
 #[derive(Clone, Copy, Debug)]
 pub struct RenderSource<'a> {
     pub registration: &'a ResidentRegistration,
     pub bytes: &'a [u8],
 }
 
+/// The data of a resource, by kind.
 #[derive(Clone, Copy, Debug)]
 pub enum RenderResourceData<'a> {
+    /// The bytes of a string.
     String(&'a [u8]),
+    /// A sprite.
     Sprite(&'a SpriteEntry),
+    /// A font.
     Font(&'a Font),
+    /// A text style number.
     Style(u32),
+    /// A material colour.
     Material(MaterialValue),
+    /// A model.
     Model(&'a ModelEntry),
 }
 
+/// One resource found for the renderer, with where it came from.
 #[derive(Clone, Copy, Debug)]
 pub struct RenderResource<'a> {
     pub request: RenderResourceRequest,
@@ -73,16 +93,22 @@ pub struct RenderResource<'a> {
     pub data: RenderResourceData<'a>,
 }
 
+/// Everything that can go wrong while looking up a render resource.
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum RenderResourceError {
+    /// The slot number is negative.
     #[error("render resource {request:?} has no valid signed low-word index")]
     NegativeIndex { request: RenderResourceRequest },
+    /// The resource is not loaded.
     #[error("render resource {request:?} is not resident; lazy loading requires its owner")]
     NotResident { request: RenderResourceRequest },
+    /// The resource has no registration.
     #[error("render resource {request:?} registration does not resolve to its typed local record")]
     Registration { request: RenderResourceRequest },
+    /// The sprite has no usable size.
     #[error("sprite {slot} has no first physical variant for logical-entry dimensions")]
     SpriteDimensions { slot: i16 },
+    /// The sprite has no variant for the render mode.
     #[error("sprite {slot} has no physical variant for {mode:?}")]
     SpriteVariant { slot: i16, mode: SpriteRenderMode },
 }
@@ -90,12 +116,16 @@ pub enum RenderResourceError {
 /// A Handler-10 registration read outside the typed render pools.
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum Handler10Error {
+    /// The handler 10 slot is not loaded.
     #[error("Handler-10 global slot {0} is not resident")]
     NotResident(u16),
+    /// The handler 10 slot does not lead to its record.
     #[error("Handler-10 global slot {0} does not resolve to its local record")]
     Registration(u16),
+    /// The handler 10 slot's dimensions lie outside its data.
     #[error("Handler-10 global slot {0}'s +10 dimensions lie outside its payload")]
     Bounds(u16),
+    /// The handler 10 slot's sample grid could not be read.
     #[error("Handler-10 global slot {slot}: {error}")]
     Grid {
         slot: u16,
@@ -103,6 +133,7 @@ pub enum Handler10Error {
     },
 }
 
+/// Lookups of the resources that are loaded, for the renderer.
 #[derive(Clone, Copy)]
 pub struct RenderResources<'a> {
     runtime: &'a ResidentRuntime,
@@ -127,6 +158,7 @@ pub struct WorldStrings {
 }
 
 impl<'a> RenderResources<'a> {
+    /// Starts the lookups on the loaded resources.
     pub fn new(runtime: &'a ResidentRuntime) -> Self {
         Self {
             runtime,
@@ -228,6 +260,7 @@ impl<'a> RenderResources<'a> {
             .expect("typed render handler")
     }
 
+    /// Finds a resource.
     pub fn resolve(
         self,
         request: RenderResourceRequest,
@@ -315,6 +348,7 @@ impl<'a> RenderResource<'a> {
         Ok([first.width, first.height])
     }
 
+    /// Chooses the variant of a sprite to draw for a render mode.
     pub fn select_sprite(
         self,
         mode: SpriteRenderMode,
@@ -396,6 +430,7 @@ impl crate::settings_row::SettingsRowResources for RenderResources<'_> {
     }
 }
 
+/// A sprite chosen for drawing.
 #[derive(Clone, Copy, Debug)]
 pub struct RenderSprite<'a> {
     pub source: RenderSource<'a>,

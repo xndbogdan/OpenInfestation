@@ -21,6 +21,7 @@ use crate::{
 /// Model slots in submission order (object word +38).
 pub const NAME_ENTRY_BACKDROP_MODELS: [i16; 3] = [748, 757, 744];
 
+/// The backdrop of the name-entry screen for one frame.
 #[derive(Clone, Copy, Debug)]
 pub struct NameEntrySceneFrame {
     /// Focal 00546F20/24 (published as-is), surface width/height, and the

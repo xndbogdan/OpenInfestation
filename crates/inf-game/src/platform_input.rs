@@ -37,6 +37,7 @@ use crate::input::{
     InputStateError,
 };
 
+/// Something that happened on the keyboard or a pad.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InputNotification {
     /// Use the event's physical scancode. Repeated key-down notifications are
@@ -65,7 +66,9 @@ pub enum InputNotification {
 /// an idle axis).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PadSample {
+    /// One reading of the pad: the buttons and axes.
     Read { buttons: u32, axes: [u32; 6] },
+    /// The pad reading failed.
     Failed,
 }
 
@@ -148,10 +151,14 @@ fn pad_axis_rest(native_type: u8) -> AxisRest {
     }
 }
 
+/// What a keyboard event changed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyboardUpdate {
+    /// The held keys changed.
     Changed,
+    /// Nothing changed.
     Unchanged,
+    /// The key has no place in the game's key numbering.
     UnsupportedScancode,
 }
 

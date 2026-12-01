@@ -14,9 +14,12 @@ use crate::{
     model_vertices::{ModelVertexInput, ModelVertexProjection, ModelVertexProjector},
 };
 
+/// How the terrain is lit.
 #[derive(Clone, Copy, Debug)]
 pub enum TerrainLighting<'a> {
+    /// No lighting.
     Disabled,
+    /// Lit by the dynamic lights around.
     Dynamic {
         /// Native low WORD anchors0054E2F0/00548400.
         anchors: [u16; 2],
@@ -27,12 +30,16 @@ pub enum TerrainLighting<'a> {
     },
 }
 
+/// Whether the strip is drawn near or far.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TerrainStripMode {
+    /// A strip near the camera.
     Near,
+    /// A strip far from the camera.
     Far,
 }
 
+/// What is needed to draw one terrain strip.
 #[derive(Clone, Copy)]
 pub struct TerrainStripRequest<'a> {
     pub terrain: &'a crate::terrain_runtime::TerrainRuntime,
@@ -46,6 +53,7 @@ pub struct TerrainStripRequest<'a> {
     pub far_color: u32,
 }
 
+/// One terrain vertex: colour, flags, projection and world position.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TerrainVertex {
     pub rgb: [u8; 3],

@@ -23,6 +23,7 @@ pub struct ParticleActorCollisionCandidate {
     pub source_84: u32,
 }
 
+/// A request to test a particle against an actor's shape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParticleActorGeometryRequest {
     pub actor: ActorHandle,
@@ -36,6 +37,7 @@ pub struct ParticleFurnitureContact {
     pub xz: [u16; 2],
 }
 
+/// What the collision test needs to know about the world and the executable.
 pub struct ParticleCollisionContext<'a, 'world, 'exe> {
     pub particles: &'a mut ProcessParticleRuntime,
     pub request: &'a mut ParticleUpdateRequest<'world>,
@@ -46,12 +48,14 @@ pub struct ParticleCollisionContext<'a, 'world, 'exe> {
 /// Reached live services. Each callback must preserve its completed prefix on
 /// failure; the particle manager owns containment, retirement and retry policy.
 pub trait ParticleProjectileHost: ParticleUpdateHost {
+    /// Gives the shape of an actor for the collision test.
     fn actor_geometry(
         &mut self,
         request: ParticleActorGeometryRequest,
         context: &mut ParticleCollisionContext<'_, '_, '_>,
     ) -> Result<bool, Self::Error>;
 
+    /// Asks what furniture a projectile hit.
     fn furniture_query(
         &mut self,
         center: [u16; 3],

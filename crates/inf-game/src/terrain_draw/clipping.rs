@@ -17,6 +17,7 @@ use crate::{
     render_resources::RenderResource,
 };
 
+/// The view the terrain is clipped in: the transform and projection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainClipContext {
     /// Actual published0055F1F8..228, shared with the row projector.
@@ -26,6 +27,7 @@ pub struct TerrainClipContext {
     pub fog_factor: i32,
 }
 
+/// One terrain quad to clip at the near plane.
 #[derive(Clone, Copy, Debug)]
 pub struct TerrainClipRequest<'a> {
     /// Source order A(old),B(new),C(new+1),D(old+1). Projection/shade bytes
@@ -47,12 +49,16 @@ pub struct TerrainClipRequest<'a> {
 /// Native per-accepted-triangle effects. Queue submission retains earlier
 /// commands when a later sorting/resource/submission operation fails.
 pub trait TerrainClippingHost<'a> {
+    /// The error this host reports.
     type Error;
+    /// Gives the sort value of a material.
     fn material_sorting(&mut self) -> Result<bool, Self::Error>;
+    /// Gives the identity used to sort a texture.
     fn texture_sort_identity(
         &mut self,
         texture: RenderResource<'a>,
     ) -> Result<TextureSortIdentity, Self::Error>;
+    /// Hands a prepared draw command to the draw queue.
     fn submit(&mut self, command: PrimitiveCommand<'a>) -> Result<(), Self::Error>;
 }
 

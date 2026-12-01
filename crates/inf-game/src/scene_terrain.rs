@@ -71,6 +71,7 @@ pub struct TerrainMeshVertex {
     pub albedo: f32,
 }
 
+/// The ground of the world as a triangle mesh the path tracer reads.
 #[derive(Debug)]
 pub struct TerrainMesh {
     /// New for every mesh built, so the device knows to upload it.
@@ -296,6 +297,7 @@ pub fn terrain_mesh(terrain: &TerrainRuntime, light: [f32; 3]) -> Arc<TerrainMes
 }
 
 impl TerrainMesh {
+    /// Builds the terrain mesh for a light direction.
     pub fn build(terrain: &TerrainRuntime, light: [f32; 3]) -> Self {
         let spacing = terrain.sampling().spacing.units();
         let step = usize::from(spacing >> 7);

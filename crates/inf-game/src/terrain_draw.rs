@@ -33,6 +33,7 @@ use crate::{
 };
 use thiserror::Error;
 
+/// How coarsely the terrain is sampled: the spacing between cells and its mask.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainGrid {
     pub spacing: u16,
@@ -40,6 +41,7 @@ pub struct TerrainGrid {
 }
 
 impl TerrainGrid {
+    /// The coarse grid used for far terrain.
     pub const FAR: Self = Self {
         spacing: 512,
         mask: 511,
@@ -110,6 +112,7 @@ pub struct TerrainDrawRequest<'a> {
     pub inputs: TerrainDrawInputs<'a>,
 }
 
+/// What is needed to draw the furniture of the terrain.
 pub struct TerrainFurnitureRequest<'a> {
     pub terrain: &'a mut TerrainRuntime,
     pub domain: &'a FurnitureDomain,
@@ -118,12 +121,18 @@ pub struct TerrainFurnitureRequest<'a> {
     pub far_color: u32,
 }
 
+/// A part of the terrain drawing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TerrainFeature {
+    /// The furniture.
     Furniture,
+    /// The particles.
     Particles,
+    /// The near strip.
     NearStrip,
+    /// The water strip.
     WaterStrip,
+    /// The far strip.
     FarStrip,
 }
 
@@ -131,60 +140,89 @@ pub enum TerrainFeature {
 /// error after a committed prefix; the traversal reports that feature and
 /// continues the next native strip/pass. `omitted` must log the supplied cause.
 pub trait TerrainDrawHost<'a> {
+    /// The error this host reports.
     type Error;
+    /// Gives the material colour for a resource.
     fn material(&mut self, slot: i16) -> Result<u32, Self::Error>;
+    /// Gives the texture for a resource.
     fn texture(&mut self, slot: i16) -> Result<Option<RenderResource<'a>>, Self::Error>;
+    /// Gives the sort value of a material.
     fn material_sorting(&mut self) -> Result<bool, Self::Error>;
+    /// Gives the identity used to sort a texture.
     fn texture_sort_identity(
         &mut self,
         texture: RenderResource<'a>,
     ) -> Result<TextureSortIdentity, Self::Error>;
+    /// Publishes the far colour of the terrain draw.
     fn publish_far_color(&mut self, color: u32) -> Result<(), Self::Error>;
+    /// Publishes the fade of the terrain draw.
     fn publish_fade(&mut self, fade: [i32; 2]) -> Result<(), Self::Error>;
+    /// Starts timing the terrain draw.
     fn begin_timing(&mut self) -> Result<(), Self::Error>;
+    /// Stops timing the terrain draw.
     fn end_timing(&mut self) -> Result<(), Self::Error>;
+    /// Draws the furniture of the terrain.
     fn furniture(&mut self, request: TerrainFurnitureRequest<'_>) -> Result<(), Self::Error>;
+    /// Gives birth to particles while the terrain draws.
     fn particles(&mut self, request: TerrainParticleEmissionRequest<'_>)
         -> Result<(), Self::Error>;
+    /// Draws the water of the terrain.
     fn water(
         &mut self,
         request: TerrainStripRequest<'_>,
     ) -> Result<TerrainDrawOutcome, Self::Error>;
+    /// Reports a tile that was clipped.
     fn clipped_tile(&mut self, request: TerrainClipRequest<'a>) -> Result<usize, Self::Error>;
+    /// Draws a terrain quad.
     fn submit_quad(&mut self, command: TerrainQuadCommand<'a>) -> Result<(), Self::Error>;
+    /// Reports a part of the terrain that was left out.
     fn omitted(&mut self, feature: TerrainFeature, error: TerrainDrawError<Self::Error>);
 }
 
+/// Everything that can go wrong in the terrain traversal.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum TerrainDrawFault {
+    /// The grid is not valid.
     #[error("unsupported native terrain grid {spacing}/{mask:#x}")]
     Grid { spacing: u16, mask: u16 },
+    /// The flat footprint is not valid.
     #[error("native terrain footprint has four horizontal edges")]
     FlatFootprint,
+    /// A row is wider than the row buffer.
     #[error("terrain row {left}..{right} exceeds the native fifteen-vertex buffer")]
     RowCapacity { left: i16, right: i16 },
+    /// A value was read that was never written.
     #[error("terrain tile references an unwritten {field}")]
     Unwritten { field: &'static str },
+    /// A vertex is out of range.
     #[error("terrain strip vertex {index} is outside its initialized buffer of {count}")]
     Vertex { index: i32, count: usize },
+    /// The orientation is not valid.
     #[error("terrain texture blend orientation {0:#x} is not a permutation")]
     Orientation(u32),
+    /// A texture is missing.
     #[error("terrain texture has an incompatible resident record")]
     Texture,
+    /// A division by zero was reached.
     #[error("terrain native division overflowed or divided by zero")]
     Division,
+    /// A light grid cell is out of range.
     #[error("terrain dynamic light grid has {0} bytes rather than90*90*3")]
     LightGrid(usize),
 }
 
+/// Everything that can go wrong while the terrain is drawn.
 #[derive(Debug, Error)]
 pub enum TerrainDrawError<E> {
+    /// The terrain traversal failed.
     #[error(transparent)]
     Fault(#[from] TerrainDrawFault),
+    /// The game failed to supply what the drawing needs.
     #[error("required terrain draw host operation failed")]
     Host(E),
 }
 
+/// What the terrain drawing did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TerrainDrawOutcome {
     pub quads: usize,

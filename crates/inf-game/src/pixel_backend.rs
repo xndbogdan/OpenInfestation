@@ -24,7 +24,9 @@ use crate::{
 /// `invocation.receiver_offset`; portable renderer handles are never
 /// fabricated into native addresses here.
 pub trait PixelBackend<'a> {
+    /// The error this host reports.
     type Error;
+    /// Draws the commands of a frame.
     fn draw(
         &mut self,
         invocation: DrawInvocation,

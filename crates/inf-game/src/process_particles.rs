@@ -6,17 +6,28 @@ use std::collections::VecDeque;
 
 use thiserror::Error;
 
+/// Particle sounds.
 pub mod audio;
+/// Where particles are born.
 pub mod births;
+/// Drawing the particles.
 pub mod draw;
+/// The factories that create particles.
 pub mod factories;
+/// The visual a projectile leaves where it hits.
 pub mod impact;
+/// Particles aimed along a direction.
 pub mod oriented;
+/// Splash particles.
 pub mod splashes;
+/// Particle timing.
 pub mod timing;
+/// Moving the particles each tick.
 pub mod update;
 
+/// The number of particles the pool holds.
 pub const PARTICLE_POOL_SIZE: usize = 400;
+/// The number of particle lists.
 pub const PARTICLE_LIST_COUNT: usize = 6;
 const PARTICLE_BYTES: usize = 64;
 
@@ -24,15 +35,20 @@ const PARTICLE_BYTES: usize = 64;
 /// payload byte: it prevents replaying partial effects or temporary draw XYZ.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ParticleStopPhase {
+    /// The particle stopped while it was moving.
     Update,
+    /// The particle stopped while it was colliding.
     Collision,
+    /// The particle stopped while it was being retired.
     Retirement,
+    /// The particle stopped while it was being drawn.
     Draw,
 }
 
 /// Native particle payload, after its eight-byte allocation header.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ParticleId {
+    /// A particle in the pool.
     Pool(u16),
     /// Nonnull process record 0054EC60, also mutated by real constructors.
     Scratch,
@@ -44,6 +60,7 @@ pub enum ParticleId {
 pub struct ParticleVectorBytes(pub [Option<u8>; 6]);
 
 impl ParticleVectorBytes {
+    /// Makes the bytes of a vector from three words.
     pub fn from_words(words: [u16; 3]) -> Self {
         let mut bytes = [None; 6];
         for (axis, word) in words.into_iter().enumerate() {
@@ -61,6 +78,7 @@ impl From<[u16; 3]> for ParticleVectorBytes {
     }
 }
 
+/// One particle: its raw record bytes.
 #[derive(Clone, Debug)]
 pub struct ParticleRecord {
     bytes: [u8; PARTICLE_BYTES],
@@ -82,30 +100,37 @@ impl ParticleRecord {
         }
     }
 
+    /// Reads a byte of the particle record.
     pub fn read_byte(&self, offset: usize) -> Result<u8, ParticleError> {
         Ok(self.read::<1>(offset)?[0])
     }
 
+    /// Reads a 16-bit value of the particle record.
     pub fn read_word(&self, offset: usize) -> Result<u16, ParticleError> {
         Ok(u16::from_le_bytes(self.read::<2>(offset)?))
     }
 
+    /// Reads a 32-bit value of the particle record.
     pub fn read_dword(&self, offset: usize) -> Result<u32, ParticleError> {
         Ok(u32::from_le_bytes(self.read::<4>(offset)?))
     }
 
+    /// Writes a 16-bit value into the particle record.
     pub fn write_word(&mut self, offset: usize, value: u16) -> Result<(), ParticleError> {
         self.write(offset, &value.to_le_bytes())
     }
 
+    /// Writes a 32-bit value into the particle record.
     pub fn write_dword(&mut self, offset: usize, value: u32) -> Result<(), ParticleError> {
         self.write(offset, &value.to_le_bytes())
     }
 
+    /// The particle's position.
     pub fn position(&self) -> Result<[u16; 3], ParticleError> {
         Ok([self.read_word(4)?, self.read_word(6)?, self.read_word(8)?])
     }
 
+    /// Sets the particle's position.
     pub fn write_position(&mut self, position: [u16; 3]) -> Result<(), ParticleError> {
         for (axis, word) in position.into_iter().enumerate() {
             self.write_word(4 + axis * 2, word)?;
@@ -133,6 +158,7 @@ impl ParticleRecord {
         Ok(())
     }
 
+    /// Reads bytes from a particle source.
     pub fn source_bytes<const N: usize>(
         &self,
         offset: usize,
@@ -186,6 +212,7 @@ impl ParticleRecord {
     }
 }
 
+/// A request to allocate a particle: how big it is and which category may be reclaimed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParticleAllocationRequest {
     /// 00466100 ECX; native allocator ignores size after receiving it.
@@ -198,6 +225,7 @@ pub struct ParticleAllocationRequest {
     pub phase: Option<u32>,
 }
 
+/// What is needed to build a particle: category, position, velocity, source and flags.
 pub struct ParticleConstruction {
     pub category: usize,
     pub position: ParticleVectorBytes,
@@ -208,28 +236,40 @@ pub struct ParticleConstruction {
     pub flags: u32,
 }
 
+/// Everything that can go wrong with the particles.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ParticleError {
+    /// The pool index is not valid.
     #[error("particle pool index {0} is outside 400 cells")]
     PoolIndex(u16),
+    /// The category is not valid.
     #[error("particle category {0} is outside six native lists")]
     Category(usize),
+    /// The particle has no phase.
     #[error("offline particle allocation requires the current phase")]
     MissingPhase,
+    /// A birth velocity is needed but missing.
     #[error("particle producer {address:08X} requires a nonnull velocity pointer")]
     RequiredBirthVelocity { address: u32 },
+    /// A value was read that was never written.
     #[error("particle bytes +{offset:02X} ({bytes}) are constructor-unwritten")]
     Unwritten { offset: usize, bytes: usize },
+    /// A read or write falls outside the record.
     #[error("particle range +{offset:02X} ({bytes}) exceeds the native payload")]
     RecordRange { offset: usize, bytes: usize },
+    /// A list pointer cannot be held in portable form.
     #[error("particle list/self pointer +{offset:02X} ({bytes}) requires portable list custody")]
     PortableListPointer { offset: usize, bytes: usize },
+    /// The particle's destructor is not available.
     #[error("particle {0:?} has no owned destructor")]
     Destructor(ParticleId),
+    /// The particle's list entry is missing.
     #[error("particle {0:?} has no live list node")]
     MissingNode(ParticleId),
+    /// The scratch memory could not be given back.
     #[error("scratch release requires its unowned native allocation header")]
     ScratchRelease,
+    /// The impact needs a destructor that is not available.
     #[error("particle {0:?} requires 00466280's reached impact service")]
     ImpactDestructorRequired(ParticleId),
 }
@@ -268,11 +308,13 @@ pub struct ProcessParticleRuntime {
 }
 
 impl ProcessParticleRuntime {
+    /// Queues a network message about a particle.
     pub fn queue_network_send(&mut self, id: u32, send: crate::network::protocol::GameSend) {
         self.network_sends
             .push((crate::network::next_send_order(), id, send));
     }
 
+    /// Takes the queued network messages in order.
     pub fn take_ordered_network_sends(&mut self) -> Vec<crate::network::OrderedSend> {
         std::mem::take(&mut self.network_sends)
     }
@@ -331,6 +373,7 @@ impl ProcessParticleRuntime {
         runtime
     }
 
+    /// The phase a particle stopped in, if it stopped.
     pub fn stopped_phase(&self, id: ParticleId) -> Option<ParticleStopPhase> {
         match id {
             ParticleId::Pool(slot) => self.stopped.get(usize::from(slot)).copied().flatten(),
@@ -381,6 +424,7 @@ impl ProcessParticleRuntime {
         Ok(height)
     }
 
+    /// The record of a particle.
     pub fn record(&self, id: ParticleId) -> Result<&ParticleRecord, ParticleError> {
         match id {
             ParticleId::Pool(index) => self
@@ -391,6 +435,7 @@ impl ProcessParticleRuntime {
         }
     }
 
+    /// The record of a particle, to change it.
     pub fn record_mut(&mut self, id: ParticleId) -> Result<&mut ParticleRecord, ParticleError> {
         match id {
             ParticleId::Pool(index) => self
@@ -407,21 +452,25 @@ impl ProcessParticleRuntime {
         self.occupants.get(index).copied().flatten()
     }
 
+    /// The active particles of a category.
     pub fn active(&self, category: usize) -> Result<&VecDeque<ParticleId>, ParticleError> {
         self.active
             .get(category)
             .ok_or(ParticleError::Category(category))
     }
 
+    /// The pending particles of a category.
     pub fn pending(&self, category: usize) -> Result<&VecDeque<ParticleId>, ParticleError> {
         self.pending
             .get(category)
             .ok_or(ParticleError::Category(category))
     }
 
+    /// The marker of the last allocation, if any.
     pub fn allocation_marker(&self) -> Option<u16> {
         self.allocation_marker
     }
+    /// The number of free particle slots.
     pub fn free_count(&self) -> usize {
         self.free.len()
     }

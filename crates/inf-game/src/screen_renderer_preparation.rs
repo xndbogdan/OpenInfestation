@@ -12,6 +12,7 @@ use crate::software_scene::{SoftwareRendererId, SoftwareScene};
 /// Renderer identities are owned handles, never native pointer values. A host
 /// with one backend must still validate each selected renderer.
 pub trait ScreenRendererPreparationHost<E> {
+    /// The type that stands for the renderer being prepared.
     type Renderer: Copy;
 
     /// 00495800 reads the surface's current renderer separately at each call.

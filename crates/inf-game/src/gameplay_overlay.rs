@@ -26,8 +26,11 @@ pub trait GameplayOverlayResources: MenuTextResources {
 
 /// What the full-screen overlay needs from the screen to draw: flat quads and text.
 pub trait GameplayOverlayHost {
+    /// The error this host reports.
     type Error;
+    /// Draws a flat quad.
     fn flat_quad(&mut self, quad: DirectFlatQuad) -> Result<(), Self::Error>;
+    /// Draws text.
     fn raw_text(&mut self, request: &mut RawMenuTextRequest<'_>) -> Result<(), Self::Error>;
 }
 

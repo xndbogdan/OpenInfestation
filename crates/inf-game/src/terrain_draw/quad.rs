@@ -13,15 +13,21 @@ use crate::{
     render_resources::{RenderResource, RenderResourceData},
 };
 
+/// Which draw routine a terrain quad uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TerrainQuadCallback {
+    /// Textured, near the camera.
     TexturedNear,
+    /// Textured, far from the camera.
     TexturedFar,
+    /// Coloured, near the camera.
     ColoredNear,
+    /// Coloured, far from the camera.
     ColoredFar,
 }
 
 impl TerrainQuadCallback {
+    /// The retail address of the routine.
     pub const fn native_address(self) -> u32 {
         match self {
             Self::TexturedNear => 0x0044ea60,
@@ -30,6 +36,7 @@ impl TerrainQuadCallback {
             Self::ColoredFar => 0x0044ea90,
         }
     }
+    /// The offset of the routine in the renderer's table.
     pub const fn renderer_virtual_offset(self) -> u32 {
         match self {
             Self::TexturedNear => 0xac,
@@ -40,6 +47,7 @@ impl TerrainQuadCallback {
     }
 }
 
+/// A terrain quad draw command.
 #[derive(Clone, Debug)]
 pub struct TerrainQuadCommand<'a> {
     pub callback: TerrainQuadCallback,
@@ -60,6 +68,7 @@ impl TerrainQuadCommand<'_> {
             *target = Some(byte);
         }
     }
+    /// Reads a 32-bit value of the command.
     pub fn read_u32(&self, offset: usize) -> Option<u32> {
         let b = self.payload.get(offset..offset + 4)?;
         Some(u32::from_le_bytes([b[0]?, b[1]?, b[2]?, b[3]?]))

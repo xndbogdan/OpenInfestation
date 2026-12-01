@@ -46,9 +46,11 @@ pub enum RadarActorKind {
     /// `+B8` answers: a banner (class 40). It enters on flag 1 alone,
     /// blinks on even fifteenths of the clock and draws four dots.
     Banner,
+    /// Another kind of actor.
     Other,
 }
 
+/// One actor as the radar sees it: its flags, position and the animation clock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RadarActor {
     /// `+2C`.
@@ -94,6 +96,7 @@ pub struct RadarBlipPass {
     pub resource_scanner: bool,
 }
 
+/// What the radar draws for an actor: a dot or a marker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RadarBlip {
     /// `004719E0(x, y, colour, pinned)`: the team's palette colour, halved
@@ -112,12 +115,14 @@ pub enum RadarBlip {
     },
 }
 
+/// Everything that can go wrong while working out the blips.
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum RadarBlipError {
     /// `[ebp-14]` keeps the previous spawner's style; the first one's is
     /// unwritten stack.
     #[error("a kind-{kind} spawner reads the style its predecessor left, and none did")]
     SpawnerStyle { kind: i8 },
+    /// An actor has no position.
     #[error("the walk's actor {index} has no position")]
     Position { index: usize },
 }

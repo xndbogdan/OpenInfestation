@@ -6,6 +6,8 @@
 
 use serde::{Deserialize, Serialize};
 
+/// The player's choices for the modern Vulkan look: ray tracing, upscaler, anti-aliasing,
+/// lighting and more.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ModernSettings {
@@ -99,6 +101,7 @@ impl ModernSupport {
         modern_sky: false,
     };
 
+    /// True if the choice of upscaler can run with these settings.
     pub fn runs(&self, upscaler: Upscaler) -> bool {
         upscaler == Upscaler::Off
             || Upscaler::ALL
@@ -149,16 +152,21 @@ impl ModernSettings {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Upscaler {
+    /// No upscaler.
     #[default]
     Off,
+    /// AMD FSR.
     Fsr,
+    /// NVIDIA DLSS.
     Dlss,
     /// DLSS Ray Reconstruction, which also denoises the bounce light.
     DlssRayReconstruction,
+    /// Intel XeSS.
     Xess,
 }
 
 impl Upscaler {
+    /// Every upscaler, in menu order.
     pub const ALL: [Self; 5] = [
         Self::Off,
         Self::Fsr,
@@ -183,15 +191,21 @@ impl Upscaler {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum UpscaleQuality {
+    /// Native resolution with anti-aliasing only.
     NativeAa,
+    /// The best picture at a lower render scale.
     #[default]
     Quality,
+    /// A balance of picture and speed.
     Balanced,
+    /// Faster, with a lower render scale.
     Performance,
+    /// The fastest, with the lowest render scale.
     UltraPerformance,
 }
 
 impl UpscaleQuality {
+    /// Every quality mode, in menu order.
     pub const ALL: [Self; 5] = [
         Self::NativeAa,
         Self::Quality,
@@ -220,16 +234,23 @@ impl UpscaleQuality {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum AntiAliasing {
+    /// No anti-aliasing.
     #[default]
     Off,
+    /// Fast approximate anti-aliasing, a pass over the finished image.
     Fxaa,
+    /// Subpixel morphological anti-aliasing, a pass over the finished image.
     Smaa,
+    /// Temporal anti-aliasing, which uses earlier frames.
     Taa,
+    /// Supersampling at twice the pixels.
     Ssaa2x,
+    /// Supersampling at four times the pixels.
     Ssaa4x,
 }
 
 impl AntiAliasing {
+    /// Every anti-aliasing mode, in menu order.
     pub const ALL: [Self; 6] = [
         Self::Off,
         Self::Fxaa,
@@ -267,13 +288,17 @@ impl AntiAliasing {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Lighting {
+    /// The remaster's own restrained look.
     #[default]
     Remaster,
+    /// A darker, more saturated look with stronger reflections, light shafts and glows.
     EyeCandy,
+    /// The same, with the water and metal mirrors, direct light and contrast pushed further.
     EyeCandyExtreme,
 }
 
 impl Lighting {
+    /// Every lighting look, in menu order.
     pub const ALL: [Self; 3] = [Self::Remaster, Self::EyeCandy, Self::EyeCandyExtreme];
 }
 

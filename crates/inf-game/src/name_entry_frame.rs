@@ -37,7 +37,9 @@ pub struct NameEntryFrameInput<'a> {
 /// of its renderer field. Surface renderer handles are resolved separately at
 /// each native lookup; hosts with one backend must still enforce its identity.
 pub trait NameEntryFrameHost: ScreenRendererPreparationHost<Self::Error> {
+    /// The error this host reports.
     type Error;
+    /// The type that stands for the context the frame is drawn in.
     type Context: Copy;
 
     /// Ordered 00495900/00495910 reads. The overlay retains this first size.
@@ -70,10 +72,13 @@ pub trait NameEntryFrameHost: ScreenRendererPreparationHost<Self::Error> {
     fn finish_surface_draw(&mut self) -> Result<(), Self::Error>;
 }
 
+/// Everything that can go wrong while drawing a name-entry frame.
 #[derive(Debug, Error)]
 pub enum NameEntryFrameError<E> {
+    /// The screen is in the wrong stage of its life.
     #[error("name-entry draw requires Ready lifecycle, currently {0:?}")]
     Lifecycle(ScreenLifecycle),
+    /// The game failed to supply what the frame needs.
     #[error("required name-entry frame operation failed: {0}")]
     Host(E),
 }

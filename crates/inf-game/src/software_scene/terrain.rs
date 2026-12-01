@@ -9,35 +9,46 @@ use crate::terrain_draw::{
     TerrainQuadCommand, TerrainStripRequest,
 };
 
+/// Everything that can go wrong while drawing terrain.
 #[derive(Debug, Error)]
 pub enum SoftwareTerrainError {
+    /// The data is held by the wrong owner.
     #[error("terrain source custody: {source}")]
     Custody {
         #[source]
         source: Box<dyn std::error::Error>,
     },
+    /// The scene failed.
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
+    /// A render resource could not be read.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// The texture identity could not be worked out.
     #[error(transparent)]
     TextureIdentity(#[from] SoftwareSceneServiceError),
+    /// The terrain drawing failed.
     #[error(transparent)]
     Native(#[from] TerrainDrawFault),
+    /// The data has no owner.
     #[error("native terrain service {0} has no production owner")]
     Unowned(&'static str),
+    /// Furniture could not be drawn.
     #[error("native furniture draw: {0}")]
     Furniture(String),
+    /// A particle could not be drawn.
     #[error("native terrain particle birth: {0}")]
     Particle(String),
 }
 
+/// A terrain feature that was left out of the drawing, and why.
 #[derive(Debug)]
 pub struct TerrainOmission {
     pub feature: TerrainFeature,
     pub reason: String,
 }
 
+/// What the terrain drawing did: the traversal, omissions and furniture.
 #[derive(Debug)]
 pub struct SceneTerrainOutcome {
     pub traversal: TerrainDrawOutcome,
@@ -74,6 +85,7 @@ impl SceneTerrainHost<'_, '_, '_, '_> {
 }
 
 impl<'f, 'r> SoftwareScene<'f, 'r> {
+    /// The tables of draw routines.
     pub fn primitive_tables(&self) -> &'r PrimitiveTables {
         self.tables
     }

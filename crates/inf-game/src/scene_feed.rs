@@ -257,6 +257,7 @@ pub struct SceneModelLight {
 }
 
 impl SceneModelLight {
+    /// Builds the model's light from the lighting the original gave it.
     pub fn from_model(lighting: ModelLighting) -> Self {
         let directional = lighting.directional_word.to_le_bytes();
         Self {
@@ -964,6 +965,7 @@ impl FeedFace {
 }
 
 impl<'r> SceneFeedBuilder<'r> {
+    /// Starts a scene feed for a camera and the material shifts.
     pub fn new(camera: SceneCamera, material_shifts: [u32; 3]) -> Self {
         let mut feed = SceneFeed::default();
         feed.begin(camera);

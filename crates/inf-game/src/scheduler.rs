@@ -18,7 +18,9 @@
 
 use serde::Serialize;
 
+/// The shortest time of one tick in microseconds.
 pub const MIN_TICK_MICROS: i32 = 8_000;
+/// The longest time of one tick in microseconds.
 pub const MAX_TICK_MICROS: i32 = 125_000;
 
 /// The two arguments to both session and linked-object virtual `+0x04`.
@@ -48,6 +50,7 @@ pub enum SchedulerActivity {
 /// must retain that ownership boundary. Each linked method must resolve the
 /// current object when called, as `004943A0` rereads the owner between calls.
 pub trait SchedulerHost {
+    /// The error this host reports.
     type Error;
 
     /// Whether `0055F4B0` identifies an input object belonging to this session.
@@ -101,6 +104,7 @@ impl Scheduler {
         }
     }
 
+    /// The clock of the last tick.
     pub fn last_clock_micros(&self) -> u64 {
         self.last_clock_micros
     }

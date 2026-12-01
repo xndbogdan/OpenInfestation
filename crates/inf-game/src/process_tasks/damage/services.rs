@@ -11,34 +11,48 @@ use crate::object_runtime::{
     ActorDamageReactionHost, ActorHandle, DerivedActorError, ObjectArena, ObjectError, ObjectId,
 };
 
+/// The services the damage reaction needs that are not provided.
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum RequiredDamageReactionService {
+    /// Whether a network game is running.
     #[error("required0047CBC0 network-active query")]
     NetworkActive,
+    /// The difficulty multiplier.
     #[error("required0048E7C0 difficulty multiplier")]
     DifficultyMultiplier,
+    /// The bonuses of the player who caused the damage.
     #[error("required0046B090 source player bonuses")]
     SourceBonuses,
+    /// The animation clock.
     #[error("required005471C0 animation clock")]
     AnimationTick,
+    /// Which statuses are excluded.
     #[error("required actor virtual+68 status exclusion")]
     ExcludesStatus,
+    /// The actor that last caused damage.
     #[error("required actor virtual+64 recent damage source")]
     RecentSource,
+    /// The time the last source was set.
     #[error("required recent source+5A8 animation timestamp")]
     RecentSourceTick,
+    /// The owner of the last source.
     #[error("required recent source+5A6 actor owner")]
     RecentSourceOwner,
+    /// A damage reaction effect.
     #[error("required actor damage reaction effect {0:?}")]
     Effect(ActorDamageReactionEffect),
 }
 
+/// Everything that can go wrong in the damage services.
 #[derive(Debug, Error)]
 pub enum NativeProcessActorDamageError {
+    /// The actor could not be used.
     #[error(transparent)]
     Derived(#[from] DerivedActorError),
+    /// The damage reaction failed.
     #[error(transparent)]
     Reaction(#[from] ActorDamageReactionError<RequiredDamageReactionService>),
+    /// An object could not be used.
     #[error(transparent)]
     Object(#[from] ObjectError),
 }
@@ -52,6 +66,7 @@ pub struct NativeProcessActorDamageServices<'a> {
 }
 
 impl<'a> NativeProcessActorDamageServices<'a> {
+    /// Starts the damage services.
     pub fn new(
         rng: &'a mut u32,
         process: &'a crate::process_particles::factories::ParticleFactoryProcessState,

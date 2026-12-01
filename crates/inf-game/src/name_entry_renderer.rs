@@ -35,6 +35,7 @@ pub struct SoftwareNameEntryContext {
     pub renderer: SoftwareRendererId,
 }
 
+/// The state the name-entry renderer keeps between frames.
 #[derive(Default, Debug)]
 pub struct NameEntryRendererState {
     pub published_renderer: Option<SoftwareRendererId>,
@@ -43,31 +44,41 @@ pub struct NameEntryRendererState {
     pub finished_draws: usize,
 }
 
+/// Everything that can go wrong while the name-entry renderer draws.
 #[derive(Debug, Error)]
 pub enum NameEntryRendererError {
+    /// The screen registry failed.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// The scene failed.
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
+    /// The overlay could not be presented.
     #[error(transparent)]
     Presentation(#[from] NameEntryPresentationError),
+    /// The overlay could not be drawn.
     #[error(transparent)]
     Overlay(#[from] NameEntryDrawError<RenderResourceError, NameEntryPresentationError>),
+    /// The context has no renderer.
     #[error("captured context has no association with this pixel renderer")]
     ContextRenderer,
+    /// The renderer is missing.
     #[error("selected renderer does not own this pixel surface")]
     Renderer,
     #[error(
         "surface dimensions {actual:?} differ from renderer {expected:?}; recreation is required"
     )]
+    /// The drawing surface is not usable.
     Surface {
         actual: [u32; 2],
         expected: [u32; 2],
     },
+    /// The drawing arena has the wrong size.
     #[error("draw arena size does not fit a native DWORD")]
     ArenaSize,
 }
 
+/// One frame of the name-entry screen on the CPU renderer.
 pub struct SoftwareNameEntryFrame<'a, 'f, 'r, 'w> {
     pub scene: &'a mut SoftwareScene<'f, 'r>,
     pub resources: RenderResources<'r>,

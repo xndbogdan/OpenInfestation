@@ -27,10 +27,15 @@ use crate::{
 /// native field, replay guard or a resumable constructor/mission transaction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayerPreparePhase {
+    /// Preparation has not started.
     NotStarted,
+    /// The owner of the player has been published.
     OwnerPublished,
+    /// The player is being built.
     Constructing,
+    /// The player's mission is being chosen.
     SelectingMission,
+    /// Preparation is complete.
     Complete,
 }
 
@@ -88,10 +93,13 @@ pub struct PlayerPrepareOutcome {
     pub selection: u32,
 }
 
+/// Everything that can go wrong while preparing a player.
 #[derive(Debug, Error)]
 pub enum PlayerPrepareError<E> {
+    /// The player could not be built.
     #[error(transparent)]
     Construction(#[from] PlayerConstructionError<E>),
+    /// The network mission selection is not supported.
     #[error("00487485 requires network mission selection for current DWORD {network:#010x}")]
     NetworkMissionSelection { network: u32 },
 }

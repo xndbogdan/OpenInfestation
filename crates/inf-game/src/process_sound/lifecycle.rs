@@ -10,9 +10,13 @@ use std::collections::BTreeMap;
 
 use inf_formats::{FrontendExecutable, FrontendExecutableError};
 
+/// Retail address of the sound handler resource.
 pub const SOUND_HANDLER_RESOURCE: u32 = 0x0054_5478;
+/// Retail address of the voice resource.
 pub const SOUND_VOICE_RESOURCE: u32 = 0x0054_4cf0;
+/// Retail address of the sound device resource.
 pub const SOUND_DEVICE_RESOURCE: u32 = 0x0054_5550;
+/// Retail address of the sound record resource.
 pub const SOUND_RECORD_RESOURCE: u32 = 0x0053_bb88;
 
 const RESOURCES: [u32; 6] = [
@@ -24,6 +28,7 @@ const RESOURCES: [u32; 6] = [
     SOUND_RECORD_RESOURCE,
 ];
 
+/// Counts which sound resources are held and how deeply they are nested.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SoundResourceLifecycle {
     counts: BTreeMap<u32, u32>,
@@ -33,19 +38,26 @@ pub struct SoundResourceLifecycle {
 #[cfg(test)]
 mod tests;
 
+/// Everything that can go wrong while acquiring or releasing sound resources.
 #[derive(Debug, thiserror::Error)]
 pub enum SoundLifecycleError<E> {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Source(#[from] FrontendExecutableError),
+    /// The resource is not known.
     #[error("required process lifecycle record {0:08X}")]
     UnknownResource(u32),
+    /// The resource's dependency table is not valid.
     #[error("unterminated dependency table {0:08X}")]
     DependencyTable(u32),
+    /// The game failed to acquire or release a resource.
     #[error("required sound lifecycle callback: {0}")]
     Host(E),
 }
 
+/// What the sound resources need from the game.
 pub trait SoundLifecycleHost {
+    /// The error this host reports.
     type Error;
 
     /// Native EAX is an opaque error identity; zero means normal completion.
@@ -57,6 +69,7 @@ pub trait SoundLifecycleHost {
 }
 
 impl SoundResourceLifecycle {
+    /// Starts the sound resources the way the original does at startup.
     pub fn native_startup(
         executable: FrontendExecutable<'_>,
     ) -> Result<Self, FrontendExecutableError> {
@@ -68,14 +81,17 @@ impl SoundResourceLifecycle {
         Ok(Self { counts, nesting: 0 })
     }
 
+    /// How many times a resource is held.
     pub fn count(&self, resource: u32) -> Option<u32> {
         self.counts.get(&resource).copied()
     }
 
+    /// How deeply acquiring is nested.
     pub fn nesting(&self) -> u32 {
         self.nesting
     }
 
+    /// Acquires a sound resource and the ones it depends on.
     pub fn acquire<H: SoundLifecycleHost>(
         &mut self,
         resource: u32,
@@ -132,6 +148,7 @@ impl SoundResourceLifecycle {
         Ok(error)
     }
 
+    /// Releases a sound resource.
     pub fn release<H: SoundLifecycleHost>(
         &mut self,
         resource: u32,

@@ -50,6 +50,7 @@ const _: () = {
     assert!(CONFIRM_CELL >= 0 && CONFIRM_CELL < GRID_CELLS as i32);
 };
 
+/// A move of the cursor on the name-entry grid.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NameEntryMove {
     /// 0045AC30: `(selection + 52) % 78`.
@@ -62,6 +63,7 @@ pub enum NameEntryMove {
     Right,
 }
 
+/// What activating the selected cell does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NameEntryActivate {
     /// Error byte +0x14C was set: 0045AB50 requests phase 3 directly.
@@ -108,10 +110,13 @@ pub fn tick_millis(delta_micros: i32) -> i32 {
     ((u64::from(delta_micros as u32).wrapping_mul(0x10624DD3)) >> 38) as i32
 }
 
+/// Everything that can go wrong in the name-entry screen.
 #[derive(Debug, Error)]
 pub enum NameEntryError {
+    /// The selected cell is outside the grid.
     #[error("name-entry selection {0} is outside 0..78")]
     Selection(i32),
+    /// The screen was built for a phase it does not serve.
     #[error("text-entry screen constructed for phase {0}; 00459060 serves 9, 10 and 11")]
     Phase(u32),
 }
@@ -140,7 +145,9 @@ pub enum IdentityTarget {
 /// initials scan/write; a nonNULL empty C-string writes an empty value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IdentityInitialsWrite<'a> {
+    /// Keep the initials the player had.
     Keep,
+    /// Write these initials.
     Write(&'a [u8]),
 }
 
@@ -211,6 +218,7 @@ pub enum NameEntryAction {
     ConfirmInput,
 }
 
+/// What confirming the name does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ConfirmOutcome {
     /// Completion delay nonzero: 0045AEB0 returns without effect.
@@ -221,6 +229,7 @@ pub enum ConfirmOutcome {
     Armed { delay_ms: i32 },
 }
 
+/// What happens when the name entry is completed.
 #[derive(Debug)]
 pub enum NameCompletion {
     /// Phases 10/11: identity persisted, phase 2 requested.
@@ -239,10 +248,12 @@ pub enum NameCompletion {
 /// Every operation is required; a backend that does not own the native
 /// effect must fail rather than manufacture success.
 pub trait NameEntryActions {
+    /// The error this host reports.
     type Error;
     /// `00463AB0 + 0x84` cheat flag. Bits are proven by 0045AEB0; the
     /// settings record they belong to is owned by the future settings host.
     fn grant_cheat_flag(&mut self, bit: u32) -> Result<(), Self::Error>;
+    /// Asks for a change of phase.
     fn request_phase(&mut self, phase: u32) -> Result<(), Self::Error>;
 }
 
@@ -297,14 +308,18 @@ pub struct NameEntryTick {
     pub phase: u32,
 }
 
+/// Everything that can go wrong while the name-entry screen runs.
 #[derive(Debug, Error)]
 pub enum NameEntryTickError<E> {
+    /// The name-entry state failed.
     #[error("name-entry state: {0}")]
     State(#[from] NameEntryError),
+    /// The game failed to supply what the screen needs.
     #[error("name-entry host callback failed")]
     Host(E),
 }
 
+/// The state of the name-entry screen: the grid selection, the typed name and its timers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NameEntryState {
     /// Editable NUL-terminated bytes at screen +0xF8 (without the NUL).
@@ -363,22 +378,27 @@ impl NameEntryState {
         })
     }
 
+    /// The name typed so far.
     pub fn name(&self) -> &[u8] {
         &self.name
     }
 
+    /// The identity loaded when the screen opened.
     pub fn loaded(&self) -> &LoadedIdentity {
         &self.loaded
     }
 
+    /// The selected cell of the grid.
     pub fn selection(&self) -> i32 {
         self.selection
     }
 
+    /// The longest name allowed.
     pub fn limit(&self) -> usize {
         self.limit
     }
 
+    /// The animation of the row the cursor moved along.
     pub fn row_anim(&self) -> i32 {
         self.row_anim
     }
@@ -393,14 +413,17 @@ impl NameEntryState {
         self.feedback
     }
 
+    /// True if the error flag is set.
     pub fn error(&self) -> bool {
         self.error
     }
 
+    /// Sets or clears the error flag.
     pub fn set_error(&mut self, error: bool) {
         self.error = error;
     }
 
+    /// Moves the selection to a cell.
     pub fn set_selection(&mut self, selection: i32) -> Result<(), NameEntryError> {
         if !(0..GRID_CELLS as i32).contains(&selection) {
             return Err(NameEntryError::Selection(selection));

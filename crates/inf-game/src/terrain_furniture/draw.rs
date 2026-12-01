@@ -32,6 +32,7 @@ pub struct FurnitureDrawState {
 }
 
 impl FurnitureDrawState {
+    /// Builds the furniture bases from the original maths.
     pub fn new(math: &NativeBasisMath) -> Self {
         let mut state = Self {
             current_basis: NativeBasis::INITIAL,
@@ -52,6 +53,7 @@ impl FurnitureDrawState {
         }
     }
 
+    /// The basis for a furniture state.
     pub fn basis(&self, state: u8) -> NativeBasis {
         self.bases[usize::from(state >> 4)]
     }
@@ -66,6 +68,7 @@ pub struct FurnitureDrawContext {
     pub far_color: u32,
 }
 
+/// What is needed to draw one furniture item.
 pub struct FurnitureDrawRequest<'a> {
     pub terrain: &'a mut TerrainRuntime,
     pub record: TerrainSparseRecordId,
@@ -79,6 +82,7 @@ pub struct FurnitureDrawRequest<'a> {
     pub state: &'a mut FurnitureDrawState,
 }
 
+/// A request for the trail a furniture item leaves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FurnitureTrailRequest {
     pub particle_type: u32,
@@ -87,6 +91,7 @@ pub struct FurnitureTrailRequest {
     pub flags: u32,
 }
 
+/// A request to draw the model of a furniture item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FurnitureModelRequest {
     pub record: TerrainSparseRecordId,
@@ -100,11 +105,15 @@ pub struct FurnitureModelRequest {
 /// dereference in the earlier pending fade branch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FurnitureModelOutcome {
+    /// A model was submitted.
     Submitted,
+    /// Nothing was drawn.
     NoDraw,
 }
 
+/// What the furniture drawing needs from the game.
 pub trait FurnitureDrawHost {
+    /// The error this host reports.
     type Error;
     /// H11/0 first WORD at unsigned byteindex*4. Only zero skips this service.
     fn bind_h1(&mut self, lookup: TerrainResourceLookup) -> Result<u16, Self::Error>;
@@ -116,6 +125,7 @@ pub trait FurnitureDrawHost {
     fn far_color32(&mut self) -> Result<u32, Self::Error>;
     /// 0048FB00 after each actual context fade write/normal-return restoration.
     fn publish_fade(&mut self, context: &FurnitureDrawContext) -> Result<(), Self::Error>;
+    /// Starts a trail for a furniture item.
     fn birth_trail(
         &mut self,
         request: FurnitureTrailRequest,
@@ -132,16 +142,22 @@ pub trait FurnitureDrawHost {
     ) -> Result<FurnitureModelOutcome, Self::Error>;
 }
 
+/// What drawing a furniture item did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FurnitureDrawOutcome {
+    /// The lookup was zero, so nothing was drawn.
     LookupZero,
+    /// The model was drawn.
     Drawn(FurnitureModelOutcome),
 }
 
+/// Everything that can go wrong while drawing furniture.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum FurnitureDrawError<E> {
+    /// The furniture record could not be written.
     #[error(transparent)]
     Record(#[from] TerrainSparseWriteError),
+    /// A side effect of the draw failed.
     #[error("furniture draw host failed at {effect}")]
     Host { effect: &'static str, error: E },
 }
@@ -156,6 +172,7 @@ pub fn furniture_packed_value(selector: i32, clock: u32, record: TerrainRecord) 
     }
 }
 
+/// Draws one furniture item.
 pub fn draw_furniture_item<H: FurnitureDrawHost>(
     request: FurnitureDrawRequest<'_>,
     host: &mut H,

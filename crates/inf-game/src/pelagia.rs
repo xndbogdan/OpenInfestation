@@ -33,6 +33,7 @@ pub const WORLD: u32 = 1;
 /// Centre keeps its retail positions and facings: the port never moves
 /// its gates, but gate 81 still wakes for a scientist.
 pub const COMMAND_CENTRE: u32 = 18;
+/// The dead gate's number in world 1.
 pub const DEAD_GATE: usize = 81;
 /// World 1's own gate, retail's way to Terra Nova; the port's way back to
 /// the Command Centre's first start.
@@ -45,16 +46,19 @@ pub const RETURN_HINT: usize = 44;
 /// one's even cell on the east island, which the start's land reaches,
 /// and the dead one where the working gate stood, on the next even cell.
 pub const GATE_SITE: [u16; 2] = [50944, 26880];
+/// Where the dead gate stands in the reworked world 1.
 pub const DEAD_GATE_SITE: [u16; 2] = [27904, 18944];
 /// The dead gate's furniture lookup and its state at its new cell: its
 /// turn (`state >> 4`, in 4096ths) about the return gate's authored
 /// 23665.
 pub const DEAD_GATE_LOOKUP: u8 = 97;
+/// The dead gate's state at its new place.
 pub const DEAD_GATE_STATE: u8 = 0x60;
 /// With the rework the ACAM comes out of the return gate (2026-10-25):
 /// 450 behind it, where retail's gate starts put it
 /// (`0048C5AC`, along its basis' third row), facing away from it.
 pub const SPAWN: [u16; 2] = [50600, 27169];
+/// The direction the craft faces when it starts in the reworked world 1.
 pub const SPAWN_HEADING: i16 = 310;
 /// The factory beside world 1's start, holding the hovercraft.
 pub const START_FACTORY: usize = 2;
@@ -62,6 +66,7 @@ pub const START_FACTORY: usize = 2;
 pub const GATE_FACTORY: usize = 17;
 /// Hovercraft mode and Headlights, the egg's products.
 pub const HOVERCRAFT: u16 = 0xa7;
+/// The product number of the Headlights.
 pub const HEADLIGHTS: u16 = 0x14;
 /// What the gate factory keeps holding.
 pub const STANDARD_GRENADES: u16 = 0x25;
@@ -150,9 +155,13 @@ pub fn colonist_line(line: u8, language: u32) -> &'static [u8] {
 /// one objective, and the briefing header's world name. Slot 0xE1 keeps
 /// "Completed" in retail's data; only the world's own draw says Pelagia.
 pub const TITLE: i32 = 874;
+/// The first text slot of the briefing lines.
 pub const FIRST_LINE: i32 = 875;
+/// The last text slot of the briefing lines.
 pub const LAST_LINE: i32 = 883;
+/// The text slot of the briefing objective.
 pub const OBJECTIVE: i32 = 896;
+/// The text slot of the briefing header's world name.
 pub const HEADER_NAME: i32 = 0xe1;
 
 /// The port's H0 text for world 1 in `language` (retail's six, English past

@@ -484,6 +484,7 @@ impl Eruptions {
         }
     }
 
+    /// The eruptions of spray that are active.
     pub fn list(&self) -> &[Eruption] {
         &self.list
     }

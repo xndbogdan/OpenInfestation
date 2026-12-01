@@ -76,6 +76,7 @@ impl ControllerLayout {
     /// Every layout, in the order the launchers list them.
     pub const ALL: [ControllerLayout; 3] = [Self::Pc, Self::Console, Self::Remastered];
 
+    /// The pad type number the original reports for the layout.
     pub fn native_type(self) -> u8 {
         match self {
             ControllerLayout::Pc => 2,
@@ -89,7 +90,9 @@ impl ControllerLayout {
 /// left. The startup pad is not a connect.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PadChange {
+    /// A pad joined.
     Connected(String),
+    /// A pad left.
     Removed(String),
 }
 
@@ -608,6 +611,7 @@ pub struct SdlPads {
 }
 
 impl SdlPads {
+    /// Opens the pad handling on the SDL system with a controller layout.
     pub fn new(sdl: &sdl2::Sdl, layout: ControllerLayout) -> Result<Self, String> {
         Ok(Self {
             controllers: sdl.game_controller()?,

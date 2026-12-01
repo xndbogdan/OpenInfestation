@@ -22,6 +22,7 @@ mod projectile;
 #[cfg(test)]
 mod tests;
 
+/// The values the particle update shares: gravity and the time of one motion step.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParticleUpdateGlobals {
     /// Signed WORD result published as DWORD 0054ECB0.
@@ -53,6 +54,7 @@ pub struct ParticleTerrainContext<'a> {
     pub impact_selectors: [u32; 5],
 }
 
+/// What the update needs to create new particles.
 pub struct ParticleUpdateBirthInputs<'a> {
     pub network_active: bool,
     pub phase: Option<u32>,
@@ -60,6 +62,7 @@ pub struct ParticleUpdateBirthInputs<'a> {
 }
 
 impl ParticleUpdateBirthInputs<'_> {
+    /// Borrows the birth inputs.
     pub fn borrowed(&self) -> ParticleBirthInputs<'_> {
         ParticleBirthInputs {
             network_active: self.network_active,
@@ -69,6 +72,7 @@ impl ParticleUpdateBirthInputs<'_> {
     }
 }
 
+/// Everything needed to update the particles once.
 pub struct ParticleUpdateRequest<'a> {
     pub delta_microseconds: i32,
     /// Signed process 0055F154, including its original division policy.
@@ -83,7 +87,9 @@ pub struct ParticleUpdateRequest<'a> {
 /// a nullable returned error; actual sound service belongs to 00480110.
 /// RNG selection and pitch are owned here; the host retains copied inputs.
 pub trait ParticleUpdateHost {
+    /// The error this host reports.
     type Error;
+    /// Plays the sound of an impact.
     fn impact_sound(
         &mut self,
         request: ParticleSoundRequest,
@@ -91,6 +97,7 @@ pub trait ParticleUpdateHost {
         rng: &mut u32,
     ) -> Result<(), Self::Error>;
 
+    /// Tests a projectile against what it can hit.
     fn collide_projectile(
         &mut self,
         particles: &mut ProcessParticleRuntime,
@@ -107,6 +114,7 @@ pub trait ParticleUpdateHost {
         })
     }
 
+    /// Removes a projectile.
     fn delete_projectile(
         &mut self,
         particles: &mut ProcessParticleRuntime,
@@ -135,34 +143,49 @@ pub trait ParticleUpdateHost {
     }
 }
 
+/// Everything that can go wrong while a particle is updated.
 #[derive(Debug, Error)]
 pub enum ParticleUpdateError<E> {
+    /// The particle source could not be read.
     #[error(transparent)]
     Source(#[from] super::births::ParticleBirthSourceError),
+    /// The particle could not be read.
     #[error(transparent)]
     Particle(#[from] ParticleError),
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// The particle's update routine failed.
     #[error("particle {id:?} reached unowned update vtable {vtable:08X}")]
     Update { id: ParticleId, vtable: u32 },
+    /// The particle's collision routine failed.
     #[error("particle {id:?} reached unowned collision vtable {vtable:08X}")]
     Collision { id: ParticleId, vtable: u32 },
+    /// The particle's retirement routine failed.
     #[error("particle {id:?} reached unowned retirement vtable {vtable:08X}")]
     Retirement { id: ParticleId, vtable: u32 },
+    /// The object a particle retires into is missing.
     #[error("particle {id:?} retirement spawns object 0x36 through 00460310")]
     RetirementObject { id: ParticleId },
+    /// The terrain is missing.
     #[error("particle {id:?} requires resident H12/H14/H15 terrain operands")]
     MissingTerrain { id: ParticleId },
+    /// An animation has no frames.
     #[error("particle animation table {table:08X} has zero frames")]
     ZeroAnimationFrames { table: u32 },
+    /// The sound system failed.
     #[error("particle impact audio service failed")]
     Audio(E),
+    /// The projectile failed.
     #[error("particle projectile service failed")]
     Projectile(E),
+    /// The factory made on retirement failed.
     #[error("particle retirement's object factory failed")]
     RetirementFactory(E),
+    /// The collision service failed.
     #[error("particle collision service failed")]
     CollisionService(E),
+    /// A projectile cannot be split into smaller steps without making progress.
     #[error("particle {id:?} reached a nonprogressing native projectile subdivision")]
     PortableNonProgressingProjectileSubdivision { id: ParticleId },
 }
@@ -206,6 +229,7 @@ impl<E> From<super::births::ParticleBirthError<std::convert::Infallible>>
     }
 }
 
+/// A particle that could not be updated, and why.
 #[derive(Debug)]
 pub struct ParticleUpdateOmission<E> {
     pub id: ParticleId,
@@ -213,6 +237,7 @@ pub struct ParticleUpdateOmission<E> {
     pub error: ParticleUpdateError<E>,
 }
 
+/// What the update did, and which particles it left out.
 #[derive(Debug)]
 pub struct ParticleUpdateReport<E> {
     pub updated: usize,

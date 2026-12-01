@@ -11,6 +11,7 @@
 use crate::{input::InputCallback, scheduler::SchedulerTick};
 use thiserror::Error;
 
+/// Which pass of input handling a screen uses: the base one, the frontend one or the results one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScreenDispatchPolicy {
     /// 00439470: virtual slots +24 through +38, in that order.
@@ -27,14 +28,23 @@ pub enum ScreenDispatchPolicy {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ScreenButton {
+    /// Confirm.
     Confirm = 0x01,
+    /// Previous.
     Previous = 0x02,
+    /// Next.
     Next = 0x04,
+    /// Adjust a value down.
     AdjustPrevious = 0x08,
+    /// Adjust a value up.
     AdjustNext = 0x10,
+    /// Back.
     Back = 0x20,
+    /// An auxiliary button, the sixth bit.
     Auxiliary6 = 0x40,
+    /// An auxiliary button, the seventh bit.
     Auxiliary7 = 0x80,
+    /// Ask for the attract mode.
     RequestAttract = 0x100,
     /// 0042AA30 writes this bit. Neither recovered dispatch policy consumes
     /// it, but a new press still dispatches other held bits and resets repeat.
@@ -42,6 +52,7 @@ pub enum ScreenButton {
 }
 
 impl ScreenButton {
+    /// The bit of the button in the held mask.
     pub const fn mask(self) -> u32 {
         self as u32
     }
@@ -69,14 +80,23 @@ impl ScreenButton {
 /// Other screen classes must provide their own slot implementations.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScreenInputAction {
+    /// Confirm.
     Confirm,
+    /// Previous.
     Previous,
+    /// Next.
     Next,
+    /// Adjust a value down.
     AdjustPrevious,
+    /// Adjust a value up.
     AdjustNext,
+    /// Back.
     Back,
+    /// An auxiliary action, the sixth.
     Auxiliary6,
+    /// An auxiliary action, the seventh.
     Auxiliary7,
+    /// Ask for the attract mode.
     RequestAttract,
     /// 0042D465, the results pass's head: a set +150 clears +C4 and ends the
     /// pass before any slot.
@@ -87,6 +107,7 @@ pub enum ScreenInputAction {
 }
 
 impl ScreenInputAction {
+    /// The virtual slot the action runs through, if it has one.
     pub const fn virtual_slot(self) -> Option<u8> {
         match self {
             Self::Confirm => Some(0x24),
@@ -139,18 +160,24 @@ impl ScreenAnalogValues {
     }
 }
 
+/// Everything that can go wrong while a screen handles input.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ScreenInputError<E> {
+    /// The callback is not one the screens know.
     #[error("unknown direct screen input callback {0:#010x}")]
     UnknownCallback(u32),
+    /// The callback belongs to a different context.
     #[error("screen input context {actual} does not match owner {expected}")]
     Context { expected: u32, actual: u32 },
+    /// The screen failed to handle the button.
     #[error("screen input callback failed")]
     Dispatch(E),
+    /// The input handling was stopped.
     #[error("screen input stopped after a partial dispatch")]
     Stopped,
 }
 
+/// The input state of a screen: held buttons, key repeat and the analog latch.
 #[derive(Debug)]
 pub struct ScreenInput {
     policy: ScreenDispatchPolicy,
@@ -177,24 +204,31 @@ impl ScreenInput {
         }
     }
 
+    /// Which pass of input handling the screen uses.
     pub fn policy(&self) -> ScreenDispatchPolicy {
         self.policy
     }
+    /// The input context the screen belongs to.
     pub fn context(&self) -> u32 {
         self.context
     }
+    /// How long the screen has been running in milliseconds.
     pub fn age_millis(&self) -> i32 {
         self.age_millis
     }
+    /// The buttons held right now.
     pub fn held_mask(&self) -> u32 {
         self.held_mask
     }
+    /// The time until the held button repeats in milliseconds.
     pub fn repeat_millis(&self) -> i32 {
         self.repeat_millis
     }
+    /// True if an analog stick is latched.
     pub fn analog_latched(&self) -> bool {
         self.analog_latched
     }
+    /// True if the input handling stopped early.
     pub fn stopped(&self) -> bool {
         self.stopped
     }

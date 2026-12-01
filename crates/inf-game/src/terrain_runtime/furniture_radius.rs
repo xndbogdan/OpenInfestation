@@ -22,12 +22,14 @@ use crate::{
 mod process;
 pub use process::ProcessFurnitureRadius;
 
+/// A request to publish the furniture records inside a radius.
 pub struct TerrainFurnitureRadiusRequest<'a> {
     terrain: &'a mut TerrainRuntime,
     process_radius_word: &'a mut u16,
 }
 
 impl<'a> TerrainFurnitureRadiusRequest<'a> {
+    /// Starts the request for a terrain and the process radius word.
     pub fn new(terrain: &'a mut TerrainRuntime, process_radius_word: &'a mut u16) -> Self {
         Self {
             terrain,
@@ -35,18 +37,22 @@ impl<'a> TerrainFurnitureRadiusRequest<'a> {
         }
     }
 
+    /// The terrain.
     pub fn terrain(&self) -> &TerrainRuntime {
         self.terrain
     }
 
+    /// The radius the process holds.
     pub fn process_radius_word(&self) -> u16 {
         *self.process_radius_word
     }
 
+    /// Sets the radius the process holds.
     pub fn write_process_radius_word(&mut self, word: u16) {
         *self.process_radius_word = word;
     }
 
+    /// Writes the bytes of a sparse record.
     pub fn write_sparse_payload(
         &mut self,
         record: TerrainSparseRecordId,
@@ -56,13 +62,16 @@ impl<'a> TerrainFurnitureRadiusRequest<'a> {
     }
 }
 
+/// Everything that can go wrong while publishing the furniture radius.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum TerrainFurnitureRadiusError<E> {
     /// 45094D supplies NULL, then 45094F unconditionally reads its first WORD.
     #[error("terrain radius producer reached zero lookup at {record:?}")]
     ZeroLookup { record: TerrainSparseRecordId },
+    /// The bucket is missing.
     #[error("terrain radius producer is missing retained bucket {bucket}")]
     MissingBucket { bucket: u16 },
+    /// The resolver failed.
     #[error("terrain radius resolver failed at {record:?}")]
     Resolver {
         record: TerrainSparseRecordId,

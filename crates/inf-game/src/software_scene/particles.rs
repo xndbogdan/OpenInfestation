@@ -8,14 +8,19 @@ use crate::process_particles::{
 };
 use crate::world_lighting::TerrainLightRequest;
 
+/// Everything that can go wrong while drawing particles.
 #[derive(Debug, Error)]
 pub enum SoftwareParticleError<E> {
+    /// A render resource could not be read.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// The texture identity could not be worked out.
     #[error(transparent)]
     Identity(#[from] SoftwareSceneServiceError),
+    /// The draw queue failed.
     #[error(transparent)]
     Queue(#[from] DrawQueueFault),
+    /// The light grid failed.
     #[error("required particle terrain-light service failed")]
     Light(E),
 }

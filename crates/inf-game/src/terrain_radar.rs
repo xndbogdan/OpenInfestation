@@ -35,6 +35,7 @@ pub const TERRAIN_COLOURS: usize = 43;
 /// H7 slots `00471D40` reads: the five terrain materials, then the extras
 /// stored at entries 40, 41 and 42.
 pub const TERRAIN_MATERIAL_SLOTS: [i32; 5] = [0x75, 0x76, 0x77, 0x78, 0x79];
+/// The extra slots the terrain radar draws.
 pub const TERRAIN_EXTRA_SLOTS: [i32; 3] = [0x1f, 0x22, 0x21];
 /// `004702FD..0047033B`: the overlay colours.
 pub const OVERLAY_SLOTS: std::ops::Range<i32> = 0x62..0x72;
@@ -135,6 +136,7 @@ pub struct TerrainRadarColours {
     pub mask: u32,
 }
 
+/// What is needed for one pass of the terrain radar.
 #[derive(Clone, Copy, Debug)]
 pub struct TerrainRadarPass<'a> {
     pub grids: TerrainRadarGrids<'a>,
@@ -153,6 +155,7 @@ pub struct TerrainRadarPass<'a> {
     pub jitter: i32,
 }
 
+/// A pixel of the terrain radar: a stored word, or a rim pixel mixed from its neighbours.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TerrainRadarPixel {
     /// The WORD stored.
@@ -163,6 +166,7 @@ pub enum TerrainRadarPixel {
     Rim([Option<u32>; 4]),
 }
 
+/// The terrain radar and the state it draws from.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TerrainRadar {
     /// The top left, signed WORDs.
@@ -213,14 +217,17 @@ impl TerrainRadar {
     }
 }
 
+/// Everything that can go wrong in the terrain radar.
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum TerrainRadarError {
+    /// The map has the wrong size.
     #[error("the radar's map holds {0} bytes, not 65536")]
     MapSize(usize),
     /// Retail reads past its 43-entry table into the overlay colours and
     /// other locals; the map's constructor writes 0..39 only.
     #[error("map byte {value} at {index:#06x} lies past 00471D40's 43 colours")]
     MapColour { index: usize, value: u8 },
+    /// The overlay index is not valid.
     #[error("overlay index {0} lies outside H7 0x62..0x71")]
     OverlayIndex(i8),
     /// The bottom half reflects rows by twice the width, which leaves a

@@ -21,6 +21,7 @@ pub struct D3dTextureSampling {
     pub alpha_test_enabled: bool,
 }
 
+/// The texture upload and sampling settings of the CPU renderer.
 #[derive(Clone, Copy, Debug)]
 pub struct SoftwareTextureState {
     pub upload: NativeTextureUploadState,
@@ -72,6 +73,7 @@ impl D3dTextureSampling {
 }
 
 impl SoftwareFrame {
+    /// Fills a textured polygon from the texture.
     pub fn fill_textured_submission<const V: usize, const T: usize>(
         &mut self,
         submission: &D3dTexturedSubmission<V, T>,

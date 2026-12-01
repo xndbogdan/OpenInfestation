@@ -58,8 +58,10 @@ pub fn offline_game_with_selection(
     })
 }
 
+/// Everything that can go wrong while preparing saved data for offline use.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum OfflineGameError {
+    /// The grants could not be worked out.
     #[error(transparent)]
     Grant(#[from] GrantClosureError),
 }

@@ -119,11 +119,13 @@ pub struct LoadingTickRequest<'a> {
 
 /// What the loading screen's update routine needs from the game.
 pub trait LoadingCallbackHost {
+    /// The error this host reports.
     type Error;
     /// Actual 004A4890 clock, outside the guarded renderer phases.
     fn sample_clock(&mut self) -> u64;
     /// Initial 004391C0/+04 check only; Tick and Draw acquire afresh.
     fn renderer_available(&mut self) -> Result<bool, Self::Error>;
+    /// Runs one tick of the loading screen.
     fn tick_loading(&mut self, request: LoadingTickRequest<'_>) -> Result<(), Self::Error>;
     /// Complete current Draw/presentation owner, including a fresh renderer.
     fn present_loading(&mut self) -> Result<(), Self::Error>;

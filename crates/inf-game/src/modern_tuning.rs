@@ -508,9 +508,13 @@ pub struct RoundPart {
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum RoundAxis {
+    /// A round part turns about the model's left-right axis.
     X,
+    /// A round part turns about the model's up-down axis.
     Y,
+    /// A round part turns about the model's forward-back axis.
     Z,
+    /// A round part is a sphere around its centre.
     Sphere,
 }
 
@@ -788,11 +792,15 @@ pub struct PrecipTuning {
     pub with_night: bool,
 }
 
+/// Which kind of precipitation falls in a world.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum PrecipKind {
+    /// None.
     None,
+    /// Snow.
     Snow,
+    /// Rain.
     Rain,
     /// Grey flakes drifting, lit as snow is (Sanrel-Dek, Shak'tahh).
     Ash,
@@ -825,11 +833,14 @@ pub struct BandTuning {
     pub from: BandSearch,
 }
 
+/// Which end of a range a search starts from.
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum BandSearch {
+    /// Search from the bottom.
     #[default]
     Bottom,
+    /// Search from the top.
     Top,
 }
 
@@ -1027,8 +1038,11 @@ pub struct GateTuning {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(untagged)]
 pub enum GlowEntry {
+    /// A glowing model lit in a given colour.
     Tinted(String, f32, f32, [f32; 3]),
+    /// A glowing model lit by its sprite colour.
     Sprite(String, f32, f32),
+    /// A glowing model lit only by parts in some sprites.
     Sprites {
         name: String,
         strength: f32,
@@ -1054,7 +1068,9 @@ pub struct Glow {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(untagged)]
 pub enum SpriteMaterial {
+    /// A sprite material applied to the whole sprite.
     Whole(i16, f32, f32),
+    /// A sprite material with a separate setting for part of the sprite.
     Split(i16, f32, f32, (f32, f32, f32)),
 }
 
@@ -1205,6 +1221,7 @@ impl TracedFar {
     }
 }
 
+/// All the values the modern look is tuned with, read from the tuning file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ModernTuning {
     bounce: BounceTuning,
@@ -1243,6 +1260,7 @@ pub struct UltraTuning {
 }
 
 impl UltraTuning {
+    /// The shape settings of the ultra terrain.
     pub fn shape(&self) -> crate::terrain_runtime::ultra::UltraShape {
         crate::terrain_runtime::ultra::UltraShape {
             crease: self.crease,
@@ -1677,34 +1695,42 @@ impl ModernTuning {
         self.bounce
     }
 
+    /// The material tuning.
     pub fn materials(&self) -> &MaterialTuning {
         &self.materials
     }
 
+    /// The thermal tuning.
     pub fn thermal(&self) -> &ThermalTuning {
         &self.thermal
     }
 
+    /// The headlight tuning.
     pub fn headlight(&self) -> &HeadlightTuning {
         &self.headlight
     }
 
+    /// The crystal tuning.
     pub fn crystals(&self) -> &CrystalTuning {
         &self.crystals
     }
 
+    /// The round part tuning.
     pub fn round(&self) -> &RoundTuning {
         &self.round
     }
 
+    /// The trail tuning.
     pub fn trails(&self) -> &TrailTuning {
         &self.trails
     }
 
+    /// The atmosphere tuning.
     pub fn atmosphere(&self) -> &AtmosphereTuning {
         &self.atmosphere
     }
 
+    /// The ultra terrain tuning.
     pub fn ultra(&self) -> &UltraTuning {
         &self.ultra
     }

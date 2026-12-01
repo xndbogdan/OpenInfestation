@@ -51,6 +51,7 @@ use crate::{
     world_captions::{plan_world_captions, WorldCaptionInputs},
 };
 
+/// Everything the players' HUD pass needs to draw: colours, clock and each player's state.
 pub struct PlayerHudInputs<'a, 'r> {
     /// Menu colours and the animation clock.
     pub process: &'a FrontendProcessState,
@@ -182,6 +183,7 @@ pub fn draw_world_captions<'r>(
     }
 }
 
+/// Draws the HUD of every player on top of the gameplay view.
 pub fn draw_player_huds<'r>(
     world: &mut WorldSession,
     scene: &mut SoftwareScene<'_, 'r>,

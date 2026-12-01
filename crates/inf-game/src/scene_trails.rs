@@ -223,6 +223,7 @@ fn between(from: [f64; 3], to: [f64; 3]) -> [f64; 3] {
 /// tuning's seconds end to end.
 // shortcut: one level for every model's lights, the player's skimmer the
 // only one the tuning names; keep one per vehicle if others get lights.
+/// How strongly the craft's thrusters glow, which eases up and down with the thrust.
 #[derive(Debug, Default)]
 pub struct ThrustGlow {
     level: f32,

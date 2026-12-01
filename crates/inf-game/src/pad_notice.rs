@@ -35,9 +35,12 @@ const BASELINE_DROP_PIXELS: i32 = 15;
 /// Free space kept between the box and the screen's sides.
 const MARGIN_PIXELS: i32 = 8;
 
+/// Whether a pad was connected or removed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PadNoticeKind {
+    /// A pad was connected.
     Connected,
+    /// A pad was removed.
     Removed,
 }
 

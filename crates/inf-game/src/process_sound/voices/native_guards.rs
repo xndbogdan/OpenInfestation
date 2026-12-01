@@ -1,3 +1,6 @@
+//! Tests that the sound voice routines are the original's, by checking the bytes of the retail
+//! routines against fingerprints.
+
 use super::*;
 use sha2::{Digest, Sha256};
 #[test]

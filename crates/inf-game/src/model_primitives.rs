@@ -539,13 +539,18 @@ impl TextureSortIdentity {
 /// Required resource/backend effects at their actual native call boundaries.
 /// Texture identities are requested only for opaque material sorting.
 pub trait PrimitiveHost<'a>: ModelValueCallback {
+    /// Gives the texture for a resource.
     fn texture(&mut self, argument: i32) -> Result<Option<RenderResource<'a>>, Self::Error>;
+    /// Gives the material colour for a resource.
     fn material(&mut self, argument: i32) -> Result<u32, Self::Error>;
+    /// Gives the sort value of a material.
     fn material_sorting(&mut self) -> Result<bool, Self::Error>;
+    /// Gives the identity used to sort a texture.
     fn texture_sort_identity(
         &mut self,
         texture: RenderResource<'a>,
     ) -> Result<TextureSortIdentity, Self::Error>;
+    /// Hands a prepared draw command to the draw queue.
     fn submit(&mut self, command: PrimitiveCommand<'a>) -> Result<(), Self::Error>;
 }
 

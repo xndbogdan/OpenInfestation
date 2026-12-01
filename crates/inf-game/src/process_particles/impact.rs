@@ -12,6 +12,7 @@ use super::{
 };
 use crate::name_entry::name_entry_rng_next;
 
+/// Collision of projectile particles.
 pub mod collision;
 mod ground;
 

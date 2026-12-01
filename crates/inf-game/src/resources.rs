@@ -19,17 +19,29 @@ use crate::{Error, Result};
 /// Parsed fields alone do not imply that a runtime consumer is implemented.
 #[derive(Debug)]
 pub enum HandlerResources {
+    /// The strings.
     Strings(StringBank),
+    /// Plain 32-bit values.
     Words(WordResourceBank),
+    /// The sprites.
     Sprites(SpriteBank),
+    /// The fonts.
     Fonts(FontBank),
+    /// The handler 5 records.
     Records5(Handler5Bank),
+    /// The materials.
     Materials(MaterialBank),
+    /// The models.
     Models(ModelBank),
+    /// The sounds.
     Sounds(SoundBank),
+    /// The handler 10 records.
     Records10(Handler10Bank),
+    /// The mission placements.
     MissionPlacements(MissionPlacementBank),
+    /// The terrain.
     Terrain(TerrainBank),
+    /// The mission parameters.
     MissionParameters(MissionParameterBank),
     /// Handlers 13/14 retain exact framing and source bytes. Relocation
     /// tables are evidence, not an instruction to manufacture host pointers.
@@ -37,6 +49,7 @@ pub enum HandlerResources {
 }
 
 impl HandlerResources {
+    /// True if the data is kept as raw bytes.
     pub fn is_opaque(&self) -> bool {
         matches!(self, Self::Opaque)
     }

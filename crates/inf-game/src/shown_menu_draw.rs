@@ -102,18 +102,25 @@ const PANEL_DESCRIPTOR: u32 = 2;
 /// The row callbacks the draw skipped.
 pub type ShownMenuOmissions = BTreeSet<u32>;
 
+/// Everything that can go wrong while drawing the open menu.
 #[derive(Debug, Error)]
 pub enum ShownMenuDrawError {
+    /// The software menu failed.
     #[error(transparent)]
     Software(#[from] SoftwareMenuError),
+    /// The scene failed.
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
+    /// A resource could not be read.
     #[error("resource: {0}")]
     Resource(String),
+    /// A model could not be drawn.
     #[error("model {slot}: {reason}")]
     Model { slot: i16, reason: String },
+    /// The shop could not be drawn.
     #[error("shop row: {0}")]
     Shop(Box<ShopDrawError<ShownMenuDrawError>>),
+    /// A settings row could not be drawn.
     #[error("settings row: {0}")]
     SettingsRow(String),
 }

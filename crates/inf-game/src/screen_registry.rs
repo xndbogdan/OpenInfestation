@@ -19,9 +19,13 @@ static NEXT_REGISTRY: AtomicU64 = AtomicU64::new(1);
 /// partial or failed operation, ready, or torn down.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScreenLifecycle {
+    /// The screen has just been made.
     New,
+    /// The screen stopped after a failure.
     Stopped,
+    /// The screen is ready.
     Ready,
+    /// The screen has been torn down.
     Destroyed,
 }
 
@@ -44,25 +48,34 @@ pub struct ContextOwnerId(Key);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ScreenId(Key);
 
+/// Everything that can go wrong while looking up sessions, contexts and screens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum RegistryError {
+    /// The session is not known.
     #[error("unknown or expired session {0:?}")]
     UnknownSession(SessionId),
+    /// The context owner is not known.
     #[error("unknown or expired context owner {0:?}")]
     UnknownContextOwner(ContextOwnerId),
+    /// The screen is not known.
     #[error("unknown or expired screen {0:?}")]
     UnknownScreen(ScreenId),
+    /// The session is busy.
     #[error("session {0:?} is dispatching its tick; screen attachment is forbidden")]
     SessionBusy(SessionId),
+    /// The context is busy.
     #[error("context owner {0:?} is dispatching; screen attachment is forbidden")]
     ContextBusy(ContextOwnerId),
+    /// The linked screen is out of date.
     #[error("context owner {owner:?} still links to removed screen {screen:?}")]
     StaleLinkedScreen {
         owner: ContextOwnerId,
         screen: ScreenId,
     },
+    /// The screen has no input context.
     #[error("screen {0:?} has not installed an input context")]
     MissingInputContext(ScreenId),
+    /// The screen is in the wrong membership state.
     #[error("screen {screen:?} cannot join session screen membership from {membership:?}")]
     ScreenMembership {
         screen: ScreenId,
@@ -70,10 +83,13 @@ pub enum RegistryError {
     },
 }
 
+/// Everything that can go wrong while a screen callback runs.
 #[derive(Debug, Error)]
 pub enum RegistryCallbackError<E> {
+    /// The registry failed.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// The callback failed.
     #[error("registry callback failed: {0}")]
     Callback(E),
 }
@@ -86,6 +102,7 @@ pub struct ScreenAttachment {
     pub context_owner: ContextOwnerId,
 }
 
+/// Everything a registered screen has: attachment, input context and membership.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScreenRegistration<B> {
     pub attachment: ScreenAttachment,
@@ -98,8 +115,11 @@ pub struct ScreenRegistration<B> {
 /// membership. 00438080 removes that membership before input/base teardown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScreenMembership {
+    /// The screen is attached but not yet in the session's list.
     Pending,
+    /// The screen is in the session's list.
     Linked,
+    /// The screen has left the session's list.
     Unlinked,
 }
 
@@ -211,6 +231,7 @@ impl<D, B: Copy + Eq> Default for ScreenRegistry<D, B> {
 }
 
 impl<D, B: Copy + Eq> ScreenRegistry<D, B> {
+    /// Makes an empty registry.
     pub fn new() -> Self {
         let registry = NEXT_REGISTRY
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |next| {
@@ -227,12 +248,14 @@ impl<D, B: Copy + Eq> ScreenRegistry<D, B> {
         }
     }
 
+    /// Registers a session.
     pub fn register_session(&mut self) -> SessionId {
         let id = SessionId(self.sessions.insert(Session::default()));
         self.session_order.insert(0, id);
         id
     }
 
+    /// Registers a display context with its backend.
     pub fn register_context(&mut self, backend: D) -> ContextOwnerId {
         let id = ContextOwnerId(self.contexts.insert(ContextOwner {
             backend,
@@ -243,10 +266,12 @@ impl<D, B: Copy + Eq> ScreenRegistry<D, B> {
         id
     }
 
+    /// The sessions in order.
     pub fn session_order(&self) -> &[SessionId] {
         &self.session_order
     }
 
+    /// The contexts in order.
     pub fn context_order(&self) -> &[ContextOwnerId] {
         &self.context_order
     }
@@ -335,18 +360,22 @@ impl<D, B: Copy + Eq> ScreenRegistry<D, B> {
         Ok(())
     }
 
+    /// The screens attached to the session's scheduler.
     pub fn scheduler_members(&self, session: SessionId) -> Result<&[ScreenId], RegistryError> {
         Ok(&self.session(session)?.scheduler_members)
     }
 
+    /// The screens of a session.
     pub fn screens(&self, session: SessionId) -> Result<&[ScreenId], RegistryError> {
         Ok(&self.session(session)?.screens)
     }
 
+    /// The screen a session is showing now.
     pub fn current_screen(&self, session: SessionId) -> Result<Option<ScreenId>, RegistryError> {
         Ok(self.session(session)?.screens.first().copied())
     }
 
+    /// The registration of a screen.
     pub fn screen(&self, screen: ScreenId) -> Result<ScreenRegistration<B>, RegistryError> {
         self.screens
             .get(screen.0)
@@ -367,6 +396,7 @@ impl<D, B: Copy + Eq> ScreenRegistry<D, B> {
         Ok(screen)
     }
 
+    /// The backend of a context.
     pub fn backend(&self, owner: ContextOwnerId) -> Result<&D, RegistryError> {
         Ok(&self.context(owner)?.backend)
     }
@@ -429,6 +459,7 @@ impl<D, B: Copy + Eq> ScreenRegistry<D, B> {
         Ok(context.backend)
     }
 
+    /// The selected screen.
     pub fn selected_screen(&self) -> Option<ScreenId> {
         self.selected_screen
     }

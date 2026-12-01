@@ -12,24 +12,31 @@ use thiserror::Error;
 
 use super::{TerrainRuntime, TerrainSpacing};
 
+/// The sampling settings the terrain keeps between calls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProcessTerrainPolicy {
     spacing: TerrainSpacing,
 }
 
+/// Everything that can go wrong while reading the terrain settings.
 #[derive(Debug, Error)]
 pub enum TerrainPolicyError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// The startup spacing and mask do not match.
     #[error("unsupported native terrain startup pair {spacing:#x}/{mask:#x}")]
     StartupPair { spacing: u32, mask: u32 },
+    /// There is no terrain.
     #[error("004506A0 requires the current mutable H12 terrain after sampling publication")]
     MissingTerrain,
+    /// The detail setting is missing.
     #[error("00440B20 requires the current Settings_GetPtr +70 word")]
     MissingDetailSetting,
 }
 
 impl ProcessTerrainPolicy {
+    /// Starts the settings the way the original does at startup.
     pub fn native_startup(executable: FrontendExecutable<'_>) -> Result<Self, TerrainPolicyError> {
         let bytes = executable.mapped(0x0053_72f0, 8)?.bytes;
         let spacing = u32::from_le_bytes(bytes[..4].try_into().unwrap());
@@ -47,6 +54,7 @@ impl ProcessTerrainPolicy {
         Self { spacing }
     }
 
+    /// The spacing of the terrain cells.
     pub const fn spacing(&self) -> TerrainSpacing {
         self.spacing
     }

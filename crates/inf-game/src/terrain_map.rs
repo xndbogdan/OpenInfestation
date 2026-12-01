@@ -14,7 +14,9 @@ use crate::{
     terrain_runtime::{TerrainHeightScale, TerrainRuntime},
 };
 
+/// Number of cells along the side of the terrain map.
 pub const TERRAIN_MAP_SIDE: usize = 256;
+/// Number of cells in the terrain map.
 pub const TERRAIN_MAP_CELLS: usize = TERRAIN_MAP_SIDE * TERRAIN_MAP_SIDE;
 
 /// 0048DC30 passes H14 flag 0x20 as the map constructor's low-byte boolean.
@@ -22,11 +24,14 @@ pub const TERRAIN_MAP_CELLS: usize = TERRAIN_MAP_SIDE * TERRAIN_MAP_SIDE;
 /// signed height byte; this does not clamp the terrain's height queries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TerrainMapPlane {
+    /// The plane is ignored.
     Ignore,
+    /// Cells are classified against the plane.
     Classify { height_fixed: i32 },
 }
 
 impl TerrainMapPlane {
+    /// Chooses the plane handling from the world's flags and height.
     pub const fn from_world_flags(flags: u32, height_fixed: i32) -> Self {
         if flags & 0x20 != 0 {
             Self::Classify { height_fixed }
@@ -87,6 +92,7 @@ impl TerrainMap {
         &self.indices
     }
 
+    /// The map index at a cell.
     pub fn index_at(&self, [x, z]: [u8; 2]) -> u8 {
         self.indices[usize::from(x) + usize::from(z) * TERRAIN_MAP_SIDE]
     }

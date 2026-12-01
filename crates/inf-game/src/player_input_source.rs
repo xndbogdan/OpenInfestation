@@ -26,16 +26,22 @@ const DATA_VIRTUAL_BYTES: u32 = 0x0013_2c38;
 const DATA_RAW_BYTES: usize = 0x0001_9000;
 const DATA_FILE_OFFSET: usize = 0x0012_e000;
 
+/// Everything that can go wrong while looking up a player's input.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum PlayerInputSourceError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// The loader is not of a supported kind.
     #[error("player analog startup requires the supported PE .data zero-tail profile")]
     UnsupportedLoaderProfile,
+    /// The analog input is not known.
     #[error("player analog identity {identity:#010x} is outside the three retained records")]
     UnknownAnalog { identity: u32 },
+    /// The analog input is not available.
     #[error("current player analog metadata {identity:#010x} is unavailable")]
     UnavailableAnalog { identity: u32 },
+    /// The digital input table could not be read.
     #[error(transparent)]
     Digital(#[from] InputTableError),
 }

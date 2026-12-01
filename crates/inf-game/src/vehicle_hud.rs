@@ -89,6 +89,7 @@ const BAR_SPRITE: u16 = 0x22a;
 const RETICLE_DEPTH: u32 = 0x40;
 /// The box's captions (H0): an actor of another side, and any other.
 pub const HOSTILE_CAPTION: u16 = 0x155;
+/// The caption of the target box for any actor that is not hostile.
 pub const CAPTION: u16 = 0x156;
 /// `0041CD41..0041CD45`: `0046C760(0x21, 0)` on the player while the box
 /// frames a hostile actor. The command's text, shown the first time only,
@@ -128,14 +129,18 @@ pub const NOTICE_STRINGS: [u16; 2] = [0x135, 0x16d];
 /// H6 style slots the HUD reads: the frames, the turbo and charge gauges
 /// and the three counters.
 pub const STYLE_FRAME: i32 = 1;
+/// The style of the turbo gauge.
 pub const STYLE_TURBO: i32 = 0x21;
 /// The target bar's frame and fill.
 pub const STYLE_BAR: i32 = 0;
+/// The styles of the three counters.
 pub const STYLE_COUNTERS: [i32; 3] = [0x22, 0x23, 0x24];
 /// `0041D2BB`: the weapon models' light, (128, 64, -128) / sqrt(36864),
 /// white, with a quarter-white ambient.
 pub const WEAPON_LIGHT_DIRECTION: [f32; 3] = [128.0 / 192.0, 64.0 / 192.0, -128.0 / 192.0];
+/// The colour of the light on the weapon models.
 pub const WEAPON_LIGHT_RGB: [u8; 3] = [0xff; 3];
+/// The ambient light on the weapon models.
 pub const WEAPON_AMBIENT: [i32; 3] = [0x3f; 3];
 /// `0041DC2A`: the weapon models sit 1000 in front of the eye. X and Y are
 /// the zeroes `0043A150` stores when `0041C3E8` constructs the descriptor.
@@ -314,6 +319,7 @@ pub struct HudAnnotation {
     pub label: u32,
 }
 
+/// The world values the HUD shows: the milestone total and the mission clock.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HudWorld {
     /// The H14 header's +24, the level's milestone total.
@@ -403,6 +409,7 @@ pub enum HudScore {
     Unwritten,
 }
 
+/// Everything the HUD plans from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HudInputs {
     pub frame: HudFrame,
@@ -414,6 +421,7 @@ pub struct HudInputs {
 /// Where `00415650` text sits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HudTextPosition {
+    /// Text at a position.
     At([i32; 2]),
     /// X minus half the text's signed WORD width (`004A4240`).
     CentredOn([i32; 2]),
@@ -429,8 +437,10 @@ pub enum HudTextPosition {
     },
 }
 
+/// Text the HUD shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HudText {
+    /// The bytes of the text.
     Bytes(Vec<u8>),
     /// An H0 string resource.
     String(u16),
@@ -459,6 +469,7 @@ pub struct TerrainRadarOp {
     pub viewport: [i16; 4],
 }
 
+/// One drawing step of the HUD.
 #[derive(Clone, Debug, PartialEq)]
 pub enum HudOp {
     /// Renderer virtual +9C or +A4.
@@ -530,23 +541,30 @@ pub enum HudOp {
     CockpitDark {
         dark: bool,
     },
+    /// Something the HUD left out.
     Omission(HudOmission),
 }
 
+/// Everything that can go wrong while planning the HUD.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum VehicleHudError {
+    /// A division by zero was reached.
     #[error("native signed division {numerator}/{divisor} faults")]
     Division { numerator: i32, divisor: i32 },
+    /// The weapon index is not valid.
     #[error("weapon index {0} is outside the HUD's sixteen-model stack table")]
     WeaponIndex(i8),
+    /// The mode sprite is not valid.
     #[error("mode WORD {0:04X} names the negative sprite argument the HUD passes as NULL")]
     ModeSprite(u16),
     /// Under the special view `0041FF20` writes no direction, and the rings
     /// read the stack's residue.
     #[error("the sight's rings read the direction 0041FF20 left unwritten")]
     SightDirection,
+    /// There is no target to focus on.
     #[error("the target box projects a focus (virtual +1C) the target never wrote")]
     TargetFocus,
+    /// The target has no maximum health.
     #[error("the health bar reads a maximum health +A2 the framed actor never wrote")]
     TargetMaximumHealth,
 }

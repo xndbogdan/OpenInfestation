@@ -11,11 +11,14 @@ use thiserror::Error;
 
 use crate::object_runtime::ActorHandle;
 
+/// The number of task classes.
 pub const TASK_CLASS_COUNT: usize = 19;
 
 static NEXT_TASK_RUNTIME: AtomicU64 = AtomicU64::new(1);
 
+/// The damage services behind the outer damage routine.
 pub mod damage;
+/// How a task relates to its actors.
 pub mod relation;
 
 /// Actual allocation order in 004829A0. Classes 0/1/18 have specialized
@@ -32,6 +35,7 @@ pub struct TaskOwner {
     allocation: usize,
 }
 
+/// The routine a task runs, chosen by how the task was allocated.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TaskCallback {
     /// 005280A8 → 004027B0; constant zero.
@@ -66,14 +70,19 @@ pub struct TaskRecord {
     pub counters: [Option<u16>; 5],
 }
 
+/// Everything that can go wrong with the task storage.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum TaskStorageError {
+    /// The classification is not valid.
     #[error("task classification {0} is outside process 0055F100[19]")]
     Classification(u32),
+    /// The task's owner is missing.
     #[error("task allocation {0:?} is no longer live")]
     MissingOwner(TaskOwner),
+    /// The task's owner is null.
     #[error("native task slot {0} is null")]
     NullOwner(u32),
+    /// A task could not be allocated.
     #[error("process task allocation failed for classification {0}")]
     Allocation(u32),
 }
@@ -106,15 +115,18 @@ impl Default for ProcessTaskRuntime {
 }
 
 impl ProcessTaskRuntime {
+    /// How many references the storage holds.
     pub fn references(&self) -> u32 {
         self.references
     }
 
+    /// The owner of the task of a classification, if there is one.
     pub fn owner(&self, classification: u32) -> Result<Option<TaskOwner>, TaskStorageError> {
         let index = task_index(classification)?;
         Ok(self.slots[index])
     }
 
+    /// The task record of an owner.
     pub fn record(&self, owner: TaskOwner) -> Result<&TaskRecord, TaskStorageError> {
         if owner.runtime != self.identity {
             return Err(TaskStorageError::MissingOwner(owner));

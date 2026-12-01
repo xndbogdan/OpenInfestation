@@ -47,10 +47,15 @@ pub struct LoadingDrawInputs<'a> {
 /// The same app clock and renderer lent synchronously to a world load.
 /// These are required effects; passive tooling uses an explicit other policy.
 pub trait LoadingPresentationHost {
+    /// Reads the clock in microseconds.
     fn sample_clock(&mut self) -> u64;
+    /// True if the renderer is ready.
     fn renderer_available(&mut self) -> Result<bool, String>;
+    /// Runs one tick of the loading screen.
     fn tick_loading(&mut self, request: LoadingDrawInputs<'_>) -> Result<(), String>;
+    /// Shows the loading screen.
     fn present_loading(&mut self, residency: &ResidentRuntime) -> Result<(), String>;
+    /// Gets rid of a loading error.
     fn dispose_loading_error(&mut self, error: String);
 }
 

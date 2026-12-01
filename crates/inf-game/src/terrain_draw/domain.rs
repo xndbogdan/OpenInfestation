@@ -14,6 +14,7 @@ pub struct TerrainRow {
     pub right: i16,
 }
 
+/// The rows of terrain that are scanned.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TerrainDomain {
     pub rows: Vec<TerrainRow>,

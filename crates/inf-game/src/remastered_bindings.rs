@@ -40,21 +40,37 @@ pub const SYNTHETIC_BASE: u32 = 0x7f00_0000;
 
 /// The button codes the Remastered sample produces (1-based, as retail).
 pub mod codes {
+    /// The view button.
     pub const VIEW: u8 = 1;
+    /// The left stick click.
     pub const L3: u8 = 2;
+    /// The right stick click.
     pub const R3: u8 = 3;
+    /// The start button.
     pub const START: u8 = 4;
+    /// The pad up direction.
     pub const UP: u8 = 5;
+    /// The pad right direction.
     pub const RIGHT: u8 = 6;
+    /// The pad down direction.
     pub const DOWN: u8 = 7;
+    /// The pad left direction.
     pub const LEFT: u8 = 8;
+    /// The left trigger.
     pub const LT: u8 = 9;
+    /// The right trigger.
     pub const RT: u8 = 10;
+    /// The left bumper.
     pub const LB: u8 = 11;
+    /// The right bumper.
     pub const RB: u8 = 12;
+    /// The Y button.
     pub const Y: u8 = 13;
+    /// The B button.
     pub const B: u8 = 14;
+    /// The A button.
     pub const A: u8 = 15;
+    /// The X button.
     pub const X: u8 = 16;
 }
 
@@ -109,18 +125,22 @@ impl RemasteredScreen {
     }
 }
 
+/// Everything that can go wrong while building the bindings.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum RemasteredBindingError {
+    /// A screen's retail tables have no row for a routine.
     #[error("the {screen:?} retail tables have no row for callback {callback:#010x}")]
     MissingCallback {
         screen: RemasteredScreen,
         callback: u32,
     },
+    /// A screen's retail tables have no row for a descriptor.
     #[error("the {screen:?} retail tables have no row for descriptor {identity:#010x}")]
     MissingDescriptor {
         screen: RemasteredScreen,
         identity: u32,
     },
+    /// A screen's retail throttle table has no row for a descriptor.
     #[error("the {screen:?} retail throttle table has no {identity:#010x} row")]
     MissingAnalogDescriptor {
         screen: RemasteredScreen,

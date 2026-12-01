@@ -3,6 +3,7 @@
 //! Concrete task/statistics services for the outer 0047C6E0 damage owner.
 //! Class virtual+B4 and source virtual+108 remain required synchronous calls.
 
+/// The services a damage task uses.
 pub mod services;
 
 use thiserror::Error;
@@ -22,11 +23,15 @@ pub struct ProcessDamageContext<'a> {
     pub mission: &'a mut WorldMission,
 }
 
+/// What the outer damage routine needs: the tasks, statistics and callbacks.
 pub trait ProcessActorDamageServices {
+    /// The error this host reports.
     type Error;
 
+    /// The handle that stands for no actor.
     fn process_null_handle(&self) -> Option<ActorHandle>;
 
+    /// Runs the actor routine at offset B4.
     fn virtual_b4(
         &mut self,
         arena: &mut ObjectArena,
@@ -35,6 +40,7 @@ pub trait ProcessActorDamageServices {
         context: ProcessDamageContext<'_>,
     ) -> Result<(), Self::Error>;
 
+    /// Reads a component of the source actor.
     fn source_component_108(
         &mut self,
         arena: &mut ObjectArena,
@@ -49,14 +55,19 @@ pub trait ProcessActorDamageServices {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CapturedDamageStatistics(usize);
 
+/// Everything that can go wrong in the outer damage routine.
 #[derive(Debug, Error)]
 pub enum ProcessActorDamageError<E> {
+    /// The task storage failed.
     #[error(transparent)]
     Tasks(#[from] TaskStorageError),
+    /// A callback failed.
     #[error("required actor damage callback failed")]
     Callback(E),
+    /// The statistics are missing.
     #[error("native actor damage statistics allocation W+0C is absent")]
     MissingStatistics,
+    /// The statistics were replaced during the call.
     #[error("actor damage statistics allocation changed after its capture")]
     ReplacedStatistics,
 }
@@ -71,6 +82,7 @@ pub struct ProcessActorDamageHost<'a, S> {
 }
 
 impl<'a, S> ProcessActorDamageHost<'a, S> {
+    /// Starts the damage services for a damage context.
     pub fn new(context: ProcessDamageContext<'a>, services: &'a mut S) -> Self {
         Self { context, services }
     }

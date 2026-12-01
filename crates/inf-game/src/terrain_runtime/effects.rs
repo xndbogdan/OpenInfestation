@@ -16,6 +16,7 @@ use crate::world_radius_effect::{
     radius_word_distance, scale_radius_effect, RadiusEffectBlock, ScaledRadiusEffect,
 };
 
+/// Names one sparse record: its bucket and index.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainSparseRecordId {
     pub bucket: u16,
@@ -29,12 +30,14 @@ pub struct TerrainSparsePayload {
     pub resource_lookup: TerrainResourceLookup,
 }
 
+/// The error when a record does not exist.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 #[error("terrain sparse record {record:?} is outside the retained runtime buckets")]
 pub struct TerrainSparseWriteError {
     pub record: TerrainSparseRecordId,
 }
 
+/// A request to damage a piece of furniture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FurnitureDamageRequest {
     /// Original candidate coordinates, before cell alignment. Only low WORDs
@@ -44,13 +47,17 @@ pub struct FurnitureDamageRequest {
     pub effect: ScaledRadiusEffect,
 }
 
+/// What the furniture effects need from the game.
 pub trait TerrainFurnitureEffectHost {
+    /// The error this host reports.
     type Error;
     /// Identifies the original block/position allocations, rather than their
     /// snapshots. A callback may mutate these before later native rereads.
     type Source: Copy;
 
+    /// Reads the block of source data.
     fn source_block(&mut self, source: Self::Source) -> Result<RadiusEffectBlock, Self::Error>;
+    /// Reads the position of the source.
     fn source_position_words(&mut self, source: Self::Source) -> Result<[u16; 3], Self::Error>;
     /// Resolve H11 slot 0's indexed first WORD through H8, returning raw model
     /// WORD +0E. `None` means a proven native null model, not unowned loading.
@@ -68,14 +75,18 @@ pub trait TerrainFurnitureEffectHost {
     ) -> Result<bool, Self::Error>;
 }
 
+/// Everything that can go wrong in the furniture effects.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum TerrainFurnitureEffectError<E> {
+    /// The game failed.
     #[error("terrain furniture effect host operation failed")]
     Host(E),
+    /// The radius never reaches the end of the search at this spacing.
     #[error("native signed-WORD radius {radius} walk repeats with spacing {spacing}")]
     NonterminatingRadius { radius: i16, spacing: u16 },
 }
 
+/// A request to scatter flags over the terrain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainFlagScatterRequest {
     pub position_words: [u16; 3],
@@ -84,6 +95,7 @@ pub struct TerrainFlagScatterRequest {
     pub count_minus_one: i32,
 }
 
+/// What scattering flags did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainFlagScatterOutcome {
     pub height_gate_passed: bool,

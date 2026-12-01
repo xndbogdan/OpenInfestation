@@ -13,19 +13,29 @@ use crate::render_resources::{
     RenderResourceRequest, RenderResources, RenderSource, RenderSprite,
 };
 
+/// A scene command with its resources resolved.
 #[derive(Clone, Copy, Debug)]
 pub enum ResolvedSceneCommand<'a> {
+    /// Set the coordinate shift.
     CoordinateShift(u8),
+    /// Set a directional light.
     DirectionalLight {
         direction: [f32; 3],
         rgb: [u8; 3],
     },
+    /// Set the ambient light.
     AmbientLight([i32; 3]),
+    /// Set up the scene.
     Setup(SceneSetup),
+    /// Publish the fade.
     PublishFade(SceneFade),
+    /// Set the far colour.
     FarColor(u32),
+    /// Begin a batch of draws.
     BeginBatch,
+    /// Flush the batch of draws.
     FlushBatch,
+    /// Show the star view.
     StarView(SceneView),
     /// +20=0; +24 is the converted H7 resource DWORD, not source RGB555.
     Star {
@@ -33,34 +43,45 @@ pub enum ResolvedSceneCommand<'a> {
         source: RenderSource<'a>,
         color_word: u32,
     },
+    /// Publish the view.
     PublishView(SceneView),
+    /// Draw a model.
     Model {
         submission: SceneModelSubmission,
         source: RenderSource<'a>,
         model: &'a ModelEntry,
     },
+    /// Reset after the first model.
     ResetAfterFirstModel,
+    /// Draw the footer.
     Footer {
         quad: FooterQuad,
         sprite: RenderSprite<'a>,
     },
 }
 
+/// What the scene needs from the renderer to carry out its commands.
 pub trait SceneResourceBackend<'a> {
+    /// The error this host reports.
     type Error;
     /// Read the selected backend's live display policy at each resource use.
     fn color_layout(&self) -> NativeColorLayout;
+    /// The sprite render mode in use.
     fn sprite_mode(&self) -> SpriteRenderMode;
+    /// The size of the surface in pixels.
     fn surface_pixels(&mut self) -> Result<[i32; 2], Self::Error>;
     /// Every accepted operation must execute its native effect. In particular,
     /// Model requires a runtime interpreter; a static diagnostic mesh is not it.
     fn submit(&mut self, command: ResolvedSceneCommand<'a>) -> Result<(), Self::Error>;
 }
 
+/// Everything that can go wrong while resolving scene resources.
 #[derive(Debug, Error)]
 pub enum SceneResourceError<E> {
+    /// A resource could not be found.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// The renderer failed.
     #[error("scene backend operation failed")]
     Backend(E),
 }

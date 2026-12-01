@@ -11,6 +11,7 @@ use crate::process_particles::{
     oriented::OrientedParticleRequest,
 };
 
+/// The services the pickups need: random numbers and effects.
 pub struct SoftwarePickupServices<'a> {
     pub text_data: Option<crate::grant_text::PickupTextData<'a>>,
     pub terrain: &'a crate::terrain_runtime::TerrainRuntime,

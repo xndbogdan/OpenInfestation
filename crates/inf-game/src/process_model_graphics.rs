@@ -15,9 +15,12 @@ use inf_formats::{FrontendExecutable, FrontendExecutableError};
 use std::{cell::RefCell, rc::Rc};
 use thiserror::Error;
 
+/// Which projection routine of the renderer is selected: the local one or the world one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SelectedProjectionSlot {
+    /// The local projection.
     Local1c,
+    /// The world projection.
     World20,
 }
 impl SelectedProjectionSlot {
@@ -32,10 +35,15 @@ impl SelectedProjectionSlot {
 /// Pointer identity, not an invocation depth/camera/default mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProjectionEntry {
+    /// No projection routine.
     NativeNull,
+    /// The near projection of a local point.
     NearLocal,
+    /// The near projection of a world point.
     NearWorld,
+    /// The far projection of a local point.
     FarLocal,
+    /// The far projection of a world point.
     FarWorld,
 }
 
@@ -47,6 +55,7 @@ pub struct ModelProjectionWindow {
     pub center: [i32; 2],
 }
 
+/// The model state the model code makes public for other code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PublishedModelWorld {
     pub position: [i32; 3],
@@ -54,16 +63,22 @@ pub struct PublishedModelWorld {
     pub transform: ModelTransform,
 }
 
+/// Everything that can go wrong with the model graphics state.
 #[derive(Debug, Error)]
 pub enum ProcessModelGraphicsError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// The state is already borrowed.
     #[error("model process loan is already borrowed")]
     BorrowConflict,
+    /// The renderer's routine table is needed but missing.
     #[error("selected renderer table546E60 lacks its reached4386FC copy")]
     RequiredRendererTable,
+    /// The published state came from a different source.
     #[error("supplied model transform does not match the current published view/shift")]
     PublicationSourceMismatch,
+    /// A null projection routine was reached.
     #[error("current {table:?} selected slot {slot:?} is the native NULL callback")]
     NativeNullProjection {
         table: ModelSurfaceTableOrigin,
@@ -160,6 +175,7 @@ impl ProcessModelGraphics {
             },
         }))))
     }
+    /// True if both handles belong to the same owner.
     pub fn same_owner(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0, &other.0)
     }

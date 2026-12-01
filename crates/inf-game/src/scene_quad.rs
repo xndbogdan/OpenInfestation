@@ -3,6 +3,7 @@
 //! Native direct renderer +84 and +C4 packets. Resource/color policy belongs
 //! to callers.
 
+/// A flat-coloured quad ready for the renderer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DirectFlatQuad {
     pub corners: [[i16; 2]; 4],

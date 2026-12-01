@@ -66,8 +66,10 @@ pub enum ModelValueError<E> {
 /// Mutations from the first operand are visible to the second. There is no
 /// default or neutral callback value.
 pub trait ModelValueCallback {
+    /// The error this host reports.
     type Error;
 
+    /// Gives the value a model command asks for in packed form.
     fn packed_value(&mut self, values: &mut ModelValues, selector: u32)
         -> Result<u16, Self::Error>;
 }

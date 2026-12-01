@@ -9,6 +9,7 @@ use super::{
 /// Port-only admission before the native transition touches the current screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SessionTransitionAdmission {
+    /// Carry on with the change of screen.
     Proceed,
     /// Keep the current screen and cancel only the pending request. The host
     /// must name and report the deferred feature; this is not native success.
@@ -22,7 +23,9 @@ pub enum SessionTransitionAdmission {
 /// running (004946F0 checks the linked owner's busy flag). The host owns that
 /// registry invariant; this adapter does not implement native registration.
 pub trait SessionFrameHost: SessionHost {
+    /// True if input is selected for this screen.
     fn input_is_selected(&self) -> bool;
+    /// Polls the input devices.
     fn poll_input(&mut self, state: &mut SessionState) -> Result<(), Self::Error>;
     /// Port-only, with no native counterpart: called immediately before
     /// session +08 while a request is pending. An error stops the session
@@ -35,13 +38,17 @@ pub trait SessionFrameHost: SessionHost {
         &mut self,
         state: &SessionState,
     ) -> Result<SessionTransitionAdmission, Self::Error>;
+    /// Runs the linked screen tick.
     fn linked_tick(
         &mut self,
         tick: SchedulerTick,
         state: &mut SessionState,
     ) -> Result<(), Self::Error>;
+    /// Runs the linked callback at offset 08.
     fn linked_callback_08(&mut self, state: &mut SessionState) -> Result<(), Self::Error>;
+    /// Runs the linked callback at offset 0C.
     fn linked_callback_0c(&mut self, state: &mut SessionState) -> Result<(), Self::Error>;
+    /// Runs the linked screen activity.
     fn linked_activity(
         &mut self,
         activity: SchedulerActivity,
@@ -85,9 +92,11 @@ impl SessionDriver {
         }
     }
 
+    /// The session state.
     pub fn state(&self) -> &SessionState {
         self.controller.state()
     }
+    /// Asks for a change of phase.
     pub fn request_phase(&mut self, phase: SessionPhase) -> bool {
         self.controller.request_phase(phase)
     }
@@ -96,6 +105,7 @@ impl SessionDriver {
         &self.transitions
     }
 
+    /// Creates the startup screen.
     pub fn create_startup_screen<H: SessionHost>(
         &mut self,
         host: &mut H,
@@ -115,6 +125,7 @@ impl SessionDriver {
         Ok(transition)
     }
 
+    /// Runs the first scheduler pass of a frame.
     pub fn first_pass<H: SessionFrameHost>(
         &mut self,
         clock_micros: u64,
@@ -192,6 +203,7 @@ impl SessionDriver {
         })
     }
 
+    /// Runs the activity pass of the frame.
     pub fn activity<H: SessionFrameHost>(
         &mut self,
         activity: SchedulerActivity,
@@ -217,6 +229,7 @@ pub struct ScheduledSession<H> {
 }
 
 impl<H: SessionFrameHost> ScheduledSession<H> {
+    /// Starts a driver around a host with the clock at a starting time.
     pub fn new(host: H, initial_clock_micros: u64) -> Self {
         Self {
             driver: SessionDriver::new(initial_clock_micros),
@@ -224,19 +237,24 @@ impl<H: SessionFrameHost> ScheduledSession<H> {
         }
     }
 
+    /// The session state.
     pub fn state(&self) -> &SessionState {
         self.driver.state()
     }
+    /// The host.
     pub fn host(&self) -> &H {
         &self.host
     }
+    /// The host, to change it.
     pub fn host_mut(&mut self) -> &mut H {
         &mut self.host
     }
+    /// Asks for a change of phase.
     pub fn request_phase(&mut self, phase: SessionPhase) -> bool {
         self.driver.request_phase(phase)
     }
 
+    /// Creates the startup screen.
     pub fn create_startup_screen(
         &mut self,
         context: H::ScreenContext,
@@ -244,6 +262,7 @@ impl<H: SessionFrameHost> ScheduledSession<H> {
         self.driver.create_startup_screen(&mut self.host, context)
     }
 
+    /// Runs the first scheduler pass.
     pub fn first_pass(
         &mut self,
         clock_micros: u64,
@@ -251,10 +270,12 @@ impl<H: SessionFrameHost> ScheduledSession<H> {
         self.driver.first_pass(clock_micros, &mut self.host)
     }
 
+    /// Runs the second scheduler pass.
     pub fn second_pass(&mut self) -> Result<(), SessionError<H::Error>> {
         self.driver.second_pass(&mut self.host)
     }
 
+    /// Runs the activity pass.
     pub fn activity(&mut self, activity: SchedulerActivity) -> Result<(), SessionError<H::Error>> {
         self.driver.activity(activity, &mut self.host)
     }

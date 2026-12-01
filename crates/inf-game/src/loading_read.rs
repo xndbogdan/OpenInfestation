@@ -55,7 +55,9 @@ impl ResourceReadState {
 /// returns zero even after contained rendering errors. A nonzero return here
 /// preserves the generic read caller's native stopped-prefix policy.
 pub trait ResourceReadHost {
+    /// Reads the clock in microseconds.
     fn sample_clock(&mut self) -> u64;
+    /// Runs the loading progress routine and returns its answer.
     fn invoke_loading_callback(&mut self, state: &mut ResourceReadState, raw_progress: u32) -> u32;
 }
 

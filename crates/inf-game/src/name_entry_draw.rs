@@ -44,6 +44,7 @@ impl<'a> From<&'a NameEntryState> for NameEntryDrawState<'a> {
     }
 }
 
+/// Everything needed to draw one frame of the name-entry overlay.
 #[derive(Clone, Copy, Debug)]
 pub struct NameEntryDrawFrame<'a> {
     pub state: NameEntryDrawState<'a>,
@@ -70,18 +71,25 @@ pub trait NameEntryDrawHost: FrontendSceneHost {
     fn star(&mut self, quad: StarQuad) -> Result<(), Self::Error>;
     /// Renderer +A4, sprite H3/7, style H6/3 and vertex attribute 0x4000.
     fn highlight(&mut self, quad: FooterQuad) -> Result<(), Self::Error>;
+    /// Draws a line of text.
     fn line_text(&mut self, request: &mut LineTextRequest<'_>) -> Result<(), Self::Error>;
+    /// Draws text.
     fn raw_text(&mut self, request: &mut RawMenuTextRequest<'_>) -> Result<(), Self::Error>;
 }
 
+/// Everything that can go wrong while drawing the name-entry overlay.
 #[derive(Debug, Error)]
 pub enum NameEntryDrawError<R, H> {
+    /// A resource could not be read.
     #[error("name-entry draw resource: {0}")]
     Resource(R),
+    /// The screen failed to draw.
     #[error("name-entry draw backend: {0}")]
     Host(H),
+    /// The text could not be laid out.
     #[error(transparent)]
     Layout(#[from] MenuTextLayoutError),
+    /// The name-entry state failed.
     #[error(transparent)]
     State(#[from] NameEntryError),
 }

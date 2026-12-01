@@ -250,6 +250,7 @@ impl VkHandle {
         }))
     }
 
+    /// A description of the device.
     pub fn description(&self) -> &str {
         &self.description
     }
@@ -259,10 +260,12 @@ impl VkHandle {
         self.ray_tracing
     }
 
+    /// What modern features the device supports.
     pub fn modern_support(&self) -> ModernSupport {
         self.support
     }
 
+    /// Sets the texture filtering level.
     pub fn set_filtering(&self, level: u32) {
         self.push(Call::SetFiltering(level));
     }

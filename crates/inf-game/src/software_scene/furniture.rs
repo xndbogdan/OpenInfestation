@@ -43,17 +43,20 @@ pub struct SoftwareFurnitureInputs<'a> {
     pub crystal_flares: Option<&'a crate::crystal_flares::CrystalFlares>,
 }
 
+/// What is needed to draw the terrain and its furniture.
 pub struct SoftwareTerrainDrawRequest<'a> {
     pub traversal: crate::terrain_draw::TerrainDrawRequest<'a>,
     pub furniture: SoftwareFurnitureInputs<'a>,
 }
 
+/// A piece of furniture that was left out of the drawing, and why.
 #[derive(Debug)]
 pub struct FurnitureSceneOmission {
     pub record: TerrainSparseRecordId,
     pub reason: String,
 }
 
+/// What the furniture drawing did.
 #[derive(Debug, Default)]
 pub struct FurnitureSceneReport {
     pub visited: usize,

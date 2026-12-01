@@ -7,6 +7,7 @@ use super::{
     domain::RETAIL_TERRAIN_ROWS, terrain_row_domain, TerrainDomain, TerrainDrawFault, TerrainGrid,
 };
 
+/// The footprint of terrain the view covers, worked out before drawing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TerrainDrawPlan {
     pub furniture: TerrainDomain,
@@ -110,6 +111,7 @@ impl TerrainFootprintWidth {
 /// a margin for the turn's rounding.
 const WIDE_REACH: i64 = 0x7f00;
 
+/// Works out the terrain footprint of a view.
 pub fn terrain_draw_plan(
     basis: NativeBasis,
     context_fade: [i32; 2],

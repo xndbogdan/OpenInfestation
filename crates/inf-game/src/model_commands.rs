@@ -26,6 +26,7 @@ use crate::{
 /// and before a depth group. It can publish pending commands before returning
 /// its batching policy; group entry discards that return value.
 pub trait ModelCommandServices<'a>: ModelValueCallback {
+    /// Prepares a model to be drawn.
     fn prepare_draw(
         &mut self,
         queue: &mut DrawQueue<PrimitiveCommand<'a>>,
@@ -42,6 +43,7 @@ pub trait ModelCommandServices<'a>: ModelValueCallback {
     fn process_rng(&mut self) -> Option<&mut u32> {
         None
     }
+    /// How custom vertices are handled.
     fn custom_vertex_policy(&self) -> crate::model_vertices::ModelCustomVertexPolicy {
         crate::model_vertices::ModelCustomVertexPolicy::Unowned
     }
@@ -54,6 +56,7 @@ pub trait ModelCommandServices<'a>: ModelValueCallback {
     ) -> Result<(), ModelCustomVertexError<Self::Error>> {
         Err(ModelVertexFault::UnownedCustomVertex.into())
     }
+    /// Works out a custom vertex of a furniture model.
     fn furniture_custom_vertex(
         &mut self,
         _: ModelCustomVertexRequest<'_>,

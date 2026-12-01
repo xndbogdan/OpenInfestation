@@ -20,10 +20,14 @@ mod deletion;
 mod emitter;
 pub use emitter::ParticleEmitterFactoryRequest;
 
+/// Which of the three particle factories.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ParticleFactoryKind {
+    /// The factory at 004665D0.
     Factory4665D0,
+    /// The factory at 00466710.
     Factory466710,
+    /// The factory at 00466850.
     Factory466850,
 }
 
@@ -40,11 +44,15 @@ impl ParticleFactoryKind {
 /// Captured pointer identity; equal vector values do not imply aliasing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ParticleVelocitySource {
+    /// There is no velocity source.
     Null,
+    /// The velocity is read from the position.
     SamePosition,
+    /// The velocity is read from its own source.
     Separate,
 }
 
+/// A request to a factory to make a particle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParticleFactoryRequest {
     pub kind: ParticleFactoryKind,
@@ -55,6 +63,7 @@ pub struct ParticleFactoryRequest {
     pub velocity_source: ParticleVelocitySource,
 }
 
+/// Where a factory takes its position and velocity from.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ParticleFactorySources {
     pub position: ParticleVectorBytes,
@@ -102,6 +111,7 @@ pub struct ParticleFactoryContext<'a, 'exe> {
     pub executable: FrontendExecutable<'exe>,
 }
 
+/// The notice sent when a particle is created.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParticleCreationNotice {
     pub event: u32,
@@ -154,6 +164,7 @@ pub fn queue_creation_notice(
     Ok(())
 }
 
+/// A request to delete a particle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParticleDeleteRequest {
     pub particle: ParticleId,
@@ -161,6 +172,7 @@ pub struct ParticleDeleteRequest {
     pub flags: u32,
 }
 
+/// A request for a factory to make an impact particle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParticleFactoryImpactRequest {
     pub particle: ParticleId,
@@ -168,7 +180,9 @@ pub struct ParticleFactoryImpactRequest {
     pub flags: u32,
 }
 
+/// What the factories need from the game: the network, phases and impacts.
 pub trait ParticleFactoryHost {
+    /// The error this host reports.
     type Error;
     /// Fresh manager+64C after the synchronous notice, required only when
     /// the subsequent actual network DWORD is zero. No retained phase copy.
@@ -193,22 +207,31 @@ pub trait ParticleFactoryHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// Everything that can go wrong while a factory makes a particle.
 #[derive(Debug, Error)]
 pub enum ParticleFactoryError<E> {
+    /// The particle could not be made.
     #[error(transparent)]
     Particle(#[from] ParticleError),
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// The process has no null handle.
     #[error("required process null 0054E894 is unavailable at 00466030")]
     MissingProcessNull,
+    /// The emitter process has no null handle.
     #[error("required emitter process null0054E894 is unavailable at{address:08X}")]
     MissingEmitterProcessNull { address: u32 },
+    /// A velocity source is needed but missing.
     #[error("captured separate velocity pointer requires six available source bytes")]
     MissingVelocitySource,
+    /// The network failed.
     #[error("required network creation service failed at 00492500: {0}")]
     Network(E),
+    /// The phase could not be read.
     #[error("required current manager phase service failed at 004391B0: {0}")]
     Phase(E),
+    /// The impact failed.
     #[error("required impact service failed at 00466394: {0}")]
     Impact(E),
 }
@@ -290,6 +313,7 @@ impl ProcessParticleRuntime {
         Ok(Some(std::array::from_fn(|i| Some(source[i]))))
     }
 
+    /// Makes a particle through a factory.
     pub fn create_factory_particle<H: ParticleFactoryHost>(
         &mut self,
         request: ParticleFactoryRequest,

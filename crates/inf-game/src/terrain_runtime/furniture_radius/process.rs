@@ -6,12 +6,14 @@
 
 use inf_formats::{FrontendExecutable, FrontendExecutableError};
 
+/// The radius the process remembers for furniture.
 #[derive(Debug)]
 pub struct ProcessFurnitureRadius {
     word: u16,
 }
 
 impl ProcessFurnitureRadius {
+    /// Starts the radius the way the original does at startup.
     pub fn native_startup(
         executable: FrontendExecutable<'_>,
     ) -> Result<Self, FrontendExecutableError> {
@@ -19,6 +21,7 @@ impl ProcessFurnitureRadius {
         Ok(Self { word: 0 })
     }
 
+    /// The radius.
     pub fn word(&self) -> u16 {
         self.word
     }

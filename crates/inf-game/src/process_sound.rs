@@ -14,6 +14,8 @@ use crate::{
     process_particles::audio::ParticleSoundRequest, ResidentRuntime,
 };
 
+/// Where the listener is: the view the sound is heard from, the game phase and whether positional
+/// sound is suppressed.
 #[derive(Clone, Copy, Debug)]
 pub struct ProcessSoundListener {
     /// The actual 00488020 render context, copied by 00410D90.
@@ -62,12 +64,14 @@ impl ProcessSoundParameters {
 /// One explicit native voice operation. Create output publication is separate
 /// from Start so a later failure retains the real record18 store.
 pub enum ProcessSoundVoiceRequest<'a> {
+    /// Play a sound once.
     OneShot {
         resource: &'a ResidentSoundResource,
         parameters: ProcessSoundParameters,
         effects_volume: u32,
         rng: &'a mut u32,
     },
+    /// Create a voice for a sound.
     Create {
         resource: &'a ResidentSoundResource,
         parameters: ProcessSoundParameters,
@@ -75,28 +79,40 @@ pub enum ProcessSoundVoiceRequest<'a> {
         looping: bool,
         rng: &'a mut u32,
     },
+    /// Start a voice.
     Start {
         voice: Option<ProcessSoundVoiceRef>,
     },
+    /// Change a playing voice.
     Update {
         voice: ProcessSoundVoiceRef,
         parameters: ProcessSoundParameters,
         effects_volume: u32,
     },
 }
+/// The answer to a voice request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProcessSoundVoiceReply {
+    /// Whether the one-shot sound was started.
     OneShot(bool),
+    /// The voice that was created.
     Created(VoicePublication),
+    /// The request is done.
     Completed,
 }
+/// Everything that can go wrong with a voice request.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ProcessSoundVoiceServiceFault<E> {
+    /// The sound output must supply this operation.
     Required(ProcessSoundVoiceOperation),
+    /// The sound output failed.
     Backend(E),
 }
+/// What the sound records need from the sound output.
 pub trait ProcessSoundAudio: ProcessSoundVoiceTeardown {
+    /// The error this host reports.
     type Error;
+    /// Carries out one operation on the sound output.
     fn operation(
         &mut self,
         request: ProcessSoundVoiceRequest<'_>,
@@ -109,7 +125,9 @@ struct SoundPolicy {
     pan_distance: i32,
 }
 
+/// Starting and releasing the sound device.
 pub mod device;
+/// Acquiring the resources that sound depends on.
 pub mod lifecycle;
 mod records;
 mod voices;
@@ -125,14 +143,18 @@ pub use voices::{
     VoicePoolFault, VoicePublication, VoiceSnapshot, RETAIL_VOICE_LIMIT, SPLASH_SOUNDS,
 };
 
+/// Everything that can go wrong in the sound service.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ProcessSoundServiceError<E> {
+    /// A sound record could not be used.
     #[error(transparent)]
     Record(#[from] ProcessSoundRecordError),
+    /// The sound output failed.
     #[error("required audio service failed: {0}")]
     Audio(E),
 }
 
+/// The sound service of the world: the sound records and the pending voice requests.
 #[derive(Clone, Debug)]
 pub struct ProcessSoundRuntime {
     policy: SoundPolicy,
@@ -141,6 +163,7 @@ pub struct ProcessSoundRuntime {
 }
 
 impl ProcessSoundRuntime {
+    /// Starts the sound service from the executable.
     pub fn new(executable: FrontendExecutable<'_>) -> Result<Self, FrontendExecutableError> {
         let bytes = executable.mapped(0x0053_bb80, 8)?.bytes;
         Ok(Self {
@@ -153,9 +176,11 @@ impl ProcessSoundRuntime {
         })
     }
 
+    /// The number of requests waiting.
     pub fn pending_len(&self) -> usize {
         self.records.linked_len()
     }
+    /// True if no requests are waiting.
     pub fn is_empty(&self) -> bool {
         self.records.linked_len() == 0
     }
@@ -166,9 +191,11 @@ impl ProcessSoundRuntime {
         self.started_in_last_service
     }
 
+    /// The sound records.
     pub fn records(&self) -> &ProcessSoundRecords {
         &self.records
     }
+    /// The sound records, to change them.
     pub fn records_mut(&mut self) -> &mut ProcessSoundRecords {
         &mut self.records
     }
@@ -221,6 +248,7 @@ impl ProcessSoundRuntime {
                 position,
             })
     }
+    /// Deletes a sound record and stops its voice.
     pub fn delete_record<V: ProcessSoundVoiceTeardown + ?Sized>(
         &mut self,
         reference: ProcessSoundRef,

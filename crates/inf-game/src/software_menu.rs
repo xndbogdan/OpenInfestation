@@ -49,6 +49,7 @@ pub struct SoftwareMenuState {
     pub glyph_passes: usize,
 }
 
+/// Everything the CPU menu drawing needs for one frame.
 pub struct SoftwareMenuRequest<'a, 'f, 'r> {
     pub scene: &'a mut SoftwareScene<'f, 'r>,
     pub resources: RenderResources<'r>,
@@ -58,35 +59,47 @@ pub struct SoftwareMenuRequest<'a, 'f, 'r> {
     pub state: &'a mut SoftwareMenuState,
 }
 
+/// Everything that can go wrong while drawing a glyph.
 #[derive(Debug, Error)]
 pub enum SoftwareGlyphError {
+    /// A resource could not be read.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// A pixel could not be drawn.
     #[error(transparent)]
     Pixel(#[from] SoftwarePixelError),
 }
 
+/// Everything that can go wrong while drawing a menu on the CPU.
 #[derive(Debug, Error)]
 pub enum SoftwareMenuError {
+    /// The colours are not valid.
     #[error("menu colors have not been initialized by the frontend owner")]
     Colors,
+    /// The clipping rectangle is upside down.
     #[error("clip rectangle {0:?} is inverted (004AE870 raises)")]
     InvertedClip([i16; 4]),
+    /// The context is not valid.
     #[error("menu row requires controller context setup")]
     Context,
+    /// A ring slot is not valid.
     #[error("row callback {callback:#010x} names slot {slot} outside its ring")]
     RingSlot { callback: u32, slot: usize },
+    /// The surface is not usable.
     #[error("menu surface {requested:?} differs from the pixel target {actual:?}")]
     Surface {
         requested: [i32; 2],
         actual: [i32; 2],
     },
+    /// The scene failed.
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
+    /// The text could not be drawn.
     #[error(transparent)]
     Text(#[from] MenuTextError<RenderResourceError, SoftwareGlyphError>),
 }
 
+/// A menu being drawn on the CPU renderer.
 pub struct SoftwareMenu<'a, 'f, 'r> {
     scene: &'a mut SoftwareScene<'f, 'r>,
     resources: RenderResources<'r>,
@@ -96,6 +109,7 @@ pub struct SoftwareMenu<'a, 'f, 'r> {
 }
 
 impl<'a, 'f, 'r> SoftwareMenu<'a, 'f, 'r> {
+    /// Starts drawing a menu.
     pub fn new(request: SoftwareMenuRequest<'a, 'f, 'r>) -> Result<Self, SoftwareMenuError> {
         request.process.colors().ok_or(SoftwareMenuError::Colors)?;
         Ok(Self {

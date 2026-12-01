@@ -13,11 +13,13 @@ use std::{
 use thiserror::Error;
 
 static NEXT_PROCESS: AtomicU64 = AtomicU64::new(1);
+/// Names a sound record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ProcessSoundRef {
     sound_process: u64,
     serial: u64,
 }
+/// Names a voice.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ProcessSoundVoiceRef {
     pub(crate) owner: u64,
@@ -31,68 +33,98 @@ impl std::fmt::Debug for ProcessSoundVoiceRef {
             .finish()
     }
 }
+/// Whether a sound record lasts or plays once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProcessSoundRecordKind {
+    /// A sound record that lasts until it is deleted.
     Persistent,
+    /// A sound that plays once and is removed.
     OneShot,
 }
+/// A voice operation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProcessSoundVoiceOperation {
+    /// Create a voice.
     Create,
+    /// Start a voice.
     Start,
+    /// Update a voice.
     Update,
+    /// Delete a voice.
     Delete,
 }
+/// Where a sound record is in its life.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProcessSoundRecordState {
+    /// The record is in the list.
     Linked,
+    /// The record is out of the list.
     Detached,
+    /// The record has been released.
     Released,
 }
+/// Everything that can go wrong with the sound records.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum ProcessSoundRecordError {
+    /// The record belongs to another list.
     #[error("sound record belongs to another process: {0:?}")]
     Foreign(ProcessSoundRef),
+    /// The record is not known.
     #[error("sound record identity is absent: {0:?}")]
     Unknown(ProcessSoundRef),
+    /// The record has been released.
     #[error("sound record was released: {0:?}")]
     Released(ProcessSoundRef),
+    /// The record has been taken out of the list.
     #[error("sound record has already been unlinked: {0:?}")]
     Detached(ProcessSoundRef),
+    /// The record is waiting.
     #[error("sound record constructor is incomplete: {0:?}")]
     Pending(ProcessSoundRef),
+    /// A record could not be allocated.
     #[error("required40-byte sound record allocation failed")]
     Allocation,
+    /// The identifiers ran out.
     #[error("process sound identity exhausted")]
     IdentityExhausted,
+    /// A voice is needed but missing.
     #[error("sound record {record:?} requires actual persistent voice operation {operation:?}")]
     RequiredVoice {
         record: ProcessSoundRef,
         operation: ProcessSoundVoiceOperation,
     },
+    /// A modulation is needed but missing.
     #[error("sound record {0:?} requires actual modulation1C ownership")]
     RequiredModulation(ProcessSoundRef),
+    /// A teardown is needed but missing.
     #[error("actor sound record {0:?} requires the actual process teardown loan")]
     RequiredTeardown(ProcessSoundRef),
     //Portable identity/service failure only. Native DSStop HRESULT errors
     //are consumed by4923C0 before normal release and must not enter this arm.
+    /// The voice could not be torn down.
     #[error("required portable voice teardown failed for {voice:?}: code {code}")]
     VoiceTeardown {
         voice: ProcessSoundVoiceRef,
         code: u32,
     },
+    /// The voice protocol was broken.
     #[error("voice service returned a reply for a different operation")]
     VoiceProtocol,
+    /// A voice could not be run.
     #[error(transparent)]
     VoiceExecution(super::VoiceExecutionError<super::VoicePoolFault>),
+    /// The fixture could not allocate.
     #[cfg(test)]
     #[error("supplied sound allocation failure {0}")]
     FixtureAllocation(u32),
 }
+/// Everything that can go wrong while a sound record is made.
 #[derive(Debug, Error)]
 pub enum ProcessSoundConstructionError<E> {
+    /// A sound record could not be used.
     #[error(transparent)]
     Record(#[from] ProcessSoundRecordError),
+    /// The source failed.
     #[error("sound record source read failed")]
     Source(E),
 }
@@ -100,6 +132,7 @@ pub enum ProcessSoundConstructionError<E> {
 /// The production SDL persistent implementation is a separate owner; absence
 /// is an error, not disabled510620 or successful NULL destruction.
 pub trait ProcessSoundVoiceTeardown {
+    /// Stops and removes a voice.
     fn delete_voice(
         &mut self,
         record: ProcessSoundRef,
@@ -109,7 +142,9 @@ pub trait ProcessSoundVoiceTeardown {
 /// Explicit actual platform service availability. Required remains lazy until
 /// native record18 is nonNULL; it never publishes disabled device history.
 pub enum ProcessSoundTeardownLoan<'a> {
+    /// A voice teardown is available.
     Available(&'a mut dyn ProcessSoundVoiceTeardown),
+    /// A voice teardown is required when it is reached.
     RequiredAtReach,
 }
 impl ProcessSoundVoiceTeardown for ProcessSoundTeardownLoan<'_> {
@@ -124,6 +159,7 @@ impl ProcessSoundVoiceTeardown for ProcessSoundTeardownLoan<'_> {
         }
     }
 }
+/// A voice teardown that must be done by the real sound output.
 pub struct RequiredProcessSoundVoiceTeardown;
 impl ProcessSoundVoiceTeardown for RequiredProcessSoundVoiceTeardown {
     fn delete_voice(
@@ -137,6 +173,7 @@ impl ProcessSoundVoiceTeardown for RequiredProcessSoundVoiceTeardown {
         })
     }
 }
+/// A snapshot of one sound record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProcessSoundRecordSnapshot {
     pub state: ProcessSoundRecordState,
@@ -152,6 +189,7 @@ pub struct ProcessSoundRecordSnapshot {
     pub modulation_is_null: Option<bool>,
     pub retained_bytes: usize,
 }
+/// What is needed to make a sound record.
 pub struct ProcessSoundRecordConstructionRequest<P> {
     pub resource: ResidentSoundResource,
     pub kind: ProcessSoundRecordKind,
@@ -191,6 +229,7 @@ impl std::fmt::Debug for ProcessSoundIdentity {
         }
     }
 }
+/// All the sound records.
 #[derive(Clone, Debug)]
 pub struct ProcessSoundRecords {
     process: ProcessSoundIdentity,
@@ -258,6 +297,7 @@ impl ProcessSoundRecords {
             ProcessSoundRecordState::Released => Err(ProcessSoundRecordError::Released(reference)),
         }
     }
+    /// A snapshot of a sound record.
     pub fn snapshot(
         &self,
         reference: ProcessSoundRef,
@@ -283,6 +323,7 @@ impl ProcessSoundRecords {
             })
             .collect()
     }
+    /// How many records are linked.
     pub fn linked_len(&self) -> usize {
         self.entries
             .iter()
@@ -481,6 +522,7 @@ impl ProcessSoundRecords {
         self.entries[index].snapshot.state = ProcessSoundRecordState::Released;
         Ok(())
     }
+    /// Removes the one-shot records that have finished.
     pub fn cleanup_one_shots<V: ProcessSoundVoiceTeardown + ?Sized>(
         &mut self,
         voices: &mut V,

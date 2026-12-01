@@ -3,6 +3,7 @@
 
 use super::*;
 
+/// A request to the invisible emitter factory.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParticleEmitterFactoryRequest {
     /// Exact unsigned native ECX: only10 and13 are admitted.
@@ -11,6 +12,7 @@ pub struct ParticleEmitterFactoryRequest {
 }
 
 impl ProcessParticleRuntime {
+    /// Makes an invisible emitter particle.
     pub fn create_emitter_particle<H: ParticleFactoryHost>(
         &mut self,
         request: ParticleEmitterFactoryRequest,

@@ -137,11 +137,14 @@ pub struct LoadingModelRequest<'a> {
 
 /// What the background model needs from the screen to be drawn.
 pub trait LoadingModelHost {
+    /// The error this host reports.
     type Error;
     /// Operations are executed by the same captured renderer/short-resource
     /// loan. Model retains queued work until the enclosing common flush.
     fn submit_loading_scene(&mut self, command: SceneCommand) -> Result<(), Self::Error>;
+    /// The width of the surface in pixels.
     fn surface_width(&mut self) -> Result<i32, Self::Error>;
+    /// The height of the surface in pixels.
     fn surface_height(&mut self) -> Result<i32, Self::Error>;
     /// Update focal/viewport/center only; existing fade/view remain until their
     /// own reached commands. Atomic typed publication is not native fault parity.

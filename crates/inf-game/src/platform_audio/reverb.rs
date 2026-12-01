@@ -25,6 +25,7 @@ pub struct ReverbShape {
     pub wet: f32,
 }
 
+/// The echo and tail that the ambience is mixed through.
 #[derive(Debug)]
 pub struct Reverb {
     lines: [Vec<f32>; 8],

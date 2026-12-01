@@ -11,36 +11,46 @@
 
 use super::*;
 
+/// How the resources of one draw are handled afterwards.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ResourceBatchPolicy {
+    /// Only direct draws.
     DirectOnly,
     /// Retire short-lived payloads only after the actual full replay and a
     /// successful callback. This does not claim native retained arena custody.
     CompletedResourceBatchRetirementApproximation,
 }
 
+/// The resources one draw works on, and how to handle them afterwards.
 pub struct CurrentResourceDraw<'a> {
     pub resources: RenderResources<'a>,
     pub batch_policy: ResourceBatchPolicy,
 }
 
+/// Everything that can go wrong with the phases of a resource draw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum ResourceLoanPhaseError {
+    /// The batch was not reset first.
     #[error("current resource drawing requires the reached0040E6FD batch reset")]
     BatchNotReset,
+    /// The batch was already reset.
     #[error("this current resource loan already consumed0040E6FD")]
     BatchAlreadyReset,
 }
 
+/// Everything that can go wrong while drawing with the current resources.
 #[derive(Debug, Error)]
 pub enum ResourceLoanError<E> {
+    /// The scene failed.
     #[error(transparent)]
     Backend(#[from] SoftwareSceneError),
+    /// A callback failed.
     #[error("current resource callback failed")]
     Callback(E),
     #[error(
         "current resource loan retained {commands} deferred commands outside its admitted domain"
     )]
+    /// Commands were left waiting.
     DeferredCommands {
         commands: usize,
         /// Preserve a reached callback error when the unsupported queue prefix
@@ -58,10 +68,12 @@ pub struct ResourceLoan<'scope, 'epoch> {
 }
 
 impl<'scope, 'epoch> ResourceLoan<'scope, 'epoch> {
+    /// The id of the renderer.
     pub fn renderer_id(&self) -> SoftwareRendererId {
         self.scene.id
     }
 
+    /// The size of the frame.
     pub fn dimensions(&self) -> [u32; 2] {
         [
             self.scene.pixels.frame.width(),
@@ -85,6 +97,7 @@ impl<'scope, 'epoch> ResourceLoan<'scope, 'epoch> {
         Ok(())
     }
 
+    /// The scene after the batch was reset.
     pub fn scene_after_reset(
         &mut self,
     ) -> Result<&mut SoftwareScene<'scope, 'scope>, ResourceLoanPhaseError> {

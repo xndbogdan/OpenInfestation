@@ -101,6 +101,7 @@ pub struct SoftwareSceneConfig {
     pub execution_limits: ModelExecutionLimits,
 }
 
+/// Everything needed to make a CPU scene.
 pub struct SoftwareSceneRequest<'f, 'r> {
     /// Same process byte owner across renderer epochs and resource loans.
     pub model_process: crate::model_process::ModelProcessOwners,
@@ -136,17 +137,20 @@ pub struct SoftwareSceneState {
 }
 
 impl SoftwareSceneState {
+    /// The id of the renderer.
     pub fn id(&self) -> SoftwareRendererId {
         self.id
     }
 }
 
+/// What is needed to carry on drawing after the resources were reloaded.
 pub struct SoftwareSceneResume<'f, 'r> {
     pub resources: RenderResources<'r>,
     pub tables: &'r PrimitiveTables,
     pub frame: &'f mut SoftwareFrame,
 }
 
+/// Counts of what the scene has done.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SoftwareSceneStats {
     /// CompletedResourceBatchRetirementApproximation, not native arena frees.
@@ -180,50 +184,68 @@ pub struct SoftwareSceneStats {
     pub rejected_primitives: usize,
 }
 
+/// Everything that can go wrong in the services the scene provides.
 #[derive(Debug, Error)]
 pub enum SoftwareSceneServiceError {
+    /// A model callback failed.
     #[error(transparent)]
     ObjectModelCallback(#[from] crate::object_runtime::ObjectModelCallbackError),
+    /// A custom vertex of an object failed.
     #[error("captured object {object:?} custom selector {selector} (00478950): {reason}")]
     ObjectCustomVertex {
         object: crate::object_runtime::ObjectId,
         selector: i32,
         reason: crate::object_runtime::ObjectCustomVertexError,
     },
+    /// A callback that must not be called was called.
     #[error("model value selector {selector} reaches a pure virtual callback (005116FF)")]
     PureVirtualCallback { selector: u32 },
+    /// A texture resource could not be found.
     #[error("opaque texture identity requires a Handler-3 entry")]
     TextureResource,
+    /// The texture store is full.
     #[error("portable opaque texture identity capacity exhausted")]
     TextureCapacity,
+    /// A furniture record could not be used.
     #[error("furniture packed query has no live sparse record {record:?}")]
     FurnitureRecord {
         record: crate::terrain_runtime::TerrainSparseRecordId,
     },
+    /// The furniture needs a random number that is not available.
     #[error("furniture model callback requires the shared process RNG")]
     FurnitureRng,
+    /// A furniture birth failed.
     #[error(transparent)]
     FurnitureBirth(
         #[from] crate::process_particles::births::ParticleBirthError<std::convert::Infallible>,
     ),
 }
 
+/// Everything that can go wrong while the CPU scene draws.
 #[derive(Debug, Error)]
 pub enum SoftwareSceneError {
+    /// The model graphics failed.
     #[error(transparent)]
     Process(#[from] crate::process_model_graphics::ProcessModelGraphicsError),
+    /// The scratch memory failed.
     #[error(transparent)]
     Scratch(#[from] ModelScratchError),
+    /// A render resource could not be read.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// The draw queue failed.
     #[error(transparent)]
     Queue(#[from] DrawQueueFault),
+    /// The draw queue could not be emptied.
     #[error(transparent)]
     Flush(#[from] DrawQueueError<SoftwarePixelError>),
+    /// A pixel could not be drawn.
     #[error(transparent)]
     Pixel(#[from] SoftwarePixelError),
+    /// A model could not be run.
     #[error(transparent)]
     Model(#[from] ModelExecutionError<ModelCommandError<SoftwareSceneServiceError>>),
+    /// A model group prefix is not valid.
     #[error("model {model_slot} stopped after {reason:?}; entry_root={root_was_open}, open_groups={open_groups}; object group recovery is unavailable")]
     ObjectModelGroupPrefix {
         model_slot: i16,
@@ -231,12 +253,16 @@ pub enum SoftwareSceneError {
         open_groups: usize,
         reason: crate::object_runtime::ObjectDrawCallbackBoundary,
     },
+    /// Who owns the data is not clear.
     #[error("resolved scene resource does not belong to this backend's resident registration")]
     Custody,
+    /// The colour layout is not supported.
     #[error("model material conversion currently requires canonical RGB555 display shifts")]
     ColorLayout,
+    /// The scene stopped.
     #[error("scene backend stopped after an earlier failure; begin a new batch before reuse")]
     Stopped,
+    /// The depth setting is not supported.
     #[error("renderer +10 depth policy takes only (0,0) or (1,1), not ({enable},{write})")]
     DepthPolicy { enable: u32, write: u32 },
 }
@@ -407,6 +433,7 @@ enum ModelObjectCallbacks<'s> {
     Object(object_models::ObjectModelServiceLoan<'s>),
 }
 
+/// Where a model gets the ground height from.
 #[derive(Clone, Copy)]
 pub enum ModelTerrainRead<'s> {
     /// Existing ordinary model grounding custody, refreshed at renderer epochs.
@@ -627,6 +654,7 @@ struct StopCause {
     overflow: bool,
 }
 
+/// The scene drawn on the CPU: state, model commands and pixels.
 pub struct SoftwareScene<'f, 'r> {
     pub scratch: ProcessModelScratch,
     pub graphics: crate::process_model_graphics::ProcessModelGraphics,
@@ -1108,6 +1136,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
         }
     }
 
+    /// Makes a CPU scene.
     pub fn new(request: SoftwareSceneRequest<'f, 'r>) -> Result<Self, SoftwareSceneError> {
         let SoftwareSceneRequest {
             model_process,
@@ -1287,6 +1316,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
         self.process_rng = rng;
     }
 
+    /// The random number the process holds now, if any.
     pub fn process_rng(&self) -> Option<u32> {
         self.process_rng
     }
@@ -1514,10 +1544,12 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
         })
     }
 
+    /// The id of the renderer.
     pub fn id(&self) -> SoftwareRendererId {
         self.id
     }
 
+    /// True if the scene stopped early.
     pub fn stopped(&self) -> bool {
         self.stopped
     }

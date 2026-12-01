@@ -5,6 +5,7 @@ use crate::process_particles::{
 };
 
 impl ProcessParticleRuntime {
+    /// Makes a falling drop particle.
     pub fn birth_falling_drop(
         &mut self,
         mut request: ParticleBirthRequest<'_>,
@@ -78,6 +79,7 @@ impl ProcessParticleRuntime {
         record.write_word(0x10, ((random >> 1) * u32::from(life >> 2) >> 15) as u16)?;
         Ok(Some(id))
     }
+    /// Makes the flash particle of a pickup.
     pub fn birth_pickup_flash(
         &mut self,
         mut request: ParticleBirthRequest<'_>,

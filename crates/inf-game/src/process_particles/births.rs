@@ -28,23 +28,38 @@ pub struct ParticleBirthInputs<'a> {
 /// Distinct native read sites reached by the implicit-source producers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ParticleBirthProducer {
+    /// The central particle.
     Central,
+    /// Debris.
     Debris,
+    /// A trail.
     Trail,
+    /// A trail of the second kind.
     Trail12,
+    /// A trail of the third kind.
     Trail13,
+    /// A splash.
     Splash,
+    /// An impact.
     Impact,
+    /// An impact on the ground.
     GroundImpact,
+    /// A falling drop.
     FallingDrop,
+    /// Dust from a material.
     MaterialDust,
+    /// A flash from a pickup.
     PickupFlash,
+    /// A short puff of smoke.
     ShortSmoke,
+    /// A flash from the terrain.
     TerrainFlash,
+    /// A spark from an impact.
     ImpactSpark,
 }
 
 impl ParticleBirthProducer {
+    /// The retail address the producer reads its source from.
     pub const fn source_read_address(self) -> u32 {
         match self {
             Self::Central => 0x0048_a215,
@@ -94,6 +109,7 @@ pub struct ParticleImpactSparksRequest<'a> {
     pub inputs: ParticleBirthInputs<'a>,
 }
 
+/// Everything needed to emit a burst of particles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParticleBurstRequest<'a> {
     pub burst: ParticleBurst,
@@ -127,7 +143,9 @@ impl ParticleBirthInputs<'_> {
 /// destruction of a nullable returned error; it does not play a sound. A
 /// host must retain the copied request for 00480110 service.
 pub trait ParticleBirthAudio {
+    /// The error this host reports.
     type Error;
+    /// Plays the sound of an explosion.
     fn explosion_sound(
         &mut self,
         request: ParticleSoundRequest,
@@ -136,14 +154,19 @@ pub trait ParticleBirthAudio {
     ) -> Result<(), Self::Error>;
 }
 
+/// Everything that can go wrong while particles are born.
 #[derive(Debug, Error)]
 pub enum ParticleBirthError<E> {
+    /// The particle source could not be read.
     #[error(transparent)]
     Source(#[from] ParticleBirthSourceError),
+    /// The particle could not be made.
     #[error(transparent)]
     Particle(#[from] ParticleError),
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// The sound system failed.
     #[error("particle birth audio service failed")]
     Audio(E),
 }

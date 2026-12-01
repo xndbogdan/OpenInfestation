@@ -6,12 +6,16 @@ use thiserror::Error;
 
 use crate::{HandlerResources, ResidentRuntime};
 
+/// Everything that can go wrong while reading a handler 1 value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum H1WordError {
+    /// The slot lies beyond the table capacity.
     #[error("H1 slot {slot} is outside its {capacity}-slot table")]
     CapacityBoundary { slot: u16, capacity: usize },
+    /// The slot is not loaded.
     #[error("H1 slot {slot} is not resident; canonical virtual+0 returns NULL")]
     NotResident { slot: u16 },
+    /// The slot has no registration.
     #[error("H1 slot {slot} does not resolve to its registered word resource")]
     Registration { slot: u16 },
 }

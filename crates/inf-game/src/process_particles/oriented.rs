@@ -21,6 +21,7 @@ mod births;
 #[cfg(test)]
 mod tests;
 
+/// A request to emit particles along a direction.
 pub struct OrientedParticleRequest<'a> {
     pub position: &'a [u16; 3],
     pub velocity: &'a [u16; 3],
@@ -37,6 +38,7 @@ enum Emission {
 }
 
 impl ProcessParticleRuntime {
+    /// Emits particles aimed along a direction.
     pub fn emit_oriented_particles(
         &mut self,
         request: OrientedParticleRequest<'_>,

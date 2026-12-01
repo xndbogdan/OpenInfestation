@@ -10,16 +10,20 @@ use thiserror::Error;
 
 use crate::session::{SessionState, TransitionEffect};
 
+/// Everything that can go wrong while carrying out the effects of a screen change.
 #[derive(Debug, Error)]
 pub enum SessionEffectsError<E> {
+    /// The host failed.
     #[error("session effect host failed")]
     Host(E),
+    /// The effect is not supported.
     #[error("session effect {0:?} requires the gameplay/world backend")]
     Unsupported(TransitionEffect),
 }
 
 /// Every operation is required; no successful default exists.
 pub trait SessionEffectsHost {
+    /// The error this host reports.
     type Error;
     /// Complete admitted 00487410 over the retained actual player owners.
     /// The session elapsed alias is updated only after reached mission reset.

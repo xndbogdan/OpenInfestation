@@ -26,67 +26,92 @@ use crate::{
 };
 
 pub(crate) const OUTPUT_RATE: u32 = 44_100;
+/// Playback of the music from the game's CD tracks.
 pub mod cd_music;
 mod lifecycle;
+/// The sounds the port adds, read from its sound pack.
 pub mod remastered_pak;
+/// The shared reverb of the ambience.
 pub mod reverb;
 // Original INDEX1 lengths; authority: the retail disc's track table.
 pub(crate) const TRACK_SECTORS: [u32; 8] = [9351, 18023, 20251, 18088, 19412, 16191, 16706, 9518];
 const SAMPLES_PER_SECTOR: usize = 588;
 
+/// Everything that can go wrong with sound playback.
 #[derive(Debug, Error)]
 pub enum PlatformAudioError {
+    /// The sound device could not be opened.
     #[error("SDL audio device: {0}")]
     Device(String),
+    /// A sound file could not be read or written.
     #[error("cannot read audio {path}: {source}")]
     Io {
         path: PathBuf,
         source: std::io::Error,
     },
+    /// A sound file could not be decoded.
     #[error("cannot decode {path}: {reason}")]
     Decode { path: PathBuf, reason: String },
+    /// A music track has an unsupported format.
     #[error("audio track {track} must be 44,100 Hz stereo with {expected} frames, found {actual}")]
     TrackFormat {
         track: u32,
         expected: usize,
         actual: usize,
     },
+    /// The music track does not exist.
     #[error("unsupported original CD track {0}; installed disc tracks are 2 through 9")]
     Track(u32),
+    /// The CD music is closed.
     #[error("CD transport has not been opened and configured for TMSF")]
     CdClosed,
+    /// The CD play range is not valid.
     #[error("unsupported CD play range {0:?}")]
     Range(CdPlayRange),
+    /// The sound parameters are not valid.
     #[error("frontend sound parameter table: {0}")]
     Parameters(String),
+    /// The sound in the slot is missing.
     #[error("H9 sound slot {0} is not resident")]
     MissingSound(i16),
+    /// The sound record of the slot is not valid.
     #[error("H9 slot {0} has an unsupported or malformed resident record")]
     SoundRecord(i16),
+    /// The sound alias is not owned by anything.
     #[error("H9 alias at {0} crosses allocations; load-time pointer custody is not implemented")]
     AliasCustody(i16),
+    /// Sound aliases refer to each other in a loop.
     #[error("H9 alias cycle at slot {0}")]
     AliasCycle(i16),
+    /// The sound clock failed.
     #[error("system clock is before the Unix epoch: {0}")]
     Clock(String),
+    /// A voice could not be started.
     #[error(transparent)]
     Voice(#[from] crate::process_sound::VoiceExecutionError<crate::process_sound::VoicePoolFault>),
+    /// The audio data is not valid.
     #[error("empty or non-WORD PCM cannot create a native sound buffer")]
     InvalidPcm,
+    /// The sound lifecycle failed.
     #[error("sound lifecycle: {0}")]
     Lifecycle(String),
+    /// A sound record could not be read.
     #[error(transparent)]
     Record(#[from] crate::process_sound::ProcessSoundRecordError),
 }
 
+/// What happened when a sound cue was requested.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CueReceipt {
+    /// Sound is turned off.
     Disabled {
         requested_slot: i16,
     },
+    /// The voice pool had no room for the cue, which retail reports as error 2202.
     Capacity2202 {
         requested_slot: i16,
     },
+    /// The sound started.
     Started {
         requested_slot: i16,
         pcm_slot: i16,
@@ -137,6 +162,7 @@ impl LevelSums {
     }
 }
 
+/// Counts of what the sound output has played, for checks and logs.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct AudioPlaybackStats {
     pub output_frames: u64,
@@ -319,7 +345,9 @@ const TITLE_OUTPUT_STEP: f64 = TITLE_INPUT_RATE_HZ / OUTPUT_RATE as f64;
 /// with playback and stops it on teardown (`00494DC0`). Replaces any
 /// playing title audio; a trailing orphan half-frame is ignored.
 pub trait TitleAudioSink {
+    /// Plays the title music.
     fn play_title_audio(&mut self, frames: Vec<i16>);
+    /// Stops the title music.
     fn stop_title_audio(&mut self);
 }
 
@@ -1005,6 +1033,7 @@ impl PlatformAudio {
             }
         }
     }
+    /// Opens the sound output.
     pub fn open(
         audio: &sdl2::AudioSubsystem,
         data_root: &Path,
@@ -1084,6 +1113,7 @@ impl PlatformAudio {
         std::mem::take(&mut mixer.completion).then_some(1)
     }
 
+    /// The playback counts so far.
     pub fn stats(&mut self) -> AudioPlaybackStats {
         self.device.lock().stats
     }
@@ -1873,6 +1903,7 @@ pub struct ResidentSoundResource {
 }
 
 impl ResidentSoundResource {
+    /// Takes hold of the sound resource in a slot so it can be played.
     pub fn capture(resident: &ResidentRuntime, slot: i16) -> Self {
         let allocation = u16::try_from(slot)
             .ok()
@@ -1886,6 +1917,7 @@ impl ResidentSoundResource {
             });
         Self { slot, allocation }
     }
+    /// The sound slot that was asked for.
     pub fn requested_slot(&self) -> i16 {
         self.slot
     }

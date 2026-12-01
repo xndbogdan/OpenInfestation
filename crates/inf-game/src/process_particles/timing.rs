@@ -2,6 +2,7 @@
 
 use thiserror::Error;
 
+/// The world's timing ring, whose load decides how many particles are admitted.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorldTimingRing {
     pub samples: [u32; 8],
@@ -28,6 +29,7 @@ impl Default for WorldTimingRing {
     }
 }
 
+/// The error for a division by zero in the timing ring.
 #[derive(Debug, Error, PartialEq, Eq)]
 #[error("native 004875A0 timing head divides by zero after its reached ring writes")]
 pub struct TimingDivisionByZero;

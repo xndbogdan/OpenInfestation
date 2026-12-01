@@ -10,6 +10,7 @@ use thiserror::Error;
 use super::{ProcessTaskRuntime, TaskCallback, TaskOwner, TaskStorageError};
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 
+/// A request to find how a task's owner relates to an actor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TaskRelationRequest {
     pub owner: TaskOwner,
@@ -24,8 +25,11 @@ pub struct TaskRelationContext<'a> {
     pub arena: &'a mut ObjectArena,
 }
 
+/// What the task relation needs from the game: the network flag and actor queries.
 pub trait TaskRelationHost {
+    /// The error this host reports.
     type Error;
+    /// The type that stands for an actor component.
     type Component: Copy;
 
     /// Actual process DWORD 0055F448 at its reached load. No flag is read by
@@ -34,6 +38,7 @@ pub trait TaskRelationHost {
     /// admitted at this scalar load.
     fn network_flag(&self) -> Option<u32>;
 
+    /// Reads the component of an actor.
     fn actor_component_5c(
         &mut self,
         context: TaskRelationContext<'_>,
@@ -48,14 +53,19 @@ pub trait TaskRelationHost {
     ) -> Result<u32, Self::Error>;
 }
 
+/// Everything that can go wrong while finding a task relation.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TaskRelationError<E> {
+    /// The task storage failed.
     #[error(transparent)]
     Storage(#[from] TaskStorageError),
+    /// An object could not be used.
     #[error(transparent)]
     Object(#[from] ObjectError),
+    /// The network flag is missing.
     #[error("task relation requires process network flag at {address:08X}")]
     MissingNetworkFlag { address: u32 },
+    /// The game failed to answer a query.
     #[error("required task relation virtual query failed at {address:08X}: {error}")]
     Host { address: u32, error: E },
 }

@@ -13,6 +13,7 @@ use crate::scene_terrain::{TerrainMesh, TerrainMeshVertex};
 
 /// A tile's side in world units, and the tiles along the wrap's side.
 pub const TILE_UNITS: f32 = 4096.0;
+/// The number of tiles along the side of the wrapping ground.
 pub const TILES: usize = 16;
 /// The patch's side in tiles: the eye's and one on every side, so the eye
 /// is at least a tile from its edge.
@@ -182,7 +183,9 @@ pub struct ShoreLook {
 pub trait GridHeights {
     /// Points a side and their spacing.
     fn points(&self) -> usize;
+    /// The distance between grid points.
     fn spacing(&self) -> f32;
+    /// The height at a grid point.
     fn height(&self, i: usize, j: usize) -> f32;
 }
 
@@ -198,6 +201,7 @@ pub struct DetailGround {
 }
 
 impl DetailGround {
+    /// Builds the detailed ground from the terrain mesh.
     pub fn new(mesh: &TerrainMesh) -> Self {
         Self {
             generation: mesh.generation,
@@ -506,6 +510,7 @@ pub struct PatchKey {
 }
 
 impl PatchKey {
+    /// Builds the key of a patch from its generation, position and carving look.
     pub fn new(generation: u64, first: [i64; 2], mut look: CarveLook) -> Self {
         look.fill = (look.fill.clamp(0.0, 1.0) * 64.0).round() / 64.0;
         Self {

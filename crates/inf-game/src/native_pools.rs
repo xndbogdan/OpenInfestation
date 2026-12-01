@@ -10,6 +10,7 @@
 //! the overlay is released (004EE6D0, the port's `unload_overlay`).
 //! ([`LOADING_RUNTIME.md`](../../../docs/re/LOADING_RUNTIME.md))
 
+/// One of the sixteen resource pools, for one overlay handler.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NativeHandlerPool {
     /// The handler's name, as the final table's +4 returns it.

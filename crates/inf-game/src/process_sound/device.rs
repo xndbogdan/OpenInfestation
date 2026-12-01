@@ -8,9 +8,11 @@
 
 use inf_formats::{FrontendExecutable, FrontendExecutableError};
 
+/// Names the sound device.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SoundDeviceIdentity(pub u64);
 
+/// Whether sound is enabled and which device is open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SoundDeviceRuntime {
     pub enabled: u8,
@@ -18,27 +20,37 @@ pub struct SoundDeviceRuntime {
     pub configuration: u8,
 }
 
+/// What the sound device needs from the game to open and close.
 pub trait SoundDeviceHost {
+    /// The error this host reports.
     type Error;
 
     /// Actual output-pointer loan for DirectSoundCreate's portable backend.
     /// Failure can still have changed the output, so it is not transactional.
     fn create(&mut self, output: &mut Option<SoundDeviceIdentity>) -> Result<i32, Self::Error>;
+    /// Reports an error code from the sound device.
     fn hresult_error(&mut self, result: i32) -> Result<Option<u32>, Self::Error>;
+    /// Reports an error of the sound device.
     fn report_error(&mut self, error: u32) -> Result<u32, Self::Error>;
+    /// Gets rid of an error report.
     fn dispose_error(&mut self, error: u32) -> Result<(), Self::Error>;
+    /// Releases the sound device.
     fn release(&mut self, device: SoundDeviceIdentity) -> Result<(), Self::Error>;
 }
 
+/// Everything that can go wrong while opening or closing the sound device.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum SoundDeviceError<E> {
+    /// There is no sound device.
     #[error("enabled sound device requires its retained pointer at 00510339")]
     MissingDevice,
+    /// The game failed to open or close the device.
     #[error("required sound device service: {0}")]
     Host(E),
 }
 
 impl SoundDeviceRuntime {
+    /// Starts the device the way the original does at startup.
     pub fn native_startup(
         executable: FrontendExecutable<'_>,
     ) -> Result<Self, FrontendExecutableError> {
@@ -50,6 +62,7 @@ impl SoundDeviceRuntime {
         })
     }
 
+    /// Opens the sound device.
     pub fn initialize<H: SoundDeviceHost>(
         &mut self,
         host: &mut H,
@@ -70,6 +83,7 @@ impl SoundDeviceRuntime {
         Ok(())
     }
 
+    /// Releases the sound device.
     pub fn release<H: SoundDeviceHost>(
         &mut self,
         host: &mut H,

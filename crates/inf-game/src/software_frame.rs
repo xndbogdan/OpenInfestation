@@ -72,6 +72,7 @@ pub struct FlatTriangle {
     pub rgb: [[u8; 3]; 3],
 }
 
+/// A vertex of a flat polygon: its screen position and depth.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FlatVertex {
     pub x: f32,
@@ -79,43 +80,60 @@ pub struct FlatVertex {
     pub depth: i32,
 }
 
+/// Everything that can go wrong while drawing a polygon on the CPU.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum SoftwarePixelError {
+    /// The draw command is not supported.
     #[error("software rasterizer requires {expected:?}, received {callback:?}")]
     Unsupported {
         callback: PrimitiveCallback,
         expected: PrimitiveCallback,
     },
+    /// The draw command has the wrong number of data blocks.
     #[error("flat triangle packet requires {expected} payload blocks, received {actual}")]
     Blocks { expected: usize, actual: usize },
+    /// The draw command's data has the wrong length.
     #[error("flat triangle packet requires {expected} payload bytes, received {actual}")]
     PayloadLength { expected: usize, actual: usize },
     #[error(
         "software rasterizer supports only renderer receiver offset zero, received {offset:#010x}"
     )]
+    /// The receiver offset is not known.
     Receiver { offset: u32 },
+    /// A field the draw needs is missing.
     #[error("flat triangle packet is missing {field} at payload offset {offset:#04x}")]
     Unknown { field: &'static str, offset: usize },
+    /// The polygon could not be clipped to the viewport.
     #[error(transparent)]
     Viewport(#[from] D3dViewportError),
+    /// A value is not a finite number.
     #[error("CPU target requires finite TL vertex coordinates and depth")]
     NonFinite,
+    /// A renderer state value is not supported.
     #[error("CPU target does not support native {field} state {value}")]
     State { field: &'static str, value: u32 },
+    /// A textured polygon could not be drawn.
     #[error(transparent)]
     Texture(#[from] TexturedPixelError),
+    /// A texture could not be uploaded.
     #[error(transparent)]
     Upload(#[from] TextureUploadError),
+    /// An effect quad could not be drawn.
     #[error(transparent)]
     Effect(#[from] EffectPixelError),
+    /// A shared-shade polygon could not be drawn.
     #[error(transparent)]
     SharedShadeUv(#[from] SharedShadeUvPixelError),
+    /// A D2 triangle could not be drawn.
     #[error(transparent)]
     D2(#[from] D2PixelError),
+    /// A D6 quad could not be drawn.
     #[error(transparent)]
     D6(#[from] D6PixelError),
+    /// A textured quad with shades could not be drawn.
     #[error(transparent)]
     TexturedShadeUv(#[from] TexturedShadeUvPixelError),
+    /// A DA triangle could not be drawn.
     #[error(transparent)]
     Da(#[from] DaPixelError),
 }
@@ -308,7 +326,9 @@ fn read_flat_layout(
 /// resized SDL surface requires backend recreation.
 #[derive(Clone, Copy)]
 pub enum SoftwareSurface<'w> {
+    /// Only the CPU pixels.
     Pixels,
+    /// The window as well as the CPU pixels, so a resized window is noticed.
     Window(&'w sdl2::video::Window),
     /// Port-only completed-frame scaling. Draw/layout reads the native CPU
     /// surface; validation separately checks the selected physical output.
@@ -318,6 +338,7 @@ pub enum SoftwareSurface<'w> {
     },
 }
 
+/// The size of the drawing surface differs from the size expected.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SoftwareSurfaceMismatch {
     pub actual: [u32; 2],
@@ -325,6 +346,7 @@ pub struct SoftwareSurfaceMismatch {
 }
 
 impl SoftwareSurface<'_> {
+    /// The size of the surface for a frame.
     pub fn dimensions(self, frame: &SoftwareFrame) -> [u32; 2] {
         match self {
             Self::Pixels | Self::ClassicFramebuffer { .. } => [frame.width(), frame.height()],
@@ -335,6 +357,7 @@ impl SoftwareSurface<'_> {
         }
     }
 
+    /// Checks that the surface has the size expected for the frame.
     pub fn validate_dimensions(self, frame: &SoftwareFrame) -> Result<(), SoftwareSurfaceMismatch> {
         let (actual, expected) = match self {
             Self::Pixels => return Ok(()),
@@ -478,6 +501,7 @@ impl WetFrame {
 }
 
 impl SoftwareFrame {
+    /// Makes a frame of a size filled with a colour.
     pub fn new(width: u32, height: u32, clear: [u8; 4]) -> Self {
         let pixel_count = (width as usize)
             .checked_mul(height as usize)
@@ -643,6 +667,7 @@ impl SoftwareFrame {
         self.canvas.map_or(self.width, |canvas| canvas.size[0])
     }
 
+    /// The frame's height in pixels.
     pub fn height(&self) -> u32 {
         self.canvas.map_or(self.height, |canvas| canvas.size[1])
     }
@@ -669,6 +694,7 @@ impl SoftwareFrame {
         })
     }
 
+    /// The region of the frame the game draws into, if any.
     pub fn canvas(&self) -> Option<FrameCanvas> {
         self.canvas
     }
@@ -737,6 +763,7 @@ impl SoftwareFrame {
         }
     }
 
+    /// The colour of a pixel.
     pub fn pixel_rgba(&self, x: u32, y: u32) -> Option<[u8; 4]> {
         let offset = self.pixel_offset(x, y)?;
         Some(
@@ -746,6 +773,7 @@ impl SoftwareFrame {
         )
     }
 
+    /// The depth of a pixel.
     pub fn pixel_depth(&self, x: u32, y: u32) -> Option<f32> {
         let index = self.pixel_index(x, y)?;
         Some(self.depth[index])
@@ -1004,6 +1032,7 @@ impl SoftwareFrame {
         true
     }
 
+    /// Fills the frame with a colour.
     pub fn clear_color(&mut self, rgba: [u8; 4]) {
         if let Some(device) = &mut self.device {
             device.clear_color(rgba);
@@ -1335,6 +1364,7 @@ mod raster;
 mod textured;
 pub use textured::{D3dTextureSampling, SoftwareTextureState};
 
+/// Counts of what the CPU pixel drawing has drawn.
 #[derive(Debug, Default)]
 pub struct SoftwarePixelStats {
     pub triangles: usize,
@@ -1398,6 +1428,7 @@ pub struct SoftwarePixelBackend<'f, 'r> {
 }
 
 impl<'f, 'r> SoftwarePixelBackend<'f, 'r> {
+    /// Starts the pixel drawing on a frame with the renderer's state.
     pub fn new(
         frame: &'f mut SoftwareFrame,
         renderer: D3dFlatState,

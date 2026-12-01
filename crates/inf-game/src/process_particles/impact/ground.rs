@@ -12,6 +12,7 @@ use inf_formats::FrontendExecutable;
 use std::convert::Infallible;
 
 impl ProcessParticleRuntime {
+    /// Makes the burst of particles for an impact on the ground.
     pub fn birth_ground_impact(
         &mut self,
         selector: u32,
@@ -58,6 +59,7 @@ impl ProcessParticleRuntime {
         Ok(())
     }
 
+    /// Makes the sprite particle for the material hit.
     pub fn birth_material_sprite(
         &mut self,
         request: ParticleBirthRequest<'_>,

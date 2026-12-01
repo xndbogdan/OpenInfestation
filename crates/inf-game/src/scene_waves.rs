@@ -11,6 +11,7 @@ use crate::scene_feed::SceneWake;
 /// A cell's side in world units, and the window's side in cells
 /// (`vk_waves.comp`'s `SIDE`).
 pub const CELL: f32 = 8.0;
+/// The side of the water memory window in cells.
 pub const SIDE: i32 = 1024;
 /// World cells along an axis before the 16-bit wrap.
 const WRAP: i32 = 65536 / CELL as i32;

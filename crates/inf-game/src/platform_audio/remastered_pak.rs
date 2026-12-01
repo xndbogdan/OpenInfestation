@@ -18,24 +18,33 @@ use std::sync::Arc;
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
+/// The marker at the start of a sound pack file.
 pub const MAGIC: &[u8; 8] = b"INFPAK1\0";
+/// The sound pack format version.
 pub const VERSION: u32 = 1;
 
+/// Everything that can go wrong while reading the sound pack.
 #[derive(Debug, Error)]
 pub enum PakError {
+    /// The pack could not be read.
     #[error("{path}: {source}")]
     Io {
         path: PathBuf,
         source: std::io::Error,
     },
+    /// The file is not a sound pack.
     #[error("{0}: not a Remastered.pak (bad magic or version)")]
     Format(PathBuf),
+    /// The pack's index is invalid.
     #[error("{0}: its index runs past the file")]
     Index(PathBuf),
+    /// A named sound is not in the pack.
     #[error("Remastered.pak has no {0}")]
     Missing(String),
+    /// A sound's checksum does not match.
     #[error("Remastered.pak's {0} does not match its checksum")]
     Checksum(String),
+    /// A sound could not be decoded.
     #[error("Remastered.pak's {name}: {reason}")]
     Decode { name: String, reason: String },
 }
@@ -64,6 +73,7 @@ pub struct DecodedSound {
 }
 
 impl DecodedSound {
+    /// The number of audio frames in the sound.
     pub fn frames(&self) -> usize {
         self.samples.len() / usize::from(self.channels.max(1))
     }
@@ -102,6 +112,7 @@ pub fn locate(data_root: &Path) -> std::path::PathBuf {
 }
 
 impl RemasteredPak {
+    /// Opens a sound pack file.
     pub fn open(path: &Path) -> Result<Self, PakError> {
         let io = |source| PakError::Io {
             path: path.into(),
@@ -166,14 +177,17 @@ impl RemasteredPak {
         self.entries.len()
     }
 
+    /// True if the pack holds no sounds.
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
 
+    /// The pack's list of contents.
     pub fn manifest(&self) -> &str {
         &self.manifest
     }
 
+    /// True if the pack holds a sound of this name.
     pub fn contains(&self, name: &str) -> bool {
         self.entries.contains_key(name)
     }

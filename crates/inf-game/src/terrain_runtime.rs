@@ -13,6 +13,7 @@ mod effects;
 mod furniture_radius;
 mod policy;
 mod probe;
+/// The ultra terrain of the remastered look.
 pub mod ultra;
 pub use effects::{
     FurnitureDamageRequest, TerrainFlagScatterOutcome, TerrainFlagScatterRequest,
@@ -89,7 +90,9 @@ pub fn compute_slope_factors(light: [i32; 3]) -> [i32; 2] {
 /// always wrap in a 16-bit world; the underlying H12 grid is always 512 square.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TerrainSpacing {
+    /// Cells 128 units apart.
     Units128,
+    /// Cells 256 units apart.
     Units256,
 }
 
@@ -105,6 +108,7 @@ impl TerrainSpacing {
         }
     }
 
+    /// The spacing in world units.
     pub const fn units(self) -> u16 {
         match self {
             Self::Units128 => 128,
@@ -136,11 +140,14 @@ pub const fn spacing_pair(spacing: TerrainSpacing) -> (u16, u16) {
 /// from horizontal detail and from the H12 plane-height fixed-point shift.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TerrainHeightScale {
+    /// Heights are in steps of 16.
     Units16,
+    /// Heights are in steps of 32.
     Units32,
 }
 
 impl TerrainHeightScale {
+    /// Picks the height scale from the world's flags.
     pub const fn from_world_flags(flags: u32) -> Self {
         if flags & 0x80 != 0 {
             Self::Units16
@@ -157,6 +164,7 @@ impl TerrainHeightScale {
     }
 }
 
+/// How the terrain is sampled: the spacing of cells and the height scale.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainSampling {
     pub spacing: TerrainSpacing,
@@ -367,6 +375,7 @@ impl TerrainRuntime {
         self.light_direction_raw
     }
 
+    /// How the terrain is sampled.
     pub fn sampling(&self) -> TerrainSampling {
         self.sampling
     }

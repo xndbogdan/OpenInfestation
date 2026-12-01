@@ -91,6 +91,7 @@ impl SessionLog {
         })
     }
 
+    /// The path of the log.
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -119,6 +120,7 @@ pub struct OutputTail {
 }
 
 impl OutputTail {
+    /// Starts the session log.
     pub fn start() -> io::Result<Self> {
         Ok(Self {
             streams: capture("output-tail", None)?,
@@ -252,6 +254,7 @@ pub struct SessionRecorder {
 }
 
 impl SessionRecorder {
+    /// Creates the log at a path with the launch arguments.
     pub fn create(path: &Path, args: &[String]) -> io::Result<Self> {
         let mut out = BufWriter::new(File::create(path)?);
         writeln!(out, "{REPLAY_MAGIC}")?;
@@ -276,6 +279,7 @@ impl SessionRecorder {
         let _ = writeln!(self.out, "g {}", game_line(game));
     }
 
+    /// Records a sample of the clock.
     pub fn sample(&mut self, micros: u64) {
         match &mut self.pending {
             Some((value, count)) if *value == micros => *count += 1,
@@ -286,11 +290,13 @@ impl SessionRecorder {
         }
     }
 
+    /// Records a key press or release.
     pub fn key(&mut self, name: &str, pressed: bool) {
         self.flush_pending();
         let _ = writeln!(self.out, "k {} {name}", u8::from(pressed));
     }
 
+    /// Records that the window lost focus.
     pub fn focus_lost(&mut self) {
         self.flush_pending();
         let _ = writeln!(self.out, "f");
@@ -307,6 +313,7 @@ impl SessionRecorder {
         let _ = writeln!(self.out, "c {}", family.word());
     }
 
+    /// Records a pad reading.
     pub fn pad(&mut self, native_type: u8, axes: u8, sample: crate::platform_input::PadSample) {
         if self.pad == Some((native_type, axes, sample)) {
             return;
@@ -456,6 +463,7 @@ pub struct SessionReplay {
 }
 
 impl SessionReplay {
+    /// Reads a recorded session from a file.
     pub fn read(path: &Path) -> io::Result<Self> {
         let mut text = String::new();
         File::open(path)?.read_to_string(&mut text)?;
@@ -477,6 +485,7 @@ impl SessionReplay {
             .unwrap_or_default()
     }
 
+    /// Reads a recorded session from text.
     pub fn parse(text: &str) -> io::Result<Self> {
         let invalid = |line: usize, why: &str| {
             io::Error::new(
@@ -613,9 +622,12 @@ mod os {
         fn GetLocalTime(time: *mut SystemTime);
     }
 
+    /// Which output stream is copied.
     #[derive(Clone, Copy, Debug)]
     pub enum Stream {
+        /// Standard output.
         Stdout,
+        /// Standard error.
         Stderr,
     }
 
@@ -647,6 +659,7 @@ mod os {
         }
     }
 
+    /// Starts copying a stream into the log.
     pub fn redirect(stream: Stream) -> io::Result<(Redirect, File, Option<File>)> {
         unsafe {
             let original = GetStdHandle(stream.id());
@@ -714,6 +727,7 @@ mod os {
         }
     }
 
+    /// The local time as year, month, day, hour, minute and second.
     pub fn local_time() -> [u16; 6] {
         let mut time = SystemTime::default();
         unsafe { GetLocalTime(&mut time) };
@@ -741,9 +755,12 @@ mod os {
         fn close(fd: i32) -> i32;
     }
 
+    /// Which output stream is copied.
     #[derive(Clone, Copy, Debug)]
     pub enum Stream {
+        /// Standard output.
         Stdout,
+        /// Standard error.
         Stderr,
     }
 
@@ -772,6 +789,7 @@ mod os {
         }
     }
 
+    /// Starts copying a stream into the log.
     pub fn redirect(stream: Stream) -> io::Result<(Redirect, File, Option<File>)> {
         unsafe {
             let original = dup(stream.fd());

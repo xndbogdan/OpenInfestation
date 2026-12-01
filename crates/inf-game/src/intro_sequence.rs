@@ -176,30 +176,46 @@ pub enum IntroEffect<A> {
 /// Reads preserve the native query order and live aliasing. Array counts are
 /// reread per row, rather than copied into a disconnected authored snapshot.
 pub trait IntroHost {
+    /// The type that stands for an actor.
     type Actor: Copy + Eq;
+    /// The error this host reports.
     type Error;
 
+    /// The first player actor.
     fn first_player_actor(&mut self) -> Result<Option<Self::Actor>, Self::Error>;
+    /// The route an actor follows.
     fn route(&mut self, route: IntroRoute) -> Result<Option<Self::Actor>, Self::Error>;
+    /// The route that follows another.
     fn route_successor(&mut self, route: Self::Actor) -> Result<Option<Self::Actor>, Self::Error>;
     /// 00462750 (cinematic_helper/00462660), including 004600F0 admission.
     fn create_helper(&mut self) -> Result<Option<Self::Actor>, Self::Error>;
     /// 00478E00, including on-demand world_camera construction.
     fn camera(&mut self) -> Result<Option<Self::Actor>, Self::Error>;
+    /// Gives the handle of an actor.
     fn actor_handle(&mut self, actor: Self::Actor) -> Result<u32, Self::Error>;
+    /// The reference count of an actor.
     fn reference_count(&mut self, list: IntroActorList) -> Result<i32, Self::Error>;
+    /// The handle of a reference actor.
     fn reference_handle(&mut self, list: IntroActorList, index: i32) -> Result<u32, Self::Error>;
+    /// The handle of the main reference actor.
     fn main_reference_handle(&mut self) -> Result<u32, Self::Error>;
+    /// Finds the actor for a handle.
     fn resolve_actor(&mut self, handle: u32) -> Result<Option<Self::Actor>, Self::Error>;
     /// Actor virtual +58; null is a native skip.
     fn derived_actor(&mut self, actor: Self::Actor) -> Result<Option<Self::Actor>, Self::Error>;
     /// Derived virtual +CC then returned-object byte +22C; null is false.
     fn active_component(&mut self, derived: Self::Actor) -> Result<bool, Self::Error>;
+    /// Reads the state word of an actor.
     fn actor_state_c4(&mut self, actor: Self::Actor) -> Result<i32, Self::Error>;
+    /// Reads the position of an actor.
     fn position_words(&mut self, actor: Self::Actor) -> Result<[u16; 3], Self::Error>;
+    /// Reads a word of an actor.
     fn word(&mut self, actor: Self::Actor, field: IntroWord) -> Result<i32, Self::Error>;
+    /// Reads a byte of an actor.
     fn byte(&mut self, actor: Self::Actor, field: IntroByte) -> Result<u8, Self::Error>;
+    /// True if a world is present.
     fn world_present(&mut self) -> Result<bool, Self::Error>;
+    /// Carries out a step of the intro.
     fn effect(&mut self, effect: IntroEffect<Self::Actor>) -> Result<(), Self::Error>;
 }
 

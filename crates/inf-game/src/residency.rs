@@ -18,6 +18,7 @@ use crate::residency_tree::{LeafOperation, SceneTree};
 use crate::scene::phase_index;
 use crate::{Installation, LoadedOverlay, OverlaySummary, ResourceScope, Result, SceneContext};
 
+/// The difficulty and language the resources are chosen for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ResourceSelection {
     pub difficulty: u8,
@@ -34,15 +35,20 @@ impl ResourceSelection {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ResidencyRequest {
+    /// The start of the game.
     Boot,
+    /// A level is activated.
     Activate { level: u8 },
+    /// A difficulty and language are chosen.
     Select { selection: ResourceSelection },
 }
 
 /// Real read callbacks receive this owner's committed table during staging.
 /// This is TransactionalResidencyViewApproximation, not partial native pools.
 pub trait ResidentResourceReadHost {
+    /// Reads the clock in microseconds.
     fn sample_clock(&mut self) -> u64;
+    /// Runs the loading progress routine and returns its answer.
     fn invoke_loading_callback(
         &mut self,
         committed: &ResidentRuntime,
@@ -51,14 +57,18 @@ pub trait ResidentResourceReadHost {
     ) -> u32;
 }
 
+/// How resources are read while they are made resident.
 pub enum ResidencyReads<'a> {
+    /// No progress callbacks are run.
     NoCallbacks,
+    /// The loading screen's progress callbacks are run.
     Loading {
         state: &'a mut ResourceReadState,
         host: &'a mut dyn ResidentResourceReadHost,
     },
 }
 
+/// A request to change which resources are resident.
 pub struct ResidencyApplyRequest<'a> {
     pub operation: ResidencyRequest,
     pub reads: ResidencyReads<'a>,
@@ -88,15 +98,21 @@ impl ResourceReadHost for CommittedResourceRead<'_> {
     }
 }
 
+/// Something that happened while resources were made resident.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ResidencyEvent {
+    /// An overlay was loaded.
     OverlayLoaded { key: OverlayKey },
+    /// An overlay was released.
     OverlayReleased { key: OverlayKey },
+    /// A level's overlays were all activated.
     LeafActivated { level: u8 },
+    /// A level's overlays were all released.
     LeafReleased { level: u8 },
 }
 
+/// One change in which resources are resident.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ResidencyChange {
     pub request: ResidencyRequest,
@@ -123,6 +139,7 @@ pub struct ResidentResource<'a> {
     pub overlay: &'a Arc<LoadedOverlay>,
 }
 
+/// A summary of which resources are resident.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ResidentSummary {
     pub scope: ResourceScope,
@@ -147,6 +164,7 @@ struct ResidentState {
 // A display replacement stages a complete selector change while the old
 // renderer still borrows its registrations. Clones share immutable allocations;
 // committing the replacement happens only after the old renderer is retired.
+/// The resources that are loaded and the installation they came from.
 #[derive(Clone, Debug)]
 pub struct ResidentRuntime {
     installation: Installation,
@@ -187,6 +205,7 @@ impl ResidentRuntime {
         self.revision
     }
 
+    /// The resident resource for a handler and game-wide number.
     pub fn resource(&self, handler: u8, global_index: u16) -> Option<ResidentResource<'_>> {
         let registration = self
             .state
@@ -202,6 +221,7 @@ impl ResidentRuntime {
         })
     }
 
+    /// The installation the resources come from.
     pub fn installation(&self) -> &Installation {
         &self.installation
     }
@@ -236,6 +256,7 @@ impl ResidentRuntime {
         self.state.slots.get(usize::from(handler)).map(Vec::len)
     }
 
+    /// A summary of what is resident.
     pub fn summary(&self) -> ResidentSummary {
         let active_leaves = self.state.tree.active_leaves();
         let overlays: Vec<_> = active_leaves
@@ -265,6 +286,7 @@ impl ResidentRuntime {
         }
     }
 
+    /// Applies a request, loading or releasing resources as needed.
     pub fn apply<'a>(
         &mut self,
         request: impl Into<ResidencyApplyRequest<'a>>,

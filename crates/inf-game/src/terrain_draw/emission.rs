@@ -11,6 +11,7 @@ use crate::{
 
 use super::TerrainRow;
 
+/// What is needed for the terrain to give birth to particles while it draws.
 #[derive(Clone, Copy)]
 pub struct TerrainParticleEmissionRequest<'a> {
     pub terrain: &'a TerrainRuntime,

@@ -5,6 +5,7 @@
 //! Scene owners supply original screen WORDs, signed-depth DWORDs, descriptor
 //! word and (for +A4) RGB word; resource decoding remains intrinsic.
 
+/// How a sprite quad is drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DirectSpriteMode {
     /// +9C / 004D5410: ordinary texture; no effect-color DWORD is consumed.
@@ -13,6 +14,7 @@ pub enum DirectSpriteMode {
     Effect { color_word: u32 },
 }
 
+/// A sprite quad ready for the renderer: screen position, depth, descriptor and colour.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DirectSpriteQuad {
     pub sprite_slot: u16,

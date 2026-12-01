@@ -21,6 +21,7 @@ use crate::{
     world_lighting::TerrainLightRequest,
 };
 
+/// Drawing of the animated particles.
 pub mod animation;
 mod light_effect;
 mod projectile;
@@ -69,9 +70,12 @@ const ANIMATED_DRAW_VTABLES: [u32; 13] = [
 /// a zero shadow amount and no +30 read. 00526F60 is factory 00466850's class.
 const UNSHADOWED_DRAW_VTABLES: [u32; 1] = [0x0052_6f60];
 
+/// Which list of particles is drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ParticleDrawBank {
+    /// The active particles.
     Active,
+    /// The pending particles.
     Pending,
 }
 
@@ -92,6 +96,7 @@ pub struct ParticleDrawContext {
     pub far_color: u32,
 }
 
+/// Everything needed to draw the particles once.
 #[derive(Clone, Copy)]
 pub struct ParticleDrawRequest<'a> {
     pub bank: ParticleDrawBank,
@@ -101,6 +106,7 @@ pub struct ParticleDrawRequest<'a> {
 
 /// The actual 0045B1A0 effect; no successful empty default is provided.
 pub trait ParticleDrawLighting {
+    /// The error this host reports.
     type Error;
     /// Deposit `request`'s light, shed by the particle at `emitter` (signed
     /// X, Y, Z), which only the Vulkan tracer reads.
@@ -111,13 +117,18 @@ pub trait ParticleDrawLighting {
     ) -> Result<(), Self::Error>;
 }
 
+/// What the particle drawing needs from the game: lighting and drawing services.
 pub trait ParticleDrawHost<'r>: ParticleDrawLighting {
+    /// Gives the sprite for a resource.
     fn sprite(&mut self, slot: i16) -> Result<Option<RenderResource<'r>>, Self::Error>;
+    /// Gives the sort value of a material.
     fn material_sorting(&mut self) -> Result<bool, Self::Error>;
+    /// Gives the identity used to sort a texture.
     fn texture_sort_identity(
         &mut self,
         texture: RenderResource<'r>,
     ) -> Result<TextureSortIdentity, Self::Error>;
+    /// Hands a prepared draw command to the draw queue.
     fn submit(&mut self, command: PrimitiveCommand<'r>) -> Result<(), Self::Error>;
     /// Converted H7 DWORD. Absence becomes a typed stop at its reached read.
     fn shadow_material(&mut self, _slot: i16) -> Result<Option<u32>, Self::Error> {
@@ -125,49 +136,67 @@ pub trait ParticleDrawHost<'r>: ParticleDrawLighting {
     }
 }
 
+/// Everything that can go wrong while drawing a particle.
 #[derive(Debug, Error)]
 pub enum ParticleDrawError<E> {
+    /// A particle could not be read.
     #[error(transparent)]
     Particle(#[from] ParticleError),
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// The animation could not be read.
     #[error(transparent)]
     Animation(#[from] animation::ParticleAnimationError),
+    /// A render resource could not be read.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// A texture sort word could not be built.
     #[error(transparent)]
     TextureSort(#[from] TextureSortError),
+    /// The particle's routine table is not known.
     #[error("particle reached unowned draw vtable {0:08X}")]
     Vtable(u32),
+    /// The particle stopped earlier.
     #[error("particle {id:?} was stopped during {phase:?}; drawing cannot replay its prefix")]
     PreviouslyStopped {
         id: ParticleId,
         phase: super::ParticleStopPhase,
     },
+    /// The terrain is missing.
     #[error("particle light requires resident terrain")]
     MissingTerrain,
+    /// A sprite is missing.
     #[error("particle frame sprite {0} reached a null native entry")]
     MissingSprite(i16),
+    /// A size divides by zero.
     #[error("particle size division faults at native depth {0}")]
     SizeDivision(i32),
+    /// A fog value was never set.
     #[error("far particle draw consumes unwritten projection fog")]
     UnwrittenFog,
+    /// A shadow material is missing.
     #[error("particle shadow requires converted H7 material {0}")]
     MissingShadowMaterial(i16),
+    /// A shadow divides by zero.
     #[error("particle shadow size division faults for scale {0}")]
     ShadowDivision(i32),
+    /// A light divides by zero.
     #[error("particle terrain-flash division faults for table {table:08X}, lifetime {lifetime}")]
     LightDivision { table: u32, lifetime: u16 },
+    /// The game failed to supply what the drawing needs.
     #[error("required particle draw service failed")]
     Host(E),
 }
 
+/// A particle that could not be drawn, and why.
 #[derive(Debug)]
 pub struct ParticleDrawOmission<E> {
     pub id: ParticleId,
     pub error: ParticleDrawError<E>,
 }
 
+/// What the particle drawing did, and which particles it left out.
 #[derive(Debug)]
 pub struct ParticleDrawReport<E> {
     pub visited: usize,

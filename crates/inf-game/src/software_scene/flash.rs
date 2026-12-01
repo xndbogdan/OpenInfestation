@@ -24,23 +24,30 @@ pub(super) fn record_primitive_memory(command: &PrimitiveCommand<'_>, memory: &m
     }
 }
 
+/// Everything that can go wrong while drawing a world flash.
 #[derive(Debug, Error)]
 pub enum SoftwareFlashError {
     #[error(
         "world flash leaves payload+20 to unknown native allocation carry, and that word changes its quad"
     )]
+    /// The allocation mode is not known.
     UnknownAllocationMode,
+    /// A pixel could not be drawn.
     #[error(transparent)]
     Pixel(SoftwarePixelError),
+    /// A render resource could not be read.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// The texture identity could not be worked out.
     #[error(transparent)]
     Identity(#[from] SoftwareSceneServiceError),
+    /// The draw queue failed.
     #[error(transparent)]
     Queue(#[from] DrawQueueFault),
 }
 
 impl<'r> SoftwareScene<'_, 'r> {
+    /// Draws a flash over the world.
     pub fn draw_world_flash(
         &mut self,
         flash: &mut WorldFlashState,

@@ -60,6 +60,7 @@ impl PanelFrame {
     }
 }
 
+/// True if the panel is on screen at this point of its animation.
 pub fn panel_visible(state: PanelAnimation) -> bool {
     state.current_stage != 0 || state.requested_stage != 0
 }

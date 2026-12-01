@@ -15,23 +15,38 @@ use std::{
 };
 
 static NEXT_POOL: AtomicU64 = AtomicU64::new(1);
+/// Which voice pool a voice belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VoicePoolIdentity {
+    /// A pool was assigned.
     Assigned { sound_voice_pool: u64 },
+    /// The pools ran out.
     Exhausted,
 }
+/// Everything that can go wrong with the voice pool.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VoicePoolFault {
+    /// The voice belongs to another pool.
     Foreign(ProcessSoundVoiceRef),
+    /// The voice is not known.
     Unknown(ProcessSoundVoiceRef),
+    /// The voice has been released.
     Released(ProcessSoundVoiceRef),
+    /// The voice is waiting.
     Pending(ProcessSoundVoiceRef),
+    /// A device is needed but missing.
     RequiredDevice,
+    /// A voice pointer is needed but missing.
     RequiredVoicePointer,
+    /// The voice could not be allocated.
     Allocation,
+    /// The identifiers ran out.
     IdentityExhausted,
+    /// The voice pool is full, which retail reports as error 2202.
     Capacity2202,
+    /// The list of live voices could not be started.
     LiveListInitialization,
+    /// The list of live voices is needed but not started.
     RequiredListInitialization,
 }
 impl std::fmt::Display for VoicePoolFault {
@@ -40,17 +55,24 @@ impl std::fmt::Display for VoicePoolFault {
     }
 }
 impl std::error::Error for VoicePoolFault {}
+/// Everything that can go wrong while a voice plays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VoicePlaybackFault<E> {
+    /// The sound output must supply this.
     Required(E),
+    /// The sound output reported an error.
     NativeResult(E),
 }
+/// Everything that can go wrong while a voice operation runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum VoiceExecutionError<E> {
+    /// The voice pool failed.
     #[error(transparent)]
     Pool(#[from] VoicePoolFault),
+    /// The sound output must supply this.
     #[error("required voice playback service: {0}")]
     Required(E),
+    /// The sound output reported an error.
     #[error("native voice operation result: {0}")]
     NativeResult(E),
 }
@@ -64,57 +86,73 @@ impl<E> From<VoicePlaybackFault<E>> for VoiceExecutionError<E> {
 }
 /// These are distinct native service phases, not an atomic control shortcut.
 pub enum VoicePlaybackRequest<'a> {
+    /// Create the voice with its samples.
     Create {
         voice: ProcessSoundVoiceRef,
         samples: &'a Arc<[i16]>,
     },
+    /// Ask how the voice is doing.
     Status {
         voice: ProcessSoundVoiceRef,
     },
+    /// Bring the voice back after a loss.
     Restore {
         voice: ProcessSoundVoiceRef,
     },
+    /// Play the voice, once or looping.
     Play {
         voice: ProcessSoundVoiceRef,
         looping: bool,
     },
+    /// Stop the voice.
     Stop {
         voice: ProcessSoundVoiceRef,
     },
+    /// Release the voice.
     Release {
         voice: ProcessSoundVoiceRef,
     },
+    /// Set the voice's pitch.
     Frequency {
         voice: ProcessSoundVoiceRef,
         pitch: u32,
     },
+    /// Set the voice's pan.
     Pan {
         voice: ProcessSoundVoiceRef,
         pan: i32,
         /// Remastered's placement of the sound (the port's own).
         placement: Option<super::SoundPlacement>,
     },
+    /// Set the voice's volume.
     Gain {
         voice: ProcessSoundVoiceRef,
         volume: u32,
         master: u32,
     },
 }
+/// The answer of the sound output to a request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VoicePlaybackReply {
+    /// The request is done.
     Done,
+    /// Whether the voice is still playing.
     Playing(bool),
 }
+/// What the voice pool needs from the sound output to play sound.
 pub trait VoicePlaybackBackend {
+    /// The error this host reports.
     type Error;
     /// 00510450's first raw-buffer setup, before configuration publication.
     /// The SDL backend validates its normal shared playback device here.
     fn configure_device(&mut self) -> Result<(), VoicePlaybackFault<Self::Error>>;
+    /// Carries out one operation on the sound output.
     fn operation(
         &mut self,
         request: VoicePlaybackRequest<'_>,
     ) -> Result<VoicePlaybackReply, VoicePlaybackFault<Self::Error>>;
 }
+/// A request to make a voice: its sound, samples and settings.
 pub struct VoiceCreateRequest {
     pub resource: ResidentSoundResource,
     pub samples: Arc<[i16]>,
@@ -122,17 +160,25 @@ pub struct VoiceCreateRequest {
     pub master_volume: u32,
     pub looping: bool,
 }
+/// Whether the voice has been written to its record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VoicePublication {
+    /// Not written yet.
     Unwritten,
+    /// Written to the voice record.
     Written(ProcessSoundVoiceRef),
 }
+/// Where a voice is in its life.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VoiceAllocationState {
+    /// Made but not yet in the list.
     AllocatedUnlinked,
+    /// In the list.
     Linked,
+    /// Released.
     Released,
 }
+/// A snapshot of one voice: its state and its neighbours in the list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VoiceSnapshot {
     pub state: VoiceAllocationState,
@@ -254,6 +300,7 @@ impl ProcessSoundVoices {
         self.voices[i].splash = SPLASH_SOUNDS.contains(&slot);
         Ok(())
     }
+    /// The state of the sound device.
     pub fn device_state(&self) -> &super::device::SoundDeviceRuntime {
         &self.device
     }
@@ -282,6 +329,7 @@ impl ProcessSoundVoices {
         }
         Ok(())
     }
+    /// True if sound is turned on.
     pub fn enabled(&self) -> bool {
         self.device.enabled != 0
     }
@@ -292,9 +340,11 @@ impl ProcessSoundVoices {
             Err(VoicePoolFault::RequiredDevice)
         }
     }
+    /// The first voice in the list, if any.
     pub fn head(&self) -> Option<ProcessSoundVoiceRef> {
         self.head
     }
+    /// The number of voices playing.
     pub fn live_len(&self) -> usize {
         self.voices
             .iter()
@@ -322,6 +372,7 @@ impl ProcessSoundVoices {
         }
         Ok(i)
     }
+    /// A snapshot of a voice.
     pub fn snapshot(&self, r: ProcessSoundVoiceRef) -> Result<VoiceSnapshot, VoicePoolFault> {
         Ok(self.voices[self.index(r)?]
             .snapshot
@@ -448,6 +499,7 @@ impl ProcessSoundVoices {
         self.tail = Some(voice);
         Ok(voice)
     }
+    /// Marks a voice as a one-shot, to be removed when it is done.
     pub fn mark_one_shot(&mut self, r: ProcessSoundVoiceRef) -> Result<(), VoicePoolFault> {
         let i = self.index(r)?;
         self.voices[i]
@@ -457,6 +509,7 @@ impl ProcessSoundVoices {
             .automatic = true;
         Ok(())
     }
+    /// Starts a voice.
     pub fn start<B: VoicePlaybackBackend>(
         &mut self,
         r: Option<ProcessSoundVoiceRef>,
@@ -599,6 +652,7 @@ impl ProcessSoundVoices {
         }
         Ok(())
     }
+    /// Deletes a voice.
     pub fn delete<B: VoicePlaybackBackend>(
         &mut self,
         r: ProcessSoundVoiceRef,
@@ -657,6 +711,7 @@ impl ProcessSoundVoices {
         v.snapshot = None;
         Ok(())
     }
+    /// Removes the voices that have finished.
     pub fn sweep<B: VoicePlaybackBackend>(
         &mut self,
         force: bool,

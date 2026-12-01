@@ -21,6 +21,7 @@ use inf_formats::{
 };
 use thiserror::Error;
 
+/// Drawing one piece of terrain furniture.
 pub mod draw;
 
 /// Native `0044CD00` inputs. `coords` keeps the native word layout:
@@ -57,14 +58,17 @@ pub struct FurnitureHit {
     pub z: u16,
 }
 
+/// Everything that can go wrong while walking the furniture.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum FurnitureWalkError {
+    /// The coordinates are too short.
     #[error("furniture domain needs {needed} coordinate words for {rows} rows, has {have}")]
     ShortCoords {
         needed: usize,
         have: usize,
         rows: usize,
     },
+    /// A bucket holds fewer records than expected.
     #[error("furniture walk selected bucket {bucket} beyond {count} decoded buckets")]
     Bucket { bucket: usize, count: usize },
 }
@@ -77,6 +81,7 @@ pub struct FurnitureAnchors {
     pub z: i32,
 }
 
+/// Finds the furniture anchors around a position.
 pub fn furniture_anchors(x: i16, z: i16) -> FurnitureAnchors {
     FurnitureAnchors {
         x: i32::from(x) - 0x1680,
@@ -128,10 +133,13 @@ pub struct FurnitureItem {
     pub ambient_rgb: [i32; 3],
 }
 
+/// Everything that can go wrong while setting up the furniture draw.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum FurnitureSetupError {
+    /// A height cell is out of range.
     #[error("furniture height cell {index} beyond {count} H12 cells")]
     HeightCell { index: usize, count: usize },
+    /// The light table is too short.
     #[error("furniture light table needs {needed} bytes, has {have}")]
     LightTable { needed: usize, have: usize },
 }

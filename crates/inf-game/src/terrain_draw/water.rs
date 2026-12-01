@@ -25,6 +25,7 @@ pub struct TerrainWaterTile {
     pub orientation: u32,
 }
 
+/// The tables the water strip uses.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TerrainWaterTables {
     pub shoreline: [TerrainWaterTile; 16],

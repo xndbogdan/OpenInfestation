@@ -32,17 +32,23 @@ use crate::menu_text::{
 /// H0 string pool bound behind a value row. The native count at 0055EE58 is
 /// the pool's +08 allocation count; indices use the sign-extended low word.
 pub trait SettingsRowResources: MenuTextResources {
+    /// The number of strings.
     fn string_count(&self) -> Result<usize, Self::Error>;
 }
 
+/// Everything that can go wrong while drawing a settings row.
 #[derive(Debug, Error)]
 pub enum SettingsRowError<R, H> {
+    /// A resource could not be read.
     #[error("settings row text resource: {0}")]
     Resource(R),
+    /// The screen failed to draw.
     #[error("settings row text backend: {0}")]
     Host(H),
+    /// The text could not be laid out.
     #[error(transparent)]
     Layout(#[from] MenuTextLayoutError),
+    /// The side of the row could not be worked out.
     #[error(transparent)]
     Side(#[from] RowSideError),
 }
@@ -51,10 +57,13 @@ pub enum SettingsRowError<R, H> {
 /// two sides of a row's single 00453810 call.
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum RowSideError {
+    /// A row lies on the edge of the string pool.
     #[error("settings row string index {index} addresses one past the H0 pool")]
     PoolBoundary { index: u32 },
+    /// A slider has an invalid width.
     #[error("slider width {width} does not fit 00453C90's 64-byte stack buffer")]
     SliderWidth { width: i32 },
+    /// A slider value does not fit its width.
     #[error("slider fill {value} overwrites the terminator of a {width}-glyph slider")]
     SliderOverrun { value: u32, width: usize },
 }
@@ -90,8 +99,10 @@ pub enum VolumeChannel {
 /// 00453C90 builds the slider in a 64-byte stack buffer.
 const SLIDER_BUFFER_BYTES: usize = 0x40;
 
+/// What adjusting a settings row did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AdjustOutcome {
+    /// The value was adjusted.
     Adjusted,
     /// Commands other than 2/3/4 fall through every native branch.
     Ignored,
@@ -223,7 +234,9 @@ pub const VOLUME_ROW: u32 = 0x0045_3d50;
 /// What a value row or slider draws from the live settings.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SettingsRowContent {
+    /// The row shows a number.
     Value(u32),
+    /// The row shows a volume slider.
     Volume(u32),
     /// Port text for the Resolution (`+0C`) and Display (`+40`) rows, whose
     /// exact size or Borderless has no authored string: the H0 label and
@@ -314,6 +327,7 @@ pub fn settings_row_content(
     })
 }
 
+/// Draws a settings row.
 pub fn draw_settings_row<R: SettingsRowResources, H: MenuTextHost>(
     request: &mut MenuRowDrawRequest,
     value: u32,
@@ -430,6 +444,7 @@ fn draw_text_pair<R: SettingsRowResources, H: MenuTextHost>(
     Ok(())
 }
 
+/// What adjusting the display row did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DisplayAdjustOutcome {
     /// The cell value survived the adjust unchanged: no variant work follows,
@@ -441,10 +456,13 @@ pub enum DisplayAdjustOutcome {
     AdjustedReinitialized,
 }
 
+/// Everything that can go wrong while adjusting the display row.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum DisplayAdjustError<E> {
+    /// The display cell could not be read.
     #[error("display adjust cell {address:#010x} is outside the 34-word settings state")]
     Cell { address: u32 },
+    /// The host failed.
     #[error("display backend reset failed")]
     Host(E),
 }

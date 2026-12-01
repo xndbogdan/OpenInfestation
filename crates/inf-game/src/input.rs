@@ -143,10 +143,12 @@ pub struct InputCallback {
 
 /// What the input system needs from the game: the clock, and a way to run an event routine.
 pub trait InputHost {
+    /// The error this host reports.
     type Error;
 
     /// Supply the bit pattern of native 004A4890's microsecond clock.
     fn clock_micros(&mut self) -> Result<u64, Self::Error>;
+    /// Runs an input event routine.
     fn callback(
         &mut self,
         event: InputCallback,

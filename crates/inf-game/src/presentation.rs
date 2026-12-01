@@ -9,6 +9,7 @@
 use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
 
+/// How the classic picture is scaled to the output.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, ValueEnum)]
 #[serde(rename_all = "kebab-case")]
 pub enum ClassicScaling {
@@ -49,12 +50,16 @@ pub enum RendererChoice {
 /// The renderer a session actually runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RendererBackend {
+    /// The OpenGL renderer.
     OpenGl,
+    /// The software renderer.
     Software,
+    /// The Vulkan renderer.
     Vulkan,
 }
 
 impl RendererBackend {
+    /// The renderer's name.
     pub fn name(self) -> &'static str {
         match self {
             Self::OpenGl => "opengl",
@@ -73,6 +78,7 @@ impl RendererBackend {
 /// its replay, so the recorded game replays on any renderer.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum GameView {
+    /// The retail view.
     #[default]
     Retail,
     /// `traced`: the session started path traced, whose longer draw
@@ -211,6 +217,7 @@ pub struct PresentationRect {
 }
 
 impl ClassicScaling {
+    /// The rectangle on the output that the frame is drawn into.
     pub fn destination(self, framebuffer: [u32; 2], output: [u32; 2]) -> PresentationRect {
         // Runtime framebuffers/output sizes are validated nonzero display modes.
         assert!(framebuffer.into_iter().all(|value| value != 0));

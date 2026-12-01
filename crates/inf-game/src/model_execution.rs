@@ -98,6 +98,7 @@ pub trait ModelExecutionHost: ModelValueCallback {
     /// 004A00E0 selects the projection entries on the shared callback table;
     /// normal child return restores the parent's selection separately from view.
     fn select_projection(&mut self, dispatch: ModelDispatch) -> Result<(), Self::Error>;
+    /// Prepares one model drawing instruction.
     fn primitive(
         &mut self,
         request: ModelPrimitiveRequest<'_>,
@@ -119,6 +120,7 @@ pub trait ModelExecutionHost: ModelValueCallback {
     fn process_rng(&mut self) -> Option<&mut u32> {
         None
     }
+    /// How custom vertices are handled.
     fn custom_vertex_policy(&self) -> crate::model_vertices::ModelCustomVertexPolicy {
         crate::model_vertices::ModelCustomVertexPolicy::Unowned
     }

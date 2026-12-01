@@ -12,11 +12,15 @@ use inf_formats::TERRAIN_GRID_SIDE;
 /// the reject byte; the original caller 00429EE0 uses the latter two variants.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TerrainProbePlanePolicy {
+    /// Leave the position as it is.
     Unmodified,
+    /// Reject a position below the plane.
     RejectBelow,
+    /// Clamp the position to the plane.
     ClampToPlane,
 }
 
+/// A request to probe the slope at a position.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainSlopeProbeRequest {
     /// Both original stack coordinates are unsigned low WORDs.
@@ -26,6 +30,7 @@ pub struct TerrainSlopeProbeRequest {
     pub plane: TerrainProbePlanePolicy,
 }
 
+/// The position the probe ended at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainProbePosition {
     /// Snapped unsigned low WORDs, written before any plane rejection.
@@ -34,6 +39,7 @@ pub struct TerrainProbePosition {
     pub y: Option<u16>,
 }
 
+/// What the slope probe found.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TerrainSlopeProbeResult {
     pub blocked: bool,

@@ -11,29 +11,42 @@ pub enum PortText {
     Borderless,
     /// The Filtering row (retail's Bilinear Filtering) and its values.
     Filtering,
+    /// The Point filtering value.
     Point,
+    /// The Bilinear filtering value.
     Bilinear,
+    /// The Trilinear filtering value.
     Trilinear,
+    /// The Anisotropic filtering value.
     Anisotropic,
     /// The Vulkan rows: Ray Tracing and its Path Tracing.
     RayTracing,
+    /// The Path Tracing value of the ray tracing row.
     PathTracing,
     /// The Upscaler row; its values are the upscalers' own names.
     Upscaler,
     /// The Upscaling row and its quality modes.
     Upscaling,
+    /// The Native anti-aliasing quality mode.
     NativeAa,
+    /// The Quality mode.
     Quality,
+    /// The Balanced mode.
     Balanced,
+    /// The Performance mode.
     Performance,
+    /// The Ultra Performance mode.
     UltraPerformance,
     /// The Anti-aliasing row; its values are the methods' own names (FXAA,
     /// SMAA, TAA, SSAA).
     AntiAliasing,
     /// The Lighting row and its presets.
     Lighting,
+    /// The Remaster lighting preset.
     Remaster,
+    /// The Eye Candy lighting preset.
     EyeCandy,
+    /// The Eye Candy Extreme lighting preset.
     EyeCandyExtreme,
     /// The Camera Style row's third value, past retail's Normal and
     /// Cinematic: the remastered camera.
@@ -44,6 +57,7 @@ pub enum PortText {
     Headphones,
     /// Retail's own On and Off, as its On/Off rows say them.
     On,
+    /// Off.
     Off,
     /// A row whose feature this GPU lacks.
     Unavailable,
@@ -51,6 +65,7 @@ pub enum PortText {
     PreparingGraphics,
     /// The port's pad hot-plug notices.
     ControllerConnected,
+    /// The notice that a controller was removed.
     ControllerRemoved,
 }
 

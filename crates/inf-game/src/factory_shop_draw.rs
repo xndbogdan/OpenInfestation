@@ -192,6 +192,7 @@ pub struct ShopPreview {
 
 /// The draws' services.
 pub trait ShopDrawHost {
+    /// The error this host reports.
     type Error;
     /// `00495900`/`00495910`.
     fn surface(&self) -> [i32; 2];
@@ -218,6 +219,7 @@ pub trait ShopDrawHost {
     fn preview(&mut self, preview: ShopPreview) -> Result<(), Self::Error>;
     /// Word `00533760`.
     fn selector_one(&self) -> u16;
+    /// Sets the first selector of the shop.
     fn set_selector_one(&mut self, value: u16);
     /// `0046C760(raw_id, 0)` on the player.
     fn command(&mut self, player: PlayerId, raw_id: u32) -> Result<(), Self::Error>;

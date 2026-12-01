@@ -96,21 +96,31 @@ impl LoadingDrawResources for RenderResources<'_> {
 pub trait LoadingDrawHost: MenuTextHost {
     /// Fresh Tick acquisition, distinct from callback's initial NULL check.
     fn acquire_renderer(&mut self) -> Result<(), Self::Error>;
+    /// The width of the surface in pixels.
     fn surface_width(&mut self) -> Result<i32, Self::Error>;
+    /// The height of the surface in pixels.
     fn surface_height(&mut self) -> Result<i32, Self::Error>;
+    /// Gets the surface the loading screen draws on.
     fn acquire_surface(&mut self) -> Result<(), Self::Error>;
     /// Exact 0040E6FD marker: preserve old queued resources before this call.
     fn reset_batch_40e6fd(&mut self) -> Result<(), Self::Error>;
+    /// Resets the loading screen surface.
     fn reset_surface_40e70a(&mut self) -> Result<(), Self::Error>;
+    /// The attract mode the loading screen is in.
     fn current_attract_mode(&mut self) -> u8;
+    /// The mode the loading screen is in.
     fn current_loading_mode(&mut self) -> u8;
+    /// Draws the model behind the loading screen.
     fn draw_model_background(
         &mut self,
         state: &crate::loading_runtime::LoadingProcessState,
         rng: &mut u32,
     ) -> Result<(), Self::Error>;
+    /// Finishes the background of the loading screen.
     fn finish_background_495770(&mut self) -> Result<(), Self::Error>;
+    /// Flushes the batch of draws.
     fn flush_batch_4a4460(&mut self) -> Result<(), Self::Error>;
+    /// Draws a quad of the loading screen.
     fn submit_loading_quad(&mut self, quad: DirectSpriteQuad) -> Result<(), Self::Error>;
 }
 

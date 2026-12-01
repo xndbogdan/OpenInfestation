@@ -16,22 +16,36 @@ use thiserror::Error;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[repr(u8)]
 pub enum SessionPhase {
+    /// The startup screen.
     Startup = 0,
+    /// The title screen.
     Title = 1,
+    /// The frontend menus.
     Frontend = 2,
+    /// Phase 3, whose purpose is not settled.
     Phase3 = 3,
+    /// Gameplay.
     Gameplay = 4,
+    /// Phase 5, whose purpose is not settled.
     Phase5 = 5,
+    /// Phase 6, whose purpose is not settled.
     Phase6 = 6,
+    /// Phase 7, whose purpose is not settled.
     Phase7 = 7,
+    /// Phase 8, whose purpose is not settled.
     Phase8 = 8,
+    /// Phase 9, whose purpose is not settled.
     Phase9 = 9,
+    /// Phase 10, whose purpose is not settled.
     Phase10 = 10,
+    /// Phase 11, whose purpose is not settled.
     Phase11 = 11,
+    /// Phase 12, whose purpose is not settled.
     Phase12 = 12,
 }
 
 impl SessionPhase {
+    /// Every session phase, in order.
     pub const ALL: [Self; 13] = [
         Self::Startup,
         Self::Title,
@@ -48,11 +62,13 @@ impl SessionPhase {
         Self::Phase12,
     ];
 
+    /// The number of the phase.
     pub const fn id(self) -> u8 {
         self as u8
     }
 }
 
+/// A phase number that is not one of the game's phases.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 #[error("unsupported session phase {0}; retail factories cover 0 through 12")]
 pub struct InvalidSessionPhase(pub u32);
@@ -68,6 +84,7 @@ impl TryFrom<u32> for SessionPhase {
     }
 }
 
+/// The routine a session runs each tick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum TickCallback {
     /// LAB_004A4AF0: an actual empty retail callback.
@@ -78,17 +95,28 @@ pub enum TickCallback {
     Player,
 }
 
+/// Which screen a phase creates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum ScreenFactory {
+    /// The startup screen.
     Startup,
+    /// The title screen.
     Title,
+    /// The frontend menus.
     Frontend,
+    /// The screen of phase 3.
     Phase3,
+    /// The gameplay screen.
     Gameplay,
+    /// The screen of phase 5.
     Phase5,
+    /// The screen of phase 7.
     Phase7,
+    /// The screen of phase 8.
     Phase8,
+    /// The text entry screen.
     TextEntry,
+    /// The screen of phase 12.
     Phase12,
 }
 
@@ -97,19 +125,30 @@ pub enum ScreenFactory {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum ScreenKind {
+    /// The startup screen class.
     Startup = 0,
+    /// The title screen class.
     Title = 1,
+    /// The frontend class.
     Frontend = 2,
+    /// The class of phase 3.
     Phase3 = 3,
+    /// The class of phase 8.
     Phase8 = 4,
+    /// The gameplay class.
     Gameplay = 5,
+    /// The class of phase 5.
     Phase5 = 6,
+    /// The class of phase 7.
     Phase7 = 7,
+    /// The text entry class.
     TextEntry = 8,
+    /// The class of phase 12.
     Phase12 = 9,
 }
 
 impl ScreenKind {
+    /// The screen class a screen factory makes.
     pub const fn for_factory(factory: ScreenFactory) -> Self {
         match factory {
             ScreenFactory::Startup => Self::Startup,
@@ -125,12 +164,14 @@ impl ScreenKind {
         }
     }
 
+    /// The number of the screen class.
     pub const fn id(self) -> u8 {
         self as u8
     }
 }
 
 impl ScreenFactory {
+    /// The screen factory a phase uses.
     pub const fn for_phase(phase: SessionPhase) -> Self {
         match phase {
             SessionPhase::Startup => Self::Startup,
@@ -146,6 +187,7 @@ impl ScreenFactory {
         }
     }
 
+    /// The retail address of the screen factory.
     pub const fn retail_address(self) -> u32 {
         match self {
             Self::Startup => 0x00433810,
@@ -165,15 +207,25 @@ impl ScreenFactory {
 /// Native side-effect boundaries, kept separate until their owners are ported.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TransitionEffect {
+    /// Leave the world.
     LeaveWorld,                           // 004871C0
+    /// Choose the frontend music.
     SelectFrontendMusic,                  // 00487360
+    /// Prepare from the frontend.
     PrepareFromFrontend,                  // 00487380
+    /// Prepare phase 9.
     PreparePhase9,                        // 00487410
+    /// Load the world.
     LoadWorld,                            // 004874D0
+    /// Choose the world's music.
     SelectWorldMusic,                     // 00487250
+    /// Resume the world's music.
     ResumeWorldMusic,                     // 004872A0
+    /// Prepare the results.
     PrepareResults,                       // 00487540
+    /// Set the player's timer.
     SetPlayerTimer { microseconds: i32 }, // first world object +F4
+    /// Reset the input baselines.
     ResetInputBaselines,                  // 004F0340
 }
 
@@ -186,6 +238,7 @@ pub struct GameplayTime {
 }
 
 impl GameplayTime {
+    /// Moves the session's clock forward by a time step.
     pub fn advance(&mut self, delta_micros: i32) {
         self.remainder_micros = self.remainder_micros.wrapping_add(delta_micros);
         while self.remainder_micros > 1_000_000 {
@@ -224,18 +277,23 @@ impl Default for SessionState {
 }
 
 impl SessionState {
+    /// The phase the session is in.
     pub fn current_phase(&self) -> SessionPhase {
         self.current
     }
+    /// The phase that has been requested.
     pub fn requested_phase(&self) -> SessionPhase {
         self.requested
     }
+    /// True if a change of phase is waiting.
     pub fn transition_pending(&self) -> bool {
         self.pending
     }
+    /// The routine the session runs each tick.
     pub fn tick_callback(&self) -> TickCallback {
         self.tick_callback
     }
+    /// The elapsed gameplay time.
     pub fn gameplay_time(&self) -> GameplayTime {
         self.gameplay_time
     }
@@ -245,6 +303,7 @@ impl SessionState {
     pub(crate) fn restore_mission_elapsed_seconds(&mut self, seconds: u32) {
         self.gameplay_time.seconds = seconds;
     }
+    /// The time of the last step in microseconds.
     pub fn last_delta_micros(&self) -> i32 {
         self.last_delta_micros
     }
@@ -280,10 +339,14 @@ impl SessionState {
 /// reuse queries, and preserve its opaque +E8 constructor context across deletion.
 /// Screen context is not interpreted as an OVL, phase, or portable pointer.
 pub trait SessionHost {
+    /// The type that stands for a screen.
     type Screen: Copy;
+    /// The type that stands for the context a screen lives in.
     type ScreenContext;
+    /// The error this host reports.
     type Error;
 
+    /// The screen that is showing now, if any.
     fn current_screen(&self) -> Option<Self::Screen>;
     /// Virtual `+18` is a class query; `004383B0` discards its result. Concrete
     /// implementations return constants and do not perform screen teardown.
@@ -292,13 +355,16 @@ pub trait SessionHost {
         screen: Self::Screen,
         state: &mut SessionState,
     ) -> Result<ScreenKind, Self::Error>;
+    /// The context of a screen.
     fn screen_context(&self, screen: Self::Screen) -> Self::ScreenContext;
+    /// Reuses the current screen for a phase, if it can.
     fn reuse_screen(
         &mut self,
         screen: Self::Screen,
         requested: SessionPhase,
         state: &mut SessionState,
     ) -> Result<bool, Self::Error>;
+    /// Tears down a screen.
     fn destroy_screen(
         &mut self,
         screen: Self::Screen,
@@ -307,11 +373,13 @@ pub trait SessionHost {
     /// Read DAT_0055F448 at the point where the native branch consumes it.
     /// 00493300 sets it after network-worker creation; 00493650 clears it.
     fn network_session_active(&self) -> bool;
+    /// Carries out an effect of a change of phase.
     fn transition_effect(
         &mut self,
         effect: TransitionEffect,
         state: &mut SessionState,
     ) -> Result<(), Self::Error>;
+    /// Creates the screen of a phase.
     fn create_screen(
         &mut self,
         factory: ScreenFactory,
@@ -329,22 +397,30 @@ pub trait SessionHost {
     ) -> Result<(), Self::Error>;
 }
 
+/// Everything that can go wrong while the session changes screens.
 #[derive(Debug, Error)]
 pub enum SessionError<E> {
+    /// There is no screen.
     #[error("session has no current screen; startup must construct its screen before transitions")]
     MissingScreen,
+    /// A screen is already present.
     #[error("application startup requires an empty screen collection")]
     ScreenAlreadyPresent,
+    /// The session stopped.
     #[error("session stopped after a callback failure; partial callbacks cannot be replayed")]
     Stopped,
+    /// The host failed.
     #[error("session callback failed: {0}")]
     Host(E),
+    /// The screen was entered directly, which is not allowed.
     #[error("direct frontend entry requires the initial title state without a pending request")]
     DirectEntry,
+    /// The linked passes ran in the wrong order.
     #[error("linked presentation must follow exactly one linked update in the same iteration")]
     LinkedPassOrder,
 }
 
+/// What happened in a change of phase.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct PhaseTransition {
     pub previous: SessionPhase,
@@ -354,6 +430,7 @@ pub struct PhaseTransition {
     pub created: Option<ScreenFactory>,
 }
 
+/// Moves the game from screen to screen.
 #[derive(Debug, Default)]
 pub struct SessionController {
     state: SessionState,
@@ -361,10 +438,12 @@ pub struct SessionController {
 }
 
 impl SessionController {
+    /// The session state.
     pub fn state(&self) -> &SessionState {
         &self.state
     }
 
+    /// Asks for a change of phase. Returns whether the request was taken.
     pub fn request_phase(&mut self, phase: SessionPhase) -> bool {
         !self.stopped && self.state.request_phase(phase)
     }
@@ -386,6 +465,7 @@ impl SessionController {
         self.finish_callback(result)
     }
 
+    /// Carries out a change of phase.
     pub fn transition<H: SessionHost>(
         &mut self,
         host: &mut H,

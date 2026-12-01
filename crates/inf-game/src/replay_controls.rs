@@ -21,6 +21,7 @@ static REPLAY: Mutex<Option<(Vec<[i32; 5]>, usize)>> = Mutex::new(None);
 /// The ticks' RNG words, and how many world ticks have begun.
 static RNG: Mutex<Option<(Vec<u32>, usize)>> = Mutex::new(None);
 
+/// Loads a recorded control replay from a file.
 pub fn load(path: &Path) -> Result<(), String> {
     let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
     let mut ticks = Vec::new();
@@ -42,6 +43,7 @@ pub fn load(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Loads the recorded random numbers of each tick from a file.
 pub fn load_rng(path: &Path) -> Result<(), String> {
     let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
     let mut words = Vec::new();

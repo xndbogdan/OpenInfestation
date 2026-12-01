@@ -52,6 +52,7 @@ pub const INITIALS_CACHE_CAPACITY: u32 = 8;
 /// `dst[cap - 1] = 0` of `_strncpy` leaves 30/4 usable bytes, matching
 /// [`LoadedIdentity`]'s constructor caps.
 pub const NAME_READ_CAPACITY: usize = 30;
+/// How many bytes of initials are read.
 pub const INITIALS_READ_CAPACITY: usize = 4;
 
 /// `sprintf("%dup", DAT_0055F2F4)`: `%d` plus the literal `up`. The index is
@@ -73,6 +74,7 @@ pub enum IdentityRead {
 }
 
 impl IdentityRead {
+    /// The identity a session phase reads, if it reads one.
     pub const fn for_phase(phase: SessionPhase) -> Option<Self> {
         match phase {
             SessionPhase::Phase9 => Some(Self::PlayerName),
@@ -87,7 +89,9 @@ impl IdentityRead {
 /// equivalent for. The owner drives the native open/query/close order and the
 /// shared machine-key handle; the host never decides the sequence.
 pub trait IdentityStore {
+    /// The type that identifies a stored identity.
     type Key;
+    /// The error this host reports.
     type Error;
 
     /// RegOpenKeyExA on HKCU `HKCU_IDENTITY_KEY` with 0xF003F access.
@@ -124,12 +128,15 @@ pub struct PlayerIdentity {
 }
 
 impl PlayerIdentity {
+    /// The cached player name.
     pub fn name_cache(&self) -> &[u8] {
         &self.name_cache
     }
+    /// The cached network player name.
     pub fn net_name_cache(&self) -> &[u8] {
         &self.net_name_cache
     }
+    /// The cached player initials.
     pub fn initials_cache(&self) -> &[u8] {
         &self.initials_cache
     }
