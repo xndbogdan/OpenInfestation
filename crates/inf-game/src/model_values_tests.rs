@@ -1,3 +1,5 @@
+//! Tests for the model values module.
+
 use std::{collections::BTreeMap, path::Path};
 
 use inf_formats::{decode_model_program, ModelEntry};

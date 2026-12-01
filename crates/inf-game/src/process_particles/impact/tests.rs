@@ -1,3 +1,5 @@
+//! Tests for the impact module.
+
 use super::*;
 use crate::{
     object_runtime::ActorHandle,

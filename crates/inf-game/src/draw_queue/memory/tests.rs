@@ -1,3 +1,5 @@
+//! Tests for the memory module.
+
 use super::*;
 
 #[derive(Debug)]

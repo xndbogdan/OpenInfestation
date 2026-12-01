@@ -1,3 +1,5 @@
+//! Tests for the software frame module.
+
 use super::*;
 use crate::{
     d3d_flat::D3dFlatState,

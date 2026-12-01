@@ -1,3 +1,5 @@
+//! Tests for the d3d textured triangle module.
+
 use super::*;
 use crate::{
     d3d_viewport::{clip_polygon, D3dViewportState},

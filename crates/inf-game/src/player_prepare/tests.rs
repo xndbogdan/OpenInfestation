@@ -1,3 +1,5 @@
+//! Tests for the player prepare module.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

@@ -1,3 +1,5 @@
+//! The side program operation that starts a child model.
+//!
 //! The auxiliary operation that starts a child model while keeping the original
 //! callback packet.
 //!

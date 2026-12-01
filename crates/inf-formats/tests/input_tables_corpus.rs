@@ -1,3 +1,6 @@
+//! Integration tests for the input tables corpus code of this crate, run against the retail data
+//! files when they are present.
+
 use std::{collections::BTreeSet, fs, path::Path};
 
 use inf_formats::{

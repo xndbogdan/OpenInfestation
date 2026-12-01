@@ -1,3 +1,6 @@
+//! Integration tests for the world assets corpus code of this crate, run against the retail data
+//! files when they are present.
+
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};

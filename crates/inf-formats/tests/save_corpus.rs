@@ -1,3 +1,6 @@
+//! Integration tests for the save corpus code of this crate, run against the retail data files
+//! when they are present.
+
 use std::{fs, io::ErrorKind, path::Path};
 
 use inf_formats::{

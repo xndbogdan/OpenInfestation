@@ -1,3 +1,5 @@
+//! Works out the raw vertices that a model's side program asks for.
+//!
 //! Complete raw 004EBF00 phase used by auxiliary07. Shared exact vertex pool
 //! writers/projector error commits; direct-table world_stream is not used.
 use super::*;

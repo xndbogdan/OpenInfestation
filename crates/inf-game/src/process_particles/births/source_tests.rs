@@ -1,3 +1,5 @@
+//! Tests for the source module.
+
 use super::*;
 use crate::object_runtime::ActorHandle;
 

@@ -1,3 +1,5 @@
+//! Tests for the model lighting module.
+
 use super::*;
 use crate::{
     render_resources::{

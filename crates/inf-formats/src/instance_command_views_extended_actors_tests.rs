@@ -1,3 +1,5 @@
+//! Tests for the instance command views extended actors module.
+
 use super::*;
 
 fn command(

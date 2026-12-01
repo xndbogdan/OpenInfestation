@@ -1,3 +1,5 @@
+//! Tests for the lifecycle module.
+
 use super::*;
 use crate::process_sound::lifecycle::SOUND_DEVICE_RESOURCE;
 

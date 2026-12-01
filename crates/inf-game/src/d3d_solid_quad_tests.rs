@@ -1,3 +1,5 @@
+//! Tests for the d3d solid quad module.
+
 use super::*;
 use serde::Deserialize;
 

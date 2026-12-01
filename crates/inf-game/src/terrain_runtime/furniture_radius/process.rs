@@ -1,3 +1,5 @@
+//! The furniture radius the process remembers, set when a world loads.
+//!
 //! Retained process WORD005483C0, published by 004508E0 on each world load.
 //!
 //! Loader-zero proof applies once at process startup. Later loads borrow this

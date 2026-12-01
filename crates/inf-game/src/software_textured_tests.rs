@@ -1,3 +1,5 @@
+//! Tests for the software textured module.
+
 use super::*;
 use crate::{
     d3d_textured::{D3dTexturePolicy, D3dTexturedSubmission},

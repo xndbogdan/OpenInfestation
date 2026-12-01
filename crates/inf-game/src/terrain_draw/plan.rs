@@ -1,3 +1,5 @@
+//! Works out the terrain footprint the view covers before the terrain is drawn.
+//!
 //! 0044AA10 footprint construction. Context vectors are stored f32 values;
 //! quantization uses CRT __ftol (truncate), not FISTP nearest-even.
 

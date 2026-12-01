@@ -1,3 +1,5 @@
+//! Tests for the model scratch module.
+
 use super::*;
 
 fn native_pool() -> ProcessModelScratch {

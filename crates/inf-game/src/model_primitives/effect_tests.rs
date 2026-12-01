@@ -1,3 +1,5 @@
+//! Tests for the effect module.
+
 use super::*;
 use crate::model_context::ModelProjection;
 

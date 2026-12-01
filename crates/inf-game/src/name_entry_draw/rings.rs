@@ -1,3 +1,5 @@
+//! Makes the stars and the 78-cell ring of letters of the name-entry overlay.
+//!
 //! The local star generator and 78-cell ring overlay of 00459310.
 
 use inf_formats::native_basis::sine_q15;

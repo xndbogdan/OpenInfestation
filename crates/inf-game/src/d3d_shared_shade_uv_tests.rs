@@ -1,3 +1,5 @@
+//! Tests for the d3d shared shade uv module.
+
 use super::*;
 use crate::{
     d3d_texture::NativeTextureUploadState,

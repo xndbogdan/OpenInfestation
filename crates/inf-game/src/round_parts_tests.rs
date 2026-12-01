@@ -1,3 +1,5 @@
+//! Tests for the round parts module.
+
 use super::*;
 
 /// A wheel's frame: its axis along X through the origin.

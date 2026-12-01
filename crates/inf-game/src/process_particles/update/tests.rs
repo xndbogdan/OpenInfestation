@@ -1,3 +1,5 @@
+//! Tests for the update module.
+
 use super::*;
 use crate::process_particles::{births::*, ParticleAllocationRequest, ParticleConstruction};
 use crate::terrain_runtime::{TerrainHeightScale, TerrainSampling, TerrainSpacing};

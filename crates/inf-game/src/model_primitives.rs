@@ -1,3 +1,6 @@
+//! Turns the drawing instructions of a model into draw commands, the way the original does,
+//! keeping the bytes and resources each command carries. Drawing the pixels is done elsewhere.
+//!
 //! Native model primitive preparation. Original callback payloads retain their
 //! defined bytes and borrowed resources; emitting them is not rasterization.
 

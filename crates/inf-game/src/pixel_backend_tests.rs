@@ -1,3 +1,5 @@
+//! Tests for the pixel backend module.
+
 use super::*;
 use crate::{
     draw_queue::{DrawQueue, DrawSubmission},

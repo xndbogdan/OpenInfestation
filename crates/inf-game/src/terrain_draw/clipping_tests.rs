@@ -1,3 +1,5 @@
+//! Tests for the clipping module.
+
 use super::*;
 use crate::{
     menu::MenuBasis,

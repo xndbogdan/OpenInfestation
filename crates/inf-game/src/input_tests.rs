@@ -1,3 +1,5 @@
+//! Tests for the input module.
+
 use std::collections::VecDeque;
 
 use super::*;

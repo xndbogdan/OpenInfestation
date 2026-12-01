@@ -1,3 +1,5 @@
+//! Tests for the world assets module.
+
 use super::*;
 use crate::{HandlerId, RelocationTail};
 

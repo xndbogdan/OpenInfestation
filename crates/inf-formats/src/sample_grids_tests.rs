@@ -1,3 +1,5 @@
+//! Tests for the sample grids module.
+
 use super::*;
 
 fn fixture(role: SampleGridRole) -> (Vec<u8>, ByteSpan, Handler10Record) {

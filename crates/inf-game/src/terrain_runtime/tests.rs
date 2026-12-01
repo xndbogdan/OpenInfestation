@@ -1,3 +1,5 @@
+//! Tests for the terrain runtime module.
+
 use super::*;
 use inf_formats::{
     parse_terrain_bank, ByteSpan, HandlerFraming, HandlerId, HandlerRegion, TERRAIN_CELL_COUNT,

@@ -1,3 +1,5 @@
+//! Tests for the collision module.
+
 use super::*;
 use crate::process_particles::{
     factories::ParticleFactoryProcessState,

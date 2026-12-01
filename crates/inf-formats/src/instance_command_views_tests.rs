@@ -1,3 +1,5 @@
+//! Tests for the instance command views module.
+
 use super::*;
 
 #[test]

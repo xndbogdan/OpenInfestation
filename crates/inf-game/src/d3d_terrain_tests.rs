@@ -1,3 +1,5 @@
+//! Tests for the d3d terrain module.
+
 use super::*;
 
 fn packet(far: bool) -> PrimitiveCommand<'static> {

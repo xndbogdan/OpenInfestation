@@ -1,3 +1,5 @@
+//! Tests for the process sound module.
+
 use super::*;
 use crate::{Installation, ResidencyRequest};
 

@@ -1,3 +1,6 @@
+//! Draws the 3D model behind the loading screen, as the original does in its ordinary loading
+//! mode.
+//!
 //! Ordinary mode-zero model background, 0040E7CB..0040E970.
 //!
 //! This phase borrows the actual loading scalar owner and decoded sine table.

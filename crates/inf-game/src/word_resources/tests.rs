@@ -1,3 +1,5 @@
+//! Tests for the word resources module.
+
 use super::*;
 use crate::{
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},

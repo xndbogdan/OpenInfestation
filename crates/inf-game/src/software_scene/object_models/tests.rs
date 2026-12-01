@@ -1,3 +1,6 @@
+//! Tests that bind captured objects to original model programs and run them through the real draw
+//! queue.
+//!
 //! Captured-object binding on original H8 programs and the real command queue.
 
 mod capture30;

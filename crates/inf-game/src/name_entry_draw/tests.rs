@@ -1,3 +1,5 @@
+//! Tests for the name entry draw module.
+
 use std::cell::RefCell;
 
 use inf_formats::{ByteSpan, FontMode, GlyphMetrics};

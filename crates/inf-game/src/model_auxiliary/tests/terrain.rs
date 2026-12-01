@@ -1,3 +1,5 @@
+//! Integration tests for the terrain code of this crate.
+
 use super::*;
 use crate::{object_runtime::TerrainSphereGrid, terrain_runtime::TerrainSpacing};
 use inf_formats::{TerrainCell, TERRAIN_GRID_SIDE};

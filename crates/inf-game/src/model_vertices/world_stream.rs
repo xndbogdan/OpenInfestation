@@ -1,3 +1,6 @@
+//! Works out vertices in world space from the model's point stream and publishes them for the
+//! draw routines.
+//!
 //! 004EC0A0 and direct-table00544764's world/control wrappers. Projection
 //! storage is never seeded here. Declared owned slots replace raw pointers;
 //! malformed spans and aliased allocation mutations are typed boundaries.

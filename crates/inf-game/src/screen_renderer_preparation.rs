@@ -1,3 +1,6 @@
+//! The preparation every screen shares before it draws: finding its renderer and capturing the
+//! draw context.
+//!
 //! Shared screen renderer preparation 00439270.
 //!
 //! Each required effect uses a fresh surface renderer lookup. The caller owns

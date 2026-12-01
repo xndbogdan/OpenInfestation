@@ -1,3 +1,5 @@
+//! The world's timing ring, whose load decides how many new particles are admitted.
+//!
 //! World 004875A0 timing-ring head; its load factor feeds particle admission.
 
 use thiserror::Error;

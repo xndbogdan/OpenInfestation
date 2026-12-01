@@ -1,3 +1,5 @@
+//! Tests for the factory shop module.
+
 use std::path::{Path, PathBuf};
 
 use super::*;

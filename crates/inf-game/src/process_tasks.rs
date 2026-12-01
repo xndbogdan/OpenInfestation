@@ -1,3 +1,6 @@
+//! Storage of the process's tasks: the small records that tie actors together, one per task
+//! class.
+//!
 //! Process task storage, 0055F100[19], owned by module 0053BDC0.
 //!
 //! 00482C40/50 retain/release that module through 0048EE20/0048EEC0.

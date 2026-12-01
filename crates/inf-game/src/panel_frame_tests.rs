@@ -1,3 +1,5 @@
+//! Tests for the panel frame module.
+
 use std::path::Path;
 
 use super::*;

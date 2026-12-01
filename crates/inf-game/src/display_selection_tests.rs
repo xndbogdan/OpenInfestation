@@ -1,3 +1,5 @@
+//! Tests for the display selection module.
+
 use super::*;
 
 /// A 3840x2160 monitor reporting typical modes, desktop at its largest.

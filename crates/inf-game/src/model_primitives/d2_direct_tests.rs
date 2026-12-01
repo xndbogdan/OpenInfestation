@@ -1,3 +1,5 @@
+//! Tests for the d2 direct module.
+
 use super::*;
 use crate::{
     model_lighting::{ModelLighting, ModelScratchAllocation},

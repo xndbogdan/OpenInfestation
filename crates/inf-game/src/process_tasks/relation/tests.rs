@@ -1,3 +1,5 @@
+//! Tests for the relation module.
+
 use std::{cell::Cell, sync::Arc};
 
 use inf_formats::{

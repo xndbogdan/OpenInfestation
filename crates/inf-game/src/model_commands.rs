@@ -1,3 +1,7 @@
+//! Connects the model runner to the draw queue: it runs a model's commands, turns each drawing
+//! instruction into a draw command and queues it. The pixels are drawn later, when the renderer
+//! flushes the queue.
+//!
 //! Concrete model executor -> native primitive -> deferred draw queue adapter.
 //! Pixel callbacks remain required when the renderer flushes the shared queue.
 

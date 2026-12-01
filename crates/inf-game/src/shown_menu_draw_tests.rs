@@ -1,3 +1,5 @@
+//! Tests for the shown menu draw module.
+
 use super::*;
 
 /// Infest01's panel around the shop's viewport at 1024 by 768 (the

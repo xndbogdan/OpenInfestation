@@ -1,3 +1,5 @@
+//! Tests for the view plane module.
+
 use super::*;
 use serde::Deserialize;
 

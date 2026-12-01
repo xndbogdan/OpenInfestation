@@ -1,3 +1,5 @@
+//! Tests for the emitter module.
+
 use super::*;
 use serde_json::Value;
 use sha2::Digest;

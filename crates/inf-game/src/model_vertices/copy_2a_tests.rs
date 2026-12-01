@@ -1,3 +1,5 @@
+//! Tests for the copy 2a module.
+
 use serde::Deserialize;
 
 use super::*;

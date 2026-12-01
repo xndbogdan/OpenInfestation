@@ -1,3 +1,5 @@
+//! Tests for the save module.
+
 use super::*;
 
 fn patterned_record(name: &[u8]) -> SaveRecord {

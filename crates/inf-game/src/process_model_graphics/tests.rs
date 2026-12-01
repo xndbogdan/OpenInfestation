@@ -1,3 +1,5 @@
+//! Tests for the process model graphics module.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

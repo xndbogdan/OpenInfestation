@@ -1,3 +1,5 @@
+//! Tests for the loading model module.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

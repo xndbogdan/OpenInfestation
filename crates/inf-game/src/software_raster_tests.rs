@@ -1,3 +1,5 @@
+//! Tests for the software raster module.
+
 use super::*;
 
 fn renderer() -> D3dFlatState {

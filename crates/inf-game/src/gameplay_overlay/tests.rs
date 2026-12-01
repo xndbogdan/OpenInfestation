@@ -1,3 +1,5 @@
+//! Tests for the gameplay overlay module.
+
 use super::*;
 use inf_formats::{ByteSpan, Font, FontMode, GlyphMetrics};
 use serde_json::{json, Value};

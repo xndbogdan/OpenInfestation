@@ -1,3 +1,5 @@
+//! Integration tests for the models code of this crate.
+
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};

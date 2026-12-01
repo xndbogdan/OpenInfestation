@@ -1,3 +1,5 @@
+//! Tests for the fonts module.
+
 use super::*;
 use crate::{parse_overlay, HandlerId, OverlayKey, Preload};
 use std::{fs, path::Path};

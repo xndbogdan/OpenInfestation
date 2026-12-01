@@ -1,3 +1,5 @@
+//! Tests for the edge module.
+
 use std::sync::Arc;
 
 use inf_formats::{

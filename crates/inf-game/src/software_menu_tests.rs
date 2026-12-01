@@ -1,3 +1,5 @@
+//! Tests for the software menu module.
+
 use super::*;
 use std::{convert::Infallible, path::Path};
 

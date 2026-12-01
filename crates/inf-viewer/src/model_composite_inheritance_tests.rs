@@ -1,3 +1,5 @@
+//! Tests for the model composite inheritance module.
+
 use super::*;
 use inf_formats::{ByteSpan, ModelInstruction, ModelUnresolvedCommand};
 use std::path::Path;

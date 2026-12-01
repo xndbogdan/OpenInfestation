@@ -1,3 +1,5 @@
+//! Integration tests for the short smoke code of this crate.
+
 use super::*;
 use serde_json::{json, Value};
 

@@ -1,3 +1,5 @@
+//! Tests for the ultra module.
+
 use super::*;
 
 /// Cells from a height byte per grid point (X-major), at shift 5.

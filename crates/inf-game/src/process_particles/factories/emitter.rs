@@ -1,3 +1,6 @@
+//! The factory that makes invisible emitter particles, which take their source and velocity from
+//! the live process.
+//!
 //! 00466A50 invisible emitter factory. Unlike the three neighboring factories,
 //! both source handle and velocity are live process operands, not caller values.
 

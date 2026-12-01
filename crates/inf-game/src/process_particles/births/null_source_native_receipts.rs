@@ -1,3 +1,6 @@
+//! Tests that check particle births which have no source actor against recordings of the
+//! original.
+//!
 //! Independent implicit-source producer receipts. Native raw list pointers
 //! are represented by actual pool identities and ordered memberships. A
 //! deliberately unavailable process DWORD is a required-input prefix, not a

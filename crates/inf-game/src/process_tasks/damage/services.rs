@@ -1,3 +1,5 @@
+//! The damage services of the turret actors: how a turret reacts when it is hit.
+//!
 //! Production virtual+B4 dispatch for the owned turret vtable0051F080.
 //! Its 004283E0 prefix is shared across worlds. Reached live-health services
 //! remain errors, preserving preceding arena writes. Source component+108

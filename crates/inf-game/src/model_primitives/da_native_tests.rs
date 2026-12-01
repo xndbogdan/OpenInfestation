@@ -1,3 +1,5 @@
+//! Tests for the da native module, checked against recordings of the original.
+
 use super::*;
 use crate::{
     model_primitives::TextureSortIdentity,

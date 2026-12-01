@@ -1,3 +1,5 @@
+//! Tests for the platform audio module.
+
 use super::*;
 use crate::{frontend_audio::FrontendAudio, Installation, ResidencyRequest};
 

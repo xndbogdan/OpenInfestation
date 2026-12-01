@@ -1,3 +1,5 @@
+//! Tests for the d3d flat module.
+
 use super::*;
 use crate::software_frame::FlatVertex;
 use inf_formats::MaterialValue;

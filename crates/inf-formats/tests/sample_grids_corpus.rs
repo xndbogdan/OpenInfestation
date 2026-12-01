@@ -1,3 +1,6 @@
+//! Integration tests for the sample grids corpus code of this crate, run against the retail data
+//! files when they are present.
+
 use inf_formats::{
     decode_sample_grid, parse_handler10_bank, parse_overlay, Preload, SampleGridRole,
     SampleGridValues,

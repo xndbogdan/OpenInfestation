@@ -1,3 +1,6 @@
+//! Cuts a model quad or triangle at the near plane so it can be drawn when part of it is behind
+//! the camera.
+//!
 //! 00497250's near-plane clipping, called with four sources by E2/E6/D6
 //! and three by DE. Both counts use the first N original quad UV table rows.
 

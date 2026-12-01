@@ -1,3 +1,5 @@
+//! Tests for the combat auxiliary pair module.
+
 use super::*;
 use serde_json::{json, Value};
 

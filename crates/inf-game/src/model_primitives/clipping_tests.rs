@@ -1,3 +1,5 @@
+//! Tests for the clipping module.
+
 use super::*;
 
 fn clip_quad<E>(

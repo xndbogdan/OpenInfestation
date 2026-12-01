@@ -1,3 +1,5 @@
+//! Tests for the gameplay menu module.
+
 use super::{
     deselect_effects, f8_latch, map_requested, menu_key_effects, return_to_frontend_requested,
     DeselectEffects, MenuKeyTerminal, WORLD_COMPLETE_SELECTOR, WORLD_COMPLETE_STATUS,

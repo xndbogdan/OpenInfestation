@@ -1,3 +1,5 @@
+//! Tests for the de native module, checked against recordings of the original.
+
 use super::*;
 use crate::{
     model_lighting::ModelLighting,

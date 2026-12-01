@@ -1,3 +1,5 @@
+//! Tests for the d6 direct module.
+
 use super::*;
 use crate::{
     model_lighting::{ModelLighting, ModelScratchAllocation},

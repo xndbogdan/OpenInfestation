@@ -1,3 +1,6 @@
+//! Integration tests for the model auxiliary corpus code of this crate, run against the retail
+//! data files when they are present.
+
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,

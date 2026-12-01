@@ -1,3 +1,5 @@
+//! Tests for the effects module.
+
 use super::*;
 use crate::terrain_runtime::{TerrainHeightScale, TerrainSampling, TerrainSpacing};
 use inf_formats::{ByteSpan, TerrainBucket, TerrainCell, TERRAIN_CELL_COUNT};

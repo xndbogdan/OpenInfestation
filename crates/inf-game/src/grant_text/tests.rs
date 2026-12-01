@@ -1,3 +1,5 @@
+//! Tests for the grant text module.
+
 use super::*;
 
 fn record(bytes: &[u8]) -> GrantTextSource<'_> {

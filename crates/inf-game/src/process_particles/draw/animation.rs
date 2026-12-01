@@ -1,3 +1,5 @@
+//! Finds the frames of a particle animation in the executable's tables.
+//!
 //! Original 004657E0 frame addressing. Tables and frames remain EXE data.
 
 use inf_formats::{FrontendExecutable, FrontendExecutableError};

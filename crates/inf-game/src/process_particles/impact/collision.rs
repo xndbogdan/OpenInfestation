@@ -1,3 +1,6 @@
+//! Decides whether a projectile particle hits an actor, furniture or terrain, and what it does on
+//! a hit.
+//!
 //! 00465FA0/00465570 projectile collision admission and response wrappers.
 //! Geometry and damage services remain live: the temporary actor list retains
 //! identities, while every 0047CEB0 query rereads the reached actor's state.

@@ -1,3 +1,5 @@
+//! Draws the backdrop of the name-entry screen: the lights, view and models behind the letters.
+//!
 //! Name-entry backdrop 0045A560, called by the text-entry draw 00459310.
 //!
 //! Lights, publishes the undoubled context projection and an identity view,

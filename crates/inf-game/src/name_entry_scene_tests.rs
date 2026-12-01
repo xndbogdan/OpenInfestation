@@ -1,3 +1,5 @@
+//! Tests for the name entry scene module.
+
 use std::path::Path;
 
 use inf_formats::ModelInstructionKind;

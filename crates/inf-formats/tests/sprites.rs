@@ -1,3 +1,5 @@
+//! Integration tests for the sprites code of this crate.
+
 use std::fs;
 use std::path::{Path, PathBuf};
 

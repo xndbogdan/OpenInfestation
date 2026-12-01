@@ -1,3 +1,5 @@
+//! Tests for the emitter module.
+
 use super::*;
 use crate::object_runtime::ActorHandle;
 use crate::process_particles::{

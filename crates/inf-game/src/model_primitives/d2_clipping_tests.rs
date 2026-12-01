@@ -1,3 +1,5 @@
+//! Tests for the d2 clipping module.
+
 use super::*;
 use crate::model_primitives::d2::prepare_d2;
 

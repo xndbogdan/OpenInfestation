@@ -1,3 +1,5 @@
+//! Tests for the vehicle hud module.
+
 use super::*;
 
 fn quads(ops: &[HudOp]) -> Vec<&DirectSpriteQuad> {

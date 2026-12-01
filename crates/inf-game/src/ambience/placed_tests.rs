@@ -1,3 +1,5 @@
+//! Tests for the placed module.
+
 use super::*;
 use crate::terrain_runtime::{TerrainHeightScale, TerrainSampling, TerrainSpacing};
 

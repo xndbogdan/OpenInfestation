@@ -1,3 +1,5 @@
+//! Tests for the oriented module.
+
 use super::*;
 use serde_json::{json, Value};
 

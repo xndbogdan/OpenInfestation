@@ -1,3 +1,5 @@
+//! Tests for the policy module.
+
 use super::*;
 use crate::terrain_runtime::{TerrainHeightScale, TerrainSampling};
 use inf_formats::{TerrainCell, TERRAIN_CELL_COUNT, TERRAIN_GRID_SIDE};

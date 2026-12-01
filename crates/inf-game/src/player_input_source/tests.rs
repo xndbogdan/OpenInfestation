@@ -1,3 +1,5 @@
+//! Tests for the player input source module.
+
 use super::*;
 use crate::input::{InputRuntime, InputStateError};
 use crate::object_runtime::{

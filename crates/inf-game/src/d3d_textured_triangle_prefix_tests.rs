@@ -1,3 +1,5 @@
+//! Tests for the d3d textured triangle prefix module.
+
 use super::*;
 use crate::{
     d3d_texture::{NativeTextureUploadState, TextureUploadError},

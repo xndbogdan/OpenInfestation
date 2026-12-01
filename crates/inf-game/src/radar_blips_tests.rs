@@ -1,3 +1,5 @@
+//! Tests for the radar blips module.
+
 use super::*;
 
 fn sine() -> [u16; 4096] {

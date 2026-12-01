@@ -1,3 +1,5 @@
+//! Tests for the native pools module, checked against recordings of the original.
+
 use super::*;
 
 fn word(exe: &[u8], address: u32) -> u32 {

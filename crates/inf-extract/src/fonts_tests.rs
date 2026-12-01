@@ -1,3 +1,5 @@
+//! Tests for the fonts module.
+
 use super::*;
 use inf_formats::{FontMode, HandlerFraming, HandlerId, HandlerRegion};
 

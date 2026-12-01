@@ -1,3 +1,5 @@
+//! Tests for the free look view module.
+
 use super::*;
 use serde_json::{json, Value};
 

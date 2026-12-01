@@ -1,3 +1,5 @@
+//! Integration tests for the avi code of this crate.
+
 use inf_formats::AviContainer;
 use std::fs;
 use std::path::Path;

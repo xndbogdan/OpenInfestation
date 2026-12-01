@@ -1,3 +1,5 @@
+//! Tests for the model commands module.
+
 use std::{path::Path, sync::Arc};
 
 use inf_formats::FrontendExecutable;

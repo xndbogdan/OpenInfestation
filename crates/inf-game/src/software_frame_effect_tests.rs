@@ -1,3 +1,5 @@
+//! Tests for the software frame effect module.
+
 use super::*;
 use crate::{
     d3d_effect::EffectPixelError,

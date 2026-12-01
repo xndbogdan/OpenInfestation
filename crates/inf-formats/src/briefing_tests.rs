@@ -1,3 +1,5 @@
+//! Tests for the briefing module.
+
 use super::*;
 use crate::{parse_world_bank, HandlerFraming, HandlerId, HandlerRegion, RelocationTail};
 

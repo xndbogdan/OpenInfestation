@@ -1,3 +1,5 @@
+//! Integration tests for the model auxiliary code of this crate.
+
 use inf_formats::{
     decode_model_auxiliary, ByteSpan, ModelAuxiliaryError, ModelAuxiliaryInstructionKind as Kind,
     ModelAuxiliaryRotation,

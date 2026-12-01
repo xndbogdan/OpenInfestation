@@ -1,3 +1,5 @@
+//! Tests for the model process publication module.
+
 use super::*;
 use crate::frontend_assets::FrontendAssets;
 #[derive(Debug, thiserror::Error)]

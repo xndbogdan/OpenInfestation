@@ -1,3 +1,5 @@
+//! Tests for the lifecycle module.
+
 use super::*;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};

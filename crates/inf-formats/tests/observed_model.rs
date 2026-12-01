@@ -1,3 +1,5 @@
+//! Integration tests for the observed model code of this crate.
+
 use inf_formats::{
     native_basis::NativeBasis,
     observed_model::{

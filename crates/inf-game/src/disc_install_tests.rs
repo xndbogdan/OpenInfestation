@@ -1,3 +1,5 @@
+//! Tests for the disc install module.
+
 use std::fs;
 use std::path::{Path, PathBuf};
 

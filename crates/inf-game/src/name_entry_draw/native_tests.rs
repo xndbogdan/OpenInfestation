@@ -1,3 +1,5 @@
+//! Tests for the native module, checked against recordings of the original.
+
 use std::{collections::BTreeMap, path::Path};
 
 use inf_formats::{ByteSpan, FontMode, GlyphMetrics};

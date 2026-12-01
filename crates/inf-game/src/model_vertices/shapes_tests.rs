@@ -1,3 +1,5 @@
+//! Tests for the shapes module.
+
 use std::sync::Arc;
 
 use serde::Deserialize;

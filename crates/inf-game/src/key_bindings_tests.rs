@@ -1,3 +1,5 @@
+//! Tests for the key bindings module.
+
 use std::path::Path;
 
 use super::*;

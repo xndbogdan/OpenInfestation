@@ -1,3 +1,5 @@
+//! Tests for the d3d textured module.
+
 use super::*;
 use crate::{
     render_resources::{RenderResourceKind, RenderResourceRequest, RenderSource},

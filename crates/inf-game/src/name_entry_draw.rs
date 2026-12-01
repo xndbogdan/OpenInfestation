@@ -1,3 +1,6 @@
+//! Draws the name-entry overlay: the star field, the ring of letters and the typed name, on top
+//! of the backdrop.
+//!
 //! Overlay layout of 00459310, after 0045A560 and before 004957F0.
 //!
 //! The caller has begun/reset the renderer and queued the backdrop. This

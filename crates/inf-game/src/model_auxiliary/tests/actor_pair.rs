@@ -1,3 +1,5 @@
+//! Integration tests for the actor pair code of this crate.
+
 use super::*;
 
 /// 0047B610 runs the same 004F2BE0 composite table with B on its own stack.

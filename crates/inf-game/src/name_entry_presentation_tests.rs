@@ -1,3 +1,5 @@
+//! Tests for the name entry presentation module.
+
 use std::{fs::File, io::BufWriter, path::Path};
 
 use inf_formats::FrontendExecutable;

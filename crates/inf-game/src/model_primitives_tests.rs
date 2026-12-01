@@ -1,3 +1,5 @@
+//! Tests for the model primitives module.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

@@ -1,3 +1,5 @@
+//! Integration tests for the replacement code of this crate.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

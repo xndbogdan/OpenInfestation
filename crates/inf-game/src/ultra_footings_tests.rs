@@ -1,3 +1,5 @@
+//! Tests for the ultra footings module.
+
 use super::*;
 
 #[test]

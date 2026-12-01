@@ -1,3 +1,5 @@
+//! Tests for the offset 25 module.
+
 use serde::Deserialize;
 
 use super::*;

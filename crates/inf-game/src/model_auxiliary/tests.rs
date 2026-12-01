@@ -1,3 +1,6 @@
+//! Tests that run original model programs with the shared values supplied, to check the side
+//! program operations.
+//!
 //! Original H8 programs exercised with explicitly supplied process publishers.
 //! These are intrinsic/custody regressions, not native contact acceptance.
 use super::*;

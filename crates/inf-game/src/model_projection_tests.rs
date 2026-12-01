@@ -1,3 +1,5 @@
+//! Tests for the model projection module.
+
 use super::*;
 use crate::menu::MenuBasis;
 

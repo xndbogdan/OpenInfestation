@@ -1,3 +1,7 @@
+//! The controller of the in-engine intro cinematic. It steps through the intro's states, moving
+//! the helper objects and the camera along their routes, and asks the host to carry out each
+//! effect.
+//!
 //! Class 88's in-engine intro controller (00524AC0, +24 = 00444930).
 //!
 //! 00444930 owns the timer/callback order; 00443B10 owns state entry/exit;

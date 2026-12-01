@@ -1,3 +1,5 @@
+//! Tests for the process particles module.
+
 use super::audio::ParticleSoundRequest;
 use super::births::*;
 use super::timing::*;

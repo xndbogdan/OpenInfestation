@@ -1,3 +1,5 @@
+//! Tests for the input analog module.
+
 use super::*;
 use crate::input::{DeviceButtons, DeviceSnapshot, DigitalBinding, InputCallback};
 

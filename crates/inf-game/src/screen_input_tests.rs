@@ -1,3 +1,5 @@
+//! Tests for the screen input module.
+
 use super::*;
 
 fn owner() -> ScreenInput {

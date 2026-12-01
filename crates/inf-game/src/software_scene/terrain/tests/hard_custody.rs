@@ -1,3 +1,5 @@
+//! Integration tests for the hard custody code of this crate.
+
 use super::*;
 use crate::{
     model_scratch::{ModelScratchDrawState, ProcessModelScratch},

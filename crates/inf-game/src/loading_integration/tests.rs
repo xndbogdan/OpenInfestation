@@ -1,3 +1,6 @@
+//! Tests that read real overlay files through the loading callbacks, to check the progress
+//! reporting and drawing rules.
+//!
 //! Real physical OVL reads through the shared callback and Draw policies.
 //! The sink records direct packets; it does not claim pixel/SDL acceptance.
 

@@ -1,3 +1,5 @@
+//! Tests for the input tables module.
+
 use super::*;
 
 const READ_ONLY: u32 = 0x0052_8000;

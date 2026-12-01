@@ -1,3 +1,5 @@
+//! Tests for the avi module.
+
 use super::*;
 
 fn build_test_avi(

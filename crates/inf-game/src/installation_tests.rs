@@ -1,3 +1,5 @@
+//! Tests for the installation module.
+
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};

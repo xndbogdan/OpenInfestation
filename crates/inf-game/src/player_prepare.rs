@@ -1,3 +1,5 @@
+//! Prepares the first player when a world starts: builds the player and chooses the mission.
+//!
 //! Initial player preparation from 00487410's successful-allocation branch.
 //!
 //! The caller retains the actual arena, constructor carriers and InputRuntime.

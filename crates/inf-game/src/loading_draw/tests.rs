@@ -1,3 +1,5 @@
+//! Tests for the loading draw module.
+
 use super::*;
 use crate::loading_runtime::LoadingProcessState;
 use crate::{Installation, ResidencyRequest, ResidentRuntime};

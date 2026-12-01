@@ -1,3 +1,5 @@
+//! Tests for the voices module.
+
 use super::*;
 use std::collections::HashMap;
 pub(super) fn raw() -> Vec<u8> {

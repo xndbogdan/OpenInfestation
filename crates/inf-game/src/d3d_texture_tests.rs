@@ -1,3 +1,5 @@
+//! Tests for the d3d texture module.
+
 use super::*;
 use inf_formats::{ByteSpan, SpriteAtlasOrigin, SpriteFlags, SpritePalette};
 

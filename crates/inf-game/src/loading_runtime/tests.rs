@@ -1,3 +1,5 @@
+//! Tests for the loading runtime module.
+
 use super::*;
 use std::{fs, path::Path};
 

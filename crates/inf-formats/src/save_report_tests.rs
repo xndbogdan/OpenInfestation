@@ -1,3 +1,5 @@
+//! Tests for the save report module.
+
 use super::*;
 use crate::{MissionSaveState, PlayerSaveState, SaveRecord, SAVE_PAYLOAD_BYTES};
 

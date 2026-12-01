@@ -1,3 +1,6 @@
+//! Reads one 32-bit value of the first resource handler, for the world start and the attract mode
+//! that use them as positions and headings.
+//!
 //! Current Handler-1 DWORD acquisition, independent of its consumer's units.
 //! World start interprets even/odd slots as position/heading; attract setup
 //! captures slot0 as packed X/Z. The loader 0050ED90 advances four raw bytes.

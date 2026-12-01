@@ -1,3 +1,5 @@
+//! Tests for the rotation module.
+
 use super::*;
 use serde_json::Value;
 

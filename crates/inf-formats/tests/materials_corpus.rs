@@ -1,3 +1,6 @@
+//! Integration tests for the materials corpus code of this crate, run against the retail data
+//! files when they are present.
+
 use std::fs;
 use std::path::{Path, PathBuf};
 

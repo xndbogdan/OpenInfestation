@@ -1,3 +1,5 @@
+//! Tests for the harness start module.
+
 use super::*;
 
 fn grant_table() -> GrantTable {

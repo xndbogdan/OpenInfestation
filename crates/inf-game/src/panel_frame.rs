@@ -1,3 +1,6 @@
+//! Draws the frame of an animated panel, shared by the briefing's five panels and the two boxes
+//! of a player message.
+//!
 //! The `0040D6A0` panel's frame: `00455080` draws H8 slot 99 or 100 with the
 //! `00455360` packed-value callback. The briefing's five panels and the
 //! player message's two boxes share it. Each owner stores the frame's shape

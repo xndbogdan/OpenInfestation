@@ -1,3 +1,5 @@
+//! Tests for the draw queue module.
+
 use super::*;
 
 fn command(depth: i32, value: i32) -> DrawSubmission<i32> {

@@ -1,3 +1,5 @@
+//! Tests for the device module.
+
 use super::*;
 use serde::Deserialize;
 

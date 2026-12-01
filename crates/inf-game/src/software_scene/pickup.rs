@@ -1,3 +1,6 @@
+//! The services a pickup uses while it is drawn, sharing the renderer's random numbers and
+//! effects.
+//!
 //! Live 0046DAF0 services, sharing the renderer's RNG and process effect owners.
 use super::*;
 use crate::menu::MenuBasis;

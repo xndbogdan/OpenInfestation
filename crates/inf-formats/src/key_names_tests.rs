@@ -1,3 +1,5 @@
+//! Tests for the key names module.
+
 use super::*;
 
 const DATA: u32 = 0x0053_5E00;

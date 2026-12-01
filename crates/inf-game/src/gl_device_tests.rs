@@ -1,3 +1,5 @@
+//! Tests for the gl device module.
+
 use super::*;
 use crate::{d3d_textured::D3dTextureFog, frame_device::DeviceTexturing};
 

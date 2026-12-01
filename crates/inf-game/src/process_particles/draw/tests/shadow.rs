@@ -1,3 +1,5 @@
+//! Integration tests for the shadow code of this crate.
+
 use super::*;
 
 #[derive(Deserialize)]

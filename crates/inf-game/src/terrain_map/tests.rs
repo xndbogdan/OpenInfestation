@@ -1,3 +1,5 @@
+//! Tests for the terrain map module.
+
 use super::*;
 use crate::terrain_runtime::{TerrainSampling, TerrainSpacing};
 use inf_formats::{

@@ -1,3 +1,5 @@
+//! Tests for the furniture radius module.
+
 use super::*;
 use crate::terrain_runtime::{TerrainHeightScale, TerrainSampling, TerrainSpacing};
 use crate::{HandlerResources, Installation, ResidencyRequest};

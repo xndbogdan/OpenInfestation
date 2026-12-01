@@ -1,3 +1,5 @@
+//! Draws the streak behind a projectile, as ten ordinary animation draws.
+//!
 //! The shared 004663E0 projectile streak. Ten ordinary animation submissions
 //! use the same live payload; only the normal-return suffix restores XYZ.
 

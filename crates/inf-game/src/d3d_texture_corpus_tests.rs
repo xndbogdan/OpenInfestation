@@ -1,3 +1,5 @@
+//! Tests for the d3d texture corpus module, using the retail data files when they are present.
+
 use super::*;
 use crate::render_resources::{RenderResourceKind, RenderResourceRequest, RenderResources};
 use crate::{Installation, ResidencyRequest, ResidentRuntime};

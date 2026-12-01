@@ -1,3 +1,5 @@
+//! Tests for the app eye module.
+
 use super::*;
 
 #[test]

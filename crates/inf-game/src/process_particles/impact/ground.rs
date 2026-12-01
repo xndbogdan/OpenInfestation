@@ -1,3 +1,6 @@
+//! Makes the burst and the sprite a projectile leaves where it hits the ground, from the material
+//! it hit.
+//!
 //! 00489390 material lookup, 00488E00 ground burst and 004894A0 sprite birth.
 use crate::{
     name_entry::name_entry_rng_next,

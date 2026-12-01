@@ -1,3 +1,5 @@
+//! Tests for the water module.
+
 use super::*;
 use crate::{
     frontend_scene::SceneView,

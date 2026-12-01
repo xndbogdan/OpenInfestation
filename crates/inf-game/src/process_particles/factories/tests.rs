@@ -1,3 +1,5 @@
+//! Tests for the factories module.
+
 use super::*;
 
 fn executable(bytes: &[u8]) -> FrontendExecutable<'_> {

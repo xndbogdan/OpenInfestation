@@ -1,3 +1,5 @@
+//! Removes particles, including the impact a projectile makes when it ends.
+//!
 //! 00466D20/00466D50 and the reached 00466280 impact branch.
 
 use super::{

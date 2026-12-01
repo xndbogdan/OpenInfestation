@@ -1,3 +1,5 @@
+//! Tests for the session capture module.
+
 use super::*;
 
 fn directory(name: &str) -> PathBuf {

@@ -1,3 +1,5 @@
+//! Tests for the process tasks module.
+
 use super::*;
 
 const NULL: ActorHandle = ActorHandle::from_raw(0);

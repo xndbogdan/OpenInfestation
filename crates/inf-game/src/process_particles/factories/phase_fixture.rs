@@ -1,3 +1,6 @@
+//! A stand-in for the manager state, used by tests and probes to supply the phase the factories
+//! read.
+//!
 //! Supplied fixture manager state, independent of native process DWORDs.
 //! Cloning is deliberately unavailable; hooks mutate this owner in place.
 use std::cell::Cell;

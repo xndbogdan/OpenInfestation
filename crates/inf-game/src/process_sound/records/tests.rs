@@ -1,3 +1,5 @@
+//! Tests for the records module.
+
 use super::*;
 use crate::{Installation, ResidencyRequest};
 use std::cell::Cell;

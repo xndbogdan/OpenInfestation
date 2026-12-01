@@ -1,3 +1,6 @@
+//! The particle manager. It holds the pool of 400 particles in six lists, creates and removes
+//! them, and keeps their record bytes the way the original does.
+//!
 //! Process particle manager 00464A60, six pending/active lists and 400 cells.
 //! Pool admission and construction are separate native operations. Unwritten
 //! heap bytes survive reuse; exhausted/gated allocation returns native scratch.

@@ -1,3 +1,5 @@
+//! Tests for the screen registry module.
+
 use super::*;
 
 type Registry = ScreenRegistry<&'static str, u32>;

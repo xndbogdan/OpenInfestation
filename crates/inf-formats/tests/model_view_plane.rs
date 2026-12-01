@@ -1,3 +1,5 @@
+//! Integration tests for the model view plane code of this crate.
+
 use std::{fs, path::Path};
 
 use inf_formats::{

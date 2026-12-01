@@ -1,3 +1,5 @@
+//! Tests for the intro sequence module.
+
 use std::collections::BTreeMap;
 
 use super::*;

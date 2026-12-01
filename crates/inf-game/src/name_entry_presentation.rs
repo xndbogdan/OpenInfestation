@@ -1,3 +1,6 @@
+//! Connects the name-entry overlay to the CPU renderer, so its text and shapes are drawn on the
+//! scene.
+//!
 //! Concrete renderer adapter for the name-entry overlay (00459310).
 //!
 //! Stars and glyphs are immediate virtual calls. The one explicit overlay

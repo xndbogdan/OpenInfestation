@@ -1,3 +1,5 @@
+//! Tests for the key config draw module.
+
 use std::path::{Path, PathBuf};
 
 use super::*;

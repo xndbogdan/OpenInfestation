@@ -1,3 +1,5 @@
+//! Tests for the d3d d2 prefix module.
+
 use super::*;
 use crate::{
     d3d_texture::{NativeTextureUploadState, TextureUploadError},

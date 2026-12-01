@@ -1,3 +1,5 @@
+//! Tests for the scene ground detail module.
+
 use super::*;
 use crate::terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing};
 use inf_formats::TERRAIN_GRID_SIDE;

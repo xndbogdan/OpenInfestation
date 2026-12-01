@@ -1,3 +1,5 @@
+//! Tests for the worlds module.
+
 use super::*;
 use std::path::PathBuf;
 

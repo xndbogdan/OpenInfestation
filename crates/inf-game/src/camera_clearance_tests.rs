@@ -1,3 +1,5 @@
+//! Tests for the camera clearance module.
+
 use super::*;
 
 fn search(elevation: f32, clear_above: Option<f32>) -> (f32, usize) {

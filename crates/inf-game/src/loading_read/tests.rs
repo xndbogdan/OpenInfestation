@@ -1,3 +1,5 @@
+//! Tests for the loading read module.
+
 use super::*;
 use std::collections::VecDeque;
 use std::io::ErrorKind;

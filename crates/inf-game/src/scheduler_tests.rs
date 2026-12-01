@@ -1,3 +1,5 @@
+//! Tests for the scheduler module.
+
 use super::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

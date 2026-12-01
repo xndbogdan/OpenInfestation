@@ -1,3 +1,5 @@
+//! Tests for the world stream module.
+
 use super::*;
 use crate::{
     menu::MenuBasis,

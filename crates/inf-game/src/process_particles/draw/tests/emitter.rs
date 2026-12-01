@@ -1,3 +1,5 @@
+//! Integration tests for the emitter code of this crate.
+
 use super::*;
 
 struct NoCalls;

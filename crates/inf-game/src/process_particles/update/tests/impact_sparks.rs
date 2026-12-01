@@ -1,3 +1,5 @@
+//! Integration tests for the impact sparks code of this crate.
+
 use super::*;
 use serde_json::Value;
 

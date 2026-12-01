@@ -1,3 +1,5 @@
+//! Tests for the platform input module.
+
 use super::*;
 use crate::frontend_bindings::{FrontendBindings, ScreenAnalogDescriptors};
 use crate::input::InputCallback;

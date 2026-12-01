@@ -1,3 +1,5 @@
+//! Tests for the draw module.
+
 use super::*;
 use std::path::Path;
 

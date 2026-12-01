@@ -1,3 +1,6 @@
+//! Integration tests for the route node assets corpus code of this crate, run against the retail
+//! data files when they are present.
+
 use std::{collections::BTreeMap, fs, path::Path};
 
 use inf_formats::{

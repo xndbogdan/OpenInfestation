@@ -1,3 +1,5 @@
+//! Tests for the quad module.
+
 use super::*;
 
 #[path = "quad_effect_tests.rs"]

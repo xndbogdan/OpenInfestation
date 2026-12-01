@@ -1,3 +1,5 @@
+//! Tests for the name entry frame module.
+
 use std::convert::Infallible;
 
 use inf_formats::{ByteSpan, Font, FontMode, GlyphMetrics};

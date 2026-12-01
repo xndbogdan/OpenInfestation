@@ -1,3 +1,5 @@
+//! Tests for the screen renderer preparation module.
+
 use super::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

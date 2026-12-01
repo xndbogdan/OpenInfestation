@@ -1,3 +1,5 @@
+//! Integration tests for the frontend executable sections code of this crate.
+
 use inf_formats::{ByteSpan, FrontendExecutable, FrontendExecutableError};
 
 fn put(bytes: &mut [u8], offset: usize, value: u32) {

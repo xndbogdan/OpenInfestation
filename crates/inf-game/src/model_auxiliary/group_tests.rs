@@ -1,3 +1,5 @@
+//! Tests for the group module.
+
 use super::*;
 
 /// The normal is the first edge crossed with the second: x across z is -y.

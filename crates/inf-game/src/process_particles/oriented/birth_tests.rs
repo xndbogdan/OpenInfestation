@@ -1,3 +1,5 @@
+//! Tests for the birth module.
+
 use super::*;
 use crate::object_runtime::ActorHandle;
 use crate::process_particles::{factories::ParticleFactoryProcessState, ParticleId};

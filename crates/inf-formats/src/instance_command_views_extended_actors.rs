@@ -1,3 +1,7 @@
+//! Decodes the instance commands of particular actor types (units, warpgates and similar) that go
+//! beyond the commands every actor shares. They are kept apart from the shared ones so each
+//! routine's own limits stay visible.
+//!
 //! Scalar inputs of 004276B0/00433C90/0043D270, 0040D9C0/0048BBF0 and the
 //! 0040D800 family's 0040A1D0/0043B7D0. Keeping these separate preserves each
 //! wrapper's boundary above the shared actor inputs.

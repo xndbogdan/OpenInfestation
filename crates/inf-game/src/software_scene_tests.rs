@@ -1,3 +1,5 @@
+//! Tests for the software scene module.
+
 use std::path::Path;
 
 use inf_formats::FrontendExecutable;

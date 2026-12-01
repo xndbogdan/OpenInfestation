@@ -1,3 +1,5 @@
+//! Tests for the terrain radar module.
+
 use super::*;
 use crate::name_entry::name_entry_rng_next;
 

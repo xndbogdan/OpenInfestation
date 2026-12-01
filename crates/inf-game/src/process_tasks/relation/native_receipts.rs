@@ -1,3 +1,5 @@
+//! Tests that check the task relation routines against recordings of the original.
+//!
 //! Unchanged task relation bodies and authentic nested-query receipts.
 //!
 //! This file is logically registered under object_runtime for fixture-only

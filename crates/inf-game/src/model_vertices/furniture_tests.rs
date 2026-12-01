@@ -1,3 +1,5 @@
+//! Tests for the furniture module.
+
 use std::{cell::RefCell, rc::Rc};
 
 use serde::Deserialize;

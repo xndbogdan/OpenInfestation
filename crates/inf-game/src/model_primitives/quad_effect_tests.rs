@@ -1,3 +1,5 @@
+//! Tests for the quad effect module.
+
 use crate::{
     frontend_assets::FrontendAssets,
     menu::MenuBasis,

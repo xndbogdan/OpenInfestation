@@ -1,3 +1,5 @@
+//! Tests for the instance assets module.
+
 use super::*;
 use crate::{HandlerFraming, HandlerId, RelocationTail};
 

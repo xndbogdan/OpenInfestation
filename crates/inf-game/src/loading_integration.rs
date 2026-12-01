@@ -1,3 +1,6 @@
+//! The pieces of the loading screen that a world load shares: what the screen draws while the
+//! world's files are read, passed in for both parts of loading a world.
+//!
 //! Consumed ordinary-world loading loans across both 0048DC30 activations.
 //!
 //! WholeFileReadCadenceApproximation groups one physical OVL into one native

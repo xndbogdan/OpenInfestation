@@ -1,3 +1,5 @@
+//! Tests for the native basis module, checked against recordings of the original.
+
 use std::path::Path;
 
 use super::*;

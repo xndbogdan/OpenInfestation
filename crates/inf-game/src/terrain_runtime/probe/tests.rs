@@ -1,3 +1,5 @@
+//! Tests for the probe module.
+
 use super::*;
 use crate::terrain_runtime::{TerrainHeightScale, TerrainSampling};
 use inf_formats::{TerrainCell, TERRAIN_CELL_COUNT};

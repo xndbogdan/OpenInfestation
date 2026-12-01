@@ -1,3 +1,5 @@
+//! Tests for the player message draw module.
+
 use std::path::Path;
 
 use inf_formats::FrontendExecutable;

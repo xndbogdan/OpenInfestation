@@ -1,3 +1,5 @@
+//! Tests for the model execution module.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets, menu::MenuBasis, Installation, ResidencyRequest,

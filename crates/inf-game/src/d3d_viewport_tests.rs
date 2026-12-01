@@ -1,3 +1,5 @@
+//! Tests for the d3d viewport module.
+
 use super::*;
 
 fn vertex(x: f32, y: f32) -> D3dTlVertex {
