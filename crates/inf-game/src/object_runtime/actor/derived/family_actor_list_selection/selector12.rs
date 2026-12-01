@@ -146,7 +146,7 @@ mod tests {
         // Earlier captured radius1000 remains the range/quarter input. Fresh
         // radius4 makes the reached base -4. This is a private phase receipt;
         // public best-zero outcomes cannot distinguish carried -1 from zero.
-        arena.derived_actor_mut(actor).unwrap().word_164 = 4;
+        arena.derived_actor_mut(actor).unwrap().radius = 4;
         let mut selection = Selector12Selection {
             classification: 18,
             radius_squared: 1_000_000,
@@ -221,7 +221,7 @@ impl ObjectArena {
         // 00468363..394 captures B4/radius before actual self +7C. No self
         // position, task, source or common +20C/+210/+214 fields are read here.
         let classification = self.actor(actor)?.team;
-        let radius = self.derived_actor(actor)?.word_164 as u32;
+        let radius = self.derived_actor(actor)?.radius as u32;
         let radius_squared = radius.wrapping_mul(radius);
         let quarter_radius_squared = radius_squared >> 2;
         let primary = if self.actor_behavior_presence_7c(actor)? {
@@ -305,7 +305,7 @@ impl ObjectArena {
         actor: ObjectId,
         selection: FamilyTargetSelection,
     ) -> Result<FamilyTargetSelection, FamilyActorListSelectionError<E>> {
-        let radius = self.derived_actor(actor)?.word_164 as u32;
+        let radius = self.derived_actor(actor)?.radius as u32;
         Ok(FamilyTargetSelection {
             score: radius
                 .wrapping_mul(2)

@@ -223,7 +223,7 @@ impl ObjectArena {
             }
             Kind::Score1e8 => self.family428650_actor(actor)?.words_1d8_200[2] as i32,
             Kind::HalfRadius164Common | Kind::HalfRadius164Selector12 => {
-                self.derived_actor(actor)?.word_164 / 2
+                self.derived_actor(actor)?.radius / 2
             }
             Kind::Max1d8And1f8Common | Kind::Max1d8And1f8Selector12 => {
                 // Actual final vtable +F0 is 00405730 for each represented
@@ -321,7 +321,7 @@ impl ObjectArena {
                 if self.selector35_actor(actor)?.byte_26c != 0 {
                     0
                 } else {
-                    let radius = self.derived_actor(actor)?.word_164;
+                    let radius = self.derived_actor(actor)?.radius;
                     if request.current {
                         radius
                     } else {
@@ -506,7 +506,7 @@ impl ObjectArena {
                 } else {
                     isqrt_48efc0(squared as i32) as i32
                 };
-                return Ok(if distance > self.derived_actor(actor)?.word_164 {
+                return Ok(if distance > self.derived_actor(actor)?.radius {
                     0xffff
                 } else {
                     distance.wrapping_add(0x100)
@@ -540,7 +540,7 @@ impl ObjectArena {
         } else {
             isqrt_48efc0(squared as i32) as i32
         };
-        let radius = self.derived_actor(actor)?.word_164;
+        let radius = self.derived_actor(actor)?.radius;
         Ok(if distance < radius {
             distance
         } else {

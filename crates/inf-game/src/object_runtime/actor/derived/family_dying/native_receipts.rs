@@ -38,13 +38,13 @@ fn snapshot(arena: &ObjectArena, id: ObjectId, rng: u32, process_null: u32) -> V
     let family = arena.family4236d0_actor(id).unwrap();
     let helper = arena.selector10_actor(id).unwrap().helper_26c.as_ref();
     json!({"flags":base.flags,"source":actor.handle.raw(),"kind":actor.team,
-        "state":actor.life_state,"sound":derived.sound_168.is_some(),
-        "scale0":derived.word_16c.unwrap(),"scale1":derived.word_170.unwrap(),
+        "state":actor.life_state,"sound":derived.engine_sound.is_some(),
+        "scale0":derived.engine_scale_a.unwrap(),"scale1":derived.engine_scale_b.unwrap(),
         "mode":derived.word_174.unwrap(),
         "elapsed":arena.family428650_actor(id).unwrap().words_188_19c[0].unwrap(),
         "status":arena.family428650_actor(id).unwrap().word_228,"stage":family.word_240,
         "size":base.size,"dirty":base.dirty_word,"model":actor.rotating.visual.model_word,
-        "word74":actor.size_eighth,"death_sound":derived.sound_words_17c_182.unwrap()[3],
+        "word74":actor.size_eighth,"death_sound":derived.sound_ids.unwrap()[3],
         "death_model":family.word_262,"death_flags":family.word_264,
         "position":base.position_words.unwrap(),"helper":helper.is_some(),
         "helper_byte":helper.map(|h|h.byte_0c),"rng":rng,"process_null":process_null})
@@ -65,10 +65,10 @@ fn supply(
             "kind" => arena.actor_mut(actor).unwrap().team = n(v),
             "state" => arena.actor_mut(actor).unwrap().life_state = n(v),
             "sound" => {
-                arena.derived_actor_mut(actor).unwrap().sound_168 = (n(v) != 0).then_some(sound)
+                arena.derived_actor_mut(actor).unwrap().engine_sound = (n(v) != 0).then_some(sound)
             }
-            "scale0" => arena.derived_actor_mut(actor).unwrap().word_16c = Some(n(v)),
-            "scale1" => arena.derived_actor_mut(actor).unwrap().word_170 = Some(n(v)),
+            "scale0" => arena.derived_actor_mut(actor).unwrap().engine_scale_a = Some(n(v)),
+            "scale1" => arena.derived_actor_mut(actor).unwrap().engine_scale_b = Some(n(v)),
             "mode" => arena.derived_actor_mut(actor).unwrap().word_174 = Some(n(v)),
             "elapsed" => arena.family428650_actor_mut(actor).unwrap().words_188_19c[0] = Some(n(v)),
             "status" => arena.family428650_actor_mut(actor).unwrap().word_228 = n(v),
@@ -78,8 +78,7 @@ fn supply(
             "model" => arena.actor_mut(actor).unwrap().rotating.visual.model_word = n(v) as u16,
             "word74" => arena.actor_mut(actor).unwrap().size_eighth = n(v) as u16,
             "death_sound" => {
-                arena.derived_actor_mut(actor).unwrap().sound_words_17c_182 =
-                    Some([0, 0, 0, n(v) as u16])
+                arena.derived_actor_mut(actor).unwrap().sound_ids = Some([0, 0, 0, n(v) as u16])
             }
             "death_model" => arena.family4236d0_actor_mut(actor).unwrap().word_262 = n(v) as u16,
             "death_flags" => arena.family4236d0_actor_mut(actor).unwrap().word_264 = n(v) as u16,

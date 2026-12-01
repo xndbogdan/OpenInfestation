@@ -234,14 +234,14 @@ fn target_admission_error_keeps_activation_prefix_and_skips_later_reaction_draw(
     victim_state.retaliation_7c = 1;
     victim_state.retaliation_7d = 1;
     arena.owned_mut(candidate).unwrap().state.base.flags = 0x0460_1020;
-    arena.derived_actor_mut(candidate).unwrap().word_144 = -3;
+    arena.derived_actor_mut(candidate).unwrap().delay = -3;
     arena.family428650_actor_mut(candidate).unwrap().count_1a0 = 5;
     let mut rng = 1;
     assert!(matches!(
         arena.propagate_actor_retaliation(victim, source, Some(ActorHandle::from_raw(0)), &mut rng),
         Err(ActorRetaliationError::Target(ActorFamilyTargetError::TargetCount { actor, count: 5 })) if actor == candidate
     ));
-    assert_eq!(arena.derived_actor(candidate).unwrap().word_144, 3000);
+    assert_eq!(arena.derived_actor(candidate).unwrap().delay, 3000);
     assert_eq!(arena.object(candidate).unwrap().base.flags, 0x1020);
     assert_eq!(rng, 1);
 }
@@ -255,7 +255,7 @@ fn initial_and_same_target_reactions_use_one_draw_and_exact_microsecond_timer() 
             family.word_20c = source.raw();
             family.word_210 = 1;
         }
-        arena.derived_actor_mut(candidate).unwrap().word_144 = i32::MIN;
+        arena.derived_actor_mut(candidate).unwrap().delay = i32::MIN;
         arena.owned_mut(candidate).unwrap().state.base.flags = 0x0460_1020;
         let mut rng = seed_for_next(0xffff);
         let mut expected_rng = rng;
@@ -268,7 +268,7 @@ fn initial_and_same_target_reactions_use_one_draw_and_exact_microsecond_timer() 
         let family = arena.family428650_actor(candidate).unwrap();
         assert_eq!(family.word_20c, source.raw());
         assert_eq!(family.word_210, (156250 + 65535) << 7);
-        assert_eq!(arena.derived_actor(candidate).unwrap().word_144, 0);
+        assert_eq!(arena.derived_actor(candidate).unwrap().delay, 0);
         assert_eq!(arena.object(candidate).unwrap().base.flags, 0x1020);
         assert_eq!(arena.object(candidate).unwrap().base.dirty_word, 0);
     }
@@ -280,14 +280,14 @@ fn nonnull_target_with_zero_timer_rejects_even_the_same_source_without_rng_or_wr
     let family = arena.family428650_actor_mut(candidate).unwrap();
     family.word_20c = source.raw();
     family.word_210 = 0;
-    arena.derived_actor_mut(candidate).unwrap().word_144 = -7;
+    arena.derived_actor_mut(candidate).unwrap().delay = -7;
     arena.owned_mut(candidate).unwrap().state.base.flags = 0x0460_1020;
     let mut rng = 1;
     arena
         .react_family_retaliation(candidate, source, Some(ActorHandle::from_raw(0)), &mut rng)
         .unwrap();
     assert_eq!(rng, 1);
-    assert_eq!(arena.derived_actor(candidate).unwrap().word_144, -7);
+    assert_eq!(arena.derived_actor(candidate).unwrap().delay, -7);
     assert_eq!(arena.object(candidate).unwrap().base.flags, 0x0460_1020);
 }
 

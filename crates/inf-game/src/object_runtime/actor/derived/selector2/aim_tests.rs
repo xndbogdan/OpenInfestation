@@ -244,7 +244,7 @@ fn the_aim_matches_every_infest01_receipt() {
         }
         {
             let derived = arena.derived_actor_mut(vehicle).unwrap();
-            derived.word_164 = case["reach"].as_u64().unwrap() as i32;
+            derived.radius = case["reach"].as_u64().unwrap() as i32;
             derived.behavior.as_mut().unwrap().byte_10 = words(&case["weapon"])[0] as u8;
         }
         {

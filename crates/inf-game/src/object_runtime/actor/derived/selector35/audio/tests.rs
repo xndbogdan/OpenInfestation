@@ -133,7 +133,7 @@ fn selector35_audio_native_range_threshold_and_camera_prefix_match() {
                 })
                 .unwrap()
         });
-        arena.derived_actor_mut(actor).unwrap().sound_168 = initial;
+        arena.derived_actor_mut(actor).unwrap().engine_sound = initial;
         let mut camera = Camera {
             actor,
             result: Ok(input["camera_present"]
@@ -158,7 +158,7 @@ fn selector35_audio_native_range_threshold_and_camera_prefix_match() {
             arena.object(actor).unwrap().base.position_words,
             Some(words(&case["output"]["position"]))
         );
-        let reference = arena.derived_actor(actor).unwrap().sound_168;
+        let reference = arena.derived_actor(actor).unwrap().engine_sound;
         assert_eq!(
             reference.is_some(),
             case["output"]["sound"].as_bool().unwrap(),
@@ -257,5 +257,5 @@ fn selector35_audio_null_camera_precedes_unknown_position_and_allocation() {
         arena.object(actor).unwrap().base.position_words,
         Some([0; 3])
     );
-    assert!(arena.derived_actor(actor).unwrap().sound_168.is_none());
+    assert!(arena.derived_actor(actor).unwrap().engine_sound.is_none());
 }

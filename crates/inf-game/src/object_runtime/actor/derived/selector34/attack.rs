@@ -172,7 +172,7 @@ impl ObjectArena {
             }
         }
         if self.derived_actor(actor)?.secondary_target.is_some() {
-            let half = self.derived_actor(actor)?.word_164 / 2;
+            let half = self.derived_actor(actor)?.radius / 2;
             if (self.selector34_attack_distance(actor, 0x0043_3e72)? as i32) > half {
                 self.derived_actor_mut(actor)?.secondary_far = Some(1);
             }

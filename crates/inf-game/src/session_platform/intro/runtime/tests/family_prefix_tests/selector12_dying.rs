@@ -74,7 +74,7 @@ fn supply_dying_schedule(world: &mut WorldSession, actor: ObjectId, entered: boo
             let ActorExtension::Derived(derived) = &mut state.extension else {
                 panic!("derived actor")
             };
-            derived.word_144 = 0;
+            derived.delay = 0;
             let DerivedActorClass::Family428650(family) = &mut derived.class else {
                 panic!("family actor")
             };
@@ -137,11 +137,11 @@ fn production_selector12_dying_entry_refreshes_model_and_births_from_live_proces
         Some(position)
     );
     assert_eq!(
-        world.arena.derived_actor(actor).unwrap().word_16c,
+        world.arena.derived_actor(actor).unwrap().engine_scale_a,
         Some(0x8000)
     );
     assert_eq!(
-        world.arena.derived_actor(actor).unwrap().word_170,
+        world.arena.derived_actor(actor).unwrap().engine_scale_b,
         Some(0x8000)
     );
     assert_eq!(world.rng, expected_rng);
@@ -274,7 +274,7 @@ fn production_selector12_dying_failure_keeps_the_effect_prefix_without_replay() 
         248
     );
     assert_eq!(
-        world.arena.derived_actor(actor).unwrap().word_16c,
+        world.arena.derived_actor(actor).unwrap().engine_scale_a,
         Some(0x8000)
     );
     assert_eq!(world.arena.family428650_actor(actor).unwrap().word_184, -1);

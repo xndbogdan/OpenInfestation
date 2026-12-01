@@ -245,7 +245,7 @@ fn delegation_rejection_and_postinit_keep_their_original_owners() {
     assert!(arena
         .apply_selector11_command(object, &command(17, &0xffff_u16.to_le_bytes()), context)
         .unwrap());
-    assert_eq!(arena.derived_actor(object).unwrap().word_164, 65535);
+    assert_eq!(arena.derived_actor(object).unwrap().radius, 65535);
     arena.derived_actor_mut(object).unwrap().byte_13d = Some(1);
     arena.admit_derived_actor(object).unwrap();
     // Shared code 6 maps input 2 to selector 18; postinit must reselect behavior.

@@ -131,13 +131,13 @@ impl ObjectArena {
             }
         }
         let draw = name_entry_rng_next(rng);
-        let delay = self.derived_actor(actor)?.word_144;
+        let delay = self.derived_actor(actor)?.delay;
         let family = self.family428650_actor_mut(actor)?;
         family.word_20c = source.raw();
         // Native (low16(RNG)+156250)<<7: a wrapping microsecond timer.
         family.word_210 = ((draw & 0xffff) + 156_250) << 7;
         if delay < 0 {
-            self.derived_actor_mut(actor)?.word_144 = delay.wrapping_mul(-1000);
+            self.derived_actor_mut(actor)?.delay = delay.wrapping_mul(-1000);
         }
         let base = &mut self.owned_mut(actor)?.state.base;
         mark_flag_change(base, base.flags & 0xfb9f_ffff);

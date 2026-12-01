@@ -74,8 +74,8 @@ impl ObjectArena {
         let ActorExtension::Derived(derived) = &mut self.actor_mut(component)?.extension else {
             return Err(ObjectError::NotDerivedActor(component));
         };
-        if derived.word_144 < 0 {
-            derived.word_144 = derived.word_144.wrapping_mul(-1000);
+        if derived.delay < 0 {
+            derived.delay = derived.delay.wrapping_mul(-1000);
         }
         let base = &mut self.owned_mut(component)?.state.base;
         let old_flags = base.flags;

@@ -543,7 +543,7 @@ fn firing_uses_signed_entry18_index_and_reached_exact_gate_without_motion() {
         behavior.groups_1c.clear();
         let derived = arena.derived_actor_mut(actor).unwrap();
         derived.target = Some(primary);
-        derived.word_164 = 1000;
+        derived.radius = 1000;
         derived.behavior = Some(behavior);
         arena.family428650_actor_mut(actor).unwrap().words_204_208[1] = Some(100);
         arena.family428650_actor_mut(actor).unwrap().byte_22c = 1;

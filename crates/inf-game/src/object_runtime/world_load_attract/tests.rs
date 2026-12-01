@@ -26,7 +26,7 @@ fn set_delay(arena: &mut ObjectArena, object: ObjectId, delay: i32) {
     let ActorExtension::Derived(state) = &mut arena.actor_mut(object).unwrap().extension else {
         panic!("genuine derived constructor");
     };
-    state.word_144 = delay;
+    state.delay = delay;
 }
 
 fn native_span(bytes: &[u8], address: u32, length: usize) -> &[u8] {
@@ -231,7 +231,7 @@ fn signed_delay_conversion_and_exact_mask_preserve_dirty_registry_and_other_stor
             let ActorExtension::Derived(derived) = &mut actor.extension else {
                 unreachable!()
             };
-            derived.word_144 = expected;
+            derived.delay = expected;
             expected_state.base.flags = 0xFB9F_FFFF;
             assert_eq!(arena.object(object).unwrap(), &expected_state);
             assert_eq!(arena.object(object).unwrap().base.dirty_word, dirty);

@@ -136,7 +136,7 @@ fn visit(
 #[test]
 fn constructor_scalar_is_unknown_and_nonpositive_status_still_runs_contact_and_real_physics() {
     let (mut arena, actor) = fixture();
-    assert_eq!(arena.derived_actor(actor).unwrap().word_138, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().health_percent, None);
     // Unreached invalid motor pointers distinguish a zero-control bypass
     // from the actual status<=0 contact/alignment/physics path.
     arena.family4236d0_actor_mut(actor).unwrap().table_254 = 0xdead0000;
@@ -149,7 +149,7 @@ fn constructor_scalar_is_unknown_and_nonpositive_status_still_runs_contact_and_r
         }
     );
     assert_eq!(terrain.calls, 3);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_138, Some(0));
+    assert_eq!(arena.derived_actor(actor).unwrap().health_percent, Some(0));
     // Genuine physics mask1F: gravity -64, drag -63, signed integration -4.
     assert_eq!(
         arena.actor(actor).unwrap().velocity,
@@ -175,7 +175,7 @@ fn alignment_reacquires_h12_after_real_contact_and_retains_y_impulse_scalar_on_f
         )))
     ));
     assert_eq!(terrain.calls, 3);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_138, Some(0));
+    assert_eq!(arena.derived_actor(actor).unwrap().health_percent, Some(0));
     assert_eq!(
         arena.object(actor).unwrap().base.position_words.unwrap()[1],
         320
@@ -195,7 +195,7 @@ fn angular_table_failure_preserves_actual_forward_increment_before_lateral_and_p
             FrontendExecutableError::DataAddress(0xdead0000)
         ))
     ));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_138, Some(0));
+    assert_eq!(arena.derived_actor(actor).unwrap().health_percent, Some(0));
     let velocity = arena.actor(actor).unwrap().velocity;
     assert_eq!(velocity[0], 0);
     assert_eq!(velocity[1], 1);
@@ -213,7 +213,7 @@ fn zero_delta_still_acquires_and_publishes_contact_before_audio_boundary() {
     let mut terrain = Terrain::new();
     visit(&mut arena, actor, -1, 0, [0, 0], &mut terrain).unwrap();
     assert_eq!(terrain.calls, 3);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_138, Some(0));
+    assert_eq!(arena.derived_actor(actor).unwrap().health_percent, Some(0));
     assert_eq!(
         arena.object(actor).unwrap().base.position_words,
         Some([384, 64, 640])

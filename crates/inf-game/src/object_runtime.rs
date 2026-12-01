@@ -1525,9 +1525,9 @@ impl ObjectArena {
                 }
                 derived.behavior = None;
                 //425F70:168 teardown follows140 and precedes47AA60.
-                if let Some(reference) = derived.sound_168 {
+                if let Some(reference) = derived.engine_sound {
                     request.sound.delete(reference)?;
-                    derived.sound_168 = None; //normal-onlyNULL, no earlier pre-unlink.
+                    derived.engine_sound = None; //normal-onlyNULL, no earlier pre-unlink.
                 }
             }
             let handle = actor.handle;

@@ -98,7 +98,7 @@ fn herding_matches_26_original_change_update_and_scan_cases() {
         }
         let object = arena.allocate(ObjectClassKind::RouteNode);
         arena.owned_mut(object).unwrap().state.base.position_words = Some([5, 6, 7]);
-        arena.derived_actor_mut(actor).unwrap().word_164 = i["radius"].as_i64().unwrap() as i32;
+        arena.derived_actor_mut(actor).unwrap().radius = i["radius"].as_i64().unwrap() as i32;
         arena.derived_actor_mut(actor).unwrap().target_status = Some(u(&i["status"]));
         let herd = (!i["herd"].is_null()).then(|| target(&mut arena, &i["herd"], object));
         let current = (!i["current"].is_null()).then(|| target(&mut arena, &i["current"], object));

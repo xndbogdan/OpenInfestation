@@ -28,7 +28,7 @@ fn vehicle(f: &mut Fixture, position: Option<[u16; 3]>, class: u32, radius: i32)
         .unwrap();
     classify(&mut f.arena, actor, class);
     behavior(&mut f.arena, actor);
-    f.arena.derived_actor_mut(actor).unwrap().word_164 = radius;
+    f.arena.derived_actor_mut(actor).unwrap().radius = radius;
     // Keep self out of this test's candidate pass without removing its node.
     f.arena.owned_mut(actor).unwrap().state.base.flags &= !0x20;
     actor
@@ -309,7 +309,7 @@ fn notification_clock_is_lazy_and_fresh_after_a_mutable_gate() {
     f.host.effect = Some(Box::new(move |_, arena, _| {
         // Current-row base/presence stay captured; later XYZ/radius are fresh.
         arena.derived_actor_mut(first).unwrap().behavior = None;
-        arena.derived_actor_mut(owner).unwrap().word_164 = 100;
+        arena.derived_actor_mut(owner).unwrap().radius = 100;
         arena.owned_mut(owner).unwrap().state.base.position_words = Some([50, 0, 0]);
     }));
     assert_eq!(f.run(owner), Ok(true));

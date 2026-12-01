@@ -356,7 +356,7 @@ fn fire_gate_matches_the_original_at_every_edge() {
         state.behavior = input["behavior"].as_bool().unwrap().then_some(behavior);
         state.target = Some(target);
         state.target_status = Some(number(&input["status"]));
-        state.word_164 = number(&input["radius"]) as i32;
+        state.radius = number(&input["radius"]) as i32;
         state.word_17a = number(&input["timer_17a"]) as u16;
         arena.family428650_actor_mut(actor).unwrap().byte_22c = number(&input["byte_22c"]) as u8;
         let request = arena

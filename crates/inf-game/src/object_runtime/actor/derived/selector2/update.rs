@@ -833,7 +833,7 @@ impl ObjectArena {
         // the player's choice of team retired it).
         let camera = host.world_camera(self).map_err(VehicleDriveError::Host)?;
         self.restore_vehicle_hull_height(vehicle)?;
-        if let Some(reference) = self.derived_actor_mut(vehicle)?.sound_168.take() {
+        if let Some(reference) = self.derived_actor_mut(vehicle)?.engine_sound.take() {
             host.release_sound(reference)
                 .map_err(VehicleDriveError::Sound)?;
         }
@@ -1524,13 +1524,13 @@ impl ObjectArena {
             state.dwords_538_554[7] = next[0] as u32;
             state.dword_558 = next[1] as u32;
         }
-        match self.derived_actor(vehicle)?.sound_168 {
+        match self.derived_actor(vehicle)?.engine_sound {
             None => {
                 let sound = read_dword(executable, row)?;
                 let reference = host
                     .create_sound(self, vehicle, sound, next[0] as u32, next[1] as u32)
                     .map_err(VehicleDriveError::Sound)?;
-                self.derived_actor_mut(vehicle)?.sound_168 = Some(reference);
+                self.derived_actor_mut(vehicle)?.engine_sound = Some(reference);
             }
             Some(reference) => host
                 .update_sound(self, vehicle, reference, next[0] as u32, next[1] as u32)

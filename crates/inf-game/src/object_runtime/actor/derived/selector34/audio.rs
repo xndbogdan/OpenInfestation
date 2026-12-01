@@ -57,13 +57,13 @@ impl ObjectArena {
             sum.wrapping_add(d.wrapping_mul(d) as u32)
         });
         if squared > 0x0384_0000 {
-            if let Some(reference) = self.derived_actor(actor)?.sound_168 {
+            if let Some(reference) = self.derived_actor(actor)?.engine_sound {
                 sounds.delete_record(reference, voices)?;
-                self.derived_actor_mut(actor)?.sound_168 = None;
+                self.derived_actor_mut(actor)?.engine_sound = None;
             }
             return Ok(());
         }
-        if let Some(reference) = self.derived_actor(actor)?.sound_168 {
+        if let Some(reference) = self.derived_actor(actor)?.engine_sound {
             let (volume, pitch) = engine_parameters(
                 self.actor(actor)?.velocity,
                 self.actor(actor)?.rotating.basis.words,
@@ -94,7 +94,7 @@ impl ObjectArena {
                 Err(ProcessSoundConstructionError::Record(e)) => return Err(e.into()),
                 Err(ProcessSoundConstructionError::Source(e)) => return Err(e.into()),
             };
-            self.derived_actor_mut(actor)?.sound_168 = Some(reference);
+            self.derived_actor_mut(actor)?.engine_sound = Some(reference);
         }
         Ok(())
     }

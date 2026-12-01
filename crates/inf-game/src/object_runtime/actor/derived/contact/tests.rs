@@ -57,7 +57,7 @@ fn actor(position: Option<[u16; 3]>) -> (ObjectArena, ObjectId) {
         arena.family4236d0_actor(actor).unwrap().table_25c,
         0x0052_fe58
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().word_138, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().health_percent, None);
     arena.owned_mut(actor).unwrap().state.base.size = 64;
     (arena, actor)
 }
@@ -240,7 +240,7 @@ fn clock_and_required_h12_precede_unknown_xyz_and_leave_all_outputs_unwritten() 
     assert_eq!(*source.events.borrow(), ["clock", "H12"]);
     assert_eq!(process.animation().value(), 1);
     assert_eq!(output, before);
-    assert_eq!(arena.derived_actor(id).unwrap().word_138, None);
+    assert_eq!(arena.derived_actor(id).unwrap().health_percent, None);
     assert_eq!(header.calls, 0);
 }
 
@@ -275,7 +275,7 @@ fn acquired_h12_precedes_unknown_xyz_and_second_h12_failure_precedes_normal_stor
             assert_eq!(source.calls, 2);
         }
         assert_eq!(output, before);
-        assert_eq!(arena.derived_actor(id).unwrap().word_138, None);
+        assert_eq!(arena.derived_actor(id).unwrap().health_percent, None);
         assert_eq!(header.calls, 0);
     }
 }
@@ -303,7 +303,7 @@ fn terrain_normal_crosses_the_actual_four_signed_samples_without_flipping_its_si
         [(-0.5f32).to_bits(), 0.5f32.to_bits(), (-0.5f32).to_bits()]
     );
     assert_eq!(source.calls, 1);
-    assert_eq!(arena.derived_actor(id).unwrap().word_138, None);
+    assert_eq!(arena.derived_actor(id).unwrap().health_percent, None);
 }
 
 #[test]
@@ -332,7 +332,7 @@ fn initial_ground_and_fresh_normal_keep_their_distinct_captured_h12_loans() {
         normal_bits(&output),
         [(-0.5f32).to_bits(), 0.5f32.to_bits(), (-0.5f32).to_bits()]
     );
-    assert_eq!(arena.derived_actor(id).unwrap().word_138, Some(50));
+    assert_eq!(arena.derived_actor(id).unwrap().health_percent, Some(50));
 }
 
 #[test]
@@ -358,7 +358,7 @@ fn nonwater_zero_step_still_publishes_contact_and_preserves_padding_xyz_and_velo
     assert_eq!(source.calls, 2);
     assert_eq!(header.calls, 0);
     assert_eq!(
-        arena.derived_actor(id).unwrap().word_138,
+        arena.derived_actor(id).unwrap().health_percent,
         Some((-25_i32) as u32)
     );
     assert_eq!(
@@ -399,7 +399,7 @@ fn size_zero_traps_after_normal_before_scalar_or_contact_packet_fields() {
         }))
     ));
     assert_eq!(normal_bits(&output), [0, 1.0f32.to_bits(), 0]);
-    assert_eq!(arena.derived_actor(id).unwrap().word_138, None);
+    assert_eq!(arena.derived_actor(id).unwrap().health_percent, None);
     assert_eq!(
         (
             output.impulse,
@@ -434,7 +434,7 @@ fn size_word_is_unsigned_before_native_lower_contact_alignment_override() {
         &mut output,
     )
     .unwrap();
-    assert_eq!(arena.derived_actor(id).unwrap().word_138, Some(0));
+    assert_eq!(arena.derived_actor(id).unwrap().health_percent, Some(0));
     // Unsigned32768 produces ratio32 and scalar0. Native table+4 is2048;
     // the later lower-contact arm at426506 overwrites initial alignment.
     assert_eq!(output.alignment, Some(0xffff));
@@ -464,7 +464,7 @@ fn required_table_read_is_after_scalar_and_alignment_but_before_impulse_and_moto
             FrontendExecutableError::DataAddress(6)
         ))
     ));
-    assert_eq!(arena.derived_actor(id).unwrap().word_138, Some(0));
+    assert_eq!(arena.derived_actor(id).unwrap().health_percent, Some(0));
     assert_eq!(output.alignment, Some(0xffff));
     assert_eq!(
         (output.impulse, output.motor, output.padding_02),
@@ -498,7 +498,7 @@ fn nonzero_step_corrects_y_then_truncates_negative_velocity_before_contact_impul
     );
     assert_eq!(arena.actor(id).unwrap().velocity, [0, 1, 0]);
     assert_eq!(
-        arena.derived_actor(id).unwrap().word_138,
+        arena.derived_actor(id).unwrap().health_percent,
         Some((-25_i32) as u32)
     );
     assert_eq!(output.impulse, Some(1354));
@@ -538,7 +538,7 @@ fn water_header_failures_preserve_the_prefix_and_fresh_xyz_precedes_byte4() {
         assert_eq!(source.calls, 1);
         assert_eq!(header.calls, 1);
         assert_eq!(output, before);
-        assert_eq!(arena.derived_actor(id).unwrap().word_138, None);
+        assert_eq!(arena.derived_actor(id).unwrap().health_percent, None);
     }
 }
 
@@ -576,7 +576,7 @@ fn water_stack_requirement_is_lazy_after_real_packet_stores_and_zero_step_bypass
         assert_eq!(source.calls, 1);
         assert_eq!(header.calls, 1);
         assert_eq!(normal_bits(&output), [0, 1.0f32.to_bits(), 0]);
-        assert_eq!(arena.derived_actor(id).unwrap().word_138, Some(25));
+        assert_eq!(arena.derived_actor(id).unwrap().health_percent, Some(25));
         assert_eq!(output.impulse, Some(1360));
         assert_eq!(output.alignment, Some(0xffff));
         assert_eq!(output.padding_02, Some(0x55aa));
@@ -643,7 +643,7 @@ fn water_uses_the_actual_supplied_up_and_fresh_header_callback_xyz_and_water_byt
     )
     .unwrap();
     assert_eq!(normal_bits(&output), up.map(f32::to_bits));
-    assert_eq!(arena.derived_actor(id).unwrap().word_138, Some(12));
+    assert_eq!(arena.derived_actor(id).unwrap().health_percent, Some(12));
     //Fresh160=0 avoids the native pointer comparison and uses scalar512<682.
     //It then corrects Y from captured surface100 before storing fresh threshold.
     assert_eq!(
@@ -683,7 +683,7 @@ fn negative_water_recompute_keeps_original_scalar_and_suppresses_positive_dot_re
         assert_eq!(header.calls, if use_water { 1 } else { 0 });
         assert_eq!(output.impulse, Some(if use_water { 1360 } else { 977 }));
         assert_eq!(
-            arena.derived_actor(id).unwrap().word_138,
+            arena.derived_actor(id).unwrap().health_percent,
             Some((if use_water { -313_i32 } else { -157_i32 }) as u32)
         );
         assert_eq!(

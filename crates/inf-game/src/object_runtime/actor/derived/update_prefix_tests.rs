@@ -101,7 +101,7 @@ impl FamilyUpdateHost for Host {
         let shared = arena.actor(actor).unwrap();
         let derived = arena.derived_actor(actor).unwrap();
         self.snapshots.push((
-            derived.word_144,
+            derived.delay,
             shared.word_c8,
             shared.word_cc,
             shared.word_ce,
@@ -122,7 +122,7 @@ impl FamilyUpdateHost for Host {
                 state.word_ce = remaining;
             }
             if let Some(delay) = self.visual_delay {
-                arena.derived_actor_mut(actor).unwrap().word_144 = delay;
+                arena.derived_actor_mut(actor).unwrap().delay = delay;
             }
             if let Some(timer) = self.visual_timer_17a {
                 arena.derived_actor_mut(actor).unwrap().word_17a = timer;
@@ -135,7 +135,7 @@ impl FamilyUpdateHost for Host {
 #[test]
 fn above_water_and_zero_delta_never_discard_unknown_allocation_word() {
     let (mut arena, actor) = fixture(FamilyUpdateClass::Selector10);
-    arena.derived_actor_mut(actor).unwrap().word_144 = -1;
+    arena.derived_actor_mut(actor).unwrap().delay = -1;
     arena.actor_mut(actor).unwrap().word_c8 = 100;
     let mut host = Host::default();
     for time in [0, 40_000] {
@@ -148,7 +148,7 @@ fn above_water_and_zero_delta_never_discard_unknown_allocation_word() {
         );
         assert_eq!(arena.family429e20_actor(actor).unwrap().word_230, None);
         assert_eq!(arena.actor(actor).unwrap().word_c8, 100);
-        assert_eq!(arena.derived_actor(actor).unwrap().word_144, -1);
+        assert_eq!(arena.derived_actor(actor).unwrap().delay, -1);
     }
     assert!(host.effects.is_empty());
 }
@@ -355,7 +355,7 @@ fn negative_activation_delays_preserve_each_class_status_order() {
         if class != FamilyUpdateClass::Selector35 {
             arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(0);
         }
-        arena.derived_actor_mut(actor).unwrap().word_144 = -1000;
+        arena.derived_actor_mut(actor).unwrap().delay = -1000;
         arena.actor_mut(actor).unwrap().word_c8 = 100;
         let mut host = Host::default();
         assert_eq!(
@@ -382,7 +382,7 @@ fn negative_activation_delays_preserve_each_class_status_order() {
                 100
             }
         );
-        assert_eq!(arena.derived_actor(actor).unwrap().word_144, -1000);
+        assert_eq!(arena.derived_actor(actor).unwrap().delay, -1000);
         assert!(host.effects.is_empty());
     }
 }
@@ -390,7 +390,7 @@ fn negative_activation_delays_preserve_each_class_status_order() {
 #[test]
 fn delayed_physics_failure_retains_signed_delay_write_before_callback() {
     let (mut arena, actor) = fixture(FamilyUpdateClass::Selector35);
-    arena.derived_actor_mut(actor).unwrap().word_144 = 5;
+    arena.derived_actor_mut(actor).unwrap().delay = 5;
     arena.actor_mut(actor).unwrap().word_c8 = 100;
     let effect = FamilyUpdateEffect::DelayedPhysics {
         microseconds: u32::MAX,
@@ -407,7 +407,7 @@ fn delayed_physics_failure_retains_signed_delay_write_before_callback() {
             error: "unowned native callback",
         })
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().word_144, 6);
+    assert_eq!(arena.derived_actor(actor).unwrap().delay, 6);
     assert_eq!(arena.actor(actor).unwrap().word_c8, 100);
     assert_eq!(host.snapshots[0].0, 6);
 }
@@ -417,14 +417,14 @@ fn positive_delay_expires_then_returns_without_running_zero_delay_tail() {
     for class in [FamilyUpdateClass::Selector12, FamilyUpdateClass::Selector36] {
         let (mut arena, actor) = fixture(class);
         arena.family429e20_actor_mut(actor).unwrap().word_230 = Some(0);
-        arena.derived_actor_mut(actor).unwrap().word_144 = 10;
+        arena.derived_actor_mut(actor).unwrap().delay = 10;
         arena.actor_mut(actor).unwrap().word_c8 = 100;
         let mut host = Host::default();
         assert_eq!(
             arena.update_family_prefix(actor, request(100), &mut host),
             Ok(FamilyUpdateProgress::Returned)
         );
-        assert_eq!(arena.derived_actor(actor).unwrap().word_144, 0);
+        assert_eq!(arena.derived_actor(actor).unwrap().delay, 0);
         assert_eq!(arena.actor(actor).unwrap().word_c8, 100);
         assert_eq!(
             host.effects,
@@ -462,7 +462,7 @@ fn selector10_rereads_delay_after_status_but_other_classes_already_passed_guard(
             arena.update_family_prefix(actor, request(0), &mut host),
             Ok(expected)
         );
-        assert_eq!(arena.derived_actor(actor).unwrap().word_144, -1);
+        assert_eq!(arena.derived_actor(actor).unwrap().delay, -1);
         assert!(matches!(
             host.effects.as_slice(),
             [FamilyUpdateEffect::StatusTrail { .. }]

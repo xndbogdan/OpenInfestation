@@ -379,7 +379,7 @@ impl ObjectArena {
         &self,
         vehicle: ObjectId,
     ) -> Result<Option<ObjectId>, VehicleDriveError<E>> {
-        let range = self.derived_actor(vehicle)?.word_164 as i16 as i32;
+        let range = self.derived_actor(vehicle)?.radius as i16 as i32;
         let range_squared = range.wrapping_mul(range) as u32;
         let origin = self.item_position(vehicle)?;
         let mut best: Option<(ObjectId, u32)> = None;

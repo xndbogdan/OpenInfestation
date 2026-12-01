@@ -317,9 +317,9 @@ fn inject(
         actor.word_ce = receipt.high(0xcc);
     }
     arena.derived_actor_mut(vehicle).unwrap().byte_160 = receipt.dword(0x160) as u8;
-    let mut engine = arena.derived_actor(vehicle).unwrap().sound_168;
+    let mut engine = arena.derived_actor(vehicle).unwrap().engine_sound;
     sync_sound(&mut engine, receipt.dword(0x168) != 0, sounds, resident);
-    arena.derived_actor_mut(vehicle).unwrap().sound_168 = engine;
+    arena.derived_actor_mut(vehicle).unwrap().engine_sound = engine;
     let mut skid = arena.selector2_actor(vehicle).unwrap().drive.sound_548;
     sync_sound(&mut skid, receipt.dword(0x548) != 0, sounds, resident);
     let state = arena.selector2_actor_mut(vehicle).unwrap();
@@ -447,7 +447,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
     );
     check(
         "+168 live",
-        u64::from(derived.sound_168.is_some()),
+        u64::from(derived.engine_sound.is_some()),
         u64::from(receipt.dword(0x168) != 0),
     );
     let state = arena.selector2_actor(vehicle).unwrap();

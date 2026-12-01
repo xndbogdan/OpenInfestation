@@ -121,7 +121,7 @@ fn cleanup_error_identifies_published_actor_and_retains_partial_command_state() 
     assert_eq!(state.base.placement_word, 0x8000);
     assert_eq!(state.base.resource_word, resource as u16);
     assert_eq!(state.base.flags & INITIALIZED_FLAG, 0);
-    assert_eq!(arena.derived_actor(object).unwrap().word_164, 0xfb2e);
+    assert_eq!(arena.derived_actor(object).unwrap().radius, 0xfb2e);
     let retained = arena
         .selector60_actor(object)
         .unwrap()

@@ -59,8 +59,8 @@ fn delayed_return_forwards_complete_native_physics_and_never_reaches_other_effec
     for (delay, microseconds) in [(50_000, 20_000), (100, 1024), (1, u32::MAX)] {
         let (mut arena, actor) = fixture(Some([65535, 0, 123]));
         let (mut expected, other) = fixture(Some([65535, 0, 123]));
-        arena.derived_actor_mut(actor).unwrap().word_144 = delay;
-        expected.derived_actor_mut(other).unwrap().word_144 = if delay > microseconds as i32 {
+        arena.derived_actor_mut(actor).unwrap().delay = delay;
+        expected.derived_actor_mut(other).unwrap().delay = if delay > microseconds as i32 {
             delay.wrapping_sub(microseconds as i32)
         } else {
             0
@@ -105,8 +105,8 @@ fn delayed_return_forwards_complete_native_physics_and_never_reaches_other_effec
 fn delayed_physics_error_keeps_delay_and_prior_physics_writes() {
     let (mut arena, actor) = fixture(None);
     let (mut expected, other) = fixture(None);
-    arena.derived_actor_mut(actor).unwrap().word_144 = 100;
-    expected.derived_actor_mut(other).unwrap().word_144 = 0;
+    arena.derived_actor_mut(actor).unwrap().delay = 100;
+    expected.derived_actor_mut(other).unwrap().delay = 0;
     assert_eq!(
         expected.tick_actor_physics(
             other,

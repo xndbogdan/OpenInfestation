@@ -161,7 +161,7 @@ fn original_selection_publication_ranges_helper_and_failure_prefixes_match() {
         };
         let old_target = old_target.map(|data| arena.import_fixture_target(data));
         let derived = arena.derived_actor_mut(actor).unwrap();
-        derived.sound_words_17c_182 = if spec["sound_unknown"] == true {
+        derived.sound_ids = if spec["sound_unknown"] == true {
             None
         } else {
             Some([0, 0, spec["sound"].as_u64().unwrap_or(0) as u16, 0])

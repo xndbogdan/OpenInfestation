@@ -153,7 +153,7 @@ fn command_19_names_the_partner() {
     assert!(arena
         .apply_selector79_command(eye, &view(17, range), context())
         .unwrap());
-    assert_eq!(arena.derived_actor(eye).unwrap().word_164, 900);
+    assert_eq!(arena.derived_actor(eye).unwrap().radius, 900);
     assert!(!arena
         .apply_selector79_command(
             eye,

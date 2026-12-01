@@ -175,7 +175,7 @@ fn selector60_update_and_row_native_receipts_preserve_arithmetic_and_service_ord
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(words(&input["position"]));
         arena.owned_mut(actor).unwrap().state.base.size = d(&input["radius"]) as u16;
         arena.actor_mut(actor).unwrap().rotating.basis = basis(&input["basis"]);
-        arena.derived_actor_mut(actor).unwrap().word_144 = d(&input["delay"]) as i32;
+        arena.derived_actor_mut(actor).unwrap().delay = d(&input["delay"]) as i32;
         let rows = input["rows"].as_array().unwrap();
         let mut bytes = vec![0; 32 + 24 * rows.len()];
         bytes[2..4].copy_from_slice(&(d(&input["header_delay"]) as u16).to_le_bytes());
@@ -303,7 +303,7 @@ fn selector60_update_and_row_native_receipts_preserve_arithmetic_and_service_ord
         );
         let state = arena.selector60_actor(actor).unwrap();
         let actual_rows:Vec<_>=row_ids.iter().map(|&id| { let r=arena.selector60_row(id).unwrap(); json!({"complete":r.byte_00,"active":r.byte_01,"timer":r.word_04,"total":r.word_0c,"priority":r.word_10,"handles":r.handles_08.iter().map(|h|tags[&h.raw()].clone()).collect::<Vec<_>>()}) }).collect();
-        let actual = json!({"delay":arena.derived_actor(actor).unwrap().word_144 as u32,
+        let actual = json!({"delay":arena.derived_actor(actor).unwrap().delay as u32,
             "aggregate":[u32::from(state.byte_188),u32::from(state.byte_189),u32::from(state.word_18a),state.word_18c],
             "cooldown":state.word_194,"opening":state.word_19e,"indicator":state.word_1a0,"cached_position":state.position_198,
             "rows":actual_rows,"rng":rng,"events":host.events,"child_position":arena.object(child).unwrap().base.position_words,

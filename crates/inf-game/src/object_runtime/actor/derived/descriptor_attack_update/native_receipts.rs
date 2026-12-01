@@ -296,7 +296,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
         state.target = current_id.map(|id| targets[id]);
         state.target_distance = word(&spec["distance14C"]);
         state.target_status = word(&spec["state150"]);
-        state.word_164 = word(&spec["radius164"]).unwrap() as i32;
+        state.radius = word(&spec["radius164"]).unwrap() as i32;
         let family = arena.family428650_actor_mut(actor).unwrap();
         family.words_188_19c[1] = word(&spec["timer18C"]);
         family.word_22e = word(&spec["flags22E"]).unwrap() as u16;
@@ -370,7 +370,7 @@ fn unchanged_native_attack_and_closed_target_owners_match_every_portable_receipt
             "{name}: previous lifecycle"
         );
         assert_eq!(
-            json!(state.word_164 as u32),
+            json!(state.radius as u32),
             expected_actor["radius164"],
             "{name}: radius"
         );

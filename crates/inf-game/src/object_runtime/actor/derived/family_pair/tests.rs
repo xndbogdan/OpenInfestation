@@ -63,7 +63,7 @@ fn set(arena: &mut ObjectArena, actor: ObjectId, spec: &Value) {
         0, rows[0], rows[1], rows[2], rows[3], rows[4], rows[5], rows[6], rows[7], rows[8],
     ];
     let derived = arena.derived_actor_mut(actor).unwrap();
-    derived.word_144 = word(&spec["word_144"]) as i32;
+    derived.delay = word(&spec["word_144"]) as i32;
     derived.target_distance = Some(word(&spec["word_14c"]));
     arena.family428650_actor_mut(actor).unwrap().word_22e = word(&spec["byte_22e"]) as u16;
 }
@@ -114,7 +114,7 @@ fn family_pair_reaction_matches_native_00427c20() {
         assert_eq!(rng, word(&case["final_seed"]), "case {index} rng");
         let derived = arena.derived_actor(a).unwrap();
         assert_eq!(
-            derived.word_144 as u32,
+            derived.delay as u32,
             word(&case["final_144"]),
             "case {index}"
         );

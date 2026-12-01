@@ -152,7 +152,7 @@ impl ObjectArena {
         &mut self,
         actor: ObjectId,
     ) -> Result<Option<ObjectId>, Selector11UpdateError<E>> {
-        let range = self.derived_actor(actor)?.word_164 as i16 as i32;
+        let range = self.derived_actor(actor)?.radius as i16 as i32;
         let range_squared = range.wrapping_mul(range) as u32;
         let source = self.selector11_position(actor)?;
         let (mut best, mut best_score) = (None, 0_u32);
@@ -173,7 +173,7 @@ impl ObjectArena {
                 continue;
             }
             let root = isqrt_48efc0(squared as i32);
-            let score = (self.derived_actor(actor)?.word_164 as u32).wrapping_sub(root);
+            let score = (self.derived_actor(actor)?.radius as u32).wrapping_sub(root);
             if score > best_score {
                 (best, best_score) = (Some(candidate), score);
             }
@@ -189,7 +189,7 @@ impl ObjectArena {
         actor: ObjectId,
         host: &mut H,
     ) -> Result<Option<ObjectId>, Selector11UpdateError<H::Error>> {
-        let range = self.derived_actor(actor)?.word_164 as i16 as i32;
+        let range = self.derived_actor(actor)?.radius as i16 as i32;
         let range_squared = range.wrapping_mul(range) as u32;
         // 0047618F..C1: virtual +7C is 004027A0 (+140) for derived actors.
         let origin = if self.derived_actor(actor)?.behavior.is_some() {
@@ -308,7 +308,7 @@ impl ObjectArena {
             return Ok(0);
         }
         // 00427620: +164 minus the root of the squared distance.
-        let range = self.derived_actor(actor)?.word_164;
+        let range = self.derived_actor(actor)?.radius;
         let base = range.wrapping_sub(isqrt_48efc0(distance_squared as i32) as i32);
         Ok((base as u32).wrapping_mul(relation) >> 2)
     }

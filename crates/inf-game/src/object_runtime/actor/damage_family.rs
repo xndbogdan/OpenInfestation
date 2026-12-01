@@ -319,7 +319,7 @@ impl ObjectArena {
         actor: ObjectId,
         request: ActorFamilyTargetRequest,
     ) -> Result<(), ActorFamilyTargetError> {
-        let radius = self.derived_actor(actor)?.word_164 as u32;
+        let radius = self.derived_actor(actor)?.radius as u32;
         let square_limit = radius.wrapping_mul(radius) >> 4;
         let classification = self.actor(actor)?.team;
         let resource = self.object(actor)?.base.resource_word;
@@ -367,9 +367,9 @@ impl ObjectArena {
     }
 
     fn activate_family_damage_prefix(&mut self, actor: ObjectId) -> Result<(), ObjectError> {
-        let delay = self.derived_actor(actor)?.word_144;
+        let delay = self.derived_actor(actor)?.delay;
         if delay < 0 {
-            self.derived_actor_mut(actor)?.word_144 = delay.wrapping_mul(-1000);
+            self.derived_actor_mut(actor)?.delay = delay.wrapping_mul(-1000);
         }
         let base = &mut self.owned_mut(actor)?.state.base;
         let flags = base.flags & 0xfb9f_ffff;

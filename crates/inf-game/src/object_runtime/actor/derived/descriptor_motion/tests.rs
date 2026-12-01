@@ -160,7 +160,7 @@ fn descriptor_motion_scores_match_312_original_wrapper_receipts_without_writes()
         scores[1] = word(&case["first"]);
         scores[3] = word(&case["second"]);
         scores[2] = word(&case["third"]);
-        arena.derived_actor_mut(actor).unwrap().word_164 = case["radius"].as_i64().unwrap() as i32;
+        arena.derived_actor_mut(actor).unwrap().radius = case["radius"].as_i64().unwrap() as i32;
         let before = arena.derived_actor(actor).unwrap().clone();
         assert_eq!(
             arena
@@ -183,7 +183,7 @@ fn descriptor_motion_zero_is_lazy_and_repeated_reads_use_shared_live_bytes() {
     let (mut arena, actor) = fixture(profile);
     let owner = allocation(vec![0; 14]);
     retain(&mut arena, actor, profile, &owner, 0);
-    arena.derived_actor_mut(actor).unwrap().word_164 = -3;
+    arena.derived_actor_mut(actor).unwrap().radius = -3;
     let state = arena.family428650_actor_mut(actor).unwrap();
     state.words_1d8_200[1] = 0x8000_0000;
     state.words_1d8_200[2] = 0x8000_0001;
@@ -323,7 +323,7 @@ fn descriptor_motion_preserves_missing_owners_and_class_admission_boundaries() {
         Ok(0)
     );
     owner.write_word(8, 1).unwrap();
-    arena.derived_actor_mut(actor).unwrap().word_164 = -5;
+    arena.derived_actor_mut(actor).unwrap().radius = -5;
     assert_eq!(
         arena.score_family_descriptor(actor, request, FamilyDescriptorScoreRng::RequiredAtReach),
         Ok(-2)

@@ -35,7 +35,7 @@ fn fixture() -> (ObjectArena, ObjectId) {
             &mut 0,
         )
         .unwrap();
-    arena.derived_actor_mut(actor).unwrap().sound_words_17c_182 = Some([0; 4]);
+    arena.derived_actor_mut(actor).unwrap().sound_ids = Some([0; 4]);
     (arena, actor)
 }
 

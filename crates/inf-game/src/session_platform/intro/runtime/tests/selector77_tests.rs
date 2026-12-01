@@ -228,7 +228,7 @@ fn actual_loaded_eye_ordinary_flag1_updates_middle_span_and_real_expiry_player_p
     } else {
         inf_formats::native_basis::isqrt_48efc0(square as i32)
     };
-    let range = world.arena.derived_actor(actor).unwrap().word_164;
+    let range = world.arena.derived_actor(actor).unwrap().radius;
     println!("actual loaded Eye primary={primary:?} eye={actor_xyz:?} primary_xyz={primary_xyz:?} distance={distance} range={range} timer={}", initial.word_198);
     // The successful owned expiry route requires the actual source to be far.
     // A failed assertion here reports a real near-allocation requirement; it

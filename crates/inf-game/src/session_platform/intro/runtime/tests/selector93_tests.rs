@@ -252,7 +252,7 @@ fn current_terrain_errors_stop_only_selector93_after_selection_and_do_not_retry(
             "requires current H12/0"
         }));
         assert_eq!(
-            world.arena.derived_actor(fellow).unwrap().word_144,
+            world.arena.derived_actor(fellow).unwrap().delay,
             80_000,
             "the following actual family callback still runs"
         );
@@ -279,7 +279,7 @@ fn current_terrain_errors_stop_only_selector93_after_selection_and_do_not_retry(
         owners.tick(&mut world, &runtime, &assets, 40_000);
         assert_eq!(world.arena.object(actor).unwrap(), &stopped);
         assert_eq!(world.actor_updates.selector93_stops.len(), 1);
-        assert_eq!(world.arena.derived_actor(fellow).unwrap().word_144, 40_000);
+        assert_eq!(world.arena.derived_actor(fellow).unwrap().delay, 40_000);
     }
 }
 

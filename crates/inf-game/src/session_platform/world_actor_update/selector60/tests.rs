@@ -62,7 +62,7 @@ fn arm(arena: &mut ObjectArena) -> ObjectId {
             let ActorExtension::Derived(derived) = &mut state.extension else {
                 panic!("derived")
             };
-            derived.word_144 = 0;
+            derived.delay = 0;
             let DerivedActorClass::Selector60(spawner) = &mut derived.class else {
                 panic!("selector60")
             };

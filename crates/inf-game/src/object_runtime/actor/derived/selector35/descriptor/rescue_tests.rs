@@ -58,7 +58,7 @@ fn request<'a>() -> DerivedActorConstructionRequest<'a> {
 
 fn set_word(arena: &mut ObjectArena, actor: ObjectId, at: u16, value: u32) {
     match at {
-        0x144 => arena.derived_actor_mut(actor).unwrap().word_144 = value as i32,
+        0x144 => arena.derived_actor_mut(actor).unwrap().delay = value as i32,
         0x14c => arena.derived_actor_mut(actor).unwrap().target_distance = Some(value),
         0x184 => arena.family428650_actor_mut(actor).unwrap().word_184 = value as i32,
         0x18c..=0x194 => {
@@ -82,7 +82,7 @@ fn get_word(arena: &ObjectArena, actor: ObjectId, at: u16) -> u32 {
     let state = arena.selector35_actor(actor).unwrap();
     let derived = arena.derived_actor(actor).unwrap();
     match at {
-        0x144 => derived.word_144 as u32,
+        0x144 => derived.delay as u32,
         0x14c => derived.target_distance.unwrap(),
         0x184 => family.word_184 as u32,
         0x18c..=0x194 => family.words_188_19c[usize::from((at - 0x188) / 4)].unwrap(),

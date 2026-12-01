@@ -87,7 +87,7 @@ fn extended_constructor_matrix_changes_only_the_old_carries_distance_and_family_
                 (state.secondary_distance, state.secondary_far),
                 (None, None)
             );
-            assert_eq!((state.word_16c, state.word_170), (None, None));
+            assert_eq!((state.engine_scale_a, state.engine_scale_b), (None, None));
             strict.derived_actor_mut(expected).unwrap().target_distance = Some(0);
             strict.derived_actor_mut(expected).unwrap().target_status = Some(0);
         }
@@ -360,7 +360,7 @@ fn attack_fixture(policy: ActorAllocationPolicy) -> (ObjectArena, ObjectId, Obje
     arena.derived_actor_mut(actor).unwrap().behavior =
         crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
     finish(&mut arena, actor, Constructor::Selector10, None, &grants()).unwrap();
-    arena.derived_actor_mut(actor).unwrap().sound_words_17c_182 = Some([0; 4]);
+    arena.derived_actor_mut(actor).unwrap().sound_ids = Some([0; 4]);
     (arena, actor, target_actor)
 }
 
@@ -441,7 +441,7 @@ fn actual_attack_equality_keeps_unknown_timer_required_and_retains_signed_half_o
         .as_mut()
         .unwrap()
         .words_00_04[1] = Some((-5_i32) as u32);
-    arena.derived_actor_mut(actor).unwrap().sound_words_17c_182 = Some([0, 0, 1, 0]);
+    arena.derived_actor_mut(actor).unwrap().sound_ids = Some([0, 0, 1, 0]);
     let before_rng = host.rng;
     let mut expected_rng = before_rng;
     crate::name_entry::name_entry_rng_next(&mut expected_rng);

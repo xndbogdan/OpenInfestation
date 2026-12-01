@@ -143,7 +143,7 @@ impl ObjectArena {
     ) -> Result<(), Selector36TailPrefixError<H::Error>> {
         let mut basis = NativeBasis::INITIAL; //actual402680/402690 constructor ratios
         let mut weapon_world = None;
-        let predicted = if (distance as i32) < self.derived_actor(actor)?.word_164
+        let predicted = if (distance as i32) < self.derived_actor(actor)?.radius
             && self.family428650_actor(actor)?.byte_22c != 0
         {
             let point = self.actor_behavior_position(
@@ -212,7 +212,7 @@ impl ObjectArena {
         let next = (i32::from(pitch).wrapping_add(i32::from(angle as i16).wrapping_shl(12) / 32768)
             as i16)
             .clamp(-16384, 8192) as u16;
-        let range = self.derived_actor(actor)?.word_164;
+        let range = self.derived_actor(actor)?.radius;
         let state = self.selector36_tail_state_mut::<H::Error>(actor)?;
         state.word_26c = (state.word_26c & 0x0000_ffff) | (u32::from(next) << 16);
         if (distance as i32) >= range

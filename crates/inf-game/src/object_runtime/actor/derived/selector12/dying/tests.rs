@@ -79,12 +79,12 @@ impl Selector12DyingHost for Host {
         self.events.push("refresh");
         assert_eq!(arena.actor(actor).unwrap().rotating.visual.model_word, 248);
         assert_eq!(arena.object(actor).unwrap().base.dirty_word & 0x100, 0x100);
-        assert_eq!(arena.derived_actor(actor).unwrap().word_16c, None);
-        assert_eq!(arena.derived_actor(actor).unwrap().word_170, None);
+        assert_eq!(arena.derived_actor(actor).unwrap().engine_scale_a, None);
+        assert_eq!(arena.derived_actor(actor).unwrap().engine_scale_b, None);
         if self.mutate_refresh {
             arena.owned_mut(actor).unwrap().state.base.position_words = Some([7, 8, 9]);
-            arena.derived_actor_mut(actor).unwrap().word_16c = Some(1);
-            arena.derived_actor_mut(actor).unwrap().word_170 = Some(2);
+            arena.derived_actor_mut(actor).unwrap().engine_scale_a = Some(1);
+            arena.derived_actor_mut(actor).unwrap().engine_scale_b = Some(2);
             *rng = 0x8765_4321;
         }
         if self.remove_position {
@@ -106,8 +106,14 @@ impl Selector12DyingHost for Host {
     ) -> Result<(), Self::Error> {
         self.events.push("burst");
         self.bursts.push(burst);
-        assert_eq!(arena.derived_actor(actor).unwrap().word_16c, Some(0x8000));
-        assert_eq!(arena.derived_actor(actor).unwrap().word_170, Some(0x8000));
+        assert_eq!(
+            arena.derived_actor(actor).unwrap().engine_scale_a,
+            Some(0x8000)
+        );
+        assert_eq!(
+            arena.derived_actor(actor).unwrap().engine_scale_b,
+            Some(0x8000)
+        );
         if self.mutate_refresh {
             assert_eq!(*rng, 0x8765_4321);
         }
@@ -194,8 +200,8 @@ fn refresh_failure_retains_three_draws_model_and_earlier_motion() {
         ]
     );
     assert_eq!(motion.spin[1], 0x8000u32.wrapping_sub(random[2]));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_16c, None);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_170, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().engine_scale_a, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().engine_scale_b, None);
 }
 
 #[test]
@@ -231,7 +237,10 @@ fn burst_observes_fresh_refresh_position_rng_and_published_scales() {
     );
     assert_eq!(rng, 0x8765_4321);
     assert_eq!(arena.actor(actor).unwrap().size_eighth, 123);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_16c, Some(0x8000));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().engine_scale_a,
+        Some(0x8000)
+    );
 }
 
 #[test]
@@ -255,7 +264,7 @@ fn missing_postrefresh_position_stops_before_scale_and_burst_writes() {
         })
     ));
     assert_eq!(host.events, ["refresh"]);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_16c, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().engine_scale_a, None);
 }
 
 #[test]

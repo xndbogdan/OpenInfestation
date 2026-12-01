@@ -211,12 +211,12 @@ impl ObjectArena {
         if self.actor(actor)?.life_state == 2 {
             return Ok(());
         }
-        let delay = self.derived_actor(actor)?.word_144;
+        let delay = self.derived_actor(actor)?.delay;
         if delay != 0 {
             if delay < 0 {
                 return Ok(());
             }
-            self.derived_actor_mut(actor)?.word_144 = if delay > delta as i32 {
+            self.derived_actor_mut(actor)?.delay = if delay > delta as i32 {
                 delay - delta as i32
             } else {
                 0

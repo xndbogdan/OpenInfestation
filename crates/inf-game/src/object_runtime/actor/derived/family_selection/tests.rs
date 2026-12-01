@@ -365,7 +365,7 @@ fn signed_extended_xz_and_unsigned_squared_root_gate_are_distinct_from_word_wrap
     let mut arena = arena();
     let owner = family(&mut arena, [0x8000, 0, 0x8000]);
     let candidate = family(&mut arena, [0x7fff, 0, 0x7fff]);
-    arena.derived_actor_mut(owner).unwrap().word_164 = 65535;
+    arena.derived_actor_mut(owner).unwrap().radius = 65535;
     arena.family428650_actor_mut(owner).unwrap().count_1a0 = 1;
     row(&mut arena, owner, 0, candidate, 0x0b40_0000, 0x0b40_0000);
     let mut host = Host::new();
@@ -405,13 +405,13 @@ fn mutable_gate_rereads_secondary_and_count_but_retains_base_and_task_source() {
     let mut arena = arena();
     let owner = family(&mut arena, [0; 3]);
     let candidate = family(&mut arena, [0; 3]);
-    arena.derived_actor_mut(owner).unwrap().word_164 = 100;
+    arena.derived_actor_mut(owner).unwrap().radius = 100;
     arena.family428650_actor_mut(owner).unwrap().count_1a0 = 1;
     row(&mut arena, owner, 0, candidate, 0x0b40_0000, 0x0b40_0000);
     let handle = arena.actor(candidate).unwrap().handle;
     let mut host = Host::new();
     host.effect = Some(Box::new(move |tasks, arena, _| {
-        arena.derived_actor_mut(owner).unwrap().word_164 = 4;
+        arena.derived_actor_mut(owner).unwrap().radius = 4;
         arena.family428650_actor_mut(owner).unwrap().entries_1a4[0].word_04 = 0;
         arena.family428650_actor_mut(owner).unwrap().count_1a0 = 0;
         let task = tasks.owner(3).unwrap().unwrap();
@@ -458,7 +458,7 @@ fn rejected_primary_still_selects_secondary_and_gate_failure_skips_prune_outputs
     let mut arena = arena();
     let owner = family(&mut arena, [0; 3]);
     let candidate = family(&mut arena, [0; 3]);
-    arena.derived_actor_mut(owner).unwrap().word_164 = 100;
+    arena.derived_actor_mut(owner).unwrap().radius = 100;
     arena.family428650_actor_mut(owner).unwrap().count_1a0 = 2;
     row(&mut arena, owner, 1, candidate, 0, 0x0b40_0000);
     let mut host = Host::new();
@@ -524,7 +524,7 @@ fn outer_rereads_live_task_source_between_scans_and_always_reaches_second_publis
     let owner = family(&mut arena, [0; 3]);
     let reference = family(&mut arena, [3, 3, 3]);
     let candidate = family(&mut arena, [2, 2, 2]);
-    arena.derived_actor_mut(owner).unwrap().word_164 = 8;
+    arena.derived_actor_mut(owner).unwrap().radius = 8;
     let source = arena.actor(reference).unwrap().handle.raw();
     arena.family428650_actor_mut(owner).unwrap().word_20c = source;
     arena.family428650_actor_mut(owner).unwrap().count_1a0 = 1;
@@ -594,7 +594,7 @@ fn wrapped_boost_zero_candidate_and_crossed_allocator_failure_preserve_publisher
     let reference = family(&mut arena, [0; 3]);
     let candidate = family(&mut arena, [0; 3]);
     let source = arena.actor(reference).unwrap().handle.raw();
-    arena.derived_actor_mut(owner).unwrap().word_164 = 4;
+    arena.derived_actor_mut(owner).unwrap().radius = 4;
     arena.family428650_actor_mut(owner).unwrap().word_20c = source;
     arena.family428650_actor_mut(owner).unwrap().word_214 = 0x8000_0000;
     arena.family428650_actor_mut(owner).unwrap().count_1a0 = u32::MAX;

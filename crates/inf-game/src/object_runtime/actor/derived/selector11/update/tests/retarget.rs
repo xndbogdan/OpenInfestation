@@ -184,7 +184,7 @@ fn selector11_retarget_matches_native_segment_b() {
             ))
         });
         arena.derived_actor_mut(actor).unwrap().target = old;
-        arena.derived_actor_mut(actor).unwrap().word_164 = get(case, "range", 2500) as i32;
+        arena.derived_actor_mut(actor).unwrap().radius = get(case, "range", 2500) as i32;
         arena.owned_mut(actor).unwrap().state.base.size = 120;
         arena.owned_mut(actor).unwrap().state.base.flags = 0x24;
         let basis: Vec<f64> = case["basis"].as_array().map_or_else(

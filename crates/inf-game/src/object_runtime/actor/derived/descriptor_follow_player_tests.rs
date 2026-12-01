@@ -66,7 +66,7 @@ fn case(input: &Value) -> Case {
         .allocate_family4236d0_actor(request(), &mut 0)
         .unwrap();
     arena.owned_mut(actor).unwrap().state.base.position_words = Some(words(&input["position"]));
-    arena.derived_actor_mut(actor).unwrap().word_164 = u(&input["radius"]) as i32;
+    arena.derived_actor_mut(actor).unwrap().radius = u(&input["radius"]) as i32;
     for (index, key) in [(0, "target_1d4"), (4, "target_1f4")] {
         if u(&input[key]) != 0 {
             let held = arena.import_fixture_target(NativeTarget::ActorFollow(ActorFollowTarget {
@@ -275,7 +275,7 @@ fn terra_novas_craft_attacks_first_and_follows_a_nearby_player_once_clear() {
         .expect("placement 83");
     assert_eq!(arena.actor(craft).unwrap().team, 2);
     assert_eq!(arena.family4236d0_actor(craft).unwrap().word_266, 2);
-    assert_eq!(arena.derived_actor(craft).unwrap().word_164, 2500);
+    assert_eq!(arena.derived_actor(craft).unwrap().radius, 2500);
     let profile = crate::object_runtime::FamilyBehaviorProfile::Family4236d0 { mode: 2 };
     let craft_at = arena.object(craft).unwrap().base.position_words.unwrap();
     let scores = |arena: &mut ObjectArena, player_offset: u16| {

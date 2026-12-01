@@ -30,7 +30,7 @@ impl Fixture {
                 },
             )
             .unwrap();
-        arena.derived_actor_mut(owner).unwrap().word_164 = 100;
+        arena.derived_actor_mut(owner).unwrap().radius = 100;
         arena.derived_actor_mut(owner).unwrap().behavior =
             crate::object_runtime::actor::behavior::build_actor_behavior(1, 0, 3);
         // Neither B4 nor task owner nor source20C selects this virtual policy.
@@ -235,7 +235,7 @@ fn primary_and_secondary_weight_zero_high_and_wrapped_middle_policies_remain_dis
     }
     let mut f = Fixture::new();
     let candidate = f.candidate([0; 3]);
-    f.arena.derived_actor_mut(f.owner).unwrap().word_164 = -1;
+    f.arena.derived_actor_mut(f.owner).unwrap().radius = -1;
     f.count(1);
     f.row(0, candidate, 0x02d0_0000, 0x02d0_0000);
     f.run(&mut AllocationPlan::default()).unwrap();
@@ -259,7 +259,7 @@ fn mutable_gate_retains_current_secondary_and_square_but_rereads_later_position_
         let owner = f.owner;
         f.host.effect = Some(Box::new(move |_, arena, context| {
             let derived = arena.derived_actor_mut(owner).unwrap();
-            derived.word_164 = new_radius;
+            derived.radius = new_radius;
             derived.behavior = None;
             arena.owned_mut(owner).unwrap().state.base.position_words = Some([self_x, 0, 0]);
             let family = arena.family428650_actor_mut(owner).unwrap();

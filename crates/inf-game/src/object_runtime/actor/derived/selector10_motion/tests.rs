@@ -118,7 +118,7 @@ fn mode_one_nonpositive_contact_still_runs_real_physics_and_installed_four_child
     );
     assert_eq!(terrain.calls, 2);
     assert_eq!(header.calls, 0);
-    assert_eq!(arena.derived_actor(actor).unwrap().word_138, Some(0));
+    assert_eq!(arena.derived_actor(actor).unwrap().health_percent, Some(0));
     assert_eq!(
         arena.actor(actor).unwrap().velocity,
         [0, (-63_i16) as u16, 0]
@@ -172,7 +172,7 @@ fn unknown_mode_stops_after_contact_and_special_modes_run_on() {
             )),
             Some(_) => assert!(result.is_ok(), "mode {mode:?}: {result:?}"),
         }
-        assert_eq!(arena.derived_actor(actor).unwrap().word_138, Some(0));
+        assert_eq!(arena.derived_actor(actor).unwrap().health_percent, Some(0));
         assert_eq!(rng, 0);
         assert!(sounds.is_empty());
     }
@@ -378,7 +378,7 @@ fn h12_error_keeps_unknown_scalar_and_does_not_enter_helper_or_audio() {
             "actual H12 required"
         )))
     ));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_138, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().health_percent, None);
     assert_eq!(
         arena
             .selector10_actor(actor)

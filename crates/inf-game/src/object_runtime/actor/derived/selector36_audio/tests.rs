@@ -147,7 +147,7 @@ fn camera_mutation_is_retained_and_fresh_pose_used_for_birth() {
     let mut host = camera(listener);
     host.install = Some((actor, [390, 66, 645]));
     visit(&mut arena, actor, &mut host, &resident, &mut sounds, [0, 0]).unwrap();
-    let reference = arena.derived_actor(actor).unwrap().sound_168.unwrap();
+    let reference = arena.derived_actor(actor).unwrap().engine_sound.unwrap();
     let row = sounds.records().snapshot(reference).unwrap();
     assert_eq!(row.position, Some([390, 66, 645]));
     assert_eq!(
@@ -176,7 +176,7 @@ fn unsigned_squared_range_includes_equality_and_far_null_bypasses_smoothing() {
         )
         .unwrap();
         assert_eq!(
-            arena.derived_actor(actor).unwrap().sound_168.is_some(),
+            arena.derived_actor(actor).unwrap().engine_sound.is_some(),
             born
         );
         assert_eq!(
@@ -227,7 +227,7 @@ fn allocation_failure_preserves_smoothing_prefix_and_unpublished168() {
     ));
     let state = arena.selector36_actor(actor).unwrap();
     assert_eq!((state.word_280, state.word_284), (10240, 10240));
-    assert_eq!(arena.derived_actor(actor).unwrap().sound_168, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().engine_sound, None);
     assert!(sounds.is_empty());
 }
 #[test]
@@ -244,7 +244,7 @@ fn existing_record_updates_same_identity_xyz_and_scalars_without_new_allocation(
         [0, 0],
     )
     .unwrap();
-    let reference = arena.derived_actor(actor).unwrap().sound_168.unwrap();
+    let reference = arena.derived_actor(actor).unwrap().engine_sound.unwrap();
     //An actual following birth would consume this script. Existing487FC0 must not allocate.
     sounds.fail_next_record_allocation(99);
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([390, 65, 642]);
@@ -258,7 +258,7 @@ fn existing_record_updates_same_identity_xyz_and_scalars_without_new_allocation(
     )
     .unwrap();
     assert_eq!(
-        arena.derived_actor(actor).unwrap().sound_168,
+        arena.derived_actor(actor).unwrap().engine_sound,
         Some(reference)
     );
     let row = sounds.records().snapshot(reference).unwrap();
@@ -280,7 +280,7 @@ fn far_deletion_releases_same_process_record_before_normal168_null_store() {
         [0, 0],
     )
     .unwrap();
-    let reference = arena.derived_actor(actor).unwrap().sound_168.unwrap();
+    let reference = arena.derived_actor(actor).unwrap().engine_sound.unwrap();
     arena.owned_mut(listener).unwrap().state.base.position_words = Some([8065, 64, 640]);
     visit(
         &mut arena,
@@ -291,7 +291,7 @@ fn far_deletion_releases_same_process_record_before_normal168_null_store() {
         [0, 0],
     )
     .unwrap();
-    assert_eq!(arena.derived_actor(actor).unwrap().sound_168, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().engine_sound, None);
     assert_eq!(
         sounds.records().snapshot(reference).unwrap().state,
         ProcessSoundRecordState::Released
@@ -317,13 +317,13 @@ fn foreign_record_error_retains_smoothed_prefix_and_actor_reference() {
         [0, 0],
     )
     .unwrap();
-    let reference = arena.derived_actor(actor).unwrap().sound_168.unwrap();
+    let reference = arena.derived_actor(actor).unwrap().engine_sound.unwrap();
     assert!(
         matches!(visit(&mut arena, actor, &mut camera(listener), &resident, &mut other, [0,0]),
         Err(Selector36PersistentAudioError::Sound(ProcessSoundRecordError::Foreign(r))) if r==reference)
     );
     assert_eq!(
-        arena.derived_actor(actor).unwrap().sound_168,
+        arena.derived_actor(actor).unwrap().engine_sound,
         Some(reference)
     );
     assert_eq!(arena.selector36_actor(actor).unwrap().word_280, 14336);
@@ -346,7 +346,7 @@ fn destructor_missing_loan_is_lazy_after_real140_prefix_and_before_handle_releas
         [0, 0],
     )
     .unwrap();
-    let reference = arena.derived_actor(actor).unwrap().sound_168.unwrap();
+    let reference = arena.derived_actor(actor).unwrap().engine_sound.unwrap();
     //Supplied already-exited descriptor domain permits the native425F70 suffix.
     arena.family428650_actor_mut(actor).unwrap().word_184 = -1;
     arena.derived_actor_mut(actor).unwrap().behavior =
@@ -363,7 +363,7 @@ fn destructor_missing_loan_is_lazy_after_real140_prefix_and_before_handle_releas
     );
     assert!(arena.derived_actor(actor).unwrap().behavior.is_none());
     assert_eq!(
-        arena.derived_actor(actor).unwrap().sound_168,
+        arena.derived_actor(actor).unwrap().engine_sound,
         Some(reference)
     );
     assert_eq!(arena.actor(actor).unwrap().handle, handle);
@@ -394,7 +394,7 @@ fn destructor_missing_loan_is_lazy_after_real140_prefix_and_before_handle_releas
 fn constructor_null168_requires_no_teardown_loan() {
     let (mut arena, actor, _) = fixture();
     arena.family428650_actor_mut(actor).unwrap().word_184 = -1;
-    assert_eq!(arena.derived_actor(actor).unwrap().sound_168, None);
+    assert_eq!(arena.derived_actor(actor).unwrap().engine_sound, None);
     arena
         .destroy(ObjectDestructionRequest {
             object: actor,
@@ -476,7 +476,7 @@ fn persistent_service_is_reached_required_after_earlier_one_shot_and_preserves_r
         [0, 0],
     )
     .unwrap();
-    let reference = arena.derived_actor(actor).unwrap().sound_168.unwrap();
+    let reference = arena.derived_actor(actor).unwrap().engine_sound.unwrap();
     sounds
         .enqueue(
             &resident,

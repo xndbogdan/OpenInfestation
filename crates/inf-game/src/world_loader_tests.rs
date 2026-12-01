@@ -113,7 +113,7 @@ impl CreationListenerEffects for ChangeAttract<'_> {
             )
             .unwrap());
         let base = &arena.object(actor)?.base;
-        assert_eq!(arena.derived_actor(actor).unwrap().word_144, -3);
+        assert_eq!(arena.derived_actor(actor).unwrap().delay, -3);
         assert_eq!(base.flags & 0x0420_0000, 0x0420_0000);
         self.seen.borrow_mut().push(AttractPlacementBefore {
             object: actor,
@@ -155,7 +155,7 @@ fn each_successful_placement_reads_listener_modified_current_byte_after_registra
             .collect();
         for entry in seen.iter() {
             assert_eq!(
-                arena.derived_actor(entry.object).unwrap().word_144,
+                arena.derived_actor(entry.object).unwrap().delay,
                 if entry.mode == 0 { -3 } else { 3000 }
             );
             let base = &arena.object(entry.object).unwrap().base;

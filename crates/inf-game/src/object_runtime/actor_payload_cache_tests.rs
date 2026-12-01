@@ -226,7 +226,7 @@ fn derived_factory_runs_allocating_guard_even_without_suffix_and_owns_each_resul
             assert_ne!(state.base.flags & INITIALIZED_FLAG, 0);
             assert_eq!(state.base.dirty_word, 0);
             let derived = arena.derived_actor(object).unwrap();
-            assert_eq!(derived.word_164, -1);
+            assert_eq!(derived.radius, -1);
             assert_eq!(derived.word_178, 15);
             let behavior = derived
                 .behavior

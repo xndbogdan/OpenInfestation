@@ -152,7 +152,7 @@ impl FamilyGrantGridHost for Host {
         if let Some((call, position, radius)) = self.mutation {
             if call == self.acquire_count {
                 arena.owned_mut(actor).unwrap().state.base.position_words = Some(position);
-                arena.derived_actor_mut(actor).unwrap().word_164 = radius;
+                arena.derived_actor_mut(actor).unwrap().radius = radius;
             }
         }
         if self.own_on_acquire == Some(self.acquire_count) {
@@ -493,7 +493,7 @@ fn signed_nonpositive_score_and_equal_positive_scores_preserve_native_selection(
         .produce_selector12_grant_grid(actor, request(), &mut host)
         .unwrap());
     assert_eq!(host.published[0].0.position_words, Some([0, 0, 0]));
-    arena.derived_actor_mut(actor).unwrap().word_164 = -1;
+    arena.derived_actor_mut(actor).unwrap().radius = -1;
     let mut host = Host::new(&[(0, 0, 1)]);
     assert!(!arena
         .produce_selector12_grant_grid(actor, request(), &mut host)

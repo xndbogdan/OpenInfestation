@@ -91,7 +91,7 @@ fn schedule(world: &mut WorldSession, actor: ObjectId, focus: Option<[u16; 3]>) 
             let ActorExtension::Derived(derived) = &mut state.extension else {
                 panic!("derived")
             };
-            derived.word_144 = 0;
+            derived.delay = 0;
             derived.target = Some(target);
             let DerivedActorClass::Family428650(family) = &mut derived.class else {
                 panic!("family")
@@ -215,7 +215,7 @@ fn selector35_production_tail_uses_live_terrain_motion_and_persistent_sound() {
         .arena
         .derived_actor(actor)
         .unwrap()
-        .sound_168
+        .engine_sound
         .expect("actual487F60 record");
     let record = owners.sounds.records().snapshot(sound).unwrap();
     assert_eq!(record.state, ProcessSoundRecordState::Linked);
@@ -234,7 +234,7 @@ fn selector35_production_tail_uses_live_terrain_motion_and_persistent_sound() {
         world.actor_updates.family_prefix_stops
     );
     assert_eq!(
-        world.arena.derived_actor(actor).unwrap().sound_168,
+        world.arena.derived_actor(actor).unwrap().engine_sound,
         Some(sound)
     );
     assert_eq!(
@@ -256,7 +256,7 @@ fn selector35_production_tail_uses_live_terrain_motion_and_persistent_sound() {
         "{:?}",
         world.actor_updates.family_prefix_stops
     );
-    assert_eq!(world.arena.derived_actor(actor).unwrap().sound_168, None);
+    assert_eq!(world.arena.derived_actor(actor).unwrap().engine_sound, None);
     assert_eq!(
         owners.sounds.records().snapshot(sound).unwrap().state,
         ProcessSoundRecordState::Released
@@ -301,7 +301,7 @@ fn selector35_production_target_failure_preserves_prefix_and_does_not_replay() {
         world.arena.object(actor).unwrap().base.position_words,
         Some(position)
     );
-    assert_eq!(world.arena.derived_actor(actor).unwrap().sound_168, None);
+    assert_eq!(world.arena.derived_actor(actor).unwrap().engine_sound, None);
     let before = world.arena.object(actor).unwrap().clone();
     owners.tick(&mut world, &runtime, &assets, 33_333);
     assert_eq!(world.arena.object(actor).unwrap(), &before);
@@ -356,7 +356,7 @@ fn selector35_production_follow_target_queues_predictive_fire_on_the_live_rng() 
                 panic!("derived")
             };
             derived.target = Some(target);
-            derived.word_164 = 4000;
+            derived.radius = 4000;
             let behavior = derived.behavior.as_mut().expect("real H13/81 behavior");
             assert!(behavior.byte_0d > 0);
             behavior.byte_10 = 0;

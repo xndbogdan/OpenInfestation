@@ -223,7 +223,8 @@ impl ObjectArena {
             size,
             0x0042_6434,
         )?;
-        self.derived_actor_mut(actor)?.word_138 = Some((ratio.wrapping_mul(100) >> 12) as u32);
+        self.derived_actor_mut(actor)?.health_percent =
+            Some((ratio.wrapping_mul(100) >> 12) as u32);
         let mut complement = 0;
         let alignment = if ratio > 0x1666 {
             0

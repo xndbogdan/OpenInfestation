@@ -172,7 +172,7 @@ impl ObjectArena {
             }
         }
         let previous = self.attack_distance_14c(actor)?;
-        if (previous as i32) >= self.derived_actor(actor)?.word_164 {
+        if (previous as i32) >= self.derived_actor(actor)?.radius {
             return Ok(());
         }
         let Some(helper) = self.family428650_actor_mut(actor)?.helper_218.as_mut() else {

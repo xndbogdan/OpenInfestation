@@ -127,7 +127,7 @@ impl ObjectArena {
                 };
                 if let Some(candidate) = self.first_player_primary_actor()? {
                     let distance = self.producer_distance(candidate, actor)?;
-                    let radius = self.derived_actor(actor)?.word_164 as u32;
+                    let radius = self.derived_actor(actor)?.radius as u32;
                     if distance < radius.wrapping_mul(radius) {
                         let input = input.ok_or(FamilyTargetProducerError::MissingInput)?;
                         let input_actor = self
@@ -146,7 +146,7 @@ impl ObjectArena {
                 weighted
             }
             FamilyTargetProducerMode::RouteNodes => {
-                let radius = self.derived_actor(actor)?.word_164 as u32;
+                let radius = self.derived_actor(actor)?.radius as u32;
                 let mut best = radius.wrapping_mul(radius);
                 let mut selected = None;
                 // No allocation or virtual callback occurs until publication.

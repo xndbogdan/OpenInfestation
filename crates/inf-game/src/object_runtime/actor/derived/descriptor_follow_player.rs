@@ -67,7 +67,7 @@ impl ObjectArena {
             let delta = i32::from(own[axis].wrapping_sub(other[axis]) as i16);
             sum.wrapping_add(delta.wrapping_mul(delta) as u32)
         });
-        let radius = self.derived_actor(actor)?.word_164;
+        let radius = self.derived_actor(actor)?.radius;
         if squared >= radius.wrapping_mul(radius) as u32 || squared <= 0x4_0000 {
             return Ok(0);
         }

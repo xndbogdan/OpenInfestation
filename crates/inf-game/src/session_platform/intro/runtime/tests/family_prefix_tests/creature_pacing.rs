@@ -126,7 +126,7 @@ fn bumped_mydon_when(
         bump(&mut world, &mut owners, &runtime, &assets, mydon, source);
         owners.tick(&mut world, &runtime, &assets, TICK);
     }
-    assert_eq!(world.arena.derived_actor(mydon).unwrap().word_144, 0);
+    assert_eq!(world.arena.derived_actor(mydon).unwrap().delay, 0);
     let mut carry = WorldTickCarry::default();
     let mut ticked = Vec::with_capacity(ticks);
     for _ in 0..ticks {

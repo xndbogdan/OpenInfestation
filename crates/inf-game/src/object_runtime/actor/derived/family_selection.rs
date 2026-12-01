@@ -312,7 +312,7 @@ impl ObjectArena {
         actor: ObjectId,
         distance_squared: u32,
     ) -> Result<u32, ObjectError> {
-        let radius = self.derived_actor(actor)?.word_164 as u32;
+        let radius = self.derived_actor(actor)?.radius as u32;
         Ok(radius.wrapping_sub(isqrt_48efc0(distance_squared as i32)))
     }
 
@@ -324,7 +324,7 @@ impl ObjectArena {
         host: &mut H,
     ) -> Result<(), FamilyTargetScanError<H::Error>> {
         let actor = request.actor;
-        let radius = self.derived_actor(actor)?.word_164 as u32;
+        let radius = self.derived_actor(actor)?.radius as u32;
         let radius_squared = radius.wrapping_mul(radius);
         // Admission of the exact family query tables, including selector12's
         // identical +7C. Other derived-class virtuals are not inferred here.

@@ -43,7 +43,7 @@ fn escort_source_matches_original_wrappers_and_miss_writes() {
         arena.owned_mut(referent).unwrap().state.base.position_words =
             Some(words(&case["referent_position"]));
         arena.owned_mut(actor).unwrap().state.base.position_words = Some(words(&case["position"]));
-        arena.derived_actor_mut(actor).unwrap().word_164 = word(&case["radius"]) as i32;
+        arena.derived_actor_mut(actor).unwrap().radius = word(&case["radius"]) as i32;
         let mut bytes = vec![0xa5; 0x20];
         bytes[offset as usize..offset as usize + 2]
             .copy_from_slice(&(word(&case["coefficient"]) as u16).to_le_bytes());

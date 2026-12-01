@@ -161,8 +161,8 @@ impl ObjectArena {
                 continue;
             };
             let derived = self.derived_actor_mut(component)?;
-            if derived.word_144 < 0 {
-                derived.word_144 = derived.word_144.wrapping_mul(-1000);
+            if derived.delay < 0 {
+                derived.delay = derived.delay.wrapping_mul(-1000);
             }
             let base = &mut self.owned_mut(component)?.state.base;
             let flags = base.flags & !SLEEP_FLAGS;

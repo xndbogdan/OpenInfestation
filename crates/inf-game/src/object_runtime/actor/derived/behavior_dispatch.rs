@@ -380,7 +380,7 @@ impl ObjectArena {
                         error,
                     })?;
                     let index = usize::from(random & 1 == 0);
-                    let bindings = self.derived_actor(actor)?.sound_words_17c_182.ok_or(
+                    let bindings = self.derived_actor(actor)?.sound_ids.ok_or(
                         FamilyBehaviorError::Uninitialized {
                             actor,
                             offset: 0x17c + (index as u16) * 2,

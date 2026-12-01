@@ -258,13 +258,15 @@ pub struct DerivedActorConstructionRequest<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DerivedActorState {
     pub class: DerivedActorClass,
+    /// +138 (retail): health ratio * 100, published by `00426270`; vehicles use it differently.
     /// Scalar DWORD138:425E60 leaves it unwritten;426270 publishes ratio*100 SAR12.
-    pub word_138: Option<u32>,
+    pub health_percent: Option<u32>,
     pub byte_13c: u8,
     pub byte_13d: Option<u8>,
     /// +140 (retail): the actor's behavior state.
     pub behavior: Option<ActorBehaviorState>,
-    pub word_144: i32,
+    /// +144 (retail): signed delay between steps (physics mask `1F`); synced over the network.
+    pub delay: i32,
     /// +148 (retail): primary target.
     pub target: Option<crate::object_runtime::NativeHeapRef>,
     /// +14C (retail): distance to the target, compared with `+164`.
@@ -281,16 +283,21 @@ pub struct DerivedActorState {
     /// +15C (retail): set when the secondary target is beyond half the radius.
     pub secondary_far: Option<u32>,
     pub byte_160: u8,
-    pub word_164: i32,
+    /// +164 (retail): engagement radius (2500 for the trucks).
+    pub radius: i32,
+    /// +168 (retail): looping engine sound.
     ///425E60 initializes168 toNULL; teardown follows140.
-    pub sound_168: Option<crate::process_sound::ProcessSoundRef>,
+    pub engine_sound: Option<crate::process_sound::ProcessSoundRef>,
+    /// +16C (retail): engine scale (zeroed without contact).
     ///425E60 leaves16C/170 unwritten; class10 audio424BF7/BFD publishes both.
-    pub word_16c: Option<u32>,
-    pub word_170: Option<u32>,
+    pub engine_scale_a: Option<u32>,
+    /// +170 (retail): engine scale (zeroed without contact).
+    pub engine_scale_b: Option<u32>,
     pub word_174: Option<u32>,
     pub word_178: u16,
     pub word_17a: u16,
-    pub sound_words_17c_182: Option<[u16; 4]>,
+    /// +17C..+182 (retail): sound ids (`+182` is the death sound).
+    pub sound_ids: Option<[u16; 4]>,
 }
 
 impl DerivedActorState {
@@ -428,11 +435,11 @@ impl ObjectArena {
         actor.team = 1;
         actor.extension = ActorExtension::Derived(Box::new(DerivedActorState {
             class: DerivedActorClass::Base,
-            word_138: None,
+            health_percent: None,
             byte_13c: 0,
             byte_13d: None,
             behavior: None,
-            word_144: 0,
+            delay: 0,
             target: None,
 
             target_distance: word_14c,
@@ -441,14 +448,14 @@ impl ObjectArena {
             secondary_distance: None,
             secondary_far: None,
             byte_160: 0,
-            word_164: 2500,
-            sound_168: None,
-            word_16c: None,
-            word_170: None,
+            radius: 2500,
+            engine_sound: None,
+            engine_scale_a: None,
+            engine_scale_b: None,
             word_174: None,
             word_178: mask,
             word_17a: 0,
-            sound_words_17c_182: None,
+            sound_ids: None,
         }));
         self.owned_mut(object)?.state.base.dirty_word |= 2;
         Ok(object)
@@ -474,9 +481,9 @@ impl ObjectArena {
         let state = self.derived_actor_mut(object)?;
         state.byte_13d =
             Some(payload.byte_44.value | if payload.word_48.value != 0 { 0x80 } else { 0 });
-        state.word_164 = i32::from(payload.signed_word_4a.value);
+        state.radius = i32::from(payload.signed_word_4a.value);
         state.word_174 = Some(payload.word_4c.value);
-        state.sound_words_17c_182 = Some(payload.sound_bindings.map(|value| value.raw.value));
+        state.sound_ids = Some(payload.sound_bindings.map(|value| value.raw.value));
         Ok(())
     }
 
@@ -524,11 +531,11 @@ impl ObjectArena {
         match (command.code.value, &command.payload) {
             (16, InstanceCommandPayload::NoPayloadRead) => {}
             (17, InstanceCommandPayload::ActorWord164(value)) => {
-                self.derived_actor_mut(object)?.word_164 = i32::from(value.value);
+                self.derived_actor_mut(object)?.radius = i32::from(value.value);
             }
             (18, InstanceCommandPayload::ActorNegatedDword144(value)) => {
                 let value = (value.value as i32).wrapping_neg();
-                self.derived_actor_mut(object)?.word_144 = value;
+                self.derived_actor_mut(object)?.delay = value;
                 if value != 0 {
                     self.owned_mut(object)?.state.base.flags |= 0x0420_0000;
                 }

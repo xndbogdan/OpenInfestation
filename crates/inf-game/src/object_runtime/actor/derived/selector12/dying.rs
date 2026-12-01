@@ -127,8 +127,8 @@ impl ObjectArena {
                         address: 0x0046_7951,
                     },
                 )?;
-                self.derived_actor_mut(actor)?.word_16c = Some(0x8000);
-                self.derived_actor_mut(actor)?.word_170 = Some(0x8000);
+                self.derived_actor_mut(actor)?.engine_scale_a = Some(0x8000);
+                self.derived_actor_mut(actor)?.engine_scale_b = Some(0x8000);
                 host.birth_burst(
                     self,
                     actor,

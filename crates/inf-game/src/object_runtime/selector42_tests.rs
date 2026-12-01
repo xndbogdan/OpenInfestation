@@ -51,7 +51,7 @@ fn actor(arena: &mut ObjectArena, position: [u16; 3]) -> ObjectId {
 
 /// Actor command 18 with a nonzero DWORD: +144 negated, flags 04200000.
 fn put_to_sleep(arena: &mut ObjectArena, actor: ObjectId, seconds: i32) {
-    arena.derived_actor_mut(actor).unwrap().word_144 = -seconds;
+    arena.derived_actor_mut(actor).unwrap().delay = -seconds;
     arena.owned_mut(actor).unwrap().state.base.flags |= 0x0420_0000;
 }
 
@@ -145,9 +145,9 @@ fn firing_wakes_dormant_actors_in_reach_and_disposes_the_trigger() {
     assert!(!disposed(&arena, object));
     arena.draw_selector42(object, 4).unwrap();
     assert!(disposed(&arena, object));
-    assert_eq!(arena.derived_actor(near).unwrap().word_144, 3000);
+    assert_eq!(arena.derived_actor(near).unwrap().delay, 3000);
     assert_eq!(arena.object(near).unwrap().base.flags & 0x0460_0000, 0);
-    assert_eq!(arena.derived_actor(far).unwrap().word_144, -4);
+    assert_eq!(arena.derived_actor(far).unwrap().delay, -4);
     assert_eq!(
         arena.object(far).unwrap().base.flags & 0x0460_0000,
         0x0420_0000
@@ -197,7 +197,7 @@ fn the_update_fires_strictly_inside_the_trigger_radius() {
         .unwrap();
     arena.tick_selector42(object).unwrap();
     assert!(disposed(&arena, object));
-    assert_eq!(arena.derived_actor(sleeper).unwrap().word_144, 1000);
+    assert_eq!(arena.derived_actor(sleeper).unwrap().delay, 1000);
 }
 
 /// Infest02's two firings (bundle 20261008-152553-576-wake02): 1E4848:132F from
@@ -245,7 +245,7 @@ fn firing_matches_infest02() {
             .map(|&(at, flags, _, delay, _)| {
                 let actor = actor(&mut arena, at);
                 arena.owned_mut(actor).unwrap().state.base.flags = flags;
-                arena.derived_actor_mut(actor).unwrap().word_144 = delay;
+                arena.derived_actor_mut(actor).unwrap().delay = delay;
                 actor
             })
             .collect();
@@ -267,11 +267,7 @@ fn firing_matches_infest02() {
         assert!(disposed(&arena, object));
         for (actor, &(_, _, flags, _, delay)) in actors.iter().zip(sleepers) {
             assert_eq!(arena.object(*actor).unwrap().base.flags, flags, "{index}");
-            assert_eq!(
-                arena.derived_actor(*actor).unwrap().word_144,
-                delay,
-                "{index}"
-            );
+            assert_eq!(arena.derived_actor(*actor).unwrap().delay, delay, "{index}");
         }
     }
 }

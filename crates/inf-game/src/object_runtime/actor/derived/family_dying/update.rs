@@ -73,9 +73,9 @@ impl ObjectArena {
                 ] {
                     let derived = self.derived_actor(actor)?;
                     let current = if offset == 0x16c {
-                        derived.word_16c
+                        derived.engine_scale_a
                     } else {
-                        derived.word_170
+                        derived.engine_scale_b
                     }
                     .ok_or(FamilyDyingError::RequiredField {
                         actor,
@@ -99,15 +99,15 @@ impl ObjectArena {
                     };
                     let derived = self.derived_actor_mut(actor)?;
                     if offset == 0x16c {
-                        derived.word_16c = Some(next);
+                        derived.engine_scale_a = Some(next);
                     } else {
-                        derived.word_170 = Some(next);
+                        derived.engine_scale_b = Some(next);
                     }
                 }
                 let derived = self.derived_actor(actor)?;
-                let volume = derived.word_16c.unwrap();
-                let pitch = derived.word_170.unwrap();
-                let operation = if derived.sound_168.is_some() {
+                let volume = derived.engine_scale_a.unwrap();
+                let pitch = derived.engine_scale_b.unwrap();
+                let operation = if derived.engine_sound.is_some() {
                     FamilyDyingAudio::UpdatePersistent { volume, pitch }
                 } else {
                     FamilyDyingAudio::CreatePersistent {
@@ -156,7 +156,7 @@ impl ObjectArena {
                     )?;
                 }
             }
-            2 if self.derived_actor(actor)?.sound_168.is_some() => {
+            2 if self.derived_actor(actor)?.engine_sound.is_some() => {
                 self.dying_effect(
                     actor,
                     FamilyDyingEffect::Audio(FamilyDyingAudio::StopPersistent),
@@ -165,7 +165,7 @@ impl ObjectArena {
                     rng,
                 )?;
                 // Native writes NULL again only after normal deletion.
-                self.derived_actor_mut(actor)?.sound_168 = None;
+                self.derived_actor_mut(actor)?.engine_sound = None;
             }
             3 if self.object(actor)?.base.flags & 0x0200_0000 == 0 => {
                 self.finish_family_dying(actor, host, rng)?;

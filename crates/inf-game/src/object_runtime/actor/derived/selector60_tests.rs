@@ -571,9 +571,9 @@ fn link_messages_count_in_1a4_and_unlock_only_once_linked() {
 fn damage_gate_follows_the_spawn_list_mode() {
     let mut arena = arena();
     let actor = arena.allocate_selector60_actor(request(), &mut 0).unwrap();
-    arena.derived_actor_mut(actor).unwrap().word_144 = 77;
+    arena.derived_actor_mut(actor).unwrap().delay = 77;
     assert!(arena.selector60_reacts_to_damage(actor).unwrap());
-    assert_eq!(arena.derived_actor(actor).unwrap().word_144, 77);
+    assert_eq!(arena.derived_actor(actor).unwrap().delay, 77);
     for (mode, byte_188, byte_189, word_18a, reacts) in [
         (0_i16, 1, 1, 0, false),
         (1, 0, 0, 1, true),
@@ -595,12 +595,12 @@ fn damage_gate_follows_the_spawn_list_mode() {
         state.byte_188 = byte_188;
         state.byte_189 = byte_189;
         state.word_18a = word_18a;
-        arena.derived_actor_mut(actor).unwrap().word_144 = 77;
+        arena.derived_actor_mut(actor).unwrap().delay = 77;
         assert_eq!(
             arena.selector60_reacts_to_damage(actor).unwrap(),
             reacts,
             "{mode}"
         );
-        assert_eq!(arena.derived_actor(actor).unwrap().word_144, 0);
+        assert_eq!(arena.derived_actor(actor).unwrap().delay, 0);
     }
 }

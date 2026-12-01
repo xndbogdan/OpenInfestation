@@ -29,7 +29,7 @@ fn a_shot_mydon_tells_only_mydons_within_625_of_it() {
     assert_eq!(mydons.len(), 2);
     for &mydon in &mydons {
         assert_eq!(arena.actor(mydon).unwrap().team, 1);
-        assert_eq!(arena.derived_actor(mydon).unwrap().word_164, 2500);
+        assert_eq!(arena.derived_actor(mydon).unwrap().radius, 2500);
         assert_eq!(arena.object(mydon).unwrap().base.flags & 0xa0, 0x20);
         assert_eq!(arena.family428650_actor(mydon).unwrap().count_1a0, 0);
     }

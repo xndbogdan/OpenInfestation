@@ -131,8 +131,8 @@ impl ObjectArena {
     /// 0x04600000 from the flags with the common dirty rule.
     pub fn settle_pair_contact(&mut self, actor: ObjectId) -> Result<(), ObjectError> {
         let derived = self.derived_actor_mut(actor)?;
-        if derived.word_144 < 0 {
-            derived.word_144 = derived.word_144.wrapping_mul(-1000);
+        if derived.delay < 0 {
+            derived.delay = derived.delay.wrapping_mul(-1000);
         }
         let base = &mut self.owned_mut(actor)?.state.base;
         mark_flag_change(base, base.flags & !0x0460_0000);

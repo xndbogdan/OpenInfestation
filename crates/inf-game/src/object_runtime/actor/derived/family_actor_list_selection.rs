@@ -192,7 +192,7 @@ impl ObjectArena {
         // 00428F54: capture pure self +7C before radius/class, then the class
         // task's +08 and separately the actual task allocation before center.
         let primary_enabled = self.actor_behavior_presence_7c(actor)?;
-        let radius = self.derived_actor(actor)?.word_164 as u32;
+        let radius = self.derived_actor(actor)?.radius as u32;
         let radius_squared = radius.wrapping_mul(radius);
         let classification = self.actor(actor)?.team;
         let (task_source, task) = {

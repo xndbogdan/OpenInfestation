@@ -31,7 +31,7 @@ fn level1() -> Level1 {
     for actor in arena.actor_list().to_vec() {
         arena.owned_mut(actor).unwrap().state.base.flags |= 0x80;
     }
-    arena.derived_actor_mut(vehicle).unwrap().word_164 = 2500;
+    arena.derived_actor_mut(vehicle).unwrap().radius = 2500;
     let base = &mut arena.owned_mut(vehicle).unwrap().state.base;
     base.position_words = Some([47584, 63, 27848]);
     let base = &mut arena.owned_mut(scientist).unwrap().state.base;
@@ -528,7 +528,7 @@ fn the_vehicle_carries_helniazines_ecm_unit() {
         base.flags = 0x4a98_0167;
         base.position_words = Some([47875, 64288, 30567]);
     }
-    arena.derived_actor_mut(vehicle).unwrap().word_164 = 2500;
+    arena.derived_actor_mut(vehicle).unwrap().radius = 2500;
     {
         let base = &mut arena.owned_mut(vehicle).unwrap().state.base;
         base.flags = 0x4a10_6937;
@@ -603,7 +603,7 @@ fn the_vehicle_carries_foldrak_noirs_attack() {
     let position = arena.object(attack).unwrap().base.position_words.unwrap();
     assert_eq!(arena.object(attack).unwrap().base.flags, 0x4890_0067);
     arena.owned_mut(vehicle).unwrap().state.base.position_words = Some(position);
-    arena.derived_actor_mut(vehicle).unwrap().word_164 = 2500;
+    arena.derived_actor_mut(vehicle).unwrap().radius = 2500;
     assert_eq!(
         arena.vehicle_pickup_scan::<()>(vehicle).unwrap(),
         Some(attack)

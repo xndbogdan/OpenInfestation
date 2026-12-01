@@ -361,7 +361,7 @@ fn home_wrappers_preserve_word_wrap_bit31_repair_and_signed_radius_clamp() {
         ] {
             arena.owned_mut(actor).unwrap().state.base.position_words = Some(position);
             arena.family428650_actor_mut(actor).unwrap().position_222 = Some(home);
-            arena.derived_actor_mut(actor).unwrap().word_164 = radius;
+            arena.derived_actor_mut(actor).unwrap().radius = radius;
             let before = format!("{arena:?}");
             assert_eq!(
                 arena.score_family_descriptor(
@@ -921,7 +921,7 @@ fn selector35_radius_score_matches_the_native_cases() {
         }
         let (mut arena, actor, owner) = retained_fixture(FamilyBehaviorProfile::Selector35);
         coefficient(&owner, kind, i["coefficient"].as_u64().unwrap() as u16);
-        arena.derived_actor_mut(actor).unwrap().word_164 = i["radius"].as_u64().unwrap() as i32;
+        arena.derived_actor_mut(actor).unwrap().radius = i["radius"].as_u64().unwrap() as i32;
         arena.selector35_actor_mut(actor).unwrap().byte_26c = i["byte26c"].as_u64().unwrap() as u8;
         let request = FamilyDescriptorScoreRequest {
             kind,

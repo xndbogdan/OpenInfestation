@@ -118,12 +118,13 @@ impl ObjectArena {
                 }
             }
         }
-        let bindings = self.derived_actor(actor)?.sound_words_17c_182.ok_or(
-            FamilyAttackError::Uninitialized {
-                actor,
-                offset: 0x180,
-            },
-        )?;
+        let bindings =
+            self.derived_actor(actor)?
+                .sound_ids
+                .ok_or(FamilyAttackError::Uninitialized {
+                    actor,
+                    offset: 0x180,
+                })?;
         let slot = bindings[2];
         if (slot as i16) > 0 {
             host.attack_sound(self, actor, slot)

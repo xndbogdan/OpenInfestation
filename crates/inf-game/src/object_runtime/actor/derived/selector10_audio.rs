@@ -29,9 +29,9 @@ impl ObjectArena {
         if !matches!(resource, 33 | 34 | 106) || (self.actor(actor)?.life_state as i32) <= 1 {
             return Ok(());
         }
-        let captured = self.derived_actor(actor)?.sound_168;
-        self.derived_actor_mut(actor)?.word_16c = Some(0xaaaa);
-        self.derived_actor_mut(actor)?.word_170 = Some(0xaaaa);
+        let captured = self.derived_actor(actor)?.engine_sound;
+        self.derived_actor_mut(actor)?.engine_scale_a = Some(0xaaaa);
+        self.derived_actor_mut(actor)?.engine_scale_b = Some(0xaaaa);
         let result = if let Some(reference) = captured {
             sounds.records_mut().update(
                 reference,
@@ -53,7 +53,7 @@ impl ObjectArena {
             });
             match result {
                 Ok(reference) => {
-                    self.derived_actor_mut(actor)?.sound_168 = Some(reference);
+                    self.derived_actor_mut(actor)?.engine_sound = Some(reference);
                     return Ok(());
                 }
                 Err(error) => Err(error),

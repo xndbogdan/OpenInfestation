@@ -241,7 +241,7 @@ fn far_primary_wraps_word_differences_and_publishes_unsigned_clamp_before_rng_er
                 [0, 0, 0]
             });
         let primary = primary(&mut arena, Some(position));
-        arena.derived_actor_mut(actor).unwrap().word_164 = range;
+        arena.derived_actor_mut(actor).unwrap().radius = range;
         arena.selector77_update_state_mut(actor).unwrap().word_198 = 0;
         let eye_before = arena.selector77_actor(actor).unwrap().clone();
         let primary_before = arena.object(primary).unwrap().clone();
@@ -270,7 +270,7 @@ fn successful_far_timer_adds_one_real_rng_before_reaching_strict_idle_history() 
     let (mut arena, actor) = subject();
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([1000, 0, 0]);
     primary(&mut arena, Some([0, 0, 0]));
-    arena.derived_actor_mut(actor).unwrap().word_164 = 0;
+    arena.derived_actor_mut(actor).unwrap().radius = 0;
     arena.selector77_update_state_mut(actor).unwrap().word_198 = 0;
     let mut host = Host::default();
     assert_eq!(

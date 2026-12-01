@@ -261,8 +261,8 @@ fn prepare(case: &Value) -> (ObjectArena, ObjectId) {
     state.word_ce = 0;
     state.velocity = [0; 3];
     let derived = arena.derived_actor_mut(actor).unwrap();
-    derived.word_144 = get(case, "delay", 0) as i32;
-    derived.word_164 = get(case, "range", 2500) as i32;
+    derived.delay = get(case, "delay", 0) as i32;
+    derived.radius = get(case, "range", 2500) as i32;
     derived.word_17a = get(case, "timer_17a", 0) as u16;
     let state = arena.selector11_mut(actor).unwrap();
     state.word_188 = get(case, "pitch", 0) as u32;
@@ -399,7 +399,7 @@ fn selector11_update_matches_native_segment_a() {
                 .collect()
         });
         let port = json!({
-            "word_144": derived.word_144 as u32,
+            "word_144": derived.delay as u32,
             "word_17a": derived.word_17a,
             "word_188": state.word_188,
             "word_18c": state.word_18c,

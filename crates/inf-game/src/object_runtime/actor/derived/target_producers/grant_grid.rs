@@ -289,7 +289,7 @@ impl ObjectArena {
         let found = best != 0;
         let score = if found {
             // Native radius is freshly read before signed SAR of positive best.
-            let radius = self.derived_actor(actor)?.word_164 as u32;
+            let radius = self.derived_actor(actor)?.radius as u32;
             ((best >> 1) as u32).wrapping_add(radius.wrapping_mul(2))
         } else {
             0

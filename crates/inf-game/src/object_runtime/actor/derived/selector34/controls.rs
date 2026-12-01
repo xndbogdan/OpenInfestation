@@ -181,7 +181,7 @@ impl ObjectArena {
                 divide(z.wrapping_mul(z) >> 1, distance as i32, 0x0043_4855)?
             };
             if self.derived_actor(actor)?.behavior.is_some()
-                && (distance as i32) < self.derived_actor(actor)?.word_164
+                && (distance as i32) < self.derived_actor(actor)?.radius
                 && self.family428650_actor(actor)?.byte_22c != 0
                 && self.derived_actor(actor)?.target_status == Some(3)
             {

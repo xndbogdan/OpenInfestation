@@ -245,7 +245,7 @@ fn literal_periodic_producers_match_original_native_wrapper_factory_and_lifecycl
             arena.actor_handles.as_mut().unwrap().release(handle);
         }
         let actor = selector12(&mut arena, position(case, "actor_position"));
-        arena.derived_actor_mut(actor).unwrap().word_164 = case["radius"].as_i64().unwrap() as i32;
+        arena.derived_actor_mut(actor).unwrap().radius = case["radius"].as_i64().unwrap() as i32;
         if case["empty_players"] != true {
             arena.add_world_player([0; 6]);
             let null = arena.actor_handles().unwrap().null_handle();

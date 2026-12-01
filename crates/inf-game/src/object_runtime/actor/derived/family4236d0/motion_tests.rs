@@ -151,7 +151,7 @@ fn motion_state(arena: &ObjectArena, actor: ObjectId) -> impl PartialEq + std::f
         actor_state.velocity,
         actor_state.spin,
         actor_state.rotating.basis,
-        arena.derived_actor(actor).unwrap().word_138,
+        arena.derived_actor(actor).unwrap().health_percent,
     )
 }
 
@@ -210,12 +210,15 @@ fn the_family_motion_drives_as_selector_10s_without_its_mode_and_helper() {
 fn a_live_family_actor_without_contact_silences_its_engine_and_falls() {
     let (mut arena, actor) = family_fixture();
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([384, 30000, 640]);
-    arena.derived_actor_mut(actor).unwrap().word_16c = Some(0xaaaa);
-    arena.derived_actor_mut(actor).unwrap().word_170 = Some(0xaaaa);
+    arena.derived_actor_mut(actor).unwrap().engine_scale_a = Some(0xaaaa);
+    arena.derived_actor_mut(actor).unwrap().engine_scale_b = Some(0xaaaa);
     let mut terrain = Terrain::new(0);
     family_visit(&mut arena, actor, 3, 125_000, [0, 1000], &mut terrain).unwrap();
     let derived = arena.derived_actor(actor).unwrap();
-    assert_eq!((derived.word_16c, derived.word_170), (Some(0), Some(0)));
+    assert_eq!(
+        (derived.engine_scale_a, derived.engine_scale_b),
+        (Some(0), Some(0))
+    );
     // Shared physics still ran: gravity moved the actor.
     assert_ne!(
         arena.object(actor).unwrap().base.position_words,
@@ -224,10 +227,13 @@ fn a_live_family_actor_without_contact_silences_its_engine_and_falls() {
     // A dying one keeps its scales.
     let (mut arena, actor) = family_fixture();
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([384, 30000, 640]);
-    arena.derived_actor_mut(actor).unwrap().word_16c = Some(0xaaaa);
+    arena.derived_actor_mut(actor).unwrap().engine_scale_a = Some(0xaaaa);
     let mut terrain = Terrain::new(0);
     family_visit(&mut arena, actor, 1, 125_000, [0, 1000], &mut terrain).unwrap();
-    assert_eq!(arena.derived_actor(actor).unwrap().word_16c, Some(0xaaaa));
+    assert_eq!(
+        arena.derived_actor(actor).unwrap().engine_scale_a,
+        Some(0xaaaa)
+    );
 }
 
 #[test]
@@ -329,10 +335,10 @@ fn seed(arena: &mut ObjectArena, actor: ObjectId, fields: &Fields) {
     state.spin = fields.angular;
     state.life_state = fields.state;
     let derived = arena.derived_actor_mut(actor).unwrap();
-    derived.word_138 = Some(fields.word_138);
+    derived.health_percent = Some(fields.word_138);
     derived.byte_160 = fields.byte_160;
-    derived.word_16c = Some(fields.scales[0]);
-    derived.word_170 = Some(fields.scales[1]);
+    derived.engine_scale_a = Some(fields.scales[0]);
+    derived.engine_scale_b = Some(fields.scales[1]);
     arena.family428650_actor_mut(actor).unwrap().word_22e = fields.word_22e;
     let family = arena.family4236d0_actor_mut(actor).unwrap();
     [
@@ -357,9 +363,12 @@ fn read(arena: &ObjectArena, actor: ObjectId) -> Fields {
         velocity: state.velocity,
         angular: state.spin,
         state: state.life_state,
-        word_138: derived.word_138.unwrap(),
+        word_138: derived.health_percent.unwrap(),
         byte_160: derived.byte_160,
-        scales: [derived.word_16c.unwrap(), derived.word_170.unwrap()],
+        scales: [
+            derived.engine_scale_a.unwrap(),
+            derived.engine_scale_b.unwrap(),
+        ],
         word_22e: arena.family428650_actor(actor).unwrap().word_22e,
         tables: [
             family.table_250,

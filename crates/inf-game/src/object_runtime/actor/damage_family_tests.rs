@@ -135,7 +135,7 @@ impl ActorDamageReactionHost for Host {
     ) -> Result<(), Self::Error> {
         self.events.push("reaction");
         if self.reaction_mutation {
-            arena.derived_actor_mut(actor).unwrap().word_144 = -3;
+            arena.derived_actor_mut(actor).unwrap().delay = -3;
             arena.family428650_actor_mut(actor).unwrap().word_22e = 0x8000;
             arena.owned_mut(actor).unwrap().state.base.flags = 0x8460_4000;
         }
@@ -170,7 +170,7 @@ impl ActorFamilyDamageHost for Host {
         self.events.push("select");
         if self.mutate_and_append_on_selection {
             arena.actor_mut(actor).unwrap().team = 7;
-            arena.derived_actor_mut(actor).unwrap().word_164 = 16;
+            arena.derived_actor_mut(actor).unwrap().radius = 16;
             let base = &mut arena.owned_mut(actor).unwrap().state.base;
             base.resource_word = 44;
             base.position_words = Some([100, 0, 0]);
@@ -277,7 +277,7 @@ fn signed_nonpositive_counts_increment_original_bits_and_excess_count_fails_at_r
 #[test]
 fn d4_preserves_activation_prefix_before_reached_invalid_table_read() {
     let (mut arena, actor, _, _) = setup();
-    arena.derived_actor_mut(actor).unwrap().word_144 = -5;
+    arena.derived_actor_mut(actor).unwrap().delay = -5;
     arena.family428650_actor_mut(actor).unwrap().count_1a0 = 5;
     arena.family428650_actor_mut(actor).unwrap().word_22e = 0x28;
     arena.owned_mut(actor).unwrap().state.base.flags = 0x0460_0020;
@@ -285,7 +285,7 @@ fn d4_preserves_activation_prefix_before_reached_invalid_table_read() {
         arena.notify_family_damage_target(actor, request(11, 1, 2)),
         Err(ActorFamilyTargetError::TargetCount { actor, count: 5 })
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().word_144, 5000);
+    assert_eq!(arena.derived_actor(actor).unwrap().delay, 5000);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0x20);
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0);
     assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0x28);
@@ -309,7 +309,7 @@ fn reaction_failure_keeps_first_22e_write_and_does_not_execute_suffix() {
         error,
         ActorFamilyDamageError::Reaction(ActorDamageReactionError::Host("reaction effect"))
     ));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_144, -3);
+    assert_eq!(arena.derived_actor(actor).unwrap().delay, -3);
     assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0x8000);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0x8460_4000);
     assert_eq!(host.events, ["reaction"]);
@@ -324,7 +324,7 @@ fn suffix_rereads_reaction_mutations_and_zero_channel_one_still_owns_final_read(
     arena
         .react_family_actor_damage(actor, callback(1, 8, own), &mut rng, &mut host)
         .unwrap();
-    assert_eq!(arena.derived_actor(actor).unwrap().word_144, 3000);
+    assert_eq!(arena.derived_actor(actor).unwrap().delay, 3000);
     assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 0x8001);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0x8000_4000);
     assert_eq!(arena.derived_actor(actor).unwrap().word_17a, 5000);
@@ -360,7 +360,7 @@ fn friendly_source_return_skips_channel_eight_tail_and_packet_read() {
 #[test]
 fn both_reached_packet_reads_use_retained_context_and_preserve_failure_prefixes() {
     let (mut arena, actor, mut host, mut rng) = setup();
-    arena.derived_actor_mut(actor).unwrap().word_144 = -2;
+    arena.derived_actor_mut(actor).unwrap().delay = -2;
     host.channels.push_back(Err("first packet read"));
     assert!(matches!(
         arena.react_family_actor_damage(
@@ -374,7 +374,7 @@ fn both_reached_packet_reads_use_retained_context_and_preserve_failure_prefixes(
             error: "first packet read"
         })
     ));
-    assert_eq!(arena.derived_actor(actor).unwrap().word_144, 2000);
+    assert_eq!(arena.derived_actor(actor).unwrap().delay, 2000);
     assert_eq!(arena.family428650_actor(actor).unwrap().word_22e, 1);
     assert_eq!(arena.family428650_actor(actor).unwrap().count_1a0, 0);
     host.channels = VecDeque::from([Ok(0), Ok(8)]);
@@ -429,7 +429,7 @@ fn add_neighbor(
 #[test]
 fn broadcast_uses_strict_wrapped_distance_and_component_existence_without_active_gate() {
     let (mut arena, actor, _, _) = setup();
-    arena.derived_actor_mut(actor).unwrap().word_164 = 80;
+    arena.derived_actor_mut(actor).unwrap().radius = 80;
     arena.owned_mut(actor).unwrap().state.base.resource_word = 3;
     let accepted = add_neighbor(&mut arena, [19, 0, 0], 1, 3, 0x20);
     arena.actor_mut(accepted).unwrap().life_state = 0; //broadcast has no lifecycle gate
@@ -474,7 +474,7 @@ fn broadcast_uses_strict_wrapped_distance_and_component_existence_without_active
 #[test]
 fn stopped_construction_damage_broadcast_receiver_keeps_native_state_and_later_receiver_runs() {
     let (mut arena, actor, _, _) = setup();
-    arena.derived_actor_mut(actor).unwrap().word_164 = 80;
+    arena.derived_actor_mut(actor).unwrap().radius = 80;
     arena.owned_mut(actor).unwrap().state.base.resource_word = 3;
     let stopped = add_neighbor(&mut arena, [1, 0, 0], 1, 3, 0x20);
     arena.owned_mut(stopped).unwrap().state.base.position_words = None;

@@ -241,7 +241,7 @@ impl ObjectArena {
         };
         self.derived_actor_mut(object)
             .map_err(|_| Selector60Error::NotSelector60(object))?
-            .word_144 = 0;
+            .delay = 0;
         let mode = list
             .allocation
             .runtime_allocation()

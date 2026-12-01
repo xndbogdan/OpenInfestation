@@ -304,7 +304,7 @@ impl ObjectArena {
         let Some(behavior) = derived.behavior.as_ref() else {
             return Ok(());
         };
-        if (distance as i32) >= derived.word_164 {
+        if (distance as i32) >= derived.radius {
             return Ok(());
         }
         if self.family428650_actor(actor)?.byte_22c == 0 {

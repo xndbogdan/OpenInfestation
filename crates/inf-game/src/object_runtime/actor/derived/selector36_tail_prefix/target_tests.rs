@@ -65,7 +65,7 @@ fn draw() -> ObjectDrawProcessState {
     ObjectDrawProcessState::native_startup(executable()).unwrap()
 }
 fn inactive(arena: &mut ObjectArena, actor: ObjectId) {
-    arena.derived_actor_mut(actor).unwrap().word_164 = 0;
+    arena.derived_actor_mut(actor).unwrap().radius = 0;
     arena.family428650_actor_mut(actor).unwrap().byte_22c = 0;
 }
 fn behavior(arena: &mut ObjectArena, actor: ObjectId, cached: bool) {
@@ -335,7 +335,7 @@ fn active_weapon_reads_actual_unknown_relative_or_cached_world_before_angle_stor
     for (cached, offset) in [(false, 0), (true, 6)] {
         let (mut arena, actor) = fixture();
         following(&mut arena, actor, [0, 0, 100], 3);
-        arena.derived_actor_mut(actor).unwrap().word_164 = 1000;
+        arena.derived_actor_mut(actor).unwrap().radius = 1000;
         arena.family428650_actor_mut(actor).unwrap().byte_22c = 1;
         behavior(&mut arena, actor, cached);
         if cached {
@@ -368,7 +368,7 @@ fn active_weapon_reads_actual_unknown_relative_or_cached_world_before_angle_stor
 fn reached_payload_failure_does_not_turn_real_group_world_into_a_default_or_run_rng() {
     let (mut arena, actor) = fixture();
     following(&mut arena, actor, [0, 0, 100], 3);
-    arena.derived_actor_mut(actor).unwrap().word_164 = 1000;
+    arena.derived_actor_mut(actor).unwrap().radius = 1000;
     arena.family428650_actor_mut(actor).unwrap().byte_22c = 1;
     behavior(&mut arena, actor, true);
     let mut rng = 99;
@@ -401,7 +401,7 @@ fn genuine_timer_rng_and_expiry_stores_precede_firing_or_required_effect() {
     for expiry in [false, true] {
         let (mut arena, actor) = fixture();
         following(&mut arena, actor, [0, 0, 100], 3);
-        arena.derived_actor_mut(actor).unwrap().word_164 = 1000;
+        arena.derived_actor_mut(actor).unwrap().radius = 1000;
         arena.family428650_actor_mut(actor).unwrap().byte_22c = 1;
         behavior(&mut arena, actor, true);
         payload(&mut arena, actor, 1);

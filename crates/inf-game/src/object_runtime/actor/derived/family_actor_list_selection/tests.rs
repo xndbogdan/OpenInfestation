@@ -298,7 +298,7 @@ fn task_source_precedes_null_position_and_failed_reference_keeps_reset_prefix() 
 fn stopped_construction_common_candidate_is_not_read_or_selected() {
     let mut f = Fixture::new();
     let owner = f.family(Some([0; 3]), 3);
-    f.arena.derived_actor_mut(owner).unwrap().word_164 = 1000;
+    f.arena.derived_actor_mut(owner).unwrap().radius = 1000;
     let stopped = f.family(None, u32::MAX);
     f.arena.stop_object_construction(stopped).unwrap();
     let healthy = f.derived([0; 3], 4);
@@ -369,7 +369,7 @@ fn wrapped_three_axis_range_and_signed_product_division_reach_real_gate() {
     let mut f = Fixture::new();
     let owner = f.family(Some([0; 3]), 3);
     let enemy = f.derived([0; 3], 4);
-    f.arena.derived_actor_mut(owner).unwrap().word_164 = -1;
+    f.arena.derived_actor_mut(owner).unwrap().radius = -1;
     assert!(f.run(owner).unwrap());
     // (-1*2)/4 truncates to zero, then OR C000 reaches the primary gate.
     assert_eq!(f.score(owner, FamilyTargetSlot::Target1f4), 0xc000);
@@ -390,7 +390,7 @@ fn wrapped_three_axis_range_and_signed_product_division_reach_real_gate() {
     let mut f = Fixture::new();
     let owner = f.family(Some([0x8000, 0, 0]), 3);
     let enemy = f.derived([0x7fff, 0, 0], 4);
-    f.arena.derived_actor_mut(owner).unwrap().word_164 = 2;
+    f.arena.derived_actor_mut(owner).unwrap().radius = 2;
     assert!(f.run(owner).unwrap());
     assert_eq!(f.host.creates, 1); // signed WORD delta is -1, not 65535.
     let base = &mut f.arena.owned_mut(enemy).unwrap().state.base;
@@ -414,7 +414,7 @@ fn primary_and_reverse_keep_distinct_presence_shifts_and_lifecycle_policy() {
         let mut f = Fixture::new();
         let owner = f.family(Some([0; 3]), 3);
         let enemy = f.derived([0; 3], 4);
-        f.arena.derived_actor_mut(owner).unwrap().word_164 = 1000;
+        f.arena.derived_actor_mut(owner).unwrap().radius = 1000;
         if present {
             behavior(&mut f.arena, enemy);
         }
@@ -455,14 +455,14 @@ fn mutable_gate_keeps_captures_but_fresh_network_group_position_null_and_boost()
     let enemy = f.derived([0; 3], 4);
     let friend = f.derived([0; 3], 3);
     f.arena.actor_mut(friend).unwrap().velocity = [1000, 0, 0];
-    f.arena.derived_actor_mut(owner).unwrap().word_164 = 1000;
+    f.arena.derived_actor_mut(owner).unwrap().radius = 1000;
     let changed_null = ActorHandle::from_raw(0x4321_0000);
     f.host.effect = Some(Box::new(move |_, arena, context| {
         arena.actor_mut(owner).unwrap().team = 5;
         arena.actor_mut(enemy).unwrap().team = 6;
         behavior(arena, enemy); // captured candidate absence remains in effect.
         arena.derived_actor_mut(owner).unwrap().behavior = None;
-        arena.derived_actor_mut(owner).unwrap().word_164 = 8;
+        arena.derived_actor_mut(owner).unwrap().radius = 8;
         arena.family428650_actor_mut(owner).unwrap().word_214 = 1024;
         arena.owned_mut(owner).unwrap().state.base.position_words = Some([50, 0, 0]);
         context.process.network_flag = 0;
@@ -626,7 +626,7 @@ fn canonical_component_task_uses_actual_selector12_presence_and_distinct_owner_c
     let mut f = Fixture::new();
     let owner = f.family(Some([0; 3]), 18);
     let ordinary = f.derived([0; 3], 1);
-    f.arena.derived_actor_mut(owner).unwrap().word_164 = 1000;
+    f.arena.derived_actor_mut(owner).unwrap().radius = 1000;
     assert!(f.run(owner).unwrap()); // class1 ordinary +5C NULL returns relation1.
     assert_eq!(f.score(owner, FamilyTargetSlot::Target1f4), 0xc000 | 125);
     f.arena

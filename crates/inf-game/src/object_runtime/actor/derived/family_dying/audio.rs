@@ -58,10 +58,10 @@ impl ObjectArena {
                 let reference = sounds
                     .create_persistent(residency, sound as i16, volume, pitch, 0, || position(self))
                     .map_err(record_error)?;
-                self.derived_actor_mut(actor)?.sound_168 = Some(reference);
+                self.derived_actor_mut(actor)?.engine_sound = Some(reference);
             }
             FamilyDyingAudio::UpdatePersistent { volume, pitch } => {
-                let reference = self.derived_actor(actor)?.sound_168.ok_or(
+                let reference = self.derived_actor(actor)?.engine_sound.ok_or(
                     FamilyDyingError::RequiredField {
                         actor,
                         offset: 0x168,
@@ -74,7 +74,7 @@ impl ObjectArena {
                     .map_err(record_error)?;
             }
             FamilyDyingAudio::StopPersistent => {
-                let reference = self.derived_actor(actor)?.sound_168.ok_or(
+                let reference = self.derived_actor(actor)?.engine_sound.ok_or(
                     FamilyDyingError::RequiredField {
                         actor,
                         offset: 0x168,

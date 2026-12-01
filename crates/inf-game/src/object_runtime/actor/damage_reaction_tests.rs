@@ -202,12 +202,12 @@ fn zero_shared_damage_marks_health_dirty_but_derived_zero_only_activates() {
     assert_eq!(arena.object(actor).unwrap().base.dirty_word, 0x2000);
     assert_eq!(host.events, ["network", "difficulty"]);
     let (mut arena, actor, mut host, mut rng) = setup();
-    arena.derived_actor_mut(actor).unwrap().word_144 = -3;
+    arena.derived_actor_mut(actor).unwrap().delay = -3;
     arena.owned_mut(actor).unwrap().state.base.flags = 0x0460_0000;
     arena
         .react_derived_actor_damage(actor, cb, &mut rng, &mut host)
         .unwrap();
-    assert_eq!(arena.derived_actor(actor).unwrap().word_144, 3000);
+    assert_eq!(arena.derived_actor(actor).unwrap().delay, 3000);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0);
     assert_eq!(arena.actor(actor).unwrap().word_ca, None);
     assert!(host.events.is_empty());
@@ -219,7 +219,7 @@ fn zero_shared_damage_marks_health_dirty_but_derived_zero_only_activates() {
 #[test]
 fn family_40d800_hit_colours_then_reacts() {
     let (mut arena, actor, mut host, mut rng) = setup();
-    arena.derived_actor_mut(actor).unwrap().word_144 = -3;
+    arena.derived_actor_mut(actor).unwrap().delay = -3;
     arena.owned_mut(actor).unwrap().state.base.flags = 0x0460_0000;
     let hit = callback(40, 0, null(&arena));
     arena
@@ -241,7 +241,7 @@ fn family_40d800_hit_colours_then_reacts() {
         (state.word_ca, state.word_c8, state.health),
         (Some(55), 19531, 960)
     );
-    assert_eq!(arena.derived_actor(actor).unwrap().word_144, -3);
+    assert_eq!(arena.derived_actor(actor).unwrap().delay, -3);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0x0460_0000);
     assert_eq!(host.events, ["network", "difficulty"]);
 }
@@ -249,14 +249,14 @@ fn family_40d800_hit_colours_then_reacts() {
 #[test]
 fn derived_hit_publishes_color_and_timer_before_a_failing_shared_service() {
     let (mut arena, actor, mut host, mut rng) = setup();
-    arena.derived_actor_mut(actor).unwrap().word_144 = i32::MIN;
+    arena.derived_actor_mut(actor).unwrap().delay = i32::MIN;
     arena.owned_mut(actor).unwrap().state.base.flags = 0x8460_0000;
     host.fail_effect = true;
     let cb = callback(100, 0, null(&arena));
     assert!(arena
         .react_derived_actor_damage(actor, cb, &mut rng, &mut host)
         .is_err());
-    assert_eq!(arena.derived_actor(actor).unwrap().word_144, 0);
+    assert_eq!(arena.derived_actor(actor).unwrap().delay, 0);
     assert_eq!(arena.object(actor).unwrap().base.flags, 0x8000_0000);
     assert_eq!(arena.actor(actor).unwrap().word_ca, Some(55));
     assert_eq!(arena.actor(actor).unwrap().word_c8, 31249);

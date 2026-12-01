@@ -651,13 +651,18 @@ fn production_family_prefix_preserves_class_specific_stops_and_the_live_selector
             FamilyUpdateClass::Selector36 => {
                 assert!(reached.is_empty(), "supplied class36 matrix must complete audio or retain its actual typed boundary: {reached:?}");
                 assert!(
-                    world.arena.derived_actor(actor).unwrap().word_138.is_some(),
+                    world
+                        .arena
+                        .derived_actor(actor)
+                        .unwrap()
+                        .health_percent
+                        .is_some(),
                     "normalMotion includes real contact scalar before478E00/audio"
                 );
             }
             class => panic!("unexpected supplied matrix class {class:?}"),
         }
-        assert_eq!(world.arena.derived_actor(actor).unwrap().word_144, 0);
+        assert_eq!(world.arena.derived_actor(actor).unwrap().delay, 0);
         assert_eq!(
             world.arena.family429e20_actor(actor).unwrap().word_230,
             Some(water_expected[index])
@@ -755,10 +760,7 @@ fn production_family_delayed_returns_repeat_expire_then_dispatch_on_the_carried_
     for remaining in [80_000, 40_000, 0] {
         let before = world.arena.object(actor).unwrap().base.position_words;
         owners.tick(&mut world, &runtime, &assets, 40_000);
-        assert_eq!(
-            world.arena.derived_actor(actor).unwrap().word_144,
-            remaining
-        );
+        assert_eq!(world.arena.derived_actor(actor).unwrap().delay, remaining);
         assert_ne!(
             world.arena.object(actor).unwrap().base.position_words,
             before
@@ -854,7 +856,7 @@ fn production_family_physics_error_preserves_partial_writes_without_replaying_th
         .add_actor_angular_velocity(actor, [3, 4, 0])
         .unwrap();
     owners.tick(&mut world, &runtime, &assets, 1024);
-    assert_eq!(world.arena.derived_actor(actor).unwrap().word_144, 0);
+    assert_eq!(world.arena.derived_actor(actor).unwrap().delay, 0);
     assert_eq!(world.arena.actor(actor).unwrap().velocity, [2, 2, 0]);
     assert_eq!(world.arena.actor(actor).unwrap().spin, [1, 2, 0]);
     assert_eq!(world.arena.object(actor).unwrap().base.position_words, None);
@@ -894,7 +896,7 @@ fn production_intro_stage9_admits_exit_prefixes_to_the_same_native_list_pass() {
             world.arena.family_update_class(actor),
             Ok(FamilyUpdateClass::Selector35)
         );
-        let delay = world.arena.derived_actor(actor).unwrap().word_144;
+        let delay = world.arena.derived_actor(actor).unwrap().delay;
         assert!(delay < 0, "authored exit command18 starts disabled");
         initial.push(delay);
     }
@@ -937,7 +939,7 @@ fn production_intro_stage9_admits_exit_prefixes_to_the_same_native_list_pass() {
         let activated = delay.wrapping_mul(-1000);
         assert!(activated > 0);
         assert_eq!(
-            world.arena.derived_actor(actor).unwrap().word_144,
+            world.arena.derived_actor(actor).unwrap().delay,
             if activated > 40_000 {
                 activated.wrapping_sub(40_000)
             } else {
@@ -1084,10 +1086,7 @@ fn ordinary_family_delay_returns_run_real_physics_then_retain_the_required_tail_
     for remaining in [80_000, 40_000, 0] {
         let position = world.arena.object(actor).unwrap().base.position_words;
         owners.tick(&mut world, &runtime, &assets, 40_000);
-        assert_eq!(
-            world.arena.derived_actor(actor).unwrap().word_144,
-            remaining
-        );
+        assert_eq!(world.arena.derived_actor(actor).unwrap().delay, remaining);
         assert_ne!(
             world.arena.object(actor).unwrap().base.position_words,
             position
@@ -1186,7 +1185,7 @@ fn ordinary_selected_water_returns_and_alternate_callbacks_preserve_the_followin
         assert!(world.actor_updates.family_prefix_stops.is_empty());
         for (&actor, expected) in water.iter().zip(water_expected) {
             assert_eq!(world.arena.object(actor).unwrap(), &expected);
-            assert_eq!(world.arena.derived_actor(actor).unwrap().word_144, -1);
+            assert_eq!(world.arena.derived_actor(actor).unwrap().delay, -1);
             assert_eq!(
                 world.arena.family428650_actor(actor).unwrap().word_220,
                 Some(0)
@@ -1194,10 +1193,7 @@ fn ordinary_selected_water_returns_and_alternate_callbacks_preserve_the_followin
         }
         assert_eq!(world.arena.object(alternate).unwrap(), &alternate_before);
         assert_eq!(world.actor_updates.skipped_callbacks, [(alternate, true)]);
-        assert_eq!(
-            world.arena.derived_actor(fellow).unwrap().word_144,
-            remaining
-        );
+        assert_eq!(world.arena.derived_actor(fellow).unwrap().delay, remaining);
         assert!(!world
             .actor_updates
             .family_prefix_stops

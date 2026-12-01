@@ -117,7 +117,7 @@ impl ObjectArena {
         actor: ObjectId,
         constructor_null: WeightedTargetConstructorNull<'_>,
     ) -> Result<bool, FamilyHerdingError> {
-        let radius = self.derived_actor(actor)?.word_164;
+        let radius = self.derived_actor(actor)?.radius;
         let radius_squared = radius.wrapping_mul(radius) as u32;
         let classification = self.actor(actor)?.team;
         let resource = self.object(actor)?.base.resource_word;

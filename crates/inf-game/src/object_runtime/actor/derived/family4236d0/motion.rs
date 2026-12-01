@@ -113,8 +113,8 @@ impl ObjectArena {
             if alignment == 0 {
                 // 00424E10..00424E16.
                 let derived = self.derived_actor_mut(actor)?;
-                derived.word_170 = Some(0);
-                derived.word_16c = Some(0);
+                derived.engine_scale_b = Some(0);
+                derived.engine_scale_a = Some(0);
             } else {
                 // 00424D52: 0047A6A0, the normal in the actor's frame.
                 let local = inverse_floats(self.actor(actor)?.rotating.basis, normal);

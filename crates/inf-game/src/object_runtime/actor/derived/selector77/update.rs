@@ -285,7 +285,7 @@ impl ObjectArena {
         } else {
             isqrt_48efc0(squared as i32)
         };
-        let range = self.derived_actor(actor)?.word_164;
+        let range = self.derived_actor(actor)?.radius;
         if distance as i32 <= range {
             let allocation = self
                 .allocate_actor_service(crate::object_runtime::ActorServiceAllocationRequest {

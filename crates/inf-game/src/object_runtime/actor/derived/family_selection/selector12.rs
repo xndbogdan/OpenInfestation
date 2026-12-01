@@ -16,7 +16,7 @@ impl ObjectArena {
     ) -> Result<bool, FamilySelectionError<H::Error>> {
         let actor = request.actor;
         let table = FamilyTargetTable { owner: actor };
-        let radius = self.derived_actor(actor)?.word_164 as u32;
+        let radius = self.derived_actor(actor)?.radius as u32;
         let radius_squared = radius.wrapping_mul(radius);
         let initial_count = self.family428650_actor(actor)?.count_1a0;
         if initial_count == 0 {

@@ -269,7 +269,7 @@ impl<S: ArenaIntroServices> IntroHost for ArenaIntroHost<'_, S> {
         Ok(match field {
             IntroWord::Helper138 => self.arena.selector90(actor)?.word_138,
             IntroWord::Helper13c => self.arena.selector90(actor)?.word_13c,
-            IntroWord::DerivedDelay144 => self.arena.derived_actor(actor)?.word_144,
+            IntroWord::DerivedDelay144 => self.arena.derived_actor(actor)?.delay,
         })
     }
 
@@ -348,7 +348,7 @@ impl<S: ArenaIntroServices> IntroHost for ArenaIntroHost<'_, S> {
                     self.arena
                         .write_selector90_word(actor, Selector90Word::Speed13c, value)?
                 }
-                IntroWord::DerivedDelay144 => self.arena.derived_actor_mut(actor)?.word_144 = value,
+                IntroWord::DerivedDelay144 => self.arena.derived_actor_mut(actor)?.delay = value,
             },
             IntroEffect::Byte {
                 actor,

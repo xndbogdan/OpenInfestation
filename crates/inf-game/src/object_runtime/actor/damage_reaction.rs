@@ -123,9 +123,9 @@ impl ObjectArena {
         rng: &mut u32,
         host: &mut H,
     ) -> Result<(), ActorDamageReactionError<H::Error>> {
-        let delay = self.derived_actor(actor)?.word_144;
+        let delay = self.derived_actor(actor)?.delay;
         if delay < 0 {
-            self.derived_actor_mut(actor)?.word_144 = delay.wrapping_mul(-1000);
+            self.derived_actor_mut(actor)?.delay = delay.wrapping_mul(-1000);
         }
         let base = &mut self.owned_mut(actor)?.state.base;
         let flags = base.flags & 0xfb9f_ffff;

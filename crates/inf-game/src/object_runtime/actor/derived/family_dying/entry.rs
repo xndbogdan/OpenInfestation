@@ -55,25 +55,27 @@ impl ObjectArena {
                 rng,
             )?;
         }
-        let sound = self.derived_actor(actor)?.sound_words_17c_182.ok_or(
-            FamilyDyingError::RequiredField {
-                actor,
-                offset: 0x182,
-                address: 0x424305,
-            },
-        )?[3];
+        let sound =
+            self.derived_actor(actor)?
+                .sound_ids
+                .ok_or(FamilyDyingError::RequiredField {
+                    actor,
+                    offset: 0x182,
+                    address: 0x424305,
+                })?[3];
         if sound != 0
             && host
                 .sound_present(sound as i16)
                 .map_err(|error| service(0x424317, error))?
         {
-            let sound = self.derived_actor(actor)?.sound_words_17c_182.ok_or(
-                FamilyDyingError::RequiredField {
-                    actor,
-                    offset: 0x182,
-                    address: 0x424320,
-                },
-            )?[3] as i16 as i32;
+            let sound =
+                self.derived_actor(actor)?
+                    .sound_ids
+                    .ok_or(FamilyDyingError::RequiredField {
+                        actor,
+                        offset: 0x182,
+                        address: 0x424320,
+                    })?[3] as i16 as i32;
             self.dying_effect(
                 actor,
                 FamilyDyingEffect::Audio(FamilyDyingAudio::OneShot {
@@ -87,8 +89,8 @@ impl ObjectArena {
             )?;
         }
         let position = self.dying_position(actor, 0x424340)?;
-        self.derived_actor_mut(actor)?.word_16c = Some(0x8000);
-        self.derived_actor_mut(actor)?.word_170 = Some(0x8000);
+        self.derived_actor_mut(actor)?.engine_scale_a = Some(0x8000);
+        self.derived_actor_mut(actor)?.engine_scale_b = Some(0x8000);
         let flags = self.family4236d0_actor(actor)?.word_264;
         let types = if flags & 0x40 != 0 { [5, 5] } else { [1, 1] };
         let mut burst = burst(position, 16, 1, types);
@@ -185,7 +187,7 @@ impl ObjectArena {
                 }
             }
         }
-        if self.derived_actor(actor)?.sound_168.is_some() {
+        if self.derived_actor(actor)?.engine_sound.is_some() {
             self.dying_effect(
                 actor,
                 FamilyDyingEffect::Audio(FamilyDyingAudio::StopPersistent),
@@ -193,7 +195,7 @@ impl ObjectArena {
                 host,
                 rng,
             )?;
-            self.derived_actor_mut(actor)?.sound_168 = None;
+            self.derived_actor_mut(actor)?.engine_sound = None;
         }
         if selector10 {
             // Both helper tables524EA8/524EC8 +08 select445F60 (MOV byte0C).

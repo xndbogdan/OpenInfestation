@@ -185,7 +185,7 @@ impl ObjectArena {
         settings_7c: u32,
         host: &mut H,
     ) -> Result<Option<ObjectId>, VehicleDriveError<H::Error>> {
-        let reach = i32::from(self.derived_actor(vehicle)?.word_164 as i16);
+        let reach = i32::from(self.derived_actor(vehicle)?.radius as i16);
         let limit = reach.wrapping_mul(reach) as u32;
         let position = self
             .object(vehicle)?

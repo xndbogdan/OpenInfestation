@@ -119,7 +119,7 @@ fn first_attack_entry_keeps_constructor_unknown_until_the_later_movement_writer(
     let (mut arena, actor) = arena();
     let selected = arena.import_fixture_target(fixed(7, [1, 2, 3]));
     arena.family428650_actor_mut(actor).unwrap().targets_1d4_1fc[0] = Some(selected);
-    arena.derived_actor_mut(actor).unwrap().sound_words_17c_182 = Some([0; 4]);
+    arena.derived_actor_mut(actor).unwrap().sound_ids = Some([0; 4]);
     let mut host = Host::default();
     arena.change_family_attack(actor, true, &mut host).unwrap();
     let current = arena.derived_actor(actor).unwrap().target.unwrap();

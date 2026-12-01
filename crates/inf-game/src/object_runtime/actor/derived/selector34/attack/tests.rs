@@ -102,7 +102,7 @@ fn selector34_attack_matches_38_original_cases() {
         state.word_240 = u(&i["word240"]);
         state.local_direction_244 = Some([0xa5a5, 0xa5a5, u(&i["word248"]) as u16]);
         let derived = arena.derived_actor_mut(actor).unwrap();
-        derived.word_164 = i["word164"].as_i64().unwrap() as i32;
+        derived.radius = i["word164"].as_i64().unwrap() as i32;
         derived.target_distance = Some(u(&i["words"]["0x14c"]));
         derived.target_status = Some(u(&i["words"]["0x150"]));
         derived.secondary_far = Some(u(&i["words"]["0x15c"]));

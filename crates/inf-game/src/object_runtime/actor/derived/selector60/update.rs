@@ -370,10 +370,10 @@ impl ObjectArena {
         rng: &mut u32,
     ) -> Result<(), Selector60UpdateError<H::Error>> {
         self.selector60_actor(actor)?;
-        let delay = self.derived_actor(actor)?.word_144;
+        let delay = self.derived_actor(actor)?.delay;
         if delay != 0 {
             if delay > 0 {
-                self.derived_actor_mut(actor)?.word_144 = if delay > microseconds as i32 {
+                self.derived_actor_mut(actor)?.delay = if delay > microseconds as i32 {
                     delay.wrapping_sub(microseconds as i32)
                 } else {
                     0

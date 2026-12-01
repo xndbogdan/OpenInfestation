@@ -468,7 +468,7 @@ impl Services {
                     0x20c => arena.family428650_actor_mut(id).unwrap().word_20c = value,
                     0x210 => arena.family428650_actor_mut(id).unwrap().word_210 = value,
                     0x214 => arena.family428650_actor_mut(id).unwrap().word_214 = value,
-                    0x164 => arena.derived_actor_mut(id).unwrap().word_164 = value as i32,
+                    0x164 => arena.derived_actor_mut(id).unwrap().radius = value as i32,
                     0x1a0 => arena.family428650_actor_mut(id).unwrap().count_1a0 = value,
                     0x1a4..=0x1d0 => {
                         let entry = &mut arena.family428650_actor_mut(id).unwrap().entries_1a4
@@ -1129,7 +1129,7 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
         );
         if let Ok(derived) = arena.derived_actor(id) {
             assert_eq!(
-                Some(derived.word_164 as u32),
+                Some(derived.radius as u32),
                 dword(&raw[0x164..0x168]),
                 "{name} fresh radius"
             );

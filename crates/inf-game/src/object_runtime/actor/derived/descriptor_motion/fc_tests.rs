@@ -106,7 +106,7 @@ fn direct_fc_null_and_signed_distance_gates_bypass_unreached_heap_rng_and_positi
         let reference = fixed(&mut arena);
         arena.release_actor_service(reference).unwrap();
         install(&mut arena, actor, reference, 257);
-        arena.derived_actor_mut(actor).unwrap().word_164 = -1;
+        arena.derived_actor_mut(actor).unwrap().radius = -1;
         let before = format!("{arena:?}");
         assert_eq!(
             arena.score_family_descriptor(
@@ -172,7 +172,7 @@ fn direct_fc_queries_actual_route44_and_keeps_other_layouts_required() {
         Ok(1)
     );
     arena.route_mut(route).unwrap().distance_squared = 0x8000_0000;
-    arena.derived_actor_mut(actor).unwrap().word_164 = 300;
+    arena.derived_actor_mut(actor).unwrap().radius = 300;
     assert_eq!(
         arena.score_family_descriptor(actor, current(0), FamilyDescriptorScoreRng::RequiredAtReach),
         Ok(44)
