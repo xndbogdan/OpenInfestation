@@ -28,22 +28,30 @@ pub trait ProfileTextHost {
     fn published_origin_pixels(&self) -> [i32; 2];
 }
 
+/// Why drawing a profile menu row failed.
 #[derive(Debug, Error)]
 pub enum ProfileDrawError<R, H> {
+    /// Looking up a render resource failed.
     #[error("profile text resource: {0}")]
     Resource(R),
+    /// The host (platform) callback reported a failure.
     #[error("profile text backend: {0}")]
     Host(H),
+    /// Laying out the text failed.
     #[error(transparent)]
     Layout(#[from] MenuTextLayoutError),
+    /// The profile store reported a failure.
     #[error(transparent)]
     Store(#[from] ProfileStoreError),
+    /// The menu state rejected the operation.
     #[error(transparent)]
     State(#[from] MenuStateError),
+    /// The failure "unsupported callback".
     #[error("unsupported profile row callback {0:#010x}")]
     UnsupportedCallback(u32),
 }
 
+/// One profile menu row to draw.
 pub struct ProfileRowDraw<'a> {
     pub request: &'a mut MenuRowDrawRequest,
     pub base: &'a mut MenuState,
@@ -58,6 +66,7 @@ pub struct ProfileRowDraw<'a> {
     pub language: u8,
 }
 
+/// Draws one row of the profile menu.
 pub fn draw_profile_row<R: MenuTextResources, H: ProfileTextHost>(
     draw: ProfileRowDraw<'_>,
     resources: &R,
@@ -86,6 +95,7 @@ pub fn prepare_profile_draw<R: MenuTextResources>(resources: &R) -> Result<(), R
     Ok(())
 }
 
+/// Draws the profile menu's status line.
 pub fn draw_profile_status<R: MenuTextResources, H: ProfileTextHost>(
     timer: ProfileTimer,
     surface: [i32; 2],

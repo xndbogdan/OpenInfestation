@@ -27,9 +27,12 @@ use crate::settings_row::VolumeChannel;
 #[path = "frontend_draw.rs"]
 mod draw;
 
+/// Retail address of the main menu definition.
 pub const ROOT_MENU_ADDRESS: u32 = 0x0053_c088;
+/// Retail address of the quit menu definition.
 pub const QUIT_MENU_ADDRESS: u32 = 0x0053_c130;
 
+/// Settings for the frontend control layer.
 #[derive(Clone, Debug)]
 pub struct FrontendControlConfig {
     pub camera_presets: Vec<FrontendCameraPreset>,
@@ -45,43 +48,66 @@ pub struct FrontendControlConfig {
     pub context: u32,
 }
 
+/// One player input to the frontend menus.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrontendInput {
+    /// Move to the previous menu item.
     Previous,
+    /// Move to the next menu item.
     Next,
+    /// Lower the value of the selected item.
     AdjustPrevious,
+    /// Raise the value of the selected item.
     AdjustNext,
+    /// Confirm the selection.
     Confirm,
+    /// Go back or cancel.
     Back,
+    /// Auxiliary command 6 (retail menu command number 6).
     Auxiliary6,
+    /// Auxiliary command 7 (retail menu command number 7).
     Auxiliary7,
     /// 004852B0 sets the idle timer to 60,001; transition happens in tick.
     RequestAttract,
 }
 
+/// What the frontend did with an input.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrontendInputOutcome {
+    /// The input was ignored because the camera is still moving.
     CameraBlocked,
+    /// The menu handled the input, with this result.
     Menu(MenuCommandOutcome),
+    /// The input cancelled a text edit.
     CancelledEditing,
+    /// The input closed the top menu.
     PoppedMenu,
+    /// The input armed the attract mode.
     AttractArmed,
 }
 
+/// Why frontend control failed.
 #[derive(Debug, Error)]
 pub enum FrontendControlError<E> {
+    /// The failure "camera preset".
     #[error("frontend camera preset {index} is outside {count} records")]
     CameraPreset { index: u32, count: usize },
+    /// Passes up a failure from `MenuStateError`.
     #[error(transparent)]
     Menu(#[from] MenuStateError),
+    /// Passes up a failure from `ProfileStoreError`.
     #[error(transparent)]
     ProfileStore(#[from] ProfileStoreError),
+    /// The host (platform) callback reported a failure.
     #[error("frontend host operation failed")]
     Host(E),
+    /// The failure "stopped".
     #[error("frontend control stopped after an earlier partial operation")]
     Stopped,
+    /// The failure "reentrant tick".
     #[error("frontend tick cannot recursively enter itself")]
     ReentrantTick,
+    /// The failure "reentrant draw".
     #[error("frontend drawing cannot recursively enter itself")]
     ReentrantDraw,
 }
@@ -206,17 +232,20 @@ pub struct FrontendProfileContext<'a> {
 }
 
 impl FrontendProfileContext<'_> {
+    /// Switches the camera to a given preset.
     pub fn select_camera(
         &mut self,
         preset: i32,
     ) -> Result<(), FrontendControlError<std::convert::Infallible>> {
         select_camera(self.config, self.camera, self.state, preset as u32)
     }
+    /// Starts the fade that happens when a controller is plugged or removed.
     pub fn begin_controller_fade(&mut self) {
         *self.active = false;
     }
 }
 
+/// The frontend menu controller: menu stack, camera, idle timers.
 #[derive(Debug)]
 pub struct FrontendControl {
     config: FrontendControlConfig,
@@ -261,6 +290,7 @@ impl FrontendControl {
         })
     }
 
+    /// The stack of open menus.
     pub fn menus(&self) -> &MenuStack {
         &self.menus
     }
@@ -270,9 +300,11 @@ impl FrontendControl {
     pub fn menus_mut(&mut self) -> &mut MenuStack {
         &mut self.menus
     }
+    /// The frontend camera.
     pub fn camera(&self) -> &FrontendCamera {
         &self.camera
     }
+    /// The frontend animation clock.
     pub fn animation(&self) -> AnimationClock {
         self.animation.get()
     }
@@ -295,18 +327,23 @@ impl FrontendControl {
     pub(crate) fn publish_returning(&self) {
         self.state.returning.set(true);
     }
+    /// Whether the frontend has been stopped.
     pub fn stopped(&self) -> bool {
         self.stopped
     }
+    /// How long the player has been idle, in milliseconds.
     pub fn idle_millis(&self) -> i32 {
         self.state.idle_millis
     }
+    /// The frontend's second timer (retail 0120), in milliseconds.
     pub fn timer_0120_millis(&self) -> i32 {
         self.state.timer_0120_millis
     }
+    /// Whether the animation is running at accelerated speed.
     pub fn accelerated(&self) -> bool {
         self.state.accelerated
     }
+    /// How the player entered the frontend.
     pub fn entry_state(&self) -> FrontendEntry {
         if self.state.returning.get() {
             FrontendEntry::Returning
@@ -396,6 +433,7 @@ impl FrontendControl {
         result
     }
 
+    /// Applies one player input to the frontend menus.
     pub fn input<H: FrontendHost>(
         &mut self,
         input: FrontendInput,
@@ -510,6 +548,7 @@ impl FrontendControl {
         }
     }
 
+    /// Advances the frontend by one tick.
     pub fn tick<H: FrontendHost>(
         &mut self,
         tick: SchedulerTick,

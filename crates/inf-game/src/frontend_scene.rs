@@ -1,3 +1,5 @@
+//! Draws the 3-D scene behind the main menu and the strip along its footer.
+//!
 //! Frontend scene and footer submission, 00483C60/004843D0.
 //!
 //! This executes scene arithmetic and submission order. Handler8 interpretation,
@@ -14,6 +16,7 @@ use crate::{
     menu_basis::{MenuBasisMath, RotationPlane},
 };
 
+/// The camera and projection the frontend 3-D scene is drawn with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SceneView {
     pub eye: [i32; 3],
@@ -35,6 +38,7 @@ pub struct SceneProjection {
     pub fade: [i32; 2],
 }
 
+/// One frame of the frontend scene.
 #[derive(Clone, Copy, Debug)]
 pub struct SceneFrame {
     pub projection: SceneProjection,
@@ -49,6 +53,7 @@ pub struct SceneFrame {
     pub exit_millis: i32,
 }
 
+/// Setup values for the frontend scene before models are drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SceneSetup {
     pub focal: [i32; 2],
@@ -67,6 +72,7 @@ pub struct SceneFade {
 }
 
 impl SceneFade {
+    /// Creates scene setup for a screen of the given width and height.
     pub fn new(bounds: [i32; 2]) -> Self {
         let [near, far] = bounds;
         Self {
@@ -105,6 +111,7 @@ impl SceneSetup {
     }
 }
 
+/// A filled quad drawn by retail command 00466170, one of the frontend scene's star shapes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StarQuad {
     /// 00466170 command: clockwise screen corners, each with depth DWORD
@@ -117,11 +124,13 @@ pub struct StarQuad {
 }
 
 impl StarQuad {
+    /// The colour slot of the quad's colour resource (the low word of its colour argument).
     pub fn color_slot(&self) -> i16 {
         self.color_argument as i16
     }
 }
 
+/// One quad of the frontend scene's footer, drawn with a sprite.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FooterQuad {
     pub sprite_slot: u16,
@@ -169,6 +178,7 @@ pub enum ModelCallbackPolicy {
     PureVirtual,
 }
 
+/// Which model surface table a submission uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelSurfaceTableOrigin {
     /// 0043B4A0 copies template +50 ->00544740. Its +10/+14 callbacks are
@@ -179,6 +189,7 @@ pub enum ModelSurfaceTableOrigin {
     InheritedRenderer,
 }
 
+/// One model sent to be drawn in the frontend scene.
 #[derive(Clone, Copy, Debug)]
 pub struct SceneModelSubmission {
     pub model_slot: i16,
@@ -194,6 +205,7 @@ pub struct SceneModelSubmission {
 /// How an explicitly unowned model value affects the enclosing scene.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelFailurePolicy {
+    /// If a model fails, stop drawing the scene.
     StopScene,
     /// Keep the completed command/RNG prefix when a model reads an unknown
     /// independent register. Only an unchanged, running implicit root group
@@ -225,7 +237,9 @@ pub enum ModelFailurePolicy {
 /// Context-owned packet values may differ from persistent renderer globals.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelPrimitiveContext {
+    /// The primitive uses the context already set.
     Inherited,
+    /// The caller supplies the far colour and mode.
     Caller { far_color: u32, mode: u32 },
 }
 
@@ -281,6 +295,7 @@ impl SceneModelSubmission {
 pub enum SceneCommand {
     /// Low byte of 0055F250; published before lighting/context setup.
     CoordinateShift(u8),
+    /// Set the scene's directional light.
     DirectionalLight {
         direction: [f32; 3],
         rgb: [u8; 3],
@@ -288,13 +303,16 @@ pub enum SceneCommand {
     /// 00490130 keeps the signed values (0055F258) and separately clamps each
     /// to a byte (0055F264).
     AmbientLight([i32; 3]),
+    /// Apply the scene setup.
     Setup(SceneSetup),
     /// Publishes only 0055F244/48/4C; focal, view and retained context survive.
     PublishFade(SceneFade),
     /// Context+6C, already converted to the display's material DWORD. This
     /// becomes the Far primitive packet color, distinct from0055F250.
     FarColor(u32),
+    /// Start collecting drawing commands as a batch.
     BeginBatch,
+    /// Draw the batch collected so far.
     FlushBatch,
     /// Establishes the identity object basis at world origin against the
     /// inherited view (0048FE60), before any new camera is published.
@@ -304,6 +322,7 @@ pub enum SceneCommand {
     /// native z/attribute/trailing words documented on StarQuad. A negative or
     /// unavailable color_slot must return an error, never a fabricated color.
     Star(StarQuad),
+    /// Publish the scene's view to the rest of the game.
     PublishView(SceneView),
     /// 0049FEA0: requires the actual Handler8 model interpreter/backend.
     Model(SceneModelSubmission),
@@ -313,6 +332,7 @@ pub enum SceneCommand {
     Footer(FooterQuad),
 }
 
+/// What the frontend scene needs from the renderer.
 pub trait FrontendSceneHost {
     type Error;
 
@@ -325,6 +345,7 @@ pub trait FrontendSceneHost {
     fn sprite_dimensions(&mut self, slot: u16) -> Result<[u16; 2], Self::Error>;
 }
 
+/// What drawing the frontend scene produced.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SceneDrawOutcome {
     pub generated_stars: u32,
@@ -335,6 +356,7 @@ pub struct SceneDrawOutcome {
     pub last_view: Option<SceneView>,
 }
 
+/// The frontend's 3-D scene: its models and their animation.
 #[derive(Clone, Debug)]
 pub struct FrontendScene {
     models: Vec<FrontendSceneModel>,
@@ -343,6 +365,7 @@ pub struct FrontendScene {
 }
 
 impl FrontendScene {
+    /// Creates the scene from its models.
     pub fn new(
         models: Vec<FrontendSceneModel>,
         position_scale: i32,

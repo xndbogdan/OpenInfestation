@@ -36,30 +36,42 @@ use crate::{
     ResidentRuntime,
 };
 
+/// Why the frontend runtime failed.
 #[derive(Debug, Error)]
 pub enum FrontendRuntimeError {
+    /// Passes up a failure from `FrontendAudioError`.
     #[error(transparent)]
     Audio(#[from] FrontendAudioError<PlatformAudioError>),
+    /// Passes up a failure from `PlatformAudioError`.
     #[error(transparent)]
     Playback(#[from] PlatformAudioError),
+    /// Passes up a failure from `FrontendSettingsError`.
     #[error(transparent)]
     Settings(#[from] FrontendSettingsError),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] InputStateError),
+    /// The failure "unsupported".
     #[error("frontend operation {0} requires its unconnected runtime owner")]
     Unsupported(&'static str),
+    /// The failure "action".
     #[error("frontend action has no connected owner: {0:?}")]
     Action(MenuActionRequest),
+    /// The failure "display cell".
     #[error("display adjust cell {address:#010x} is outside the 34-word settings state")]
     DisplayCell { address: u32 },
+    /// Passes up a failure from `VideoError`.
     #[error(transparent)]
     Video(#[from] VideoError),
+    /// The failure "display reset".
     #[error("display reset rejected: {0}")]
     DisplayReset(String),
+    /// The failure "display rollback".
     #[error("display reset could not restore the previous window: {0}")]
     DisplayRollback(String),
 }
 
+/// The platform side of the frontend: audio, settings, display and video.
 pub struct FrontendPlatform {
     pub audio: PlatformAudio,
     pub music: FrontendAudio,
@@ -112,6 +124,7 @@ impl FrontendPlatform {
         }
     }
 
+    /// Creates the frontend platform from its parts.
     pub fn new(
         audio: PlatformAudio,
         settings: FrontendSettings,
@@ -135,6 +148,7 @@ impl FrontendPlatform {
         })
     }
 
+    /// Shuts the frontend platform down.
     pub fn stop(
         &mut self,
         sounds: &mut crate::process_sound::ProcessSoundRuntime,
@@ -159,6 +173,7 @@ impl FrontendPlatform {
     }
 }
 
+/// What a frontend platform factory needs to create screens.
 pub struct FrontendPlatformFactory<'a> {
     pub platform: &'a mut FrontendPlatform,
     pub keyboard: &'a mut Option<SdlInput>,
@@ -224,6 +239,7 @@ enum DisplayRow {
     Mode,
 }
 
+/// The effects a frontend screen can have on the platform (sound, display, settings).
 pub struct FrontendPlatformEffects<'a, D: FrontendDisplayHost> {
     pub platform: &'a mut FrontendPlatform,
     pub display: &'a mut D,

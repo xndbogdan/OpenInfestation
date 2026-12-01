@@ -1,3 +1,5 @@
+//! Unit tests for the briefing runtime code.
+
 use super::*;
 use inf_formats::ByteSpan;
 

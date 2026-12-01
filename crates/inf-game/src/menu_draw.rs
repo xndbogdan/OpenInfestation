@@ -18,6 +18,7 @@ use super::{
     MenuVisibility,
 };
 
+/// The colours a menu is drawn in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuDrawColors {
     /// 005483C8, first endpoint of the selected row's 400ms sawtooth.
@@ -38,6 +39,7 @@ pub struct MenuColor {
 }
 
 impl MenuColor {
+    /// Builds the colours from a packed word.
     pub const fn from_word(word: u32) -> Self {
         let bytes = word.to_le_bytes();
         Self {
@@ -55,6 +57,7 @@ impl MenuColor {
     }
 }
 
+/// What drawing a menu needs.
 #[derive(Clone, Copy, Debug)]
 pub struct MenuDrawInput<'a> {
     /// 00495900/10 return the actual surface dimensions, in pixels.
@@ -80,8 +83,10 @@ pub struct MenuControllerDrawSetup {
     pub ambient_color: [u8; 3],
 }
 
+/// How a menu row is placed on screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuDrawPlacement {
+    /// Rows follow each other in a line.
     Linear,
     /// Native integer table/Q31 positions, not floating-point sin/cos.
     Circular {
@@ -102,6 +107,7 @@ pub struct MenuRowDescriptor {
     pub color: MenuColor,
 }
 
+/// A request to draw one menu row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuRowDrawRequest {
     pub menu_source: MenuSource,
@@ -116,6 +122,7 @@ pub struct MenuRowDrawRequest {
     pub descriptor: MenuRowDescriptor,
 }
 
+/// What menu drawing needs from the renderer.
 pub trait MenuDrawHost {
     type Error;
 
@@ -187,6 +194,7 @@ pub trait MenuDrawHost {
     }
 }
 
+/// What drawing a menu produced.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuDrawOutcome {
     pub rows: usize,

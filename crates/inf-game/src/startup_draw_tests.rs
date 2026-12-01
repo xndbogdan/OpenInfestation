@@ -1,3 +1,5 @@
+//! Unit tests for the startup draw code.
+
 use std::path::{Path, PathBuf};
 
 use super::*;

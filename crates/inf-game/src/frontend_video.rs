@@ -18,8 +18,10 @@ use crate::{
     software_scene::SoftwareSceneConfig,
 };
 
+/// Retail address of the cell that holds the chosen video device.
 pub const VIDEO_DEVICE_CELL: u32 = 0x0054_EC50;
 
+/// A video device the player can pick.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VideoDevice {
     /// Portable output identity, supplied by SDL display enumeration.
@@ -28,6 +30,7 @@ pub struct VideoDevice {
     pub name: Vec<u8>,
 }
 
+/// Asks the video menu to reset the display mode.
 #[derive(Clone, Copy, Debug)]
 pub struct VideoResetRequest<'a> {
     pub variant: u32,
@@ -35,20 +38,27 @@ pub struct VideoResetRequest<'a> {
     pub device: i32,
 }
 
+/// Why a video setting failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum VideoError {
+    /// The failure "no devices".
     #[error("no display output is available")]
     NoDevices,
+    /// The failure "uninitialized".
     #[error("video device row has not initialized its device list")]
     Uninitialized,
+    /// The failure "selection".
     #[error("video device selection {0} is outside the enumerated list")]
     Selection(u32),
+    /// The failure "cell".
     #[error("video device action uses unknown cell {0:#010x}")]
     Cell(u32),
+    /// The failure "renderer".
     #[error("retail renderer selector {0} is not implemented by the portable Direct3D backend")]
     Renderer(u8),
 }
 
+/// The state of the video options menu.
 #[derive(Debug)]
 pub struct FrontendVideoState {
     devices: Vec<VideoDevice>,
@@ -61,6 +71,7 @@ pub struct FrontendVideoState {
 }
 
 impl FrontendVideoState {
+    /// Builds the state from the devices found.
     pub fn new(
         mut devices: Vec<VideoDevice>,
         preferred: Option<&[u8]>,
@@ -99,10 +110,12 @@ impl FrontendVideoState {
         })
     }
 
+    /// Index of the selected device.
     pub fn selected(&self) -> u32 {
         self.selected
     }
 
+    /// The device published to the rest of the game.
     pub fn published_device(&self) -> i32 {
         self.published_device
     }
@@ -195,6 +208,7 @@ pub const FILTERING_CELL: usize = 0x3c / 4;
 /// The Filtering row's highest value: retail's Bilinear, or Vulkan's
 /// Anisotropic 16x.
 pub const FILTERING_RETAIL_MOST: u32 = 1;
+/// Filtering level that means Vulkan's best filtering.
 pub const FILTERING_VULKAN_MOST: u32 = 6;
 
 /// The Filtering a fresh install starts at: Anisotropic 8x. Bilinear is what
@@ -245,10 +259,15 @@ pub fn filtering_text(level: u32, language: u8) -> Vec<u8> {
 /// rows read them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModernRow {
+    /// The ray tracing choice.
     RayTracing,
+    /// The upscaler choice.
     Upscaler,
+    /// The upscaling quality choice.
     Upscaling,
+    /// The anti-aliasing choice.
     AntiAliasing,
+    /// The lighting choice.
     Lighting,
 }
 
@@ -302,6 +321,7 @@ pub fn append_modern_rows(menu: &mut inf_formats::FrontendMenu) {
 }
 
 impl ModernRow {
+    /// All five modern rows in menu order.
     pub const ALL: [Self; 5] = [
         Self::RayTracing,
         Self::Upscaler,
@@ -310,14 +330,17 @@ impl ModernRow {
         Self::Lighting,
     ];
 
+    /// The retail menu address of the row.
     pub fn address(self) -> u32 {
         MODERN_CELLS + 4 * self as u32
     }
 
+    /// Finds the row at a retail menu address.
     pub fn from_address(address: u32) -> Option<Self> {
         Self::ALL.into_iter().find(|row| row.address() == address)
     }
 
+    /// The row's label text in the given language.
     pub fn label(self, language: u8) -> &'static [u8] {
         use crate::port_text::PortText;
         match self {

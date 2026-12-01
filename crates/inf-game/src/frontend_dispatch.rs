@@ -113,32 +113,46 @@ pub trait FrontendEffects {
     }
 }
 
+/// Why dispatching a menu action failed.
 #[derive(Debug, Error)]
 pub enum FrontendDispatchError<E> {
+    /// Passes up a failure from `FrontendAssetError`.
     #[error(transparent)]
     Asset(#[from] FrontendAssetError),
+    /// The failure "effect".
     #[error("required frontend effect failed")]
     Effect(E),
+    /// The failure "control".
     #[error(transparent)]
     Control(FrontendControlError<Infallible>),
+    /// The screen's input handling failed.
     #[error(transparent)]
     ScreenInput(ScreenInputError<Infallible>),
+    /// The failure "screen policy".
     #[error("frontend dispatch requires the frontend screen policy, got {0:?}")]
     ScreenPolicy(ScreenDispatchPolicy),
+    /// A callback arrived under the wrong input context.
     #[error("frontend control context {control} does not match screen input context {input}")]
     Context { control: u32, input: u32 },
+    /// The failure "nested base tick".
     #[error("a digital action cannot recursively request a base-input tick")]
     NestedBaseTick,
+    /// Required profile store was missing.
     #[error("profile dispatch requires the process-owned profile store")]
     MissingProfileStore,
+    /// Required profile input was missing.
     #[error("profile rebuild requires the live input runtime during tick")]
     MissingProfileInput,
+    /// The failure "profile".
     #[error(transparent)]
     Profile(ProfileMenuError<Infallible>),
+    /// The failure "network unavailable".
     #[error("the network menus need the platform's network link")]
     NetworkUnavailable,
+    /// The failure "settings word".
     #[error("the network menus need settings word {0:#x}")]
     SettingsWord(u32),
+    /// The failure "network".
     #[error("network menu: {0}")]
     Network(String),
 }
@@ -698,6 +712,7 @@ fn tell(message: &str) {
 /// hidden probe sets none, so it never blocks.
 static NETWORK_NOTICE: std::sync::OnceLock<fn(&str)> = std::sync::OnceLock::new();
 
+/// Sets the function that shows network notices to the player.
 pub fn set_network_notice(show: fn(&str)) {
     let _ = NETWORK_NOTICE.set(show);
 }

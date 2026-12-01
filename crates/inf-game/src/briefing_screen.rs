@@ -1,3 +1,5 @@
+//! The mission briefing screen: shows the briefing's records and map before a mission starts and ends on the player's command.
+//!
 //! Phase-3 briefing screen: factory `0040A2E0`, constructor `0040A420`.
 //!
 //! Native lifecycle (see `BRIEFING_RUNTIME.md`):
@@ -45,39 +47,53 @@ pub fn briefing_reuses_phase(requested: SessionPhase) -> bool {
 /// frontend/text-entry/title contexts.
 pub const BRIEFING_CALLBACK_CONTEXT: u32 = 4;
 
+/// Settings for creating the briefing screen.
 #[derive(Clone, Copy, Debug)]
 pub struct BriefingScreenConfig {
     pub attachment: ScreenAttachment,
     pub callback_context: u32,
 }
 
+/// Why a briefing screen operation failed.
 #[derive(Debug, Error)]
 pub enum BriefingScreenError<E> {
+    /// The screen was in the wrong lifecycle phase for this call.
     #[error("briefing screen requires {expected:?}, currently {actual:?}")]
     Lifecycle {
         expected: ScreenLifecycle,
         actual: ScreenLifecycle,
     },
+    /// The screen asked for a session phase it cannot move to.
     #[error("0040A2E0 serves requested phase 3 (Briefing), not {0:?}")]
     RequestedPhase(SessionPhase),
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Installing or releasing the screen's input bindings failed.
     #[error(transparent)]
     Bindings(#[from] FrontendBindingError),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] InputStateError),
+    /// Required program was missing.
     #[error("briefing requires the current world's authored record program")]
     MissingProgram,
+    /// Required controls was missing.
     #[error("briefing requires both native menu controllers")]
     MissingControls,
+    /// The failure "color resource".
     #[error("required briefing Handler-6 color slot {0} is unavailable")]
     ColorResource(u16),
+    /// Passes up a failure from `MenuError`.
     #[error(transparent)]
     Controls(#[from] MenuError<BriefingControlError>),
+    /// The screen's input handling failed.
     #[error(transparent)]
     ScreenInput(#[from] ScreenInputError<MenuError<BriefingControlError>>),
+    /// A terrain query failed.
     #[error(transparent)]
     Terrain(#[from] crate::terrain_runtime::TerrainPolicyError),
+    /// The host (platform) callback reported a failure.
     #[error("required briefing effect failed")]
     Host(E),
 }
@@ -109,10 +125,13 @@ impl<T: crate::frontend_screen::FrontendFactoryHost> BriefingFactoryHost for T {
 /// Tick effects: phase requests reach `00438380` through the session state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BriefingAudioRequest {
+    /// Resume the world music.
     ResumeMusic,
+    /// Play the sound cue in the given slot.
     Cue { slot: u32 },
 }
 
+/// What the briefing screen needs from the game each tick (mission state, timers and sound).
 pub trait BriefingTickHost {
     type Error;
     /// Cues dispatched by base input precede C770's process RNG draws.
@@ -155,6 +174,7 @@ pub struct BriefingScreen {
 }
 
 impl BriefingScreen {
+    /// Creates the briefing screen, not yet initialised.
     pub fn new(config: BriefingScreenConfig, assets: &FrontendAssets) -> Self {
         Self {
             bindings: FrontendBindings::new(
@@ -175,14 +195,17 @@ impl BriefingScreen {
         }
     }
 
+    /// Where the screen is in its lifecycle (new, running, stopped).
     pub fn lifecycle(&self) -> ScreenLifecycle {
         self.lifecycle
     }
 
+    /// The screen's registry id once it is registered.
     pub fn id(&self) -> Option<ScreenId> {
         self.id
     }
 
+    /// How many ticks the screen has run.
     pub fn ticks(&self) -> u64 {
         self.ticks
     }
@@ -200,31 +223,38 @@ impl BriefingScreen {
         self.draw_skips_logged = false;
     }
 
+    /// The briefing runtime, once the screen is initialised.
     pub fn runtime(&self) -> Option<&BriefingRuntime> {
         self.runtime.as_ref()
     }
 
+    /// How many milestones the mission has reached, once known.
     pub fn milestone_count(&self) -> Option<u32> {
         self.milestone_count
     }
 
+    /// The briefing runtime, for changing.
     pub fn runtime_mut(&mut self) -> Option<&mut BriefingRuntime> {
         self.runtime.as_mut()
     }
 
+    /// The briefing menus, once the screen is initialised.
     pub fn controls(&self) -> Option<&BriefingControls> {
         self.controls.as_ref()
     }
+    /// The briefing menus, for changing.
     pub fn controls_mut(&mut self) -> Option<&mut BriefingControls> {
         self.controls.as_mut()
     }
 
+    /// Marks that skipped draws were logged; returns true the first time only.
     pub fn mark_draw_skips_logged(&mut self) -> bool {
         let first = !self.draw_skips_logged;
         self.draw_skips_logged = true;
         first
     }
 
+    /// Handles a digital input (key or button) callback aimed at the briefing.
     pub fn digital_callback(
         &mut self,
         event: InputCallback,
@@ -464,26 +494,36 @@ impl BriefingScreen {
     }
 }
 
+/// Why drawing the briefing screen failed.
 #[derive(Debug, Error)]
 pub enum BriefingDrawError {
+    /// The screen was used before it was initialised.
     #[error("briefing draw requires a Ready screen")]
     NotReady,
 }
 
+/// Why a briefing input callback failed.
 #[derive(Debug, Error)]
 pub enum BriefingCallbackError {
+    /// A callback arrived under the wrong input context.
     #[error("briefing callback context mismatch: expected {expected}, received {actual}")]
     Context { expected: u32, actual: u32 },
+    /// The screen was used before it was initialised.
     #[error("briefing callback requires a Ready screen")]
     NotReady,
+    /// Required program was missing.
     #[error("briefing callback requires the current world's authored program")]
     MissingProgram,
+    /// Required controls was missing.
     #[error("briefing callback requires both native menu controllers")]
     MissingControls,
+    /// A callback address this screen does not handle.
     #[error("briefing callback {0:#010x} has no native owner")]
     UnknownCallback(u32),
+    /// Passes up a failure from `MenuError`.
     #[error(transparent)]
     Controls(#[from] MenuError<BriefingControlError>),
+    /// The screen's input handling failed.
     #[error(transparent)]
     ScreenInput(#[from] ScreenInputError<MenuError<BriefingControlError>>),
 }
@@ -511,6 +551,7 @@ fn dispatch_action(
     Ok(())
 }
 
+/// The game services the briefing screen needs while it is being created.
 pub struct BriefingFactoryServices<'a> {
     pub terrain: crate::terrain_runtime::TerrainDetailContext<'a>,
     pub registry:

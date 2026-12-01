@@ -1,3 +1,5 @@
+//! Unit tests for the frontend settings repair code.
+
 use super::*;
 use serde_json::json;
 use std::sync::atomic::{AtomicU64, Ordering};

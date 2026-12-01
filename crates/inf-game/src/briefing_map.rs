@@ -12,6 +12,7 @@ use crate::{
     scene_sprite::{DirectSpriteMode, DirectSpriteQuad},
 };
 
+/// Everything needed to draw the briefing's map backdrop.
 #[derive(Clone, Copy, Debug)]
 pub struct BriefingMapInputs {
     pub frame: BriefingSceneFrame,
@@ -21,6 +22,7 @@ pub struct BriefingMapInputs {
     pub camera_xz_words: [u16; 2],
 }
 
+/// The briefing map's backdrop: the picture tiles the map is drawn on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BriefingMapBackdrop {
     pub clip_rect: [i16; 4],
@@ -28,6 +30,7 @@ pub struct BriefingMapBackdrop {
     pub tiles: [BriefingMapTile; 4],
 }
 
+/// One tile of the briefing map backdrop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BriefingMapTile {
     pub backdrop: DirectSpriteQuad,

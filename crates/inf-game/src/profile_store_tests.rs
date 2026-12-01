@@ -1,3 +1,5 @@
+//! Unit tests for the profile store code.
+
 use super::*;
 use std::{
     sync::atomic::{AtomicU64, Ordering},

@@ -1,3 +1,5 @@
+//! Unit tests for the frontend camera code.
+
 use super::*;
 use inf_formats::ByteSpan;
 

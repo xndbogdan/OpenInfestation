@@ -28,9 +28,11 @@ use crate::profile_name_format::{
 };
 use crate::session::SessionState;
 
+/// The most profiles a save file can hold.
 pub const PROFILE_LIMIT: usize = SAVE_MAX_RECORDS;
 const WORKING_BYTES: usize = SAVE_PAYLOAD_BYTES;
 
+/// One profile as listed on the load screen.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProfileDirectoryEntry {
     pub name: Vec<u8>,
@@ -67,14 +69,19 @@ fn saved_in_pelagia(record: &SaveRecord) -> bool {
         && mission.owner_3c[LAST_CAMPAIGN_WORLD] & 2 == 0
 }
 
+/// Whether a profile slot has anything in it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ProfileStatus {
+    /// The slot has not been asked about.
     Unqueried = 0,
+    /// The slot is empty.
     EmptySlot = 2,
+    /// The slot holds a usable profile.
     Ready = 3,
 }
 
+/// The list of saved profiles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProfileDirectory {
     pub count: usize,
@@ -85,27 +92,39 @@ pub struct ProfileDirectory {
 /// native read derives this word from FILE* return values; no address is forged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProfileControlToken {
+    /// Nothing is known about the token.
     Unknown,
+    /// The token is zero.
     Zero,
+    /// The token is minus one.
     MinusOne,
 }
 
+/// Why a profile store operation failed.
 #[derive(Debug, Error)]
 pub enum ProfileStoreError {
+    /// The failure "io".
     #[error("profile file {path}: {source}")]
     Io { path: PathBuf, source: io::Error },
+    /// The failure "format".
     #[error("profile file {path}: {source}")]
     Format { path: PathBuf, source: SaveError },
+    /// Passes up a failure from `SaveError`.
     #[error(transparent)]
     Record(#[from] SaveError),
+    /// The failure "slot".
     #[error("profile slot {slot} is outside {count} occupied slots")]
     Slot { slot: usize, count: usize },
+    /// The failure "full".
     #[error("all fourteen profile slots are occupied")]
     Full,
+    /// The failure "no working record".
     #[error("profile working record has not been loaded or serialized")]
     NoWorkingRecord,
+    /// The failure "empty name".
     #[error("profile name is empty; the name-entry owner must supply its fallback")]
     EmptyName,
+    /// The failure "changed".
     #[error("profile file {0} changed after it was read; refresh before writing")]
     Changed(PathBuf),
 }
@@ -209,6 +228,7 @@ impl ProfileStore {
         })
     }
 
+    /// The save file path.
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -216,6 +236,7 @@ impl ProfileStore {
     pub fn write_attempted(&self) -> bool {
         self.write_attempted
     }
+    /// Index of the selected profile.
     pub fn selected(&self) -> usize {
         self.selected
     }
@@ -234,9 +255,11 @@ impl ProfileStore {
         self.selected = slot;
         Ok(())
     }
+    /// The last control token seen.
     pub fn control_token(&self) -> ProfileControlToken {
         self.control_token
     }
+    /// Remembers a control token.
     pub fn record_control_token(&mut self, token: ProfileControlToken) {
         self.control_token = token;
     }
@@ -245,6 +268,7 @@ impl ProfileStore {
     pub(crate) fn reset_directory_after_native_format(&mut self) {
         self.directory = Some(Vec::new());
     }
+    /// The name of the current profile, if any.
     pub fn current_name(&self) -> Option<&[u8]> {
         self.name.as_deref()
     }
@@ -265,9 +289,11 @@ impl ProfileStore {
             self.directory = None;
         }
     }
+    /// The record being worked on, if any.
     pub fn working_record(&self) -> Option<&SaveRecord> {
         self.working.as_ref()
     }
+    /// The status of the selected profile.
     pub fn query_status(&self) -> ProfileStatus {
         if self.directory.is_some() {
             ProfileStatus::Ready
@@ -316,6 +342,7 @@ impl ProfileStore {
         })
     }
 
+    /// The status of a given slot.
     pub fn slot_status(&mut self, slot: usize) -> Result<ProfileStatus, ProfileStoreError> {
         Ok(if self.entry(slot)?.is_some() {
             ProfileStatus::Ready

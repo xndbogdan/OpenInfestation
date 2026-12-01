@@ -32,16 +32,25 @@ pub use draw::{
 /// Native menu+4 uses the common counter/vector layout shared with models.
 pub use inf_formats::native_basis::NativeBasis as MenuBasis;
 
+/// One command a player gives a menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum MenuCommand {
+    /// Move to the previous item.
     Previous = 0,
+    /// Move to the next item.
     Next = 1,
+    /// Lower the selected item's value.
     AdjustPrevious = 2,
+    /// Raise the selected item's value.
     AdjustNext = 3,
+    /// Activate the selected item.
     Activate = 4,
+    /// Jump to the last item.
     SelectLast = 5,
+    /// Auxiliary command number 6 in the retail menu code.
     Auxiliary6 = 6,
+    /// Auxiliary command number 7 in the retail menu code.
     Auxiliary7 = 7,
 }
 
@@ -51,12 +60,15 @@ pub enum MenuCommand {
 /// destructor (`0040D580`, `0040D5A0`) is the base menu's `00452420`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum MenuTickPolicy {
+    /// The ordinary menu tick.
     #[default]
     Base,
+    /// The tick used by the briefing's detail menu.
     BriefingDetail,
 }
 
 impl MenuCommand {
+    /// The command's retail number.
     pub const fn native(self) -> u32 {
         self as u32
     }
@@ -75,11 +87,14 @@ impl MenuCommand {
 /// 00453360 derives visibility from gameplay owner+5C2, not network status.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuVisibility {
+    /// Shown while the owner flag is clear.
     OwnerFlagClear,
+    /// Shown while the owner flag is set.
     OwnerFlagSet,
 }
 
 impl MenuVisibility {
+    /// The command for an owner flag: set or clear.
     pub const fn from_owner_flag(set: bool) -> Self {
         if set {
             Self::OwnerFlagSet
@@ -88,6 +103,7 @@ impl MenuVisibility {
         }
     }
 
+    /// The command as a bit mask.
     pub const fn mask(self) -> u32 {
         match self {
             Self::OwnerFlagClear => 4,
@@ -96,6 +112,7 @@ impl MenuVisibility {
     }
 }
 
+/// One input to a menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuInput {
     pub command: MenuCommand,
@@ -104,6 +121,7 @@ pub struct MenuInput {
     pub context: u32,
 }
 
+/// A request a menu makes to run an action.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuActionRequest {
     pub menu_source: MenuSource,
@@ -114,6 +132,7 @@ pub struct MenuActionRequest {
     pub context: u32,
 }
 
+/// What a menu needs from the game to run its actions.
 pub trait MenuHost {
     type Error;
 
@@ -155,49 +174,71 @@ pub trait MenuHost {
     }
 }
 
+/// What happened after a menu command.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuCommandOutcome {
+    /// There was no menu to give the command to.
     NoMenu,
+    /// The command changed nothing.
     NoAction,
+    /// Navigation is locked, so the command was ignored.
     NavigationLocked,
+    /// The selection moved from one item to another.
     Selection { previous: i32, current: i32 },
+    /// An item's action was run.
     ActionDispatched,
 }
 
+/// Why a menu operation failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum MenuStateError {
+    /// The failure "item out of bounds".
     #[error("menu item index {index} is outside {count} records")]
     ItemOutOfBounds { index: i32, count: usize },
+    /// Required layout was missing.
     #[error("menu selection {selection} has no authored layout")]
     MissingLayout { selection: i32 },
+    /// The failure "no selectable item".
     #[error("menu navigation cycled without a selectable item")]
     NoSelectableItem,
+    /// The failure "selects adjacent record".
     #[error("menu navigation selects record {index} past the {count} items, which native would draw as a row")]
     SelectsAdjacentRecord { index: i32, count: usize },
+    /// The failure "record count overflow".
     #[error("menu record count exceeds native signed 32-bit indexing")]
     RecordCountOverflow,
+    /// The failure "layout out of bounds".
     #[error("menu layout index {index} is outside the authored records")]
     LayoutOutOfBounds { index: usize },
+    /// The failure "zero draw divisor".
     #[error("menu draw has a zero {field} divisor")]
     ZeroDrawDivisor { field: &'static str },
+    /// The failure "draw division overflow".
     #[error("menu draw signed division overflow")]
     DrawDivisionOverflow,
+    /// The failure "draw traversal cycle".
     #[error("menu draw traversal cycled without reaching a visible row")]
     DrawTraversalCycle,
+    /// The failure "unsupported profile hook".
     #[error("menu host does not implement the required profile {hook} hook")]
     UnsupportedProfileHook { hook: &'static str },
 }
 
+/// Why a menu command failed.
 #[derive(Debug, Error)]
 pub enum MenuError<E> {
+    /// The menu state rejected the operation.
     #[error(transparent)]
     State(#[from] MenuStateError),
+    /// The host (platform) callback reported a failure.
     #[error("menu host callback failed")]
     Host(E),
+    /// Passes up a failure from `ProfileStoreError`.
     #[error(transparent)]
     ProfileStore(#[from] ProfileStoreError),
 }
 
+/// One open menu: its items, selection, scroll and age.
 #[derive(Clone, Debug)]
 pub struct MenuState {
     data: MenuData,
@@ -237,21 +278,27 @@ impl MenuState {
         self
     }
 
+    /// The menu's data.
     pub fn data(&self) -> &MenuData {
         &self.data
     }
+    /// Index of the selected item.
     pub fn selection(&self) -> i32 {
         self.selection
     }
+    /// Index of the first visible item.
     pub fn scroll_start(&self) -> i32 {
         self.scroll_start
     }
+    /// How long the menu has been open, in milliseconds.
     pub fn age_millis(&self) -> i32 {
         self.age_millis
     }
+    /// Whether navigation is locked.
     pub fn navigation_locked(&self) -> bool {
         self.navigation_locked
     }
+    /// Locks or unlocks navigation.
     pub fn set_navigation_locked(&mut self, locked: bool) {
         self.navigation_locked = locked;
     }
@@ -394,6 +441,7 @@ enum PreparedCommand {
     Action(MenuActionRequest),
 }
 
+/// How a menu controller is set up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuControllerSpec {
     /// 00453380 first argument, stored at +20 (not a resource identifier).
@@ -401,14 +449,19 @@ pub struct MenuControllerSpec {
     pub viewport: [i16; 4],
 }
 
+/// The kind of menu that owns an entry on the stack.
 #[derive(Clone, Debug)]
 pub enum MenuOwner {
+    /// A menu read from the executable.
     Authored(MenuState),
+    /// The profile menu.
     Profile(ProfileMenu),
+    /// A network menu.
     Network(NetworkMenu),
 }
 
 impl MenuOwner {
+    /// The plain menu state under any kind of owner.
     pub fn base(&self) -> &MenuState {
         match self {
             Self::Authored(menu) => menu,
@@ -417,6 +470,7 @@ impl MenuOwner {
         }
     }
 
+    /// The plain menu state, for changing.
     pub fn base_mut(&mut self) -> &mut MenuState {
         match self {
             Self::Authored(menu) => menu,
@@ -456,6 +510,7 @@ pub struct MenuStack {
 }
 
 impl MenuStack {
+    /// Creates an empty stack with the given set-up.
     pub fn new(spec: MenuControllerSpec) -> Self {
         Self {
             menus: Vec::new(),
@@ -465,6 +520,7 @@ impl MenuStack {
             drawn: false,
         }
     }
+    /// How the stack was set up.
     pub fn spec(&self) -> MenuControllerSpec {
         self.spec
     }
@@ -473,36 +529,47 @@ impl MenuStack {
     pub fn set_viewport(&mut self, viewport: [i16; 4]) {
         self.spec.viewport = viewport;
     }
+    /// How many menus are open.
     pub fn len(&self) -> usize {
         self.menus.len()
     }
+    /// Whether no menu is open.
     pub fn is_empty(&self) -> bool {
         self.menus.is_empty()
     }
+    /// The menu on top.
     pub fn current(&self) -> Option<&MenuState> {
         self.menus.last().map(MenuOwner::base)
     }
+    /// The menu on top, for changing.
     pub fn current_mut(&mut self) -> Option<&mut MenuState> {
         self.menus.last_mut().map(MenuOwner::base_mut)
     }
+    /// The owner of the menu on top.
     pub fn current_owner(&self) -> Option<&MenuOwner> {
         self.menus.last()
     }
+    /// The owner of the menu on top, for changing.
     pub fn current_owner_mut(&mut self) -> Option<&mut MenuOwner> {
         self.menus.last_mut()
     }
+    /// The top owner and the stack's active flag, for changing.
     pub fn current_owner_and_active_mut(&mut self) -> Option<(&mut MenuOwner, &mut bool)> {
         self.menus.last_mut().map(|owner| (owner, &mut self.active))
     }
+    /// The current fade level.
     pub fn fade(&self) -> i32 {
         self.fade
     }
+    /// Whether the menu has been drawn.
     pub fn drawn(&self) -> bool {
         self.drawn
     }
+    /// Whether the menu stack is active.
     pub fn active(&self) -> bool {
         self.active
     }
+    /// Sets whether the stack is active.
     pub fn set_active(&mut self, active: bool) {
         self.active = active;
     }
@@ -535,12 +602,14 @@ impl MenuStack {
         self.drawn = false;
     }
 
+    /// Resets the age of the top menu.
     pub fn reset_current_ages(&mut self) {
         if let Some(menu) = self.current_mut() {
             menu.reset_ages();
         }
     }
 
+    /// Gives a command to the top menu.
     pub fn command<H: MenuHost>(
         &mut self,
         input: MenuInput,

@@ -1,3 +1,5 @@
+//! The row layouts the profile (load, copy, delete) menus are built from, read from the executable.
+//!
 //! The five row templates and two process-owned layout arrays copied/bound by
 //! 00449410. These are not an authored 20-byte menu definition.
 
@@ -11,12 +13,16 @@ use thiserror::Error;
 
 use crate::menu::MenuLayouts;
 
+/// Why reading the profile menu templates failed.
 #[derive(Debug, Error)]
 pub enum ProfileTemplateError {
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// Passes up a failure from `FrontendError`.
     #[error(transparent)]
     Table(#[from] FrontendError),
+    /// The failure "terminator".
     #[error("profile layout terminator {address:#010x} has nonzero flags")]
     Terminator { address: u32 },
 }
@@ -34,6 +40,7 @@ pub struct ProfileMenuTemplates {
 }
 
 impl ProfileMenuTemplates {
+    /// Reads the profile menu templates from the executable.
     pub fn parse(executable: &[u8]) -> Result<Self, ProfileTemplateError> {
         Self::decode(FrontendExecutable::parse(executable)?.data())
     }

@@ -10,17 +10,23 @@
 
 use inf_formats::FrontendCameraPreset;
 
+/// How the player came to the frontend: the first time, or back from a game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrontendEntry {
+    /// The first time the player enters the frontend this run.
     First,
+    /// The player is back in the frontend after a game.
     Returning,
 }
 
 /// 00484E00 selects these policies from global 0055F14D and screen +11C.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CameraMotion {
+    /// The camera motion of a first entry.
     FirstEntry,
+    /// The camera motion of a return to the frontend.
     Returning,
+    /// The camera motion at accelerated speed.
     Accelerated,
 }
 
@@ -35,6 +41,7 @@ impl CameraMotion {
     }
 }
 
+/// A camera value that eases toward a target like a spring.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CameraSpring {
     pub position: [i32; 3],
@@ -71,6 +78,7 @@ impl CameraSpring {
     }
 }
 
+/// Which camera preset the frontend picked, and the dwell time before the next.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PresetSelection {
     /// 00484AC0 writes screen +120 = 1 only for preset index 9. Other selections
@@ -78,6 +86,7 @@ pub struct PresetSelection {
     pub restart_timer_0120: bool,
 }
 
+/// The frontend's fly-around camera (eye point and look-at point).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FrontendCamera {
     eye: CameraSpring,
@@ -122,12 +131,15 @@ impl FrontendCamera {
         camera
     }
 
+    /// The camera's eye point.
     pub fn eye(&self) -> &CameraSpring {
         &self.eye
     }
+    /// The point the camera looks at.
     pub fn look_at(&self) -> &CameraSpring {
         &self.look_at
     }
+    /// Index of the camera preset in use.
     pub fn selected_preset(&self) -> u32 {
         self.selected_preset
     }
@@ -161,6 +173,7 @@ impl FrontendCamera {
             .all(|(target, current)| target.wrapping_sub(current).wrapping_abs() < 100)
     }
 
+    /// Moves the camera forward by a time step.
     pub fn advance(&mut self, delta_micros: i32, motion: CameraMotion, speed_scale: i32) {
         let [eye_speed, look_speed] = motion.speeds(speed_scale);
         self.eye.advance(eye_speed, delta_micros);
@@ -273,12 +286,15 @@ pub struct AnimationClock {
 }
 
 impl AnimationClock {
+    /// Resets the animation to its start.
     pub fn reset(&mut self) {
         *self = Self::default();
     }
+    /// Total animation time so far, in microseconds.
     pub fn accumulated_micros(&self) -> u64 {
         self.accumulated_micros
     }
+    /// The clock value as a plain number.
     pub fn value(&self) -> u32 {
         self.value
     }

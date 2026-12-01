@@ -24,12 +24,14 @@ pub struct BriefingCameraInputs<'a> {
     pub math: &'a MenuBasisMath,
 }
 
+/// The world facts the briefing camera reads each tick (terrain and the mission's camera records).
 #[derive(Clone, Copy)]
 pub struct BriefingCameraWorld<'a> {
     pub arena: &'a ObjectArena,
     pub terrain: &'a TerrainRuntime,
 }
 
+/// The briefing's flying camera: where it is, where it looks and how it glides between records.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BriefingCameraState {
     /// Screen +160/+162/+164, wrapping world WORDs.
@@ -38,6 +40,7 @@ pub struct BriefingCameraState {
     target_xz: [u16; 2],
 }
 
+/// What one briefing camera tick produced.
 #[derive(Clone, Copy, Debug)]
 pub struct BriefingCameraTick {
     pub record: BriefingCamera,
@@ -47,6 +50,7 @@ pub struct BriefingCameraTick {
     pub terrain_camera_disabled: bool,
 }
 
+/// The motion of the briefing camera during one tick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BriefingCameraMotion {
     /// C770 takes the special decrement-to-0x10 map-scale branch.
@@ -57,10 +61,12 @@ pub struct BriefingCameraMotion {
 }
 
 impl BriefingCameraState {
+    /// The camera position as the game's three 16-bit coordinate words.
     pub fn current_words(&self) -> [u16; 3] {
         self.current
     }
 
+    /// The point the camera looks at, as its two ground-plane (X, Z) words.
     pub fn target_xz_words(&self) -> [u16; 2] {
         self.target_xz
     }
@@ -103,6 +109,7 @@ impl BriefingCameraState {
         Ok(())
     }
 
+    /// Moves the camera one tick toward its target for the current briefing record.
     pub fn tick(
         &mut self,
         request: BriefingCameraTick,

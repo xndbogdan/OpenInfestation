@@ -1,3 +1,5 @@
+//! Unit tests for the frontend settings code.
+
 use super::*;
 use crate::name_entry::LoadedIdentity;
 use crate::player_identity::{IdentityRead, PlayerIdentity};

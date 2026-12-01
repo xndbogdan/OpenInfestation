@@ -1,3 +1,5 @@
+//! Unit tests for the briefing terrain code.
+
 use super::*;
 use crate::{frontend_assets::FrontendAssets, frontend_camera::AnimationClock};
 

@@ -81,6 +81,7 @@ pub enum FrontendAppClock {
     FixedStep { micros: u32 },
 }
 
+/// Everything the launcher or command line asks the game to do for one run.
 #[derive(Clone, Debug)]
 pub struct FrontendAppRequest {
     pub data_root: PathBuf,
@@ -201,6 +202,7 @@ pub struct FrontendAppRequest {
     pub session_replay: Option<crate::session_log::SessionReplay>,
 }
 
+/// Request to record the session to a log for later replay.
 #[derive(Clone, Debug)]
 pub struct SessionRecordRequest {
     pub path: PathBuf,
@@ -215,6 +217,7 @@ pub struct FrontendAppStartup {
     pub clear_rgba: [u8; 4],
 }
 
+/// What a finished run reports back to the caller.
 #[derive(Debug)]
 pub struct FrontendAppReport {
     pub frames: u64,
@@ -264,34 +267,49 @@ mod session_host;
 use display::InheritedScene;
 use session_host::{AppFrame, AppFrameError, AppIo, AppRender, StagedDisplay};
 
+/// Why a game run failed.
 #[derive(Debug, Error)]
 pub enum FrontendAppError {
+    /// The failure "capture".
     #[error("session recording: {0}")]
     Capture(String),
+    /// The failure "request".
     #[error("frontend request: {0}")]
     Request(&'static str),
+    /// The failure "session log".
     #[error("session log: {0}")]
     SessionLog(String),
+    /// The failure "audio out".
     #[error("audio render: {0}")]
     AudioOut(String),
+    /// Looking up a render resource failed.
     #[error(transparent)]
     Resource(#[from] crate::Error),
+    /// Loading the frontend assets failed.
     #[error(transparent)]
     Assets(#[from] FrontendAssetError),
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// Passes up a failure from `LoadingModelStartupError`.
     #[error(transparent)]
     LoadingModel(#[from] crate::loading_model::LoadingModelStartupError),
+    /// The renderer backend reported a failure.
     #[error(transparent)]
     Backend(#[from] SoftwareSceneError),
+    /// Passes up a failure from `FrontendDisplayError`.
     #[error(transparent)]
     Display(#[from] FrontendDisplayError),
+    /// Passes up a failure from `FrontendRuntimeError`.
     #[error(transparent)]
     Runtime(#[from] FrontendRuntimeError),
+    /// Passes up a failure from `ProfileStoreError`.
     #[error(transparent)]
     Profiles(#[from] ProfileStoreError),
+    /// Passes up a failure from `PortBootError`.
     #[error(transparent)]
     Boot(#[from] PortBootError),
+    /// The failure "session".
     #[error("session frame {frame} failed: {source}")]
     Session {
         frame: u64,
@@ -309,16 +327,20 @@ pub enum FrontendAppError {
     /// selection) failed before the scheduled loop.
     #[error("title boot failed: {0}")]
     Entry(#[source] SessionError<PortSessionErrorOf<SdlPlatform>>),
+    /// The failure "teardown".
     #[error("session teardown failed: {0}")]
     Teardown(String),
+    /// The failure "sdl".
     #[error("SDL frontend presentation: {0}")]
     Sdl(String),
+    /// The failure "snapshot".
     #[error("cannot write frontend snapshot {path}: {source}")]
     Snapshot {
         path: PathBuf,
         #[source]
         source: std::io::Error,
     },
+    /// Passes up a failure from `EncodingError`.
     #[error(transparent)]
     Png(#[from] png::EncodingError),
 }

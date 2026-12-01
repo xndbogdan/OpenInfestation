@@ -26,20 +26,26 @@ use crate::{
     HandlerResources, ResidentRuntime,
 };
 
+/// Why a display setting or video mode change failed.
 #[derive(Debug, Error)]
 pub enum FrontendDisplayError {
+    /// The failure "dimensions".
     #[error("unsupported frontend display dimensions {0:?}")]
     Dimensions([u32; 2]),
+    /// The failure "variant index".
     #[error("unsupported frontend display variant {0}")]
     VariantIndex(u32),
+    /// The failure "variant".
     #[error("frontend display {dimensions:?} requires OVL variant {expected}, received {actual}")]
     Variant {
         dimensions: [u32; 2],
         expected: u8,
         actual: u8,
     },
+    /// The failure "focal".
     #[error("frontend focal H2 slot {0} is missing or has an invalid registration")]
     Focal(u16),
+    /// Looking up a render resource failed.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
 }
@@ -114,6 +120,7 @@ pub enum PresentationClear {
 }
 
 impl PresentationClear {
+    /// The slot number the display variant occupies in its table.
     pub const fn slot(self) -> i32 {
         match self {
             Self::Standard => 0x20,

@@ -1,3 +1,5 @@
+//! Draws the rings and labels the mission briefing puts on its map for objects of interest.
+//!
 //! Independent map annotation tail of 00472D30, after the ordinary actor pass.
 //! The map annotation (class 87) owns the label, radius and colour; these inputs retain one wrapped tile.
 
@@ -9,6 +11,7 @@ use crate::{
     scene_sprite::{DirectSpriteMode, DirectSpriteQuad},
 };
 
+/// One marker on the briefing map: a position, a radius ring and a label.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BriefingMapAnnotation {
     pub position_words: Option<[u16; 3]>,
@@ -18,6 +21,7 @@ pub struct BriefingMapAnnotation {
 }
 
 impl BriefingMapAnnotation {
+    /// Reads a map annotation from a world object.
     pub fn from_arena(arena: &ObjectArena, id: ObjectId) -> Result<Self, ObjectError> {
         let annotation = arena.map_annotation(id)?;
         Ok(Self {
@@ -29,6 +33,7 @@ impl BriefingMapAnnotation {
     }
 }
 
+/// Everything needed to draw the briefing map's annotations.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BriefingAnnotationInputs {
     pub tile: BriefingMarkerTile,
@@ -39,9 +44,12 @@ pub struct BriefingAnnotationInputs {
     pub radius_high_byte: u8,
 }
 
+/// One thing to draw for a map annotation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BriefingAnnotationDraw {
+    /// A ring drawn around a map position.
     Radius(DirectSpriteQuad),
+    /// A text label drawn on the map.
     Label {
         /// Native "%d" reads the entire DWORD; command 2 writes a zero-extended WORD.
         label: i32,
@@ -50,10 +58,13 @@ pub enum BriefingAnnotationDraw {
     },
 }
 
+/// Why drawing a map annotation failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum BriefingAnnotationError<E> {
+    /// Required position was missing.
     #[error("map annotation has unknown object position WORDs")]
     MissingPosition,
+    /// Looking up a render resource failed.
     #[error("map annotation style lookup failed: {0}")]
     Resource(E),
 }

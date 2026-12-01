@@ -67,8 +67,11 @@ pub const KEY_CONFIG_PAGE_ADDRESSES: [u32; 2] = [0x0053_5b70, 0x0053_5b88];
 
 /// Row actions of the three pages.
 pub const START_CAPTURE_ACTION: u32 = 0x0044_4b20;
+/// Retail address of the action that restores default keys.
 pub const RESTORE_DEFAULTS_ACTION: u32 = 0x0044_4b50;
+/// Retail address of the action that opens the next key page.
 pub const PUSH_PAGE_ACTION: u32 = 0x0045_3be0;
+/// Retail address of the action that goes back a key page.
 pub const POP_PAGE_ACTION: u32 = 0x0045_3c50;
 
 /// `00444D60`: the screen serves only requested phase 12.
@@ -76,6 +79,7 @@ pub fn key_config_reuses_phase(requested: SessionPhase) -> bool {
     requested == SessionPhase::Phase12
 }
 
+/// Settings for creating the key setup screen.
 #[derive(Clone, Copy, Debug)]
 pub struct KeyConfigScreenConfig {
     pub attachment: ScreenAttachment,
@@ -98,6 +102,7 @@ pub struct KeyConfigTemplates {
 }
 
 impl KeyConfigTemplates {
+    /// Reads the key setup menus out of the frontend assets.
     pub fn parse(assets: &FrontendAssets) -> Result<Self, FrontendAssetError> {
         Ok(Self {
             root: MenuData::new(assets.menu_definition(KEY_CONFIG_MENU_ADDRESS)?),
@@ -116,12 +121,14 @@ impl KeyConfigTemplates {
     }
 }
 
+/// The game services the key setup screen needs while created.
 pub struct KeyConfigFactoryServices<'a, D> {
     pub registry: &'a mut ScreenRegistry<D, InputContextId>,
     pub input: &'a mut InputRuntime,
     pub assets: &'a FrontendAssets,
 }
 
+/// What the key setup screen needs from the game.
 pub trait KeyConfigFactoryHost {
     type Error;
     fn enumerate_calibrated_devices(
@@ -143,43 +150,60 @@ pub trait KeyConfigEffects {
     fn basis(&self) -> &MenuBasisMath;
 }
 
+/// Why a key setup operation failed.
 #[derive(Debug, Error)]
 pub enum KeyConfigScreenError<E> {
+    /// The screen was in the wrong lifecycle phase for this call.
     #[error("key configuration requires {expected:?}, currently {actual:?}")]
     Lifecycle {
         expected: ScreenLifecycle,
         actual: ScreenLifecycle,
     },
+    /// The screen asked for a session phase it cannot move to.
     #[error("00444AC0 serves requested phase 12, not {0:?}")]
     RequestedPhase(SessionPhase),
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Installing or releasing the screen's input bindings failed.
     #[error(transparent)]
     Bindings(#[from] FrontendBindingError),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] InputStateError),
+    /// Loading the frontend assets failed.
     #[error(transparent)]
     Assets(#[from] FrontendAssetError),
+    /// The key bindings could not be read or applied.
     #[error(transparent)]
     KeyBindings(#[from] KeyBindingError),
+    /// The failure "menu".
     #[error("key configuration menu: {0}")]
     Menu(String),
+    /// The screen's input handling failed.
     #[error("key configuration base input stopped: {0}")]
     ScreenInput(String),
+    /// A callback arrived under the wrong input context.
     #[error("key configuration callback context {actual} does not match owner {expected}")]
     Context { expected: u32, actual: u32 },
+    /// A callback address this screen does not handle.
     #[error("key configuration input callback {0:#010x} has no owner")]
     UnknownCallback(u32),
+    /// The failure "unknown action".
     #[error("key configuration row action {0:#010x} has no owner")]
     UnknownAction(u32),
+    /// The failure "row".
     #[error("key configuration row {0} is outside the 44 authored rows")]
     Row(u32),
+    /// The failure "capture overrun".
     #[error("{0} keys held; 004F5230 overruns its 4-byte buffer natively")]
     CaptureOverrun(u32),
+    /// The host (platform) callback reported a failure.
     #[error("required key configuration effect failed")]
     Host(E),
 }
 
+/// The key setup screen where the player rebinds controls.
 #[derive(Debug)]
 pub struct KeyConfigScreen {
     config: KeyConfigScreenConfig,
@@ -196,6 +220,7 @@ pub struct KeyConfigScreen {
 }
 
 impl KeyConfigScreen {
+    /// Creates the screen, not yet initialised.
     pub fn new(config: KeyConfigScreenConfig, assets: &FrontendAssets) -> Self {
         Self {
             bindings: FrontendBindings::new(
@@ -214,30 +239,38 @@ impl KeyConfigScreen {
         }
     }
 
+    /// Where the screen is in its lifecycle.
     pub fn lifecycle(&self) -> ScreenLifecycle {
         self.lifecycle
     }
+    /// The screen's registry id.
     pub fn id(&self) -> Option<ScreenId> {
         self.id
     }
+    /// The screen's input bindings.
     pub fn bindings(&self) -> &FrontendBindings {
         &self.bindings
     }
+    /// The screen's input state.
     pub fn screen_input(&self) -> &ScreenInput {
         &self.input
     }
+    /// The screen's menus, once created.
     pub fn menus(&self) -> Option<&MenuStack> {
         self.menus.as_ref()
     }
     pub(crate) fn menus_mut(&mut self) -> Option<&mut MenuStack> {
         self.menus.as_mut()
     }
+    /// The session phase to return to when leaving the screen.
     pub fn return_phase(&self) -> SessionPhase {
         self.return_phase
     }
+    /// The key capture in progress, if any.
     pub fn capture(&self) -> Option<KeyCapture> {
         self.capture
     }
+    /// Whether the given row is waiting for a key press.
     pub fn row_capturing(&self, row: usize) -> bool {
         self.capture_rows.get(row).copied().unwrap_or(false)
     }

@@ -56,6 +56,7 @@ use crate::screen_renderer_preparation::{prepare_screen_renderer, ScreenRenderer
 use crate::session::{SessionPhase, SessionState};
 use crate::world_mission::WorldMission;
 
+/// The callback context number this screen's input uses.
 pub const INTRO_RESULTS_CALLBACK_CONTEXT: u32 = 6;
 
 /// 0042B190, 0042B350 and 0042B510: the panels' 500 ms stage at scale 0x6000.
@@ -80,6 +81,7 @@ const BEST_MEDAL: i32 = 3;
 const SHOW_OR_CONTINUE: u32 = 0x0042_aa60;
 const SAVE: u32 = 0x0042_aaa0;
 
+/// A feature of the retail screen this port does not run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IntroResultsSkippedFeature {
     /// Live W+15 (G+1C5) has no supplied writer after input selection.
@@ -88,18 +90,23 @@ pub enum IntroResultsSkippedFeature {
     ConstructorProfileStoreUnavailable,
 }
 
+/// Settings for creating the intro/results screen.
 #[derive(Clone, Copy, Debug)]
 pub struct IntroResultsScreenConfig {
     pub attachment: ScreenAttachment,
     pub callback_context: u32,
 }
 
+/// What the screen asks the profile store to do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IntroResultsProfileOperation {
+    /// Write the profile out.
     Serialize,
+    /// Read the profile back in.
     Restore,
 }
 
+/// What the screen needs from the game when it is created.
 pub trait IntroResultsFactoryHost {
     /// Exact BYTE0 writer 0042AC48, before device enumeration.
     fn reset_loading_mode_42ac48(&mut self);
@@ -128,6 +135,7 @@ pub trait IntroResultsFactoryHost {
     fn player_name(&mut self) -> Result<Vec<u8>, String>;
 }
 
+/// What the screen needs from the game each tick.
 pub trait IntroResultsTickHost {
     type Error;
     fn request_phase(
@@ -164,24 +172,32 @@ pub struct IntroResultsTickServices<'a> {
 /// controller state retail never builds here.
 #[derive(Debug, Error)]
 pub enum IntroResultsMenuError {
+    /// Required profile store was missing.
     #[error("the results profile menu has no save owner lent")]
     MissingProfileStore,
+    /// Required templates was missing.
     #[error("the results profile menu has no row templates")]
     MissingTemplates,
+    /// Required controller was missing.
     #[error("the results controller +100 is missing")]
     MissingController,
+    /// The failure "authored menu".
     #[error("the results controller holds a menu 00449A00 never pushes")]
     AuthoredMenu,
     /// With +5C2 clear the menu's load and new-name paths select a
     /// frontend camera or flag a frontend transition; phase 8 has neither.
     #[error("the results profile menu reached {0}, which only the frontend owns")]
     FrontendOnly(&'static str),
+    /// The menu state rejected the operation.
     #[error(transparent)]
     State(#[from] MenuStateError),
+    /// The profile store reported a failure.
     #[error(transparent)]
     Store(#[from] ProfileStoreError),
+    /// The failure "profile".
     #[error(transparent)]
     Profile(ProfileMenuError<Infallible>),
+    /// The failure "phase".
     #[error("the results profile menu requested phase {0}, which is not a phase")]
     Phase(u32),
 }
@@ -197,11 +213,13 @@ pub enum IntroResultsDrawOutcome {
     Page,
 }
 
+/// What the intro/results screen is asked to draw.
 pub struct IntroResultsDrawRequest<'a> {
     pub attract: bool,
     pub mission: Option<&'a WorldMission>,
 }
 
+/// What the screen needs from the renderer to draw.
 pub trait IntroResultsDrawHost<E>: ScreenRendererPreparationHost<E> {
     /// 00495900 returns the full DWORD surface+0, in pixels.
     fn surface_width_pixels(&mut self) -> Result<u32, E>;
@@ -253,36 +271,49 @@ impl ResultsFlags {
     }
 }
 
+/// Why an intro/results screen operation failed.
 #[derive(Debug, Error)]
 pub enum IntroResultsScreenError<E> {
+    /// The screen was in the wrong lifecycle phase for this call.
     #[error("intro results requires {expected:?}, currently {actual:?}")]
     Lifecycle {
         expected: ScreenLifecycle,
         actual: ScreenLifecycle,
     },
+    /// The screen asked for a session phase it cannot move to.
     #[error("0042A970 serves requested phase8, not {0:?}")]
     RequestedPhase(SessionPhase),
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Installing or releasing the screen's input bindings failed.
     #[error(transparent)]
     Bindings(#[from] FrontendBindingError),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] InputStateError),
+    /// Passes up a failure from `PlayerCommandError`.
     #[error(transparent)]
     PlayerCommand(#[from] PlayerCommandError),
+    /// Passes up a failure from `PlayerAttachError`.
     #[error(transparent)]
     Player(#[from] PlayerAttachError),
+    /// The screen's input handling failed.
     #[error(transparent)]
     ScreenInput(#[from] ScreenInputError<IntroResultsMenuError>),
+    /// Passes up a failure from `IntroResultsMenuError`.
     #[error(transparent)]
     Menu(#[from] IntroResultsMenuError),
+    /// The failure "tick stopped".
     #[error("intro results first Tick stopped after a retained prefix")]
     TickStopped,
+    /// The failure "draw mission unavailable".
     #[error("0042C314 requires the actual current world owner after both width reads")]
     DrawMissionUnavailable,
     /// State retail reads without a check, where it would fault.
     #[error("0042C2B0's results draw reads {0}, which is missing")]
     DrawState(&'static str),
+    /// The host (platform) callback reported a failure.
     #[error("required intro results effect failed")]
     Host(E),
     /// The final world's credits (`0042AB00`): the player's name or the
@@ -291,6 +322,7 @@ pub enum IntroResultsScreenError<E> {
     Credits(String),
 }
 
+/// The screen that plays the intro movie and then shows mission results and saves the profile.
 #[derive(Debug)]
 pub struct IntroResultsScreen {
     config: IntroResultsScreenConfig,
@@ -325,6 +357,7 @@ pub struct IntroResultsScreen {
 }
 
 impl IntroResultsScreen {
+    /// Creates the screen, not yet initialised.
     pub fn new(config: IntroResultsScreenConfig, assets: &FrontendAssets) -> Self {
         Self {
             config,
@@ -359,28 +392,35 @@ impl IntroResultsScreen {
         self.credits.as_ref()
     }
 
+    /// Where the screen is in its lifecycle.
     pub fn lifecycle(&self) -> ScreenLifecycle {
         self.lifecycle
     }
+    /// The screen's registry id.
     pub fn id(&self) -> Option<ScreenId> {
         self.id
     }
+    /// How many ticks the screen has run.
     pub fn ticks(&self) -> u64 {
         self.ticks
     }
 
+    /// The screen's player word at retail offset 144; not named yet.
     pub fn player_word_144(&self) -> u16 {
         self.player_word_144
     }
 
+    /// The screen's input state.
     pub fn input(&self) -> &ScreenInput {
         &self.input
     }
 
+    /// The screen's elapsed time at retail offset 14C, in milliseconds.
     pub fn elapsed_millis_14c(&self) -> i32 {
         self.elapsed_millis_14c
     }
 
+    /// Whether the intro's delay has run out.
     pub fn intro_delay_elapsed(&self) -> bool {
         self.flags.delay_f4
     }
@@ -602,6 +642,7 @@ impl IntroResultsScreen {
         }
     }
 
+    /// Creates everything the screen needs.
     pub fn initialize<H: IntroResultsFactoryHost>(
         &mut self,
         services: &mut IntroResultsFactoryServices<'_>,
@@ -890,6 +931,7 @@ impl IntroResultsScreen {
         Ok(ScreenAnalogDirection::Neutral)
     }
 
+    /// Draws the screen.
     pub fn draw<H, E>(
         &self,
         request: IntroResultsDrawRequest<'_>,
@@ -970,6 +1012,7 @@ impl IntroResultsScreen {
     }
 }
 
+/// The game services the screen needs while created.
 pub struct IntroResultsFactoryServices<'a> {
     pub registry:
         &'a mut ScreenRegistry<crate::frontend_renderer::FrontendRenderContext, InputContextId>,

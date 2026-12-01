@@ -23,6 +23,7 @@ const ROWS: i32 = 143;
 /// `0042AF7A`: the text's flags.
 pub const TEXT_FLAGS: u32 = 2;
 
+/// The text of one credit line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CreditText {
     /// An H0 slot; out of the pool's range it draws nothing.
@@ -35,6 +36,7 @@ pub enum CreditText {
     Blank,
 }
 
+/// One line of the end credits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CreditLine {
     pub text: CreditText,
@@ -53,8 +55,10 @@ pub struct CreditDraw {
     pub color: u32,
 }
 
+/// Why reading the credits failed.
 #[derive(Debug, Error)]
 pub enum CreditsError {
+    /// Passes up a failure from `FrontendExecutableError`.
     #[error("credits table: {0}")]
     Table(#[from] FrontendExecutableError),
     /// `0042AF61` divides by the period and `0042B03F`/`0042B05E` by the
@@ -74,6 +78,7 @@ pub struct FinalCredits {
 }
 
 impl FinalCredits {
+    /// Loads the credits from the executable.
     pub fn load(
         executable: FrontendExecutable<'_>,
         player_name: Vec<u8>,

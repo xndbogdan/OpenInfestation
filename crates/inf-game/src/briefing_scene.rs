@@ -25,6 +25,7 @@ use crate::{
     panel_frame::{draw_panel_frame, PanelFrame},
 };
 
+/// One frame of the briefing's 3-D scene (terrain, model and camera).
 #[derive(Clone, Copy, Debug)]
 pub struct BriefingSceneFrame {
     /// Shared context-template fade pair, original focal words 00546F20/24,

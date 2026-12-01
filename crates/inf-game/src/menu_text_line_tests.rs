@@ -1,3 +1,5 @@
+//! Unit tests for the menu text line code.
+
 use super::{tests::*, *};
 
 fn line_request<'a>(font: &'a Font, text: &'a [u8]) -> LineTextRequest<'a> {

@@ -22,6 +22,7 @@ use inf_formats::{
 };
 use thiserror::Error;
 
+/// The briefing's menu layouts, read from the executable: the list of briefing entries and the detail view.
 #[derive(Clone, Debug)]
 pub struct BriefingMenuTemplates {
     root: MenuData,
@@ -30,6 +31,7 @@ pub struct BriefingMenuTemplates {
 }
 
 impl BriefingMenuTemplates {
+    /// Reads the briefing menu layouts out of the frontend assets.
     pub fn parse(assets: &FrontendAssets) -> Result<Self, FrontendAssetError> {
         Ok(Self {
             root: MenuData::new(assets.menu_definition(BRIEFING_MENU_ADDRESS)?),
@@ -39,6 +41,7 @@ impl BriefingMenuTemplates {
     }
 }
 
+/// The briefing menus as the player drives them: which entry is selected and which panel is open.
 #[derive(Debug)]
 pub struct BriefingControls {
     pub root: MenuStack,
@@ -47,13 +50,16 @@ pub struct BriefingControls {
     list_active: bool,
 }
 
+/// Why a briefing control action failed.
 #[derive(Debug, Error)]
 pub enum BriefingControlError {
+    /// The failure "action".
     #[error("briefing menu callback {0:#010x} has no native owner")]
     Action(u32),
 }
 
 impl BriefingControls {
+    /// Builds the briefing menus for a mission, with the given mission pre-selected.
     pub fn new(templates: BriefingMenuTemplates, mission_selection: u32) -> Self {
         // 0040A420 patches only the root header's string argument.
         templates.root.records_mut().items[0].draw_arguments[0] =
@@ -101,6 +107,7 @@ impl BriefingControls {
         Ok(())
     }
 
+    /// Applies a menu command (previous, next, confirm...) to the briefing menus.
     pub fn command(
         &mut self,
         command: MenuCommand,
@@ -125,6 +132,7 @@ impl BriefingControls {
         Ok(())
     }
 
+    /// Applies the effect of an activated briefing menu entry, such as opening a record.
     pub fn apply_effect(
         &mut self,
         effect: &BriefingTickEffect,
@@ -185,6 +193,7 @@ impl BriefingControls {
         Ok(())
     }
 
+    /// Sets how many rows of the briefing list are currently shown.
     pub fn visible_list_rows(&mut self, rows: u8) {
         if self.list_active {
             let mut records = self.templates.list.records_mut();

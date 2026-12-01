@@ -16,6 +16,7 @@ use crate::briefing_camera::{BriefingCameraInputs, BriefingCameraState, Briefing
 use crate::name_entry::name_entry_rng_next;
 use crate::scheduler::SchedulerTick;
 
+/// The outside conditions that can end the briefing early (mission status, attract mode, timers).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BriefingGates {
     /// Current mission's +3C DWORD, selected using runtime +A0.
@@ -24,28 +25,44 @@ pub struct BriefingGates {
     pub attract_mode: bool,
 }
 
+/// Why the briefing ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BriefingFinishReason {
+    /// The mission has no briefing records, so there is nothing to show.
     NoRecords,
+    /// The mission status has its bit 8 set (mission status flag in the player's save).
     MissionStatusBit8,
+    /// The mission status has its bit 2 set (mission status flag in the player's save).
     MissionStatusBit2,
+    /// The game is in attract mode, which skips the briefing.
     AttractMode,
+    /// The briefing's start timer ran out.
     StartTimer,
 }
 
+/// Which stage of the briefing is on screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BriefingMode {
+    /// The briefing is opening (its panels are sliding in).
     Opening,
+    /// One record is shown in detail.
     Detail,
+    /// The list of briefing records is shown.
     List,
 }
 
+/// One of the animated panels of the briefing screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BriefingPanel {
+    /// The map panel.
     Map,
+    /// The terrain view panel.
     Terrain,
+    /// The 3-D model panel.
     Model,
+    /// The text panel.
     Text,
+    /// The header strip.
     Header,
 }
 
@@ -64,12 +81,16 @@ impl BriefingPanel {
 /// The briefing's five panels are `0040D6A0` panel objects.
 pub use crate::panel_animation::PanelAnimation as BriefingPanelAnimation;
 
+/// Something the briefing wants the rest of the game to do after a tick.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BriefingTickEffect {
+    /// Resume the world's music after the briefing.
     ResumeWorldMusic,
+    /// Play a sound cue from the given slot.
     PlayCue {
         cue: u32,
     },
+    /// Advance the text reveal controller.
     TickTextController {
         delta_micros: i32,
     },
@@ -77,12 +98,15 @@ pub enum BriefingTickEffect {
     AdvanceSharedAnimation {
         delta_micros: u32,
     },
+    /// Reveal more rows of the record list.
     RevealListRows {
         rows: u8,
     },
+    /// The player activated a record.
     RecordActivated {
         index: u32,
     },
+    /// Show the record list.
     ShowList,
     /// Player controller `00413950`, before native list construction or close.
     ControllerCommand {
@@ -106,9 +130,11 @@ pub enum BriefingTickEffect {
     UnownedCameraInput {
         field: &'static str,
     },
+    /// The briefing is over, for the given reason.
     Complete(BriefingFinishReason),
 }
 
+/// The result of one briefing tick: effects to carry out and whether it finished.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BriefingTickOutcome {
     pub effects: Vec<BriefingTickEffect>,
@@ -152,6 +178,7 @@ pub struct BriefingRuntime {
 pub const LIST_CLOSE_MILLIS: u32 = 5000;
 
 impl BriefingRuntime {
+    /// Starts running a briefing from its authored program.
     pub fn new(program: BriefingProgram) -> Self {
         Self {
             program,
@@ -198,9 +225,11 @@ impl BriefingRuntime {
         self
     }
 
+    /// The authored briefing program being run.
     pub fn program(&self) -> &BriefingProgram {
         &self.program
     }
+    /// Whether the world music still has to be resumed.
     pub fn music_resume_pending(&self) -> bool {
         !self.music_resumed
     }
@@ -208,20 +237,25 @@ impl BriefingRuntime {
     pub fn acknowledge_music_resume(&mut self) {
         self.music_resumed = true;
     }
+    /// Which stage of the briefing is showing.
     pub fn mode(&self) -> BriefingMode {
         self.mode
     }
+    /// The briefing record being shown right now, if any.
     pub fn current_record(&self) -> Option<&BriefingRecord> {
         self.program
             .records
             .get(usize::try_from(self.record_index).ok()?)
     }
+    /// How long the current record has been showing, in milliseconds.
     pub fn record_age_millis(&self) -> u32 {
         self.record_age_millis
     }
+    /// How long the briefing screen has been up, in milliseconds.
     pub fn screen_age_millis(&self) -> i32 {
         self.screen_age_millis
     }
+    /// Milliseconds left on the briefing's start timer.
     pub fn start_remaining_millis(&self) -> u32 {
         self.start_remaining_millis
     }
@@ -230,39 +264,51 @@ impl BriefingRuntime {
     pub fn menu_text_id(&self) -> Option<u16> {
         self.menu_text_id
     }
+    /// The 3-D model currently shown in the briefing, if any.
     pub fn model(&self) -> Option<&BriefingModel> {
         self.model.as_ref()
     }
+    /// How long the current model has been showing, in milliseconds.
     pub fn model_age_millis(&self) -> i32 {
         self.model_age_millis
     }
+    /// The briefing camera, if the current record has one.
     pub fn camera(&self) -> Option<&BriefingCamera> {
         self.camera.as_ref()
     }
+    /// The briefing camera's current heading.
     pub fn camera_heading(&self) -> i32 {
         self.camera_heading
     }
+    /// The heading the briefing camera is turning toward.
     pub fn camera_heading_target(&self) -> i32 {
         self.camera_heading_target
     }
+    /// The briefing camera position as three coordinate words.
     pub fn camera_position_words(&self) -> [u16; 3] {
         self.camera_state.current_words()
     }
+    /// The point the briefing camera looks at, as two ground-plane words.
     pub fn camera_target_xz_words(&self) -> [u16; 2] {
         self.camera_state.target_xz_words()
     }
+    /// Whether the briefing's terrain camera is switched off.
     pub fn terrain_camera_disabled(&self) -> bool {
         self.terrain_camera_disabled
     }
+    /// The current zoom of the briefing map, as a raw word.
     pub fn map_scale_word(&self) -> u16 {
         self.map_scale_word
     }
+    /// The zoom the briefing map is easing toward.
     pub fn map_scale_target_word(&self) -> u16 {
         self.map_scale_target_word
     }
+    /// Microseconds left in the current highlight pulse.
     pub fn pulse_remaining_micros(&self) -> u32 {
         self.pulse_remaining_micros
     }
+    /// Microseconds the highlight pulse is paused for.
     pub fn pulse_pause_micros(&self) -> u32 {
         self.pulse_pause_micros
     }
@@ -272,15 +318,19 @@ impl BriefingRuntime {
     pub fn camera_disabled_drawn(&mut self) {
         self.pulse_remaining_micros = 250_000;
     }
+    /// How many list rows are visible.
     pub fn list_rows(&self) -> u8 {
         self.list_rows
     }
+    /// Whether the briefing list has been closed.
     pub fn list_closed(&self) -> bool {
         self.list_closed
     }
+    /// The animation state of one briefing panel.
     pub fn visibility(&self, panel: BriefingPanel) -> BriefingPanelAnimation {
         self.panels[panel.index()]
     }
+    /// The reason the briefing finished, once it has.
     pub fn finished(&self) -> Option<BriefingFinishReason> {
         self.finished
     }
@@ -302,6 +352,7 @@ impl BriefingRuntime {
         }
     }
 
+    /// Works out whether the briefing should finish this tick, and why.
     pub fn tick_finish_reason(&self, gates: BriefingGates) -> Option<BriefingFinishReason> {
         if self.program.records.is_empty() {
             Some(BriefingFinishReason::NoRecords)
@@ -368,6 +419,7 @@ impl BriefingRuntime {
         self.map_scale_target_word = 0;
     }
 
+    /// Advances the briefing by one tick and reports what to do about it.
     pub fn tick(
         &mut self,
         tick: SchedulerTick,

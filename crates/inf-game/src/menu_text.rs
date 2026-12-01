@@ -19,6 +19,7 @@ const REVEAL_MULTIPLIERS: [u8; 17] = [
 ];
 const REVEAL_STEP_MILLIS: i32 = 25; // DWORD 005415DC
 
+/// Where a menu gets its fonts and strings.
 pub trait MenuTextResources {
     type Error;
     fn string(&self, argument: i32) -> Result<&[u8], Self::Error>;
@@ -33,10 +34,13 @@ pub trait MenuTextResources {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum MenuGlyphPass {
+    /// The pass that draws the glyph's base shape.
     Base = 1,
+    /// The pass that draws the glyph's colour.
     Color = 0,
 }
 
+/// One drawn glyph of menu text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuGlyphQuad {
     pub sprite_argument: i32,
@@ -49,6 +53,7 @@ pub struct MenuGlyphQuad {
     pub color: MenuColor,
 }
 
+/// What menu text drawing needs from the renderer.
 pub trait MenuTextHost {
     type Error;
     /// Execute one virtual+A4 submission. A failure preserves earlier glyph
@@ -56,6 +61,7 @@ pub trait MenuTextHost {
     fn submit_glyph(&mut self, glyph: MenuGlyphQuad) -> Result<(), Self::Error>;
 }
 
+/// What drawing menu text produced.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuTextOutcome {
     /// Native descriptor +18, final returned X minus original descriptor X.
@@ -66,7 +72,9 @@ pub struct MenuTextOutcome {
 /// the native 500 ms reveal delay and does not write back row Y.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuTextPlacement {
+    /// Text starts at the left.
     Left,
+    /// Text ends at the right.
     Right,
 }
 
@@ -79,16 +87,20 @@ pub struct MenuRowTextRequest<'a> {
     pub context_origin_pixels: [i32; 2],
 }
 
+/// Whether menu text is drawn or only measured.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuTextEmission {
+    /// The text is drawn.
     Draw,
     /// Native NULL glyph callback: layout still executes, including grid
     /// selection and word lookahead, without resolving sprite dimensions.
     Measure,
 }
 
+/// How much of a menu text is revealed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuTextReveal {
+    /// The text is fully revealed.
     Complete,
     /// Raw descriptor bit 1 and +24. No row-specific delay is applied here.
     Timed {
@@ -125,26 +137,36 @@ pub struct LineTextRequest<'a> {
     pub context_origin_pixels: [i32; 2],
 }
 
+/// Why laying out menu text failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum MenuTextLayoutError {
+    /// The failure "metric".
     #[error("font metric for byte {0} is outside the decoded table")]
     Metric(u8),
+    /// The failure "sprite".
     #[error("font sprite index {0} is outside the decoded table")]
     Sprite(i32),
+    /// The failure "division".
     #[error("native signed text division {numerator}/{divisor} faults")]
     Division { numerator: i32, divisor: i32 },
+    /// The failure "past terminator".
     #[error("font fallback remaps the terminal NUL during word lookahead")]
     PastTerminator,
 }
 
+/// Why drawing menu text failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum MenuTextError<R, H> {
+    /// The failure "unsupported callback".
     #[error("row callback {0:08X} is outside the recovered label families")]
     UnsupportedCallback(u32),
+    /// Looking up a render resource failed.
     #[error("text resource: {0}")]
     Resource(R),
+    /// The renderer backend reported a failure.
     #[error("text backend: {0}")]
     Backend(H),
+    /// Laying out the text failed.
     #[error(transparent)]
     Layout(#[from] MenuTextLayoutError),
 }

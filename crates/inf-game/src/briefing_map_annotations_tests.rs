@@ -1,3 +1,5 @@
+//! Unit tests for the briefing map annotations code.
+
 use super::*;
 use serde::Deserialize;
 

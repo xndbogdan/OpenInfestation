@@ -31,6 +31,7 @@ use crate::{
 
 const ADVANCE_AFTER_MICROS: u32 = 30_000_000;
 
+/// Progress of the attract-mode loop that cycles the title demo through its list of missions.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AttractCycleState {
     pub publication: AttractActorSetupState,
@@ -78,27 +79,38 @@ pub struct AttractCycleServices<'a, T, C> {
     pub completion: &'a mut C,
 }
 
+/// What one attract-cycle tick did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AttractCycleOutcome {
+    /// Nothing was done this tick (the cycle is not active).
     Skipped,
+    /// The current demo is still playing.
     Waiting,
+    /// The demo ended and the cycle moved on to the next mission selection.
     Advanced { next_selection: u32 },
 }
 
+/// Why an attract-cycle tick failed.
 #[derive(Debug, Error)]
 pub enum AttractCycleError<T, C> {
+    /// The failure "handle unavailable".
     #[error("attract cycle requires current game handle+5DC")]
     HandleUnavailable,
+    /// The failure "timer unavailable".
     #[error("attract cycle requires current game timer+5D4")]
     TimerUnavailable,
+    /// Passes up a failure from `ActorConstructionError`.
     #[error(transparent)]
     Resolve(#[from] ActorConstructionError),
+    /// The failure "setup".
     #[error(transparent)]
     Setup(AttractActorSetupError<T>),
+    /// The failure "completion".
     #[error(transparent)]
     Completion(WorldCompletionError<C>),
 }
 
+/// Advances the attract loop by one tick: runs the demo world, and when it ends or times out moves on to the next demo mission.
 pub fn tick_attract_cycle<T: ActorTerrainHost, C: WorldCompletionHost>(
     arena: &mut ObjectArena,
     request: AttractCycleRequest<'_>,

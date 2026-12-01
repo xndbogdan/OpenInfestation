@@ -1,3 +1,5 @@
+//! Unit tests for the menu text entrypoints code.
+
 use super::{tests::*, *};
 
 fn raw_request<'a>(font: &'a Font, text: &'a [u8]) -> RawMenuTextRequest<'a> {

@@ -1,3 +1,5 @@
+//! Unit tests for the menu data code.
+
 use super::*;
 use crate::menu::{
     MenuBasis, MenuCommand, MenuCommandOutcome, MenuInput, MenuState, MenuVisibility,

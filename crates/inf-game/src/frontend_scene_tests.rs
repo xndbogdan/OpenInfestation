@@ -1,3 +1,5 @@
+//! Unit tests for the frontend scene code.
+
 use std::path::Path;
 
 use super::*;

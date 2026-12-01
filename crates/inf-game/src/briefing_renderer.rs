@@ -1,3 +1,5 @@
+//! Draws the mission briefing screen: terrain, map, model, text and menus together.
+//!
 //! Concrete 0040B0F0 presentation phases over the shared resident renderer.
 //! Ordinary markers and independent annotations use the retained world's
 //! actor/map owners. Complete terrain/world composition has separate owners.
@@ -48,19 +50,25 @@ use crate::{
     software_scene::{SoftwareScene, SoftwareSceneError},
 };
 
+/// Why drawing the briefing failed.
 #[derive(Debug, Error)]
 pub enum BriefingRendererError {
+    /// The linked screen reported a failure.
     #[error(transparent)]
     Screen(#[from] BriefingDrawError),
+    /// The software scene renderer failed.
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
+    /// The failure "feature".
     #[error("briefing feature failed: {source}")]
     Feature {
         #[source]
         source: Box<dyn std::error::Error>,
     },
+    /// Required program was missing.
     #[error("the linked briefing has no bound H14 program")]
     MissingProgram,
+    /// Required controls was missing.
     #[error("the linked briefing has no authored menu controllers")]
     MissingControls,
 }
@@ -146,18 +154,21 @@ pub struct BriefingProcessEffects<'a> {
     pub load_factor: i32,
 }
 
+/// The world objects that count as pickups when the briefing draws them.
 pub struct BriefingPickupOwners<'a> {
     pub mission_save: &'a mut inf_formats::MissionSaveState,
     pub current_world: &'a u32,
     pub text: Option<crate::grant_text::PickupTextData<'a>>,
 }
 
+/// The world objects that count as weapon fire when the briefing draws them.
 pub struct BriefingWeaponFiringOwners<'a> {
     pub tables: &'a mut crate::object_runtime::ProcessActorBehaviorTables,
     pub sounds: &'a mut crate::process_sound::ProcessSoundRuntime,
     pub statistics: Option<&'a mut [u8; crate::world_mission::RECORD_0C_BYTES]>,
 }
 
+/// One software-rendered briefing frame being built: the surface plus everything it draws.
 pub struct SoftwareBriefingFrame<'a, 'f, 'r> {
     pub scene: &'a mut SoftwareScene<'f, 'r>,
     pub resources: RenderResources<'r>,
@@ -187,6 +198,7 @@ impl BriefingRendererError {
 }
 
 impl SoftwareBriefingFrame<'_, '_, '_> {
+    /// Draws the whole briefing frame: terrain, map, model, text and menus.
     pub fn draw(
         &mut self,
         screen: &mut BriefingScreen,

@@ -16,8 +16,10 @@ use crate::{
     software_menu::{SoftwareMenu, SoftwareMenuError},
 };
 
+/// Retail address of the briefing's menu text callback.
 pub const BRIEFING_TEXT_CALLBACK: u32 = 0x0040_a350;
 
+/// What drawing the briefing menus produced.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BriefingMenuDrawOutcome {
     pub menu: MenuDrawOutcome,
@@ -26,6 +28,7 @@ pub struct BriefingMenuDrawOutcome {
     pub omitted_string_slots: Vec<i16>,
 }
 
+/// Draws the briefing menus (record list, detail text) for this frame.
 pub fn draw_briefing_menu<'m, 'f, 'r>(
     menus: &mut MenuStack,
     input: MenuDrawInput<'_>,

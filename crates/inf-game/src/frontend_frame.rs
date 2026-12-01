@@ -14,6 +14,7 @@ use crate::frontend_scene::{
 use crate::menu::{MenuDrawHost, MenuDrawInput, MenuDrawOutcome, MenuVisibility};
 use crate::screen_renderer_preparation::{prepare_screen_renderer, ScreenRendererPreparationHost};
 
+/// What a frontend frame is fed: input, clock and the scene's resources.
 #[derive(Clone, Copy, Debug)]
 pub struct FrontendFrameInput<'a> {
     /// Actual base screen +C0, owned by ScreenInput; milliseconds.
@@ -22,6 +23,7 @@ pub struct FrontendFrameInput<'a> {
     pub sine_quarter: &'a [u16; 4096],
 }
 
+/// The look of the frontend 3-D scene (lighting and fog).
 #[derive(Clone, Copy, Debug)]
 pub struct FrontendSceneEnvironment {
     pub projection: SceneProjection,
@@ -29,10 +31,14 @@ pub struct FrontendSceneEnvironment {
     pub inherited_view: SceneView,
 }
 
+/// Whether a frame resource is loaded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrameResourceState {
+    /// The resource slot is beyond the pool.
     OutOfRange,
+    /// The slot is empty.
     Vacant,
+    /// The resource is loaded.
     Resident,
 }
 
@@ -83,8 +89,10 @@ pub trait FrontendFrameHost:
     fn dispose_caught_error(&mut self, error: Self::Error) -> Result<(), Self::Error>;
 }
 
+/// What drawing one frontend frame did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrontendFrameOutcome {
+    /// The frame was drawn.
     Drawn {
         scene: SceneDrawOutcome,
         menu: Option<MenuDrawOutcome>,
@@ -93,12 +101,16 @@ pub enum FrontendFrameOutcome {
     RecoveredNative301,
 }
 
+/// Why a frontend frame failed.
 #[derive(Debug, Error)]
 pub enum FrontendFrameError<E> {
+    /// The host (platform) callback reported a failure.
     #[error("required frontend frame operation failed")]
     Host(E),
+    /// The failure "control".
     #[error("frontend menu draw failed: {0}")]
     Control(FrontendControlError<E>),
+    /// The failure "required resource".
     #[error("required frontend tail resource H{handler}/{slot} is out of range")]
     RequiredResource { handler: u8, slot: u16 },
 }

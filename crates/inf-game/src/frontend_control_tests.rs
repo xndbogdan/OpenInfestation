@@ -1,3 +1,5 @@
+//! Unit tests for the frontend control code.
+
 use super::*;
 use inf_formats::{ByteSpan, FrontendMenu, FrontendMenuItem, FrontendMenuLayout};
 use std::collections::BTreeMap;

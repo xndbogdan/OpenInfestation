@@ -1,3 +1,5 @@
+//! Unit tests for the intro results screen code.
+
 use super::*;
 use crate::frontend_renderer::FrontendRenderContext;
 use crate::frontend_runtime::{read_identity, FrontendRuntimeError, SettingsTextEntryPlatform};

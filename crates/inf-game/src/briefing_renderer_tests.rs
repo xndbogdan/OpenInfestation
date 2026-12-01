@@ -1,3 +1,5 @@
+//! Unit tests for the briefing renderer code.
+
 use std::path::Path;
 
 use inf_formats::{BriefingPayload, FrontendExecutable};

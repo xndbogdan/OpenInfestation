@@ -10,6 +10,7 @@ use crate::port_text::PortText;
 /// Retail's Sound menu, and the in-world Options' (the same rows under the
 /// in-world chain).
 pub const SOUND_MENU: u32 = 0x0053_8e68;
+/// Retail address of the in-world sound menu.
 pub const IN_WORLD_SOUND_MENU: u32 = 0x0053_8e80;
 
 /// The Ambience row's cell: an address no retail record has, past the

@@ -1,3 +1,5 @@
+//! Unit tests for the profile menu code.
+
 use super::*;
 use inf_formats::{encode_save_records, SaveArchive, SaveRecord, SAVE_PAYLOAD_BYTES};
 use std::{

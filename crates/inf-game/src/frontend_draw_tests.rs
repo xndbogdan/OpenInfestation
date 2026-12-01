@@ -1,3 +1,5 @@
+//! Unit tests for the frontend draw code.
+
 use super::*;
 use crate::frontend_assets::FrontendAssets;
 use crate::frontend_camera::FrontendEntry;

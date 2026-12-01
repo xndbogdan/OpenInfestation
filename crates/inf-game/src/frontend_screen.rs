@@ -74,6 +74,7 @@ impl AnimationClockSource for FrontendProcessState {
 }
 
 impl FrontendProcessState {
+    /// How the player entered the frontend.
     pub fn entry(&self) -> FrontendEntry {
         if self.returning.get() {
             FrontendEntry::Returning
@@ -81,9 +82,11 @@ impl FrontendProcessState {
             FrontendEntry::First
         }
     }
+    /// The menu colours currently in effect.
     pub fn colors(&self) -> Option<MenuDrawColors> {
         self.colors.get()
     }
+    /// The frontend animation clock.
     pub fn animation(&self) -> AnimationClock {
         self.animation.get()
     }
@@ -92,6 +95,7 @@ impl FrontendProcessState {
     pub fn tint(&self) -> Option<MenuColor> {
         self.tint.get()
     }
+    /// Publishes the menu colours for the scene to use.
     pub fn publish_colors(&self, colors: MenuDrawColors) {
         self.colors.set(Some(colors));
     }
@@ -102,6 +106,7 @@ impl FrontendProcessState {
     pub fn object_selector_one(&self) -> u16 {
         self.selector_one.get()
     }
+    /// Sets the first selector word of the scene object.
     pub fn set_object_selector_one(&self, value: u16) {
         self.selector_one.set(value);
     }
@@ -118,6 +123,7 @@ impl FrontendProcessState {
     }
 }
 
+/// Settings for creating the frontend screen.
 #[derive(Clone, Copy, Debug)]
 pub struct FrontendScreenConfig {
     pub attachment: ScreenAttachment,
@@ -128,29 +134,40 @@ pub struct FrontendScreenConfig {
     pub native_context_high_byte: Option<u8>,
 }
 
+/// Why a frontend screen operation failed.
 #[derive(Debug, Error)]
 pub enum FrontendScreenError<E> {
+    /// The failure "phase".
     #[error("frontend screen requires {expected:?}, currently {actual:?}")]
     Phase {
         expected: ScreenLifecycle,
         actual: ScreenLifecycle,
     },
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Installing or releasing the screen's input bindings failed.
     #[error(transparent)]
     Bindings(#[from] FrontendBindingError),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] InputStateError),
+    /// Loading the frontend assets failed.
     #[error(transparent)]
     Assets(#[from] FrontendAssetError),
+    /// A resident asset could not be loaded.
     #[error(transparent)]
     Residency(#[from] crate::Error),
+    /// The failure "control".
     #[error("frontend controller initialization failed: {0}")]
     Control(FrontendControlError<Infallible>),
+    /// The failure "color resource".
     #[error("required Handler-6 color slot {0} is unavailable or is not a word resource")]
     ColorResource(u16),
+    /// The host (platform) callback reported a failure.
     #[error("required frontend factory effect failed")]
     Host(E),
+    /// Passes up a failure from `FrontendDispatchError`.
     #[error(transparent)]
     Dispatch(#[from] FrontendDispatchError<E>),
 }
@@ -170,6 +187,7 @@ pub trait FrontendFactoryHost {
     fn persist_settings(&mut self) -> Result<(), Self::Error>;
 }
 
+/// The game services the frontend screen needs while it is created.
 pub struct FrontendFactoryServices<'a, D> {
     pub registry: &'a mut ScreenRegistry<D, InputContextId>,
     pub input: &'a mut InputRuntime,
@@ -178,12 +196,14 @@ pub struct FrontendFactoryServices<'a, D> {
     pub process: &'a FrontendProcessState,
 }
 
+/// What the frontend screen draws this frame.
 pub struct FrontendScreenDraw<'a> {
     pub scene: &'a FrontendScene,
     pub visibility: MenuVisibility,
     pub sine_quarter: &'a [u16; 4096],
 }
 
+/// The frontend (main menu) screen.
 #[derive(Debug)]
 pub struct FrontendScreen {
     config: FrontendScreenConfig,
@@ -212,18 +232,23 @@ impl FrontendScreen {
         }
     }
 
+    /// Where the screen is in its lifecycle.
     pub fn phase(&self) -> ScreenLifecycle {
         self.phase
     }
+    /// The screen's registry id.
     pub fn id(&self) -> Option<ScreenId> {
         self.id
     }
+    /// The screen's input bindings.
     pub fn bindings(&self) -> &FrontendBindings {
         &self.bindings
     }
+    /// The screen's input state.
     pub fn screen_input(&self) -> &ScreenInput {
         &self.input
     }
+    /// The menu controller, once initialised.
     pub fn control(&self) -> Option<&FrontendControl> {
         self.control.as_ref()
     }
@@ -252,6 +277,7 @@ impl FrontendScreen {
         });
     }
 
+    /// Advances the screen by one tick.
     pub fn tick<E: FrontendEffects>(
         &mut self,
         input: &mut InputRuntime,
@@ -291,6 +317,7 @@ impl FrontendScreen {
         result.map_err(FrontendScreenError::Dispatch)
     }
 
+    /// Creates everything the screen needs.
     pub fn initialize<D, H: FrontendFactoryHost>(
         &mut self,
         services: &mut FrontendFactoryServices<'_, D>,

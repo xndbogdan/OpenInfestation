@@ -1,3 +1,5 @@
+//! Unit tests for the map screen code.
+
 use std::path::{Path, PathBuf};
 
 use super::*;

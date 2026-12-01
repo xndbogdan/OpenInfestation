@@ -1,3 +1,5 @@
+//! The in-game map screen ("Map and Objectives") that the in-world computer opens.
+//!
 //! The phase-7 map screen, the in-world computer's "Map and Objectives":
 //! factory `00450FC0`, constructor `00451020`, vtable `005255C8`.
 //!
@@ -63,18 +65,21 @@ pub fn map_reuses_phase(requested: SessionPhase) -> bool {
     requested == SessionPhase::Phase7
 }
 
+/// Settings for creating the map screen.
 #[derive(Clone, Copy, Debug)]
 pub struct MapScreenConfig {
     pub attachment: ScreenAttachment,
     pub callback_context: u32,
 }
 
+/// The game services the map screen needs while created.
 pub struct MapFactoryServices<'a, D> {
     pub registry: &'a mut ScreenRegistry<D, InputContextId>,
     pub input: &'a mut InputRuntime,
     pub assets: &'a FrontendAssets,
 }
 
+/// What the map screen needs from the game.
 pub trait MapFactoryHost {
     type Error;
     fn enumerate_calibrated_devices(
@@ -83,25 +88,34 @@ pub trait MapFactoryHost {
     ) -> Result<Vec<FrontendDevice>, Self::Error>;
 }
 
+/// Why a map screen operation failed.
 #[derive(Debug, Error)]
 pub enum MapScreenError<E> {
+    /// The screen was in the wrong lifecycle phase for this call.
     #[error("map screen requires {expected:?}, currently {actual:?}")]
     Lifecycle {
         expected: ScreenLifecycle,
         actual: ScreenLifecycle,
     },
+    /// The screen asked for a session phase it cannot move to.
     #[error("00450FC0 serves requested phase 7, not {0:?}")]
     RequestedPhase(SessionPhase),
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Installing or releasing the screen's input bindings failed.
     #[error(transparent)]
     Bindings(#[from] FrontendBindingError),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] InputStateError),
+    /// A callback arrived under the wrong input context.
     #[error("map callback context {actual} does not match owner {expected}")]
     Context { expected: u32, actual: u32 },
+    /// A callback address this screen does not handle.
     #[error("map input callback {0:#010x} has no owner")]
     UnknownCallback(u32),
+    /// The host (platform) callback reported a failure.
     #[error("required map effect failed")]
     Host(E),
 }
@@ -111,6 +125,7 @@ pub enum MapScreenError<E> {
 pub enum MapInputAction {
     /// `004520A0`'s press: `00438380(4)`, first-request-wins.
     RequestGameplay,
+    /// The input does nothing.
     None,
 }
 
@@ -129,6 +144,7 @@ pub struct MapState {
     pub zoom_f8: i32,
 }
 
+/// The in-game map screen that shows the world and what has been captured.
 #[derive(Debug)]
 pub struct MapScreen {
     config: MapScreenConfig,
@@ -162,18 +178,23 @@ impl MapScreen {
         }
     }
 
+    /// Where the screen is in its lifecycle.
     pub fn lifecycle(&self) -> ScreenLifecycle {
         self.lifecycle
     }
+    /// The screen's registry id.
     pub fn id(&self) -> Option<ScreenId> {
         self.id
     }
+    /// The callback context number the screen answers to.
     pub fn callback_context(&self) -> u32 {
         self.config.callback_context
     }
+    /// The screen's input bindings.
     pub fn bindings(&self) -> &FrontendBindings {
         &self.bindings
     }
+    /// The map's current state.
     pub fn state(&self) -> &MapState {
         &self.state
     }
@@ -452,6 +473,7 @@ pub const MAP_LEGEND: [MapLegendRow; 3] = [
     },
 ];
 
+/// One line of the map legend.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MapLegendRow {
     pub text: i32,
@@ -504,6 +526,7 @@ pub struct MapLayout {
     pub frame: [i32; 2],
 }
 
+/// Works out the map's layout for a screen size and zoom (8-bit fraction).
 pub fn map_layout([width, height]: [i32; 2], zoom_f8: i32) -> MapLayout {
     let column = width.wrapping_mul(3) / 8;
     let rows = height.wrapping_mul(11) / 24;

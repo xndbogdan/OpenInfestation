@@ -1,3 +1,5 @@
+//! The screen where the player types a profile name.
+//!
 //! Phase 9/10/11 text-entry screen: factory 00459000, constructor 00459060,
 //! vtable 00526028, destructor 00459290/004592B0.
 //!
@@ -55,6 +57,7 @@ pub struct TextEntryProcessState {
     pub effect_bytes: [u8; 16],
 }
 
+/// Settings for creating the name entry screen.
 #[derive(Clone, Copy, Debug)]
 pub struct TextEntryScreenConfig {
     pub attachment: ScreenAttachment,
@@ -62,25 +65,34 @@ pub struct TextEntryScreenConfig {
     pub callback_context: u32,
 }
 
+/// Why a name entry operation failed.
 #[derive(Debug, Error)]
 pub enum TextEntryScreenError<E> {
+    /// The screen was in the wrong lifecycle phase for this call.
     #[error("text-entry screen requires {expected:?}, currently {actual:?}")]
     Lifecycle {
         expected: ScreenLifecycle,
         actual: ScreenLifecycle,
     },
+    /// The screen asked for a session phase it cannot move to.
     #[error("00459000 serves requested phases 9..=11, not {0:?}")]
     RequestedPhase(SessionPhase),
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Installing or releasing the screen's input bindings failed.
     #[error(transparent)]
     Bindings(#[from] FrontendBindingError),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] InputStateError),
+    /// The menu state rejected the operation.
     #[error(transparent)]
     State(#[from] NameEntryError),
+    /// Passes up a failure from `KeyTextError`.
     #[error(transparent)]
     KeyText(#[from] KeyTextError),
+    /// The screen's input handling failed.
     #[error(transparent)]
     ScreenInput(ScreenInputError<Infallible>),
     /// 00439610(0) reads the process-lifetime adapter cache 005474B0 by
@@ -88,10 +100,13 @@ pub enum TextEntryScreenError<E> {
     /// type-0 adapter.
     #[error("no native type-0 keyboard adapter has been cached for 00445840")]
     MissingKeyboard,
+    /// A callback arrived under the wrong input context.
     #[error("text-entry callback context {actual} does not match owner {expected}")]
     Context { expected: u32, actual: u32 },
+    /// The failure "unexpected action".
     #[error("base input dispatched {0:?}, which the 00439470 policy never produces")]
     UnexpectedAction(ScreenInputAction),
+    /// The host (platform) callback reported a failure.
     #[error("required text-entry effect failed")]
     Host(E),
 }
@@ -113,6 +128,7 @@ pub trait TextEntryFactoryHost {
     ) -> Result<Vec<FrontendDevice>, Self::Error>;
 }
 
+/// The game services the name entry screen needs while created.
 pub struct TextEntryFactoryServices<'a, D> {
     pub registry: &'a mut ScreenRegistry<D, InputContextId>,
     pub input: &'a mut InputRuntime,
@@ -166,6 +182,7 @@ pub struct TextEntryScreenDraw {
     pub language: u8,
 }
 
+/// The screen where the player types a profile name.
 #[derive(Debug)]
 pub struct TextEntryScreen {
     config: TextEntryScreenConfig,
@@ -192,18 +209,23 @@ impl TextEntryScreen {
         }
     }
 
+    /// Where the screen is in its lifecycle.
     pub fn lifecycle(&self) -> ScreenLifecycle {
         self.lifecycle
     }
+    /// The screen's registry id.
     pub fn id(&self) -> Option<ScreenId> {
         self.id
     }
+    /// The screen's input bindings.
     pub fn bindings(&self) -> &FrontendBindings {
         &self.bindings
     }
+    /// The screen's input state.
     pub fn screen_input(&self) -> &ScreenInput {
         &self.input
     }
+    /// The name being typed, once created.
     pub fn entry(&self) -> Option<&NameEntryState> {
         self.entry.as_ref()
     }

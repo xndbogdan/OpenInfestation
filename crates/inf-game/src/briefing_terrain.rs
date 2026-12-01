@@ -20,6 +20,7 @@ use crate::{
     scene_quad::DirectFlatQuad,
 };
 
+/// Inputs for placing the briefing's terrain view.
 #[derive(Clone, Copy, Debug)]
 pub struct BriefingTerrainInputs {
     pub frame: BriefingSceneFrame,
@@ -30,6 +31,7 @@ pub struct BriefingTerrainInputs {
     pub heading: i32,
 }
 
+/// The terrain view shown in the briefing and how it is framed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BriefingTerrainPane {
     pub clip_rect: [i16; 4],
@@ -37,12 +39,15 @@ pub struct BriefingTerrainPane {
     pub view: SceneView,
 }
 
+/// Why the briefing terrain pane could not be set up.
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum BriefingTerrainError {
+    /// The failure "duration division".
     #[error("0040BB40 opening/closing percentage divides by zero at duration/1000")]
     DurationDivision,
 }
 
+/// Works out the terrain pane the briefing shows for the current record.
 pub fn briefing_terrain_pane(
     inputs: BriefingTerrainInputs,
     math: &MenuBasisMath,

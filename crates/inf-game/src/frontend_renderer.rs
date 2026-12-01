@@ -36,6 +36,7 @@ pub struct FrontendRenderContext {
     pub projection: SceneProjection,
 }
 
+/// The software frontend renderer's remembered state between frames.
 #[derive(Default, Debug)]
 pub struct FrontendRendererState {
     pub published_renderer: Option<SoftwareRendererId>,
@@ -85,47 +86,66 @@ enum MenuTracePhase {
     Traced,
 }
 
+/// Why drawing the frontend failed.
 #[derive(Debug, Error)]
 pub enum FrontendRendererError {
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// The software scene renderer failed.
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
+    /// Looking up a render resource failed.
     #[error(transparent)]
     Resource(#[from] RenderResourceError),
+    /// Passes up a failure from `SceneResourceError`.
     #[error(transparent)]
     Submission(#[from] SceneResourceError<SoftwareSceneError>),
+    /// Passes up a failure from `SoftwareMenuError`.
     #[error(transparent)]
     Menu(#[from] SoftwareMenuError),
+    /// Passes up a failure from `ProfileDrawError`.
     #[error(transparent)]
     Profile(#[from] ProfileDrawError<RenderResourceError, SoftwareMenuError>),
+    /// The failure "settings cell".
     #[error("settings value-row cell {address:#010x} is outside the 34-word state")]
     SettingsCell { address: u32 },
+    /// Passes up a failure from `VideoError`.
     #[error(transparent)]
     Video(#[from] VideoError),
+    /// Passes up a failure from `RowSideError`.
     #[error(transparent)]
     SettingsRow(#[from] RowSideError),
+    /// The failure "renderer".
     #[error("selected renderer does not own this pixel surface")]
     Renderer,
+    /// The failure "caller context".
     #[error("frontend session has no caller context")]
     CallerContext,
+    /// The failure "surface".
     #[error("SDL surface dimensions {actual:?} differ from renderer {expected:?}; recreation is required")]
     Surface {
         actual: [u32; 2],
         expected: [u32; 2],
     },
+    /// The failure "lazy resource".
     #[error("required lazy resource H{handler}/{slot} has no active registration")]
     LazyResource { handler: u8, slot: u16 },
+    /// The failure "handler".
     #[error("unsupported frame resource handler {0}")]
     Handler(u8),
+    /// The failure "pool boundary".
     #[error("native inclusive bound addresses one past H{handler}'s allocation at {slot}")]
     PoolBoundary { handler: u8, slot: u16 },
+    /// The failure "arena size".
     #[error("draw arena size does not fit a native DWORD")]
     ArenaSize,
+    /// The failure "error disposal".
     #[error("attempted to dispose an error outside the native 301 catch")]
     ErrorDisposal,
 }
 
+/// One software-rendered frontend frame being built.
 pub struct SoftwareFrontendFrame<'a, 'f, 'r> {
     pub scene: &'a mut SoftwareScene<'f, 'r>,
     pub resources: RenderResources<'r>,

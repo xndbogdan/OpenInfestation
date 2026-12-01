@@ -25,34 +25,47 @@ use inf_formats::{
 };
 use thiserror::Error;
 
+/// Why loading the frontend assets from the executable failed.
 #[derive(Debug, Error)]
 pub enum FrontendAssetError {
+    /// The failure "read".
     #[error("cannot read frontend data from {path}: {source}")]
     Read {
         path: PathBuf,
         #[source]
         source: std::io::Error,
     },
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// Passes up a failure from `FrontendError`.
     #[error(transparent)]
     Table(#[from] FrontendError),
+    /// Passes up a failure from `InputTableError`.
     #[error(transparent)]
     InputTable(#[from] InputTableError),
+    /// Passes up a failure from `RemasteredBindingError`.
     #[error(transparent)]
     RemasteredBinding(#[from] RemasteredBindingError),
+    /// Passes up a failure from `KeyNameError`.
     #[error(transparent)]
     KeyName(#[from] KeyNameError),
+    /// Passes up a failure from `ProfileTemplateError`.
     #[error(transparent)]
     ProfileTemplate(#[from] ProfileTemplateError),
+    /// Passes up a failure from `NetworkTemplateError`.
     #[error(transparent)]
     NetworkTemplate(#[from] crate::network_menu::NetworkTemplateError),
+    /// The failure "negative model count".
     #[error("frontend model count is negative: {0}")]
     NegativeModelCount(i32),
+    /// Passes up a failure from `PlayerInputSourceError`.
     #[error(transparent)]
     PlayerAnalog(#[from] crate::player_input_source::PlayerInputSourceError),
+    /// The failure "shared menu records".
     #[error("menu {address:#010x} aliases mutable records owned by definition {existing:#010x}; cross-definition table sharing is not implemented")]
     SharedMenuRecords { address: u32, existing: u32 },
+    /// The failure "data address".
     #[error("data address {0:#010x} is outside the executable's data section")]
     DataAddress(u32),
 }
@@ -74,6 +87,7 @@ pub struct FrontendMenuCatalog {
 }
 
 impl FrontendMenuCatalog {
+    /// Wraps loaded frontend assets with a cache for menu data.
     pub fn new(assets: FrontendAssets) -> Self {
         Self {
             assets,
@@ -107,6 +121,7 @@ impl FrontendMenuCatalog {
             .clone())
     }
 
+    /// The loaded frontend assets.
     pub fn assets(&self) -> &FrontendAssets {
         &self.assets
     }
@@ -141,6 +156,7 @@ impl FrontendMenuCatalog {
             .clone())
     }
 
+    /// The menu at a retail data address, built on first use and then cached.
     pub fn menu_data(&mut self, address: u32) -> Result<MenuData, FrontendAssetError> {
         if let Some(menu) = self.menus.get(&address) {
             return Ok(menu.clone());
@@ -288,12 +304,14 @@ pub struct FrontendAssets {
 }
 
 impl FrontendAssets {
+    /// Reads the frontend assets from the game installation in a data folder.
     pub fn open(data_root: &Path) -> Result<Self, FrontendAssetError> {
         let path = crate::retail_path(data_root, "Infest.exe");
         let bytes = fs::read(&path).map_err(|source| FrontendAssetError::Read { path, source })?;
         Self::from_executable(bytes)
     }
 
+    /// Reads the frontend assets from the bytes of the retail executable.
     pub fn from_executable(bytes: Vec<u8>) -> Result<Self, FrontendAssetError> {
         let mapped = FrontendExecutable::parse(&bytes)?;
         let source = mapped.data();
@@ -393,41 +411,53 @@ impl FrontendAssets {
         })
     }
 
+    /// The raw bytes of the retail executable.
     pub fn executable_bytes(&self) -> &[u8] {
         &self.executable
     }
+    /// The main menu.
     pub fn root_menu(&self) -> &FrontendMenu {
         &self.root_menu
     }
+    /// The 3-D models of the frontend scene.
     pub fn scene_models(&self) -> &[FrontendSceneModel] {
         &self.models
     }
+    /// The camera positions the frontend can fly between.
     pub fn camera_presets(&self) -> &[FrontendCameraPreset] {
         &self.cameras
     }
+    /// The sine table the frontend animation uses.
     pub fn sine_table(&self) -> &FrontendSineTable {
         &self.sine_table
     }
+    /// The table that picks which demo plays during attract mode.
     pub fn attract_selections(&self) -> &FrontendAttractSelectionTable {
         &self.attract_selections
     }
+    /// Input bindings for the frontend menu screens.
     pub fn frontend_input_tables(&self) -> &ScreenInputTables {
         &self.frontend_input_tables
     }
+    /// Input bindings for the name-entry screen.
     pub fn text_entry_input_tables(&self) -> &ScreenInputTables {
         &self.text_entry_input_tables
     }
+    /// Input bindings for the startup screen.
     pub fn startup_input_tables(&self) -> &ScreenInputTables {
         &self.startup_input_tables
     }
 
+    /// Input bindings the retail executable keeps for screen phase 12.
     pub fn phase12_input_tables(&self) -> &ScreenInputTables {
         &self.phase12_input_tables
     }
 
+    /// Input bindings for the title screen.
     pub fn title_input_tables(&self) -> &ScreenInputTables {
         &self.title_input_tables
     }
+    /// Input bindings the retail executable keeps for screen phase 3.
     pub fn phase3_input_tables(&self) -> &ScreenInputTables {
         &self.phase3_input_tables
     }
@@ -436,27 +466,35 @@ impl FrontendAssets {
         &self.phase5_input_tables
     }
 
+    /// Input bindings the retail executable keeps for screen phase 7.
     pub fn phase7_input_tables(&self) -> &ScreenInputTables {
         &self.phase7_input_tables
     }
+    /// Input bindings the retail executable keeps for screen phase 8.
     pub fn phase8_input_tables(&self) -> &ScreenInputTables {
         &self.phase8_input_tables
     }
+    /// Input bindings for the in-game screen.
     pub fn gameplay_input_tables(&self) -> &ScreenInputTables {
         &self.gameplay_input_tables
     }
+    /// Input bindings for the in-game sub-menus.
     pub fn gameplay_sub_input_tables(&self) -> &ScreenInputTables {
         &self.gameplay_sub_input_tables
     }
+    /// The names of keys as shown on the key setup screen.
     pub fn key_names(&self) -> &KeyNameTable {
         &self.key_names
     }
+    /// The analog axis descriptors the screens use.
     pub fn screen_analog_descriptors(&self) -> ScreenAnalogDescriptors {
         self.screen_analog_descriptors
     }
+    /// The scale applied to positions in the frontend animation.
     pub fn position_scale(&self) -> i32 {
         self.position_scale
     }
+    /// The scale applied to motion in the frontend animation.
     pub fn motion_scale(&self) -> i32 {
         self.motion_scale
     }

@@ -52,32 +52,46 @@ use crate::{
     software_scene::SoftwareScene,
 };
 
+/// Why a frame of the running game failed.
 #[derive(Debug, Error)]
 pub enum AppFrameError {
+    /// The failure "session".
     #[error(transparent)]
     Session(PortSessionErrorOf<SdlPlatform>),
+    /// The failure "linked".
     #[error(transparent)]
     Linked(PortLinkedError<FrontendRuntimeError, FrontendRuntimeError>),
+    /// The failure "title linked".
     #[error(transparent)]
     TitleLinked(TitleLinkedError<FrontendRuntimeError>),
+    /// The failure "startup linked".
     #[error(transparent)]
     StartupLinked(StartupLinkedError),
+    /// The failure "key config linked".
     #[error(transparent)]
     KeyConfigLinked(KeyConfigLinkedError),
+    /// The failure "briefing".
     #[error("briefing tick failed: {0}")]
     Briefing(String),
+    /// The failure "gameplay".
     #[error("gameplay tick failed: {0}")]
     Gameplay(String),
+    /// The failure "display".
     #[error("the full-screen toggle failed: {0}")]
     Display(String),
+    /// The linked screen reported a failure.
     #[error(transparent)]
     Screen(#[from] LinkedScreenError),
+    /// Passes up a failure from `LinkedActivityError`.
     #[error(transparent)]
     Activity(#[from] LinkedActivityError),
+    /// The failure "draw".
     #[error(transparent)]
     Draw(SoftwareLinkedError<String>),
+    /// The failure "install".
     #[error("installing the prepared display failed: {0}")]
     Install(RegistryError),
+    /// Required renderer was missing.
     #[error("linked draw/presentation ran without this iteration's renderer")]
     MissingRenderer,
 }
@@ -154,6 +168,7 @@ pub struct FrameSnapshot {
 }
 
 impl FrameSnapshot {
+    /// Creates the frame's drawing surface for the given pixel size.
     pub fn new(size: [u32; 2]) -> Self {
         Self {
             pixels: Vec::new(),
@@ -184,6 +199,7 @@ impl FrameSnapshot {
     }
 }
 
+/// One frame of the running game: the surface, textures and renderer it draws with.
 pub struct AppFrame<'a, 't, 'f, 'r> {
     pub session: &'a mut PortSession<SdlPlatform>,
     pub io: AppIo<'a, 't>,

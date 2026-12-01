@@ -22,7 +22,9 @@ use crate::input::{
 };
 use crate::screen_input::ScreenAnalogValues;
 
+/// Retail address of the descriptor for the screen's primary analog axis consumer.
 pub const SCREEN_ANALOG_CC_DESCRIPTOR: u32 = 0x0054_6f10;
+/// Retail address of the descriptor for the screen's secondary analog axis consumer.
 pub const SCREEN_ANALOG_D0_DESCRIPTOR: u32 = 0x0054_6f00;
 
 /// Base-screen references exist even when enumeration finds no analog device.
@@ -33,6 +35,7 @@ pub struct ScreenAnalogDescriptors {
 }
 
 impl ScreenAnalogDescriptors {
+    /// Reads the frontend input tables out of the executable.
     pub fn from_executable(source: FrontendExecutable<'_>) -> Result<Self, InputTableError> {
         Ok(Self {
             consumer_cc: parse_analog_action_descriptor(source, SCREEN_ANALOG_CC_DESCRIPTOR)?,
@@ -51,27 +54,39 @@ pub struct FrontendDevice {
     pub source: DeviceId,
 }
 
+/// Where the frontend input bindings are in their lifecycle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrontendBindingPhase {
+    /// Only the table metadata has been read.
     Metadata,
+    /// The bindings are initialised.
     Initialized,
+    /// The bindings are installed in the input runtime.
     Installed,
+    /// The bindings are stopped.
     Stopped,
+    /// The input sets are released.
     SetsReleased,
+    /// Everything is released.
     Released,
 }
 
+/// Why installing or releasing frontend input bindings failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FrontendBindingError {
+    /// The failure "phase".
     #[error("frontend input requires phase {expected:?}, currently {actual:?}")]
     Phase {
         expected: FrontendBindingPhase,
         actual: FrontendBindingPhase,
     },
+    /// The failure "device type".
     #[error("native input device type {0} is outside the twelve frontend slots")]
     DeviceType(u32),
+    /// The failure "duplicate device type".
     #[error("native input device type {0} appeared twice in the eligible enumeration")]
     DuplicateDeviceType(u32),
+    /// The failure "device".
     #[error(
         "native input device type {native_type} has no valid supplied logical source: {source}"
     )]
@@ -79,16 +94,21 @@ pub enum FrontendBindingError {
         native_type: u32,
         source: InputStateError,
     },
+    /// The failure "screen descriptor".
     #[error("screen descriptor must have native identity {expected:#010x}, got {actual:#010x}")]
     ScreenDescriptor { expected: u32, actual: u32 },
+    /// The failure "descriptor provenance".
     #[error("input descriptor {0:#010x} has invalid source provenance")]
     DescriptorProvenance(u32),
+    /// The failure "table provenance".
     #[error(
         "input table {address:#010x} for native type {native_type} has invalid source provenance"
     )]
     TableProvenance { native_type: u32, address: u32 },
+    /// Required screen consumer was missing.
     #[error("base screen analog consumer +{0:X} is not owned")]
     MissingScreenConsumer(u16),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] InputStateError),
 }
@@ -146,19 +166,24 @@ impl FrontendBindings {
         }
     }
 
+    /// The lifecycle phase the bindings are in.
     pub fn phase(&self) -> FrontendBindingPhase {
         self.phase
     }
+    /// The input context the bindings are installed under.
     pub fn context(&self) -> Option<InputContextId> {
         self.context
     }
+    /// The primary analog axis consumer, once installed.
     pub fn consumer_cc(&self) -> Option<AnalogConsumerId> {
         self.consumer_cc
     }
+    /// The secondary analog axis consumer, once installed.
     pub fn consumer_d0(&self) -> Option<AnalogConsumerId> {
         self.consumer_d0
     }
 
+    /// The current analog axis readings for the screen.
     pub fn analog_values(
         &self,
         input: &InputRuntime,

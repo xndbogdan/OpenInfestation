@@ -1,3 +1,5 @@
+//! Unit tests for the frontend frame code.
+
 use std::{collections::VecDeque, path::Path};
 
 use super::*;

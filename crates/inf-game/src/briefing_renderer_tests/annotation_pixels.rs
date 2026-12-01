@@ -1,3 +1,5 @@
+//! Unit tests for the annotation pixels code.
+
 use std::sync::Arc;
 
 use super::*;

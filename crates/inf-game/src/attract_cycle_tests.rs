@@ -1,3 +1,5 @@
+//! Unit tests for the attract cycle code.
+
 use super::*;
 use crate::{
     frontend_assets::FrontendAssets,

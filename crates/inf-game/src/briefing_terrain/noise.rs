@@ -1,3 +1,5 @@
+//! The static-noise strips the briefing's terrain pane shows while its picture changes.
+//!
 //! 0040AF50's streaming static strips, shared by the normal pulse and
 //! 0040AAC0's disabled-camera pane. Resolve each selected original H3 width
 //! before advancing the second RNG draw, then submit before the next strip.
@@ -9,6 +11,7 @@ use crate::{
     scene_sprite::{DirectSpriteMode, DirectSpriteQuad},
 };
 
+/// Which rows of the briefing's static noise effect to draw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BriefingNoiseRows {
     /// 0040AAC0 passes -1: visit every row, with no row-selection RNG.
@@ -17,10 +20,13 @@ pub enum BriefingNoiseRows {
     Random { count: u32 },
 }
 
+/// Why the briefing noise effect failed.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum BriefingNoiseError<E> {
+    /// Looking up a render resource failed.
     #[error("camera-static sprite width lookup failed: {0}")]
     Resource(E),
+    /// The failure "zero width".
     #[error("camera-static sprite {slot} has zero width; native traversal cannot advance")]
     ZeroWidth { slot: u16 },
 }
@@ -37,6 +43,7 @@ pub struct BriefingNoisePass {
 }
 
 impl BriefingNoisePass {
+    /// Starts the noise effect for a clip rectangle and row set.
     pub fn new(clip: [i16; 4], rows: BriefingNoiseRows) -> Self {
         Self {
             clip,
@@ -51,6 +58,7 @@ impl BriefingNoisePass {
         }
     }
 
+    /// Produces the next noise row.
     pub fn next<E>(
         &mut self,
         rng: &mut u32,

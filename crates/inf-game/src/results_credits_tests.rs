@@ -1,3 +1,5 @@
+//! Unit tests for the results credits code.
+
 use super::*;
 
 fn executable_bytes() -> Vec<u8> {

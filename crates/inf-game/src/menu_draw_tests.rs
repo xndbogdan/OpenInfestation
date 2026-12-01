@@ -1,3 +1,5 @@
+//! Unit tests for the menu draw code.
+
 use inf_formats::{ByteSpan, FrontendMenu, FrontendMenuItem, FrontendMenuLayout};
 
 use super::*;

@@ -57,14 +57,17 @@ impl TitleFrameStore {
         })
     }
 
+    /// How many frames the title movie has.
     pub fn frame_count(&self) -> u32 {
         self.count
     }
 
+    /// The movie width in pixels.
     pub const fn width(&self) -> u32 {
         self.width
     }
 
+    /// The movie height in pixels.
     pub const fn height(&self) -> u32 {
         self.height
     }
@@ -168,23 +171,29 @@ impl TitleFrameStore {
 /// Errors opening or reading the transcoded title frames.
 #[derive(Debug, Error)]
 pub enum TitleFramesError {
+    /// Required directory was missing.
     #[error("transcoded title directory is absent: {}", .0.display())]
     MissingDirectory(PathBuf),
+    /// The failure "frame out of range".
     #[error("title frame {index} is outside 0..{count}")]
     FrameOutOfRange { index: usize, count: u32 },
+    /// The failure "io".
     #[error("cannot read title frame {path}: {source}", path = .path.display())]
     Io {
         path: PathBuf,
         source: std::io::Error,
     },
+    /// The failure "decode".
     #[error("cannot decode title frame {path}: {reason}", path = .path.display())]
     Decode { path: PathBuf, reason: String },
+    /// The failure "dimensions".
     #[error("title frame {path} is {actual:?}, expected {expected:?}", path = .path.display())]
     Dimensions {
         path: PathBuf,
         expected: (u32, u32),
         actual: (u32, u32),
     },
+    /// The failure "color type".
     #[error("title frame {path} has unsupported PNG color type {color_type}", path = .path.display())]
     ColorType { path: PathBuf, color_type: String },
 }
@@ -210,17 +219,22 @@ pub struct TitlePlayer {
 /// failed-open outcome without hiding corrupt data.
 #[derive(Debug, Error)]
 pub enum TitlePlayerError {
+    /// Required avi was missing.
     #[error("Title.avi is absent: {}", .0.display())]
     MissingAvi(PathBuf),
+    /// The failure "avi io".
     #[error("cannot read Title.avi at {path}: {source}", path = .path.display())]
     AviIo {
         path: PathBuf,
         source: std::io::Error,
     },
+    /// Passes up a failure from `AviError`.
     #[error(transparent)]
     Container(#[from] AviError),
+    /// Passes up a failure from `TitleFramesError`.
     #[error(transparent)]
     Frames(#[from] TitleFramesError),
+    /// The failure "odd audio bytes".
     #[error("Title.avi audio has {0} bytes, not whole 16-bit samples")]
     OddAudioBytes(usize),
 }
@@ -265,6 +279,7 @@ impl TitlePlayer {
         })
     }
 
+    /// How many frames the title movie has.
     pub fn frame_count(&self) -> u32 {
         self.store.frame_count()
     }
@@ -317,7 +332,9 @@ impl TitlePlayer {
 /// One per-frame draw outcome (`00494F80`): pixels or the finished tail.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TitlePresentOutcome {
+    /// The next movie frame, as pixels.
     Frame(Vec<u8>),
+    /// The movie is over.
     Finished,
 }
 

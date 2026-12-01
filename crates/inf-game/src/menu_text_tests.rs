@@ -1,3 +1,5 @@
+//! Unit tests for the menu text code.
+
 use super::*;
 use crate::menu::{MenuDrawPlacement, MenuRowDescriptor};
 use inf_formats::{ByteSpan, GlyphMetrics};

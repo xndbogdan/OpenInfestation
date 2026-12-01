@@ -64,6 +64,7 @@ pub struct StartupDrawFrame<'a> {
     pub sine_quarter: &'a [u16; 4096],
 }
 
+/// What the startup screen needs for fonts and strings.
 pub trait StartupDrawResources: MenuTextResources {
     /// The converted resident H7 DWORD, as the pool slot holds it.
     fn material_word(&self, argument: i32) -> Result<u32, Self::Error>;
@@ -109,19 +110,25 @@ pub trait StartupDrawHost {
     fn line_text(&mut self, request: &mut LineTextRequest<'_>) -> Result<(), Self::Error>;
 }
 
+/// What drawing the startup screen did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StartupDrawOutcome {
     /// The age was at most `00546B20`: only the preamble ran.
     Delayed,
+    /// The startup screen was drawn.
     Drawn,
 }
 
+/// Why drawing the startup screen failed.
 #[derive(Debug, Error)]
 pub enum StartupDrawError<R, H> {
+    /// Looking up a render resource failed.
     #[error("startup draw resource: {0}")]
     Resource(R),
+    /// The host (platform) callback reported a failure.
     #[error("startup draw backend: {0}")]
     Host(H),
+    /// Laying out the text failed.
     #[error(transparent)]
     Layout(#[from] MenuTextLayoutError),
 }
@@ -379,9 +386,11 @@ impl StripWalker {
         }
     }
 
+    /// One edge of the startup box.
     pub fn edge_a(&self) -> [i32; 2] {
         [self.a_u >> 8, self.a_v >> 8]
     }
+    /// The other edge of the startup box.
     pub fn edge_b(&self) -> [i32; 2] {
         [self.b_u >> 8, self.b_v >> 8]
     }

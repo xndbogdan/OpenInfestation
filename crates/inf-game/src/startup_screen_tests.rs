@@ -1,3 +1,5 @@
+//! Unit tests for the startup screen code.
+
 use std::path::{Path, PathBuf};
 
 use super::*;

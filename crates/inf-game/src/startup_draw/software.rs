@@ -73,10 +73,13 @@ impl MenuTextHost for GlyphHost<'_, '_, '_> {
     }
 }
 
+/// Why drawing the startup screen in software failed.
 #[derive(Debug, Error)]
 pub enum StartupSoftwareDrawError {
+    /// Passes up a failure from `FrontendRendererError`.
     #[error("startup preamble: {0}")]
     Preamble(#[from] FrontendRendererError),
+    /// Passes up a failure from `StartupDrawError`.
     #[error(transparent)]
     Draw(#[from] StartupDrawError<RenderResourceError, StartupSubmissionError>),
 }

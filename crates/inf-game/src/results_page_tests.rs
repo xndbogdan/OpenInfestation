@@ -1,3 +1,5 @@
+//! Unit tests for the results page code.
+
 use std::convert::Infallible;
 use std::path::Path;
 

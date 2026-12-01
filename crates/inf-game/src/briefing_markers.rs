@@ -33,6 +33,7 @@ pub struct MapVehicle {
     pub basis_x: [u32; 2],
 }
 
+/// A world object that appears as a marker on the briefing map.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BriefingMapActor {
     pub flags: u32,
@@ -131,12 +132,14 @@ impl BriefingMapActor {
     }
 }
 
+/// The origin and size of one rectangle on the briefing map that markers are placed in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BriefingMarkerTile {
     pub origin: [i32; 2],
     pub size: [i32; 2],
 }
 
+/// Everything needed to place the briefing map markers.
 #[derive(Clone, Copy, Debug)]
 pub struct BriefingMarkerInputs {
     pub tile: BriefingMarkerTile,
@@ -160,6 +163,7 @@ pub struct BriefingMarkerInputs {
     pub session_phase: u8,
 }
 
+/// Looks up the material (colour and picture) used for a map marker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BriefingMarkerMaterialLookup {
     pub initial_slot: i32,
@@ -168,12 +172,16 @@ pub struct BriefingMarkerMaterialLookup {
     pub replacement_slot: Option<i32>,
 }
 
+/// Why placing a briefing map marker failed.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum BriefingMarkerError<E> {
+    /// Required position was missing.
     #[error("admitted map marker has unknown object position WORDs")]
     MissingPosition,
+    /// Required initial jitter x was missing.
     #[error("nonzero native marker jitter needs the first previous-X stack value")]
     MissingInitialJitterX,
+    /// Looking up a render resource failed.
     #[error("marker material/style lookup failed: {0}")]
     Resource(E),
     /// `[esp+18]` keeps the previous spawner's style word; the pass's first
@@ -192,6 +200,7 @@ pub struct BriefingMarkerPass {
 }
 
 impl BriefingMarkerPass {
+    /// Builds the marker set from its inputs.
     pub fn new(inputs: BriefingMarkerInputs) -> Self {
         Self {
             previous_x: inputs.initial_jitter_x,

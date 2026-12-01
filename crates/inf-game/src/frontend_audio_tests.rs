@@ -1,3 +1,5 @@
+//! Unit tests for the frontend audio code.
+
 use std::collections::VecDeque;
 
 use super::*;

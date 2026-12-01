@@ -1,3 +1,5 @@
+//! Unit tests for the display code.
+
 use super::*;
 
 fn window(size: [u32; 2]) -> DisplaySelection {

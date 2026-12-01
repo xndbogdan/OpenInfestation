@@ -1,3 +1,5 @@
+//! Unit tests for the lighting code.
+
 use super::*;
 use crate::world_lighting::{
     terrain_lighting_inputs, TerrainLightColor, TerrainLightPolicy, TerrainLightRequest,

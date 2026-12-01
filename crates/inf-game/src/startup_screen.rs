@@ -98,6 +98,7 @@ pub struct StartupProcessState {
     pub constructed: bool,
 }
 
+/// Settings for creating the startup screen.
 #[derive(Clone, Copy, Debug)]
 pub struct StartupScreenConfig {
     pub attachment: ScreenAttachment,
@@ -148,6 +149,7 @@ pub struct StartupScreen {
     angle_carry: u32,
 }
 
+/// The game services the startup screen needs while created.
 pub struct StartupFactoryServices<'a, D> {
     pub registry: &'a mut ScreenRegistry<D, InputContextId>,
     pub input: &'a mut InputRuntime,
@@ -207,6 +209,7 @@ pub trait StartupEffects {
     }
 }
 
+/// What accepting the startup choices did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StartupAcceptOutcome {
     /// The age gate was not passed: `00433730` returns without effects.
@@ -242,18 +245,23 @@ impl StartupScreen {
         }
     }
 
+    /// Where the screen is in its lifecycle.
     pub fn lifecycle(&self) -> ScreenLifecycle {
         self.lifecycle
     }
+    /// The screen's registry id.
     pub fn id(&self) -> Option<ScreenId> {
         self.id
     }
+    /// The screen's input bindings.
     pub fn bindings(&self) -> &FrontendBindings {
         &self.bindings
     }
+    /// The screen's input state.
     pub fn screen_input(&self) -> &ScreenInput {
         &self.input
     }
+    /// The startup state.
     pub fn state(&self) -> &StartupState {
         &self.state
     }
@@ -493,27 +501,37 @@ fn held_action(state: &mut StartupState, action: ScreenInputAction) {
     }
 }
 
+/// Why a startup screen operation failed.
 #[derive(Debug, Error)]
 pub enum StartupScreenError<E> {
+    /// The screen was in the wrong lifecycle phase for this call.
     #[error("startup screen requires {expected:?}, currently {actual:?}")]
     Lifecycle {
         expected: ScreenLifecycle,
         actual: ScreenLifecycle,
     },
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Installing or releasing the screen's input bindings failed.
     #[error(transparent)]
     Bindings(#[from] FrontendBindingError),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] InputStateError),
+    /// A resident asset could not be loaded.
     #[error(transparent)]
     Residency(#[from] crate::Error),
+    /// The screen's input handling failed.
     #[error("startup base input stopped: {0}")]
     ScreenInput(String),
+    /// A callback arrived under the wrong input context.
     #[error("startup callback context {actual} does not match owner {expected}")]
     Context { expected: u32, actual: u32 },
+    /// A callback address this screen does not handle.
     #[error("startup input callback {0:#010x} is not 004327B0/C0/E0")]
     UnknownCallback(u32),
+    /// The host (platform) callback reported a failure.
     #[error("required startup effect failed")]
     Host(E),
 }

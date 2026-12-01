@@ -30,6 +30,7 @@ use crate::{
 use sdl2::video::Window;
 use std::cell::Cell;
 
+/// Counts of what the loading screen presented while a world loaded.
 #[derive(Debug, Default)]
 pub struct LoadingPresentationStats {
     pub callbacks: usize,

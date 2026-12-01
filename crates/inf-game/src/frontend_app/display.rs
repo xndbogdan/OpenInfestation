@@ -1,3 +1,5 @@
+//! Opens and replaces the game window and its display mode, rolling back if a new mode does not work.
+//!
 //! Transactional SDL display replacement at the native 00437DF0 boundary.
 //!
 //! The active renderer keeps borrowing its old registration table until the
@@ -91,6 +93,7 @@ pub(super) enum Output {
 }
 
 impl Output {
+    /// Opens the game window and picks the renderer backend.
     pub fn open(
         video: &VideoSubsystem,
         choice: RendererChoice,
@@ -180,6 +183,7 @@ impl Output {
             .map_err(|error| error.to_string())
     }
 
+    /// Which renderer (software, OpenGL or Vulkan) is in use.
     pub fn backend(&self) -> RendererBackend {
         match self {
             Self::Canvas(_) => RendererBackend::Software,
@@ -217,6 +221,7 @@ impl Output {
         }
     }
 
+    /// The game window.
     pub fn window(&self) -> &Window {
         match self {
             Self::Canvas(canvas) => canvas.window(),
@@ -224,6 +229,7 @@ impl Output {
         }
     }
 
+    /// The game window, for changing.
     pub fn window_mut(&mut self) -> &mut Window {
         match self {
             Self::Canvas(canvas) => canvas.window_mut(),
@@ -239,6 +245,7 @@ impl Output {
         }
     }
 
+    /// A texture factory for the window, when the backend draws through SDL.
     pub fn texture_creator(&self) -> Option<TextureCreator<WindowContext>> {
         match self {
             Self::Canvas(canvas) => Some(canvas.texture_creator()),

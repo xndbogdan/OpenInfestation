@@ -1,3 +1,5 @@
+//! Unit tests for the briefing draw code.
+
 use super::*;
 use std::path::Path;
 

@@ -1,3 +1,5 @@
+//! Unit tests for the briefing camera code.
+
 use std::{path::Path, sync::OnceLock};
 
 use inf_formats::{

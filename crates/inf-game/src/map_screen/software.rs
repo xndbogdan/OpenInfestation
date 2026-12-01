@@ -78,6 +78,7 @@ pub(crate) struct SoftwareMapFrame<'a, 'f, 'r> {
 }
 
 impl<'f, 'r> SoftwareMapFrame<'_, 'f, 'r> {
+    /// Draws the map into the software surface.
     pub fn draw(&mut self, screen: &MapState, mission_seconds: u32) -> Result<(), MapDrawError> {
         draw_map_screen(screen, mission_seconds, self)
     }

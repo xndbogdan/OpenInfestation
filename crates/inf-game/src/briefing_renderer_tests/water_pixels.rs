@@ -1,3 +1,5 @@
+//! Unit tests for the water pixels code.
+
 use super::*;
 
 fn submerged_focus(terrain: &crate::terrain_runtime::TerrainRuntime) -> [i32; 3] {

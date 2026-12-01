@@ -1,3 +1,5 @@
+//! Unit tests for the results tick code.
+
 use super::{loop_head_request, scale_tail_timing, scale_tick_timing, tail_countdown};
 use crate::gameplay_menu::WORLD_COMPLETE_STATUS;
 use crate::session::SessionPhase;

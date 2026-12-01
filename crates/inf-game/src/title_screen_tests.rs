@@ -1,3 +1,5 @@
+//! Unit tests for the title screen code.
+
 use std::path::Path;
 
 use super::*;

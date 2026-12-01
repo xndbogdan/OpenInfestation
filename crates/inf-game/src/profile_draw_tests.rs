@@ -1,3 +1,5 @@
+//! Unit tests for the profile draw code.
+
 use super::*;
 use crate::{
     menu::{MenuBasis, MenuDrawPlacement, MenuRowDescriptor, MenuSource},

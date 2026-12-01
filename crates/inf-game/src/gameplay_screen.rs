@@ -55,7 +55,9 @@ pub const IN_WORLD_MENU_CALLBACK_CONTEXT: u32 = 10;
 /// `004133E0`, which pops a menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InWorldMenuCommand {
+    /// A numbered menu command.
     Code(u32),
+    /// Close the menu.
     Back,
 }
 
@@ -155,6 +157,7 @@ pub fn gameplay_device_gates(
     false
 }
 
+/// What a pressed game key does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GameplayInputAction {
     /// 00443700 nonzero callback invokes current screen virtual+64,
@@ -191,6 +194,7 @@ pub enum GameplayInputAction {
     Scores {
         held: bool,
     },
+    /// The input does nothing.
     NoAction,
     /// Feature-level callback boundary, reported by the production caller.
     Unsupported {
@@ -199,41 +203,55 @@ pub enum GameplayInputAction {
     },
 }
 
+/// Why a gameplay input callback failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum GameplayCallbackError {
+    /// The screen was used before it was initialised.
     #[error("gameplay callback requires its Ready screen")]
     NotReady,
+    /// A callback arrived under the wrong input context.
     #[error("gameplay callback context {actual} differs from {expected}")]
     Context { expected: u32, actual: u32 },
 }
 
+/// Settings for creating the in-game screen.
 #[derive(Clone, Copy, Debug)]
 pub struct GameplayScreenConfig {
     pub attachment: ScreenAttachment,
     pub callback_context: u32,
 }
 
+/// Why an in-game screen operation failed.
 #[derive(Debug, Error)]
 pub enum GameplayScreenError<E> {
+    /// The screen was in the wrong lifecycle phase for this call.
     #[error("gameplay screen requires {expected:?}, currently {actual:?}")]
     Lifecycle {
         expected: ScreenLifecycle,
         actual: ScreenLifecycle,
     },
+    /// The screen asked for a session phase it cannot move to.
     #[error("00440C60 serves requested phases 4/6 (Gameplay), not {0:?}")]
     RequestedPhase(SessionPhase),
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Installing or releasing the screen's input bindings failed.
     #[error(transparent)]
     Bindings(#[from] FrontendBindingError),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] InputStateError),
+    /// A terrain query failed.
     #[error(transparent)]
     Terrain(#[from] crate::terrain_runtime::TerrainPolicyError),
+    /// The key bindings could not be read or applied.
     #[error(transparent)]
     KeyBindings(#[from] crate::key_bindings::KeyBindingError),
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] inf_formats::FrontendExecutableError),
+    /// The host (platform) callback reported a failure.
     #[error("required gameplay effect failed")]
     Host(E),
 }
@@ -245,6 +263,7 @@ pub trait GameplayTerrainSettings {
         -> Result<u32, crate::terrain_runtime::TerrainPolicyError>;
 }
 
+/// What the in-game screen needs from the game when it is created.
 pub trait GameplayFactoryHost: GameplayTerrainSettings {
     type Error;
     fn enumerate_calibrated_devices(
@@ -277,6 +296,7 @@ pub trait GameplayTickHost {
     type Error;
 }
 
+/// The in-game screen: the world view with its menus and heads-up display.
 #[derive(Debug)]
 pub struct GameplayScreen {
     config: GameplayScreenConfig,
@@ -307,6 +327,7 @@ pub struct GameplayScreen {
 }
 
 impl GameplayScreen {
+    /// Creates the in-game screen, not yet initialised.
     pub fn new(config: GameplayScreenConfig, assets: &FrontendAssets) -> Self {
         let context = config.callback_context;
         Self {
@@ -329,14 +350,17 @@ impl GameplayScreen {
         }
     }
 
+    /// Where the screen is in its lifecycle.
     pub fn lifecycle(&self) -> ScreenLifecycle {
         self.lifecycle
     }
 
+    /// The screen's registry id.
     pub fn id(&self) -> Option<ScreenId> {
         self.id
     }
 
+    /// How many ticks the screen has run.
     pub fn ticks(&self) -> u64 {
         self.ticks
     }
@@ -357,6 +381,7 @@ impl GameplayScreen {
         self.double_tap_window
     }
 
+    /// Handles a key or button callback aimed at the in-game screen.
     pub fn digital_callback(
         &self,
         event: InputCallback,
@@ -742,12 +767,15 @@ impl GameplayScreen {
     }
 }
 
+/// Why drawing the in-game screen failed.
 #[derive(Debug, Error)]
 pub enum GameplayDrawError {
+    /// The screen was used before it was initialised.
     #[error("gameplay draw requires a Ready screen")]
     NotReady,
 }
 
+/// The game services the in-game screen needs while created.
 pub struct GameplayFactoryServices<'a> {
     pub terrain: crate::terrain_runtime::TerrainDetailContext<'a>,
     pub registry:

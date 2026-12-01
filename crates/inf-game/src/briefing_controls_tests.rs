@@ -1,3 +1,5 @@
+//! Unit tests for the briefing controls code.
+
 use super::*;
 use inf_formats::{parse_briefing_program, parse_overlay, parse_world_bank, Preload};
 use std::{fs, path::Path};

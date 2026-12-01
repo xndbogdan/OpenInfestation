@@ -124,6 +124,7 @@ pub struct ResultsPageState {
     pub final_page: bool,
 }
 
+/// The results page: kills, time and rating after a mission.
 pub struct ResultsPage<'a> {
     pub state: ResultsPageState,
     /// G+1B0.
@@ -151,11 +152,13 @@ pub struct ResultsPage<'a> {
     pub language: u8,
 }
 
+/// What the results page needs for fonts and strings.
 pub trait ResultsPageResources: MenuTextResources {
     /// The first DWORD of an H8 model, its visibility extent.
     fn model_extent(&self, slot: i16) -> Result<u32, Self::Error>;
 }
 
+/// What the results page needs from the renderer.
 pub trait ResultsPageHost: FrontendSceneHost {
     /// One of 004737A0's direct sprites.
     fn sprite(&mut self, quad: DirectSpriteQuad) -> Result<(), Self::Error>;
@@ -167,19 +170,25 @@ pub trait ResultsPageHost: FrontendSceneHost {
     fn line_text(&mut self, request: &mut LineTextRequest<'_>) -> Result<(), Self::Error>;
 }
 
+/// Why drawing the results page failed.
 #[derive(Debug, Error)]
 pub enum ResultsPageError<R, H> {
+    /// Looking up a render resource failed.
     #[error("results page resource: {0}")]
     Resource(R),
+    /// The renderer backend reported a failure.
     #[error("results page submission: {0}")]
     Backend(H),
+    /// Laying out the text failed.
     #[error(transparent)]
     Layout(#[from] MenuTextLayoutError),
+    /// Passes up a failure from `FormatError`.
     #[error(transparent)]
     Format(#[from] FormatError),
     /// State retail reads without a check, where it would fault.
     #[error("the results page reads {0}, which is missing")]
     State(&'static str),
+    /// Passes up a failure from `CreditsError`.
     #[error(transparent)]
     Credits(#[from] CreditsError),
 }

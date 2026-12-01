@@ -1,3 +1,5 @@
+//! Unit tests for the key config screen code.
+
 use std::path::{Path, PathBuf};
 
 use super::*;

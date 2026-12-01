@@ -64,6 +64,7 @@ use crate::player_identity::{
 };
 use crate::presentation::{ClassicScaling, RendererChoice};
 
+/// How many 32-bit words the saved settings occupy.
 pub const SETTINGS_WORDS: usize = 34;
 /// Native base of the 34DWORD live state at 0054E8A8. Settings value rows
 /// address their DWORD cells with absolute addresses into this state.
@@ -93,39 +94,51 @@ const WORD_LIMITS: [(u8, u32); 6] = [
     (0x6c, crate::camera_clearance::CAMERA_STYLE_REMASTERED),
 ];
 
+/// Why loading or saving settings failed.
 #[derive(Debug, Error)]
 pub enum FrontendSettingsError {
+    /// Reading data out of the retail executable failed.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// The failure "evidence".
     #[error("invalid original settings evidence at {address:#010x}: {reason}")]
     Evidence { address: u32, reason: &'static str },
+    /// The failure "path".
     #[error("settings sidecar must have a .json filename: {0}")]
     Path(PathBuf),
+    /// The failure "io".
     #[error("settings sidecar {path}: {source}")]
     Io {
         path: PathBuf,
         #[source]
         source: std::io::Error,
     },
+    /// The failure "json".
     #[error("invalid settings sidecar {path}: {source}")]
     Json {
         path: PathBuf,
         #[source]
         source: serde_json::Error,
     },
+    /// The failure "schema".
     #[error("unsupported settings schema {0}")]
     Schema(u32),
+    /// The failure "word count".
     #[error("settings sidecar has {0} native words; expected 34")]
     WordCount(usize),
+    /// The failure "value".
     #[error("settings word +{offset:02X} has unsupported value {value}")]
     Value { offset: u8, value: u32 },
+    /// The key bindings could not be read or applied.
     #[error(transparent)]
     KeyBindings(#[from] KeyBindingError),
+    /// The failure "key row".
     #[error("settings sidecar key row {label_resource}/{action_index} is not an authored row")]
     KeyRow {
         label_resource: i16,
         action_index: u16,
     },
+    /// The failure "button".
     #[error("settings sidecar button {0} is outside 1..16")]
     Button(u8),
 }
@@ -564,6 +577,7 @@ impl DisplayPreference {
     }
 }
 
+/// The player's saved settings: the retail option words plus the port's own options.
 #[derive(Debug)]
 pub struct FrontendSettings {
     path: PathBuf,
@@ -625,6 +639,7 @@ impl FrontendSettings {
             .unwrap_or_else(|| PathBuf::from("settings.json"))
     }
 
+    /// Loads settings from a file, or uses defaults when there is none.
     pub fn load_or_defaults(
         path: impl Into<PathBuf>,
         assets: &FrontendAssets,
@@ -735,14 +750,17 @@ impl FrontendSettings {
         Ok(())
     }
 
+    /// The raw retail settings words.
     pub fn words(&self) -> &[u32; SETTINGS_WORDS] {
         &self.words
     }
 
+    /// The key binding tables.
     pub fn key_binding_tables(&self) -> &KeyBindingTables {
         &self.binding_tables
     }
 
+    /// The key bindings.
     pub fn key_bindings(&self) -> &KeyBindings {
         &self.bindings
     }
@@ -895,6 +913,7 @@ impl FrontendSettings {
         self.display = DisplayPreference::authored(self.words[0x0c / 4]);
     }
 
+    /// The raw settings words, for changing.
     pub fn words_mut(&mut self) -> &mut [u32; SETTINGS_WORDS] {
         &mut self.words
     }
@@ -912,10 +931,12 @@ impl FrontendSettings {
         setting_word_index(address).map(|index| &mut self.words[index])
     }
 
+    /// The definitions of each saved setting.
     pub fn definitions(&self) -> &[NativeSettingDefinition] {
         &self.definitions
     }
 
+    /// The display mode in use, if any.
     pub fn current_display(&self) -> Option<&[u8]> {
         self.current_display.as_deref()
     }
@@ -947,6 +968,7 @@ impl FrontendSettings {
         self.desktop
     }
 
+    /// Records the desktop size.
     pub fn set_desktop(&mut self, desktop: Option<[u32; 2]>) {
         self.desktop = desktop;
     }
@@ -956,6 +978,7 @@ impl FrontendSettings {
         self.filtering_most
     }
 
+    /// Sets the highest texture filtering level offered.
     pub fn set_filtering_most(&mut self, most: u32) {
         self.filtering_most = most;
     }
@@ -972,6 +995,7 @@ impl FrontendSettings {
         self.scaling
     }
 
+    /// Sets how the classic picture is scaled to the window.
     pub fn set_scaling(&mut self, scaling: ClassicScaling) {
         self.scaling = scaling;
     }
@@ -981,6 +1005,7 @@ impl FrontendSettings {
         self.fixes
     }
 
+    /// Sets which port fixes are on.
     pub fn set_fixes(&mut self, fixes: PortFixes) {
         self.fixes = fixes;
     }
@@ -991,6 +1016,7 @@ impl FrontendSettings {
         self.renderer
     }
 
+    /// Sets which renderer the player chose.
     pub fn set_renderer(&mut self, renderer: RendererChoice) {
         self.renderer = renderer;
     }
@@ -1001,6 +1027,7 @@ impl FrontendSettings {
         self.controller_layout
     }
 
+    /// Sets the controller button layout.
     pub fn set_controller_layout(&mut self, layout: crate::platform_pad::ControllerLayout) {
         self.controller_layout = layout;
     }
@@ -1011,6 +1038,7 @@ impl FrontendSettings {
         self.controller_hints
     }
 
+    /// Sets whether controller button hints show.
     pub fn set_controller_hints(&mut self, hints: crate::platform_pad::ControllerHints) {
         self.controller_hints = hints;
     }
@@ -1030,6 +1058,7 @@ impl FrontendSettings {
         self.modern_support
     }
 
+    /// Records which modern effects this machine supports.
     pub fn set_modern_support(&mut self, support: crate::modern_settings::ModernSupport) {
         self.modern_support = support;
     }
@@ -1039,18 +1068,22 @@ impl FrontendSettings {
         self.ambience_sounds
     }
 
+    /// Records whether the ambience sounds were found.
     pub fn set_ambience_sounds(&mut self, found: bool) {
         self.ambience_sounds = found;
     }
 
+    /// Records which renderer backend is running.
     pub fn set_running(&mut self, backend: crate::presentation::RendererBackend) {
         self.running = Some(backend);
     }
 
+    /// The modern graphics settings.
     pub fn modern(&self) -> crate::modern_settings::ModernSettings {
         self.modern
     }
 
+    /// Sets the modern graphics settings.
     pub fn set_modern(&mut self, modern: crate::modern_settings::ModernSettings) {
         self.modern = modern;
     }
@@ -1078,6 +1111,7 @@ impl FrontendSettings {
         self.game.view
     }
 
+    /// Sets how the game view is framed.
     pub fn set_game_view(&mut self, view: crate::presentation::GameView) {
         self.game.view = view;
     }
@@ -1087,6 +1121,7 @@ impl FrontendSettings {
         &self.game
     }
 
+    /// Sets which game variant is played.
     pub fn set_game(&mut self, game: crate::presentation::SessionGame) {
         self.game = game;
     }
@@ -1097,10 +1132,12 @@ impl FrontendSettings {
         self.game.far.as_ref().map(|far| far.of(world))
     }
 
+    /// The frame pin, if any.
     pub fn frame_pin(&self) -> Option<crate::presentation::FramePin> {
         self.frame_pin
     }
 
+    /// Sets the frame pin.
     pub fn set_frame_pin(&mut self, pin: Option<crate::presentation::FramePin>) {
         self.frame_pin = pin;
     }

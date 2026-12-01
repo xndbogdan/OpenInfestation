@@ -1,3 +1,5 @@
+//! How a menu's selection and scrolling move when the player presses up or down.
+//!
 //! Selection/scroll phases of 00452E20. Bounds errors expose missing draw
 //! feedback or malformed definitions instead of inventing row heights.
 

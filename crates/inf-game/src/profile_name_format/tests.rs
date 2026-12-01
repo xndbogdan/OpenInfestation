@@ -1,3 +1,5 @@
+//! Unit tests for the profile name format code.
+
 use std::path::Path;
 
 use super::*;

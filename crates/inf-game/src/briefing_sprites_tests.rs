@@ -1,3 +1,5 @@
+//! Unit tests for the briefing sprites code.
+
 use std::path::Path;
 
 use super::*;

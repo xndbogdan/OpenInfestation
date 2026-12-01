@@ -10,13 +10,17 @@ use std::{
 
 use inf_formats::{ByteSpan, FrontendMenu, FrontendMenuItem, FrontendMenuLayout};
 
+/// Where a menu's definition came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuSource {
+    /// Read from the executable's menu definition at this address.
     AuthoredDefinition { address: u32, span: ByteSpan },
+    /// Built by the game from the given constructor and table.
     Derived { constructor: u32, vtable: u32 },
 }
 
 impl MenuSource {
+    /// The retail address the menu was authored at, if any.
     pub fn authored_address(self) -> Option<u32> {
         match self {
             Self::AuthoredDefinition { address, .. } => Some(address),
@@ -25,6 +29,7 @@ impl MenuSource {
     }
 }
 
+/// The layout records a menu was read from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuLayoutSource {
     pub address: u32,
@@ -40,6 +45,7 @@ pub struct MenuLayouts {
 }
 
 impl MenuLayouts {
+    /// Creates the source description.
     pub fn new(address: u32, terminator: ByteSpan, records: Vec<FrontendMenuLayout>) -> Self {
         Self {
             source: Some(MenuLayoutSource {
@@ -76,12 +82,15 @@ impl MenuLayouts {
         }
     }
 
+    /// Where the layout came from.
     pub fn source(&self) -> Option<MenuLayoutSource> {
         self.source
     }
+    /// The layout records.
     pub fn records(&self) -> Ref<'_, Vec<FrontendMenuLayout>> {
         self.records.borrow()
     }
+    /// The layout records, for changing.
     pub fn records_mut(&self) -> RefMut<'_, Vec<FrontendMenuLayout>> {
         self.records.borrow_mut()
     }
@@ -99,6 +108,7 @@ pub struct MenuDerivedData {
     pub flags: u32,
 }
 
+/// The facts about a menu that are not its items.
 #[derive(Debug)]
 pub struct MenuMetadata {
     pub source: MenuSource,
@@ -108,6 +118,7 @@ pub struct MenuMetadata {
 }
 
 impl MenuMetadata {
+    /// Whether the menu has any items.
     pub fn has_items(&self) -> bool {
         self.items_present
     }
@@ -136,6 +147,7 @@ struct MenuStorage {
 pub struct MenuData(Rc<MenuStorage>);
 
 impl MenuData {
+    /// Creates menu data from an authored menu.
     pub fn new(definition: FrontendMenu) -> Self {
         Self::with_adjacent_flags(definition, Vec::new())
     }
@@ -201,6 +213,7 @@ impl MenuData {
         self.0.items.clone()
     }
 
+    /// Creates menu data for a menu the game builds itself.
     pub fn derived(request: MenuDerivedData) -> Self {
         Self(Rc::new(MenuStorage {
             metadata: RefCell::new(MenuMetadata {
@@ -228,14 +241,17 @@ impl MenuData {
         }
     }
 
+    /// Where the menu came from.
     pub fn source(&self) -> MenuSource {
         self.0.metadata.borrow().source
     }
 
+    /// Where the layout came from.
     pub fn layout_source(&self) -> Option<MenuLayoutSource> {
         self.0.layouts.source()
     }
 
+    /// The menu's layout records.
     pub fn records(&self) -> MenuRecords<'_> {
         MenuRecords {
             metadata: self.0.metadata.borrow(),
@@ -256,6 +272,7 @@ impl MenuData {
     }
 }
 
+/// Read-only access to a menu's layout records.
 pub struct MenuRecords<'a> {
     metadata: Ref<'a, MenuMetadata>,
     pub items: Ref<'a, Vec<FrontendMenuItem>>,
@@ -269,6 +286,7 @@ impl Deref for MenuRecords<'_> {
     }
 }
 
+/// Changeable access to a menu's layout records.
 pub struct MenuRecordsMut<'a> {
     metadata: RefMut<'a, MenuMetadata>,
     pub items: RefMut<'a, Vec<FrontendMenuItem>>,

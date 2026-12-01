@@ -1,3 +1,5 @@
+//! Unit tests for the menu profile code.
+
 use std::{
     path::Path,
     sync::atomic::{AtomicU64, Ordering},

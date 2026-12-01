@@ -81,6 +81,7 @@ pub struct TitleProcessState {
     pub title_seen: bool,
 }
 
+/// Settings for creating the title screen.
 #[derive(Clone, Copy, Debug)]
 pub struct TitleScreenConfig {
     pub attachment: ScreenAttachment,
@@ -118,12 +119,15 @@ impl TitleScreen {
         }
     }
 
+    /// Where the screen is in its lifecycle.
     pub fn lifecycle(&self) -> ScreenLifecycle {
         self.lifecycle
     }
+    /// The screen's registry id.
     pub fn id(&self) -> Option<ScreenId> {
         self.id
     }
+    /// The screen's input bindings.
     pub fn bindings(&self) -> &FrontendBindings {
         &self.bindings
     }
@@ -350,6 +354,7 @@ impl TitleScreen {
 /// `00494DB0` value that ends the tick wait: playback status 2.
 pub const PLAYBACK_FINISHED: u32 = 2;
 
+/// What a title tick did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TitleTickOutcome {
     /// A handle is present and its status is not 2: `00404810` returns.
@@ -358,6 +363,7 @@ pub enum TitleTickOutcome {
     Finished,
 }
 
+/// What drawing the title did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TitleDrawOutcome {
     /// `00439270` ran and `00494F80` presented one frame.
@@ -366,29 +372,39 @@ pub enum TitleDrawOutcome {
     NoVideo,
 }
 
+/// Why a title screen operation failed.
 #[derive(Debug, Error)]
 pub enum TitleScreenError<E> {
+    /// The screen was in the wrong lifecycle phase for this call.
     #[error("title screen requires {expected:?}, currently {actual:?}")]
     Lifecycle {
         expected: ScreenLifecycle,
         actual: ScreenLifecycle,
     },
+    /// The screen asked for a session phase it cannot move to.
     #[error("00404A10 serves requested phase 1 (Title), not {0:?}")]
     RequestedPhase(SessionPhase),
+    /// The screen registry rejected the operation.
     #[error(transparent)]
     Registry(#[from] RegistryError),
+    /// Installing or releasing the screen's input bindings failed.
     #[error(transparent)]
     Bindings(#[from] FrontendBindingError),
+    /// The input runtime rejected the operation.
     #[error(transparent)]
     Input(#[from] InputStateError),
+    /// A callback arrived under the wrong input context.
     #[error("title callback context {actual} does not match owner {expected}")]
     Context { expected: u32, actual: u32 },
+    /// A callback address this screen does not handle.
     #[error("title input callback {0:#010x} is not the skip callback")]
     UnknownCallback(u32),
+    /// The host (platform) callback reported a failure.
     #[error("required title effect failed")]
     Host(E),
 }
 
+/// The game services the title screen needs while created.
 pub struct TitleFactoryServices<'a, D> {
     pub registry: &'a mut ScreenRegistry<D, InputContextId>,
     pub input: &'a mut InputRuntime,

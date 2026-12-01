@@ -9,6 +9,7 @@
 
 use thiserror::Error;
 
+/// The CD music track chosen for a screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MusicSelection {
     /// Full native word used by the track-length query; do not narrow it early.
@@ -17,6 +18,7 @@ pub struct MusicSelection {
     pub saved_tmsf: u32,
 }
 
+/// The span of a CD to play.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CdPlayRange {
     pub from_tmsf: u32,
@@ -24,8 +26,10 @@ pub struct CdPlayRange {
     pub to_tmsf: u32,
 }
 
+/// How the CD player is behaving.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CdPlaybackMode {
+    /// The CD is playing.
     Playing,
     /// All native mode strings other than the exact string "playing".
     Other,
@@ -57,25 +61,40 @@ pub trait FrontendAudioBackend {
     fn clock_seconds(&mut self) -> Result<i32, Self::Error>;
 }
 
+/// One request the frontend makes of the CD audio device.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AudioOperation {
+    /// Opening the CD audio device.
     Open,
+    /// Setting the device's time format.
     SetTimeFormat,
+    /// Closing the device.
     Close,
+    /// Asking whether a disc is in the drive.
     MediaPresent,
+    /// Asking what kind of track track two is.
     TrackTwoType,
+    /// Asking whether the device is playing or stopped.
     Mode,
+    /// Asking the current play position.
     Position,
+    /// Starting playback.
     Play,
+    /// Stopping playback.
     Stop,
+    /// Setting the volume.
     Volume,
+    /// Reading the device clock.
     Clock,
 }
 
+/// Why a frontend audio request failed.
 #[derive(Debug, PartialEq, Eq, Error)]
 pub enum FrontendAudioError<E> {
+    /// The renderer backend reported a failure.
     #[error("CD backend {operation:?} failed: {error}")]
     Backend { operation: AudioOperation, error: E },
+    /// The failure "stopped".
     #[error("music owner stopped after a partial backend failure")]
     Stopped,
 }
@@ -93,16 +112,19 @@ pub struct MusicState {
     pub stopped: bool,
 }
 
+/// The frontend's CD music player.
 #[derive(Debug, Default)]
 pub struct FrontendAudio {
     state: MusicState,
 }
 
 impl FrontendAudio {
+    /// Creates a player with nothing playing.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// What the music player is doing now.
     pub fn state(&self) -> MusicState {
         self.state
     }
