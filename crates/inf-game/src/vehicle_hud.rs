@@ -42,7 +42,7 @@
 //! the dark counter `+584` and its random draw (`CockpitDark`), then draws
 //! the same HUD at the cockpit's places. The radar's list at `0055EF10`
 //! (save chunk 38) starts empty (`004755E0`), and only the network's
-//! territory (`00475610`, [`crate::object_runtime`]'s selector 46) adds to
+//! territory (`00475610`, [`crate::object_runtime`]'s class 46 (arena territory)) adds to
 //! it; the radar's contents draw one dot for each (`00472B08..00472CF1`),
 //! in the holder's team colour.
 //!
@@ -302,7 +302,7 @@ pub struct HudPlayer {
     pub weapons_owned: [bool; 16],
 }
 
-/// A map annotation (selector 87) in the `0055F170` list.
+/// A map annotation (class 87, map annotation) in the `0055F170` list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HudAnnotation {
     /// Position WORDs X and Z.

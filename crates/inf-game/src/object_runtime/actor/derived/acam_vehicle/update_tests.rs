@@ -540,7 +540,11 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
         state.drive.dword_240.unwrap().into(),
         receipt.dword(0x240).into(),
     );
-    check("+244", state.turn_rate_smoothed.into(), receipt.dword(0x244).into());
+    check(
+        "+244",
+        state.turn_rate_smoothed.into(),
+        receipt.dword(0x244).into(),
+    );
     check(
         "+52c",
         state.panel_timers[0].into(),
@@ -834,9 +838,17 @@ fn l_switches_the_headlights_or_infrared_vision() {
     };
     let mut press = |world: &mut crate::world_backend::WorldSession, upgrades: &[u32]| {
         // The entry state, keeping the headlights the last press left.
-        let lights = world.arena.acam_vehicle_actor(vehicle).unwrap().headlights_on;
+        let lights = world
+            .arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .headlights_on;
         inject(&mut world.arena, vehicle, &entry, &mut sounds, &resident);
-        world.arena.acam_vehicle_actor_mut(vehicle).unwrap().headlights_on = lights;
+        world
+            .arena
+            .acam_vehicle_actor_mut(vehicle)
+            .unwrap()
+            .headlights_on = lights;
         {
             // The grant table's "Headlights" and "Infrared vision".
             let state = world.arena.world_player_mut(player).unwrap();
@@ -892,7 +904,11 @@ fn l_switches_the_headlights_or_infrared_vision() {
         report
     };
     let headlights = |world: &crate::world_backend::WorldSession| {
-        world.arena.acam_vehicle_actor(vehicle).unwrap().headlights_on
+        world
+            .arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .headlights_on
     };
     let report = press(&mut world, &[0x14]);
     assert!(!report.toggles_infrared);

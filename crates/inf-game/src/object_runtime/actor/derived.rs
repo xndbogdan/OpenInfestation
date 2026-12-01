@@ -125,6 +125,16 @@ mod selector77;
 mod target_producers;
 mod terrain_probe;
 mod update_prefix;
+pub use acam_vehicle::{
+    AcamVehicleState, ActorMessage, VehicleCarryContext, VehicleCarryEffect, VehicleCarryError,
+    VehicleCarryHost, VehicleDamageError, VehicleDamageHost, VehicleDeathError, VehicleDriveError,
+    VehicleDriveHost, VehicleDriveRequest, VehicleDriveState, VehicleDropHost, VehicleDyingHost,
+    VehicleDyingRequest, VehicleGround, VehicleHandleArray, VehicleMessageEffect,
+    VehicleMessageError, VehicleNetwork, VehiclePositionStep, VehicleUpdateHost,
+    VehicleUpdateReport, VehicleUpdateRequest, VehicleUpdateState, VehicleWreckPending,
+    WakeParticle, CAPTURED_STATUS_TEXT, VEHICLE_COLLISION_PITCH, VEHICLE_COLLISION_SOUND,
+    VEHICLE_HIT_FLASH_RADIUS,
+};
 pub use attack::{FamilyAttackError, FamilyAttackHost};
 pub use avoidance::{
     FamilyAvoidanceError, FamilyAvoidanceHost, FamilyObstacleProbeHost, FamilyObstacleScanError,
@@ -196,16 +206,6 @@ pub use selector12_motion::{
     Selector12MotionError, Selector12MotionRequest, Selector12TerrainHost,
 };
 pub use selector12_tail::{Selector12TailError, Selector12TailProbeError, Selector12TailRequest};
-pub use acam_vehicle::{
-    ActorMessage, AcamVehicleState, VehicleCarryContext, VehicleCarryEffect, VehicleCarryError,
-    VehicleCarryHost, VehicleDamageError, VehicleDamageHost, VehicleDeathError, VehicleDriveError,
-    VehicleDriveHost, VehicleDriveRequest, VehicleDriveState, VehicleDropHost, VehicleDyingHost,
-    VehicleDyingRequest, VehicleGround, VehicleHandleArray, VehicleMessageEffect,
-    VehicleMessageError, VehicleNetwork, VehiclePositionStep, VehicleUpdateHost,
-    VehicleUpdateReport, VehicleUpdateRequest, VehicleUpdateState, VehicleWreckPending,
-    WakeParticle, CAPTURED_STATUS_TEXT, VEHICLE_COLLISION_PITCH, VEHICLE_COLLISION_SOUND,
-    VEHICLE_HIT_FLASH_RADIUS,
-};
 pub use selector34::{RetainedSelector34Data, Selector34InitializationRequest, Selector34State};
 pub use selector34::{
     Selector34AttackContext, Selector34AttackError, Selector34ControlsError,

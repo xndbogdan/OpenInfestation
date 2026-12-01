@@ -46,14 +46,14 @@ pub enum PlayerHudUnit {
     },
     /// The shared actor view `0047F690` of the camera (the player holds it
     /// after the vehicle's death) or of a creature the Cranial Implanter
-    /// took (the family `004236D0`'s classes and selector 12): the unit's
+    /// took (the family `004236D0`'s classes and class 12 (scientist)): the unit's
     /// player (`0046B090` of +84), if any, gets its `0046BE00` and no
     /// vehicle HUD.
     Camera {
         camera: ObjectId,
         owner: Option<PlayerId>,
     },
-    /// The missiles' `00456CF0` (selector 68's `00458F30` calls it): the
+    /// The missiles' `00456CF0` (class 68's `00458F30` calls it): the
     /// guided view, [`crate::missile_view`]. `owner` is the player holding
     /// it (`0046B090` of +84).
     Missile {

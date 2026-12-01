@@ -401,7 +401,10 @@ fn firing_acam_vehicle_direct_consumer_drains_with_or_without_manager_pending() 
         );
         assert!(!pending(&arena, object));
         assert_eq!(head(&arena, object), None);
-        assert_eq!(arena.acam_vehicle_actor(object).unwrap().draw_flag(), Some(0));
+        assert_eq!(
+            arena.acam_vehicle_actor(object).unwrap().draw_flag(),
+            Some(0)
+        );
         for node in chain {
             assert_eq!(
                 arena.actor_service_heap().state(node),

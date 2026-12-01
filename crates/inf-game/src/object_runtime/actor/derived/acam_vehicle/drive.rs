@@ -1,4 +1,4 @@
-//! Selector 2's ground drive for vehicle modes 1 and 2, 004195F0, with the
+//! Class 2's ground drive for vehicle modes 1 and 2, 004195F0, with the
 //! helpers only it reaches: the turn rate 00419050 and its smoothing
 //! 00419590, the analog throttle 00418F60, the ground sample 0041EDC0, the
 //! suspension 0041F3F0 and the lateral grip 0041F7E0. The shared motion
@@ -680,7 +680,9 @@ impl ObjectArena {
                 &mut remainder,
             );
             base.position_words = Some(position);
-            self.acam_vehicle_actor_mut(vehicle)?.drive.position_remainder = remainder;
+            self.acam_vehicle_actor_mut(vehicle)?
+                .drive
+                .position_remainder = remainder;
         }
         {
             let state = self.acam_vehicle_actor(vehicle)?;
@@ -902,12 +904,8 @@ impl ObjectArena {
         state.turn_rate[0] = rate_21c as u32;
         if controls.analog_04 != 0 {
             let hold = state.drive.dword_248.ok_or(unknown(0x248, 0x0042_3251))?;
-            let (rate, hold) = analog_turn(
-                step,
-                controls.axes_08[0],
-                hold,
-                state.turn_rate[0] as i32,
-            );
+            let (rate, hold) =
+                analog_turn(step, controls.axes_08[0], hold, state.turn_rate[0] as i32);
             state.turn_rate[0] = rate as u32;
             state.drive.dword_248 = Some(hold);
         }
@@ -1363,7 +1361,9 @@ impl ObjectArena {
             }
             self.acam_vehicle_actor_mut(vehicle)?.key_timers[6] = level as u32;
             if level == 0 {
-                if let Some(reference) = self.acam_vehicle_actor_mut(vehicle)?.drive.sound_548.take() {
+                if let Some(reference) =
+                    self.acam_vehicle_actor_mut(vehicle)?.drive.sound_548.take()
+                {
                     host.release_sound(reference)
                         .map_err(VehicleDriveError::Sound)?;
                 }

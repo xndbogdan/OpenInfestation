@@ -171,7 +171,8 @@ fn lookup_uses_full_live_null_identity_and_authoritative_unresolved_d8() {
     // captured process NULL, even though no actor can resolve from it.
     arena.world_player_mut(first).unwrap().remote_unit_handle = ActorHandle::from_raw(0);
     arena.world_player_mut(second).unwrap().primary_actor_handle = fallback;
-    arena.world_player_mut(second).unwrap().remote_unit_handle = process.process_null_handle.unwrap();
+    arena.world_player_mut(second).unwrap().remote_unit_handle =
+        process.process_null_handle.unwrap();
     let players = arena.world_players().to_vec();
     let cache = arena.actor_handles.as_ref().unwrap().cache();
     let owners = arena.actor_handles.as_ref().unwrap().owners().to_vec();

@@ -291,12 +291,7 @@ impl ObjectArena {
                 });
                 0
             }),
-            hold: vehicle
-                .hold_slots
-                .handles
-                .iter()
-                .map(|h| h.raw())
-                .collect(),
+            hold: vehicle.hold_slots.handles.iter().map(|h| h.raw()).collect(),
         })
     }
 

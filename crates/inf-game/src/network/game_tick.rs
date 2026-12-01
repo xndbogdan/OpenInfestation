@@ -173,7 +173,7 @@ pub trait GameFrameHost: GameWorldHost {
     /// `0047ECF0` moves its deadline to the clock plus 200 and asks again
     /// with message 7, which the caller sends when this returns true.
     fn expire(&mut self, handle: u32) -> Result<bool, <Self as GameMessageHost>::Error>;
-    /// `0054ED70`: whether the race's selector 70 actor exists (message 42).
+    /// `0054ED70`: whether the race's class 70 (race) actor exists (message 42).
     fn race_actor(&mut self) -> bool;
     /// `0048F060`, the process RNG's next value.
     fn random(&mut self) -> Result<u32, <Self as GameMessageHost>::Error>;

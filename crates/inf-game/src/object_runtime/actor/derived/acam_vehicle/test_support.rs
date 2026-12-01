@@ -1,4 +1,4 @@
-//! Shared helpers for the selector-2 receipt tests: the Level-1 world at a
+//! Shared helpers for the class 2 (ACAM vehicle) receipt tests: the Level-1 world at a
 //! terrain detail, the receipt word lookups and the control-block codec.
 
 use serde_json::Value;

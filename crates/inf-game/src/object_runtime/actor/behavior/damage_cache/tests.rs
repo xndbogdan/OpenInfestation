@@ -118,14 +118,20 @@ pub(super) fn vehicle_fixture() -> (ObjectArena, ObjectId, [ObjectId; 2]) {
                 &mut 0,
             )
             .unwrap();
-        assert!(arena.acam_vehicle_actor(object).unwrap().table_26c.is_none());
+        assert!(arena
+            .acam_vehicle_actor(object)
+            .unwrap()
+            .table_26c
+            .is_none());
         assert!(arena
             .acam_vehicle_actor(object)
             .unwrap()
             .table_26c_known
             .is_none());
         arena.actor_mut(object).unwrap().maximum_health = Some(100);
-        arena.admit_acam_vehicle_actor(object, &table, None).unwrap();
+        arena
+            .admit_acam_vehicle_actor(object, &table, None)
+            .unwrap();
         assert_eq!(
             arena
                 .acam_vehicle_actor(object)

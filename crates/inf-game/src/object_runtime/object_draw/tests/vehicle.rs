@@ -73,7 +73,9 @@ fn admit_empty_behavior(
     // executable descriptors and48CC70 allocation own the empty140 invariant.
     arena.actor_mut(object).unwrap().maximum_health = Some(700);
     let table = parse_vehicle_behavior_table(executable).unwrap();
-    assert!(arena.admit_acam_vehicle_actor(object, &table, None).unwrap());
+    assert!(arena
+        .admit_acam_vehicle_actor(object, &table, None)
+        .unwrap());
     assert!(arena.derived_actor(object).unwrap().behavior.is_some());
 }
 
@@ -176,7 +178,10 @@ fn signed_d0_selects_common_shading_or_positive_empty_pending_tail() {
         assert_eq!(outcome.near_callbacks, 1);
         assert!(outcome.omissions.is_empty());
         assert_eq!(fixture.tint, SAVED_TINT);
-        assert_eq!(arena.acam_vehicle_actor(object).unwrap().draw_flag(), Some(0));
+        assert_eq!(
+            arena.acam_vehicle_actor(object).unwrap().draw_flag(),
+            Some(0)
+        );
         assert_eq!(outcome.empty_behaviors, 0); // Constructor-known NULL140, not a fabricated chain.
         if (mode as i8) <= 0 {
             assert_eq!(outcome.common_models, 1);
@@ -249,7 +254,10 @@ fn unsigned_shade_lookup_captures_xz_before_mutating_h12_and_common_reads_curren
             ]
         );
         assert_eq!(fixture.tint, SAVED_TINT);
-        assert_eq!(arena.acam_vehicle_actor(object).unwrap().draw_flag(), Some(0));
+        assert_eq!(
+            arena.acam_vehicle_actor(object).unwrap().draw_flag(),
+            Some(0)
+        );
     }
 }
 
@@ -444,7 +452,10 @@ fn positive_d0_pending_uses_late_packet_before_actual_empty140_and_outer_pending
         assert_eq!(arena.object(object).unwrap().base.flags & 0x0100_0000, 0);
         assert_eq!(fixture.tint, SAVED_TINT);
         assert_eq!(fixture.context, context);
-        assert_eq!(arena.acam_vehicle_actor(object).unwrap().draw_flag(), Some(0));
+        assert_eq!(
+            arena.acam_vehicle_actor(object).unwrap().draw_flag(),
+            Some(0)
+        );
         let mut expected = vec![Event::Terrain(object, Some([0, 0, 10])), Event::Attract(0)];
         if pending {
             expected.push(Event::Model(

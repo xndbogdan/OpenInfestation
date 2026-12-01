@@ -1,4 +1,4 @@
-//! Selector 2's skimmer, vehicle mode 5: the entry and exit 00422380 the
+//! Class 2's skimmer, vehicle mode 5: the entry and exit 00422380 the
 //! mode switch calls, and the drive 00422400 with its surface push 00422ED0.
 //! The skimmer rides the suspension 0041F3F0 on its own table, sprays a
 //! wake from its clearance, leans its normal toward up (and forward when

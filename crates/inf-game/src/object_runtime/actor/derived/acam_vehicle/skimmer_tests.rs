@@ -63,7 +63,11 @@ fn skimmer_entry_sets_its_table_and_camera_and_the_exit_releases_no_ribbon() {
     let ribbon = world.arena.allocate_selector67(null);
     let handle = world.arena.actor(vehicle).unwrap().handle;
     world.arena.set_selector67_owner(ribbon, handle).unwrap();
-    world.arena.acam_vehicle_actor_mut(vehicle).unwrap().ribbon_264 = Some(ribbon);
+    world
+        .arena
+        .acam_vehicle_actor_mut(vehicle)
+        .unwrap()
+        .ribbon_264 = Some(ribbon);
     world
         .arena
         .switch_vehicle_skimmer::<String>(vehicle, false, Some(camera), null)

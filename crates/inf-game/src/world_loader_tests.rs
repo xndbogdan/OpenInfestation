@@ -388,7 +388,10 @@ fn first_world_load(
         arena.object(vehicle).unwrap().base.position_words,
         Some([0x724e, 0xfffc, 0xb559])
     );
-    assert_eq!(arena.world_player(player).unwrap().primary_actor_handle, handle);
+    assert_eq!(
+        arena.world_player(player).unwrap().primary_actor_handle,
+        handle
+    );
     assert_eq!(
         arena.camera_handle(),
         Some(ActorHandle::from_raw(0x08e1_0001))
@@ -2359,7 +2362,11 @@ fn level1_respawn_carries_the_saved_items_back_into_the_vehicle() {
     .unwrap();
     let vehicle = report.respawn.unwrap().vehicle.unwrap();
     let vehicle_handle = arena.actor(vehicle).unwrap().handle;
-    let slots = arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.clone();
+    let slots = arena
+        .acam_vehicle_actor(vehicle)
+        .unwrap()
+        .hold_slots
+        .clone();
     assert_eq!(slots.states, [Some(2); 3]);
     for (index, (handle, saved)) in slots.handles.iter().zip(&slots.saved_flags).enumerate() {
         let item = arena.resolve_actor_handle(*handle).unwrap().unwrap();

@@ -311,8 +311,10 @@ fn the_vehicle_fires_as_retail_does() {
                 target.map(|target| arena.import_fixture_target(recorded_target(&target, handle)));
             arena.derived_actor_mut(vehicle).unwrap().target = reference;
         } else {
-            arena.acam_vehicle_actor_mut(vehicle).unwrap().dwords_210_218[2] =
-                case["w218"].as_u64().unwrap() as u32 + 200_000;
+            arena
+                .acam_vehicle_actor_mut(vehicle)
+                .unwrap()
+                .dwords_210_218[2] = case["w218"].as_u64().unwrap() as u32 + 200_000;
             controls.grenade_24 = case["c20"].as_u64().unwrap() as i32;
             controls.set_byte(0x39, case["c35"].as_u64().unwrap() as u8);
         }
@@ -400,7 +402,10 @@ fn the_vehicle_fires_as_retail_does() {
                 case["b12"].as_u64().unwrap(),
                 "case {index} primary restored"
             );
-            assert_eq!(arena.acam_vehicle_actor(vehicle).unwrap().dwords_210_218[2], 0);
+            assert_eq!(
+                arena.acam_vehicle_actor(vehicle).unwrap().dwords_210_218[2],
+                0
+            );
             assert_eq!(controls.byte(0x39), 0);
         }
     }

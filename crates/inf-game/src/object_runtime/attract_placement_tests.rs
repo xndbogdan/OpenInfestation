@@ -984,7 +984,10 @@ fn terrain_actor_destruction_retains_publication_and_reports_late_copy_error() {
         AttractActorSetupError::Object(ObjectError::UnknownObject(id)) if id == object
     ));
     assert_eq!(publication.object_5e0, Some(object));
-    assert_eq!(publication.attract_demo_handle, Some(host.calls[0].cache.handle));
+    assert_eq!(
+        publication.attract_demo_handle,
+        Some(host.calls[0].cache.handle)
+    );
     assert!(arena.object(object).is_err());
     assert_eq!(arena.actor_list(), [keeper, camera]);
     assert_eq!(arena.object(keeper).unwrap(), &keeper_before);

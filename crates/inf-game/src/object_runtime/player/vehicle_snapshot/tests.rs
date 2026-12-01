@@ -500,7 +500,10 @@ fn actual_pickup_and_leaf_keep_first_item_and_invalid_referent_cache_on_late_err
             .allocate(1, nonactor)
             .unwrap();
         let vehicle_handle = arena.actor(vehicle).unwrap().handle;
-        arena.world_player_mut(selected).unwrap().primary_actor_handle = vehicle_handle;
+        arena
+            .world_player_mut(selected)
+            .unwrap()
+            .primary_actor_handle = vehicle_handle;
         set_handles(
             &mut arena,
             vehicle,
@@ -564,7 +567,10 @@ fn pickup_keeps_derived_rejection_shared_false_and_reached_copy_prefix_policies(
     let limits = [0; 16];
     for object in [shared, derived] {
         let handle = arena.actor(object).unwrap().handle;
-        arena.world_player_mut(selected).unwrap().primary_actor_handle = handle;
+        arena
+            .world_player_mut(selected)
+            .unwrap()
+            .primary_actor_handle = handle;
         let before = custody(&arena, selected);
         let before_fields = fields(&arena, selected);
         assert_eq!(arena.actor_vehicle_component(object).unwrap(), None);
@@ -603,7 +609,10 @@ fn pickup_keeps_derived_rejection_shared_false_and_reached_copy_prefix_policies(
         );
     }
     let handle = arena.actor(vehicle).unwrap().handle;
-    arena.world_player_mut(selected).unwrap().primary_actor_handle = handle;
+    arena
+        .world_player_mut(selected)
+        .unwrap()
+        .primary_actor_handle = handle;
     derived_mut(&mut arena, vehicle).behavior = None;
     set_mode(&mut arena, vehicle, 0xffff_8000);
     let before = custody(&arena, selected);

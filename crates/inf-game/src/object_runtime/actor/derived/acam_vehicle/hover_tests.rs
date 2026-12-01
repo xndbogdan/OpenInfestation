@@ -93,7 +93,11 @@ fn hover_entry_sets_its_tables_and_clears_the_drive() {
     // In Powerball (network mode 4) its own power and grip tables.
     world.arena.reset_vehicle_hover(vehicle, Some(4)).unwrap();
     assert_eq!(
-        world.arena.acam_vehicle_actor(vehicle).unwrap().drive_limits,
+        world
+            .arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .drive_limits,
         [0x0053_0558, 0x0053_0548, 0x0053_0508, 0x0053_0560]
     );
 }

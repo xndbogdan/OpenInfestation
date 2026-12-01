@@ -570,7 +570,11 @@ fn the_vehicle_carries_helniazines_ecm_unit() {
     assert_eq!(arena.object(vehicle).unwrap().base.flags, 0x4a10_6937);
     assert_eq!(carrier.attached, [ecm]);
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
+        arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .hold_slots
+            .handles[0],
         null
     );
 }
@@ -645,7 +649,11 @@ fn the_vehicle_carries_foldrak_noirs_attack() {
         .unwrap();
     assert_eq!(arena.actor(attack).unwrap().capture_source, Some(null));
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
+        arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .hold_slots
+            .handles[0],
         null
     );
 }
@@ -706,7 +714,11 @@ fn the_vehicle_carries_a_mining_rig() {
         .unwrap());
     assert!(owned(&arena, 0x18) && !owned(&arena, 0x1f));
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
+        arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .hold_slots
+            .handles[0],
         null
     );
     arena.selector52_mut(rig).unwrap().level_140 = 0;
@@ -717,7 +729,11 @@ fn the_vehicle_carries_a_mining_rig() {
     assert!(owned(&arena, 0x1f) && knows_rig(&arena));
     let handle = arena.actor(rig).unwrap().handle;
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
+        arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .hold_slots
+            .handles[0],
         handle
     );
     // Dropped where no mine answers, it stays empty; where one does, it
@@ -892,14 +908,22 @@ fn another_machines_actor_in_the_hold_tells_its_owner() {
         .states[0] = Some(3);
     assert_eq!(tick(&mut arena), [(9, pair)]);
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
+        arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .hold_slots
+            .handles[0],
         handle
     );
 
     arena.actor_mut(scientist).unwrap().capture_source = Some(NULL);
     assert_eq!(tick(&mut arena), []);
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().hold_slots.handles[0],
+        arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .hold_slots
+            .handles[0],
         NULL
     );
 }

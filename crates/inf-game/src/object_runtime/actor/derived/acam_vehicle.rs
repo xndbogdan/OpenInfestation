@@ -1,14 +1,21 @@
-//! Selector 2, the player vehicle: constructor 004156E0, vtable 00520860.
+//! The ACAM, the player's vehicle (class 2): constructor `004156E0`, vtable
+//! `00520860`, 0x5C4 bytes. One class covers every form the player drives:
+//! buggy, truck, hovercraft, VTOL and skimmer.
 //!
-//! Above 00425E60 the constructor builds the three-slot handle array
-//! 00411D60 at +1A4, writes its scalar defaults, zeroes +1B4..+1BF, sets +1BC
-//! and derives byte +209 from the allocation's pre-context position through
-//! the 00450A30/00410F60 water-wave height. 00426BF0 initializes the payload.
-//! Admission 0041A620 copies the 00530158 descriptors into +26C, builds
-//! behavior +140 with 0048CC70(2, 8, 8, +26C) and copies +A2 to +A0.
-//! Postinit 004217F0 stores WORD +8C in +184 before shared 0047AAD0.
-//! Network constructor/guard branches, commands, update and destruction's
-//! 00487FE0 releases are separate owners.
+//! Building one takes three steps. The shared derived-actor constructor
+//! (`00425E60`) runs first. Then `004156E0` builds the three-slot hold
+//! (`00411D60`, at `+1A4`) that carries other actors, writes the scalar
+//! defaults, clears `+1B4..+1BF`, sets `+1BC`, and decides whether the vehicle
+//! starts near the water surface (byte `+209`, from the wave height of
+//! `00450A30`/`00410F60` at the position it was allocated at). Last,
+//! `00426BF0` initializes the payload.
+//!
+//! Admission (`0041A620`) copies the executable's descriptor table
+//! (`00530158`) into `+26C`, builds the behavior at `+140` with
+//! `0048CC70(2, 8, 8, +26C)` and sets health to the maximum. Post-initialisation
+//! (`004217F0`) stores the mass (WORD `+8C`) in `+184` before the shared
+//! `0047AAD0`. The constructor's network branches and guards, the commands,
+//! the update and the teardown (`00487FE0` releases) live in the submodules.
 
 use inf_formats::VEHICLE_BEHAVIOR_TABLE_DWORDS;
 
@@ -85,7 +92,7 @@ pub struct VehicleHandleArray {
     pub byte_0c: u8,
 }
 
-/// Selector 2's own fields. Special-view storage retains constructor unknowns;
+/// The ACAM vehicle's own fields (class 2). Special-view storage retains constructor unknowns;
 /// the remaining unwritten holes are not represented.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AcamVehicleState {
@@ -304,7 +311,10 @@ impl ObjectArena {
         Ok(object)
     }
 
-    pub fn acam_vehicle_actor(&self, object: ObjectId) -> Result<&AcamVehicleState, DerivedActorError> {
+    pub fn acam_vehicle_actor(
+        &self,
+        object: ObjectId,
+    ) -> Result<&AcamVehicleState, DerivedActorError> {
         match &self.derived_actor(object)?.class {
             DerivedActorClass::AcamVehicle(state) => Ok(state),
             _ => Err(DerivedActorError::NotAcamVehicle(object)),

@@ -141,7 +141,11 @@ fn a_vehicle_takes_a_banner_and_drops_it() {
     assert_eq!((state.carried_139, state.carrier_144), (1, handle));
     assert_eq!((state.away_138, state.away_150), (1, Some(60_000_000)));
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().update.banner_handle,
+        arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .update
+            .banner_handle,
         Some(banner_handle)
     );
     assert_eq!(host.0, [(banner, BANNER_TAKEN, handle)]);

@@ -2,7 +2,7 @@
 //!
 //! Every update runs the hold (`00412380` from `004176FF`). A carried actor
 //! whose capture (+70) still names the vehicle runs its +90 with the
-//! vehicle and the delta (selector 12's `004688A0` repairs the vehicle),
+//! vehicle and the delta (class 12's `004688A0` repairs the vehicle),
 //! then its status timers (`0047C990`), and takes the vehicle's position.
 //! Any other is released from its slot, a dead handle is cleared, and a
 //! change compacts the hold (`00411F60`). In a network game a slot holding
@@ -246,7 +246,7 @@ impl ObjectArena {
         Ok(true)
     }
 
-    /// The carried actor's +90 with the vehicle and the delta. Selector 12
+    /// The carried actor's +90 with the vehicle and the delta. Class 12 (scientist)
     /// binds `004688A0`: the vehicle's health +A0 rises by the delta over
     /// 2^14, at least 1, as a WORD, and no higher than its +A2. The ECM
     /// Unit binds `0042DA60`: the vehicle takes the ECM flag 0x40000. The
@@ -255,7 +255,7 @@ impl ObjectArena {
     /// table's `004026C0` (AL 1): the Bomb (`00525AB4`), the grenades,
     /// mines, missiles and shots (25..28, 31, 32, 38, 68). Of the other
     /// tables only the Alien Brain's attack (`00464930`, which runs its
-    /// update on the host's owners), selector 85's and the Prison Unit's
+    /// update on the host's owners), class 85's and the Prison Unit's
     /// (`0046E640`) bind their own; the port keeps the stop for every class
     /// whose table it has not read, and for the brain, which nothing can
     /// carry.
@@ -298,7 +298,7 @@ impl ObjectArena {
         {
             return Ok(true);
         }
-        // 00464930, the Alien Brain attack's (selector 62) and the brain's
+        // 00464930, the Alien Brain attack's (class 62, Alien Brain attack) and the brain's
         // (85): runs the actor's +24 with the delta, answers 1. Foldrak
         // Noir's attacks are takeable (flags 0x67, team 0); the brain's team
         // 0x12 is never, so its +24 (00405FC0) keeps the stop. The attack's

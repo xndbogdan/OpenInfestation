@@ -102,7 +102,7 @@ enum Event {
     Refresh(ObjectId),
 }
 
-/// Records the drop's services; the attachment allocates a bare selector 66
+/// Records the drop's services; the attachment allocates a bare class 66 (dying effect)
 /// and runs its real first update.
 struct DropHost<'a> {
     terrain: Option<&'a crate::terrain_runtime::TerrainRuntime>,

@@ -651,7 +651,10 @@ fn the_death_camera_holds_the_player_until_the_respawn() {
                 "update {index}"
             );
             assert_eq!(follows(arena, camera), wreck);
-            assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, handle);
+            assert_eq!(
+                arena.world_player(player).unwrap().remote_unit_handle,
+                handle
+            );
             let mut controls = arena.world_player(player).unwrap().controls;
             controls.thrust_1c = if input { 125_000 } else { 0 };
             assert_eq!(
@@ -748,7 +751,10 @@ fn a_held_camera_that_loses_its_target_follows_the_nearest_actor() {
         .unwrap();
     assert_eq!(controls, Default::default());
     assert_eq!(follows(arena, camera), arena.actor(near).unwrap().handle);
-    assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, handle);
+    assert_eq!(
+        arena.world_player(player).unwrap().remote_unit_handle,
+        handle
+    );
     // 0.625 s held: Fire hands the player back, and the camera follows the
     // vehicle.
     controls.fire_20 = 1;
@@ -913,7 +919,10 @@ fn a_mode_request_returns_the_player_to_a_live_vehicle() {
         arena.player_pre_update(player, null, &mut factory).unwrap(),
         Some(camera)
     );
-    assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, handle);
+    assert_eq!(
+        arena.world_player(player).unwrap().remote_unit_handle,
+        handle
+    );
     assert_eq!(arena.selector16(camera).unwrap().target_18c, target);
     arena.world_player_mut(player).unwrap().controls.dword_34 = 2;
     assert_eq!(
@@ -921,7 +930,10 @@ fn a_mode_request_returns_the_player_to_a_live_vehicle() {
         Some(camera)
     );
     let state = arena.world_player(player).unwrap();
-    assert_eq!((state.remote_unit_handle, state.controls.dword_34), (null, 0));
+    assert_eq!(
+        (state.remote_unit_handle, state.controls.dword_34),
+        (null, 0)
+    );
     assert_eq!(follows(arena, camera), arena.actor(vehicle).unwrap().handle);
     assert_eq!(
         arena.player_pre_update(player, null, &mut factory).unwrap(),

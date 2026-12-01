@@ -244,7 +244,10 @@ impl ObjectArena {
             message_88: construction.message.take().expect("constructed message"),
             grants_9c: construction.grants.take().expect("constructed grant mask"),
             primary_actor_handle: process.process_null_handle.expect("immutable known NULL"),
-            remote_unit_handle: construction.remote_unit_handle.take().expect("00469E80 completed"),
+            remote_unit_handle: construction
+                .remote_unit_handle
+                .take()
+                .expect("00469E80 completed"),
             // The carrier keeps its +DC copy after publication.
             handle_dc: construction.handle_dc.expect("00469E8B completed"),
             word_11c: 0,
@@ -287,7 +290,7 @@ impl ObjectArena {
         self.players.list.push(live);
         let live = self.players.list.last_mut().expect("appended player");
         live.primary_actor_handle = process.process_null_handle.expect("immutable known NULL"); // 00469F7E
-                                                                                     // 00469F8E zeroes +04..+47; retain its named projection fields.
+                                                                                                // 00469F8E zeroes +04..+47; retain its named projection fields.
         live.controls = PlayerControlBlock::default();
         live.command_mask_130 = [0; 3]; // 00469F97..00469FA4
         construction.phase = PlayerConstructionPhase::Published;

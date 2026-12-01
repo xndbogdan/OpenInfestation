@@ -364,7 +364,8 @@ fn first_arm_commits_before_unknown_handle_and_unknown_timer_is_late() {
     assert_eq!((owner.surrounding(), format!("{:?}", owner.arena)), before);
     assert_eq!(sound.pending_len(), 2);
 
-    owner.state.publication.attract_demo_handle = Some(owner.arena.actor(owner.keeper).unwrap().handle);
+    owner.state.publication.attract_demo_handle =
+        Some(owner.arena.actor(owner.keeper).unwrap().handle);
     owner.state.timer_micros_5d4 = None;
     owner.state.armed_5d8 = 0xff;
     let expected = owner.expected_resolution();

@@ -14,9 +14,9 @@ use inf_formats::{native_basis::isqrt_48efc0, FrontendExecutable, FrontendExecut
 use thiserror::Error;
 
 use super::{
-    ActorExtension, ActorState, DerivedActorClass, DerivedActorState, Family4236d0Class,
-    Family428650Class, Family429e20Class, ObjectArena, ObjectClass, ObjectError, ObjectId,
-    AcamVehicleState, Selector30State, Selector39State,
+    AcamVehicleState, ActorExtension, ActorState, DerivedActorClass, DerivedActorState,
+    Family4236d0Class, Family428650Class, Family429e20Class, ObjectArena, ObjectClass, ObjectError,
+    ObjectId, Selector30State, Selector39State,
 };
 use crate::frontend_camera::AnimationClockSource;
 

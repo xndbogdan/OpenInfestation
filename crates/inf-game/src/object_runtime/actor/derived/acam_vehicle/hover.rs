@@ -1,4 +1,4 @@
-//! Selector 2's hovercraft, vehicle mode 3: the entry 004185D0 the mode
+//! Class 2's hovercraft, vehicle mode 3: the entry 004185D0 the mode
 //! switch calls, and the drive 004191C0 its dispatch calls every tick. The
 //! hull floats on the suspension 0041F3F0 like the wheeled modes, but it
 //! sprays (00488E90) every tick, rights itself toward the ground normal

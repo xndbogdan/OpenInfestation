@@ -1453,7 +1453,10 @@ fn attaching_the_offline_player_to_selector88_builds_the_recorded_camera_target(
         rng: None,
     };
     assert!(arena.attach_player(player, handle, &mut factory).unwrap());
-    assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, handle);
+    assert_eq!(
+        arena.world_player(player).unwrap().remote_unit_handle,
+        handle
+    );
     let camera_handle = arena.camera_handle().unwrap();
     assert_eq!(camera_handle, ActorHandle::from_raw(0x08e1_0001));
     let camera = arena.resolve_actor_handle(camera_handle).unwrap().unwrap();
@@ -1569,7 +1572,10 @@ fn attach_branches_store_null_refuse_unknown_and_default_actors_and_take_creatur
         .1;
     let handle = arena.actor(selector12).unwrap().handle;
     assert!(arena.attach_player(player, handle, &mut factory).unwrap());
-    assert_eq!(arena.world_player(player).unwrap().remote_unit_handle, handle);
+    assert_eq!(
+        arena.world_player(player).unwrap().remote_unit_handle,
+        handle
+    );
     let target = arena.selector16(camera).unwrap().target_18c.unwrap();
     assert_eq!(arena.actor_follow_target(target).unwrap().handle_04, handle);
 }
@@ -1832,7 +1838,10 @@ fn loader_player_branch_requests_offline_respawn_or_attaches_network_players_to_
         assert_eq!((state.word_11c, state.byte_58), (0, Some(1)));
         if expect_camera {
             assert_eq!(setup, LoaderPlayerSetup::AttachedToCamera(player));
-            assert_eq!(state.remote_unit_handle, arena.actor(camera).unwrap().handle);
+            assert_eq!(
+                state.remote_unit_handle,
+                arena.actor(camera).unwrap().handle
+            );
             let after = arena.selector16(camera).unwrap();
             assert_eq!(after.dword_180, Some(0));
             // 0046AE90 returns before retargeting when the camera is the actor.
@@ -2152,7 +2161,10 @@ fn offline_vehicle_spawn_constructs_acam_vehicle_like_the_recording() {
         )
         .unwrap();
     let handle = arena.actor(vehicle).unwrap().handle;
-    assert_eq!(arena.world_player(player).unwrap().primary_actor_handle, handle);
+    assert_eq!(
+        arena.world_player(player).unwrap().primary_actor_handle,
+        handle
+    );
     let base = &arena.object(vehicle).unwrap().base;
     assert_eq!((base.flags, base.dirty_word), (0x4810_6937, 2));
     assert_eq!(arena.actor(vehicle).unwrap().team, 2);
@@ -2169,7 +2181,11 @@ fn offline_vehicle_spawn_constructs_acam_vehicle_like_the_recording() {
     }
     // WORD +134 already held 1C in the executable copy.
     assert_eq!(
-        arena.acam_vehicle_actor(vehicle).unwrap().table_26c.as_deref(),
+        arena
+            .acam_vehicle_actor(vehicle)
+            .unwrap()
+            .table_26c
+            .as_deref(),
         Some(&table)
     );
     let camera_state = arena.selector16(camera).unwrap();
@@ -3304,7 +3320,10 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
     assert!(arena.respawn_loss_limit_reached(player, 1).unwrap());
     assert!(!arena.respawn_loss_limit_reached(player, 2).unwrap());
     assert!(!arena.respawn_loss_limit_reached(player, 0).unwrap());
-    assert_eq!(arena.world_player(player).unwrap().primary_actor_handle, handle);
+    assert_eq!(
+        arena.world_player(player).unwrap().primary_actor_handle,
+        handle
+    );
     {
         let result = arena.respawn_player(
             player,
@@ -3352,7 +3371,10 @@ fn offline_respawn_player_composes_the_recorded_0046a890() {
         let fresh = result.unwrap().vehicle.unwrap();
         let fresh_handle = arena.actor(fresh).unwrap().handle;
         assert_ne!(fresh, vehicle);
-        assert_eq!(arena.world_player(player).unwrap().primary_actor_handle, fresh_handle);
+        assert_eq!(
+            arena.world_player(player).unwrap().primary_actor_handle,
+            fresh_handle
+        );
         assert_eq!(arena.object(vehicle).unwrap().base.flags & 0x10, 0);
         assert_eq!(arena.object(fresh).unwrap().base.flags & 0x10, 0x10);
         assert_eq!(arena.actor(fresh).unwrap().life_state, 3);

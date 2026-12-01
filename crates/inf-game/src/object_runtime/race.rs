@@ -1,7 +1,7 @@
 //! The races (Jet Race 1 and 2 and Buggy Race, worlds 28 and 29, mode 3),
 //! three rotating visuals (`0047A490`):
 //!
-//! - Selector 70, the race (`0046E770`, table `00527390`, kept in
+//! - Class 70, the race (`0046E770`, table `00527390`, kept in
 //!   `0054ED70` by its payload `0046E830` while none is): seventeen racer
 //!   records of `0x24` bytes from `+70`, one a slot, the start `+2D4`, the
 //!   sixteen grid places `+2D6` (`0046F300`), the laps to run `+338`.
@@ -9,17 +9,17 @@
 //!   and ranks them on the host, holds this machine's vehicle on its grid
 //!   place until it races, and puts it back on the course when it misses a
 //!   gate or asks to be (`+34C`).
-//! - Selector 71 (`0046F7F0`, `005273DC`): the first player's vehicle
+//! - Class 71, the wrong-way zone (`0046F7F0`, `005273DC`): the first player's vehicle
 //!   crossing it against its facing is told it goes the wrong way (`+19C`
 //!   on its player, `0046D200`).
-//! - Selector 72, a gate (`0046F9E0`, `00527428`), in the gate list
+//! - Class 72, a gate (`0046F9E0`, `00527428`), in the gate list
 //!   `0054ED58` (oldest first): its number `+6C`, the next gate's `+70`,
 //!   its half width `+74` and its depth `+78`. Its draw is `0046FB50`.
-//! - Selector 92, Powerball's goal (`00403EC0`, `0051F2B0`: selector 71's
+//! - Class 92, Powerball's goal (`00403EC0`, `0051F2B0`: class 71's
 //!   table but for its commands `00404420`, payload `00403EF0` and update
 //!   `00403F40`): its side `+6C`, the points a goal gives `+70` and the
 //!   ball's marks `+74`/`+75`. It scores the ball
-//!   ([selector 91](actor/selector91.rs)).
+//!   ([class 91](actor/selector91.rs)).
 //!
 //! Message 42 (`0046F410`, `0046F5E0`) carries the host's records.
 
@@ -167,14 +167,14 @@ impl RaceState {
     }
 }
 
-/// Selector 71: `+6C` and `+70`, the half extents along its Z and X.
+/// Class 71 (wrong-way zone): `+6C` and `+70`, the half extents along its Z and X.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WrongWayState {
     pub half_z_6c: i32,
     pub half_x_70: i32,
 }
 
-/// Selector 72, a gate.
+/// Class 72, a gate.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct GateState {
     /// +6C: its number (1 is the line).
@@ -187,7 +187,7 @@ pub struct GateState {
     pub depth_78: i32,
 }
 
-/// Selector 92, Powerball's goal.
+/// Class 92, Powerball's goal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GoalState {
     /// +6C: the side whose goal count it raises (1 or 2; 0 unset).
@@ -447,7 +447,7 @@ impl ObjectArena {
         Ok(())
     }
 
-    /// `0046F890` and `0046FB20` after the flags: selector 71's half
+    /// `0046F890` and `0046FB20` after the flags: class 71's half
     /// extents `+70` and `+6C` (halved), or the gate's half width `+74`
     /// (halved, also its radius `+28`) and depth `+78`.
     pub(super) fn initialize_race_marker_payload(
@@ -503,7 +503,7 @@ impl ObjectArena {
         }
     }
 
-    /// `0046F810` codes 3 and 4 (selector 71), `0046FA70` codes 3 to 6 (a
+    /// `0046F810` codes 3 and 4 (class 71, wrong-way zone), `0046FA70` codes 3 to 6 (a
     /// gate), `00404420` code 3 (a goal's points).
     pub(super) fn apply_race_command(
         &mut self,
@@ -874,7 +874,7 @@ impl ObjectArena {
         })
     }
 
-    /// Selector 71's `+24`, `0046F8C0`: the first player's live vehicle
+    /// Class 71's `+24`, `0046F8C0`: the first player's live vehicle
     /// inside its half extents, facing against it, shows its player the
     /// wrong way for a second.
     pub fn tick_wrong_way(&mut self, object: ObjectId, null: u32) -> Result<(), RaceError> {

@@ -108,7 +108,11 @@ fn the_mode_reset_picks_the_network_tables() {
             .reset_vehicle_ground_drive(vehicle, network)
             .unwrap();
         assert_eq!(
-            world.arena.acam_vehicle_actor(vehicle).unwrap().drive_limits,
+            world
+                .arena
+                .acam_vehicle_actor(vehicle)
+                .unwrap()
+                .drive_limits,
             expected
         );
     }

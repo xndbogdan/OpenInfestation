@@ -12,7 +12,7 @@ use crate::object_runtime::DerivedActorError;
 
 impl ObjectArena {
     /// 0046CBBA/0046CBC2 publishes +144 before the first behavior query.
-    /// Canonical selector2 +7C is 004027A0's current +140 pointer read.
+    /// Canonical class 2 (ACAM vehicle) +7C is 004027A0's current +140 pointer read.
     /// The immutable class/storage domain has no arbitrary callback or
     /// concurrent pointer replacement, but every native query stays a fresh
     /// reached borrow. Source aliasing and physical faults are unrepresented.

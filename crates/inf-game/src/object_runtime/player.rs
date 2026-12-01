@@ -1135,11 +1135,11 @@ impl ObjectArena {
         let Some(actor) = self.resolve_handle(handle)? else {
             return Ok(false);
         };
-        // Virtual +88 receives player +4. Selector 88's and 78's 00444AB0
+        // Virtual +88 receives player +4. Class 88's and 78's 00444AB0
         // returns true; the camera's 0040F880 clears its +180 and returns true; the
         // missiles' 00457750 (25, 28, 68) holds the missile; 00405750
         // accepts for the family 004236D0's classes (9, 10, 21, 36),
-        // selector 12 and selector 13 (005269C4, which the port does not
+        // class 12 (scientist) and class 13 (005269C4, which the port does not
         // construct). Every other actor table binds 00402720 or the visual
         // base's 00405140, which refuse.
         match self.actor(actor)?.extension {
@@ -1397,7 +1397,7 @@ impl ObjectArena {
             host,
             world: PlayerEquipmentWorld { world_start, rng },
         });
-        // Vehicle +64 is 00404610 (itself) for selector 2.
+        // Vehicle +64 is 00404610 (itself) for class 2 (ACAM vehicle).
         self.acam_vehicle_actor(vehicle)
             .map_err(|_| PlayerAttachError::NotVehicle(vehicle))?;
         let handle = self.actor(vehicle)?.handle;
@@ -1708,7 +1708,9 @@ impl ObjectArena {
             // 0046B9C8: a network game's vehicle with a clear +5AC takes the
             // boost (004231C0); otherwise, as offline, nothing is needed.
             0x77 => {
-                if tables.network_active && self.acam_vehicle_actor(vehicle)?.boost_timer_pair[0] == 0 {
+                if tables.network_active
+                    && self.acam_vehicle_actor(vehicle)?.boost_timer_pair[0] == 0
+                {
                     let state = self.acam_vehicle_actor_mut(vehicle)?;
                     state.boost_timer_pair[0] = BOOST_MICROS;
                     state.turn_rate[1] = BOOST_MICROS;

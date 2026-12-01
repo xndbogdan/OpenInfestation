@@ -27,7 +27,7 @@ fn dword(payload: &[u8], at: usize) -> Result<u32, SyncError> {
         .ok_or(SyncError::Short(at + 4))
 }
 
-/// `0040DEF0`, the `+C0` of family `40D800` (selectors 15, 37 and 39):
+/// `0040DEF0`, the `+C0` of family `40D800` (classes 15, 37 and 39):
 /// `+140` and `+13C` as the high and low nibbles of a byte.
 pub fn family40d800_out(out: &mut [u8], room: i32, [word_13c, word_140]: [i32; 2]) -> i32 {
     if room <= 0 {
@@ -64,7 +64,7 @@ pub fn family40d800_in(payload: &[u8], fields: &mut [i32; 2]) -> Result<i32, Syn
     Ok(1)
 }
 
-/// The fields of selectors 31 and 32 (family `485F50`) their sync moves.
+/// The fields of classes 31 and 32 (family `485F50`) their sync moves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ShotSync {
     pub words_138: [u16; 3],
@@ -98,7 +98,7 @@ pub fn shot_in(payload: &[u8], fields: &mut ShotSync) -> Result<i32, SyncError> 
     Ok(6)
 }
 
-/// The vehicle's (selector 2) fields its sync moves.
+/// The vehicle's (class 2, ACAM vehicle) fields its sync moves.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VehicleSync {
     pub mode_1e8: u32,
@@ -225,7 +225,7 @@ pub fn vehicle_in(
     Ok(length)
 }
 
-/// `004025C0`, the turret's (selector 11) `+C0`: `+18C` as the high WORD
+/// `004025C0`, the turret's (class 11, turret) `+C0`: `+18C` as the high WORD
 /// and `+188`'s low WORD as the low.
 pub fn turret_out(out: &mut [u8], room: i32, [dword_188, dword_18c]: [u32; 2]) -> i32 {
     if room < 4 {
@@ -244,7 +244,7 @@ pub fn turret_in(payload: &[u8], fields: &mut [u32; 2]) -> Result<i32, SyncError
     Ok(4)
 }
 
-/// The charge's (selector 27) fields its sync moves: the handle of the
+/// The charge's (class 27, sticky charge) fields its sync moves: the handle of the
 /// actor it sticks to (`+154`) and its offset there (`+158..+15D`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChargeSync {
@@ -290,7 +290,7 @@ pub fn charge_in(
     Ok(10)
 }
 
-/// The factory's (selector 15) fields its sync moves: the family's `+13C`
+/// The factory's (class 15, factory) fields its sync moves: the family's `+13C`
 /// and `+140`, the shop state `+160`, the production WORDs `+17E..+182`
 /// and the docked vehicle `+188`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -9,13 +9,13 @@
 //! (00468C40) and refills health +A0 from +A2. Three 00487EC0 one-shots of
 //! sound 2 at the vehicle close the attach.
 //!
-//! Selector 12's team change 00468C40 marks +38 bit 1, stores the team,
+//! Class 12's team change 00468C40 marks +38 bit 1, stores the team,
 //! empties its +1A0 table, sets +22E bit 0 and drops its targets +1DC,
 //! +1D4, +1EC and +1F4. Each actor of the new team whose +58 component
 //! answers +CC then forgets it in its own +1A0 table (00482F90). Every
 //! family-428650 table answers with itself (00404610: 00520F34, 00521164,
-//! 00520B84 and selectors 10, 12, 34, 35 and 36); the other derived tables
-//! answer NULL (00401300: 00520E58 and selectors 2, 11, 60 and 77).
+//! 00520B84 and classes 10, 12, 34, 35 and 36); the other derived tables
+//! answer NULL (00401300: 00520E58 and classes 2, 11, 60 and 77).
 //!
 //! The drop 00412880 (the array's +0, through 00412110) takes the first
 //! slot from its index whose state is not 3, places the actor beside the
@@ -24,7 +24,7 @@
 //! NULL as source, the slot's saved flags), attaches the death-style effect
 //! 00405420, clears the slot and compacts the array (00411F60).
 //!
-//! A scientist also boards by touching a vehicle: selector 12's pair
+//! A scientist also boards by touching a vehicle: class 12's pair
 //! reaction 00468160 (+A0), alive (+C4 at least 3) and outside team 0x12,
 //! merges its grants into the vehicle's player and broadcasts event 22
 //! (00475350, 0047DAF0), then takes itself into the hold (00421810).
@@ -35,7 +35,7 @@
 //! body admits calls the mines within 0x400 (0047DD20(0x400, 0xF, 0)), and
 //! any answer starts the rig filling.
 //!
-//! Selector 12 binds +8C to its capture reaction 00468220. The capture arm
+//! Class 12 (scientist) binds +8C to its capture reaction 00468220. The capture arm
 //! looks up the source's player (0046B090). When a player owns the source, it
 //! merges the actor's grants into that player (00475350), broadcasts event 22
 //! with zero radius (0047DAF0), and sets player commands 0 and 1 silently and
@@ -60,7 +60,7 @@ use crate::{
     ResidentRuntime,
 };
 
-/// "Captured", the status text selector 12's capture arm stores at +228.
+/// "Captured", the status text class 12's capture arm stores at +228.
 pub const CAPTURED_STATUS_TEXT: u32 = 0x0053_a160;
 /// 004122A0 passes ECX = 2 to 00489A90.
 const SLOT_EFFECT_SELECTOR: u32 = 2;
@@ -137,7 +137,7 @@ pub trait VehicleDropHost: VehicleCarryHost {
         rig: ObjectId,
         radius: u32,
     ) -> Result<u32, Self::Error>;
-    /// Selector 12's +104 (`00468350`) with both arguments zero.
+    /// Class 12's +104 (`00468350`) with both arguments zero.
     fn select_targets(
         &mut self,
         arena: &mut ObjectArena,
@@ -238,7 +238,7 @@ impl ActorCaptureHost for CaptureCommands<'_> {
 }
 
 impl ObjectArena {
-    /// 00421810 on a selector-2 vehicle. Returns whether a slot took `item`.
+    /// 00421810 on an ACAM vehicle (class 2). Returns whether a slot took `item`.
     pub fn attach_vehicle_item<H: VehicleCarryHost>(
         &mut self,
         vehicle: ObjectId,
@@ -606,7 +606,7 @@ impl ObjectArena {
         Ok(())
     }
 
-    /// An Alien Brain attack (selector 62) that is not the brain (85): the
+    /// An Alien Brain attack (class 62, Alien Brain attack) that is not the brain (85): the
     /// one class of that family a vehicle's pickup can take (the brain's
     /// team is 0x12). Its +8C is the shared body.
     fn is_carryable_attack(&self, actor: ObjectId) -> bool {
@@ -772,7 +772,7 @@ impl ObjectArena {
         Ok(captured)
     }
 
-    /// 00468220, selector 12's +8C, on its capture arm (a nonzero low byte
+    /// 00468220, class 12's +8C, on its capture arm (a nonzero low byte
     /// of the operation; the take passes 1). The drop's release arm is
     /// [`Self::release_carried_actor`].
     fn capture_selector12<E>(
@@ -979,7 +979,7 @@ impl ObjectArena {
         .map_err(VehicleCarryError::Host)
     }
 
-    /// The dropped actor's +8C with operation 0. Selector 12's 00468220
+    /// The dropped actor's +8C with operation 0. Class 12's 00468220
     /// releases (004682A1): +22E |= 0xC and its helper history +218
     /// cleared (00483400), its targets +1EC, +274 and +27C dropped
     /// (00427110 with nothing), a fresh target search (+104), then the
@@ -1212,7 +1212,7 @@ impl ObjectArena {
         Ok(())
     }
 
-    /// The carried actor's +5C. Selector 12 binds 00404610, itself. The
+    /// The carried actor's +5C. Class 12 (scientist) binds 00404610, itself. The
     /// hold's items bind 00401300, NULL, so 00421810 skips the team change:
     /// the Prison Unit (005272A0), whose +8C takes the carrier's team first,
     /// the Bomb (00525AB4), the mining rig (00526714), the Remote Beamer and
@@ -1241,7 +1241,7 @@ impl ObjectArena {
     }
 
     /// 00468C40 on a selector-12 view. An unchanged team returns at once.
-    /// 00468C40, selector 12's team change, on the carried actor's view.
+    /// 00468C40, class 12's team change, on the carried actor's view.
     pub(in crate::object_runtime) fn join_vehicle_team<E>(
         &mut self,
         view: ObjectId,

@@ -259,7 +259,11 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
         state.drive.dword_240.unwrap().into(),
         receipt.dword(0x240).into(),
     );
-    check("+244", state.turn_rate_smoothed.into(), receipt.dword(0x244).into());
+    check(
+        "+244",
+        state.turn_rate_smoothed.into(),
+        receipt.dword(0x244).into(),
+    );
     check(
         "+548 live",
         u64::from(state.drive.sound_548.is_some()),
@@ -450,7 +454,7 @@ fn ground_drive_matches_every_infest01_level1_tick() {
 /// Infest02's first 517 Level-1 calls: 34 on fine terrain, then 483 after
 /// the player switched to low detail in game (coarse, 256-unit cells). The
 /// in-game switch keeps fine-prepared flag bits on odd cells, which coarse
-/// sampling never reads. From call 517 selector 37's terrain-strip update
+/// sampling never reads. From call 517 class 37's terrain-strip update
 /// 00409A20, not yet ported, raises cells the vehicle later crosses.
 #[test]
 fn ground_drive_matches_infest02_on_fine_and_coarse_terrain() {

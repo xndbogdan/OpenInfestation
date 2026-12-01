@@ -1,4 +1,4 @@
-//! Selector 2's controlled update 00416170 (virtual +44), which the player
+//! Class 2's controlled update 00416170 (virtual +44), which the player
 //! block calls every tick with the delta and the player's control block:
 //! timers, the mode request and transition, the speed magnitudes, the mode
 //! dispatch (the [ground drive](super::drive) for modes 1 and 2), the
@@ -234,7 +234,7 @@ pub trait VehicleUpdateHost: VehicleDriveHost {
         direction: [u32; 3],
         fraction: u32,
     ) -> Result<(), Self::Error>;
-    /// 00464930 on a carried Alien Brain attack (selector 62): its +24 with
+    /// 00464930 on a carried Alien Brain attack (class 62, Alien Brain attack): its +24 with
     /// `delta`, in the update's order, on the world's owners. `Ok(false)`
     /// for a host without them.
     fn carried_attack(

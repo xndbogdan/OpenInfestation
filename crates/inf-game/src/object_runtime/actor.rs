@@ -213,10 +213,10 @@ pub use derived::{
     Selector10CustomServices, Selector10LegError, Selector10LegGround, WheelGround,
 };
 pub use derived::{
-    terrain_furniture_grant, ActorAngularAxis, ActorAngularMotionRequest, ActorAngularMotionTable,
-    ActorForwardMotionRequest, ActorForwardMotionTable, ActorLateralMotionRequest,
-    ActorLateralMotionTable, ActorMessage, ActorMotionError, ActorMotionTables,
-    ActorPhysicsRequest, ActorWaterDamage, ActorWaterPlane, DerivedActorClass,
+    terrain_furniture_grant, AcamVehicleState, ActorAngularAxis, ActorAngularMotionRequest,
+    ActorAngularMotionTable, ActorForwardMotionRequest, ActorForwardMotionTable,
+    ActorLateralMotionRequest, ActorLateralMotionTable, ActorMessage, ActorMotionError,
+    ActorMotionTables, ActorPhysicsRequest, ActorWaterDamage, ActorWaterPlane, DerivedActorClass,
     DerivedActorConstructionRequest, DerivedActorError, DerivedActorState, Family4236d0Class,
     Family4236d0InitializationRequest, Family4236d0State, Family428650Class, Family428650State,
     Family429e20Class, Family429e20State, FamilyAttackError, FamilyAttackHost,
@@ -243,7 +243,7 @@ pub use derived::{
     Selector12InitializationRequest, Selector12MotionError, Selector12MotionRequest,
     Selector12PointUpdateError, Selector12PointUpdateRequest, Selector12PreferredUpdateError,
     Selector12PreferredUpdateRequest, Selector12State, Selector12TailError,
-    Selector12TailProbeError, Selector12TailRequest, Selector12TerrainHost, AcamVehicleState,
+    Selector12TailProbeError, Selector12TailRequest, Selector12TerrainHost,
     Selector34AttackContext, Selector34AttackError, Selector34ControlsError,
     Selector34ControlsRequest, Selector34DyingEffect, Selector34DyingError, Selector34DyingHost,
     Selector34DyingRequest, Selector34InitializationRequest, Selector34MotionControls,

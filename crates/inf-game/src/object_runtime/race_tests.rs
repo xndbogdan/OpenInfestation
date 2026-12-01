@@ -196,7 +196,7 @@ fn sine_table() -> [u16; 4096] {
         .values
 }
 
-/// Every selector 71 on the world's lists.
+/// Every class 71 (wrong-way zone) on the world's lists.
 fn wrong_way_markers(world: &crate::world_backend::WorldSession) -> Vec<ObjectId> {
     use crate::object_runtime::ObjectList;
     let mut found = Vec::new();
@@ -220,7 +220,12 @@ fn wrong_way_markers(world: &crate::world_backend::WorldSession) -> Vec<ObjectId
 
 fn null(world: &crate::world_backend::WorldSession) -> u32 {
     let unit = world.arena.first_player().unwrap();
-    world.arena.world_player(unit).unwrap().remote_unit_handle.raw()
+    world
+        .arena
+        .world_player(unit)
+        .unwrap()
+        .remote_unit_handle
+        .raw()
 }
 
 fn lend(world: &mut crate::world_backend::WorldSession) {

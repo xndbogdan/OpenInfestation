@@ -1,4 +1,4 @@
-//! Selector 2's VTOL, vehicle mode 4: the entry and exit 00418430 the mode
+//! Class 2's VTOL, vehicle mode 4: the entry and exit 00418430 the mode
 //! switch calls, and the drive 00418650 with its flight physics 00418AB0.
 //! The VTOL steers itself rather than through the suspension: the keys and
 //! the analog stick feed a pitch rate (+258) and a yaw rate (+25C), each
@@ -184,8 +184,7 @@ impl ObjectArena {
         } else {
             let rate = state.pitch_state[2] as i32;
             state.pitch_state[0] = 0;
-            state.pitch_state[2] =
-                rate.wrapping_sub(rate.wrapping_mul(step as i32) >> 13) as u32;
+            state.pitch_state[2] = rate.wrapping_sub(rate.wrapping_mul(step as i32) >> 13) as u32;
         }
         // 0041886F..00418976: past 30 degrees the rate yields to leveling.
         let rate = state.pitch_state[2] as i32;
@@ -218,8 +217,7 @@ impl ObjectArena {
         } else {
             let rate = state.pitch_state[3] as i32;
             state.pitch_state[1] = 0;
-            state.pitch_state[3] =
-                rate.wrapping_sub(rate.wrapping_mul(step as i32) >> 12) as u32;
+            state.pitch_state[3] = rate.wrapping_sub(rate.wrapping_mul(step as i32) >> 12) as u32;
         }
 
         // 00418A1B..00418A7E: pitch at +258, then bank into the yaw while
