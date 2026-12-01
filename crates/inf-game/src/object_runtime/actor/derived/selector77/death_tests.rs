@@ -137,8 +137,7 @@ fn the_eyes_death_matches_the_native_receipt() {
             std::array::from_fn(|word| basis[word]);
         let angles = words(&input["angles"]);
         let root = words(&input["root"]);
-        let DerivedActorClass::Selector77(state) = &mut arena.derived_actor_mut(eye).unwrap().class
-        else {
+        let DerivedActorClass::Eye(state) = &mut arena.derived_actor_mut(eye).unwrap().class else {
             unreachable!()
         };
         state.words_184_190 = std::array::from_fn(|word| angles[word] as u16);

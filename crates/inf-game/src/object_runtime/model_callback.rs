@@ -237,7 +237,7 @@ impl ObjectModelCallbacks<'_> {
     ) -> Result<u16, ObjectModelCallbackError> {
         match &derived.class {
             DerivedActorClass::Base => Ok(derived_value(derived, selector)),
-            DerivedActorClass::Selector11(state) => Ok(match selector {
+            DerivedActorClass::Turret(state) => Ok(match selector {
                 2 => {
                     let maximum =
                         actor
@@ -254,13 +254,13 @@ impl ObjectModelCallbacks<'_> {
                 3 => state.word_188 as u16,
                 _ => state.word_18c as u16,
             }),
-            DerivedActorClass::Selector2(state) => self.vehicle_value(derived, state, selector),
-            DerivedActorClass::Selector60(state) => Ok(match selector {
+            DerivedActorClass::AcamVehicle(state) => self.vehicle_value(derived, state, selector),
+            DerivedActorClass::Objectives(state) => Ok(match selector {
                 6 => state.word_1a0,
                 7 => state.word_19e,
                 _ => 0,
             }),
-            DerivedActorClass::Selector77(state) => Ok(if selector < 7 {
+            DerivedActorClass::Eye(state) => Ok(if selector < 7 {
                 let value = i32::from(state.words_184_190[selector as usize] as i16);
                 if matches!(selector, 1 | 5) {
                     value.wrapping_neg() as u16

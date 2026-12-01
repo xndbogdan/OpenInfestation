@@ -276,10 +276,10 @@ impl ObjectArena {
             ActorExtension::Derived(state) => match &state.class {
                 DerivedActorClass::Base
                 | DerivedActorClass::Family428650(_)
-                | DerivedActorClass::Selector2(_)
-                | DerivedActorClass::Selector11(_)
-                | DerivedActorClass::Selector60(_)
-                | DerivedActorClass::Selector77(_) => false,
+                | DerivedActorClass::AcamVehicle(_)
+                | DerivedActorClass::Turret(_)
+                | DerivedActorClass::Objectives(_)
+                | DerivedActorClass::Eye(_) => false,
             },
             ActorExtension::Shared
             | ActorExtension::EndingDirector(_)

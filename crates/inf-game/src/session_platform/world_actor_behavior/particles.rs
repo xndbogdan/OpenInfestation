@@ -151,10 +151,10 @@ impl BehaviorParticleServices for WorldSelectionServices<'_> {
                     | ActorExtension::AttractDemoActor(_) => {}
                     ActorExtension::Derived(state) => match &state.class {
                         DerivedActorClass::Base
-                        | DerivedActorClass::Selector2(_)
-                        | DerivedActorClass::Selector11(_)
-                        | DerivedActorClass::Selector60(_)
-                        | DerivedActorClass::Selector77(_) => {}
+                        | DerivedActorClass::AcamVehicle(_)
+                        | DerivedActorClass::Turret(_)
+                        | DerivedActorClass::Objectives(_)
+                        | DerivedActorClass::Eye(_) => {}
                         DerivedActorClass::Family428650(state) => match &state.class {
                             Family428650Class::Base
                             | Family428650Class::Selector34(_)

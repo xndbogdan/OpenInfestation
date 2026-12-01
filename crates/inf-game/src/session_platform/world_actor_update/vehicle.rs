@@ -984,7 +984,7 @@ impl ActorDamageReactionHost for WorldVehicleHost<'_, '_> {
         let vehicle = matches!(
             &arena.actor(actor).map_err(|error| error.to_string())?.extension,
             ActorExtension::Derived(derived)
-                if matches!(derived.class, DerivedActorClass::Selector2(_))
+                if matches!(derived.class, DerivedActorClass::AcamVehicle(_))
         );
         Ok(vehicle.then_some(actor))
     }

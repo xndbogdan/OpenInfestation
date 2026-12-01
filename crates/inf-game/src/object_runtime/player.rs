@@ -810,7 +810,7 @@ impl ObjectArena {
         let mode = match &self.actor(unit)?.extension {
             // The vehicle's +64 (00404610) is itself.
             ActorExtension::Derived(derived) => match &derived.class {
-                crate::object_runtime::DerivedActorClass::Selector2(vehicle) => {
+                crate::object_runtime::DerivedActorClass::AcamVehicle(vehicle) => {
                     vehicle.dwords_1e8_1f4[0] as u8
                 }
                 _ => return Err(PlayerAttachError::VehicleViewBoundary(unit)),
@@ -1548,7 +1548,7 @@ impl ObjectArena {
         };
         let vehicle = match &self.actor(actor)?.extension {
             ActorExtension::Derived(derived)
-                if matches!(derived.class, super::DerivedActorClass::Selector2(_)) =>
+                if matches!(derived.class, super::DerivedActorClass::AcamVehicle(_)) =>
             {
                 actor
             }

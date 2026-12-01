@@ -93,7 +93,7 @@ impl BriefingMapActor {
             | ActorExtension::ForceField(_)
             | ActorExtension::BehaviorResource(_) => {}
             ActorExtension::Derived(derived) => match &derived.class {
-                DerivedActorClass::Selector2(_) => {
+                DerivedActorClass::AcamVehicle(_) => {
                     let words = actor.rotating.basis.words;
                     vehicle = Some(MapVehicle {
                         word_c4: actor.life_state as i32,
@@ -101,9 +101,9 @@ impl BriefingMapActor {
                     });
                 }
                 DerivedActorClass::Base
-                | DerivedActorClass::Selector11(_)
-                | DerivedActorClass::Selector60(_)
-                | DerivedActorClass::Selector77(_) => {}
+                | DerivedActorClass::Turret(_)
+                | DerivedActorClass::Objectives(_)
+                | DerivedActorClass::Eye(_) => {}
                 DerivedActorClass::Family428650(family) => match &family.class {
                     Family428650Class::Base
                     | Family428650Class::Selector34(_)

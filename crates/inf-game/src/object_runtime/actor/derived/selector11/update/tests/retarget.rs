@@ -239,7 +239,7 @@ fn selector11_retarget_matches_native_segment_b() {
             state.team = get(spec, "team", 0x12) as u32;
             state.life_state = get(spec, "state", 3) as u32;
             if let ActorExtension::Derived(derived) = &mut state.extension {
-                if let DerivedActorClass::Selector2(vehicle) = &mut derived.class {
+                if let DerivedActorClass::AcamVehicle(vehicle) = &mut derived.class {
                     vehicle.dwords_1e8_1f4[0] = get(spec, "vehicle_state", 0) as u32;
                 }
             }

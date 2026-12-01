@@ -144,15 +144,11 @@ impl ObjectArena {
         }
         Ok(match &self.actor(actor)?.extension {
             ActorExtension::Derived(derived) => match &derived.class {
-                DerivedActorClass::Selector2(_) => Some(Receiver::Selector2),
-                DerivedActorClass::Selector11(_) => Some(Receiver::Selector11),
-                DerivedActorClass::Selector60(_) => Some(Receiver::Selector60),
-                DerivedActorClass::Selector77(eye) if eye.pair.is_some() => {
-                    Some(Receiver::Selector79)
-                }
-                DerivedActorClass::Base | DerivedActorClass::Selector77(_) => {
-                    Some(Receiver::Family4270b0)
-                }
+                DerivedActorClass::AcamVehicle(_) => Some(Receiver::Selector2),
+                DerivedActorClass::Turret(_) => Some(Receiver::Selector11),
+                DerivedActorClass::Objectives(_) => Some(Receiver::Selector60),
+                DerivedActorClass::Eye(eye) if eye.pair.is_some() => Some(Receiver::Selector79),
+                DerivedActorClass::Base | DerivedActorClass::Eye(_) => Some(Receiver::Family4270b0),
                 DerivedActorClass::Family428650(family) => match &family.class {
                     Family428650Class::Family429e20(probe) => match &probe.class {
                         Family429e20Class::Selector12(_) => Some(Receiver::Selector12),

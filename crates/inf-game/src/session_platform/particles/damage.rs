@@ -454,15 +454,15 @@ impl ProcessActorDamageServices for DamageServices<'_, '_> {
                     .react_family_actor_damage(actor, callback, self.rng, &mut host)
                     .map_err(|error| owner("00428040 family reaction", error)),
                 DerivedActorClass::Base
-                | DerivedActorClass::Selector11(_)
-                | DerivedActorClass::Selector77(_) => arena
+                | DerivedActorClass::Turret(_)
+                | DerivedActorClass::Eye(_) => arena
                     .react_derived_actor_damage(actor, callback, self.rng, &mut host)
                     .map_err(|error| owner("004283E0 derived reaction", error)),
-                DerivedActorClass::Selector2(_) => arena
+                DerivedActorClass::AcamVehicle(_) => arena
                     .react_vehicle_damage(actor, callback, self.rng, &mut host)
                     .map_err(|error| owner("004212F0 vehicle damage", error)),
                 // 00527DE8+B4 = 00480C80 gates 004283E0 on its spawn list.
-                DerivedActorClass::Selector60(_) => {
+                DerivedActorClass::Objectives(_) => {
                     if arena
                         .selector60_reacts_to_damage(actor)
                         .map_err(|error| owner("00480C80 selector 60 reaction", error))?
@@ -635,7 +635,7 @@ impl ActorDamageReactionHost for ReactionHost<'_, '_, '_> {
         let vehicle = matches!(
             &arena.actor(actor)?.extension,
             ActorExtension::Derived(derived)
-                if matches!(derived.class, DerivedActorClass::Selector2(_))
+                if matches!(derived.class, DerivedActorClass::AcamVehicle(_))
         );
         Ok(vehicle.then_some(actor))
     }

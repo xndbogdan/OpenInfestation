@@ -1062,7 +1062,7 @@ impl ObjectArena {
                     ));
                 }
                 if matches!(&actor.extension, ActorExtension::Derived(state)
-                    if matches!(&state.class, DerivedActorClass::Selector2(_)))
+                    if matches!(&state.class, DerivedActorClass::AcamVehicle(_)))
                 {
                     if request.host.attract_demo() != 0 {
                         self.set_flag0(source, false)?;

@@ -92,10 +92,10 @@ fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
                 | Family428650Class::Selector34(_) => CanonicalBinding::NullComponentNoOp,
             },
             DerivedActorClass::Base
-            | DerivedActorClass::Selector2(_)
-            | DerivedActorClass::Selector11(_)
-            | DerivedActorClass::Selector60(_)
-            | DerivedActorClass::Selector77(_) => CanonicalBinding::NullComponentNoOp,
+            | DerivedActorClass::AcamVehicle(_)
+            | DerivedActorClass::Turret(_)
+            | DerivedActorClass::Objectives(_)
+            | DerivedActorClass::Eye(_) => CanonicalBinding::NullComponentNoOp,
         },
         ActorExtension::Factory(_) => CanonicalBinding::Factory,
         ActorExtension::Warpgate(_)

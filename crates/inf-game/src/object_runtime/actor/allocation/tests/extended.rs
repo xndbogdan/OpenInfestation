@@ -92,7 +92,7 @@ fn extended_constructor_matrix_changes_only_the_old_carries_distance_and_family_
             strict.derived_actor_mut(expected).unwrap().target_status = Some(0);
         }
         if let Ok(derived) = strict.derived_actor_mut(expected) {
-            if let DerivedActorClass::Selector11(state) = &mut derived.class {
+            if let DerivedActorClass::Turret(state) = &mut derived.class {
                 // Selector11 +19C, the turret's aim time, is its own extended carry.
                 let word = extended.selector11_actor(actual).unwrap().word_19c;
                 assert_eq!((state.word_19c, word), (None, Some(0)), "{class:?}");

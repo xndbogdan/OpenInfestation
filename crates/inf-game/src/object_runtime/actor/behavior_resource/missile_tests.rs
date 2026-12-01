@@ -411,7 +411,7 @@ fn replay_missile25_updates(fixture: &str, world_index: u32) -> (usize, Vec<Stri
             world
                 .arena
                 .derived_actor(actor)
-                .is_ok_and(|derived| matches!(derived.class, DerivedActorClass::Selector11(_)))
+                .is_ok_and(|derived| matches!(derived.class, DerivedActorClass::Turret(_)))
         })
         .unwrap_or(vehicle);
     let vehicle_handle = world.arena.actor(vehicle).unwrap().handle;

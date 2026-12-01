@@ -121,21 +121,20 @@ impl ObjectArena {
         let word_1a0 = self
             .actor_allocation
             .initial_dword(ActorAllocationDwordCarry::Eye1a0);
-        self.derived_actor_mut(object)?.class =
-            DerivedActorClass::Selector77(Box::new(Selector77State {
-                words_184_190: [0; 7],
-                position_192: None,
-                word_198,
-                word_19c,
-                word_19e: None,
-                word_1a0,
-                word_1a4: 0,
-                word_1a8: 0,
-                word_1ac: None,
-                handle_1b0,
-                pair: None,
-                member: None,
-            }));
+        self.derived_actor_mut(object)?.class = DerivedActorClass::Eye(Box::new(Selector77State {
+            words_184_190: [0; 7],
+            position_192: None,
+            word_198,
+            word_19c,
+            word_19e: None,
+            word_1a0,
+            word_1a4: 0,
+            word_1a8: 0,
+            word_1ac: None,
+            handle_1b0,
+            pair: None,
+            member: None,
+        }));
         Ok(object)
     }
 
@@ -146,8 +145,7 @@ impl ObjectArena {
         rng: &mut u32,
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_selector77_actor(request, rng)?;
-        let DerivedActorClass::Selector77(state) = &mut self.derived_actor_mut(object)?.class
-        else {
+        let DerivedActorClass::Eye(state) = &mut self.derived_actor_mut(object)?.class else {
             unreachable!("selector 77 allocated above");
         };
         state.member = Some(Selector80State {
@@ -169,7 +167,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector80State, DerivedActorError> {
         match &mut self.derived_actor_mut(object)?.class {
-            DerivedActorClass::Selector77(state) => state
+            DerivedActorClass::Eye(state) => state
                 .member
                 .as_mut()
                 .ok_or(DerivedActorError::NotSelector80(object)),
@@ -199,8 +197,7 @@ impl ObjectArena {
             strike_1d0: 0,
             leader_1d4: 1,
         };
-        let DerivedActorClass::Selector77(state) = &mut self.derived_actor_mut(object)?.class
-        else {
+        let DerivedActorClass::Eye(state) = &mut self.derived_actor_mut(object)?.class else {
             unreachable!("selector 77 allocated above");
         };
         state.pair = Some(Box::new(pair));
@@ -219,7 +216,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector79State, DerivedActorError> {
         match &mut self.derived_actor_mut(object)?.class {
-            DerivedActorClass::Selector77(state) => state
+            DerivedActorClass::Eye(state) => state
                 .pair
                 .as_deref_mut()
                 .ok_or(DerivedActorError::NotSelector79(object)),
@@ -344,8 +341,7 @@ impl ObjectArena {
         word_190: u16,
     ) -> Result<(), DerivedActorError> {
         self.selector77_actor(object)?;
-        let DerivedActorClass::Selector77(state) = &mut self.derived_actor_mut(object)?.class
-        else {
+        let DerivedActorClass::Eye(state) = &mut self.derived_actor_mut(object)?.class else {
             unreachable!("typed fixture checked before mutation");
         };
         state.words_184_190[6] = word_190;
@@ -357,7 +353,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&Selector77State, DerivedActorError> {
         match &self.derived_actor(object)?.class {
-            DerivedActorClass::Selector77(state) => Ok(state),
+            DerivedActorClass::Eye(state) => Ok(state),
             _ => Err(DerivedActorError::NotSelector77(object)),
         }
     }
@@ -377,8 +373,7 @@ impl ObjectArena {
         }
         self.finish_actor_initialization(object)?;
         let position = self.object(object)?.base.position_words;
-        let DerivedActorClass::Selector77(state) = &mut self.derived_actor_mut(object)?.class
-        else {
+        let DerivedActorClass::Eye(state) = &mut self.derived_actor_mut(object)?.class else {
             unreachable!("class checked before postinitialization");
         };
         state.position_192 = position;

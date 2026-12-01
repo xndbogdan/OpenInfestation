@@ -211,7 +211,7 @@ fn selector60_callback_matches_original_00480cf0() {
     for case in &receipt.cases {
         let mut arena = arena();
         let source = selector60_custom_subject(&mut arena);
-        let crate::object_runtime::DerivedActorClass::Selector60(state) =
+        let crate::object_runtime::DerivedActorClass::Objectives(state) =
             &mut arena.derived_actor_mut(source).unwrap().class
         else {
             panic!("real selector60");
@@ -1411,7 +1411,7 @@ fn selector60_cache_custody(
     let crate::object_runtime::ActorExtension::Derived(derived) = &mut actor.extension else {
         panic!("real derived actor");
     };
-    let crate::object_runtime::DerivedActorClass::Selector60(state) = &mut derived.class else {
+    let crate::object_runtime::DerivedActorClass::Objectives(state) = &mut derived.class else {
         panic!("real selector60");
     };
     state.byte_184 = 0;
@@ -1566,7 +1566,7 @@ fn selector60_full9_any_nonzero_flag_uses_only_actual_cache_and_other_class_is_u
     let mut arena = arena();
     let source = selector60_custom_subject(&mut arena);
     // Explicit interrupted/current state supply, not a native reset writer.
-    let crate::object_runtime::DerivedActorClass::Selector60(state) =
+    let crate::object_runtime::DerivedActorClass::Objectives(state) =
         &mut arena.derived_actor_mut(source).unwrap().class
     else {
         panic!("actual constructor60 class");
@@ -1644,7 +1644,7 @@ fn selector60_failed_recapture_retains_old_cache_and_next_call_reads_it_without_
         // that the original constructor initialized198 or that a reset writer
         // is owned. Both actual fields are retained by the real class60 state.
         let old = [0x8001, 0x7fff, 0xffff];
-        let DerivedActorClass::Selector60(state) =
+        let DerivedActorClass::Objectives(state) =
             &mut objects.derived_actor_mut(source).unwrap().class
         else {
             panic!("actual constructor60 class");

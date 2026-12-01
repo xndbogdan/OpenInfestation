@@ -2683,7 +2683,7 @@ fn results_retirement_uses_the_loaded_vehicle_and_retains_stopped_prefixes() {
             else {
                 panic!("loaded derived vehicle");
             };
-            let DerivedActorClass::Selector2(component) = &derived.class else {
+            let DerivedActorClass::AcamVehicle(component) = &derived.class else {
                 panic!("loaded selector2");
             };
             let mode = component.dwords_1e8_1f4[0];

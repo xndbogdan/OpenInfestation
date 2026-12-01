@@ -86,8 +86,7 @@ fn a_thrown_weapon_at_the_tip_marks_the_eye_as_00407bb0() {
         arena.actor_mut(eye).unwrap().life_state = input["state"].as_u64().unwrap() as u32;
         let angles = words(&input["angles"]);
         let root = triple(&input["root"]);
-        let DerivedActorClass::Selector77(state) = &mut arena.derived_actor_mut(eye).unwrap().class
-        else {
+        let DerivedActorClass::Eye(state) = &mut arena.derived_actor_mut(eye).unwrap().class else {
             unreachable!()
         };
         state.words_184_190 = std::array::from_fn(|word| angles[word] as u16);

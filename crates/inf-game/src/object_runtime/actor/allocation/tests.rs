@@ -160,8 +160,7 @@ fn normalize_expected_carries(arena: &mut ObjectArena, object: ObjectId, class: 
             state.word_230 = Some(0);
         }
         Constructor::Selector77 => {
-            let DerivedActorClass::Selector77(state) =
-                &mut arena.derived_actor_mut(object).unwrap().class
+            let DerivedActorClass::Eye(state) = &mut arena.derived_actor_mut(object).unwrap().class
             else {
                 panic!("real selector77 constructor")
             };
@@ -415,8 +414,7 @@ fn later_allocations_do_not_reset_existing_carries_or_fill_other_holes() {
         unreachable!()
     };
     state.word_230 = Some(0x5678);
-    let DerivedActorClass::Selector77(state) = &mut arena.derived_actor_mut(eye).unwrap().class
-    else {
+    let DerivedActorClass::Eye(state) = &mut arena.derived_actor_mut(eye).unwrap().class else {
         unreachable!()
     };
     state.word_19c = Some(0x8001);

@@ -408,7 +408,7 @@ impl ObjectArena {
             return Ok(None);
         };
         let derived = self.derived_actor(unit)?;
-        if !matches!(derived.class, DerivedActorClass::Selector2(_)) {
+        if !matches!(derived.class, DerivedActorClass::AcamVehicle(_)) {
             return Err(Selector85Error::UnitTarget { actor, unit });
         }
         let Some(target) = derived.target else {

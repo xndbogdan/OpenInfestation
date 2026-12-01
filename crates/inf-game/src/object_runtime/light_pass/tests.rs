@@ -235,7 +235,7 @@ fn vehicle_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector2State
     let ActorExtension::Derived(derived) = &mut actor.extension else {
         panic!("actual derived constructor")
     };
-    let DerivedActorClass::Selector2(vehicle) = &mut derived.class else {
+    let DerivedActorClass::AcamVehicle(vehicle) = &mut derived.class else {
         panic!("actual selector2 constructor")
     };
     vehicle

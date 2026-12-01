@@ -668,10 +668,10 @@ impl ObjectArena {
             ActorExtension::Derived(state) => match &state.class {
                 DerivedActorClass::Base
                 | DerivedActorClass::Family428650(_)
-                | DerivedActorClass::Selector2(_)
-                | DerivedActorClass::Selector11(_)
-                | DerivedActorClass::Selector60(_)
-                | DerivedActorClass::Selector77(_) => Some(actor),
+                | DerivedActorClass::AcamVehicle(_)
+                | DerivedActorClass::Turret(_)
+                | DerivedActorClass::Objectives(_)
+                | DerivedActorClass::Eye(_) => Some(actor),
             },
             ActorExtension::Shared
             | ActorExtension::EndingDirector(_)
@@ -723,12 +723,12 @@ impl ObjectArena {
     ) -> Result<Option<&Selector2State>, ObjectError> {
         Ok(match &self.actor(actor)?.extension {
             ActorExtension::Derived(state) => match &state.class {
-                DerivedActorClass::Selector2(vehicle) => Some(vehicle),
+                DerivedActorClass::AcamVehicle(vehicle) => Some(vehicle),
                 DerivedActorClass::Base
                 | DerivedActorClass::Family428650(_)
-                | DerivedActorClass::Selector11(_)
-                | DerivedActorClass::Selector60(_)
-                | DerivedActorClass::Selector77(_) => None,
+                | DerivedActorClass::Turret(_)
+                | DerivedActorClass::Objectives(_)
+                | DerivedActorClass::Eye(_) => None,
             },
             ActorExtension::Shared
             | ActorExtension::EndingDirector(_)
@@ -776,10 +776,10 @@ impl ObjectArena {
             ActorExtension::Derived(state) => match &state.class {
                 DerivedActorClass::Base
                 | DerivedActorClass::Family428650(_)
-                | DerivedActorClass::Selector2(_)
-                | DerivedActorClass::Selector11(_)
-                | DerivedActorClass::Selector60(_)
-                | DerivedActorClass::Selector77(_) => state.behavior.is_some(),
+                | DerivedActorClass::AcamVehicle(_)
+                | DerivedActorClass::Turret(_)
+                | DerivedActorClass::Objectives(_)
+                | DerivedActorClass::Eye(_) => state.behavior.is_some(),
             },
             // 00413130 returns the Pursuit Ship's +138.
             ActorExtension::PursuitShip(ship) => ship.behavior_138.is_some(),

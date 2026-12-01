@@ -168,7 +168,7 @@ fn vehicle_fields(
     let ActorExtension::Derived(derived) = &mut arena.actor_mut(vehicle).unwrap().extension else {
         panic!("actual derived constructor");
     };
-    let DerivedActorClass::Selector2(state) = &mut derived.class else {
+    let DerivedActorClass::AcamVehicle(state) = &mut derived.class else {
         panic!("actual selector2 constructor");
     };
     state.dwords_1e8_1f4[0] = mode;

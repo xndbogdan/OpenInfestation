@@ -781,7 +781,7 @@ impl ObjectArena {
             || self.derived_actor(owner).is_ok_and(|derived| {
                 matches!(
                     derived.class,
-                    crate::object_runtime::DerivedActorClass::Selector11(_)
+                    crate::object_runtime::DerivedActorClass::Turret(_)
                 )
             });
         if answers_itself {

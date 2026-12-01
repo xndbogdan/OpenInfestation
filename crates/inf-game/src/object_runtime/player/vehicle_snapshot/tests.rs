@@ -110,14 +110,14 @@ fn source_mut(arena: &mut ObjectArena, vehicle: ObjectId) -> &mut ActorBehaviorS
 }
 
 fn set_handles(arena: &mut ObjectArena, vehicle: ObjectId, handles: Vec<ActorHandle>) {
-    let DerivedActorClass::Selector2(state) = &mut derived_mut(arena, vehicle).class else {
+    let DerivedActorClass::AcamVehicle(state) = &mut derived_mut(arena, vehicle).class else {
         panic!("genuine selector2 constructor")
     };
     state.handles_1a4.handles = handles;
 }
 
 fn set_mode(arena: &mut ObjectArena, vehicle: ObjectId, mode: u32) {
-    let DerivedActorClass::Selector2(state) = &mut derived_mut(arena, vehicle).class else {
+    let DerivedActorClass::AcamVehicle(state) = &mut derived_mut(arena, vehicle).class else {
         panic!("genuine selector2 constructor")
     };
     state.dwords_1e8_1f4[0] = mode;

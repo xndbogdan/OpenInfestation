@@ -194,7 +194,7 @@ impl ObjectArena {
             )
             .map_err(Selector11RetirementError::Host)?;
         }
-        let DerivedActorClass::Selector11(state) = &mut self.derived_actor_mut(actor)?.class else {
+        let DerivedActorClass::Turret(state) = &mut self.derived_actor_mut(actor)?.class else {
             return Err(DerivedActorError::NotSelector11(actor).into());
         };
         state.word_1b2 = 2000;

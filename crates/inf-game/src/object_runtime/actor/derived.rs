@@ -321,10 +321,14 @@ impl DerivedActorState {
 pub enum DerivedActorClass {
     Base,
     Family428650(Box<Family428650State>),
-    Selector11(Box<Selector11State>),
-    Selector2(Box<Selector2State>),
-    Selector60(Box<Selector60State>),
-    Selector77(Box<Selector77State>),
+    /// Class 11 (constructor 004014F0, table 0051F080): the gun turret.
+    Turret(Box<Selector11State>),
+    /// Class 2 (constructor 004156E0, table 00520860): the player's ACAM vehicle.
+    AcamVehicle(Box<Selector2State>),
+    /// Class 60 (constructor 00480800, table 00527DE8): the world's objective owner.
+    Objectives(Box<Selector60State>),
+    /// Class 77 (constructor 00407410, table 0051FBB0): an eye on a stalk, the base of class 79.
+    Eye(Box<Selector77State>),
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]

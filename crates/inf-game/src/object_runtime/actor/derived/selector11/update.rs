@@ -292,7 +292,7 @@ impl ObjectArena {
         actor: ObjectId,
     ) -> Result<&mut Selector11State, DerivedActorError> {
         match &mut self.derived_actor_mut(actor)?.class {
-            DerivedActorClass::Selector11(state) => Ok(state),
+            DerivedActorClass::Turret(state) => Ok(state),
             _ => Err(DerivedActorError::NotSelector11(actor)),
         }
     }

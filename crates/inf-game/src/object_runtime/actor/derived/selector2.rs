@@ -212,7 +212,7 @@ impl ObjectArena {
         let distance = (i32::from(y as i16) - i32::from(height)).abs();
         let eye_carry = self.actor_allocation.initial_extended_word();
         self.derived_actor_mut(object)?.class =
-            DerivedActorClass::Selector2(Box::new(Selector2State {
+            DerivedActorClass::AcamVehicle(Box::new(Selector2State {
                 word_184: None,
                 words_188_194: [0; 4],
                 handles_1a4: VehicleHandleArray {
@@ -292,7 +292,7 @@ impl ObjectArena {
 
     pub fn selector2_actor(&self, object: ObjectId) -> Result<&Selector2State, DerivedActorError> {
         match &self.derived_actor(object)?.class {
-            DerivedActorClass::Selector2(state) => Ok(state),
+            DerivedActorClass::AcamVehicle(state) => Ok(state),
             _ => Err(DerivedActorError::NotSelector2(object)),
         }
     }
@@ -334,7 +334,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&mut Selector2State, DerivedActorError> {
         match &mut self.derived_actor_mut(object)?.class {
-            DerivedActorClass::Selector2(state) => Ok(state),
+            DerivedActorClass::AcamVehicle(state) => Ok(state),
             _ => Err(DerivedActorError::NotSelector2(object)),
         }
     }
@@ -548,7 +548,7 @@ impl ObjectArena {
     ) -> Result<&mut Selector2State, ObjectError> {
         match &mut self.actor_mut(vehicle)?.extension {
             ActorExtension::Derived(derived) => match &mut derived.class {
-                DerivedActorClass::Selector2(state) => Ok(state),
+                DerivedActorClass::AcamVehicle(state) => Ok(state),
                 _ => Err(ObjectError::NotDerivedActor(vehicle)),
             },
             _ => Err(ObjectError::NotDerivedActor(vehicle)),

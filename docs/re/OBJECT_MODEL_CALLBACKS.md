@@ -457,7 +457,7 @@ that source identity is not established by the Intro witness.
 
 ## Selector77 eye capture
 
-Actual `DerivedActorClass::Selector77` selects table `0051FBB0/+10=004074E0`.
+Actual `DerivedActorClass::Eye` selects table `0051FBB0/+10=004074E0`.
 The complete 273-byte callback dispatches on LOWBYTE, independently of model,
 placement, mission and arena slot. LOWBYTE2 and LOWBYTE10 now have explicit
 owners; other values retain the required default terrain-service boundary.

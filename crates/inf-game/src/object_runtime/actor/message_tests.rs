@@ -56,7 +56,7 @@ fn level_1_receivers_take_the_chain_and_the_alert_by_their_tables() {
     let timers = |arena: &ObjectArena, actor: ObjectId| {
         let derived = arena.derived_actor(actor).unwrap();
         let jam = match &derived.class {
-            DerivedActorClass::Selector11(state) => Some(state.word_1b0),
+            DerivedActorClass::Turret(state) => Some(state.word_1b0),
             _ => None,
         };
         (jam, derived.word_17a)

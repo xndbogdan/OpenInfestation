@@ -163,7 +163,7 @@ impl ObjectArena {
     ) -> Result<FamilyLinkChange, ObjectError> {
         let lifecycle = self.actor(object)?.life_state as i32;
         let source = self.actor(object)?.handle;
-        let DerivedActorClass::Selector60(state) = &mut self.derived_actor_mut(object)?.class
+        let DerivedActorClass::Objectives(state) = &mut self.derived_actor_mut(object)?.class
         else {
             return Err(ObjectError::LinkMessageBoundary(object));
         };
@@ -198,7 +198,7 @@ impl ObjectArena {
     ) -> Result<ObjectId, ActorConstructionError> {
         let object = self.allocate_derived_actor(request, rng)?;
         self.derived_actor_mut(object)?.class =
-            DerivedActorClass::Selector60(Box::new(Selector60State::new()));
+            DerivedActorClass::Objectives(Box::new(Selector60State::new()));
         Ok(object)
     }
 
@@ -208,7 +208,7 @@ impl ObjectArena {
             .map_err(|_| Selector60Error::NotSelector60(object))?
             .class
         {
-            DerivedActorClass::Selector60(state) => Ok(state),
+            DerivedActorClass::Objectives(state) => Ok(state),
             _ => Err(Selector60Error::NotSelector60(object)),
         }
     }
@@ -222,7 +222,7 @@ impl ObjectArena {
             .map_err(|_| Selector60Error::NotSelector60(object))?
             .class
         {
-            DerivedActorClass::Selector60(state) => Ok(state),
+            DerivedActorClass::Objectives(state) => Ok(state),
             _ => Err(Selector60Error::NotSelector60(object)),
         }
     }

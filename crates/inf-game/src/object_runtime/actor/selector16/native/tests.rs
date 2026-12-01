@@ -185,7 +185,7 @@ fn derived_query_uses_the_concrete_vehicle_view_and_its_live_special_byte() {
             special_view_active: false
         })
     );
-    let DerivedActorClass::Selector2(vehicle_state) =
+    let DerivedActorClass::AcamVehicle(vehicle_state) =
         &mut arena.derived_actor_mut(vehicle).unwrap().class
     else {
         unreachable!()

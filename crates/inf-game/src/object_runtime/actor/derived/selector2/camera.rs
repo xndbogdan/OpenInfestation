@@ -29,7 +29,7 @@ impl ObjectArena {
             .and_then(|owner| owner.process_null_handle)
             .ok_or(CameraPoseError::MissingVehicleProcessNullHandle)?;
         let actor = request.component.object;
-        let DerivedActorClass::Selector2(vehicle) = &self.derived_actor(actor)?.class else {
+        let DerivedActorClass::AcamVehicle(vehicle) = &self.derived_actor(actor)?.class else {
             return Err(CameraPoseError::NotSelector2CameraTarget(actor));
         };
         let bytes = &vehicle.bytes_1b4_1bf;
@@ -55,7 +55,7 @@ impl ObjectArena {
         request.eye.set_target(eye, self.actor(actor)?.velocity);
 
         let mut look_direction = forward;
-        let DerivedActorClass::Selector2(vehicle) = &self.derived_actor(actor)?.class else {
+        let DerivedActorClass::AcamVehicle(vehicle) = &self.derived_actor(actor)?.class else {
             return Err(CameraPoseError::NotSelector2CameraTarget(actor));
         };
         let mode = vehicle.dwords_1e8_1f4[0];
@@ -108,7 +108,7 @@ impl ObjectArena {
         basis: &mut NativeBasis,
         math: &NativeBasisMath,
     ) -> Result<(), CameraPoseError> {
-        let DerivedActorClass::Selector2(vehicle) = &self.derived_actor(actor)?.class else {
+        let DerivedActorClass::AcamVehicle(vehicle) = &self.derived_actor(actor)?.class else {
             return Err(CameraPoseError::NotSelector2CameraTarget(actor));
         };
         let missing = |offset, bytes| CameraPoseError::UninitializedSpecialViewStorage {

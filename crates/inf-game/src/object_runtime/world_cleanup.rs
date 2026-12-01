@@ -337,7 +337,7 @@ fn callback(class: &ObjectClass) -> Callback {
         ObjectClass::Actor(actor) => match &actor.extension {
             ActorExtension::DyingEffect(_) => Callback::Selector66,
             ActorExtension::Derived(derived) => match &derived.class {
-                DerivedActorClass::Selector2(_) => Callback::Vehicle,
+                DerivedActorClass::AcamVehicle(_) => Callback::Vehicle,
                 DerivedActorClass::Family428650(family) => match &family.class {
                     Family428650Class::Selector35(_) => Callback::Selector35,
                     Family428650Class::Family429e20(probe) => match &probe.class {
@@ -353,9 +353,9 @@ fn callback(class: &ObjectClass) -> Callback {
                     Family428650Class::Base | Family428650Class::Selector34(_) => Callback::Common,
                 },
                 DerivedActorClass::Base
-                | DerivedActorClass::Selector11(_)
-                | DerivedActorClass::Selector60(_)
-                | DerivedActorClass::Selector77(_) => Callback::Common,
+                | DerivedActorClass::Turret(_)
+                | DerivedActorClass::Objectives(_)
+                | DerivedActorClass::Eye(_) => Callback::Common,
             },
             ActorExtension::Shared
             | ActorExtension::EndingDirector(_)

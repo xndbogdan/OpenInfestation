@@ -168,7 +168,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                             .map_err(|error| format!("{error:?}"))
                     }
                     ActorExtension::Derived(derived)
-                        if matches!(derived.class, DerivedActorClass::Selector11(_)) =>
+                        if matches!(derived.class, DerivedActorClass::Turret(_)) =>
                     {
                         arena
                             .retire_selector11(actor, source, &mut self.owners, &mut *self.rng)
@@ -186,7 +186,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                         .grenade26_state_one(actor)
                         .map_err(|error| format!("00458F80 grenade state 1: {error}")),
                     ActorExtension::Derived(derived)
-                        if matches!(derived.class, DerivedActorClass::Selector2(_)) =>
+                        if matches!(derived.class, DerivedActorClass::AcamVehicle(_)) =>
                     {
                         arena
                             .retire_vehicle(
@@ -205,7 +205,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                     // receiver's 005274C4/00526530 bind +AC = 00404600, which only
                     // disposes the actor (00479FA0).
                     ActorExtension::Derived(derived)
-                        if matches!(derived.class, DerivedActorClass::Selector60(_)) =>
+                        if matches!(derived.class, DerivedActorClass::Objectives(_)) =>
                     {
                         arena
                             .dispose(actor)
@@ -304,7 +304,7 @@ impl ActorStateChangeHost for ProductionRetirementHost<'_> {
                     // 0051FBB0+AC and 0051FC8C+AC = 00408560: an eye's bursts
                     // down its stalk, its sound and child at the tip.
                     ActorExtension::Derived(derived)
-                        if matches!(derived.class, DerivedActorClass::Selector77(_)) =>
+                        if matches!(derived.class, DerivedActorClass::Eye(_)) =>
                     {
                         let sine = self
                             .owners

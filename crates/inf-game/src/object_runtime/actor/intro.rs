@@ -157,10 +157,10 @@ impl ObjectArena {
         Ok(match &self.derived_actor(derived)?.class {
             DerivedActorClass::Family428650(state) => state.byte_22c != 0,
             DerivedActorClass::Base
-            | DerivedActorClass::Selector2(_)
-            | DerivedActorClass::Selector11(_)
-            | DerivedActorClass::Selector60(_)
-            | DerivedActorClass::Selector77(_) => false,
+            | DerivedActorClass::AcamVehicle(_)
+            | DerivedActorClass::Turret(_)
+            | DerivedActorClass::Objectives(_)
+            | DerivedActorClass::Eye(_) => false,
         })
     }
 

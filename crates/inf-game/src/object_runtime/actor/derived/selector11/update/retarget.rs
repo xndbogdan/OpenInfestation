@@ -376,7 +376,7 @@ fn actor_virtual_54(arena: &ObjectArena, actor: ObjectId) -> Result<bool, Object
 fn actor_virtual_64(arena: &ObjectArena, actor: ObjectId) -> Result<Option<ObjectId>, ObjectError> {
     Ok(match represented_actor(arena, actor)? {
         ActorExtension::Derived(derived) => {
-            matches!(derived.class, DerivedActorClass::Selector2(_)).then_some(actor)
+            matches!(derived.class, DerivedActorClass::AcamVehicle(_)).then_some(actor)
         }
         _ => None,
     })

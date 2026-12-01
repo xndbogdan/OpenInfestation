@@ -133,14 +133,14 @@ fn family423_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Family4236d0
 }
 
 fn vehicle_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector2State {
-    let DerivedActorClass::Selector2(state) = &mut derived_mut(arena, object).class else {
+    let DerivedActorClass::AcamVehicle(state) = &mut derived_mut(arena, object).class else {
         panic!("actual selector2 constructor")
     };
     state
 }
 
 fn selector11_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector11State {
-    let DerivedActorClass::Selector11(state) = &mut derived_mut(arena, object).class else {
+    let DerivedActorClass::Turret(state) = &mut derived_mut(arena, object).class else {
         panic!("actual selector11 constructor")
     };
     state
@@ -161,14 +161,14 @@ fn selector36_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector36S
 }
 
 fn selector60_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector60State {
-    let DerivedActorClass::Selector60(state) = &mut derived_mut(arena, object).class else {
+    let DerivedActorClass::Objectives(state) = &mut derived_mut(arena, object).class else {
         panic!("actual selector60 constructor")
     };
     state
 }
 
 fn selector77_mut(arena: &mut ObjectArena, object: ObjectId) -> &mut Selector77State {
-    let DerivedActorClass::Selector77(state) = &mut derived_mut(arena, object).class else {
+    let DerivedActorClass::Eye(state) = &mut derived_mut(arena, object).class else {
         panic!("actual selector77 constructor")
     };
     state

@@ -81,10 +81,10 @@ impl TaskRelationHost for CanonicalTaskQueries<'_> {
                     | Family428650Class::Selector35(_) => None,
                 },
                 DerivedActorClass::Base
-                | DerivedActorClass::Selector2(_)
-                | DerivedActorClass::Selector11(_)
-                | DerivedActorClass::Selector60(_)
-                | DerivedActorClass::Selector77(_) => None,
+                | DerivedActorClass::AcamVehicle(_)
+                | DerivedActorClass::Turret(_)
+                | DerivedActorClass::Objectives(_)
+                | DerivedActorClass::Eye(_) => None,
             },
             ActorExtension::Shared
             | ActorExtension::EndingDirector(_)

@@ -438,7 +438,7 @@ impl ObjectArena {
         request: ObjectCustomVertexRequest<'_>,
     ) -> Result<(), ObjectCustomVertexError> {
         let source = request.source;
-        let DerivedActorClass::Selector60(state) = &mut self.derived_actor_mut(source)?.class
+        let DerivedActorClass::Objectives(state) = &mut self.derived_actor_mut(source)?.class
         else {
             unreachable!("actual source callback checked");
         };
@@ -665,7 +665,7 @@ fn object_custom_callback_origin(class: &DerivedActorClass) -> Option<ObjectCust
         Direct4260c0, Selector36Wrapper4823f0, Selector60Cached480cf0,
     };
     match class {
-        DerivedActorClass::Base | DerivedActorClass::Selector11(_) => Some(Direct4260c0),
+        DerivedActorClass::Base | DerivedActorClass::Turret(_) => Some(Direct4260c0),
         DerivedActorClass::Family428650(family) => match &family.class {
             Family428650Class::Base
             | Family428650Class::Selector34(_)
@@ -681,11 +681,11 @@ fn object_custom_callback_origin(class: &DerivedActorClass) -> Option<ObjectCust
                 },
             },
         },
-        DerivedActorClass::Selector60(_) => Some(Selector60Cached480cf0),
-        DerivedActorClass::Selector77(_) => {
-            Some(ObjectCustomCallbackOrigin::Selector77Capture4074e0)
+        DerivedActorClass::Objectives(_) => Some(Selector60Cached480cf0),
+        DerivedActorClass::Eye(_) => Some(ObjectCustomCallbackOrigin::Selector77Capture4074e0),
+        DerivedActorClass::AcamVehicle(_) => {
+            Some(ObjectCustomCallbackOrigin::Selector2Wheels415d30)
         }
-        DerivedActorClass::Selector2(_) => Some(ObjectCustomCallbackOrigin::Selector2Wheels415d30),
     }
 }
 

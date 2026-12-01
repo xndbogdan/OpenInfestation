@@ -79,7 +79,7 @@ enum CanonicalBinding {
 fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
     match &actor.extension {
         ActorExtension::Derived(derived) => match &derived.class {
-            DerivedActorClass::Selector2(_) => CanonicalBinding::Selector2Lookup,
+            DerivedActorClass::AcamVehicle(_) => CanonicalBinding::Selector2Lookup,
             DerivedActorClass::Family428650(family) => match &family.class {
                 Family428650Class::Family429e20(probe) => match &probe.class {
                     Family429e20Class::Selector12(_) => CanonicalBinding::Selector12,
@@ -95,9 +95,9 @@ fn canonical_binding(actor: &ActorState) -> CanonicalBinding {
                 | Family428650Class::Selector35(_) => CanonicalBinding::NoOp,
             },
             DerivedActorClass::Base
-            | DerivedActorClass::Selector11(_)
-            | DerivedActorClass::Selector60(_)
-            | DerivedActorClass::Selector77(_) => CanonicalBinding::NoOp,
+            | DerivedActorClass::Turret(_)
+            | DerivedActorClass::Objectives(_)
+            | DerivedActorClass::Eye(_) => CanonicalBinding::NoOp,
         },
         ActorExtension::Shared
         | ActorExtension::EndingDirector(_)

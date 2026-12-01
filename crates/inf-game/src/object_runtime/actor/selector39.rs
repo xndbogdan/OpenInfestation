@@ -324,15 +324,15 @@ impl ObjectArena {
             | ActorExtension::BannerBase
             | ActorExtension::AttractDemoActor(_) => FamilyLinkChange::None,
             ActorExtension::Derived(derived) => match &derived.class {
-                DerivedActorClass::Selector11(_) => self.selector11_link_message(target, code)?,
-                DerivedActorClass::Selector60(_) => self.selector60_link_message(target, code)?,
+                DerivedActorClass::Turret(_) => self.selector11_link_message(target, code)?,
+                DerivedActorClass::Objectives(_) => self.selector60_link_message(target, code)?,
                 // 004270B0 (central derived, the family/probe/4236 bases and
                 // selectors 10/34/35/36/77) and selector 12's 00468BE0 act
                 // only on codes 0xD and 0x16.
                 DerivedActorClass::Base
-                | DerivedActorClass::Selector77(_)
+                | DerivedActorClass::Eye(_)
                 | DerivedActorClass::Family428650(_) => FamilyLinkChange::None,
-                DerivedActorClass::Selector2(_) => {
+                DerivedActorClass::AcamVehicle(_) => {
                     return Err(ObjectError::LinkMessageBoundary(target).into())
                 }
             },

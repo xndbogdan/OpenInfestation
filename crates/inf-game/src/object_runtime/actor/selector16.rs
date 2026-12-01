@@ -211,15 +211,15 @@ impl ObjectArena {
                 ActorViewModePolicy::ModeZeroOnly
             }
             ActorExtension::Derived(derived) => match &derived.class {
-                super::DerivedActorClass::Selector2(_) => ActorViewModePolicy::StoreByte,
-                super::DerivedActorClass::Selector77(_) => ActorViewModePolicy::ModeZeroOnly,
+                super::DerivedActorClass::AcamVehicle(_) => ActorViewModePolicy::StoreByte,
+                super::DerivedActorClass::Eye(_) => ActorViewModePolicy::ModeZeroOnly,
                 // Original+80=00427670 for00520E58/00520F34/00521164/
                 //00520B84/00520CC8/0051F080/00527058/00521EAC/
                 //0052273C/00527EE0/00527DE8, including nested family classes.
                 super::DerivedActorClass::Base
                 | super::DerivedActorClass::Family428650(_)
-                | super::DerivedActorClass::Selector11(_)
-                | super::DerivedActorClass::Selector60(_) => {
+                | super::DerivedActorClass::Turret(_)
+                | super::DerivedActorClass::Objectives(_) => {
                     ActorViewModePolicy::Flag0ThenStoreByte
                 }
             },

@@ -49,7 +49,7 @@ impl ObjectArena {
         }
         let thrower = self.actor(partner)?.owner_handle;
         match &mut self.derived_actor_mut(eye)?.class {
-            DerivedActorClass::Selector77(state) => state.handle_1b0 = thrower,
+            DerivedActorClass::Eye(state) => state.handle_1b0 = thrower,
             _ => return Err(DerivedActorError::NotSelector77(eye)),
         }
         Ok(())

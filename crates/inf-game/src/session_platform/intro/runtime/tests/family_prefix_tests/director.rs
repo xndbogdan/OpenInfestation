@@ -199,7 +199,7 @@ fn the_director_takes_the_player_and_shows_the_aliens_dying() {
         .unwrap();
     assert!(matches!(
         ending.world.arena.derived_actor(eye).unwrap().class,
-        DerivedActorClass::Selector77(_)
+        DerivedActorClass::Eye(_)
     ));
     assert_eq!(followed(&ending.world, false), victim);
     ending.tick();
@@ -232,7 +232,7 @@ fn the_director_takes_the_player_and_shows_the_aliens_dying() {
                 .world
                 .arena
                 .derived_actor(actor)
-                .is_ok_and(|derived| matches!(derived.class, DerivedActorClass::Selector77(_)))
+                .is_ok_and(|derived| matches!(derived.class, DerivedActorClass::Eye(_)))
         })
         .count();
     assert_eq!(eyes, 0, "every eye died");

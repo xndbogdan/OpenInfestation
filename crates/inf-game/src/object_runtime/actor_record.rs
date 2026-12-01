@@ -252,8 +252,8 @@ impl ObjectArena {
                 _ => ClassSync::Shared,
             },
             ActorExtension::Derived(state) => match state.class {
-                DerivedActorClass::Selector2(_) => ClassSync::Vehicle,
-                DerivedActorClass::Selector11(_) => ClassSync::Turret,
+                DerivedActorClass::AcamVehicle(_) => ClassSync::Vehicle,
+                DerivedActorClass::Turret(_) => ClassSync::Turret,
                 _ => ClassSync::Shared,
             },
             _ => ClassSync::Shared,
@@ -264,7 +264,7 @@ impl ObjectArena {
         let ActorExtension::Derived(state) = &self.actor(actor)?.extension else {
             return Err(ObjectError::NotDerivedActor(actor).into());
         };
-        let DerivedActorClass::Selector2(vehicle) = &state.class else {
+        let DerivedActorClass::AcamVehicle(vehicle) = &state.class else {
             return Err(ObjectError::NotDerivedActor(actor).into());
         };
         let unwritten = |field| ActorRecordError::Unwritten { actor, field };
@@ -512,7 +512,7 @@ impl ObjectArena {
             ClassSync::Vehicle => {
                 let hold = match &self.actor(actor)?.extension {
                     ActorExtension::Derived(state) => match &state.class {
-                        DerivedActorClass::Selector2(vehicle) => vehicle
+                        DerivedActorClass::AcamVehicle(vehicle) => vehicle
                             .handles_1a4
                             .handles
                             .iter()

@@ -128,7 +128,7 @@ fn flag_commands_keep_full_operand_width_and_preserve_neighbor_bits() {
     };
     let mut arena = arena();
     let object = arena.allocate_selector11_actor(request(), &mut 0).unwrap();
-    let DerivedActorClass::Selector11(state) = &mut arena.derived_actor_mut(object).unwrap().class
+    let DerivedActorClass::Turret(state) = &mut arena.derived_actor_mut(object).unwrap().class
     else {
         unreachable!()
     };
@@ -306,9 +306,7 @@ fn link_messages_count_in_198_and_lock_or_unlock_by_state() {
         FamilyLinkChange::None
     );
     assert_eq!(arena.selector11_actor(object).unwrap().word_198, 1);
-    if let DerivedActorClass::Selector11(state) =
-        &mut arena.derived_actor_mut(object).unwrap().class
-    {
+    if let DerivedActorClass::Turret(state) = &mut arena.derived_actor_mut(object).unwrap().class {
         state.word_190 = 5;
     }
     assert_eq!(

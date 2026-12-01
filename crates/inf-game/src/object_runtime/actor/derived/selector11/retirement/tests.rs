@@ -48,7 +48,7 @@ fn supplied_actor(case: &Value) -> (ObjectArena, ObjectId) {
     arena.actor_mut(actor).unwrap().death_index = number(&case["index"]) as u8;
     arena.actor_mut(actor).unwrap().life_state = 1;
     arena.actor_mut(actor).unwrap().health = 0;
-    let DerivedActorClass::Selector11(state) = &mut arena.derived_actor_mut(actor).unwrap().class
+    let DerivedActorClass::Turret(state) = &mut arena.derived_actor_mut(actor).unwrap().class
     else {
         unreachable!()
     };
@@ -227,7 +227,7 @@ fn live_radius_queries_keep_unknown_byte_and_original_executable_block() {
     };
     let first = source.effect_block(&arena, exe).unwrap();
     assert_eq!(first.byte_03, None);
-    let DerivedActorClass::Selector11(state) = &mut arena.derived_actor_mut(actor).unwrap().class
+    let DerivedActorClass::Turret(state) = &mut arena.derived_actor_mut(actor).unwrap().class
     else {
         unreachable!()
     };

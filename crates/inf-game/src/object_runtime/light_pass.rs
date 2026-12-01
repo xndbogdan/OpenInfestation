@@ -584,9 +584,9 @@ impl ObjectArena {
                 }
                 ActorExtension::Derived(derived) => match &derived.class {
                     // 00420080: the pass lights the vehicle first.
-                    DerivedActorClass::Selector2(_) => return Ok(None),
+                    DerivedActorClass::AcamVehicle(_) => return Ok(None),
                     // 00408790, the eye's light, keeps flag 08000000.
-                    DerivedActorClass::Selector77(eye) if eye.pair.is_some() => {
+                    DerivedActorClass::Eye(eye) if eye.pair.is_some() => {
                         let phase = eye
                             .word_19c
                             .ok_or_else(|| unowned(ObjectLightCallbackBoundary::EyePhase))?;
@@ -594,9 +594,9 @@ impl ObjectArena {
                     }
                     DerivedActorClass::Base
                     | DerivedActorClass::Family428650(_)
-                    | DerivedActorClass::Selector11(_)
-                    | DerivedActorClass::Selector60(_)
-                    | DerivedActorClass::Selector77(_) => {
+                    | DerivedActorClass::Turret(_)
+                    | DerivedActorClass::Objectives(_)
+                    | DerivedActorClass::Eye(_) => {
                         let flags = state.base.flags & !0x0800_0000;
                         mark_flag_change(&mut state.base, flags);
                         return Ok(None);

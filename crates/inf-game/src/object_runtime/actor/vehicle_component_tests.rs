@@ -199,7 +199,7 @@ fn query_and_camera_adapter_keep_class_identity_distinct_from_live_special_byte(
     // registry remain irrelevant to the pure query and this camera adapter.
     arena.actor_handles = None;
     for byte in [0, 1, 0x80, 0xff] {
-        let DerivedActorClass::Selector2(state) =
+        let DerivedActorClass::AcamVehicle(state) =
             &mut arena.derived_actor_mut(vehicle).unwrap().class
         else {
             unreachable!()

@@ -62,7 +62,7 @@ impl ObjectArena {
             .actor_allocation
             .initial_dword(super::super::allocation::ActorAllocationDwordCarry::Selector11Aim19c);
         self.derived_actor_mut(object)?.class =
-            DerivedActorClass::Selector11(Box::new(Selector11State {
+            DerivedActorClass::Turret(Box::new(Selector11State {
                 word_184: None,
                 word_188: 0,
                 word_18c: 0,
@@ -90,7 +90,7 @@ impl ObjectArena {
         object: ObjectId,
     ) -> Result<&Selector11State, DerivedActorError> {
         match &self.derived_actor(object)?.class {
-            DerivedActorClass::Selector11(state) => Ok(state),
+            DerivedActorClass::Turret(state) => Ok(state),
             _ => Err(DerivedActorError::NotSelector11(object)),
         }
     }
@@ -107,8 +107,7 @@ impl ObjectArena {
     ) -> Result<FamilyLinkChange, ObjectError> {
         let lifecycle = self.actor(object)?.life_state as i32;
         let source = self.actor(object)?.handle;
-        let DerivedActorClass::Selector11(state) = &mut self.derived_actor_mut(object)?.class
-        else {
+        let DerivedActorClass::Turret(state) = &mut self.derived_actor_mut(object)?.class else {
             return Err(ObjectError::LinkMessageBoundary(object));
         };
         let request = |target_state| ActorStateChangeRequest {
@@ -146,7 +145,7 @@ impl ObjectArena {
         if command.target != InstanceCommandTarget::Constructor(11)
             || !matches!(
                 self.derived_actor(object)?.class,
-                DerivedActorClass::Selector11(_)
+                DerivedActorClass::Turret(_)
             )
         {
             return Err(ActorCommandError::WrongTarget);
@@ -176,8 +175,7 @@ impl ObjectArena {
             behavior.byte_0c = 1;
             return Ok(true);
         }
-        let DerivedActorClass::Selector11(state) = &mut self.derived_actor_mut(object)?.class
-        else {
+        let DerivedActorClass::Turret(state) = &mut self.derived_actor_mut(object)?.class else {
             unreachable!("class checked before command");
         };
         use InstanceCommandPayload::*;

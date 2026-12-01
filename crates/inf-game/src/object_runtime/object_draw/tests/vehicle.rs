@@ -59,7 +59,7 @@ fn draw_vehicle(arena: &mut ObjectArena, value: &TerrainRuntime, xyz: [u16; 3]) 
 
 fn set_special_view(arena: &mut ObjectArena, object: ObjectId, value: u8) {
     match &mut arena.derived_actor_mut(object).unwrap().class {
-        DerivedActorClass::Selector2(state) => state.byte_1c0 = value,
+        DerivedActorClass::AcamVehicle(state) => state.byte_1c0 = value,
         _ => panic!("actual selector2 state"),
     }
 }

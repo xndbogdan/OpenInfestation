@@ -3,7 +3,7 @@ use crate::object_runtime::DerivedActorClass;
 
 fn vehicle_state(arena: &ObjectArena, vehicle: ObjectId) -> super::super::Selector2State {
     match &arena.derived_actor(vehicle).unwrap().class {
-        DerivedActorClass::Selector2(state) => (**state).clone(),
+        DerivedActorClass::AcamVehicle(state) => (**state).clone(),
         _ => panic!("not a vehicle"),
     }
 }
