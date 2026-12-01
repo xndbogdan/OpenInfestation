@@ -1,3 +1,7 @@
+//! Decodes the individual commands of an object's instance command list: the placement-time
+//! settings that tune a spawned actor, turret, warpgate, bridge, force field, zone and so on.
+//! Each command is shown as the named fields the game reads from it.
+//!
 //! Bounded virtual-+4 command inputs. Select either an actual constructor resolved
 //! in the caller's scene or the exact shared actor class. An H13 global slot is
 //! not a constructor selector.
@@ -15,7 +19,9 @@ mod extended_actors;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "selector", rename_all = "snake_case")]
 pub enum InstanceCommandTarget {
+    /// The command targets the object built by this constructor.
     Constructor(u16),
+    /// The command targets a plain shared actor.
     SharedActor,
     /// Intermediate 00425E60 actor, whose virtual command handler is 00426030.
     DerivedActor,
@@ -25,6 +31,8 @@ pub enum InstanceCommandTarget {
     GroundUnit,
 }
 
+/// Everything needed to decode one instance command: the source bytes, the payload span and which
+/// kind of object it targets.
 pub struct InstanceCommandRequest<'a> {
     pub source: &'a [u8],
     pub main_payload: ByteSpan,
@@ -40,10 +48,13 @@ pub struct InstanceCommandRequest<'a> {
 /// consumer, whose earlier writes can change later reads in the same command.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InstanceCommandReadScope {
+    /// Read the command only to look at it.
     Inspection,
+    /// Read the command as the game does when it runs it.
     Dispatch,
 }
 
+/// One decoded instance command: its target, code and payload.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct InstanceCommandView {
     pub target: InstanceCommandTarget,
@@ -56,6 +67,7 @@ pub struct InstanceCommandView {
     pub payload: InstanceCommandPayload,
 }
 
+/// A model slot read from a command, with the model it resolves to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct InstanceModelSlot {
     pub raw: InstanceField<u16>,
@@ -68,6 +80,7 @@ pub struct InstanceModelSlot {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "status", content = "data", rename_all = "snake_case")]
 pub enum ConditionalInstanceWord {
+    /// The value is present.
     Available(InstanceField<u16>),
     /// The guard may skip this read; do not consume relocation-tail bytes or
     /// silently turn the missing operand into zero.
@@ -76,10 +89,14 @@ pub enum ConditionalInstanceWord {
     },
 }
 
+/// A 32-bit command value that is only read under some condition, or lies outside the memory
+/// block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "status", content = "data", rename_all = "snake_case")]
 pub enum ConditionalInstanceDword {
+    /// The value is present.
     Available(InstanceField<u32>),
+    /// The value lies outside the memory block it should be read from.
     OutsideAllocation { allocation_offset: u32 },
 }
 
@@ -97,6 +114,7 @@ pub struct PlacementSpawnList {
     pub rows: Vec<PlacementSpawnRow>,
 }
 
+/// One row of a placement's spawn list.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PlacementSpawnRow {
     pub index: u32,
@@ -111,6 +129,7 @@ pub struct PlacementSpawnRow {
     pub runtime_pointer_placeholder: InstanceField<u32>,
 }
 
+/// The decoded payload of an instance command, one variant for each setting the game reads.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "data", rename_all = "snake_case")]
 pub enum InstanceCommandPayload {
@@ -130,9 +149,11 @@ pub enum InstanceCommandPayload {
         allocation_offset: u32,
         rate: InstanceField<i16>,
     },
+    /// The model slot the object uses.
     ModelSlot(InstanceModelSlot),
     /// 0046D780 code3 delegates to46D500; code4 copies WORD+46.
     PickupKind(InstanceField<u16>),
+    /// The value a pickup gives.
     PickupValue(InstanceField<u16>),
     /// Selector 19 codes 3..5 copy one channel byte; 0045B1A0 reads it signed.
     /// Selector 54's codes write the same fields at +6C..+72.
@@ -164,11 +185,17 @@ pub enum InstanceCommandPayload {
     RouteNodeFlagOr {
         mask: u8,
     },
+    /// Three words of actor data at offset 8E.
     ActorWords8e(InstanceField<[u16; 3]>),
+    /// A word of actor data at offset 8C.
     ActorWord8c(InstanceField<u16>),
+    /// A signed actor selector value at offset B4.
     ActorSelectorB4(InstanceField<i32>),
+    /// The actor's maximum health.
     ActorMaximumHealth(InstanceField<u16>),
+    /// The actor's current health.
     ActorCurrentHealth(InstanceField<u16>),
+    /// A word of actor data at offset 7A.
     ActorWord7a(InstanceField<u16>),
     /// SAR 8 then low-byte store at object +7C; raw signed input is retained.
     ActorShiftedByte7c(InstanceField<i32>),
@@ -181,18 +208,25 @@ pub enum InstanceCommandPayload {
     ActorDisableUnlessBit(ConditionalInstanceWord),
     /// Code 14: same guarded unsigned WORD query, calling 00479FA0 on true.
     ActorDisableIfBit(ConditionalInstanceWord),
+    /// A word of actor data at offset 76.
     ActorWord76(InstanceField<u16>),
     /// 00426030 code 17 zero-extends this WORD into object +164.
     ActorWord164(InstanceField<u16>),
     /// 00426030 code 18 negates the raw DWORD into object +144.
     ActorNegatedDword144(InstanceField<u32>),
+    /// A turret flag at offset 02.
     TurretFlag02(InstanceField<u32>),
+    /// A ten-byte turret data block at offset 1A0.
     TurretBlock1a0(InstanceField<[u8; 10]>),
+    /// A conditional turret behaviour word at offset 04.
     TurretBehaviorWord04(ConditionalInstanceDword),
+    /// A turret flag at offset 04.
     TurretFlag04(InstanceField<u16>),
+    /// A turret flag at offset 10.
     TurretFlag10(InstanceField<u16>),
     /// 004276B0 codes20/21 set home position using the terrain sampler.
     FamilyHomeTerrainXZ(InstanceField<[u16; 2]>),
+    /// The home position of a family of units, in terrain coordinates.
     FamilyHomeTerrainXYZ(InstanceField<[u16; 3]>),
     /// 004276B0 code22 retains the full DWORD at object+20C.
     FamilyPlacementReference(InstanceField<u32>),
@@ -200,21 +234,37 @@ pub enum InstanceCommandPayload {
     AlienShipPacked240(InstanceField<u32>),
     /// 0040D9C0 code16 sign-extends one BYTE into object+13C.
     Actor40d800Maximum(InstanceField<i8>),
+    /// A flag byte at offset 14E of an actor built by 0040D800.
     Actor40d800Flag14e(InstanceField<u8>),
+    /// The refill amount of an actor built by 0040D800.
     Actor40d800Refill(InstanceField<u8>),
+    /// A word at offset 144 of an actor built by 0040D800.
     Actor40d800Word144(InstanceField<u16>),
+    /// Three words at offset 146 of an actor built by 0040D800.
     Actor40d800Words146(InstanceField<[u16; 3]>),
+    /// The warpgate placement at offset 180.
     WarpgatePlacement180(InstanceField<u16>),
+    /// A warpgate byte at offset 15C.
     WarpgateByte15c(InstanceField<u8>),
+    /// A warpgate byte at offset 160.
     WarpgateByte160(InstanceField<u8>),
+    /// A warpgate byte at offset 164.
     WarpgateByte164(InstanceField<u8>),
+    /// A warpgate byte at offset 18F.
     WarpgateByte18f(InstanceField<u8>),
+    /// A warpgate byte at offset 167.
     WarpgateByte167(InstanceField<u8>),
+    /// A warpgate flag at offset 18E.
     WarpgateFlag18e(InstanceField<u8>),
+    /// A warpgate flag at offset 166.
     WarpgateFlag166(InstanceField<u8>),
+    /// A warpgate flag at offset 190.
     WarpgateFlag190(InstanceField<u8>),
+    /// A warpgate flag at offset 191.
     WarpgateFlag191(InstanceField<u8>),
+    /// A warpgate flag at offset 192.
     WarpgateFlag192(InstanceField<u8>),
+    /// A warpgate word at offset 18C.
     WarpgateWord18c(InstanceField<u16>),
     /// 0040A1D0 codes 21/22/26/28: zero-extended WORDs into +158/+15C, and
     /// WORD stores into +17C/+17E.
@@ -228,8 +278,11 @@ pub enum InstanceCommandPayload {
     /// 004763F0 code 24: a one-based placement reference +16C, which the
     /// postinitialization resolves to that actor's handle.
     SeismicStabiliserReference16c(InstanceField<u32>),
+    /// A terrain bridge word at offset 15C.
     TerrainBridgeWord15c(InstanceField<u16>),
+    /// A terrain bridge word at offset 17C.
     TerrainBridgeWord17c(InstanceField<u16>),
+    /// A terrain bridge word at offset 17E.
     TerrainBridgeWord17e(InstanceField<u16>),
     /// 0040A1D0 code 23 sign-extends one WORD into +160.
     TerrainBridgeSignedWord160(InstanceField<i16>),
@@ -237,6 +290,7 @@ pub enum InstanceCommandPayload {
     TerrainBridgeSeconds164(InstanceField<u8>),
     /// 0040A1D0 code 25 stores BYTE != 0 at +166; code 27 copies a BYTE to +165.
     TerrainBridgeFlag166(InstanceField<u8>),
+    /// A terrain bridge byte at offset 165.
     TerrainBridgeByte165(InstanceField<u8>),
     /// 0043B7D0 code 22 copies a DWORD to +15C.
     CourseTargetDword15c(InstanceField<u32>),
@@ -250,9 +304,13 @@ pub enum InstanceCommandPayload {
     /// 00458C40 code 16 stores this DWORD at +14C and its low WORD at +13A,
     /// the Bomb's fuse.
     BombFuse(InstanceField<u32>),
+    /// The kind of pickup a spawner makes.
     PickupSpawnerKind138(InstanceField<u8>),
+    /// How many pickups a spawner makes.
     PickupSpawnerCount139(InstanceField<u8>),
+    /// The seconds between a spawner's pickups.
     PickupSpawnerSeconds13a(InstanceField<u8>),
+    /// Whether a spawner repeats.
     PickupSpawnerRepeat13b(InstanceField<u8>),
     /// 0047FDC0 code 22 copies the Siren's alarm seconds BYTE to +16C.
     SirenSeconds16c(InstanceField<u8>),
@@ -269,15 +327,20 @@ pub enum InstanceCommandPayload {
     /// 00405D10 codes 18/19 store BYTE != 0 at +145 (it crushes at any
     /// speed) and +146 (it smokes).
     BouldersCrushesAny145(InstanceField<u8>),
+    /// Whether boulders give off smoke.
     BouldersSmokes146(InstanceField<u8>),
     /// 00478860, the Force Field's +04: code 0x10 copies the radius WORD to
     /// +154 and +28, 0x11 the height WORD to +158 and 0x12 the key grant
     /// WORD to +17A; 0x13 stores BYTE != 0 at +178 (its own team passes);
     /// 0x14 copies the hint DWORD to +180.
     ForceFieldRadius(InstanceField<u16>),
+    /// The height of a force field.
     ForceFieldHeight(InstanceField<u16>),
+    /// The key grant that opens a force field.
     ForceFieldKeyGrant(InstanceField<u16>),
+    /// Whether the player's team can pass a force field.
     ForceFieldTeamPasses(InstanceField<u8>),
+    /// The hint text shown at a force field.
     ForceFieldHint(InstanceField<u32>),
     /// 0042F100 code 22 copies a DWORD to +15C.
     FactoryDword15c(InstanceField<u32>),
@@ -286,18 +349,22 @@ pub enum InstanceCommandPayload {
     /// 00401080 codes 3/4 square these zero-extended WORD radii into
     /// +44 (the trigger) and +48 (the wake radius).
     WakeTriggerRadius(InstanceField<u16>),
+    /// The distance at which a wake trigger wakes its units.
     WakeTriggerWakeRadius(InstanceField<u16>),
     /// 00401080 codes 5/6 store BYTE != 0 at +4C (fire on draw) and +4D
     /// (update disabled).
     WakeTriggerOnDraw(InstanceField<u8>),
+    /// Whether a wake trigger is disabled.
     WakeTriggerDisabled(InstanceField<u8>),
     /// 00409320 codes 2/3 store these DWORDs at +44 (the members the
     /// spawner keeps) and +48 (the distance a moving player covers).
     SlowPlayerSpawnerCount44(InstanceField<u32>),
+    /// The distance at which a slow player spawner works.
     SlowPlayerSpawnerDistance48(InstanceField<u32>),
     /// 00454220 codes 3/4 store these WORD seconds times 1,000,000 at +44
     /// (the on phase) and +48 (the off phase).
     TimedSpawnerOnSeconds(InstanceField<u16>),
+    /// The seconds a timed spawner stays off.
     TimedSpawnerOffSeconds(InstanceField<u16>),
     /// 00454220 code 5 stores this WORD at +4C, the spread.
     TimedSpawnerSpread(InstanceField<u16>),
@@ -316,9 +383,13 @@ pub enum InstanceCommandPayload {
     /// (00426030), 19's DWORD is a one-based placement reference the
     /// after-load resolves (0047F7B0), and any other refuses unread.
     LinkedEyeLink(InstanceField<u32>),
+    /// The width of a Helniazine zone.
     HelniazineZoneWidth(InstanceField<u16>),
+    /// The depth of a Helniazine zone.
     HelniazineZoneDepth(InstanceField<u16>),
+    /// The height of a Helniazine zone.
     HelniazineZoneHeight(InstanceField<u16>),
+    /// The value for a Helniazine zone that refuses entry.
     HelniazineZoneRefused(InstanceField<u16>),
     /// 0045C010 code 3: the spawn marker's team +84, the DWORD plus one
     /// (1 for 0).
@@ -359,9 +430,11 @@ pub enum InstanceCommandPayload {
     BarrierDoubledDword14c(InstanceField<i32>),
     /// 00411100 code 17 writes +144, consumed with signed tests by 00411150/00411570.
     BarrierDword144(InstanceField<i32>),
+    /// The spawn list of a placement.
     PlacementSpawnList(Box<PlacementSpawnList>),
 }
 
+/// Decodes one instance command for the given target.
 pub fn decode_instance_command(
     request: InstanceCommandRequest<'_>,
 ) -> Result<InstanceCommandView, InstanceAssetError> {

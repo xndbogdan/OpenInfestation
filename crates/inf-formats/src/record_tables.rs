@@ -1,3 +1,6 @@
+//! Reads two tables of fixed-size records from an overlay: handler 5 records and handler 10
+//! records.
+//!
 //! Fixed record tables used by Handlers 5 and 10.
 //!
 //! These structural parsers preserve raw words and the pointer-relative facts
@@ -9,17 +12,23 @@ use thiserror::Error;
 
 use crate::{ByteSpan, HandlerFraming, HandlerRegion};
 
+/// Overlay handler number of the first record table.
 pub const HANDLER_5: u8 = 5;
+/// Size in bytes of one handler 5 record.
 pub const HANDLER_5_RECORD_BYTES: usize = 0x14;
+/// Overlay handler number of the second record table.
 pub const HANDLER_10: u8 = 10;
+/// Size in bytes of one handler 10 record.
 pub const HANDLER_10_RECORD_BYTES: usize = 0x1c;
 
+/// Every handler 5 record of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Handler5Bank {
     pub payload: ByteSpan,
     pub records: Vec<Handler5Record>,
 }
 
+/// One handler 5 record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct Handler5Record {
     pub local_index: u32,
@@ -27,6 +36,7 @@ pub struct Handler5Record {
     pub words: [u32; 5],
 }
 
+/// Every handler 10 record of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Handler10Bank {
     pub payload: ByteSpan,
@@ -35,6 +45,7 @@ pub struct Handler10Bank {
     pub records: Vec<Handler10Record>,
 }
 
+/// One handler 10 record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct Handler10Record {
     pub local_index: u32,
@@ -44,14 +55,18 @@ pub struct Handler10Record {
     pub relative_offsets: [u32; 3],
 }
 
+/// Everything that can go wrong while reading the record tables.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum RecordTableError {
+    /// The handler was not the expected one.
     #[error("record-table parser expected handler {expected}, received handler {actual}")]
     WrongHandler { expected: u8, actual: u8 },
 
+    /// The section is not framed the way the table needs.
     #[error("handler {0} requires standard framing")]
     WrongFraming(u8),
 
+    /// The data lies outside the overlay.
     #[error("handler {handler} payload span {span:?} is outside the {input_len}-byte OVL")]
     PayloadOutOfBounds {
         handler: u8,
@@ -59,6 +74,7 @@ pub enum RecordTableError {
         input_len: usize,
     },
 
+    /// The table is cut short.
     #[error("handler {handler} payload has {actual} bytes; fixed records require {minimum}")]
     TableTruncated {
         handler: u8,
@@ -66,6 +82,7 @@ pub enum RecordTableError {
         actual: usize,
     },
 
+    /// The handler 5 table has the wrong size.
     #[error("handler 5 payload has {actual} bytes; {count} records require exactly {expected}")]
     Handler5SizeMismatch {
         count: u32,
@@ -73,6 +90,7 @@ pub enum RecordTableError {
         actual: usize,
     },
 
+    /// A handler 10 offset points outside its data.
     #[error("handler 10 record {record} offset field {field} points to {offset:#x}, beyond payload size {payload_len:#x}")]
     Handler10OffsetOutOfBounds {
         record: u32,
@@ -81,10 +99,12 @@ pub enum RecordTableError {
         payload_len: usize,
     },
 
+    /// A size calculation overflowed.
     #[error("integer overflow while sizing handler {handler} with {count} records")]
     IntegerOverflow { handler: u8, count: u32 },
 }
 
+/// Reads the handler 5 records.
 pub fn parse_handler5_bank(
     source: &[u8],
     region: &HandlerRegion,
@@ -110,6 +130,7 @@ pub fn parse_handler5_bank(
     Ok(Handler5Bank { payload, records })
 }
 
+/// Reads the handler 10 records.
 pub fn parse_handler10_bank(
     source: &[u8],
     region: &HandlerRegion,

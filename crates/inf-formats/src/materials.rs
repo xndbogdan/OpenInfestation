@@ -1,3 +1,6 @@
+//! Reads the material resources of an overlay: small four-byte colour values, and the
+//! eight-colour palette terrain surfaces use.
+//!
 //! Handler-7 four-byte resources and their neutral eight-entry palette shape.
 //!
 //! `Handler7_Load` (`FUN_0050F490`) registers every requested resource at a
@@ -11,10 +14,14 @@ use thiserror::Error;
 
 use crate::{ByteSpan, HandlerFraming, HandlerRegion};
 
+/// Overlay handler number that holds the materials.
 pub const MATERIAL_HANDLER: u8 = 7;
+/// Size in bytes of one material.
 pub const MATERIAL_ENTRY_BYTES: usize = 4;
+/// Number of colours in a terrain material palette.
 pub const TERRAIN_MATERIAL_PALETTE_ENTRIES: usize = 8;
 
+/// Every material of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct MaterialBank {
     pub payload: ByteSpan,
@@ -30,15 +37,18 @@ impl MaterialBank {
     }
 }
 
+/// A material: one 32-bit colour value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct MaterialValue(u32);
 
 impl MaterialValue {
+    /// Wraps a raw colour value.
     pub const fn from_raw(raw: u32) -> Self {
         Self(raw)
     }
 
+    /// Gives back the raw colour value.
     pub const fn raw(self) -> u32 {
         self.0
     }
@@ -55,67 +65,82 @@ impl MaterialValue {
     }
 }
 
+/// A colour packed into 16 bits, five bits each of red, green and blue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct Rgb555(u16);
 
 impl Rgb555 {
+    /// Wraps a raw 16-bit colour.
     pub const fn from_raw(raw: u16) -> Self {
         Self(raw)
     }
 
+    /// Gives back the raw 16-bit colour.
     pub const fn raw(self) -> u16 {
         self.0
     }
 
+    /// The red part, 0 to 31.
     pub const fn red5(self) -> u8 {
         ((self.0 >> 10) & 0x1f) as u8
     }
 
+    /// The green part, 0 to 31.
     pub const fn green5(self) -> u8 {
         ((self.0 >> 5) & 0x1f) as u8
     }
 
+    /// The blue part, 0 to 31.
     pub const fn blue5(self) -> u8 {
         (self.0 & 0x1f) as u8
     }
 }
 
+/// A palette of eight materials, as used by terrain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct MaterialPalette8 {
     entries: [MaterialValue; TERRAIN_MATERIAL_PALETTE_ENTRIES],
 }
 
 impl MaterialPalette8 {
+    /// The eight palette entries.
     pub const fn entries(&self) -> &[MaterialValue; TERRAIN_MATERIAL_PALETTE_ENTRIES] {
         &self.entries
     }
 }
 
+/// Everything that can go wrong while reading materials.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum MaterialError {
+    /// The handler was not the material handler.
     #[error("material parser requires handler 7, received handler {0}")]
     WrongHandler(u8),
 
+    /// The section is not framed the way materials are.
     #[error("handler 7 requires standard framing")]
     WrongFraming,
 
+    /// The material data lies outside the overlay.
     #[error("handler 7 payload span {span:?} is outside the {input_len}-byte OVL")]
     PayloadOutOfBounds { span: ByteSpan, input_len: usize },
 
     #[error(
         "handler 7 requested {requested} four-byte entries ({expected_bytes} bytes), payload contains {actual_bytes} bytes"
     )]
+    /// The material data has the wrong length.
     PayloadLengthMismatch {
         requested: u32,
         expected_bytes: usize,
         actual_bytes: usize,
     },
 
+    /// A size calculation overflowed.
     #[error("integer overflow while sizing {requested} handler 7 entries")]
     IntegerOverflow { requested: u32 },
 }
 
+/// Reads the materials of an overlay.
 pub fn parse_material_bank(
     source: &[u8],
     region: &HandlerRegion,

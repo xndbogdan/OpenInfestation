@@ -1,3 +1,6 @@
+//! Reads the grant table: the list of things a player can own (weapons, upgrades, abilities) and
+//! which ones unlock others.
+//!
 //! Player grant table behind 00475320 and the 004750C0 ownership closure.
 //!
 //! IDs below 0x95 resolve into an 8-byte low table that this decoder does not
@@ -29,9 +32,11 @@ pub const GRANT_TABLE_ADDRESS: u32 = 0x0053_B088;
 pub const GRANT_FIRST_ID: u32 = 0x95;
 /// High IDs rescanned by 004750C0, 0x95..=0xAE inclusive.
 pub const GRANT_RECORD_COUNT: usize = 0x1A;
+/// Size in bytes of one grant record.
 pub const GRANT_RECORD_BYTES: usize = 16;
 /// Six DWORDs at the nested owner (`+0xA0`), covering IDs 0..192.
 pub const GRANT_MASK_WORDS: usize = 6;
+/// Number of bits in the ownership mask, one per grant.
 pub const GRANT_MASK_BITS: u32 = (GRANT_MASK_WORDS as u32) * 32;
 
 /// 00413140's twelve ordered grants, shared by every 00469D60 player
@@ -39,6 +44,7 @@ pub const GRANT_MASK_BITS: u32 = (GRANT_MASK_WORDS as u32) * 32;
 pub const PLAYER_INITIAL_GRANTS: [u32; 12] =
     [1, 0x48, 4, 0x83, 5, 6, 0x76, 0xD, 10, 0x7A, 0x7C, 0x4E];
 
+/// One grant: its ID, raw record and the grants it depends on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct GrantRecord {
     pub id: u32,
@@ -52,20 +58,25 @@ pub struct GrantRecord {
     pub dependencies: [u16; 3],
 }
 
+/// The whole grant table.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct GrantTable {
     pub virtual_address: u32,
     pub records: Vec<GrantRecord>,
 }
 
+/// Everything that can go wrong while reading the grant table.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum GrantTableError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
 }
 
+/// Everything that can go wrong while working out which grants a player owns.
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum GrantClosureError {
+    /// The grant ID does not fit in the ownership mask.
     #[error("grant ID {0} is outside the six-DWORD ownership mask")]
     Id(u32),
 }

@@ -1,11 +1,16 @@
+//! Reads the preload file: the scene tree that lists, for every level, which overlays to load and
+//! how many resources of each handler each overlay provides.
+
 use serde::Serialize;
 
 use crate::reader::Reader;
 use crate::{Error, Result};
 
+/// Number of resource handlers.
 pub const HANDLER_COUNT: usize = 16;
 const MAX_SCENE_DEPTH: usize = 64;
 
+/// The whole preload tree.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Preload {
     pub header: PreloadHeader,
@@ -13,6 +18,7 @@ pub struct Preload {
 }
 
 impl Preload {
+    /// Reads the preload data.
     pub fn parse(data: &[u8]) -> Result<Self> {
         let mut reader = Reader::new(data);
         let difficulty_flag = reader.u8("difficulty flag")?;
@@ -41,15 +47,18 @@ impl Preload {
         Ok(Self { header, root })
     }
 
+    /// Walks every overlay leaf of the tree.
     pub fn leaves(&self) -> impl Iterator<Item = &OverlayLeaf> {
         self.root.leaves()
     }
 
+    /// Finds the overlay leaf with a given ID.
     pub fn leaf(&self, overlay_id: u8) -> Option<&OverlayLeaf> {
         self.leaves().find(|leaf| leaf.overlay_id == overlay_id)
     }
 }
 
+/// The header of the preload file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PreloadHeader {
     pub difficulty_flag: u8,
@@ -59,6 +68,7 @@ pub struct PreloadHeader {
     pub node_allocation: u8,
 }
 
+/// How a branch of the tree selects its overlays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BranchKind {
@@ -72,22 +82,27 @@ pub enum BranchKind {
     Select,
 }
 
+/// A node of the scene tree: a branch or an overlay leaf.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "data", rename_all = "snake_case")]
 pub enum SceneNode {
+    /// A branch that picks among child nodes.
     Branch {
         branch_kind: BranchKind,
         children: Vec<SceneNode>,
     },
+    /// A leaf that names an overlay.
     Leaf(Box<OverlayLeaf>),
 }
 
 impl SceneNode {
+    /// Walks every leaf below this node.
     pub fn leaves(&self) -> Leaves<'_> {
         Leaves { stack: vec![self] }
     }
 }
 
+/// An iterator over the leaves of a scene tree.
 pub struct Leaves<'a> {
     stack: Vec<&'a SceneNode>,
 }
@@ -108,6 +123,7 @@ impl<'a> Iterator for Leaves<'a> {
     }
 }
 
+/// One overlay and the resources it requests.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct OverlayLeaf {
     pub overlay_id: u8,
@@ -118,6 +134,7 @@ pub struct OverlayLeaf {
 }
 
 impl OverlayLeaf {
+    /// The resource requests of this overlay for a given kind of load.
     pub const fn requests(&self, kind: RequestKind) -> &RequestTable {
         match kind {
             RequestKind::Base => &self.base,
@@ -128,32 +145,42 @@ impl OverlayLeaf {
     }
 }
 
+/// Which version of an overlay a request table is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RequestKind {
+    /// The base version.
     Base,
+    /// The difficulty version.
     Difficulty,
+    /// The language version.
     Language,
+    /// The difficulty and language version.
     DifficultyLanguage,
 }
 
+/// The resource requests for all handlers.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct RequestTable(pub [HandlerRequest; HANDLER_COUNT]);
 
 impl RequestTable {
+    /// The request of one handler.
     pub fn get(&self, handler: usize) -> Option<&HandlerRequest> {
         self.0.get(handler)
     }
 
+    /// Walks the requests of every handler.
     pub fn iter(&self) -> impl Iterator<Item = (usize, &HandlerRequest)> {
         self.0.iter().enumerate()
     }
 
+    /// True if any handler requests resources.
     pub fn has_active_handlers(&self) -> bool {
         self.0.iter().any(|request| request.count != 0)
     }
 }
 
+/// How many resources a handler provides and how their numbers map to the game-wide list.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct HandlerRequest {
     pub count: i16,
@@ -178,6 +205,7 @@ impl HandlerRequest {
     }
 }
 
+/// A run of resources whose local numbers map to game-wide numbers by a fixed offset.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ResourceSegment {
     pub local_start: u16,
@@ -188,6 +216,7 @@ pub struct ResourceSegment {
 }
 
 impl ResourceSegment {
+    /// Packs the segment into the 32-bit form used in the file.
     pub const fn packed(self) -> u32 {
         self.local_start as u32 | ((self.global_delta as u16 as u32) << 16)
     }

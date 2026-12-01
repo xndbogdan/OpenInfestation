@@ -1,3 +1,5 @@
+//! Reads the overlay sections made of plain 32-bit values (handlers 1, 2 and 6).
+//!
 //! Fixed 32-bit resource banks shared by Handlers 1, 2, and 6.
 //!
 //! `FUN_0050ED90` and `FUN_0050F3F0` register one four-byte record per local
@@ -9,9 +11,12 @@ use thiserror::Error;
 
 use crate::{ByteSpan, HandlerFraming, HandlerRegion};
 
+/// Size in bytes of one value.
 pub const WORD_RESOURCE_BYTES: usize = 4;
+/// The overlay handlers that hold plain 32-bit values.
 pub const WORD_RESOURCE_HANDLERS: [u8; 3] = [1, 2, 6];
 
+/// Every value of one overlay section.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct WordResourceBank {
     pub handler: u8,
@@ -19,6 +24,7 @@ pub struct WordResourceBank {
     pub entries: Vec<WordResource>,
 }
 
+/// One 32-bit value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct WordResource {
     pub local_index: u32,
@@ -26,14 +32,18 @@ pub struct WordResource {
     pub raw: u32,
 }
 
+/// Everything that can go wrong while reading the values.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum WordResourceError {
+    /// The handler is not one of those that hold plain values.
     #[error("32-bit resource parser supports handlers 1, 2, and 6, received handler {0}")]
     WrongHandler(u8),
 
+    /// The section is not framed the way values are.
     #[error("32-bit resource handlers require standard framing")]
     WrongFraming,
 
+    /// The data lies outside the overlay.
     #[error("handler {handler} payload span {span:?} is outside the {input_len}-byte OVL")]
     PayloadOutOfBounds {
         handler: u8,
@@ -44,6 +54,7 @@ pub enum WordResourceError {
     #[error(
         "handler {handler} payload has {actual} bytes; {count} words require exactly {expected}"
     )]
+    /// The data has the wrong size.
     PayloadSizeMismatch {
         handler: u8,
         count: u32,
@@ -51,10 +62,12 @@ pub enum WordResourceError {
         actual: usize,
     },
 
+    /// A size calculation overflowed.
     #[error("integer overflow while sizing handler {handler} with {count} words")]
     IntegerOverflow { handler: u8, count: u32 },
 }
 
+/// Reads the values of an overlay section.
 pub fn parse_word_resource_bank(
     source: &[u8],
     region: &HandlerRegion,

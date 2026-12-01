@@ -1,3 +1,6 @@
+//! Counts how many handler 13 and handler 14 resources (constructor data and command lists) each
+//! scene asks for, as groundwork for reading them.
+//!
 //! Handler-13/14 relocation-framed resources: census groundwork.
 //!
 //! The shared loader `FUN_004480B0` reads each region through `FUN_004eddb0`
@@ -17,7 +20,9 @@ use serde::Serialize;
 
 use crate::preload::{Preload, RequestKind};
 
+/// Overlay handler number of the constructor data.
 pub const HANDLER_13: u8 = 13;
+/// Overlay handler number of the command lists.
 pub const HANDLER_14: u8 = 14;
 
 /// Per-phase requested counts for Handlers 13 and 14 in one scene, in
@@ -30,6 +35,7 @@ pub struct RelocationSceneCensus {
 }
 
 impl RelocationSceneCensus {
+    /// Total number of handler 13 resources the scene requests across all phases.
     pub const fn total_13(self) -> i32 {
         self.handler_13[0] as i32
             + self.handler_13[1] as i32
@@ -37,6 +43,7 @@ impl RelocationSceneCensus {
             + self.handler_13[3] as i32
     }
 
+    /// Total number of handler 14 resources the scene requests across all phases.
     pub const fn total_14(self) -> i32 {
         self.handler_14[0] as i32
             + self.handler_14[1] as i32

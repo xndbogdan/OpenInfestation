@@ -1,3 +1,6 @@
+//! Reads the extra constructor data of particular actor types (zones, warpgates, ships and
+//! similar), beyond the fields every actor shares.
+//!
 //! Additional reads and retained addresses of concrete actor payload initializers.
 
 use serde::Serialize;
@@ -47,6 +50,7 @@ pub struct HelniazineZoneConstructorPayload {
     pub dword_4c: ConstructorField<u32>,
 }
 
+/// Extra constructor data of a warpgate.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct WarpgateConstructorPayload {
     /// 0040D950 sign-compares this value when clamping current +140.
@@ -57,6 +61,7 @@ pub struct WarpgateConstructorPayload {
     pub dword_54: ConstructorField<u32>,
 }
 
+/// Extra constructor data of the Pership actor type.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PershipConstructorPayload {
     /// 00433C00 retains this address at +23C without reading any tail operands.
@@ -64,6 +69,7 @@ pub struct PershipConstructorPayload {
     pub retained_58_offset: u32,
 }
 
+/// Extra constructor data of an alien ship.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AlienShipConstructorPayload {
     /// Address retained at +23C; the initializer does not read its WORDs.
@@ -307,6 +313,7 @@ pub enum BehaviorResourcePayload {
     },
 }
 
+/// What follows the common data in a behaviour-resource actor's constructor.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub enum BehaviorResourcePayloadTail {
     /// 00455720 (selectors 28 and 68, and the Bomb's 00458CA0, selector 29)

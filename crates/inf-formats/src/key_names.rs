@@ -1,3 +1,6 @@
+//! Reads the table of keyboard key names from the retail executable, the names shown when the
+//! player binds a key.
+//!
 //! Keyboard key-name table 00535E54 consumed by 00445840, 00445680 and the
 //! key-binding defaults.
 //!
@@ -22,6 +25,7 @@ pub const KEY_NAME_COUNT: usize = 0xDE;
 /// a missing terminator within this bound is malformed data.
 pub const KEY_NAME_MAX_BYTES: usize = 32;
 
+/// One key: its code and its display name.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct KeyName {
     pub code: u8,
@@ -33,6 +37,7 @@ pub struct KeyName {
     pub file_span: ByteSpan,
 }
 
+/// The names of all keys.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct KeyNameTable {
     pub virtual_address: u32,
@@ -48,16 +53,21 @@ impl KeyNameTable {
     }
 }
 
+/// Everything that can go wrong while reading the key names.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum KeyNameError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// A key code has a null name pointer.
     #[error("key name for scan code {code:#04x} has a NULL pointer")]
     Null { code: u8 },
+    /// A key name has no terminating zero.
     #[error("key name for scan code {code:#04x} at {pointer:#010x} has no terminator")]
     Unterminated { code: u8, pointer: u32 },
 }
 
+/// Reads the key name table from the executable.
 pub fn parse_key_name_table(source: FrontendExecutable<'_>) -> Result<KeyNameTable, KeyNameError> {
     let entries = (0..KEY_NAME_COUNT)
         .map(|index| {

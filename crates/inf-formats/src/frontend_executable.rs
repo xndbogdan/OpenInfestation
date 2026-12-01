@@ -1,3 +1,6 @@
+//! Gives read-only access to the data sections of the retail executable by their load addresses,
+//! so tables can be read the way the game sees them.
+//!
 //! Read-only mapping of the supported executable's authored data sections.
 //!
 //! This validates the structural profile used by the passive inspector. It
@@ -8,20 +11,28 @@ use thiserror::Error;
 
 use crate::{ByteSpan, FrontendData};
 
+/// Everything that can go wrong while mapping the executable.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FrontendExecutableError {
+    /// The range runs past the end of the file.
     #[error("executable range at file offset {offset:#x} requires {bytes} bytes")]
     Truncated { offset: usize, bytes: usize },
+    /// The executable header is invalid.
     #[error("invalid executable header: {0}")]
     Header(&'static str),
+    /// The executable is not a supported build.
     #[error("unsupported Infest.exe structural profile")]
     UnsupportedBuild,
+    /// The data section is missing.
     #[error("executable must contain exactly one file-backed .data section")]
     DataSection,
+    /// The read-only data section is missing.
     #[error("invalid, duplicated, or overlapping read-only data section")]
     ReadOnlyDataSection,
+    /// The address is not inside the mapped data.
     #[error("data address {0:#010x} is outside the file-backed section")]
     DataAddress(u32),
+    /// A range that the loader fills with zeros was read as file data.
     #[error("address {address:#010x} + {length} bytes is not proven loader-zero .data storage")]
     LoaderZeroRange { address: u32, length: usize },
 }
@@ -55,15 +66,18 @@ pub struct FrontendLoaderZeroRange {
 }
 
 impl FrontendLoaderZeroRange {
+    /// First address of the range.
     pub fn start(self) -> u32 {
         self.start
     }
+    /// Address just past the end of the range.
     pub fn end(self) -> u32 {
         self.end
     }
 }
 
 impl<'a> FrontendExecutable<'a> {
+    /// Maps a retail executable from its bytes.
     pub fn parse(bytes: &'a [u8]) -> Result<Self, FrontendExecutableError> {
         use FrontendExecutableError as E;
         if range(bytes, 0, 2)? != b"MZ" {
@@ -186,18 +200,22 @@ impl<'a> FrontendExecutable<'a> {
         })
     }
 
+    /// The mapped data sections.
     pub fn data(self) -> FrontendData<'a> {
         self.data
     }
 
+    /// Where the executable's data sits in the file.
     pub fn file_span(self) -> ByteSpan {
         self.file_span
     }
 
+    /// Reads a 32-bit value at a load address.
     pub fn word(self, virtual_address: u32) -> Result<u32, FrontendExecutableError> {
         word(self.mapped(virtual_address, 4)?.bytes, 0)
     }
 
+    /// Returns the bytes of a range at a load address.
     pub fn mapped(
         self,
         address: u32,

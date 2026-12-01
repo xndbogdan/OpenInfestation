@@ -1,3 +1,6 @@
+//! Reads the menu and title-screen data stored in the retail executable: menu definitions, scene
+//! models and camera presets for the frontend, plus the sine tables the frontend uses.
+//!
 //! Authored frontend records from the retail executable's mapped data section.
 //!
 //! This parser does not load a PE, execute callbacks, or apply runtime mutations.
@@ -10,10 +13,15 @@ use thiserror::Error;
 
 use crate::ByteSpan;
 
+/// Size in bytes of a menu definition record.
 pub const FRONTEND_MENU_DEFINITION_BYTES: usize = 20;
+/// Size in bytes of a menu item record.
 pub const FRONTEND_MENU_ITEM_BYTES: usize = 32;
+/// Size in bytes of a menu layout record.
 pub const FRONTEND_MENU_LAYOUT_BYTES: usize = 16;
+/// Size in bytes of a frontend scene model record.
 pub const FRONTEND_SCENE_MODEL_BYTES: usize = 24;
+/// Size in bytes of a frontend camera preset record.
 pub const FRONTEND_CAMERA_PRESET_BYTES: usize = 24;
 
 /// Addresses in the supported, preferred-base Infest.exe image.
@@ -35,11 +43,17 @@ pub const PHASE5_MENU_ADDRESS: u32 = 0x0053_5348;
 /// screen with the previous session phase retained at `+0x12C`. Shares the
 /// generic menu decoder.
 pub const PHASE12_MENU_ADDRESS: u32 = 0x0053_5e40;
+/// Where the frontend scene models sit in the retail executable.
 pub const FRONTEND_SCENE_MODELS_ADDRESS: u32 = 0x0053_bed8;
+/// Where the frontend camera presets sit in the retail executable.
 pub const FRONTEND_CAMERA_PRESETS_ADDRESS: u32 = 0x0053_c148;
+/// Where the frontend sine table sits in the retail executable.
 pub const FRONTEND_SINE_TABLE_ADDRESS: u32 = 0x0053_df00;
+/// Number of entries in the frontend sine table.
 pub const FRONTEND_SINE_TABLE_ENTRIES: usize = 4096;
+/// Where the frontend inverse sine table sits in the retail executable.
 pub const FRONTEND_INVERSE_SINE_TABLE_ADDRESS: u32 = 0x0053_ff00;
+/// Number of entries in the frontend inverse sine table.
 pub const FRONTEND_INVERSE_SINE_TABLE_ENTRIES: usize = 1024;
 
 /// A bounded, contiguous virtual-address range; spans in decoded records are
@@ -50,6 +64,7 @@ pub struct FrontendData<'a> {
     pub virtual_address: u32,
 }
 
+/// One menu: its definition, items and layouts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct FrontendMenu {
     pub virtual_address: u32,
@@ -156,11 +171,15 @@ pub struct FrontendAttractSelectionTable {
     pub values: [u32; FRONTEND_ATTRACT_SELECTION_ENTRIES],
 }
 
+/// Where the attract-mode selection table sits in the retail executable.
 pub const FRONTEND_ATTRACT_SELECTION_ADDRESS: u32 = 0x0053_c6ac;
+/// Number of entries in the attract-mode selection table.
 pub const FRONTEND_ATTRACT_SELECTION_ENTRIES: usize = 11;
 
+/// Everything that can go wrong while reading frontend records.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FrontendError {
+    /// An address lies outside the mapped executable data.
     #[error("frontend range {address:#010x} + {bytes} bytes is outside source {source_address:#010x} + {source_len} bytes")]
     AddressOutOfBounds {
         address: u32,
@@ -168,13 +187,16 @@ pub enum FrontendError {
         source_address: u32,
         source_len: usize,
     },
+    /// A table size overflowed.
     #[error("frontend table size overflows for {count} records of {record_bytes} bytes")]
     TableSizeOverflow { count: u32, record_bytes: usize },
+    /// A table has a negative item count.
     #[error("menu {address:#010x} has negative item count {count}")]
     NegativeItemCount { address: u32, count: i32 },
     #[error(
         "menu layout at {address:#010x} has no complete terminator within the supplied source"
     )]
+    /// A layout list has no terminator.
     MissingLayoutTerminator { address: u32 },
 }
 
@@ -303,6 +325,7 @@ pub fn parse_frontend_menu_layouts(
     Ok((layouts, terminator))
 }
 
+/// Reads the scene models of the frontend from the executable.
 pub fn parse_frontend_scene_models(
     source: FrontendData<'_>,
     address: u32,
@@ -332,6 +355,7 @@ pub fn parse_frontend_scene_models(
         .collect())
 }
 
+/// Reads the frontend camera presets from the executable.
 pub fn parse_frontend_camera_presets(
     source: FrontendData<'_>,
     address: u32,
@@ -358,6 +382,7 @@ pub fn parse_frontend_camera_presets(
         .collect())
 }
 
+/// Reads the frontend sine table from the executable.
 pub fn parse_frontend_sine_table(
     source: FrontendData<'_>,
     address: u32,
@@ -371,6 +396,7 @@ pub fn parse_frontend_sine_table(
     })
 }
 
+/// Reads the frontend inverse sine table from the executable.
 pub fn parse_frontend_inverse_sine_table(
     source: FrontendData<'_>,
     address: u32,
@@ -384,6 +410,7 @@ pub fn parse_frontend_inverse_sine_table(
     })
 }
 
+/// Reads the attract-mode selection table from the executable.
 pub fn parse_frontend_attract_selection_table(
     source: FrontendData<'_>,
     address: u32,

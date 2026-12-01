@@ -1,3 +1,5 @@
+//! Turns a saved profile into a readable report with every field named by its meaning.
+//!
 //! Every field of a saved profile by its meaning, as the original reads it.
 //! [`SaveRecord`] keeps offset names and exact bytes; this report names
 //! each field after its consumers in the executable (SAVE_FORMAT.md lists
@@ -33,6 +35,7 @@ pub const ENERGY_ROWS: [&str; 7] = [
     "Shielding",
 ];
 
+/// The full report of one saved profile.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SaveProfileReport {
     /// The name's bytes, shown as Latin-1.
@@ -43,6 +46,7 @@ pub struct SaveProfileReport {
     pub tail: Vec<u8>,
 }
 
+/// The mission part of a profile report.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct MissionReport {
     /// `+30`: the world the next load starts (`0048DC30` activates overlay
@@ -59,6 +63,7 @@ pub struct MissionReport {
     pub worlds: Vec<WorldReport>,
 }
 
+/// The world part of a profile report.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct WorldReport {
     pub world: usize,
@@ -77,6 +82,7 @@ pub struct WorldReport {
     pub finished_placements: Vec<u32>,
 }
 
+/// The player part of a profile report.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PlayerReport {
     /// `+100`: the upgrades the ACAM owns (`0046BDC0`), grant IDs.
@@ -131,6 +137,7 @@ fn bits(words: &[u32]) -> Vec<u32> {
 }
 
 impl MissionReport {
+    /// Builds the mission report from the saved mission state.
     pub fn new(mission: &MissionSaveState) -> Self {
         let worlds = (0..mission.owner_3c.len())
             .filter_map(|world| {
@@ -161,6 +168,7 @@ impl MissionReport {
 }
 
 impl PlayerReport {
+    /// Builds the player report from the saved player state.
     pub fn new(player: &PlayerSaveState) -> Self {
         let levels: Vec<u8> = player
             .owner_13c
@@ -192,6 +200,7 @@ impl PlayerReport {
 }
 
 impl SaveProfileReport {
+    /// Builds the report of a whole saved profile.
     pub fn new(record: &SaveRecord) -> Self {
         Self {
             name: record.name().iter().map(|&byte| char::from(byte)).collect(),

@@ -1,3 +1,9 @@
+//! Reads the sprite images of an overlay.
+//!
+//! A sprite has one or more variants, each with its size, its flags (masked, blended, shared
+//! palette) and its pixels, stored either as palette indices or as direct 15-bit colour. This
+//! module decodes them to ordinary RGBA pixels.
+//!
 //! Handler-3 sprite resources.
 //!
 //! `FUN_0050EE80` registers one logical sprite entry per PreLoad request. Each
@@ -13,14 +19,20 @@ use thiserror::Error;
 
 use crate::{AtlasRecord, ByteSpan, HandlerFraming, HandlerRegion};
 
+/// Overlay handler number that holds the sprites.
 pub const SPRITE_HANDLER: u8 = 3;
+/// Size in bytes of a sprite entry header.
 pub const SPRITE_ENTRY_HEADER_BYTES: usize = 4;
+/// Size in bytes of one sprite variant.
 pub const SPRITE_VARIANT_BYTES: usize = 0x1c;
+/// Width in bytes of one row of the sprite atlas.
 pub const SPRITE_ATLAS_STRIDE_BYTES: u32 = 2048;
+/// Number of brightness levels a sprite palette can be shaded to.
 pub const SPRITE_SHADE_LEVELS: u8 = 32;
 const SHADE_RAMP_BYTES_PER_COLOR: usize = SPRITE_SHADE_LEVELS as usize * 2;
 const PALETTE_BYTES_PER_COLOR: usize = SHADE_RAMP_BYTES_PER_COLOR + 2;
 
+/// Every sprite of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SpriteBank {
     pub main_payload: ByteSpan,
@@ -35,6 +47,7 @@ pub struct SpriteBank {
     pub orphan_entries: Vec<SpriteOrphanEntry>,
 }
 
+/// One sprite with its variants.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SpriteEntry {
     pub local_index: u32,
@@ -44,6 +57,7 @@ pub struct SpriteEntry {
 }
 
 impl SpriteEntry {
+    /// The variant to use for a render mode.
     pub fn variant(&self, mode: SpriteRenderMode) -> Option<&SpriteVariant> {
         self.selectors
             .variant_index(mode)
@@ -51,6 +65,7 @@ impl SpriteEntry {
     }
 }
 
+/// A sprite that no atlas record claims.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SpriteOrphanEntry {
     pub span: ByteSpan,
@@ -58,13 +73,17 @@ pub struct SpriteOrphanEntry {
     pub variants: Vec<SpriteVariant>,
 }
 
+/// Which of the two renderer modes a variant is chosen for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SpriteRenderMode {
+    /// The first render mode.
     Mode0,
+    /// The second render mode.
     Mode1,
 }
 
+/// Which variant each render mode uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct SpriteModeSelectors {
     pub mode0: u8,
@@ -73,6 +92,7 @@ pub struct SpriteModeSelectors {
 }
 
 impl SpriteModeSelectors {
+    /// The variant number for a render mode, if there is one.
     pub const fn variant_index(self, mode: SpriteRenderMode) -> Option<usize> {
         let selector = match mode {
             SpriteRenderMode::Mode0 => self.mode0,
@@ -100,6 +120,7 @@ impl SpriteModeSelectors {
     }
 }
 
+/// One image of a sprite: size, flags and pixel data.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SpriteVariant {
     pub physical_index: u8,
@@ -121,6 +142,7 @@ pub struct SpriteVariant {
 }
 
 impl SpriteVariant {
+    /// Turns the sprite pixels into RGBA.
     pub fn decode_rgba(
         &self,
         source: &[u8],
@@ -169,41 +191,55 @@ impl SpriteVariant {
     }
 }
 
+/// Option bits of a sprite: masked, direct colour, blend mode and shared palette.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct SpriteFlags(u16);
 
 impl SpriteFlags {
+    /// Pixels of the key colour are see-through.
     pub const MASKED: u16 = 0x0001;
+    /// The pixels are direct 15-bit colour rather than palette indices.
     pub const DIRECT_RGB555: u16 = 0x0002;
+    /// Blend the sprite with what is behind it by its alpha.
     pub const ALPHA_BLEND: u16 = 0x0008;
+    /// Add the sprite to what is behind it.
     pub const ADDITIVE_BLEND: u16 = 0x0010;
+    /// Darken what is behind it.
     pub const DARKEN_BLEND: u16 = 0x0020;
+    /// The sprite uses a palette owned by another sprite.
     pub const SHARED_PALETTE: u16 = 0x8000;
 
+    /// Wraps raw flag bits.
     pub const fn new(raw: u16) -> Self {
         Self(raw)
     }
 
+    /// Gives back the raw flag bits.
     pub const fn raw(self) -> u16 {
         self.0
     }
 
+    /// True if key-colour pixels are see-through.
     pub const fn is_masked(self) -> bool {
         self.0 & Self::MASKED != 0
     }
 
+    /// True if the pixels are direct colour.
     pub const fn is_direct_rgb555(self) -> bool {
         self.0 & Self::DIRECT_RGB555 != 0
     }
 
+    /// True if the sprite blends with its alpha.
     pub const fn uses_alpha_blend(self) -> bool {
         self.0 & Self::ALPHA_BLEND != 0
     }
 
+    /// True if the palette belongs to another sprite.
     pub const fn palette_is_shared(self) -> bool {
         self.0 & Self::SHARED_PALETTE != 0
     }
 
+    /// How the sprite blends with what is behind it.
     pub const fn blend_mode(self) -> SpriteBlendMode {
         if self.0 & Self::ADDITIVE_BLEND != 0 {
             SpriteBlendMode::Additive
@@ -217,33 +253,43 @@ impl SpriteFlags {
     }
 }
 
+/// How a sprite is blended with the picture behind it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SpriteBlendMode {
+    /// Drawn as is, with see-through key-colour pixels.
     OpaqueOrMasked,
+    /// Blended by the sprite's own alpha.
     SourceAlpha,
+    /// Added to what is behind it.
     Additive,
+    /// Darkens what is behind it by the inverse of the sprite colour.
     DarkenByInverseSourceColor,
 }
 
+/// Where the sprite's pixels sit in the atlas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct SpriteAtlasOrigin {
     pub x_bytes: u16,
     pub y: u16,
 }
 
+/// How a sprite's pixels are stored.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SpriteEncoding {
+    /// Pixels are palette indices.
     Indexed {
         indices: ByteSpan,
         palette: SpritePalette,
     },
+    /// Pixels are direct 15-bit colours.
     DirectRgb555 {
         pixels: ByteSpan,
     },
 }
 
+/// The palette of an indexed sprite: its colours and their shade ramps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct SpritePalette {
     pub color_count: u16,
@@ -253,6 +299,7 @@ pub struct SpritePalette {
 }
 
 impl SpritePalette {
+    /// The colour of a palette entry at a given shade.
     pub fn shade_rgb555(
         self,
         source: &[u8],
@@ -278,6 +325,7 @@ impl SpritePalette {
         read_span_u16(source, self.shade_ramps, word_index, "sprite shade palette")
     }
 
+    /// The unshaded colour of a palette entry.
     pub fn base_rgb555(self, source: &[u8], color_index: u8) -> Result<u16, SpriteError> {
         if u16::from(color_index) >= self.color_count {
             return Err(SpriteError::PaletteIndexOutOfRange {
@@ -294,13 +342,17 @@ impl SpritePalette {
     }
 }
 
+/// Which brightness of a palette colour to use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SpriteShade {
+    /// The unshaded colour.
     Base,
+    /// The colour shaded to a brightness level.
     Level(u8),
 }
 
+/// A colour with 8-bit red, green, blue and alpha.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct Rgba8 {
     pub red: u8,
@@ -310,6 +362,7 @@ pub struct Rgba8 {
 }
 
 impl Rgba8 {
+    /// Builds an RGBA colour from 15-bit colour and an alpha.
     pub const fn from_rgb555(color: u16, alpha: u8) -> Self {
         let red = ((color >> 10) & 0x1f) as u8;
         let green = ((color >> 5) & 0x1f) as u8;
@@ -323,14 +376,18 @@ impl Rgba8 {
     }
 }
 
+/// Everything that can go wrong while reading sprites.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum SpriteError {
+    /// The handler was not the sprite handler.
     #[error("sprite parser requires handler 3, received handler {0}")]
     WrongHandler(u8),
 
+    /// The section is not framed the way sprites are.
     #[error("handler 3 requires sprite-atlas framing")]
     WrongFraming,
 
+    /// A sprite's data lies outside the overlay.
     #[error("handler 3 {context} span {span:?} is outside the {input_len}-byte OVL")]
     SourceSpanOutOfBounds {
         context: &'static str,
@@ -341,6 +398,7 @@ pub enum SpriteError {
     #[error(
         "handler 3 entry {entry} is truncated at main-payload byte {offset:#x}: needed {needed}, available {available}"
     )]
+    /// The table of sprite descriptors is cut short.
     DescriptorTableTruncated {
         entry: u32,
         offset: usize,
@@ -348,12 +406,14 @@ pub enum SpriteError {
         available: usize,
     },
 
+    /// A reserved field of a sprite is not zero.
     #[error("handler 3 entry {entry} has nonzero reserved header value {value:#06x}")]
     NonZeroEntryReserved { entry: u32, value: u16 },
 
     #[error(
         "handler 3 entry {entry} mode {mode:?} selects variant {selector}, but loader count is {variant_count}"
     )]
+    /// A mode selector is invalid.
     InvalidModeSelector {
         entry: u32,
         mode: SpriteRenderMode,
@@ -361,9 +421,11 @@ pub enum SpriteError {
         variant_count: usize,
     },
 
+    /// A reserved field of a variant is not zero.
     #[error("handler 3 entry {entry} variant {variant} has nonzero reserved value {value:#06x}")]
     NonZeroVariantReserved { entry: u32, variant: u8, value: u16 },
 
+    /// Runtime slots that should be zero are not.
     #[error("handler 3 entry {entry} variant {variant} has nonzero runtime slots {slots:#010x?}")]
     NonZeroRuntimeSlots {
         entry: u32,
@@ -371,6 +433,7 @@ pub enum SpriteError {
         slots: [u32; 2],
     },
 
+    /// A sprite has a zero width or height.
     #[error("handler 3 entry {entry} variant {variant} has zero dimensions {width}x{height}")]
     ZeroDimensions {
         entry: u32,
@@ -382,6 +445,7 @@ pub enum SpriteError {
     #[error(
         "handler 3 entry {entry} variant {variant} direct RGB555 atlas offset {offset:#x} is not word-aligned"
     )]
+    /// A direct colour sprite does not start on an atlas boundary.
     MisalignedDirectAtlasOffset {
         entry: u32,
         variant: u8,
@@ -391,6 +455,7 @@ pub enum SpriteError {
     #[error(
         "handler 3 entry {entry} variant {variant} direct RGB555 sprite has color count {color_count}, expected zero"
     )]
+    /// A direct colour sprite has the wrong colour count.
     DirectColorCount {
         entry: u32,
         variant: u8,
@@ -400,6 +465,7 @@ pub enum SpriteError {
     #[error(
         "handler 3 entry {entry} variant {variant} indexed sprite has unsupported color count {color_count}"
     )]
+    /// An indexed sprite has the wrong colour count.
     IndexedColorCount {
         entry: u32,
         variant: u8,
@@ -409,6 +475,7 @@ pub enum SpriteError {
     #[error(
         "handler 3 entry {entry} variant {variant} palette span {span:?} is outside main payload {payload:?}"
     )]
+    /// A palette lies outside the data.
     PaletteOutOfBounds {
         entry: u32,
         variant: u8,
@@ -419,6 +486,7 @@ pub enum SpriteError {
     #[error(
         "handler 3 entry {entry} variant {variant} atlas origin ({x_bytes},{y}) exceeds 16-bit record coordinates"
     )]
+    /// A sprite's atlas position is out of range.
     AtlasOriginOutOfRange {
         entry: u32,
         variant: u8,
@@ -429,6 +497,7 @@ pub enum SpriteError {
     #[error(
         "handler 3 entry {entry} variant {variant} has no atlas record at byte origin ({x_bytes},{y})"
     )]
+    /// No atlas record exists for a sprite.
     AtlasRecordMissing {
         entry: u32,
         variant: u8,
@@ -439,6 +508,7 @@ pub enum SpriteError {
     #[error(
         "handler 3 entry {entry} variant {variant} expects atlas rectangle ({x_start},{y_start})..({x_end},{y_end}), found {actual:?}"
     )]
+    /// An atlas record has a different size than its sprite.
     AtlasDimensionsMismatch {
         entry: u32,
         variant: u8,
@@ -452,6 +522,7 @@ pub enum SpriteError {
     #[error(
         "handler 3 entry {entry} variant {variant} matches multiple atlas records at ({x_bytes},{y})"
     )]
+    /// More than one atlas record fits a sprite.
     AmbiguousAtlasRecord {
         entry: u32,
         variant: u8,
@@ -462,6 +533,7 @@ pub enum SpriteError {
     #[error(
         "handler 3 entry {entry} variant {variant} uses pixel index {index} at pixel {pixel}, but color count is {color_count}"
     )]
+    /// A pixel refers to a palette colour that does not exist.
     PixelIndexOutOfRange {
         entry: u32,
         variant: u8,
@@ -473,6 +545,7 @@ pub enum SpriteError {
     #[error(
         "handler 3 entry {entry} variant {variant} marks palette offset {palette_offset:#x}/{color_count} colors as shared without a non-shared owner"
     )]
+    /// A sprite shares a palette but no sprite owns it.
     SharedPaletteWithoutOwner {
         entry: u32,
         variant: u8,
@@ -480,12 +553,15 @@ pub enum SpriteError {
         color_count: u16,
     },
 
+    /// A palette index is out of range.
     #[error("sprite palette index {index} is outside color count {color_count}")]
     PaletteIndexOutOfRange { index: u16, color_count: u16 },
 
+    /// A shade level is out of range.
     #[error("sprite shade level {shade_level} is outside 0..31")]
     ShadeLevelOutOfRange { shade_level: u8 },
 
+    /// A size calculation overflowed.
     #[error("integer overflow while computing {context} for handler 3 entry {entry:?}")]
     IntegerOverflow {
         entry: Option<u32>,
@@ -493,6 +569,7 @@ pub enum SpriteError {
     },
 }
 
+/// Reads the sprites of an overlay.
 pub fn parse_sprite_bank(source: &[u8], region: &HandlerRegion) -> Result<SpriteBank, SpriteError> {
     if region.handler.get() != SPRITE_HANDLER {
         return Err(SpriteError::WrongHandler(region.handler.get()));

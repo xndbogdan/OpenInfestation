@@ -1,3 +1,6 @@
+//! An older file format for recording model draw frames of the retail game, kept so earlier
+//! recordings can still be read and checked.
+//!
 //! Legacy staged JSONL schema for retail Handler-8 runtime frames.
 //!
 //! The passive inspector (`inf-inspect`) reads only stable registration tables
@@ -28,15 +31,19 @@ pub const REPLAY_FRAME_KIND: &str = "runtime_frame";
 /// Legacy raw window length at `+0x70`, not an independent register count.
 pub const ANIMATION_REGISTER_COUNT: usize = 64;
 
+/// Everything that can go wrong while checking a replay file.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ReplayError {
+    /// A record of the wrong kind.
     #[error("expected record kind {expected}, found {found:?}")]
     WrongRecordKind {
         expected: &'static str,
         found: String,
     },
+    /// The replay's schema version is not supported.
     #[error("unsupported replay schema version {found}, this build reads {supported}")]
     UnsupportedSchemaVersion { found: u32, supported: u32 },
+    /// The frame has the wrong number of registers.
     #[error("expected {expected} animation registers, found {found}")]
     WrongRegisterCount { expected: usize, found: usize },
 }
@@ -52,6 +59,7 @@ pub struct ReplayCaptureMeta {
 }
 
 impl ReplayCaptureMeta {
+    /// Starts a new replay for a tool and scene.
     pub fn new(tool: impl Into<String>, scene: SceneContext) -> Self {
         Self {
             record_kind: REPLAY_CAPTURE_META_KIND.to_owned(),
@@ -62,6 +70,7 @@ impl ReplayCaptureMeta {
         }
     }
 
+    /// Checks that the replay is well formed.
     pub fn validate(&self) -> Result<(), ReplayError> {
         if self.record_kind != REPLAY_CAPTURE_META_KIND {
             return Err(ReplayError::WrongRecordKind {
@@ -113,6 +122,7 @@ pub struct RuntimeFrame {
 }
 
 impl RuntimeFrame {
+    /// Checks that the frame is well formed.
     pub fn validate(&self) -> Result<(), ReplayError> {
         if self.record_kind != REPLAY_FRAME_KIND {
             return Err(ReplayError::WrongRecordKind {

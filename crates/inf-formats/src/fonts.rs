@@ -1,3 +1,6 @@
+//! Reads the game's fonts from an overlay. A font tells the game, for each character code, which
+//! sprite to draw and how far to move on after it.
+//!
 //! Handler-4 fonts: loader 0050F250, text consumers 004A3B20/004A3E30/004A4240.
 //! Original bytes remain in the owning overlay. Runtime pointer fixups at
 //! header +38/+3C are represented by bounded spans, never host addresses.
@@ -7,10 +10,14 @@ use thiserror::Error;
 
 use crate::{ByteSpan, HandlerFraming, HandlerRegion};
 
+/// Overlay handler number that holds the fonts.
 pub const FONT_HANDLER: u8 = 4;
+/// Size in bytes of a font header.
 pub const FONT_HEADER_BYTES: usize = 0x40;
+/// Size in bytes of one glyph's spacing record.
 pub const FONT_METRIC_BYTES: usize = 8;
 
+/// How a font finds the sprite for a character.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum FontMode {
     /// Header +04 == 1: one sprite resource word per byte-code.
@@ -19,6 +26,7 @@ pub enum FontMode {
     PositionGrid { columns: i32, rows: i32 },
 }
 
+/// How wide a glyph is, how much space follows it and how far it is nudged when drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct GlyphMetrics {
     /// Signed native font units. Measurement omits spacing after the last byte;
@@ -29,6 +37,7 @@ pub struct GlyphMetrics {
     pub offset: [i16; 2],
 }
 
+/// One font: its header, glyph spacing and sprite lookup.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Font {
     pub local_index: u32,
@@ -51,6 +60,7 @@ pub struct Font {
     pub sprite_words: Vec<u32>,
 }
 
+/// Every font of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct FontBank {
     pub payload: ByteSpan,
@@ -59,14 +69,19 @@ pub struct FontBank {
     pub trailing: ByteSpan,
 }
 
+/// Everything that can go wrong while reading fonts.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FontError {
+    /// The handler was not the font handler.
     #[error("font parser requires handler 4, received handler {0}")]
     WrongHandler(u8),
+    /// The section is not framed the way fonts are.
     #[error("handler 4 fonts require standard framing")]
     WrongFraming,
+    /// The font data lies outside the overlay.
     #[error("font payload {span:?} is outside the {input_len}-byte source")]
     PayloadOutOfBounds { span: ByteSpan, input_len: usize },
+    /// The font data is cut short.
     #[error("font {font} {field} span {span:?} exceeds payload {payload:?}")]
     Truncated {
         font: u32,
@@ -74,20 +89,25 @@ pub enum FontError {
         span: ByteSpan,
         payload: ByteSpan,
     },
+    /// The font uses a lookup mode the reader does not know.
     #[error("font {font} has unsupported mode {mode}")]
     UnsupportedMode { font: u32, mode: u32 },
+    /// The font has a zero divisor where a size is needed.
     #[error("font {font} has zero coordinate divisor")]
     ZeroDivisor { font: u32 },
+    /// A count in the font is negative.
     #[error("font {font} has negative {field}: {value}")]
     NegativeCount {
         font: u32,
         field: &'static str,
         value: i32,
     },
+    /// A size calculation overflowed.
     #[error("integer overflow while computing font {font} {field}")]
     Overflow { font: u32, field: &'static str },
 }
 
+/// Reads the fonts from a font section.
 pub fn parse_font_bank(source: &[u8], region: &HandlerRegion) -> Result<FontBank, FontError> {
     if region.handler.get() != FONT_HANDLER {
         return Err(FontError::WrongHandler(region.handler.get()));

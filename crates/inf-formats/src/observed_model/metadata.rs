@@ -1,3 +1,6 @@
+//! Checks the metadata that comes with a recorded health pickup observation: where it came from
+//! and that the files match.
+
 use super::{
     ensure, invalid,
     transcript::{hex, ParsedTranscript, DUMPS},

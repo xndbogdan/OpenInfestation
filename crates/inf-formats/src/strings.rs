@@ -1,3 +1,6 @@
+//! Reads the game's text strings from an overlay, one entry per string, stored as zero-terminated
+//! bytes.
+//!
 //! Handler-0 string resources.
 //!
 //! `FUN_0050ECD0` registers `count` consecutive NUL-terminated byte strings
@@ -9,8 +12,10 @@ use thiserror::Error;
 
 use crate::{ByteSpan, HandlerFraming, HandlerRegion};
 
+/// Overlay handler number that holds the strings.
 pub const STRING_HANDLER: u8 = 0;
 
+/// Every string of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct StringBank {
     pub payload: ByteSpan,
@@ -19,6 +24,7 @@ pub struct StringBank {
     pub trailing: ByteSpan,
 }
 
+/// One string and where it sits in the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct StringEntry {
     pub local_index: u32,
@@ -29,6 +35,7 @@ pub struct StringEntry {
 }
 
 impl StringEntry {
+    /// The raw bytes of the string.
     pub fn raw<'a>(&self, source: &'a [u8]) -> Option<&'a [u8]> {
         self.bytes.get(source)
     }
@@ -41,21 +48,27 @@ impl StringEntry {
     }
 }
 
+/// Everything that can go wrong while reading strings.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum StringError {
+    /// The handler was not the string handler.
     #[error("string parser requires handler 0, received handler {0}")]
     WrongHandler(u8),
 
+    /// The section is not framed the way strings are.
     #[error("handler 0 requires standard framing")]
     WrongFraming,
 
+    /// The string data lies outside the overlay.
     #[error("handler 0 payload span {span:?} is outside the {input_len}-byte OVL")]
     PayloadOutOfBounds { span: ByteSpan, input_len: usize },
 
+    /// A string has no terminating zero.
     #[error("handler 0 string {entry} has no NUL terminator before payload end {payload_end:#x}")]
     UnterminatedString { entry: u32, payload_end: usize },
 }
 
+/// Reads the strings of an overlay.
 pub fn parse_string_bank(source: &[u8], region: &HandlerRegion) -> Result<StringBank, StringError> {
     if region.handler.get() != STRING_HANDLER {
         return Err(StringError::WrongHandler(region.handler.get()));

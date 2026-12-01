@@ -1,7 +1,10 @@
+//! A small byte range type and a bounds-checked reader used by the format parsers.
+
 use serde::Serialize;
 
 use crate::{Error, Result};
 
+/// A range of bytes in a file, from a start up to but not including an end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ByteSpan {
     pub start: usize,
@@ -9,14 +12,17 @@ pub struct ByteSpan {
 }
 
 impl ByteSpan {
+    /// Makes a range from a start and an end.
     pub const fn new(start: usize, end: usize) -> Self {
         Self { start, end }
     }
 
+    /// The number of bytes in the range.
     pub const fn len(self) -> usize {
         self.end - self.start
     }
 
+    /// True if the range holds no bytes.
     pub const fn is_empty(self) -> bool {
         self.start == self.end
     }

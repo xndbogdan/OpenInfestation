@@ -1,3 +1,7 @@
+//! Works out the geometry of a model, point and face lists, for diagnostic tools such as the
+//! viewer, using only the drawing commands that can be followed without running the game.
+//! Anything it cannot follow is reported as omitted.
+//!
 //! Conservative Handler-8 geometry projection shared by diagnostic tools.
 //!
 //! The structural decoder intentionally preserves commands whose presentation
@@ -22,31 +26,44 @@ use crate::{
     ModelQuadLighting, ModelSlotRef, ModelTriangleLighting,
 };
 
+/// Label recording that the geometry came from the proven static command projection.
 pub const MODEL_DIAGNOSTIC_BASIS: &str = "proven_static_command_projection";
 
+/// The result of projecting a model: its geometry, or the reason it is unavailable.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum ModelDiagnosticProjection {
+    /// The geometry could be projected.
     Ready(ModelDiagnosticGeometry),
+    /// The geometry could not be projected.
     Unavailable(ModelDiagnosticUnavailable),
 }
 
+/// Whether the projected geometry covers the whole model.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ModelDiagnosticCompleteness {
+    /// The whole model is shown.
     CompleteMesh,
+    /// Only part of the model is shown.
     PartialMesh,
 }
 
+/// Why part of a model was left out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ModelDiagnosticOmissionKind {
+    /// Faces that depend on a condition were left out.
     ConditionalFaces,
+    /// Faces that refer to unknown point slots were left out.
     UnresolvedFaceSlots,
+    /// Models placed inside this model were left out.
     ModelInstances,
+    /// Commands that have effects other than drawing a mesh were left out.
     NonMeshEffects,
 }
 
+/// One part of a model that was left out, and why.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelDiagnosticOmission {
     pub kind: ModelDiagnosticOmissionKind,
@@ -55,6 +72,7 @@ pub struct ModelDiagnosticOmission {
     pub reason: String,
 }
 
+/// The projected points and faces of a model.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelDiagnosticGeometry {
     /// Vertices referenced by the emitted diagnostic faces. A runtime slot can
@@ -85,6 +103,7 @@ pub struct ModelDiagnosticGeometry {
     pub view_plane_decisions: Vec<ModelDiagnosticViewPlaneDecision>,
 }
 
+/// How a projected face is drawn.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelDiagnosticFacePresentation {
     pub source_opcode: u8,
@@ -109,20 +128,27 @@ pub struct ModelDiagnosticFacePresentation {
     pub mirrored_instance: bool,
 }
 
+/// The drawing options of a projected face.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum ModelDiagnosticFaceFlags {
+    /// The options of a triangle or quad.
     Face(ModelFaceFlags),
+    /// The options of a fan.
     Fan(ModelFanFlags),
 }
 
+/// How a projected face is lit.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "refs", rename_all = "snake_case")]
 pub enum ModelDiagnosticFaceLighting {
+    /// One shade for the whole face.
     Shared(ModelSlotRef),
+    /// One shade for each corner.
     PerVertex(Vec<ModelSlotRef>),
 }
 
+/// One projected point.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub struct ModelDiagnosticVertex {
     pub slot: ModelSlotRef,
@@ -131,22 +157,28 @@ pub struct ModelDiagnosticVertex {
     pub position: [i32; 3],
 }
 
+/// Why no geometry could be shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ModelDiagnosticUnavailableKind {
     /// The archive entry contains no data beyond an empty runtime allocation
     /// and the required command terminator.
     Empty,
+    /// The model has no faces.
     NoPolygonGeometry,
+    /// The faces depend on values only known at run time.
     RuntimeDependentGeometry,
     /// All omitted geometry consists of faces inside unprojectable nested scopes.
     /// Runtime slot writes that outlive such a scope do not put later root faces
     /// in this category.
     NestedProgram,
+    /// The model places other models.
     ModelInstance,
+    /// The model has commands whose effect cannot be worked out.
     UnresolvedCommandEffects,
 }
 
+/// A model that has no geometry to show, with the reason.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelDiagnosticUnavailable {
     pub kind: ModelDiagnosticUnavailableKind,
@@ -266,6 +298,7 @@ struct DiagnosticInterpreter<'a> {
     transform: StaticTransform,
 }
 
+/// Projects a model into points and faces for diagnostics.
 pub fn analyze_model_diagnostic(request: ModelDiagnosticRequest<'_>) -> ModelDiagnosticProjection {
     let entry = request.entry;
     if is_terminator_only_empty(entry) {

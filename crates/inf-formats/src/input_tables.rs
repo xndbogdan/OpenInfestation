@@ -1,3 +1,6 @@
+//! Reads the authored input tables from the executable: which keys, buttons and axes trigger each
+//! action on each device.
+//!
 //! Authored screen input records consumed by 00439B30 and 004F0470/004F0A40.
 //!
 //! Each screen constructor builds its own twelve digital table pointers and
@@ -19,10 +22,15 @@ use thiserror::Error;
 use crate::frontend_executable::FrontendExecutableRange;
 use crate::{ByteSpan, FrontendExecutable, FrontendExecutableError};
 
+/// Number of input device slots.
 pub const INPUT_DEVICE_SLOTS: usize = 12;
+/// Size in bytes of a button input record.
 pub const DIGITAL_INPUT_RECORD_BYTES: usize = 20;
+/// Size in bytes of an axis input record.
 pub const ANALOG_INPUT_RECORD_BYTES: usize = 24;
+/// Size in bytes of a button action descriptor.
 pub const DIGITAL_ACTION_DESCRIPTOR_BYTES: usize = 8;
+/// Size in bytes of an axis action descriptor.
 pub const ANALOG_ACTION_DESCRIPTOR_BYTES: usize = 12;
 
 /// 004838A0 constructs these twelve pointers on its stack, followed by the
@@ -259,6 +267,7 @@ pub const PHASE8_DIGITAL_TABLE_ADDRESSES: [u32; INPUT_DEVICE_SLOTS] = [
     0,
 ];
 
+/// Axis table pointers for the eighth phase, all empty.
 pub const PHASE8_ANALOG_TABLE_POINTERS: [u32; INPUT_DEVICE_SLOTS] = [0; INPUT_DEVICE_SLOTS];
 
 /// 00432500 builds one inline twelve-slot digital array: slot 0 `00521AE0`
@@ -381,6 +390,7 @@ pub const PHASE5_DIGITAL_TABLE_ADDRESSES: [u32; INPUT_DEVICE_SLOTS] = [
     0,
 ];
 
+/// Describes a button action: what it is and what it calls when pressed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct DigitalActionDescriptor {
     pub identity: u32,
@@ -390,6 +400,7 @@ pub struct DigitalActionDescriptor {
     pub flags: u32,
 }
 
+/// Describes an axis action: what it is, what it calls and how often.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct AnalogActionDescriptor {
     pub identity: u32,
@@ -402,6 +413,7 @@ pub struct AnalogActionDescriptor {
     pub period_micros: u32,
 }
 
+/// One button binding: the keys or buttons that must be down and the ones that must be up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct DigitalInputRecord {
     pub virtual_address: u32,
@@ -413,6 +425,7 @@ pub struct DigitalInputRecord {
     pub forbidden: [[u8; 4]; 2],
 }
 
+/// One axis binding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct AnalogInputRecord {
     pub virtual_address: u32,
@@ -428,6 +441,7 @@ pub struct AnalogInputRecord {
     pub multiplier: i32,
 }
 
+/// All button bindings of one table.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct DigitalInputTable {
     pub virtual_address: u32,
@@ -436,6 +450,7 @@ pub struct DigitalInputTable {
     pub terminator: ByteSpan,
 }
 
+/// All axis bindings of one table.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AnalogInputTable {
     pub virtual_address: u32,
@@ -450,16 +465,20 @@ pub struct ScreenInputTables {
     pub analog: [Option<AnalogInputTable>; INPUT_DEVICE_SLOTS],
 }
 
+/// Everything that can go wrong while reading input tables.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum InputTableError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
     #[error(
         "input table at {address:#010x} has no descriptor terminator within its mapped source"
     )]
+    /// The table has no terminator.
     MissingTerminator { address: u32 },
 }
 
+/// Reads one button action descriptor.
 pub fn parse_digital_action_descriptor(
     source: FrontendExecutable<'_>,
     address: u32,
@@ -473,6 +492,7 @@ pub fn parse_digital_action_descriptor(
     })
 }
 
+/// Reads one axis action descriptor.
 pub fn parse_analog_action_descriptor(
     source: FrontendExecutable<'_>,
     address: u32,
@@ -487,6 +507,7 @@ pub fn parse_analog_action_descriptor(
     })
 }
 
+/// Reads a table of button bindings.
 pub fn parse_digital_input_table(
     source: FrontendExecutable<'_>,
     address: u32,
@@ -512,6 +533,7 @@ pub fn parse_digital_input_table(
     })
 }
 
+/// Reads a table of axis bindings.
 pub fn parse_analog_input_table(
     source: FrontendExecutable<'_>,
     address: u32,

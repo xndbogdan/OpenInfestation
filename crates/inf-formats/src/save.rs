@@ -1,3 +1,6 @@
+//! Reads and writes the game's save files: the list of player profiles, each stored as several
+//! checksummed blocks with a backup copy, and the mission and player state inside them.
+//!
 //! Save records at 00449A70..0044A9F0 and the mission/player serializers.
 //!
 //! Physical block redundancy is separate from the variable-name logical record.
@@ -6,14 +9,23 @@
 
 use thiserror::Error;
 
+/// The most profiles a save file holds.
 pub const SAVE_MAX_RECORDS: usize = 14;
+/// Bytes of payload in one save block.
 pub const SAVE_BLOCK_PAYLOAD_BYTES: usize = 0x7c;
+/// Size in bytes of one stored copy of a block.
 pub const SAVE_COPY_BYTES: usize = 0x80;
+/// Number of blocks in one profile record.
 pub const SAVE_BLOCKS_PER_RECORD: usize = 9;
+/// Bytes of payload in a whole profile.
 pub const SAVE_PAYLOAD_BYTES: usize = 0x45c;
+/// Size in bytes of a whole profile record.
 pub const SAVE_RECORD_BYTES: usize = 0x900;
+/// The longest profile name in bytes.
 pub const SAVE_NAME_MAX_BYTES: usize = 31;
+/// Size in bytes of the saved mission state.
 pub const MISSION_SAVE_BYTES: usize = 0x38e;
+/// Size in bytes of the saved player state.
 pub const PLAYER_SAVE_BYTES: usize = 0xae;
 const STATE_BYTES: usize = MISSION_SAVE_BYTES + PLAYER_SAVE_BYTES;
 const PLAYER_PREFIX_BYTES: usize = 150;
@@ -22,7 +34,9 @@ const PLAYER_MASK_BYTES: usize = 24;
 /// Distinct native serializer phases; neither selects nor constructs a player.
 #[derive(Clone, Copy, Debug)]
 pub enum SaveStateCopySource<'a> {
+    /// Copy the mission state.
     Mission(&'a MissionSaveState),
+    /// Copy the player state.
     Player(&'a PlayerSaveState),
 }
 
@@ -41,7 +55,9 @@ pub struct SaveStateCopyRequest<'a> {
 /// part of Player, not a separately selected public mode.
 #[derive(Debug)]
 pub enum SaveStateReadTarget<'a> {
+    /// Read the mission state.
     Mission(&'a mut MissionSaveState),
+    /// Read the player state.
     Player(&'a mut PlayerSaveState),
 }
 
@@ -55,12 +71,16 @@ pub struct SaveStateReadRequest<'a> {
     pub target: SaveStateReadTarget<'a>,
 }
 
+/// Which copy of a block was used: the main one or the backup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SaveCopy {
+    /// The main copy.
     Primary,
+    /// The backup copy.
     Backup,
 }
 
+/// A block whose stored checksum does not match its contents.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SaveChecksumMismatch {
     pub stored: u32,
@@ -70,36 +90,50 @@ pub struct SaveChecksumMismatch {
 /// 00449F50 does not inspect the backup after a valid primary.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SaveBlockSource {
+    /// The main copy was used.
     Primary,
+    /// The backup was used because the main copy was bad.
     Backup { primary: SaveChecksumMismatch },
 }
 
+/// Everything that can go wrong while reading or writing a save.
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum SaveError {
+    /// The file has the wrong length.
     #[error("save has {bytes} bytes; whole records require multiples of {SAVE_RECORD_BYTES}")]
     FileLength { bytes: usize },
+    /// The file holds more profiles than allowed.
     #[error("save exceeds the {SAVE_MAX_RECORDS}-profile directory capacity")]
     Capacity,
+    /// A copy is cut short.
     #[error("save copy at byte {offset} is truncated: {available} of {SAVE_COPY_BYTES} bytes")]
     TruncatedCopy { offset: usize, available: usize },
+    /// Both copies of a block are corrupt.
     #[error("both copies at byte {offset} have invalid CRCs (native error 8700)")]
     CorruptPair {
         offset: usize,
         primary: SaveChecksumMismatch,
         backup: SaveChecksumMismatch,
     },
+    /// The name has no terminator.
     #[error("save name has no NUL terminator in its {SAVE_NAME_MAX_BYTES}-byte capacity plus terminator")]
     NameTerminator,
+    /// The profile name is empty.
     #[error("empty save name terminates the directory (native error 8702)")]
     EmptyName,
+    /// The profile name is too long.
     #[error("save name has {bytes} bytes; maximum is {SAVE_NAME_MAX_BYTES}")]
     NameLength { bytes: usize },
+    /// The profile name contains a zero byte.
     #[error("save name contains an embedded NUL")]
     NameContainsNul,
+    /// The profile has the wrong tail length.
     #[error("save tail has {actual} bytes; expected {expected}")]
     TailLength { expected: usize, actual: usize },
+    /// A state copy reads outside its data.
     #[error("state copy at cursor {cursor} needs {bytes} bytes of its {SAVE_PAYLOAD_BYTES}-byte backing")]
     StateCopyRange { cursor: u32, bytes: usize },
+    /// A state read goes outside its data.
     #[error("state read at cursor {cursor} needs {bytes} bytes of its {SAVE_PAYLOAD_BYTES}-byte backing")]
     StateReadRange { cursor: u32, bytes: usize },
 }
@@ -107,19 +141,24 @@ pub enum SaveError {
 /// The first failed/empty profile is not included in the completed prefix.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SaveDirectoryEnd {
+    /// The file ended.
     EndOfFile,
+    /// A profile has an empty name.
     EmptyName {
         record_index: usize,
     },
+    /// A profile could not be read.
     Unreadable {
         record_index: usize,
         block_index: usize,
         copy: Option<SaveCopy>,
         error: SaveError,
     },
+    /// The file holds more profiles than allowed.
     CapacityExceeded,
 }
 
+/// What was read from a save directory: the profiles found and why the scan stopped.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SaveDirectoryScan {
     pub records: Vec<SaveRecord>,
@@ -127,6 +166,7 @@ pub struct SaveDirectoryScan {
     pub end: SaveDirectoryEnd,
 }
 
+/// A whole save file read into memory.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SaveArchive {
     records: Vec<SaveRecord>,
@@ -155,10 +195,12 @@ impl SaveArchive {
         }
     }
 
+    /// The profiles of the save file.
     pub fn records(&self) -> &[SaveRecord] {
         &self.records
     }
 
+    /// The source of each block of each profile.
     pub fn block_sources(&self) -> &[[SaveBlockSource; SAVE_BLOCKS_PER_RECORD]] {
         &self.block_sources
     }
@@ -233,6 +275,7 @@ pub struct SaveRecord {
 }
 
 impl SaveRecord {
+    /// Builds a profile from its payload bytes.
     pub fn from_payload(payload: [u8; SAVE_PAYLOAD_BYTES]) -> Result<Self, SaveError> {
         let name_len = payload[..=SAVE_NAME_MAX_BYTES]
             .iter()
@@ -265,14 +308,17 @@ impl SaveRecord {
         Self::from_payload(payload)
     }
 
+    /// The profile's payload bytes.
     pub fn payload(&self) -> &[u8; SAVE_PAYLOAD_BYTES] {
         &self.payload
     }
 
+    /// The profile's name.
     pub fn name(&self) -> &[u8] {
         &self.payload[..self.name_len]
     }
 
+    /// The mission state saved in the profile.
     pub fn mission(&self) -> MissionSaveState {
         // A private decode scratch, not a constructed live mission owner.
         let mut mission = MissionSaveState {
@@ -293,6 +339,7 @@ impl SaveRecord {
         mission
     }
 
+    /// The player state saved in the profile.
     pub fn player(&self) -> PlayerSaveState {
         // Default is a private data scratch, never an absent-player policy.
         let mut player = PlayerSaveState::default();
@@ -306,6 +353,7 @@ impl SaveRecord {
         player
     }
 
+    /// The unused bytes after the profile's state.
     pub fn tail(&self) -> &[u8] {
         &self.payload[self.name_len + 1 + STATE_BYTES..]
     }
@@ -364,7 +412,9 @@ impl SaveRecord {
 /// scheduler's fractional remainder is outside this mission field owner.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MissionElapsedPolicy {
+    /// Keep the mission's elapsed time.
     Preserve,
+    /// Reset the mission's elapsed time.
     Clear,
 }
 

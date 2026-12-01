@@ -1,3 +1,8 @@
+//! Reads the sound effects of an overlay.
+//!
+//! Each entry is either raw 16-bit audio, or an alias that plays another sound with its own pitch
+//! and volume change.
+//!
 //! Handler-9 sound resources.
 //!
 //! `FUN_0050F760` copies one standard handler allocation, registers its
@@ -10,10 +15,15 @@ use thiserror::Error;
 
 use crate::{ByteSpan, HandlerFraming, HandlerRegion};
 
+/// Overlay handler number that holds the sounds.
 pub const SOUND_HANDLER: u8 = 9;
+/// Size in bytes of one sound entry.
 pub const SOUND_ENTRY_BYTES: usize = 0x14;
+/// Sample rate of the stored audio, in samples per second.
 pub const SOUND_SAMPLE_RATE: u32 = 22_050;
+/// Number of audio channels in the stored sounds.
 pub const SOUND_CHANNELS: u16 = 1;
+/// Bits in each stored audio sample.
 pub const SOUND_BITS_PER_SAMPLE: u16 = 16;
 
 /// Wrap Handler-9 PCM bytes in the fixed WAVEFORMATEX used by Infest.exe.
@@ -42,12 +52,14 @@ pub fn encode_sound_wav(pcm: &[u8]) -> Result<Vec<u8>, WavError> {
     Ok(wav)
 }
 
+/// Every sound of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SoundBank {
     pub payload: ByteSpan,
     pub entries: Vec<SoundEntry>,
 }
 
+/// One sound entry.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SoundEntry {
     pub local_index: u32,
@@ -57,14 +69,17 @@ pub struct SoundEntry {
     pub kind: SoundEntryKind,
 }
 
+/// What a sound entry holds.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SoundEntryKind {
+    /// Raw audio samples.
     Pcm {
         data: ByteSpan,
         byte_len: u32,
         sample_count: u32,
     },
+    /// A sound that plays another sound with a pitch and volume change.
     Alias {
         raw_target: u32,
         target_global_slot: i16,
@@ -73,12 +88,14 @@ pub enum SoundEntryKind {
         pitch_multiplier_raw_16_16: u32,
         gain_multiplier_raw_16_16: u32,
     },
+    /// An entry of a kind the reader does not know.
     Unknown {
         fields_04_to_10: [u32; 4],
     },
 }
 
 impl SoundEntryKind {
+    /// The span of audio data, if the entry holds audio.
     pub const fn pcm_span(&self) -> Option<ByteSpan> {
         match self {
             Self::Pcm { data, .. } => Some(*data),
@@ -87,20 +104,26 @@ impl SoundEntryKind {
     }
 }
 
+/// Everything that can go wrong while reading sounds.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum SoundError {
+    /// The handler was not the sound handler.
     #[error("sound parser requires handler 9, received handler {0}")]
     WrongHandler(u8),
 
+    /// The section is not framed the way sounds are.
     #[error("handler 9 requires standard framing")]
     WrongFraming,
 
+    /// The sound data lies outside the overlay.
     #[error("handler 9 payload span {span:?} is outside the {input_len}-byte OVL")]
     PayloadOutOfBounds { span: ByteSpan, input_len: usize },
 
+    /// The table of entries is cut short.
     #[error("handler 9 entry table needs {needed} bytes, payload contains {available}")]
     EntryTableTruncated { needed: usize, available: usize },
 
+    /// An entry's audio lies outside the data.
     #[error("handler 9 entry {entry} PCM span {span:?} is outside payload {payload:?}")]
     PcmOutOfBounds {
         entry: u32,
@@ -108,19 +131,24 @@ pub enum SoundError {
         payload: ByteSpan,
     },
 
+    /// An entry's audio has an odd byte length.
     #[error("handler 9 entry {entry} has odd 16-bit PCM byte length {byte_len}")]
     OddPcmLength { entry: u32, byte_len: u32 },
 
+    /// A size calculation overflowed.
     #[error("integer overflow while parsing handler 9 entry {entry}")]
     IntegerOverflow { entry: u32 },
 }
 
+/// Everything that can go wrong while writing a sound as a WAV file.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum WavError {
+    /// The audio is too large for a WAV file.
     #[error("PCM payload is too large for a RIFF/WAVE file: {0} bytes")]
     PcmTooLarge(usize),
 }
 
+/// Reads the sounds of an overlay.
 pub fn parse_sound_bank(source: &[u8], region: &HandlerRegion) -> Result<SoundBank, SoundError> {
     if region.handler.get() != SOUND_HANDLER {
         return Err(SoundError::WrongHandler(region.handler.get()));

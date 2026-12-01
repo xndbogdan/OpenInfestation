@@ -1,3 +1,6 @@
+//! Reads the per-world resources of an overlay: the constructor prefixes (handler 13) and the
+//! world placement lists (handler 14) that say what is placed in a world.
+//!
 //! Bounded Handler-13 constructor prefixes and Handler-14 world placement graphs.
 //!
 //! `00460310`/`00460120` establish the common constructor prefix;
@@ -12,10 +15,14 @@ use thiserror::Error;
 
 use crate::{ByteSpan, HandlerFraming, HandlerRegion, HANDLER_13, HANDLER_14};
 
+/// Size in bytes of a constructor's prefix.
 pub const CONSTRUCTOR_PREFIX_BYTES: usize = 4;
+/// Size in bytes of a world header.
 pub const WORLD_HEADER_BYTES: usize = 0x3c;
+/// Size in bytes of a placement prefix.
 pub const WORLD_PLACEMENT_PREFIX_BYTES: usize = 0x10;
 
+/// A pointer inside the data that has to be fixed up when the data is loaded.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AssetRelocation {
     /// Word in the relocation table identifying the pointer field.
@@ -26,6 +33,7 @@ pub struct AssetRelocation {
     pub target_offset: u32,
 }
 
+/// Every constructor of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ConstructorBank {
     pub main_payload: ByteSpan,
@@ -33,6 +41,7 @@ pub struct ConstructorBank {
     pub entries: Vec<ConstructorResource>,
 }
 
+/// One constructor resource.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ConstructorResource {
     pub local_index: u32,
@@ -49,6 +58,7 @@ pub struct ConstructorResource {
     pub payload_offset: u32,
 }
 
+/// Every world placement list of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct WorldBank {
     pub main_payload: ByteSpan,
@@ -56,6 +66,7 @@ pub struct WorldBank {
     pub entries: Vec<WorldResource>,
 }
 
+/// One world: its header, relocations and placements.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct WorldResource {
     pub local_index: u32,
@@ -79,6 +90,7 @@ impl WorldResource {
     }
 }
 
+/// One thing placed in the world.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct WorldPlacement {
     /// Authored array order, also passed to `00460310` by `0048DC30`.
@@ -98,6 +110,7 @@ pub struct WorldPlacement {
 }
 
 impl WorldPlacement {
+    /// The constructor this placement uses.
     pub const fn constructor_slot(&self) -> i16 {
         self.resource_argument as u16 as i16
     }
@@ -112,24 +125,30 @@ impl WorldPlacement {
     }
 }
 
+/// Everything that can go wrong while reading world assets.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum WorldAssetError {
+    /// The handler was not the expected one.
     #[error("world asset parser expected handler {expected}, received {actual}")]
     WrongHandler { expected: u8, actual: u8 },
+    /// The section is not framed the way the assets are.
     #[error("handler {0} requires relocation-tail framing")]
     WrongFraming(u8),
+    /// A stored span is invalid.
     #[error("{context} span {span:?} is outside the {input_len}-byte source")]
     InvalidSpan {
         context: &'static str,
         span: ByteSpan,
         input_len: usize,
     },
+    /// A table has the wrong size.
     #[error("{context} has {actual} bytes, expected {expected}")]
     TableSize {
         context: &'static str,
         expected: usize,
         actual: usize,
     },
+    /// A stored value lies outside the data.
     #[error("{context} at {offset:#x} needs {length} bytes in a {allocation_len}-byte allocation")]
     OutOfBounds {
         context: &'static str,
@@ -137,14 +156,18 @@ pub enum WorldAssetError {
         length: usize,
         allocation_len: usize,
     },
+    /// The same pointer is listed twice for relocation.
     #[error("relocation field {0:#x} occurs more than once")]
     DuplicateRelocation(u32),
+    /// A pointer has no relocation entry.
     #[error("placement pointer field {0:#x} is absent from the native relocation table")]
     MissingRelocation(u32),
+    /// A size calculation overflowed.
     #[error("integer overflow while reading {0}")]
     IntegerOverflow(&'static str),
 }
 
+/// Reads the constructors of an overlay.
 pub fn parse_constructor_bank(
     source: &[u8],
     region: &HandlerRegion,
@@ -183,6 +206,7 @@ pub fn parse_constructor_bank(
     })
 }
 
+/// Reads the world placements of an overlay.
 pub fn parse_world_bank(
     source: &[u8],
     region: &HandlerRegion,

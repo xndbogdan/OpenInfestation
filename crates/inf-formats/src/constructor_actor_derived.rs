@@ -1,3 +1,6 @@
+//! Reads the shared tail of an actor's constructor data: the fields common to the later actor
+//! types, which sit just after the base actor record.
+//!
 //! The common 00426C10 extension. Later class-specific data at +58 remains open.
 
 use serde::Serialize;
@@ -5,6 +8,7 @@ use serde::Serialize;
 use super::{ConstructorAssetError, ConstructorField};
 use crate::{ByteSpan, ConstructorResource};
 
+/// The constructor fields common to derived actor types.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct DerivedActorConstructorPayload {
     /// Payload +42..+58, including explicit raw gaps; not a complete class record.

@@ -1,3 +1,6 @@
+//! Reads a model's side program: a second small command list, apart from the drawing commands,
+//! that drives extra effects such as child models, rotations and register operations.
+//!
 //! The bytecode consumed by FUN_004F2C50, separate from the renderer's WORD
 //! program. Alignment is relative to the relocated model, never the OVL file.
 //! This module decodes structure; callbacks, hit selection and child execution
@@ -8,6 +11,7 @@ use thiserror::Error;
 
 use crate::{ByteSpan, ModelOrientation, ModelResourceRef};
 
+/// A model's side program.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelAuxiliaryProgram {
     /// Through the one-byte 88 terminator, excluding retained trailing bytes.
@@ -17,6 +21,7 @@ pub struct ModelAuxiliaryProgram {
     pub padding: ByteSpan,
 }
 
+/// One instruction of a side program.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelAuxiliaryInstruction {
     /// Includes opcode, skipped/alignment bytes and arguments.
@@ -29,6 +34,7 @@ pub struct ModelAuxiliaryInstruction {
     pub kind: ModelAuxiliaryInstructionKind,
 }
 
+/// What a side program instruction does.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "data", rename_all = "snake_case")]
 pub enum ModelAuxiliaryInstructionKind {
@@ -39,6 +45,7 @@ pub enum ModelAuxiliaryInstructionKind {
         handler_command: u16,
         arguments: Vec<u16>,
     },
+    /// Attach a child model.
     ChildModel {
         model: ModelResourceRef,
         orientation: ModelOrientation,
@@ -48,6 +55,7 @@ pub enum ModelAuxiliaryInstructionKind {
         /// passed to the child context without assigning invented semantics.
         state_words: Vec<u16>,
     },
+    /// Rotate part of the model.
     Rotate {
         second_present_raw: u8,
         first: ModelAuxiliaryRotation,
@@ -57,6 +65,7 @@ pub enum ModelAuxiliaryInstructionKind {
     Transform {
         vertex_slots: [i16; 3],
     },
+    /// Run an operation on the renderer registers.
     RegisterOperation {
         selector: i16,
         destination: i16,
@@ -74,22 +83,27 @@ pub enum ModelAuxiliaryInstructionKind {
         callback_offset: u8,
         vertex_slots: Vec<i16>,
     },
+    /// Require that a group's callback hit.
     GroupRequireHit {
         retained_word: u16,
     },
+    /// Begin a group of callbacks.
     GroupBegin {
         displacement_bytes: i16,
         target: usize,
     },
+    /// End a group of callbacks.
     GroupEnd,
     /// Fall through only when result[0] == 1, not merely nonzero.
     BranchUnlessHit {
         displacement_bytes: i16,
         target: usize,
     },
+    /// Do nothing.
     NoOp,
 }
 
+/// A rotation used by a side program instruction.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelAuxiliaryRotation {
     /// The first record applies orientation when nonzero; the second applies
@@ -99,12 +113,16 @@ pub struct ModelAuxiliaryRotation {
     pub orientation_raw: i8,
 }
 
+/// Everything that can go wrong while reading a side program.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ModelAuxiliaryError {
+    /// The program has no terminator.
     #[error("auxiliary program at {offset:#x} has no 88 terminator")]
     MissingTerminator { offset: usize },
+    /// The program uses an unknown opcode.
     #[error("unknown auxiliary opcode {opcode:#04x} at {offset:#x}")]
     UnknownOpcode { offset: usize, opcode: u8 },
+    /// The program is cut short.
     #[error("truncated auxiliary opcode {opcode:#04x} at {offset:#x}: requires argument end {needed_end:#x}, span ends at {available_end:#x}")]
     Truncated {
         offset: usize,
@@ -112,8 +130,10 @@ pub enum ModelAuxiliaryError {
         needed_end: usize,
         available_end: usize,
     },
+    /// A child model has an unsupported size.
     #[error("auxiliary child at {offset:#x} has overlapping/backward signed argument byte extent {argument_bytes}, unsupported by this structural decoder")]
     UnsupportedChildExtent { offset: usize, argument_bytes: i16 },
+    /// A branch jumps to an invalid place.
     #[error("auxiliary branch at {offset:#x} has displacement {displacement_bytes} outside its program or into another instruction")]
     InvalidBranchTarget {
         offset: usize,

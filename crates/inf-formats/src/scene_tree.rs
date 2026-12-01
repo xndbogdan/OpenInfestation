@@ -1,3 +1,6 @@
+//! Tracks which overlays of the scene tree are loaded: loading a level activates its leaves and
+//! unloading releases them, without doing any file reading itself.
+//!
 //! Native scene-node activation and unloading, independent of resource I/O.
 //!
 //! The flat node arena preserves the authored sibling order and parent links.
@@ -15,8 +18,10 @@ use crate::{BranchKind, Preload, SceneNode};
 /// A scene tree that cannot name or hold a requested leaf.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum SceneTreeError {
+    /// The level is not in the preload file.
     #[error("scene {level} is absent from PreLoad.dat")]
     UnknownScene { level: u8 },
+    /// The preload file lists the level twice.
     #[error("PreLoad.dat contains duplicate scene {level}")]
     DuplicateScene { level: u8 },
 }
@@ -32,7 +37,9 @@ type NodeId = usize;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "operation", rename_all = "snake_case")]
 pub enum LeafOperation {
+    /// A level's overlays are loaded.
     Load { level: u8 },
+    /// A level's overlays are released.
     Unload { level: u8 },
 }
 

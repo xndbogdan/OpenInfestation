@@ -1,3 +1,6 @@
+//! Reads the instance command lists of an overlay: the scripted steps that run on an object right
+//! after it is created.
+//!
 //! Handler-14 instance command graphs consumed by 00479E10 after class initialization.
 //! Counts and pointers are authored data, not evidence that commands executed.
 
@@ -8,12 +11,14 @@ use thiserror::Error;
 
 use crate::{parse_world_bank, ByteSpan, HandlerRegion, WorldAssetError, WorldBank};
 
+/// One stored field together with its file position.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct InstanceField<T> {
     pub span: ByteSpan,
     pub value: T,
 }
 
+/// Every instance command list of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct InstanceAssetBank {
     /// Complete allocation and relocation provenance, including unknown suffix bytes.
@@ -22,6 +27,7 @@ pub struct InstanceAssetBank {
     pub instances: Vec<WorldInstanceAssets>,
 }
 
+/// The instance commands of one world.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct WorldInstanceAssets {
     pub world_local_index: u32,
@@ -29,6 +35,7 @@ pub struct WorldInstanceAssets {
     pub placements: Vec<PlacementInstanceAssets>,
 }
 
+/// The instance commands of one placement.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PlacementInstanceAssets {
     pub placement_index: u32,
@@ -39,6 +46,7 @@ pub struct PlacementInstanceAssets {
     pub commands: Vec<InstanceCommand>,
 }
 
+/// One instance command with its arguments.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct InstanceCommand {
     /// Authored order in this placement's command array; aliases stay separate.
@@ -51,12 +59,16 @@ pub struct InstanceCommand {
     pub payload_offset: u32,
 }
 
+/// Everything that can go wrong while reading instance commands.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum InstanceAssetError {
+    /// The world assets could not be read.
     #[error(transparent)]
     World(#[from] WorldAssetError),
+    /// The memory block for the commands is invalid.
     #[error("instance allocation {span:?} is outside the {input_len}-byte source")]
     InvalidAllocation { span: ByteSpan, input_len: usize },
+    /// A stored span lies outside the data.
     #[error("{context} at allocation offset {offset:#x} needs {length} bytes, allocation has {allocation_bytes}")]
     OutOfBounds {
         context: &'static str,
@@ -64,12 +76,15 @@ pub enum InstanceAssetError {
         length: usize,
         allocation_bytes: usize,
     },
+    /// A command pointer has no relocation entry.
     #[error("instance command pointer field {0:#x} is absent from the native relocation table")]
     MissingCommandRelocation(u32),
+    /// A size calculation overflowed.
     #[error("integer overflow while reading {0}")]
     IntegerOverflow(&'static str),
 }
 
+/// Reads the instance commands of a world.
 pub fn parse_world_instance_bank(
     source: &[u8],
     region: &HandlerRegion,

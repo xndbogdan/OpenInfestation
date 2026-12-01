@@ -21,7 +21,12 @@ mod missions;
 mod model_auxiliary;
 mod model_diagnostic;
 mod models;
+/// The model maths the original game uses to rotate and normalize a model basis.
+/// The original game's model rotation and normalising maths.
 pub mod native_basis;
+/// Structural views of models, used for diagnostics.
+/// Recorded draw observations of one retail model, kept for checking the port against the
+/// original.
 pub mod observed_model;
 mod overlay;
 mod preload;

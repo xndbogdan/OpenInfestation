@@ -1,3 +1,8 @@
+//! Reads the mission briefing programs.
+//!
+//! A briefing program is a short list of records that tells the briefing screen what to show: a
+//! line of text, a model, a patch of terrain, a camera position or a map scale.
+//!
 //! Handler-14 briefing programs consumed by `0040CE40`.
 //!
 //! World +28/+2C names a contiguous array of sixteen-byte records. Payload
@@ -9,14 +14,17 @@ use thiserror::Error;
 
 use crate::{ByteSpan, WorldBank, WorldResource};
 
+/// Size in bytes of one briefing record.
 pub const BRIEFING_RECORD_BYTES: usize = 0x10;
 
+/// A whole briefing program: its records in order.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct BriefingProgram {
     pub record_span: ByteSpan,
     pub records: Vec<BriefingRecord>,
 }
 
+/// One step of a briefing program, with its position in the file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct BriefingRecord {
     pub index: u32,
@@ -31,9 +39,11 @@ pub struct BriefingRecord {
     pub payload: BriefingPayload,
 }
 
+/// What a briefing record asks the screen to show.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "data", rename_all = "snake_case")]
 pub enum BriefingPayload {
+    /// Show a line of menu text.
     MenuText {
         string_id: u16,
         /// Either nonzero byte increments the previous ID instead of using
@@ -44,14 +54,18 @@ pub enum BriefingPayload {
     Visibility {
         flags: u32,
     },
+    /// Show a model.
     Model(BriefingModel),
+    /// Show the terrain, optionally with the camera disabled.
     Terrain {
         /// Kind6 writes screen+1D4: nonzero selects "Camera disabled".
         camera_disabled: u32,
     },
+    /// Move the briefing camera.
     Camera(BriefingCamera),
     /// Kind 9 sets the native lightning age without dereferencing its payload.
     Pulse,
+    /// Set the scale of the briefing map.
     MapScale {
         word: u16,
     },
@@ -59,6 +73,7 @@ pub enum BriefingPayload {
     Unknown,
 }
 
+/// A model shown in a briefing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct BriefingModel {
     /// Signed H8 resource WORD; negative values do not select slot zero.
@@ -71,6 +86,7 @@ pub struct BriefingModel {
     pub screen_shift_per_thousand: [i16; 2],
 }
 
+/// A camera position and look direction used in a briefing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct BriefingCamera {
     /// Zero disables actor lookup; otherwise matches actor +2A to value - 1.
@@ -85,14 +101,17 @@ pub struct BriefingCamera {
     pub terrain_byte: u8,
 }
 
+/// Everything that can go wrong while reading a briefing program.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum BriefingError {
+    /// A stored span lies outside the source file.
     #[error("briefing {context} span {span:?} is outside the {input_len}-byte source")]
     SourceSpan {
         context: &'static str,
         span: ByteSpan,
         input_len: usize,
     },
+    /// A span does not fit inside the memory block it was loaded into.
     #[error("briefing {context} at {offset:#x} needs {length} bytes in a {allocation_len}-byte allocation")]
     AllocationSpan {
         context: &'static str,
@@ -100,14 +119,18 @@ pub enum BriefingError {
         length: usize,
         allocation_len: usize,
     },
+    /// A pointer field has no entry in the relocation table.
     #[error("briefing pointer field {0:#x} is absent from the native relocation table")]
     MissingRelocation(u32),
+    /// The world header lacks the fields a briefing needs.
     #[error("briefing world header has no +28/+2C fields")]
     WorldHeader,
+    /// A size calculation overflowed.
     #[error("integer overflow while reading briefing {0}")]
     IntegerOverflow(&'static str),
 }
 
+/// Reads a briefing program from the overlay data.
 pub fn parse_briefing_program(
     source: &[u8],
     bank: &WorldBank,

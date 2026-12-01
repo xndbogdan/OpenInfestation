@@ -1,3 +1,5 @@
+//! Decides how a model's view-plane tests are treated when projecting it for diagnostics.
+//!
 //! Bounded root-identity policy for native 004A0CE0 view-plane branches.
 
 use serde::Serialize;
@@ -13,6 +15,7 @@ pub struct ModelDiagnosticRequest<'a> {
 }
 
 impl<'a> ModelDiagnosticRequest<'a> {
+    /// A view condition with no restriction.
     pub const fn unconditioned(entry: &'a ModelEntry) -> Self {
         Self {
             entry,
@@ -21,8 +24,10 @@ impl<'a> ModelDiagnosticRequest<'a> {
     }
 }
 
+/// How the camera view plane is treated while projecting a model.
 #[derive(Clone, Copy, Debug)]
 pub enum ModelDiagnosticView<'a> {
+    /// No restriction on the view.
     Unconditioned,
     /// A diagnostic eye in the root model's coordinate system, with the root
     /// explicitly placed at zero under an identity basis. This is not a retail

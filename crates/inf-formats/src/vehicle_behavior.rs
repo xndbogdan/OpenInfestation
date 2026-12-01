@@ -1,3 +1,5 @@
+//! Reads the vehicle behaviour table and the vehicle upgrade limits from the retail executable.
+//!
 //! Selector-2 vehicle behavior descriptors copied by its admission guard.
 //!
 //! 0041A620 copies 16 records of 44 bytes from 00530158..00530418 into the
@@ -6,12 +8,17 @@
 
 use crate::{FrontendExecutable, FrontendExecutableError};
 
+/// Where the vehicle behaviour table sits in the retail executable.
 pub const VEHICLE_BEHAVIOR_TABLE_ADDRESS: u32 = 0x0053_0158;
+/// Number of vehicle behaviour records.
 pub const VEHICLE_BEHAVIOR_RECORDS: usize = 16;
+/// Number of 32-bit words in one behaviour record.
 pub const VEHICLE_BEHAVIOR_RECORD_DWORDS: usize = 11;
+/// Number of 32-bit words in the whole table.
 pub const VEHICLE_BEHAVIOR_TABLE_DWORDS: usize =
     VEHICLE_BEHAVIOR_RECORDS * VEHICLE_BEHAVIOR_RECORD_DWORDS;
 
+/// Reads the vehicle behaviour table from the executable.
 pub fn parse_vehicle_behavior_table(
     source: FrontendExecutable<'_>,
 ) -> Result<[u32; VEHICLE_BEHAVIOR_TABLE_DWORDS], FrontendExecutableError> {
@@ -29,6 +36,7 @@ pub fn parse_vehicle_behavior_table(
 /// 0046B110 clamps player +150..+18C against these sixteen signed limits.
 pub const VEHICLE_UPGRADE_LIMITS_ADDRESS: u32 = 0x0053_a310;
 
+/// Reads the sixteen vehicle upgrade limits from the executable.
 pub fn parse_vehicle_upgrade_limits(
     source: FrontendExecutable<'_>,
 ) -> Result<[i32; 16], FrontendExecutableError> {

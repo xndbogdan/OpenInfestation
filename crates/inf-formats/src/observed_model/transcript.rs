@@ -1,3 +1,6 @@
+//! Parses the text transcript of a recorded health pickup draw into events, transforms and
+//! callbacks.
+
 use super::{
     ensure, invalid, ObservationError, ObservedModelCallback, ObservedModelEvent,
     ObservedModelStage as Stage, TtdPosition, CONTEXT_BYTES,

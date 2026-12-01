@@ -1,3 +1,5 @@
+//! Says which level, difficulty and language a scene is loaded for.
+//!
 //! Explicit level/difficulty/language load context for one retail scene.
 //!
 //! `FUN_004EE680` loads the four OVL file types for the current level in a
@@ -32,6 +34,7 @@ pub struct SceneContext {
 }
 
 impl SceneContext {
+    /// Makes a scene context from a level, difficulty and language.
     pub const fn new(level: u8, difficulty: u8, language: u8) -> Self {
         Self {
             level,

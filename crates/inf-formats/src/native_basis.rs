@@ -1,3 +1,7 @@
+//! The model rotation maths of the original game: rotating a basis, normalising it and the
+//! integer sine tables that menus and the name entry screen use, kept bit for bit like the
+//! original.
+//!
 //! Native basis rotations 00491290/00491530/004917D0, normalization 00417DA0,
 //! and the integer sine folds used by menus and the name-entry draw.
 //!
@@ -237,8 +241,10 @@ pub fn inverse_sine_q15(value: i32, table: &[i16; 1024]) -> i32 {
     }
 }
 
+/// Error when an inverse sine lookup reads outside its table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum InverseSineQ31Error {
+    /// The lookup index lies outside the table.
     #[error("Q31 inverse sine input {input:#010x} reads index {index} outside the supplied 1024-WORD table")]
     OutOfTable { input: i32, index: i32 },
 }
@@ -306,12 +312,14 @@ pub fn orient_from_forward(
     basis.words[0] = 0;
 }
 
+/// The sine tables and routines the original rotation maths needs.
 #[derive(Clone, Debug)]
 pub struct NativeBasisMath {
     sine_quarter: std::sync::Arc<[u16; 4096]>,
 }
 
 impl NativeBasisMath {
+    /// Builds the maths from the sine table.
     pub fn new(sine_quarter: [u16; 4096]) -> Self {
         Self::shared(std::sync::Arc::new(sine_quarter))
     }
@@ -329,6 +337,7 @@ impl NativeBasisMath {
         self.rotate_in_plane(basis, angle, RotationPlane::Xz);
     }
 
+    /// Rotates a basis by an angle within one plane.
     pub fn rotate_in_plane(&self, basis: &mut NativeBasis, angle: i32, plane: RotationPlane) {
         let cosine = self.sine(angle.wrapping_add(0x4000));
         let sine = self.sine(angle);
@@ -488,6 +497,7 @@ fn store_vector(basis: &mut NativeBasis, first: usize, vector: [f32; 3]) {
     }
 }
 
+/// Scales a basis back to unit length.
 pub fn renormalize(basis: &mut NativeBasis) {
     // 00491627..004916A9: quantize/normalize Z, then Y, through 00417DA0.
     let z = normalize_quantized(vector(basis, 7), NativeLengthPrecision::Retained);
@@ -521,6 +531,7 @@ fn cross_stored(left: [f32; 3], right: [f32; 3]) -> [f32; 3] {
     [x as f32, y as f32, z as f32]
 }
 
+/// How the original rounds the square root when it normalises a vector.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NativeLengthPrecision {
     /// 00417DA0 keeps FSQRT in a register for all three divisions.

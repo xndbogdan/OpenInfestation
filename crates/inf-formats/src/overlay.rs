@@ -1,3 +1,8 @@
+//! Splits an overlay file into its handler regions.
+//!
+//! An overlay holds the resources for one part of the game. Each region belongs to a handler
+//! (sprites, models, fonts, materials and so on) and is framed in the way that handler needs.
+
 use std::fmt;
 
 use serde::Serialize;
@@ -6,15 +11,21 @@ use crate::preload::{RequestKind, RequestTable, HANDLER_COUNT};
 use crate::reader::{ByteSpan, Reader};
 use crate::{Error, Result};
 
+/// The number of a resource handler, such as 3 for sprites or 8 for models.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct HandlerId(u8);
 
 impl HandlerId {
+    /// The handler of sprite atlases.
     pub const ATLAS: Self = Self(3);
+    /// The handler of 3D models.
     pub const MODELS: Self = Self(8);
+    /// The relocated resource handler 13.
     pub const RELOCATED_13: Self = Self(13);
+    /// The relocated resource handler 14.
     pub const RELOCATED_14: Self = Self(14);
 
+    /// Wraps a handler number if it is valid.
     pub const fn new(value: u8) -> Option<Self> {
         if value < HANDLER_COUNT as u8 {
             Some(Self(value))
@@ -23,6 +34,7 @@ impl HandlerId {
         }
     }
 
+    /// Gives back the handler number.
     pub const fn get(self) -> u8 {
         self.0
     }
@@ -34,6 +46,7 @@ impl fmt::Display for HandlerId {
     }
 }
 
+/// Identifies one overlay by its file name parts.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct OverlayKey {
     pub level: u8,
@@ -41,6 +54,7 @@ pub struct OverlayKey {
 }
 
 impl OverlayKey {
+    /// Reads an overlay key from a file name.
     pub fn parse_filename(name: &str) -> Result<Self> {
         let stem = name
             .strip_suffix(".ovl")
@@ -84,21 +98,28 @@ impl OverlayKey {
         Ok(Self { level, variant })
     }
 
+    /// Which request table this overlay is loaded under.
     pub const fn request_kind(&self) -> RequestKind {
         self.variant.request_kind()
     }
 }
 
+/// The versions of an overlay: the base one, or one tied to a difficulty and/or language.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum OverlayVariant {
+    /// The overlay used in every game.
     Base,
+    /// The overlay used at one difficulty.
     Difficulty { value: u8 },
+    /// The overlay used for one language.
     Language { value: u8 },
+    /// The overlay used for one difficulty and language together.
     DifficultyLanguage { difficulty: u8, language: u8 },
 }
 
 impl OverlayVariant {
+    /// Which request table this overlay variant is loaded under.
     pub const fn request_kind(&self) -> RequestKind {
         match self {
             Self::Base => RequestKind::Base,
@@ -122,6 +143,7 @@ fn parse_component(component: &str, whole_name: &str) -> Result<u8> {
         })
 }
 
+/// How an overlay file is divided into handler regions.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct OverlayLayout {
     pub file_size: usize,
@@ -129,11 +151,13 @@ pub struct OverlayLayout {
 }
 
 impl OverlayLayout {
+    /// The number of overlay bytes that the regions cover.
     pub fn covered_bytes(&self) -> usize {
         self.regions.last().map_or(0, |region| region.span.end)
     }
 }
 
+/// One handler's region of an overlay file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct HandlerRegion {
     pub handler: HandlerId,
@@ -142,24 +166,30 @@ pub struct HandlerRegion {
     pub framing: HandlerFraming,
 }
 
+/// How a region is divided into its parts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "data", rename_all = "snake_case")]
 pub enum HandlerFraming {
+    /// A plain region.
     Standard {
         payload: ByteSpan,
     },
+    /// A region that holds a sprite atlas.
     SpriteAtlas {
         main_payload: ByteSpan,
         records: Vec<AtlasRecord>,
         terminator: ByteSpan,
     },
+    /// A region that holds model sub-blocks.
     ModelSubBlocks {
         total_entries: u32,
         blocks: Vec<ModelSubBlock>,
     },
+    /// A region that ends with a relocation table.
     RelocationTail(RelocationTail),
 }
 
+/// One record of a sprite atlas.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AtlasRecord {
     pub span: ByteSpan,
@@ -170,6 +200,7 @@ pub struct AtlasRecord {
     pub pixels: ByteSpan,
 }
 
+/// A block of consecutive models in a model region.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelSubBlock {
     pub span: ByteSpan,
@@ -177,6 +208,7 @@ pub struct ModelSubBlock {
     pub payload: ByteSpan,
 }
 
+/// The relocation data at the end of a relocated region.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct RelocationTail {
     pub main_payload: ByteSpan,
@@ -185,6 +217,7 @@ pub struct RelocationTail {
     pub entry_offsets: ByteSpan,
 }
 
+/// Splits an overlay file into its regions using the handler requests.
 pub fn parse_overlay(data: &[u8], requests: &RequestTable) -> Result<OverlayLayout> {
     let mut reader = Reader::new(data);
     let mut regions = Vec::new();

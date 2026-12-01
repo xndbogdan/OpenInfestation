@@ -1,3 +1,6 @@
+//! Reads the constructor section of an overlay: the table of recipes the game uses to build each
+//! placed object (actors, emitters, zones, spawn markers, goals) when a world loads.
+//!
 //! Consumer-proven views of Handler-13 constructor data.
 //!
 //! Dispatch is `004603B0`; `00460120` passes header +2 through context +8
@@ -29,6 +32,7 @@ pub use derived::{ConstructorSoundBinding, DerivedActorConstructorPayload};
 /// Native selector range in the supported retail constructor switch.
 pub const CONSTRUCTOR_SELECTOR_COUNT: u16 = 94;
 
+/// Which constructor routine builds an asset, and where in the section it came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ConstructorDispatch {
     pub selector: u16,
@@ -40,6 +44,7 @@ pub struct ConstructorDispatch {
     pub payload_initializer: u32,
 }
 
+/// Every constructor asset of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ConstructorAssetBank {
     pub prefixes: ConstructorBank,
@@ -47,6 +52,7 @@ pub struct ConstructorAssetBank {
     pub assets: Vec<ConstructorAsset>,
 }
 
+/// One constructor asset: how it is dispatched, which model it uses and its payload.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ConstructorAsset {
     pub local_index: u32,
@@ -58,6 +64,7 @@ pub struct ConstructorAsset {
     pub payload: ConstructorPayloadView,
 }
 
+/// The model an asset is bound to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ConstructorModelBinding {
     pub source_span: ByteSpan,
@@ -68,25 +75,38 @@ pub struct ConstructorModelBinding {
     pub consumer: u32,
 }
 
+/// One stored field together with the file position it was read from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ConstructorField<T> {
     pub span: ByteSpan,
     pub value: T,
 }
 
+/// The decoded payload of a constructor asset, one variant per kind of object.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "data", rename_all = "snake_case")]
 pub enum ConstructorPayloadView {
+    /// A payload that is kept as raw bytes.
     Opaque,
+    /// A set of flag bits.
     Flags(ConstructorField<u32>),
+    /// A light attached to the terrain.
     TerrainLight(TerrainLightConstructorPayload),
+    /// A particle emitter.
     ParticleEmitter(ParticleEmitterConstructorPayload),
+    /// Ground that sinks.
     SinkingGround(SinkingGroundConstructorPayload),
+    /// A spawn marker.
     SpawnMarker(SpawnMarkerConstructorPayload),
+    /// An arena territory.
     ArenaTerritory(ArenaTerritoryConstructorPayload),
+    /// Several flag words.
     FlagsWords(FlagsWordsConstructorPayload),
+    /// A mission goal.
     Goal(GoalConstructorPayload),
+    /// An actor with the shared actor fields.
     SharedActor(ActorConstructorPayload),
+    /// A table of points.
     PointTable16(Box<PointTableConstructorPayload>),
 }
 
@@ -250,10 +270,13 @@ pub struct ConstructorDamageResponse {
     pub multiplier_q8: ConstructorField<u16>,
 }
 
+/// Everything that can go wrong while reading constructor assets.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ConstructorAssetError {
+    /// The world asset prefix could not be read.
     #[error(transparent)]
     Prefix(#[from] WorldAssetError),
+    /// The section ends before an asset is complete.
     #[error("constructor resource {local_index} selector {selector} needs {length} bytes at allocation offset {offset:#x}, allocation has {allocation_bytes}")]
     Truncated {
         local_index: u32,
@@ -262,8 +285,10 @@ pub enum ConstructorAssetError {
         length: usize,
         allocation_bytes: usize,
     },
+    /// An asset offset overflowed.
     #[error("constructor resource {local_index} allocation offset {offset:#x} overflows the native pointer representation")]
     OffsetOverflow { local_index: u32, offset: u32 },
+    /// A point table has no relocation entry.
     #[error("constructor resource {local_index} point-table pointer field {field_offset:#x} is absent from the native relocation table")]
     MissingPointTableRelocation { local_index: u32, field_offset: u32 },
 }
@@ -281,6 +306,7 @@ pub fn constructor_dispatch(selector: u16) -> Option<ConstructorDispatch> {
     })
 }
 
+/// Reads the constructor assets of an overlay.
 pub fn parse_constructor_asset_bank(
     source: &[u8],
     region: &HandlerRegion,

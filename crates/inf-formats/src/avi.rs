@@ -1,3 +1,6 @@
+//! Reads the intro movie (`Title.avi`) from its video file container, so the player can find the
+//! video and sound streams inside it.
+//!
 //! RIFF/AVI container framing for retail video sources (`Title.avi`).
 //!
 //! Native lifecycle, recovered from the supported retail `Infest.exe` and the
@@ -108,12 +111,16 @@ impl AviContainer {
 /// Errors during AVI container framing.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum AviError {
+    /// The file is not a RIFF container.
     #[error("not a RIFF file")]
     NotRiff,
+    /// The RIFF container is not an AVI movie.
     #[error("not an AVI file")]
     NotAvi,
+    /// The movie has no video stream.
     #[error("no video stream found")]
     NoVideoStream,
+    /// The file ends before a required part of the container.
     #[error("truncated input at byte {offset:#x} while reading {context}")]
     Truncated {
         offset: usize,

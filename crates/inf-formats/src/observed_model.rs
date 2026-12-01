@@ -1,3 +1,7 @@
+//! Loads recorded observations of how the original game drew its small health pickup model, so
+//! the port can be checked against what the original actually did. It is only for that one model
+//! and is not a general model player.
+//!
 //! Validated, source-specific healthsmall draw observations. This is not a
 //! `RuntimeFrame` producer or a general model executor.
 
@@ -16,9 +20,12 @@ use std::{
 };
 use thiserror::Error;
 
+/// Global model slot of the small health pickup.
 pub const HEALTHSMALL_GLOBAL_SLOT: u16 = 168;
+/// Checksum of the source recording the health pickup observation was made from.
 pub const HEALTHSMALL_SOURCE_SHA256: &str =
     "FC7131397DE35138999DE9C317FDF31CABBF1B77738714C17B764EBF66454A92";
+/// Checksum of the retail executable the observation was recorded on.
 pub const HEALTHSMALL_RETAIL_SHA256: &str =
     "BF09F66E3685D4990D95DA13D4BE1CA7E293FB31CDDCCC90BD575882921E4956";
 const ENTRY_BYTES: usize = 4696;
@@ -26,18 +33,23 @@ const CONTEXT_BYTES: usize = 428;
 const SLOT_BYTES: usize = 24;
 const VERTEX_SLOTS: usize = 170;
 
+/// Everything that can go wrong while loading an observation file.
 #[derive(Debug, Error)]
 pub enum ObservationError {
+    /// The observation file could not be read.
     #[error("cannot read observation file {path}: {source}")]
     Io {
         path: PathBuf,
         #[source]
         source: std::io::Error,
     },
+    /// The observation file is larger than the allowed limit.
     #[error("observation file {path} exceeds {limit} bytes")]
     TooLarge { path: PathBuf, limit: usize },
+    /// The observation is not valid.
     #[error("invalid healthsmall observation: {0}")]
     Invalid(String),
+    /// The observation metadata could not be parsed.
     #[error("invalid observation metadata: {0}")]
     Metadata(#[from] serde_json::Error),
 }
@@ -73,18 +85,28 @@ impl std::str::FromStr for TtdPosition {
     }
 }
 
+/// The point in the original's draw routine at which a value was recorded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ObservedModelStage {
+    /// The start of the draw routine.
     Entry,
+    /// The F5 stage of the recorded draw.
     F5,
+    /// A call out to another routine.
     Call,
+    /// A return from a call.
     Return,
+    /// A write to the model state.
     Write,
+    /// The stage where command 05 of the model program runs.
     Op05,
+    /// The stage right after command 05.
     Post05,
+    /// The end of the draw routine.
     End,
 }
 impl ObservedModelStage {
+    /// The stage name as written in the observation file.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Entry => "entry",
@@ -99,6 +121,7 @@ impl ObservedModelStage {
     }
 }
 
+/// One recorded event of the model draw.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ObservedModelEvent {
     pub stage: ObservedModelStage,
@@ -108,11 +131,13 @@ pub struct ObservedModelEvent {
     pub entry_address: u32,
     pub args_address: u32,
 }
+/// A transform recorded during the model draw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ObservedModelTransform {
     pub origin: [i32; 3],
     pub basis: NativeBasis,
 }
+/// A callback recorded during the model draw, with what it returned.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ObservedModelCallback {
     pub object_address: u32,
@@ -133,6 +158,7 @@ pub struct ObservedProjectionSlot {
     pub fog: u8,
     pub raw: [u8; SLOT_BYTES],
 }
+/// Where an observation came from and which build recorded it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ObservationProvenance {
     pub bundle_path: PathBuf,
@@ -149,6 +175,7 @@ pub struct ObservationProvenance {
     pub start_position: TtdPosition,
     pub scanned_invocations: u32,
 }
+/// The recorded snapshots of the small health pickup.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HealthSmallSnapshots {
     pub model_entry_before: Vec<u8>,
@@ -162,6 +189,7 @@ pub struct HealthSmallSnapshots {
     pub metadata_json: Vec<u8>,
     pub transcript: String,
 }
+/// A complete observation of how the small health pickup was drawn.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HealthSmallObservation {
     pub provenance: ObservationProvenance,

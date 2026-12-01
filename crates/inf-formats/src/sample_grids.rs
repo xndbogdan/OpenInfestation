@@ -1,3 +1,6 @@
+//! Reads grids of height and material samples from handler 10 records, for the three roles the
+//! original terrain code uses.
+//!
 //! Consumer-specific views of Handler-10 buffers used by `00470170`.
 //! The fixed-record parser remains the lossless authority. This module names
 //! only the three global-slot roles that the native consumer actually reads;
@@ -8,11 +11,15 @@ use thiserror::Error;
 
 use crate::{ByteSpan, Handler10Record};
 
+/// What a sample grid is used for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SampleGridRole {
+    /// Samples of eight signed words each.
     EightWordSamples,
+    /// A mask of four samples.
     FourSampleMask,
+    /// An index into the material table for each sample.
     MaterialIndices,
 }
 
@@ -35,13 +42,17 @@ impl SampleGridRole {
     }
 }
 
+/// The values stored in a sample grid.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "encoding", content = "values", rename_all = "snake_case")]
 pub enum SampleGridValues {
+    /// Groups of eight signed words.
     SignedWords8(Vec<[i16; 8]>),
+    /// Signed bytes.
     SignedBytes(Vec<i8>),
 }
 
+/// One grid of samples: its size, role and values.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SampleGrid {
     pub role: SampleGridRole,
@@ -57,6 +68,7 @@ pub struct SampleGrid {
 }
 
 impl SampleGrid {
+    /// The number of samples in the grid.
     pub fn sample_count(&self) -> usize {
         match &self.samples {
             SampleGridValues::SignedWords8(values) => values.len(),
@@ -65,10 +77,13 @@ impl SampleGrid {
     }
 }
 
+/// Everything that can go wrong while reading a sample grid.
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum SampleGridError {
+    /// The payload is not valid.
     #[error("sample-grid payload {0:?} is outside the source")]
     InvalidPayload(ByteSpan),
+    /// A span lies outside the data.
     #[error("sample-grid {field} at allocation offset {offset:#x} needs {length} bytes in a {payload_len}-byte payload")]
     OutOfBounds {
         field: &'static str,
@@ -76,18 +91,22 @@ pub enum SampleGridError {
         length: usize,
         payload_len: usize,
     },
+    /// The grid width or height is invalid.
     #[error("unsupported sample-grid dimensions {width} by {height}")]
     InvalidDimensions { width: u32, height: u32 },
+    /// A size calculation overflowed.
     #[error("sample-grid dimensions overflow a bounded array")]
     SizeOverflow,
     #[error(
         "sample-grid metadata {actual:?} differs from the supported {role:?} layout {expected:?}"
     )]
+    /// The record's metadata is not supported.
     UnsupportedMetadata {
         role: SampleGridRole,
         expected: [u32; 4],
         actual: [u32; 4],
     },
+    /// The record's descriptor is not supported.
     #[error("sample-grid component descriptor {actual:?} differs from supported {expected:?}")]
     UnsupportedDescriptor {
         expected: Vec<u32>,

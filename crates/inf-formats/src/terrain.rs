@@ -1,3 +1,6 @@
+//! Reads the terrain of a world: a 512 by 512 grid of cells, each with a height, a material and a
+//! shade, plus sparse extra records for cells with special state.
+//!
 //! Handler-12 terrain resources.
 //!
 //! `Handler12_Load` (`FUN_004507D0`) copies one standard allocation, then
@@ -11,16 +14,24 @@ use thiserror::Error;
 
 use crate::{ByteSpan, HandlerFraming, HandlerRegion};
 
+/// Overlay handler number that holds the terrain.
 pub const TERRAIN_HANDLER: u8 = 12;
+/// Number of cells along one side of the terrain.
 pub const TERRAIN_GRID_SIDE: usize = 512;
+/// Total number of cells in the terrain.
 pub const TERRAIN_CELL_COUNT: usize = TERRAIN_GRID_SIDE * TERRAIN_GRID_SIDE;
+/// Size in bytes of the terrain prefix.
 pub const TERRAIN_PREFIX_BYTES: usize = 0x14;
+/// Size in bytes of one sparse record.
 pub const TERRAIN_RECORD_BYTES: usize = 4;
+/// Size in bytes of the fixed part of a terrain entry.
 pub const TERRAIN_ENTRY_FIXED_BYTES: usize = TERRAIN_PREFIX_BYTES
     + TERRAIN_CELL_BYTES
     + TERRAIN_BUCKET_SIZE_BYTES
     + TERRAIN_POINTER_PLACEHOLDER_BYTES;
+/// Number of terrain blend patterns.
 pub const TERRAIN_BLEND_COUNT: usize = 55;
+/// First texture resource number used by the blend textures.
 pub const TERRAIN_BLEND_TEXTURE_RESOURCE_BASE: u16 = 0x4fc;
 
 const TERRAIN_CELL_BYTES: usize = TERRAIN_CELL_COUNT * 2;
@@ -50,12 +61,14 @@ const TERRAIN_ORIENTATION_WORDS: [u32; 8] = [
 ];
 const TERRAIN_ORIENTATION_REMAP: [usize; 8] = [7, 6, 1, 0, 2, 3, 4, 5];
 
+/// Every terrain of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct TerrainBank {
     pub payload: ByteSpan,
     pub entries: Vec<TerrainEntry>,
 }
 
+/// One terrain: its prefix, cells and sparse records.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct TerrainEntry {
     pub span: ByteSpan,
@@ -76,14 +89,17 @@ impl TerrainEntry {
         terrain_cell_index(x, y).map(|index| self.cells[index])
     }
 
+    /// The cells of the terrain.
     pub fn cells(&self) -> &[TerrainCell] {
         &self.cells
     }
 
+    /// The records of one row, if the row exists.
     pub fn bucket(&self, y: usize) -> Option<&TerrainBucket> {
         self.buckets.get(y)
     }
 
+    /// The records of every row.
     pub fn buckets(&self) -> &[TerrainBucket] {
         &self.buckets
     }
@@ -94,6 +110,7 @@ impl TerrainEntry {
     }
 }
 
+/// The fixed header of a terrain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct TerrainPrefix {
     /// Signed fixed-point plane threshold. Scene state supplies its shift.
@@ -104,27 +121,33 @@ pub struct TerrainPrefix {
     pub unknown_10: u32,
 }
 
+/// One cell of the terrain: height, material and shade packed in 16 bits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct TerrainCell(u16);
 
 impl TerrainCell {
+    /// Wraps a raw cell value.
     pub const fn from_raw(raw: u16) -> Self {
         Self(raw)
     }
 
+    /// Gives back the raw cell value.
     pub const fn raw(self) -> u16 {
         self.0
     }
 
+    /// The height of the cell.
     pub const fn height_i8(self) -> i8 {
         self.0 as u8 as i8
     }
 
+    /// The material of the cell.
     pub const fn material(self) -> u8 {
         ((self.0 >> 8) & 0x03) as u8
     }
 
+    /// True if the cell has an extra sparse record.
     pub const fn has_sparse_record(self) -> bool {
         self.0 & 0x0400 != 0
     }
@@ -135,11 +158,13 @@ impl TerrainCell {
         self.0 & 0x0800 != 0
     }
 
+    /// The shade of the cell.
     pub const fn shade4(self) -> u8 {
         (self.0 >> 12) as u8
     }
 }
 
+/// The sparse records of one row.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct TerrainBucket {
     pub y: u16,
@@ -149,6 +174,7 @@ pub struct TerrainBucket {
     pub records: Vec<TerrainRecord>,
 }
 
+/// One sparse record: a cell position, its state and its resource.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct TerrainRecord {
     pub x: u16,
@@ -157,10 +183,12 @@ pub struct TerrainRecord {
 }
 
 impl TerrainRecord {
+    /// The low four bits of the state.
     pub const fn state_low_nibble(self) -> u8 {
         self.state & 0x0f
     }
 
+    /// The high four bits of the state.
     pub const fn state_high_nibble(self) -> u8 {
         self.state >> 4
     }
@@ -174,30 +202,38 @@ impl TerrainRecord {
 pub struct TerrainResourceLookup(u8);
 
 impl TerrainResourceLookup {
+    /// Wraps a raw value.
     pub const fn from_raw(raw: u8) -> Self {
         Self(raw)
     }
 
+    /// Gives back the raw value.
     pub const fn raw(self) -> u8 {
         self.0
     }
 
+    /// True if the value marks a special case.
     pub const fn is_special(self) -> bool {
         self.0 >= 0xfd
     }
 }
 
+/// Everything that can go wrong while reading terrain.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum TerrainError {
+    /// The handler was not the terrain handler.
     #[error("terrain parser requires handler 12, received handler {0}")]
     WrongHandler(u8),
 
+    /// The section is not framed the way terrain is.
     #[error("handler 12 requires standard framing")]
     WrongFraming,
 
+    /// The terrain data lies outside the overlay.
     #[error("handler 12 payload span {span:?} is outside the {input_len}-byte OVL")]
     PayloadOutOfBounds { span: ByteSpan, input_len: usize },
 
+    /// The fixed part of the terrain is cut short.
     #[error("handler 12 entry {entry} fixed data needs {needed} bytes, only {available} remain")]
     FixedDataTruncated {
         entry: u32,
@@ -205,12 +241,14 @@ pub enum TerrainError {
         available: usize,
     },
 
+    /// A row's record size is not a multiple of a record.
     #[error("handler 12 entry {entry} bucket {y} byte size {byte_size} is not divisible by four")]
     MisalignedBucketSize { entry: u32, y: u16, byte_size: u16 },
 
     #[error(
         "handler 12 entry {entry} sparse records need {needed} bytes, only {available} remain"
     )]
+    /// The sparse data is cut short.
     SparseDataTruncated {
         entry: u32,
         needed: usize,
@@ -220,6 +258,7 @@ pub enum TerrainError {
     #[error(
         "handler 12 entry {entry} bucket {y} record {record} x={x} is outside the 512-cell grid"
     )]
+    /// A record's column is outside the grid.
     RecordXOutOfRange {
         entry: u32,
         y: u16,
@@ -230,6 +269,7 @@ pub enum TerrainError {
     #[error(
         "handler 12 entry {entry} bucket {y} record {record} x={x} is not strictly after x={previous_x}"
     )]
+    /// The records of a row are not in order.
     RecordsNotStrictlySorted {
         entry: u32,
         y: u16,
@@ -241,16 +281,20 @@ pub enum TerrainError {
     #[error(
         "handler 12 entry {entry} sparse record ({x},{y}) has no corresponding cell bit 10 marker"
     )]
+    /// A record has no marked cell.
     RecordMissingCellMarker { entry: u32, x: u16, y: u16 },
 
     #[error(
         "handler 12 entry {entry} cell ({x},{y}) has bit 10 set but no corresponding sparse record"
     )]
+    /// A marked cell has no record.
     CellMarkerMissingRecord { entry: u32, x: u16, y: u16 },
 
+    /// Unused bytes follow the terrain.
     #[error("handler 12 has {remaining} trailing payload bytes after byte {offset:#x}")]
     TrailingPayloadBytes { offset: usize, remaining: usize },
 
+    /// A size calculation overflowed.
     #[error("integer overflow while parsing handler 12 entry {entry}")]
     IntegerOverflow { entry: u32 },
 }
@@ -474,6 +518,8 @@ const fn terrain_cell_index(x: usize, y: usize) -> Option<usize> {
     }
 }
 
+/// How four neighbouring terrain corners are reordered so one blend texture serves several
+/// arrangements.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[repr(u8)]
 #[serde(rename_all = "snake_case")]
@@ -497,6 +543,7 @@ pub enum TerrainBlendSymmetry {
 }
 
 impl TerrainBlendSymmetry {
+    /// Every blend ordering.
     pub const ALL: [Self; 8] = [
         Self::Identity,
         Self::SwapAc,
@@ -530,6 +577,7 @@ impl TerrainBlendSymmetry {
     }
 }
 
+/// One terrain blend: the neighbour pattern, the texture to use and how to turn it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct TerrainBlend {
     pub source_combo: u8,

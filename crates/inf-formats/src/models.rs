@@ -1,3 +1,9 @@
+//! Reads the game's 3D models out of an overlay file.
+//!
+//! Every vehicle, building, weapon and prop in the game is a model: a list of points, lighting
+//! normals and a small command program that draws faces from them. This module splits the model
+//! section into its entries and decodes each entry's command program without running it.
+//!
 //! Handler-8 model resources.
 //!
 //! `FUN_0050F5A0` loads repeated size/count sub-blocks and walks variable-size
@@ -11,10 +17,15 @@ use thiserror::Error;
 
 use crate::{ByteSpan, HandlerFraming, HandlerRegion, HandlerRequest, ModelSubBlock, OverlayKey};
 
+/// Overlay handler number that holds the 3D models.
 pub const MODEL_HANDLER: u8 = 8;
+/// Size in bytes of the fixed header at the start of every model entry.
 pub const MODEL_HEADER_BYTES: usize = 0x20;
+/// Deepest nesting of sub-programs the reader accepts before it gives up on a model.
 pub const MODEL_MAX_PROGRAM_DEPTH: usize = 64;
 
+/// Every model found in one overlay, with its original byte positions kept so the data can be
+/// written back out unchanged.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelBank {
     pub overlay: OverlayKey,
@@ -23,6 +34,7 @@ pub struct ModelBank {
     pub entries: Vec<ModelEntry>,
 }
 
+/// One block of consecutive models inside a model section.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelBlock {
     pub span: ByteSpan,
@@ -31,6 +43,7 @@ pub struct ModelBlock {
     pub entry_count: u16,
 }
 
+/// A single model: its header, points, lighting normals, command program and optional name.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelEntry {
     pub identity: ModelIdentity,
@@ -55,12 +68,15 @@ pub struct ModelEntry {
     pub padding: ByteSpan,
 }
 
+/// The two numbers that identify a model: its place in its own overlay and its place in the
+/// game-wide model list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct ModelIdentity {
     pub local_index: u16,
     pub global_index: u16,
 }
 
+/// A model's optional name text and where it sits in the file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelName {
     /// Name bytes excluding the terminating NUL.
@@ -70,6 +86,7 @@ pub struct ModelName {
 }
 
 impl ModelName {
+    /// The name bytes as they appear in the source file, if the model has a name.
     pub fn raw<'a>(&self, source: &'a [u8]) -> Option<&'a [u8]> {
         self.bytes.get(source)
     }
@@ -84,6 +101,8 @@ impl ModelName {
     }
 }
 
+/// The fixed header of a model: how big it is, how many points and shading slots it needs, and
+/// where its work ranges split.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelHeader {
     /// Compared against the renderer's near/far visibility thresholds.
@@ -116,36 +135,46 @@ pub struct ModelHeader {
 }
 
 impl ModelHeader {
+    /// How many lighting normals the model stores, worked out from its shading slot count.
     pub const fn raw_normal_count(self) -> usize {
         (self.shade_slot_count.saturating_sub(2) / 2) as usize
     }
 }
 
+/// Option bits in a model header.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct ModelFlags(u8);
 
 impl ModelFlags {
+    /// The model is always drawn with the near-range command table.
     pub const FORCE_NEAR_TABLE: u8 = 0x20;
+    /// The model carries no name text.
     pub const OMIT_NAME: u8 = 0x40;
 
+    /// Wraps the raw flag byte.
     pub const fn from_raw(raw: u8) -> Self {
         Self(raw)
     }
 
+    /// Gives back the raw flag byte.
     pub const fn raw(self) -> u8 {
         self.0
     }
 
+    /// True if the model must always use the near-range drawing table.
     pub const fn forces_near_table(self) -> bool {
         self.0 & Self::FORCE_NEAR_TABLE != 0
     }
 
+    /// True if the model has no name stored after it.
     pub const fn omits_name(self) -> bool {
         self.0 & Self::OMIT_NAME != 0
     }
 }
 
+/// One two-word record of a model's side program (extra effects attached to the model), kept as
+/// stored.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelAuxiliaryRecord {
     /// Lossless DWORD framing retained for exports; instruction boundaries
@@ -153,6 +182,7 @@ pub struct ModelAuxiliaryRecord {
     pub words: [u16; 2],
 }
 
+/// A point or direction in model space, three signed 16-bit coordinates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelVectorI16 {
     pub x: i16,
@@ -160,6 +190,7 @@ pub struct ModelVectorI16 {
     pub z: i16,
 }
 
+/// A model's command program: the list of draw and transform commands the game runs to draw it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelProgram {
     /// Includes this program's terminating low-byte-zero word.
@@ -168,6 +199,7 @@ pub struct ModelProgram {
     pub terminator: ByteSpan,
 }
 
+/// One command of a model program, with its position in the file and its decoded meaning.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelInstruction {
     pub span: ByteSpan,
@@ -175,22 +207,36 @@ pub struct ModelInstruction {
     pub kind: ModelInstructionKind,
 }
 
+/// What a model command does: draw a face, draw a fan of faces, draw a line, place another model,
+/// run a nested program, or something not yet decoded.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "data", rename_all = "snake_case")]
 pub enum ModelInstructionKind {
+    /// Draw one three-point face.
     Triangle(ModelTriangle),
+    /// Draw one four-point face.
     Quad(ModelQuad),
+    /// Draw a fan of triangles.
     TriangleFan(ModelTriangleFan),
+    /// Draw a line.
     Edge(ModelEdge),
+    /// Place another model here.
     ModelInstance(ModelInstance),
+    /// Run a nested program under its own transform.
     NestedProgram(ModelNestedProgram),
+    /// A list of values ended by a marker word.
     SentinelList(ModelSentinelList),
+    /// A command with a variable number of words, kept raw.
     VariableWords(ModelRawCommand),
+    /// A command that works on the renderer registers.
     RegisterOperation(ModelUnresolvedCommand),
+    /// A command whose meaning depends on runtime values.
     UnresolvedDynamic(ModelUnresolvedCommand),
+    /// A command kept as raw words.
     Opaque(ModelRawCommand),
 }
 
+/// A single three-point face of a model.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelTriangle {
     pub material: ModelMaterialRef,
@@ -199,13 +245,17 @@ pub struct ModelTriangle {
     pub flags: ModelFaceFlags,
 }
 
+/// How a triangle is lit: one shade for the whole face, or one per corner.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "refs", rename_all = "snake_case")]
 pub enum ModelTriangleLighting {
+    /// One shade for the whole triangle.
     Shared(ModelSlotRef),
+    /// One shade for each corner.
     PerVertex([ModelSlotRef; 3]),
 }
 
+/// A single four-point face of a model.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelQuad {
     pub material: ModelMaterialRef,
@@ -214,13 +264,17 @@ pub struct ModelQuad {
     pub flags: ModelFaceFlags,
 }
 
+/// How a quad is lit: one shade for the whole face, or one per corner.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "refs", rename_all = "snake_case")]
 pub enum ModelQuadLighting {
+    /// One shade for the whole quad.
     Shared(ModelSlotRef),
+    /// One shade for each corner.
     PerVertex([ModelSlotRef; 4]),
 }
 
+/// Which texture or material a face uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelMaterialRef {
     pub domain: ModelMaterialDomain,
@@ -234,6 +288,7 @@ pub struct ModelMaterialRef {
     pub global_id: i16,
 }
 
+/// Which resource table a face's material comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ModelMaterialDomain {
@@ -243,54 +298,68 @@ pub enum ModelMaterialDomain {
     Handler7Material,
 }
 
+/// A reference to one point slot of a model, with a flag for the mirrored copy.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(transparent)]
 pub struct ModelSlotRef(u16);
 
 impl ModelSlotRef {
+    /// Wraps the raw slot number.
     pub const fn from_raw(raw: u16) -> Self {
         Self(raw)
     }
 
+    /// Gives back the raw slot number.
     pub const fn raw(self) -> u16 {
         self.0
     }
 
+    /// The same slot, switched to the mirrored half of the model.
     pub const fn mirrored(self) -> Self {
         Self(self.0 ^ 1)
     }
 }
 
+/// Culling and mirroring options of a triangle or quad command.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct ModelFaceFlags(u16);
 
 impl ModelFaceFlags {
+    /// Hide the face when it points away from the camera.
     pub const CULL_ENABLE: u16 = 0x0100;
+    /// Reverse which way counts as facing away.
     pub const CULL_DIRECTION: u16 = 0x0200;
+    /// Also draw a mirrored copy of the face.
     pub const MIRROR_INSTANCE: u16 = 0x0400;
 
+    /// Reads the options out of a command word.
     pub const fn from_command(command: u16) -> Self {
         Self(command & 0xff00)
     }
 
+    /// Gives back the raw option bits.
     pub const fn raw(self) -> u16 {
         self.0
     }
 
+    /// True if back-facing faces are hidden.
     pub const fn cull_enabled(self) -> bool {
         self.0 & Self::CULL_ENABLE != 0
     }
 
+    /// True if the facing test is reversed.
     pub const fn reverse_cull_direction(self) -> bool {
         self.0 & Self::CULL_DIRECTION != 0
     }
 
+    /// True if a mirrored copy of the face is drawn too.
     pub const fn emits_mirror_instance(self) -> bool {
         self.0 & Self::MIRROR_INSTANCE != 0
     }
 }
 
+/// A fan of triangles that all share the first point.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelTriangleFan {
     pub flags: ModelFanFlags,
@@ -298,6 +367,7 @@ pub struct ModelTriangleFan {
     pub vertices: Vec<ModelFanVertex>,
 }
 
+/// Culling, texture and mirroring options of a triangle fan.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct ModelFanFlags(u16);
@@ -311,38 +381,48 @@ impl ModelFanFlags {
     pub const CULL_FROM_FIRST_TRIANGLE: u16 = 0x0002;
     /// Test every triangle independently instead of gating the complete fan.
     pub const CULL_EACH_TRIANGLE: u16 = 0x0004;
+    /// The fan's vertices carry texture coordinates.
     pub const TEXTURED_RECORDS: u16 = 0x0008;
+    /// Also draw a mirrored copy of the fan.
     pub const MIRROR_INSTANCE: u16 = 0x0010;
 
+    /// Wraps the raw option bits.
     pub const fn from_raw(raw: u16) -> Self {
         Self(raw)
     }
 
+    /// Gives back the raw option bits.
     pub const fn raw(self) -> u16 {
         self.0
     }
 
+    /// True if each fan vertex carries texture coordinates.
     pub const fn has_textured_records(self) -> bool {
         self.0 & Self::TEXTURED_RECORDS != 0
     }
 
+    /// True if the facing test is reversed.
     pub const fn reverse_cull_direction(self) -> bool {
         self.0 & Self::CULL_DIRECTION != 0
     }
 
+    /// True if hiding the first triangle hides the whole fan.
     pub const fn culls_from_first_triangle(self) -> bool {
         self.0 & Self::CULL_FROM_FIRST_TRIANGLE != 0
     }
 
+    /// True if every triangle of the fan is tested for facing on its own.
     pub const fn culls_each_triangle(self) -> bool {
         self.0 & Self::CULL_EACH_TRIANGLE != 0
     }
 
+    /// True if a mirrored copy of the fan is drawn too.
     pub const fn emits_mirror_instance(self) -> bool {
         self.0 & Self::MIRROR_INSTANCE != 0
     }
 }
 
+/// One corner of a fan: which point it uses, which shade it takes and how it is textured.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelFanVertex {
     pub vertex: ModelSlotRef,
@@ -350,12 +430,15 @@ pub struct ModelFanVertex {
     pub attributes: ModelFanVertexAttributes,
 }
 
+/// Whether a fan corner is plain or carries texture coordinates.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ModelFanVertexAttributes {
+    /// A corner with shading only.
     Untextured {
         lighting_and_end: [u16; 2],
     },
+    /// A corner with texture coordinates as well as shading.
     Textured {
         /// Unsigned Q0.16 UV values. `FUN_004B4660` multiplies these words by
         /// the selected Handler-3 texture width/height to produce 16.16 texel
@@ -365,6 +448,7 @@ pub enum ModelFanVertexAttributes {
     },
 }
 
+/// A straight line drawn between two points of the model.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelEdge {
     pub edge_type: u16,
@@ -372,6 +456,7 @@ pub struct ModelEdge {
     pub vertices: [ModelSlotRef; 2],
 }
 
+/// A command that places another model inside this one, with its orientation and extra state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelInstance {
     pub orientation: ModelOrientation,
@@ -383,33 +468,40 @@ pub struct ModelInstance {
     pub dependencies: Vec<ModelDynamicDependency>,
 }
 
+/// A reference to another model by resource number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct ModelResourceRef(i16);
 
 impl ModelResourceRef {
+    /// Wraps the raw resource number.
     pub const fn from_raw(raw: u16) -> Self {
         Self(raw as i16)
     }
 
+    /// Gives back the raw resource number.
     pub const fn raw(self) -> i16 {
         self.0
     }
 }
 
+/// How a placed model is turned: which axes swap and flip.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct ModelOrientation(u16);
 
 impl ModelOrientation {
+    /// Wraps the raw orientation bits.
     pub const fn from_raw(raw: u16) -> Self {
         Self(raw)
     }
 
+    /// Gives back the raw orientation bits.
     pub const fn raw(self) -> u16 {
         self.0
     }
 
+    /// True if the placed model uses the basis saved earlier instead of a fixed axis mapping.
     pub const fn uses_saved_basis(self) -> bool {
         self.0 & 7 == 6
     }
@@ -439,14 +531,19 @@ impl ModelOrientation {
     }
 }
 
+/// One of the three model axes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ModelAxis {
+    /// The left-right axis.
     X,
+    /// The up-down axis.
     Y,
+    /// The forward-back axis.
     Z,
 }
 
+/// A command that runs a smaller program inside the current model, under its own transform.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelNestedProgram {
     pub kind: ModelNestedKind,
@@ -455,74 +552,101 @@ pub struct ModelNestedProgram {
     pub dependencies: Vec<ModelDynamicDependency>,
 }
 
+/// The kind of transform a nested program runs under.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ModelNestedKind {
+    /// A plain transform.
     Transform,
+    /// A transform that also reorients the nested model.
     OrientedTransform,
 }
 
+/// A list of values that ends at a marker word.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelSentinelList {
     pub values: Vec<u16>,
     pub terminator: u16,
 }
 
+/// A command kept as raw words because its meaning is not decoded.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelRawCommand {
     pub arguments: Vec<u16>,
 }
 
+/// A command kept as raw words that depends on values only known when the game runs.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelUnresolvedCommand {
     pub arguments: Vec<u16>,
     pub dependencies: Vec<ModelDynamicDependency>,
 }
 
+/// A runtime value that a model command needs but that is not stored in the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ModelDynamicDependency {
+    /// The camera view plane.
     ViewPlane,
+    /// The distance from the camera.
     CameraDistance,
+    /// A value supplied by a callback in packed form.
     PackedValueCallback,
+    /// The renderer register file.
     RegisterFile,
+    /// The random number source.
     RandomSource,
+    /// The parent model point slots.
     ParentVertexSlots,
+    /// The renderer projection.
     RendererProjection,
+    /// A custom vertex callback.
     CustomVertexCallback,
+    /// The current transform state.
     TransformState,
+    /// The catalogue of other models.
     ExternalModelCatalog,
+    /// A transform basis saved earlier.
     SavedTransformBasis,
 }
 
+/// Everything that can go wrong while reading a model section.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ModelError {
+    /// The model's side program was malformed.
     #[error(transparent)]
     Auxiliary(#[from] crate::ModelAuxiliaryError),
+    /// The handler was not the model handler.
     #[error("model parser requires handler 8, received handler {0}")]
     WrongHandler(u8),
 
+    /// The section was not split into model sub-blocks.
     #[error("handler 8 requires model-sub-block framing")]
     WrongFraming,
 
+    /// The request asked for a different number of models than the section holds.
     #[error("handler 8 request count {request} does not match framed count {framed}")]
     RequestCountMismatch { request: i16, framed: u32 },
 
+    /// A stored span points outside the overlay.
     #[error("handler 8 span {span:?} is outside the {input_len}-byte OVL")]
     SpanOutOfBounds { span: ByteSpan, input_len: usize },
 
+    /// A model header is cut short.
     #[error("model entry {entry} header at byte {offset:#x} is truncated")]
     TruncatedHeader { entry: u16, offset: usize },
 
     #[error(
         "model entry {entry} at byte {offset:#x} has invalid shade-slot count {count}; expected an even value of at least 2"
     )]
+    /// A model's shading slot count is invalid.
     InvalidShadeSlotCount {
         entry: u16,
         offset: usize,
         count: u16,
     },
 
+    /// A model's point ranges are invalid.
     #[error("model entry {entry} at byte {offset:#x} has invalid vertex preprocessing ranges {ranges:?} for {slots} slots")]
     InvalidVertexRanges {
         entry: u16,
@@ -531,6 +655,7 @@ pub enum ModelError {
         slots: u16,
     },
 
+    /// A model's shading ranges are invalid.
     #[error("model entry {entry} at byte {offset:#x} has invalid shade preprocessing ranges {ranges:?} for {slots} slots")]
     InvalidShadeRanges {
         entry: u16,
@@ -539,12 +664,14 @@ pub enum ModelError {
         slots: u16,
     },
 
+    /// A size calculation overflowed.
     #[error("integer overflow at byte {offset:#x} while computing {context}")]
     IntegerOverflow {
         offset: usize,
         context: &'static str,
     },
 
+    /// A model entry is cut short.
     #[error("model entry {entry} at byte {offset:#x} needs {needed} bytes, but its sub-block has {available}")]
     TruncatedEntry {
         entry: u16,
@@ -556,20 +683,25 @@ pub enum ModelError {
     #[error(
         "named model entry {entry} at byte {offset:#x} has no NUL terminator in its sub-block"
     )]
+    /// A model name has no terminating zero.
     UnterminatedName { entry: u16, offset: usize },
 
+    /// Unexpected bytes follow a block.
     #[error("model sub-block at byte {block_offset:#x} has {remaining} trailing bytes after its declared entries")]
     TrailingBlockBytes {
         block_offset: usize,
         remaining: usize,
     },
 
+    /// A model has no entry in the global model mapping.
     #[error("model local index {local_index} has no global handler-8 mapping")]
     MissingGlobalMapping { local_index: u16 },
 
+    /// The section lists more models than the game allows.
     #[error("model entry count exceeds the on-disk u16 index range")]
     TooManyEntries,
 
+    /// A command is cut short.
     #[error("model command {opcode:#04x} at byte {offset:#x} needs {needed} argument words, only {remaining} remain")]
     TruncatedCommand {
         offset: usize,
@@ -578,33 +710,41 @@ pub enum ModelError {
         remaining: usize,
     },
 
+    /// A program does not end with its terminator word.
     #[error("model program starting at byte {program_offset:#x} has no low-byte-zero terminator before byte {offset:#x}")]
     MissingProgramTerminator {
         program_offset: usize,
         offset: usize,
     },
 
+    /// Sub-programs are nested deeper than the allowed limit.
     #[error("model command nesting exceeds {max_depth} levels at byte {offset:#x}")]
     ProgramTooDeep { offset: usize, max_depth: usize },
 
+    /// A command uses an opcode the reader does not know.
     #[error("unassigned model opcode {opcode:#04x} at byte {offset:#x}")]
     UnknownOpcode { offset: usize, opcode: u8 },
 
+    /// Extra words follow the end of a program.
     #[error("model program terminates at byte {offset:#x} with {remaining} trailing words")]
     TrailingProgramWords { offset: usize, remaining: usize },
 
+    /// A fan has too few vertices to form a triangle.
     #[error("triangle-fan command at byte {offset:#x} terminates after {records} records; the runtime requires at least 3")]
     FanTooShort { offset: usize, records: usize },
 
+    /// A fan never reaches its end marker.
     #[error("triangle-fan command at byte {offset:#x} has no record end marker")]
     UnterminatedFan { offset: usize },
 
+    /// A list never reaches its end marker.
     #[error("sentinel-list opcode {opcode:#04x} at byte {offset:#x} has no FFFF terminator")]
     UnterminatedSentinelList { offset: usize, opcode: u8 },
 
     #[error(
         "model-instance command at byte {offset:#x} has invalid argument byte count {byte_len}"
     )]
+    /// A placed-model command has an impossible length.
     InvalidInstanceLength { offset: usize, byte_len: u16 },
 }
 

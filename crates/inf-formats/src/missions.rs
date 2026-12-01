@@ -1,3 +1,6 @@
+//! Reads the mission resources of an overlay: where objects are placed in the world and the
+//! numbers that set up each mission.
+//!
 //! Fixed-layout mission resources from Handlers 11 and 15.
 
 use serde::Serialize;
@@ -5,18 +8,25 @@ use thiserror::Error;
 
 use crate::{ByteSpan, HandlerFraming, HandlerRegion};
 
+/// Overlay handler number that holds the mission placements.
 pub const MISSION_PLACEMENT_HANDLER: u8 = 11;
+/// Overlay handler number that holds the mission parameters.
 pub const MISSION_PARAMETER_HANDLER: u8 = 15;
+/// Size in bytes of a placement table.
 pub const MISSION_PLACEMENT_BYTES: usize = 0x400;
+/// Number of placement slots in a table.
 pub const MISSION_PLACEMENT_SLOTS: usize = 256;
+/// Size in bytes of one mission parameter record.
 pub const MISSION_PARAMETER_BYTES: usize = 0x14;
 
+/// Every placement table of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct MissionPlacementBank {
     pub payload: ByteSpan,
     pub entries: Vec<MissionPlacementTable>,
 }
 
+/// One table of placement slots.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct MissionPlacementTable {
     pub local_index: u32,
@@ -24,6 +34,7 @@ pub struct MissionPlacementTable {
     pub slots: Vec<MissionPlacementSlot>,
 }
 
+/// One placement slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct MissionPlacementSlot {
     pub slot: u16,
@@ -33,12 +44,14 @@ pub struct MissionPlacementSlot {
     pub parameter_word: u16,
 }
 
+/// Every mission parameter record of one overlay.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct MissionParameterBank {
     pub payload: ByteSpan,
     pub entries: Vec<MissionParameters>,
 }
 
+/// The numbers that set up one mission.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct MissionParameters {
     pub local_index: u32,
@@ -46,14 +59,18 @@ pub struct MissionParameters {
     pub fields: [u32; 5],
 }
 
+/// Everything that can go wrong while reading mission resources.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum MissionError {
+    /// The handler was not the expected mission handler.
     #[error("mission parser requires handler 11 or 15, received handler {0}")]
     WrongHandler(u8),
 
+    /// The section is not framed the way missions are.
     #[error("mission handlers require standard framing")]
     WrongFraming,
 
+    /// The mission data lies outside the overlay.
     #[error("handler {handler} payload span {span:?} is outside the {input_len}-byte OVL")]
     PayloadOutOfBounds {
         handler: u8,
@@ -64,6 +81,7 @@ pub enum MissionError {
     #[error(
         "handler {handler} payload has {actual} bytes; {count} entries require exactly {expected}"
     )]
+    /// The mission data has the wrong size.
     PayloadSizeMismatch {
         handler: u8,
         count: u32,
@@ -71,10 +89,12 @@ pub enum MissionError {
         actual: usize,
     },
 
+    /// A size calculation overflowed.
     #[error("integer overflow while sizing handler {handler} with {count} entries")]
     IntegerOverflow { handler: u8, count: u32 },
 }
 
+/// Reads the mission placements of an overlay.
 pub fn parse_mission_placements(
     source: &[u8],
     region: &HandlerRegion,
@@ -107,6 +127,7 @@ pub fn parse_mission_placements(
     Ok(MissionPlacementBank { payload, entries })
 }
 
+/// Reads the mission parameters of an overlay.
 pub fn parse_mission_parameters(
     source: &[u8],
     region: &HandlerRegion,

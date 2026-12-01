@@ -1,3 +1,6 @@
+//! Reads the factory shop tables out of the retail executable: the list of products a factory
+//! sells, the layout of the shop's menu rows, and which rows are the energy upgrades.
+//!
 //! The factory shop's executable tables: the product records `0042F250`
 //! returns, the row templates and layout group the shop menu `00431000`
 //! copies, and the upgrade IDs its Energy Distribution rows test.
@@ -11,28 +14,36 @@ use crate::{
 
 /// `0042F250` below index 0x12: the products every factory lists.
 pub const FACTORY_COMMON_PRODUCTS_ADDRESS: u32 = 0x0053_20d8;
+/// How many products every factory lists before its own list begins.
 pub const FACTORY_COMMON_PRODUCTS: usize = 0x12;
 /// From index 0x12 on, the list named by factory `+15C` (0 or 1). Each list
 /// ends with a record whose name WORD is `0xFFFF`.
 pub const FACTORY_PRODUCT_LIST_ADDRESSES: [u32; 2] = [0x0053_2240, 0x0053_2348];
+/// Size in bytes of one product record.
 pub const FACTORY_PRODUCT_BYTES: usize = 0x14;
 /// The longest list the parser follows before requiring its terminator.
 const FACTORY_PRODUCT_LIST_LIMIT: usize = 64;
 /// The ten 32-byte row templates `00431000` copies (`00532478..00532598`).
 pub const FACTORY_SHOP_ROWS_ADDRESS: u32 = 0x0053_2478;
+/// Number of menu rows in the factory shop.
 pub const FACTORY_SHOP_ROWS: u32 = 10;
 /// The 0x50-byte layout group: four layouts and the zero terminator.
 pub const FACTORY_SHOP_LAYOUTS_ADDRESS: u32 = 0x0053_25b8;
 /// The WORD IDs `00431000` tests for its seven Energy Distribution rows.
 pub const FACTORY_UPGRADE_IDS_ADDRESS: u32 = 0x0053_2608;
+/// Number of energy upgrade rows in the shop.
 pub const FACTORY_UPGRADE_ROWS: usize = 7;
 
+/// Everything that can go wrong while reading the shop tables.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FactoryShopTableError {
+    /// The executable could not be mapped.
     #[error(transparent)]
     Executable(#[from] FrontendExecutableError),
+    /// A frontend record could not be read.
     #[error(transparent)]
     Frontend(#[from] FrontendError),
+    /// A product list has no terminator record.
     #[error("factory product list {address:#010x} has no terminator within {limit} records")]
     MissingTerminator { address: u32, limit: usize },
 }
@@ -64,11 +75,13 @@ pub struct FactoryProduct {
 }
 
 impl FactoryProduct {
+    /// True if this record is the marker that ends a product list.
     pub fn is_terminator(&self) -> bool {
         self.name == 0xffff
     }
 }
 
+/// The products a factory sells: the common ones and the two possible extra lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FactoryProducts {
     pub common: Vec<FactoryProduct>,
@@ -106,6 +119,7 @@ fn product(address: u32, bytes: &[u8]) -> FactoryProduct {
     }
 }
 
+/// Reads the factory product lists from the executable.
 pub fn parse_factory_products(
     source: FrontendExecutable<'_>,
 ) -> Result<FactoryProducts, FactoryShopTableError> {
@@ -145,6 +159,7 @@ pub fn parse_factory_products(
     Ok(FactoryProducts { common, lists })
 }
 
+/// Reads the IDs of the shop's energy upgrade rows.
 pub fn parse_factory_upgrade_ids(
     source: FrontendExecutable<'_>,
 ) -> Result<[u16; FACTORY_UPGRADE_ROWS], FactoryShopTableError> {
