@@ -676,7 +676,7 @@ impl ObjectArena {
         barrier: ObjectId,
         code: i32,
     ) -> Result<Selector69Message, ObjectError> {
-        let grant = self.actor(barrier)?.word_7a;
+        let grant = self.actor(barrier)?.grant_id;
         let state = self.selector69_mut(barrier)?;
         match code {
             7 => {

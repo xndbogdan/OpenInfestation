@@ -112,7 +112,7 @@ impl Selector12DyingHost for Host {
             assert_eq!(*rng, 0x8765_4321);
         }
         // A failed lower service may have already published its own prefix.
-        arena.actor_mut(actor).unwrap().word_74 = 123;
+        arena.actor_mut(actor).unwrap().size_eighth = 123;
         if self.stop == Some("burst") {
             Err("burst")
         } else {
@@ -230,7 +230,7 @@ fn burst_observes_fresh_refresh_position_rng_and_published_scales() {
         }]
     );
     assert_eq!(rng, 0x8765_4321);
-    assert_eq!(arena.actor(actor).unwrap().word_74, 123);
+    assert_eq!(arena.actor(actor).unwrap().size_eighth, 123);
     assert_eq!(arena.derived_actor(actor).unwrap().word_16c, Some(0x8000));
 }
 

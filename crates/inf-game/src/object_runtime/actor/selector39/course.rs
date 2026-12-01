@@ -259,7 +259,7 @@ impl ObjectArena {
         seconds: u8,
         host: &mut H,
     ) -> Result<(), Selector39Error<H::Error>> {
-        let index = self.actor(target)?.byte_78 as i8;
+        let index = self.actor(target)?.death_index as i8;
         host.mark_death(self, index)
             .map_err(|error| Selector39Error::Host {
                 target,
@@ -329,14 +329,14 @@ impl ObjectArena {
         // 0043BADD: another live actor of the same resource and grant ID
         // leaves the grant for later.
         let actor = self.actor(target)?;
-        let (handle, grant) = (actor.handle, actor.word_7a);
+        let (handle, grant) = (actor.handle, actor.grant_id);
         let resource = self.object(target)?.base.resource_word;
         for &other in self.actor_list() {
             let state = self.actor(other)?;
             if state.handle != handle
                 && self.object(other)?.base.resource_word == resource
                 && state.life_state == 3
-                && state.word_7a == grant
+                && state.grant_id == grant
             {
                 return Ok(());
             }
@@ -516,7 +516,7 @@ impl ObjectArena {
             self.owned_mut(target)?.state.base.dirty_word |= 0x0100;
             self.actor_mut(target)?.rotating.visual.model_word = model;
             host.refresh_model(self, target).map_err(at(0x0040_dc3a))?;
-            self.actor_mut(target)?.word_74 = 0;
+            self.actor_mut(target)?.size_eighth = 0;
             let angle = (host.random() & 0xffff) as i32;
             let mut basis = self.actor(target)?.rotating.basis;
             host.basis_math()

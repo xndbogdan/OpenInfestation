@@ -346,7 +346,7 @@ impl ObjectArena {
         if classification != selection.classification {
             if classification == 0 || (self.actor(candidate)?.life_state as i32) < 3 {
                 if distance_squared < selection.quarter_radius_squared {
-                    let id = u32::from(self.actor(candidate)?.word_7a);
+                    let id = u32::from(self.actor(candidate)?.grant_id);
                     // Native signed wrapped Y <512; negative Y has no abs gate.
                     if id != 0 && delta[1] < 512 {
                         let Family429e20Class::Selector12(state) =

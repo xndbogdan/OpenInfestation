@@ -299,7 +299,7 @@ impl ObjectArena {
         let word_184 = word_184.ok_or(DerivedActorError::NotSelector2(vehicle))?;
         self.actor_mut(vehicle)
             .map_err(|_| DerivedActorError::NotSelector2(vehicle))?
-            .word_8c = (word_184 as u16).wrapping_shl(1);
+            .mass = (word_184 as u16).wrapping_shl(1);
         Ok(())
     }
 

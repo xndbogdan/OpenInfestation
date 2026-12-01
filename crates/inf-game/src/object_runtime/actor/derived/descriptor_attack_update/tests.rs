@@ -342,7 +342,7 @@ fn live_follow_refresh_commits_cache_even_when_lifecycle_bypasses_retarget() {
             .unwrap(),
     );
     let live = arena.actor_mut(referent).unwrap();
-    live.word_74 = 31;
+    live.size_eighth = 31;
     live.velocity = [1, 32768, 65535];
     live.life_state = 1;
     arena.owned_mut(referent).unwrap().state.base.flags |= 0x40000;

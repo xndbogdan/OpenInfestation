@@ -44,7 +44,7 @@ fn snapshot(arena: &ObjectArena, id: ObjectId, rng: u32, process_null: u32) -> V
         "elapsed":arena.family428650_actor(id).unwrap().words_188_19c[0].unwrap(),
         "status":arena.family428650_actor(id).unwrap().word_228,"stage":family.word_240,
         "size":base.size,"dirty":base.dirty_word,"model":actor.rotating.visual.model_word,
-        "word74":actor.word_74,"death_sound":derived.sound_words_17c_182.unwrap()[3],
+        "word74":actor.size_eighth,"death_sound":derived.sound_words_17c_182.unwrap()[3],
         "death_model":family.word_262,"death_flags":family.word_264,
         "position":base.position_words.unwrap(),"helper":helper.is_some(),
         "helper_byte":helper.map(|h|h.byte_0c),"rng":rng,"process_null":process_null})
@@ -76,7 +76,7 @@ fn supply(
             "size" => arena.owned_mut(actor).unwrap().state.base.size = n(v) as u16,
             "dirty" => arena.owned_mut(actor).unwrap().state.base.dirty_word = n(v) as u16,
             "model" => arena.actor_mut(actor).unwrap().rotating.visual.model_word = n(v) as u16,
-            "word74" => arena.actor_mut(actor).unwrap().word_74 = n(v) as u16,
+            "word74" => arena.actor_mut(actor).unwrap().size_eighth = n(v) as u16,
             "death_sound" => {
                 arena.derived_actor_mut(actor).unwrap().sound_words_17c_182 =
                     Some([0, 0, 0, n(v) as u16])

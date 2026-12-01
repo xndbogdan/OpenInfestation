@@ -374,7 +374,7 @@ impl ObjectArena {
         let player = self
             .first_player()
             .ok_or(Selector49Error::MissingPlayer(object))?;
-        let grant = self.actor(object)?.word_7a;
+        let grant = self.actor(object)?.grant_id;
         host.grant(self, player, grant).map_err(fail(0x0047_6535))?;
         host.terrain_event();
         let state = self.selector49_mut(object)?;
@@ -399,7 +399,7 @@ impl ObjectArena {
         object: ObjectId,
         world_completion: &[u32; 4],
     ) -> Result<(), ObjectError> {
-        let index = self.actor(object)?.byte_78 as i8;
+        let index = self.actor(object)?.death_index as i8;
         if crate::object_runtime::world_load::world_completion_bit(world_completion, index) {
             self.dispose(object)?;
         }

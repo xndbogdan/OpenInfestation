@@ -650,7 +650,7 @@ impl ObjectArena {
         }
         let excess = speed.wrapping_sub(threshold);
         let damage = (isqrt_48efc0(excess) as i32).wrapping_mul(excess) >> 4;
-        let damage = (i32::from(actor.word_8c).wrapping_mul(damage) >> 6).min(0xffff);
+        let damage = (i32::from(actor.mass).wrapping_mul(damage) >> 6).min(0xffff);
         Ok(Some(ActorDamagePacket {
             strength: damage as u16 as i16,
             channel: CRUSH_CHANNEL,

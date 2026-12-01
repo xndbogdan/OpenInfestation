@@ -115,7 +115,7 @@ pub fn apply_actor_radius_effect<H: ActorRadiusEffectHost>(
                 std::array::from_fn(|axis| position[axis].wrapping_sub(origin[axis]) as i16);
             let square = math::squared_word_distance(delta);
             if square < radius_squared {
-                let mobile = flags & 8 == 0 && arena.actor(actor)?.word_8c < 0x800;
+                let mobile = flags & 8 == 0 && arena.actor(actor)?.mass < 0x800;
                 // Direct 0048EFC0 on the signed DWORD square, then sign extend
                 // low AX. Unlike terrain 00462DA0, no divide-by-four branch.
                 let distance = math::direct_word_distance(square);
@@ -139,8 +139,8 @@ pub fn apply_actor_radius_effect<H: ActorRadiusEffectHost>(
                         outcome.alternate_hits = outcome.alternate_hits.wrapping_add(1);
                     }
                     // 00479983 rereads mass after damage; flag8 is not retested.
-                    if mobile && arena.actor(actor)?.word_8c < 0x800 {
-                        let mass = arena.actor(actor)?.word_8c;
+                    if mobile && arena.actor(actor)?.mass < 0x800 {
+                        let mass = arena.actor(actor)?.mass;
                         let scale = if mass < 128 {
                             256 // This arm consumes neither network query.
                         } else {

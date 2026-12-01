@@ -463,7 +463,7 @@ impl ObjectArena {
         saved: [u16; 3],
     ) -> Result<i16, ObjectError> {
         let length = self.velocity_change_length(actor, saved)?;
-        let scaled = i32::from(self.actor(actor)?.word_8c).wrapping_mul(length as i32);
+        let scaled = i32::from(self.actor(actor)?.mass).wrapping_mul(length as i32);
         // 0047B5F9..60A: signed division by 192 through 2AAAAAAB and SAR 5.
         let high = ((i64::from(scaled) * 0x2aaa_aaab) >> 32) as i32 >> 5;
         Ok(high.wrapping_add((high as u32 >> 31) as i32) as i16)

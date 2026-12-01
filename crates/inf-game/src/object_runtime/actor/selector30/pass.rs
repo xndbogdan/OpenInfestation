@@ -85,7 +85,7 @@ impl ObjectArena {
             let original = original.ok_or(Selector30Error::MissingInitialSelector(gate))?;
             self.owned_mut(gate).map_err(invalid)?.state.base.dirty_word |= 2;
             self.actor_mut(gate).map_err(invalid)?.team = team;
-            let index = self.actor(gate).map_err(invalid)?.byte_78 as i8;
+            let index = self.actor(gate).map_err(invalid)?.death_index as i8;
             entry.record = Some(if (original == ALIEN_TEAM) != (team == ALIEN_TEAM) {
                 GateRecord::Mark(index)
             } else {
@@ -204,7 +204,7 @@ impl ObjectArena {
             return Ok(false);
         }
         let player = host.find_player(self, actor).map_err(at(0x0048_bea9))?;
-        let grant = self.actor(gate)?.word_7a;
+        let grant = self.actor(gate)?.grant_id;
         if let (Some(player), true) = (player, grant != 0) {
             host.grant(self, player, grant).map_err(at(0x0048_bec8))?;
         }

@@ -106,7 +106,9 @@ impl ObjectArena {
                     let distance =
                         (-400_i32).wrapping_sub(projected_speed / 5).max(-1000) as i16 as i32;
                     let mut eye = offset_position(position, forward, f64::from(distance));
-                    eye[1] = eye[1].wrapping_add(actor_state.word_74).wrapping_add(150);
+                    eye[1] = eye[1]
+                        .wrapping_add(actor_state.size_eighth)
+                        .wrapping_add(150);
                     CameraDesiredTargets {
                         eye_position: eye,
                         eye_velocity: actor_velocity,

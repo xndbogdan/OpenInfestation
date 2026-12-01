@@ -272,7 +272,7 @@ fn reached_unknown_allocation_after_registration_keeps_completed_serial_prefix()
     let ObjectClass::Actor(retired_actor) = retired.class else {
         unreachable!()
     };
-    assert_eq!(retired_actor.byte_78, 0);
+    assert_eq!(retired_actor.death_index, 0);
     assert_eq!(arena.world_load_state().actor_serial_3d0, 1);
     let before = format!("{arena:?}");
     assert_eq!(

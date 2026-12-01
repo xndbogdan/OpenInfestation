@@ -153,8 +153,8 @@ impl ObjectArena {
             self.family428650_actor_mut(actor)?.word_22e |= 1;
             return Ok(());
         }
-        let partner_mass = u32::from(self.actor(other)?.word_8c) << 3;
-        if partner_mass <= u32::from(self.actor(actor)?.word_8c)
+        let partner_mass = u32::from(self.actor(other)?.mass) << 3;
+        if partner_mass <= u32::from(self.actor(actor)?.mass)
             || self.actor(other)?.life_state != 3
             || self.derived_actor(actor)?.target_154.is_some()
         {

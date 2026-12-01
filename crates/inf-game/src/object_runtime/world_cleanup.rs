@@ -246,7 +246,7 @@ impl ObjectArena {
                 );
             }
         }
-        let index = i32::from(self.actor(object)?.byte_78 as i8);
+        let index = i32::from(self.actor(object)?.death_index as i8);
         let inhibit = mission.inhibit_byte_08;
         mission.record_placement_death(PlacementDeathRequest {
             index,
@@ -278,13 +278,13 @@ impl ObjectArena {
                 offset: 0x243,
             },
         )?;
-        if first > second || self.actor(actor)?.word_7a == 0 {
+        if first > second || self.actor(actor)?.grant_id == 0 {
             return Ok(());
         }
         let mut index = 0;
         while let Some(player) = self.world_players().get(index).map(|player| player.id) {
             // 0043D18E rereads current WORD+7A for each actual player.
-            let id = u32::from(self.actor(actor)?.word_7a);
+            let id = u32::from(self.actor(actor)?.grant_id);
             self.mutate_live_grants(
                 LiveGrantRequest {
                     target: GrantOwner::Player9c(player),

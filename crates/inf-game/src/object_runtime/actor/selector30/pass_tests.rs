@@ -111,7 +111,7 @@ fn selector30_surface_gate_lays_the_actor_out_about_the_linked_gate() {
     for object in [gate, linked] {
         arena.actor_mut(object).unwrap().rotating.basis.words = UNROTATED;
     }
-    arena.actor_mut(gate).unwrap().word_7a = 72;
+    arena.actor_mut(gate).unwrap().grant_id = 72;
     let linked_handle = arena.actor(linked).unwrap().handle;
     let state = arena.selector30_actor_mut(gate).unwrap();
     state.word_180 = 17;
@@ -181,7 +181,7 @@ fn selector30_helniazine_gate_lays_the_vehicle_out_as_infest04() {
     for object in [gate, linked] {
         arena.actor_mut(object).unwrap().rotating.basis.words = UNROTATED;
     }
-    arena.actor_mut(gate).unwrap().word_7a = 72;
+    arena.actor_mut(gate).unwrap().grant_id = 72;
     let linked_handle = arena.actor(linked).unwrap().handle;
     let state = arena.selector30_actor_mut(gate).unwrap();
     state.word_180 = 0x4b;
@@ -254,7 +254,7 @@ fn selector30_surface_gate_snaps_the_camera_and_forgets_a_lost_link() {
     for object in [gate, linked, actor] {
         arena.actor_mut(object).unwrap().rotating.basis.words = UNROTATED;
     }
-    arena.actor_mut(gate).unwrap().word_7a = 0x95;
+    arena.actor_mut(gate).unwrap().grant_id = 0x95;
     let linked_handle = arena.actor(linked).unwrap().handle;
     let state = arena.selector30_actor_mut(gate).unwrap();
     state.word_180 = 1;
@@ -445,7 +445,7 @@ fn gate_entry_matches_the_native_receipt() {
         }
         let actor = arena.actor_mut(gate).unwrap();
         actor.team = number(&case["gate_team"]) as u32;
-        actor.byte_78 = number(&case["index"]) as u8;
+        actor.death_index = number(&case["index"]) as u8;
         let dirty = &mut arena.owned_mut(gate).unwrap().state.base.dirty_word;
         *dirty = (*dirty & !0xff) | number(&case["dirty"]) as u16;
         arena.actor_mut(scientist).unwrap().team = number(&case["scientist_team"]) as u32;
@@ -504,7 +504,7 @@ fn gate_entries_match_infest03() {
     arena.selector30_actor_mut(gate).unwrap().word_188 = Some(1);
     let actor = arena.actor_mut(gate).unwrap();
     actor.team = 1;
-    actor.byte_78 = 4;
+    actor.death_index = 4;
     arena.actor_mut(scientist).unwrap().team = 0x12;
 
     let entry = arena.gate_takes_scientist(gate, scientist).unwrap();
@@ -538,7 +538,7 @@ fn gate_entries_match_infest04() {
     arena.selector30_actor_mut(enemy_gate).unwrap().word_188 = Some(0x12);
     let actor = arena.actor_mut(enemy_gate).unwrap();
     actor.team = 0x12;
-    actor.byte_78 = 6;
+    actor.death_index = 6;
     arena.actor_mut(ours).unwrap().team = 2;
     let entry = arena.gate_takes_scientist(enemy_gate, ours).unwrap();
     assert_eq!(arena.actor(enemy_gate).unwrap().team, 2);
@@ -557,7 +557,7 @@ fn gate_entries_match_infest04() {
     arena.selector30_actor_mut(human_gate).unwrap().word_188 = Some(1);
     let actor = arena.actor_mut(human_gate).unwrap();
     actor.team = 1;
-    actor.byte_78 = 4;
+    actor.death_index = 4;
     arena.actor_mut(mutant).unwrap().team = 0x12;
     let entry = arena.gate_takes_scientist(human_gate, mutant).unwrap();
     assert_eq!(arena.actor(human_gate).unwrap().team, 0x12);

@@ -119,7 +119,7 @@ impl ObjectArena {
                     .base
                     .position_words
                     .ok_or(ObjectError::ActorPositionUnknown(object))?;
-                Some([x, y.wrapping_add(self.actor(object)?.word_74), z])
+                Some([x, y.wrapping_add(self.actor(object)?.size_eighth), z])
             }
             None => None,
         };
@@ -150,7 +150,7 @@ impl ObjectArena {
             .position_words
             .ok_or(ObjectError::ActorPositionUnknown(object))?;
         let actor = self.actor(object)?;
-        let focus = [x, y.wrapping_add(actor.word_74), z];
+        let focus = [x, y.wrapping_add(actor.size_eighth), z];
         target.focus_08 = Some(focus);
         target.velocity_1a = Some(if base.flags & 0x0004_0000 != 0 {
             actor.velocity.map(u16::wrapping_neg)

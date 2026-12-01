@@ -443,7 +443,7 @@ fn replay_missile25_updates(fixture: &str, world_index: u32) -> (usize, Vec<Stri
         arena.derived_actor_mut(launcher).unwrap().target_148 = held;
         // The refresh finds the vehicle where the recording's found it.
         if let Some(out) = update.target_out {
-            let lift = arena.actor(vehicle).unwrap().word_74;
+            let lift = arena.actor(vehicle).unwrap().size_eighth;
             arena.place_for_tests(
                 vehicle,
                 [out.focus[0], out.focus[1].wrapping_sub(lift), out.focus[2]],

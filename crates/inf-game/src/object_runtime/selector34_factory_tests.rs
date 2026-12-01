@@ -25,7 +25,7 @@ impl CreationListenerEffects for ObserveListeners {
         let base = &arena.object(object)?.base;
         assert_eq!(base.flags & INITIALIZED_FLAG, 0);
         assert_eq!(base.dirty_word, 0);
-        assert_eq!(arena.actor(object)?.word_74, base.size >> 3);
+        assert_eq!(arena.actor(object)?.size_eighth, base.size >> 3);
         self.seen.push((object, arena.actor(object)?.handle));
         if self.reject {
             listeners.register(object, CreationListenerInterface::Selector78);

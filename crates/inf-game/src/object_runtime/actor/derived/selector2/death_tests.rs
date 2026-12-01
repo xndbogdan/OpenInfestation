@@ -463,7 +463,7 @@ fn the_vehicle_retires_into_a_wreck() {
             "attribute".to_string(),
             format!(
                 "RecordPlacementDeath {{ index: {} }}",
-                arena.actor(vehicle).unwrap().byte_78 as i8
+                arena.actor(vehicle).unwrap().death_index as i8
             ),
             format!("StateOne {{ actor: {vehicle:?}, source: {null:?} }}"),
         ]

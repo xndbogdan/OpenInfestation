@@ -226,7 +226,7 @@ impl<'r> ModelCommandServices<'r> for RecordingServices<'_, 'r> {
         let ModelObjectCallbacks::Object(loan) = &self.actual.callbacks else {
             unreachable!("same genuine captured-source callback loan");
         };
-        let actor_word_74 = loan.arena.actor(source).unwrap().word_74;
+        let actor_word_74 = loan.arena.actor(source).unwrap().size_eighth;
         self.customs.push(RecordedCustom {
             source,
             selector: request.selector,
@@ -1598,7 +1598,7 @@ fn original_scientist_prefix_reaches_real_height_callback_in_both_roots() {
             let mut arena = arena();
             let source = original_class12_source(&mut arena, &assets, &resident);
             let actor_y = arena.object(source).unwrap().base.position_words.unwrap()[1];
-            let height_before = arena.actor(source).unwrap().word_74;
+            let height_before = arena.actor(source).unwrap().size_eighth;
             let clock = AnimationClock::default();
             let observed_clock = ObservedClock {
                 clock: &clock,
@@ -1695,7 +1695,7 @@ fn original_scientist_prefix_reaches_real_height_callback_in_both_roots() {
             assert_eq!(values, vec![(0, 0); 4]);
             if budget == 13 {
                 assert!(observed.is_empty());
-                assert_eq!(arena.actor(source).unwrap().word_74, height_before);
+                assert_eq!(arena.actor(source).unwrap().size_eighth, height_before);
             } else {
                 assert_eq!(observed.len(), 1);
                 let call = &observed[0];
@@ -1704,7 +1704,7 @@ fn original_scientist_prefix_reaches_real_height_callback_in_both_roots() {
                 assert_eq!(call.extras, [44, 0]);
                 let expected_height = call.words[1].wrapping_sub(actor_y);
                 assert_eq!(call.actor_word_74, expected_height);
-                assert_eq!(arena.actor(source).unwrap().word_74, expected_height);
+                assert_eq!(arena.actor(source).unwrap().size_eighth, expected_height);
                 assert_eq!(call.output, caller_rebase(call.words, context.view.eye));
             }
             assert_eq!(format!("{:?}", scene.queue), queue_before);
@@ -1817,7 +1817,7 @@ fn original_scientist_custom_retains_height_and_full_eye_output_before_projectio
         ));
     }
     assert_eq!(
-        arena.actor(source).unwrap().word_74,
+        arena.actor(source).unwrap().size_eighth,
         row[1].wrapping_sub(actor_y)
     );
     assert_eq!(observed_output, Some(expected));

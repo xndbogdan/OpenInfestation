@@ -59,7 +59,7 @@ fn fixture() -> (ObjectArena, ObjectId) {
         )
         .unwrap();
     descriptor(&mut arena, actor, 1);
-    arena.actor_mut(actor).unwrap().byte_78 = 3;
+    arena.actor_mut(actor).unwrap().death_index = 3;
     (arena, actor)
 }
 

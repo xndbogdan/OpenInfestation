@@ -1919,7 +1919,7 @@ fn scientists_staff_the_factory() {
     assert!(arena
         .factory_take_scientist(factory, scientists[1], &mut host)
         .unwrap());
-    let index = arena.actor(factory).unwrap().byte_78 as i8;
+    let index = arena.actor(factory).unwrap().death_index as i8;
     assert_eq!(host.events.len(), 2);
     assert_eq!(host.events[1], format!("placement {index}"));
     assert_eq!(arena.selector15(factory).unwrap().intermediate.word_140, 2);
@@ -1956,7 +1956,7 @@ fn a_course_target_that_a_scientist_fills_grants_its_7a() {
         state.word_140 = 0;
         state.word_13c = 1;
     }
-    arena.actor_mut(target).unwrap().word_7a = 0x35;
+    arena.actor_mut(target).unwrap().grant_id = 0x35;
     let owned = |arena: &ObjectArena| {
         arena.world_player(player).unwrap().grants_9c[0x35 / 32] & 1 << (0x35 % 32) != 0
     };
@@ -1970,7 +1970,7 @@ fn a_course_target_that_a_scientist_fills_grants_its_7a() {
     assert!(arena
         .scientist_reaches_course_target(scientists[0], target, &mut host)
         .unwrap());
-    let index = arena.actor(target).unwrap().byte_78 as i8;
+    let index = arena.actor(target).unwrap().death_index as i8;
     assert_eq!(
         host.events,
         [format!("flash {position:?}"), format!("placement {index}")]
@@ -2518,7 +2518,7 @@ fn a_bought_prison_unit_takes_a_person_of_team_0x12() {
         [arena.actor(person).unwrap().handle]
     );
     assert_eq!(state.team_158, Some(arena.actor(person).unwrap().team));
-    assert_eq!(state.kind_15c, arena.actor(person).unwrap().word_7a);
+    assert_eq!(state.kind_15c, arena.actor(person).unwrap().grant_id);
     assert_eq!(
         arena.object(person).unwrap().base.position_words,
         Some([x, y, z])

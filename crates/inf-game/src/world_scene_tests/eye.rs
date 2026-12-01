@@ -28,7 +28,7 @@ struct EyeState {
 fn eye_state(arena: &ObjectArena, source: ObjectId) -> EyeState {
     EyeState {
         captured: arena.selector77_actor(source).unwrap().position_192,
-        height: arena.actor(source).unwrap().word_74,
+        height: arena.actor(source).unwrap().size_eighth,
         group_words: arena
             .derived_actor(source)
             .unwrap()

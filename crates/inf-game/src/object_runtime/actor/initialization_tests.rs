@@ -238,9 +238,9 @@ fn wrapper_restores_payload_flag_four_and_extent_before_separate_completion() {
     assert_eq!(state.base.flags & INITIALIZED_FLAG, 0);
     assert_eq!(state.base.dirty_word, 2);
     assert_eq!(arena.actor(object).unwrap().rotating.basis.words[0], 3);
-    assert_eq!(arena.actor(object).unwrap().word_74, 0);
+    assert_eq!(arena.actor(object).unwrap().size_eighth, 0);
     arena.finish_actor_initialization(object).unwrap();
-    assert_eq!(arena.actor(object).unwrap().word_74, 1);
+    assert_eq!(arena.actor(object).unwrap().size_eighth, 1);
     assert_eq!(arena.object(object).unwrap().base.dirty_word, 2);
     assert_eq!(
         arena.object(object).unwrap().base.flags & INITIALIZED_FLAG,

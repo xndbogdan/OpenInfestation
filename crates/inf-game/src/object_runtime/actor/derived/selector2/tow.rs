@@ -85,13 +85,13 @@ impl ObjectArena {
             return Ok(());
         }
         let step = (delta >> 5) as i32;
-        let vehicle_mass = i32::from(self.actor(vehicle)?.word_8c);
+        let vehicle_mass = i32::from(self.actor(vehicle)?.mass);
         let speed: [i16; 3] = {
             let (own, theirs) = (self.actor(vehicle)?.velocity, self.actor(ball)?.velocity);
             std::array::from_fn(|axis| own[axis].wrapping_sub(theirs[axis]) as i16)
         };
         let share = (radius_word_distance(speed) as i32 / 3)
-            .wrapping_add(i32::from(self.actor(ball)?.word_8c));
+            .wrapping_add(i32::from(self.actor(ball)?.mass));
         let total = vehicle_mass.wrapping_add(share);
         let mut length = self.vehicle_tow_length(vehicle)? as i32;
         if length != TOW_LENGTH {

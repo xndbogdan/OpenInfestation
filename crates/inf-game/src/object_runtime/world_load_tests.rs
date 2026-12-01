@@ -140,5 +140,5 @@ fn completed_placements_dispose_unless_their_plus54_keeps_them() {
     assert_eq!(disposed, [shared]);
     assert!(arena.actor_completion_kept(gate).unwrap());
     assert!(!arena.actor_completion_kept(pending).unwrap());
-    assert_eq!(arena.actor(gate).unwrap().byte_78, 1);
+    assert_eq!(arena.actor(gate).unwrap().death_index, 1);
 }

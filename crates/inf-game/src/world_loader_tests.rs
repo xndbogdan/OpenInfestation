@@ -172,7 +172,7 @@ fn each_successful_placement_reads_listener_modified_current_byte_after_registra
                 }
             );
             assert_eq!(
-                arena.actor(entry.object).unwrap().byte_78,
+                arena.actor(entry.object).unwrap().death_index,
                 actors
                     .iter()
                     .position(|&object| object == entry.object)
@@ -1046,8 +1046,8 @@ fn powerball_state(arena: &ObjectArena, ball: ObjectId) -> PowerballFields {
         actor.team,
         [actor.health, actor.maximum_health.unwrap()],
         actor.life_state,
-        [actor.word_74, actor.word_76.unwrap(), actor.word_7a],
-        actor.byte_78,
+        [actor.size_eighth, actor.word_76.unwrap(), actor.grant_id],
+        actor.death_index,
     )
 }
 
@@ -1192,7 +1192,7 @@ fn boulder_state(arena: &ObjectArena, boulder: ObjectId) -> BoulderFields {
         base.position_words.unwrap(),
         actor.team,
         [actor.health, actor.maximum_health.unwrap()],
-        actor.word_8c,
+        actor.mass,
         state.home_138.unwrap(),
         state.rest_140,
         [state.crushes_144, state.crushes_any_145, state.smokes_146],
@@ -1489,7 +1489,7 @@ fn level1_world_load(current_attract: &Cell<u8>) {
                 actor.team,
                 actor.life_state,
                 actor.rotating.visual.model_word,
-                actor.word_7a
+                actor.grant_id
             ),
             (0, 3, 0x9d, id)
         );
@@ -1558,7 +1558,7 @@ fn level1_world_load(current_attract: &Cell<u8>) {
     let base = &arena.object(barrier).unwrap().base;
     assert_eq!((base.size, base.flags), (0x708, 0x4890_000b));
     let actor = arena.actor(barrier).unwrap();
-    assert_eq!((actor.word_74, actor.word_7a), (0, 0));
+    assert_eq!((actor.size_eighth, actor.grant_id), (0, 0));
     assert_eq!(
         actor.rotating.basis.words,
         [
@@ -1601,16 +1601,16 @@ fn level1_world_load(current_attract: &Cell<u8>) {
         let position = object.base.position_words.unwrap();
         assert_eq!([position[0], position[2]], [x, z]);
         assert_eq!(object.base.flags & 0xffff, 0x000a, "placement {index}");
-        assert_eq!(arena.actor(spawner).unwrap().byte_78, death);
+        assert_eq!(arena.actor(spawner).unwrap().death_index, death);
     }
     let gate = report.placements[81].unwrap();
     assert!(arena.selector30_actor(gate).is_ok());
-    assert_eq!(arena.actor(gate).unwrap().byte_78, 16);
+    assert_eq!(arena.actor(gate).unwrap().death_index, 16);
     for (index, death) in [(102, 21), (103, 22)] {
         let ship = report.placements[index].unwrap();
         assert!(arena.selector34_actor(ship).is_ok());
         assert_eq!(
-            arena.actor(ship).unwrap().byte_78,
+            arena.actor(ship).unwrap().death_index,
             death,
             "placement {index}"
         );
@@ -2498,7 +2498,7 @@ fn force_field_state(arena: &ObjectArena, field: ObjectId) -> ForceFieldFields {
             base.resource_word,
             base.position_words.unwrap(),
         ),
-        (actor.word_6c, actor.word_7a, actor.team, actor.life_state),
+        (actor.word_6c, actor.grant_id, actor.team, actor.life_state),
         (
             state.radius_154,
             state.height_158,

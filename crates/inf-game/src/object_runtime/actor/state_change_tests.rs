@@ -126,7 +126,7 @@ fn request(target_state: i32) -> ActorStateChangeRequest {
 fn descending_state_publishes_each_write_before_ordered_callbacks() {
     let (mut arena, actor, mut host) = fixture();
     arena.actor_mut(actor).unwrap().team = 18;
-    arena.actor_mut(actor).unwrap().byte_78 = 0xfe;
+    arena.actor_mut(actor).unwrap().death_index = 0xfe;
     host.derived = true;
     arena
         .change_actor_state(actor, request(0), &mut host)

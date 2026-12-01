@@ -294,9 +294,9 @@ fn postinit_preserves_grant_order_distance_boundary_raw_selection_and_extent() {
         let object = arena
             .allocate_selector30_actor(request(Some([distance, 60, 0])))
             .unwrap();
-        arena.actor_mut(object).unwrap().word_7a = 33;
+        arena.actor_mut(object).unwrap().grant_id = 33;
         arena.actor_mut(object).unwrap().team = 18;
-        arena.actor_mut(object).unwrap().word_74 = 123;
+        arena.actor_mut(object).unwrap().size_eighth = 123;
         let state = arena.selector30_actor_mut(object).unwrap();
         state.byte_166 = 1;
         state.word_164 = 123;
@@ -324,7 +324,7 @@ fn postinit_preserves_grant_order_distance_boundary_raw_selection_and_extent() {
             (state.byte_166, state.word_164, state.word_188),
             (0, 0, Some(18))
         );
-        assert_eq!(arena.actor(object).unwrap().word_74, 123);
+        assert_eq!(arena.actor(object).unwrap().size_eighth, 123);
         assert_eq!(arena.actor(object).unwrap().team, if near { 2 } else { 18 });
         assert_eq!(
             world.override_position,
@@ -341,7 +341,7 @@ fn postinit_preserves_grant_order_distance_boundary_raw_selection_and_extent() {
     let object = arena
         .allocate_selector30_actor(request(Some([0, 60, 0])))
         .unwrap();
-    arena.actor_mut(object).unwrap().word_7a = 33;
+    arena.actor_mut(object).unwrap().grant_id = 33;
     arena.selector30_actor_mut(object).unwrap().byte_166 = 1;
     let mut world = WorldStartState {
         pair_index: 0,
@@ -371,7 +371,7 @@ fn afterload_signed_index_uses_c_division_and_only_resolves_nonzero_placement() 
     for (index, initial, expected) in [(-1_i8, 2, 18), (-31, 18, 2), (-32, 2, 2), (127, 2, 18)] {
         let mut arena = arena();
         let object = arena.allocate_selector30_actor(request(None)).unwrap();
-        arena.actor_mut(object).unwrap().byte_78 = index as u8;
+        arena.actor_mut(object).unwrap().death_index = index as u8;
         arena.actor_mut(object).unwrap().team = 2;
         arena.selector30_actor_mut(object).unwrap().word_188 = Some(initial);
         arena

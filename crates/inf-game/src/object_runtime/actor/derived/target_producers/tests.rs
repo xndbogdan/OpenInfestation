@@ -238,7 +238,7 @@ fn literal_periodic_producers_match_original_native_wrapper_factory_and_lifecycl
             .bind(handle, player)
             .unwrap();
         arena.actor_mut(player).unwrap().handle = handle;
-        arena.actor_mut(player).unwrap().word_74 = case["player_size"].as_u64().unwrap() as u16;
+        arena.actor_mut(player).unwrap().size_eighth = case["player_size"].as_u64().unwrap() as u16;
         arena.owned_mut(player).unwrap().state.base.size =
             case["player_extent"].as_u64().unwrap() as u16;
         if case["resolves"] == false {

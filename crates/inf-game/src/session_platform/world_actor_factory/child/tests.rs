@@ -179,7 +179,7 @@ fn selector36_child_live_factory_retains_child_and_changes_parent_model() {
             arena.family4236d0_actor(parent).unwrap().word_264 & 0x1800,
             0x1000
         );
-        assert_eq!(arena.actor(parent).unwrap().word_74, 0);
+        assert_eq!(arena.actor(parent).unwrap().size_eighth, 0);
         assert_eq!(arena.selector36_actor(parent).unwrap().word_27e, u16::MAX);
         //Normal completion's1000 gate prevents another admission.
         arena.spawn_selector36_child(parent, host, rng).unwrap();

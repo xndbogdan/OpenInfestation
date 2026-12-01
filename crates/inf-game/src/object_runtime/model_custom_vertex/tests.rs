@@ -657,7 +657,7 @@ fn supported_policy_comes_from_actual_nested_class_and_excludes_other_final_call
                 &mut output,
             )
             .unwrap();
-            assert_eq!(arena.actor(source).unwrap().word_74, 3);
+            assert_eq!(arena.actor(source).unwrap().size_eighth, 3);
             assert_eq!(output, Some([1, 2, 3]));
         }
     }
@@ -744,7 +744,7 @@ fn shared_actor_full10_captures_and_other_selectors_reach_the_ground() {
             &mut output,
         )
         .unwrap();
-        assert_eq!(arena.actor(source).unwrap().word_74, 3);
+        assert_eq!(arena.actor(source).unwrap().size_eighth, 3);
         assert_eq!(output, Some([1, 2, 3]));
         let before = format!("{arena:?}");
         for selector in [0, 2, 0x010a, i32::from(0xff0au16 as i16)] {
@@ -1038,7 +1038,7 @@ fn lowbyte10_custody_except_word74(objects: &ObjectArena, source: ObjectId, prio
     let ObjectClass::Actor(actor) = &mut normalized.class else {
         panic!("genuine actor fixture required");
     };
-    actor.word_74 = prior;
+    actor.size_eighth = prior;
     let full = format!("{objects:?}");
     assert_eq!(full.matches(&exact_current).count(), 1);
     full.replacen(&exact_current, &format!("{normalized:?}"), 1)
@@ -1070,12 +1070,12 @@ fn family_height_aliases_wrap_only_word74_and_publish_captured_signed_xyz() {
         let rows = vertices([0x1_8001, 0x1_0000 + i32::from(row_y), 0x1_ffff]);
         let rows_before = format!("{rows:?}");
         for selector in [10, 0x010a, i32::from(0xff0au16 as i16)] {
-            objects.actor_mut(source).unwrap().word_74 = 0x369c;
+            objects.actor_mut(source).unwrap().size_eighth = 0x369c;
             let before = format!("{objects:?}");
             let mut output = Some([7, 8, 9]);
             // Only extra0 even with real nonnull140:10 must not read extra1.
             compute(&mut objects, source, selector, &[0], &rows, &mut output).unwrap();
-            assert_eq!(objects.actor(source).unwrap().word_74, expected_height);
+            assert_eq!(objects.actor(source).unwrap().size_eighth, expected_height);
             assert_eq!(output, Some([-32767, output_y, -1]));
             assert_eq!(
                 lowbyte10_custody_except_word74(&objects, source, 0x369c),
@@ -1099,7 +1099,7 @@ fn family_height_row_errors_precede_required_y_and_preserve_full_custody() {
         Some(other)
     );
     assert_eq!(objects.object(source).unwrap().base.position_words, None);
-    objects.actor_mut(source).unwrap().word_74 = 0x369c;
+    objects.actor_mut(source).unwrap().size_eighth = 0x369c;
     let before = format!("{objects:?}");
     let cache = objects.actor_handles().unwrap().cache();
     let rows = vertices([1, 2, 3]);
@@ -1721,7 +1721,7 @@ fn selector30_exact8_freshly_captures_only16c_and_publishes_signed_words() {
     assert_eq!(objects.resolve_actor_handle(handle).unwrap(), Some(other));
     assert_eq!(objects.selector30_actor(source).unwrap().position_16c, None);
     assert_eq!(objects.object(source).unwrap().base.position_words, None);
-    objects.actor_mut(source).unwrap().word_74 = 0xbeef;
+    objects.actor_mut(source).unwrap().size_eighth = 0xbeef;
     objects.actor_mut(source).unwrap().team = 0x77;
     let before = format!("{objects:?}");
     let handle_cache = objects.actor_handles().unwrap().cache();

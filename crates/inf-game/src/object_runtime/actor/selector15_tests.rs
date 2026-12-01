@@ -220,7 +220,7 @@ fn a_factory_dies_through_the_family_death() {
     }
     for (flag_14e, fuse) in [(0, 2_000_000), (1, 1_000)] {
         let (mut arena, object) = arena_with_factory();
-        arena.actor_mut(object).unwrap().byte_78 = 0xfe;
+        arena.actor_mut(object).unwrap().death_index = 0xfe;
         arena.selector15_mut(object).unwrap().intermediate.byte_14e = flag_14e;
         let mut host = Host(Vec::new());
         arena.retire_family40d800(object, &mut host).unwrap();

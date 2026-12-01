@@ -68,7 +68,7 @@ fn process(network_flag: u32) -> crate::process_particles::factories::ParticleFa
     }
 }
 fn follow(arena: &mut ObjectArena, actor: ObjectId, grant: u16) -> NativeHeapRef {
-    arena.actor_mut(actor).unwrap().word_7a = grant;
+    arena.actor_mut(actor).unwrap().grant_id = grant;
     let handle = arena.actor(actor).unwrap().handle;
     let target = arena.import_fixture_target(NativeTarget::ActorFollow(ActorFollowTarget {
         handle_04: handle,

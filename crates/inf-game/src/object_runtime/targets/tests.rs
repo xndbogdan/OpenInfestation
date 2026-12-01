@@ -57,7 +57,7 @@ fn resolve_ctor_refresh_settings_and_stale_clone_preserve_native_custody() {
     let actor = arena
         .allocate_actor(allocation(Some([0x8000, 0xfff0, 0xffff])))
         .unwrap();
-    arena.actor_mut(actor).unwrap().word_74 = 0x30;
+    arena.actor_mut(actor).unwrap().size_eighth = 0x30;
     let handle = arena.actor(actor).unwrap().handle;
     let mut target = arena
         .follow_target(FollowTargetRequest::resolve_actor(handle))

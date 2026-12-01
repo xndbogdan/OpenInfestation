@@ -130,7 +130,7 @@ impl ObjectArena {
             self.scientist_refused(scientist)?;
             return Ok(false);
         }
-        let grant = self.actor(target)?.word_7a;
+        let grant = self.actor(target)?.grant_id;
         if had_room && self.free_staff(target, None)? == 0 && grant != 0 {
             let player = self
                 .first_player()
@@ -220,7 +220,7 @@ impl ObjectArena {
             &Selector39LinkDelivery,
         ) -> Result<(), WorldLoadError>,
     ) -> Result<Selector39AfterLoad, WorldLoadError> {
-        let index = self.actor(object)?.byte_78 as i8;
+        let index = self.actor(object)?.death_index as i8;
         let completed = world_completion_bit(world_completion, index);
         let state = self.selector39_mut(object)?;
         state.intermediate.byte_138 = 0;

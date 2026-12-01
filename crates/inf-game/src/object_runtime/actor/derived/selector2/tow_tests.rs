@@ -62,7 +62,7 @@ fn the_tow_matches_00417e40() {
             base.resource_word = int(&fields["resource"]) as u16;
             base.position_words = Some(words(&fields["position"]));
             let state = arena.actor_mut(actor).unwrap();
-            state.word_8c = int(&fields["mass"]) as u16;
+            state.mass = int(&fields["mass"]) as u16;
             state.velocity = words(&fields["velocity"]);
         }
         arena

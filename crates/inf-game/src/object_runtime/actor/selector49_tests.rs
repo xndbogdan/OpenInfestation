@@ -124,8 +124,8 @@ fn stabiliser(arena: &mut ObjectArena, case: &Case) -> ObjectId {
     base.position_words = Some(case.position.map(|value| value as u16));
     base.placement_word = 500;
     let actor = arena.actor_mut(object).unwrap();
-    actor.word_7a = case.grant;
-    actor.byte_78 = 5;
+    actor.grant_id = case.grant;
+    actor.death_index = 5;
     let state = arena.selector49_mut(object).unwrap();
     state.word_158 = case.half;
     state.word_15a = case.sink;
@@ -551,7 +551,7 @@ fn the_three_stabilisers_fit_their_worlds() {
             "world {selection}"
         );
         assert_eq!(
-            arena.actor(object).unwrap().word_7a,
+            arena.actor(object).unwrap().grant_id,
             grant,
             "world {selection}"
         );

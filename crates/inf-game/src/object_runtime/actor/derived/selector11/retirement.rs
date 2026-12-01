@@ -200,7 +200,7 @@ impl ObjectArena {
         state.word_1b2 = 2000;
         host.scatter_terrain(self, actor, 2, rng)
             .map_err(Selector11RetirementError::Host)?;
-        let index = self.actor(actor)?.byte_78 as i8;
+        let index = self.actor(actor)?.death_index as i8;
         host.placement_death(self, index, 0)
             .map_err(Selector11RetirementError::Host)
     }

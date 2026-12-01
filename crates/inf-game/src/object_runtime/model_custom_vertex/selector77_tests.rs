@@ -88,7 +88,7 @@ fn selector77_lowbyte2_aliases_capture_each_reach_and_publish_wrapped74() {
             Some([0x8001, 0x8000, 0xffff])
         );
         assert_eq!(output, Some([-32767, -32768, -1]));
-        assert_eq!(arena.actor(source).unwrap().word_74, 4);
+        assert_eq!(arena.actor(source).unwrap().size_eighth, 4);
     }
     let mut output = None;
     compute(
@@ -106,7 +106,7 @@ fn selector77_lowbyte2_aliases_capture_each_reach_and_publish_wrapped74() {
     );
     assert_eq!(output, Some([17, 23, 31]));
     assert_eq!(
-        arena.actor(source).unwrap().word_74,
+        arena.actor(source).unwrap().size_eighth,
         23_u16.wrapping_sub(0x7ffc)
     );
 }
@@ -115,7 +115,7 @@ fn selector77_lowbyte2_aliases_capture_each_reach_and_publish_wrapped74() {
 fn selector77_lowbyte10_is_unsigned_row_only_without_actor_or_behavior_reads() {
     let mut arena = arena();
     let source = subject77(&mut arena, true);
-    arena.actor_mut(source).unwrap().word_74 = 0xbeef;
+    arena.actor_mut(source).unwrap().size_eighth = 0xbeef;
     let before = format!("{arena:?}");
     for selector in [10, 0x10a, i32::from(0xff0a_u16 as i16)] {
         let mut output = None;
@@ -153,7 +153,7 @@ fn selector77_lowbyte10_is_unsigned_row_only_without_actor_or_behavior_reads() {
 fn selector77_capture_precedes_optional_behavior_extra_and_hard_group_backing() {
     let mut arena = arena();
     let source = subject77(&mut arena, true);
-    arena.actor_mut(source).unwrap().word_74 = 0xbeef;
+    arena.actor_mut(source).unwrap().size_eighth = 0xbeef;
     let mut output = Some([7, 8, 9]);
     assert_eq!(
         compute(
@@ -175,7 +175,7 @@ fn selector77_capture_precedes_optional_behavior_extra_and_hard_group_backing() 
         Some([1, 2, 3])
     );
     assert_eq!(output, Some([7, 8, 9]));
-    assert_eq!(arena.actor(source).unwrap().word_74, 0xbeef);
+    assert_eq!(arena.actor(source).unwrap().size_eighth, 0xbeef);
     let behavior = arena
         .derived_actor_mut(source)
         .unwrap()
@@ -204,14 +204,14 @@ fn selector77_capture_precedes_optional_behavior_extra_and_hard_group_backing() 
         Some([4, 5, 6])
     );
     assert_eq!(output, Some([7, 8, 9]));
-    assert_eq!(arena.actor(source).unwrap().word_74, 0xbeef);
+    assert_eq!(arena.actor(source).unwrap().size_eighth, 0xbeef);
 }
 
 #[test]
 fn selector77_real48cf70_prefix_precedes_output_and74_on_unknown_actor_x() {
     let mut arena = arena();
     let source = subject77(&mut arena, true);
-    arena.actor_mut(source).unwrap().word_74 = 0xbeef;
+    arena.actor_mut(source).unwrap().size_eighth = 0xbeef;
     let mut output = Some([7, 8, 9]);
     assert_eq!(
         compute(
@@ -247,14 +247,14 @@ fn selector77_real48cf70_prefix_precedes_output_and74_on_unknown_actor_x() {
         Some([0x8001, 0x8000, 0xffff])
     );
     assert_eq!(output, Some([7, 8, 9]));
-    assert_eq!(arena.actor(source).unwrap().word_74, 0xbeef);
+    assert_eq!(arena.actor(source).unwrap().size_eighth, 0xbeef);
 }
 
 #[test]
 fn selector77_signed_group_bypass_still_publishes_output_before_required_actor_y() {
     let mut arena = arena();
     let source = subject77(&mut arena, true);
-    arena.actor_mut(source).unwrap().word_74 = 0xbeef;
+    arena.actor_mut(source).unwrap().size_eighth = 0xbeef;
     arena
         .derived_actor_mut(source)
         .unwrap()
@@ -282,7 +282,7 @@ fn selector77_signed_group_bypass_still_publishes_output_before_required_actor_y
         arena.selector77_actor(source).unwrap().position_192,
         Some([1, 2, 3])
     );
-    assert_eq!(arena.actor(source).unwrap().word_74, 0xbeef);
+    assert_eq!(arena.actor(source).unwrap().size_eighth, 0xbeef);
     let group = &arena
         .derived_actor(source)
         .unwrap()
@@ -298,7 +298,7 @@ fn selector77_signed_group_bypass_still_publishes_output_before_required_actor_y
 fn selector77_output_before_y_error_and_real_behavior_normal_completion() {
     let mut arena = arena();
     let source = subject77(&mut arena, false);
-    arena.actor_mut(source).unwrap().word_74 = 0xbeef;
+    arena.actor_mut(source).unwrap().size_eighth = 0xbeef;
     let mut output = None;
     assert_eq!(
         compute(
@@ -315,7 +315,7 @@ fn selector77_output_before_y_error_and_real_behavior_normal_completion() {
         })
     );
     assert_eq!(output, Some([1, 2, 3]));
-    assert_eq!(arena.actor(source).unwrap().word_74, 0xbeef);
+    assert_eq!(arena.actor(source).unwrap().size_eighth, 0xbeef);
     let with_behavior = subject77(&mut arena, true);
     arena.copy_actor_position(with_behavior, [1, 2, 3]).unwrap();
     compute(
@@ -344,7 +344,7 @@ fn selector77_output_before_y_error_and_real_behavior_normal_completion() {
         Some([4, 8, 12])
     );
     assert_eq!(output, Some([4, 8, 12]));
-    assert_eq!(arena.actor(with_behavior).unwrap().word_74, 6);
+    assert_eq!(arena.actor(with_behavior).unwrap().size_eighth, 6);
 }
 
 #[test]

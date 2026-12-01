@@ -378,7 +378,7 @@ impl ObjectArena {
             world_completion.ok_or(ObjectError::MissingWorldCompletion(object))?;
         let serial = self.world_load.actor_serial_3d0 as u8;
         self.world_load.actor_serial_3d0 = self.world_load.actor_serial_3d0.wrapping_add(1);
-        self.actor_mut(object)?.byte_78 = serial;
+        self.actor_mut(object)?.death_index = serial;
         if world_completion_bit(world_completion, serial as i8)
             && !self.actor_completion_kept(object)?
         {

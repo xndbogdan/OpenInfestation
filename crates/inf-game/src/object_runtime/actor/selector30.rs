@@ -361,7 +361,7 @@ impl ObjectArena {
         let actor = self
             .actor(object)
             .map_err(|_| Selector30Error::InvalidObject(object))?;
-        let grant = actor.word_7a;
+        let grant = actor.grant_id;
         if clearable && grant != 0 && grant != 72 {
             if let Some(grants) = context.first_player_grants {
                 if grant_is_owned(grants, u32::from(grant))? {
@@ -423,7 +423,7 @@ impl ObjectArena {
         let signed_index = self
             .actor(object)
             .map_err(|_| Selector30Error::InvalidObject(object))?
-            .byte_78 as i8;
+            .death_index as i8;
         if crate::object_runtime::world_load::world_completion_bit(world_completion, signed_index) {
             let initial = self
                 .selector30_actor(object)?

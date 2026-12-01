@@ -155,7 +155,7 @@ fn barrier(arena: &mut ObjectArena, case: &Case) -> ObjectId {
     base.flags = 0;
     let actor = arena.actor_mut(object).unwrap();
     actor.rotating.basis.words[1..].copy_from_slice(&case.basis.map(f32::to_bits));
-    actor.word_7a = case.grant;
+    actor.grant_id = case.grant;
     let state = arena.selector69_mut(object).unwrap();
     if let Some(bolts) = case.bolts {
         state.bolts_144 = bolts;
@@ -256,7 +256,7 @@ fn barrier_ground_fits_match_00411150() {
     for case in receipt().cases.iter().filter(|case| case.kind == "fit") {
         let mut arena = arena();
         let object = barrier(&mut arena, case);
-        arena.actor_mut(object).unwrap().word_74 = 0x5a5a;
+        arena.actor_mut(object).unwrap().size_eighth = 0x5a5a;
         let heights = events(case, "height");
         let mut sample = 0;
         let fit = arena
@@ -284,7 +284,7 @@ fn barrier_ground_fits_match_00411150() {
             case.name
         );
         assert_eq!(
-            arena.actor(object).unwrap().word_74,
+            arena.actor(object).unwrap().size_eighth,
             case.fields.word_74,
             "{} +74",
             case.name
@@ -687,7 +687,7 @@ fn level1_barrier_fits_its_ground_as_infest01_recorded() {
     assert_eq!(base.position_words, Some([0x59dd, 0x154, 0x9397]));
     assert_eq!((base.size, base.flags), (0x708, 0x4890_000b));
     let actor = arena.actor(barrier).unwrap();
-    assert_eq!((actor.word_74, actor.word_7a), (0, 0));
+    assert_eq!((actor.size_eighth, actor.grant_id), (0, 0));
     assert_eq!(
         actor.rotating.basis.words,
         [

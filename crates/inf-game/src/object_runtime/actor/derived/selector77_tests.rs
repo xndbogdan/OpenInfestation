@@ -119,7 +119,7 @@ fn selector77_postinitialization_reselects_behavior_and_copies_current_raw_posit
             .byte_10,
         0
     );
-    assert_eq!(arena.actor(object).unwrap().word_74, 0x1fff);
+    assert_eq!(arena.actor(object).unwrap().size_eighth, 0x1fff);
     assert_eq!(
         arena.selector77_actor(object).unwrap().position_192,
         Some([0xffff, 0x8000, 0x1234])

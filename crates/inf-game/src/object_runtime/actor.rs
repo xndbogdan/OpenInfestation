@@ -413,10 +413,13 @@ pub struct ActorState {
     /// Native+70, unwritten by 0047A7A0. Shared capture publishes a source
     /// handle; release publishes the actual process NULL only when reached.
     pub capture_handle_70: Option<ActorHandle>,
-    pub word_74: u16,
+    /// +74 (retail): `size >> 3`, stored by post-initialisation.
+    pub size_eighth: u16,
     pub word_76: Option<u16>,
-    pub byte_78: u8,
-    pub word_7a: u16,
+    /// +78 (retail): retirement serial; `0xFF` initially.
+    pub death_index: u8,
+    /// +7A (retail): the grant this actor gives (values above 174 are zeroed).
+    pub grant_id: u16,
     pub byte_7c: u8,
     pub byte_7d: u8,
     pub word_80: u32,
@@ -424,7 +427,8 @@ pub struct ActorState {
     pub handle: ActorHandle,
     /// Native +88, initialized from the explicit null handle.
     pub owner_handle: ActorHandle,
-    pub word_8c: u16,
+    /// +8C (retail): mass (`+8C >> 6` in the force maths).
+    pub mass: u16,
     /// +8E..+92 (retail): velocity, three signed WORDs; `0047B510` adds impulses into it.
     pub velocity: [u16; 3],
     /// +94..+9C (retail): spin (angular velocity), three DWORDs; `0047B470` adds into it.
@@ -468,16 +472,16 @@ impl ActorState {
             word_6c: 0,
             unknown_6c: 0,
             capture_handle_70: None,
-            word_74: 0,
+            size_eighth: 0,
             word_76: None,
-            byte_78: 0xff,
-            word_7a: 0,
+            death_index: 0xff,
+            grant_id: 0,
             byte_7c: 0,
             byte_7d: 0,
             word_80: 0,
             handle,
             owner_handle: null_handle,
-            word_8c: 1,
+            mass: 1,
             velocity: [0; 3],
             spin: [0; 3],
             health: 1000,

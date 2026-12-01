@@ -224,7 +224,7 @@ fn common_signed_byte_and_inhibit_bypass_out_of_range_world_index() {
     let mut handles = Vec::new();
     for byte in [0xff, 0x80, 0, 0x7f] {
         let actor = arena.allocate_actor(allocation()).unwrap();
-        arena.actor_mut(actor).unwrap().byte_78 = byte;
+        arena.actor_mut(actor).unwrap().death_index = byte;
         handles.push(arena.actor(actor).unwrap().handle);
     }
     let mut registry = arena.actor_handles().unwrap().clone();
@@ -326,7 +326,7 @@ fn selector35_actual_player_setter_prefix_precedes_common_and_destructor() {
         expected_players[1].grants_9c[0] = 2;
         let actor = selector35(&mut arena);
         selector35_mut(&mut arena, actor).bytes_240[2..4].fill(Some(1));
-        arena.actor_mut(actor).unwrap().word_7a = 1;
+        arena.actor_mut(actor).unwrap().grant_id = 1;
         let object = arena.object(actor).unwrap().clone();
         let registry = format!("{:?}", arena.actor_handles());
         let process = network.map(|network_flag| ParticleFactoryProcessState {
@@ -737,7 +737,7 @@ fn selector35_offline_fanout_preserves_both_constructed_players_and_input_refere
     }
     let actor = selector35(&mut arena);
     selector35_mut(&mut arena, actor).bytes_240[2..4].fill(Some(1));
-    arena.actor_mut(actor).unwrap().word_7a = 2;
+    arena.actor_mut(actor).unwrap().grant_id = 2;
     let mut registry = arena.actor_handles().unwrap().clone();
     registry.release(arena.actor(actor).unwrap().handle);
     let mut mission = mission();

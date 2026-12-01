@@ -584,7 +584,7 @@ fn required_damage_failure_keeps_reached_mutations_rng_and_prior_impulses() {
     ));
     assert_eq!(rng, expected);
     assert_eq!(arena.actor(first).unwrap().velocity, [256, 0, 0]);
-    assert_eq!(arena.actor(second).unwrap().word_8c, 2048);
+    assert_eq!(arena.actor(second).unwrap().mass, 2048);
     assert_eq!(arena.actor(second).unwrap().velocity, [0; 3]);
 }
 

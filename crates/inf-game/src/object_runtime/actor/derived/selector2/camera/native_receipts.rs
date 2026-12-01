@@ -1096,7 +1096,7 @@ fn supply_fields(arena: &mut ObjectArena, vehicle: ObjectId, referent: ObjectId,
             arena.actor_mut(referent).unwrap().velocity = word_array(value).unwrap();
         }
         if let Some(value) = v.get("raise_word") {
-            arena.actor_mut(referent).unwrap().word_74 = u16::try_from(number(value)).unwrap();
+            arena.actor_mut(referent).unwrap().size_eighth = u16::try_from(number(value)).unwrap();
         }
         if let Some(value) = v.get("lifecycle") {
             arena.actor_mut(referent).unwrap().life_state = number(value);
@@ -1240,7 +1240,7 @@ fn compare_declared_fields(
         span_words(r, 0x8e).unwrap()
     );
     assert_eq!(
-        arena.actor(referent).unwrap().word_74.to_le_bytes(),
+        arena.actor(referent).unwrap().size_eighth.to_le_bytes(),
         r.complete(0x74, 2)
     );
     assert_eq!(

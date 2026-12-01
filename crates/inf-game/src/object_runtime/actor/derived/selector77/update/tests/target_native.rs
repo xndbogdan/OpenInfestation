@@ -283,7 +283,7 @@ fn selector77_live_follow_refresh_reaches_real_weapon_queue_with_same_rng() {
             .unwrap();
         arena.release_actor_service(old).unwrap();
         arena.owned_mut(followed).unwrap().state.base.position_words = Some([100, 100, 2300]);
-        arena.actor_mut(followed).unwrap().word_74 = 100;
+        arena.actor_mut(followed).unwrap().size_eighth = 100;
         arena.actor_mut(followed).unwrap().life_state = 3;
         arena.actor_mut(followed).unwrap().velocity = [12, 34, 56];
         let flags = arena.object(followed).unwrap().base.flags | 0x0004_0000;

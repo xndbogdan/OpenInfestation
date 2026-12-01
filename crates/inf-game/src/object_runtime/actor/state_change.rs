@@ -164,7 +164,7 @@ impl ObjectArena {
                             .query(self, actor, ActorStateChangeQuery::HasDerived58)
                             .map_err(ActorStateChangeError::Host)?
                         {
-                            let index = self.actor(actor)?.byte_78 as i8;
+                            let index = self.actor(actor)?.death_index as i8;
                             host.effect(
                                 self,
                                 ActorStateChangeEffect::RecordPlacementDeath { index },

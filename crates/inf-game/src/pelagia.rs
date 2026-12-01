@@ -1905,7 +1905,7 @@ mod tests {
             .iter()
             .any(|node| node.object == trigger));
         let start = placements[START_FACTORY].expect("world 1 places factory 2");
-        assert_eq!(session.arena.actor(start).unwrap().word_7a, HOVERCRAFT);
+        assert_eq!(session.arena.actor(start).unwrap().grant_id, HOVERCRAFT);
         assert!(inf_formats::grant_is_owned(
             &session.arena.selector15(start).unwrap().grants_198.mask_04,
             u32::from(HOVERCRAFT)
@@ -1913,7 +1913,7 @@ mod tests {
         .unwrap());
         let gate_factory = placements[GATE_FACTORY].expect("world 1 places factory 17");
         assert_eq!(
-            session.arena.actor(gate_factory).unwrap().word_7a,
+            session.arena.actor(gate_factory).unwrap().grant_id,
             STANDARD_GRENADES
         );
         assert!(inf_formats::grant_is_owned(
@@ -2473,7 +2473,7 @@ mod tests {
         let state = session.arena.selector30_actor(gate).unwrap();
         assert_eq!((state.word_15c, state.word_160), (2, 1));
         let start = placements[START_FACTORY].expect("world 1 places factory 2");
-        assert_ne!(session.arena.actor(start).unwrap().word_7a, HOVERCRAFT);
+        assert_ne!(session.arena.actor(start).unwrap().grant_id, HOVERCRAFT);
     }
 
     #[test]

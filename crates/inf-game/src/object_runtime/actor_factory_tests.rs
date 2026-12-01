@@ -153,7 +153,7 @@ impl CreationListenerEffects for RejectCallbacks {
         let state = arena.object(actor)?;
         assert_eq!(state.base.flags & INITIALIZED_FLAG, 0);
         assert_eq!(state.base.dirty_word, 0);
-        assert_eq!(arena.actor(actor)?.word_74, state.base.size >> 3);
+        assert_eq!(arena.actor(actor)?.size_eighth, state.base.size >> 3);
         if self.register_before_failure {
             listeners.register(actor, CreationListenerInterface::Selector78);
         }
@@ -445,7 +445,10 @@ fn retail_selector77_placement_uses_world_limits_commands_and_postinitialization
         arena.selector77_actor(object).unwrap().position_192,
         state.base.position_words
     );
-    assert_eq!(arena.actor(object).unwrap().word_74, state.base.size >> 3);
+    assert_eq!(
+        arena.actor(object).unwrap().size_eighth,
+        state.base.size >> 3
+    );
     let mut expected_rng = 0x0123_4567;
     crate::name_entry::name_entry_rng_next(&mut expected_rng);
     crate::name_entry::name_entry_rng_next(&mut expected_rng);
@@ -609,7 +612,7 @@ fn supported_first_world_placements_construct_in_order_with_specialized_callback
                 0x0200
             );
             assert_eq!(
-                arena.actor(object).unwrap().word_74,
+                arena.actor(object).unwrap().size_eighth,
                 arena.object(object).unwrap().base.size >> 3
             );
             let before = arena.object(object).unwrap().base.flags;
@@ -791,7 +794,7 @@ fn selector12_merges_first_player_grants_in_order_without_copying_high_bits() {
     let source = [0x2472, 0, 0x4100, 0x1440_0000, 8, 1 << 31];
     let (arena, _, result) = construct_first_selector12(Some(&source), Some(&table));
     let object = constructed(result);
-    let id = u32::from(arena.actor(object).unwrap().word_7a);
+    let id = u32::from(arena.actor(object).unwrap().grant_id);
     let state = arena.selector12_actor(object).unwrap();
     let mut expected = [0; inf_formats::GRANT_MASK_WORDS];
     inf_formats::merge_grants(&mut expected, &table, &source).unwrap();
@@ -811,7 +814,7 @@ fn selector12_absent_first_player_leaves_only_its_own_grant_and_byte_29d() {
     let table = grant_table();
     let (arena, _, result) = construct_first_selector12(None, Some(&table));
     let object = constructed(result);
-    let id = u32::from(arena.actor(object).unwrap().word_7a);
+    let id = u32::from(arena.actor(object).unwrap().grant_id);
     let state = arena.selector12_actor(object).unwrap();
     let expected = inf_formats::grant_closure(&table, &[id]).unwrap();
     assert_eq!(state.grants_24c.mask_04, expected);
@@ -940,7 +943,7 @@ fn offline_first_world_serials_actors_in_placement_order_then_runs_the_after_loa
     assert_eq!(actors.len(), 30);
     assert_eq!(serial, 30);
     for (index, &object) in actors.iter().enumerate() {
-        assert_eq!(arena.actor(object).unwrap().byte_78, index as u8);
+        assert_eq!(arena.actor(object).unwrap().death_index, index as u8);
     }
     let result = arena.finish_world_placements(
         ObjectAfterLoadInputs {
@@ -1267,7 +1270,7 @@ fn camera_constructs_from_h13_argument_one_with_recorded_prefix_state() {
     assert_eq!(base.dirty_word, 0);
     assert_eq!(base.position_words, None);
     let actor = arena.actor(camera).unwrap();
-    assert_eq!(actor.word_74, 7);
+    assert_eq!(actor.size_eighth, 7);
     let selector88 = objects
         .iter()
         .find(|(selector, _)| *selector == 88)

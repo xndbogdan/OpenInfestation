@@ -582,7 +582,7 @@ fn preferred_update_keeps_zero_grant_lazy_and_extended_distance_does_not_fill_la
             live_grants: &context,
         };
         let mut host = UnreachedGrantHost;
-        arena.actor_mut(actor).unwrap().word_7a = 0;
+        arena.actor_mut(actor).unwrap().grant_id = 0;
         arena
             .update_selector12_preferred_target(actor, request, &mut host)
             .unwrap();
@@ -594,7 +594,7 @@ fn preferred_update_keeps_zero_grant_lazy_and_extended_distance_does_not_fill_la
             arena.family428650_actor(actor).unwrap().words_188_19c[4],
             None
         );
-        arena.actor_mut(actor).unwrap().word_7a = 1;
+        arena.actor_mut(actor).unwrap().grant_id = 1;
         let result = arena.update_selector12_preferred_target(actor, request, &mut host);
         let expected = if policy == EXTENDED { 0x198 } else { 0x14c };
         assert!(

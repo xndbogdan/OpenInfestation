@@ -919,7 +919,7 @@ impl ObjectArena {
             .ok_or(super::super::DerivedActorError::NotSelector2(vehicle))?;
         self.actor_mut(vehicle)
             .map_err(|_| super::super::DerivedActorError::NotSelector2(vehicle))?
-            .word_8c = height as u16;
+            .mass = height as u16;
         Ok(())
     }
 

@@ -199,7 +199,7 @@ fn selector11_retarget_matches_native_segment_b() {
             }),
         };
         state.rotating.visual.model_word = get(case, "model", 0x30) as u16;
-        state.word_74 = 0x77;
+        state.size_eighth = 0x77;
         state.team = get(case, "team", 2) as u32;
         state.life_state = 3;
         let state = arena.selector11_mut(actor).unwrap();
@@ -235,7 +235,7 @@ fn selector11_retarget_matches_native_segment_b() {
             base.size = get(spec, "size", 100) as u16;
             base.position_words = Some(position);
             let state = arena.actor_mut(candidate).unwrap();
-            state.word_74 = get(spec, "word_74", 0x30) as u16;
+            state.size_eighth = get(spec, "word_74", 0x30) as u16;
             state.team = get(spec, "team", 0x12) as u32;
             state.life_state = get(spec, "state", 3) as u32;
             if let ActorExtension::Derived(derived) = &mut state.extension {

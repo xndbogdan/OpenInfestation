@@ -148,9 +148,9 @@ fn direct_factory_uses_real_leaf1_model_payload_and_separate_published_owners() 
         assert_eq!(actor.owner_handle, ActorHandle::from_raw(0));
         assert_eq!(actor.health, payload.initial_health.value);
         assert_eq!(actor.maximum_health, Some(payload.initial_health.value));
-        assert_eq!(actor.word_8c, payload.word_08.value);
+        assert_eq!(actor.mass, payload.word_08.value);
         assert_eq!(actor.word_76, Some(payload.word_40.value));
-        assert_eq!(actor.word_74, state.base.size >> 3);
+        assert_eq!(actor.size_eighth, state.base.size >> 3);
         let demo = arena.selector93(object).unwrap();
         assert_eq!(demo.dwords_138_140, [0; 3]);
         assert_eq!(demo.dword_144, 0);
@@ -401,7 +401,7 @@ impl CreationListenerEffects for MutatingEffects {
         assert_eq!(state.base.flags & INITIALIZED_FLAG, 0);
         assert_eq!(state.base.dirty_word, 0);
         assert_eq!(state.base.resource_word, 52);
-        assert_eq!(arena.actor(object)?.word_74, state.base.size >> 3);
+        assert_eq!(arena.actor(object)?.size_eighth, state.base.size >> 3);
         self.before.push(state.clone());
         arena.copy_actor_position(object, [7, 0x8000, 9])?;
         arena.set_flag0(object, true)?; // genuine membership/dirty effect
@@ -706,7 +706,7 @@ fn direct_class_is_fixed_while_generic_dispatch_uses_the_same_shared_header_tag(
     };
     assert!(Arc::ptr_eq(first, second));
     assert_eq!(direct_actor.health, 0x2468);
-    assert_eq!(direct_actor.word_8c, 7);
+    assert_eq!(direct_actor.mass, 7);
     assert_eq!(direct_actor.rotating.visual.model_word, u16::MAX);
     assert_eq!(arena.actor_list(), [direct, generic]);
     assert!(effects.calls.is_empty());

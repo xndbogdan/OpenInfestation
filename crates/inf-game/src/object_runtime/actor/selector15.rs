@@ -165,7 +165,7 @@ impl ObjectArena {
         if own_product {
             self.actor_mut(factory)
                 .map_err(|_| ObjectError::NotActor(factory))?
-                .word_7a = product;
+                .grant_id = product;
         }
         let mask = &mut self
             .selector15_mut(factory)
@@ -267,7 +267,7 @@ impl ObjectArena {
         grants: &GrantTable,
     ) -> Result<(), ActorConstructionError> {
         let health = self.actor(object)?.health;
-        let id = self.actor(object)?.word_7a;
+        let id = self.actor(object)?.grant_id;
         let state = self.selector15_mut(object)?;
         state.word_164 = Some(u32::from(health));
         state.words_178_182 = Some([

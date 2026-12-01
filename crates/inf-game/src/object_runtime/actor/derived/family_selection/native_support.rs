@@ -411,7 +411,7 @@ impl Services {
             if self.layout == FixtureLayout::Selector12ActorList104 {
                 match (offset, data.len()) {
                     (0x7a, 2) => {
-                        arena.actor_mut(id).unwrap().word_7a = word(&data).unwrap();
+                        arena.actor_mut(id).unwrap().grant_id = word(&data).unwrap();
                         return;
                     }
                     (0x18e, 1) => {
@@ -1076,10 +1076,10 @@ pub(in crate::object_runtime::actor::derived) fn compare_state(
                 NAMES[index]
             );
         }
-        assert_eq!(Some(actor.word_74), word(&raw[0x74..0x76]));
+        assert_eq!(Some(actor.size_eighth), word(&raw[0x74..0x76]));
         if host.layout == FixtureLayout::Selector12ActorList104 {
             assert_eq!(
-                Some(actor.word_7a),
+                Some(actor.grant_id),
                 word(&raw[0x7a..0x7c]),
                 "{name} grant WORD"
             );

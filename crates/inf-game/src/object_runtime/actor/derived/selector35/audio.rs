@@ -63,7 +63,7 @@ impl ObjectArena {
             }
             return Ok(());
         }
-        let large = self.actor(actor)?.word_8c > 400;
+        let large = self.actor(actor)?.mass > 400;
         let (slot, volume, pitch) = if large {
             (64, 65536, 8192)
         } else {

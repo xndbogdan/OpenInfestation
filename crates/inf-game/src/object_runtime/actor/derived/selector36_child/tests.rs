@@ -40,7 +40,7 @@ fn fixture() -> (ObjectArena, ObjectId, ObjectId) {
         .unwrap();
     let child = arena.allocate_actor(construction).unwrap();
     arena.actor_mut(parent).unwrap().team = 7;
-    arena.actor_mut(parent).unwrap().word_74 = 99;
+    arena.actor_mut(parent).unwrap().size_eighth = 99;
     arena.owned_mut(parent).unwrap().state.base.size = 101;
     let mut bytes = vec![0; 0x7a];
     bytes[0x76..0x78].copy_from_slice(&0xffff_u16.to_le_bytes());
@@ -142,7 +142,7 @@ impl ActorChildHost for Host {
             arena.family4236d0_actor(parent).unwrap().word_264 & 0x1000,
             0
         );
-        assert_eq!(arena.actor(parent).unwrap().word_74, 99);
+        assert_eq!(arena.actor(parent).unwrap().size_eighth, 99);
         assert_eq!(arena.selector36_actor(parent).unwrap().word_27e, 23);
         if self.stop_refresh {
             Err("refresh")
@@ -206,7 +206,7 @@ fn selector36_child_refresh_error_preserves_child_and_published_transition() {
         Some([1, 103, 3])
     );
     assert_eq!(arena.actor(child).unwrap().velocity, [0, 50, 0]);
-    assert_eq!(arena.actor(parent).unwrap().word_74, 99);
+    assert_eq!(arena.actor(parent).unwrap().size_eighth, 99);
     assert_eq!(arena.selector36_actor(parent).unwrap().word_27e, 23);
     // The native1000 publication prevents another child even if an outer
     // caller later revisits this owner. It does not complete failed refresh.

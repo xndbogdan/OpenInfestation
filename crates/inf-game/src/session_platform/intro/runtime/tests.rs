@@ -392,7 +392,7 @@ fn production_retirement_composes_both_authored_actors_particles_statistics_and_
             .base
             .position_words
             .unwrap();
-        let placement = world.arena.actor(actor).unwrap().byte_78 as i8;
+        let placement = world.arena.actor(actor).unwrap().death_index as i8;
         let height_delta = i32::from(position[1] as i16)
             - i32::from(world.terrain.height_at([position[0], position[2]]));
         assert_eq!(world.arena.actor(actor).unwrap().life_state, 3);
@@ -705,7 +705,7 @@ fn production_retirement_missing_task_keeps_state_and_statistics_before_burst() 
     let mut owners = TestRetirementOwners::new(&world, executable);
     owners.tasks = ProcessTaskRuntime::default(); // Actual process storage is absent.
     let actor = world.arena.find_actor_by_placement(30).unwrap();
-    let placement = world.arena.actor(actor).unwrap().byte_78 as i8;
+    let placement = world.arena.actor(actor).unwrap().death_index as i8;
     let color = world.arena.actor(actor).unwrap().word_ca;
     let mut completion = world.mission.current_world_completion().unwrap();
     let initial_rng = world.rng;

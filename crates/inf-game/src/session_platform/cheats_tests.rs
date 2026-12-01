@@ -482,7 +482,7 @@ fn complete_and_scavange_level_sweep_terra_nova() {
                     ObjectClass::Actor(_)
                 )
             })
-            .map(|node| arena.actor(node.object).unwrap().word_7a)
+            .map(|node| arena.actor(node.object).unwrap().grant_id)
             .filter(|&id| id != 0)
             .collect()
     };

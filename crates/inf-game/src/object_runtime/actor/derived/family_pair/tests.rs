@@ -55,7 +55,7 @@ fn set(arena: &mut ObjectArena, actor: ObjectId, spec: &Value) {
     base.flags = word(&spec["flags"]);
     base.position_words = Some(words::<3>(&spec["position"]).map(|w| w as u16));
     let state = arena.actor_mut(actor).unwrap();
-    state.word_8c = word(&spec["mass"]) as u16;
+    state.mass = word(&spec["mass"]) as u16;
     state.team = word(&spec["team"]);
     state.life_state = word(&spec["state"]);
     let rows = words::<9>(&spec["basis"]);

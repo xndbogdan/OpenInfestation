@@ -160,7 +160,7 @@ fn a_scientist_takes_an_enemy_gate_for_its_side() {
         Some([31994, 31407])
     );
     assert_eq!(arena.selector30_actor(gate).unwrap().word_188, Some(0x12));
-    let index = arena.actor(gate).unwrap().byte_78 as i8;
+    let index = arena.actor(gate).unwrap().death_index as i8;
     let scientists: Vec<_> = arena
         .actor_list()
         .iter()
@@ -326,7 +326,7 @@ fn a_scientist_passes_altair_primes_gate_to_the_bridge_that_takes_it() {
             FixedPositionTarget::from_point(handle, point),
         ))
     };
-    let bridge_index = arena.actor(bridge).unwrap().byte_78 as i8;
+    let bridge_index = arena.actor(bridge).unwrap().death_index as i8;
     let mut state = SessionState::default();
     let mut host = WorldContactPassHost {
         paced_skip: false,

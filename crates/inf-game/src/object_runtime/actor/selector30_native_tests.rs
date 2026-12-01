@@ -231,7 +231,7 @@ fn selector30_matches_complete_native_constructor_payload_commands_postinit_and_
                     );
                 }
                 "after_load" => {
-                    arena.actor_mut(objects[&1]).unwrap().byte_78 =
+                    arena.actor_mut(objects[&1]).unwrap().death_index =
                         step["byte_78"].as_i64().unwrap() as u8;
                     let bits = serde_json::from_value(step["completion"].clone()).unwrap();
                     arena

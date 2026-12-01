@@ -377,7 +377,7 @@ impl ObjectArena {
                 address: 0x0040_1cb7,
                 error,
             })?;
-        self.actor_mut(actor)?.word_74 = 0;
+        self.actor_mut(actor)?.size_eighth = 0;
         self.actor_mut(actor)?.word_c8 = 0;
         self.set_flag1(actor, false)?;
         Ok(())

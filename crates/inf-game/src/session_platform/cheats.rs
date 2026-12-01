@@ -1011,7 +1011,7 @@ impl<P: PortPlatform> PortSession<P> {
                 continue;
             }
             let grant = |arena: &ObjectArena| -> Result<u16, String> {
-                Ok(arena.actor(object).map_err(|e| e.to_string())?.word_7a)
+                Ok(arena.actor(object).map_err(|e| e.to_string())?.grant_id)
             };
             if scavenge {
                 let id = grant(&world.arena)?;

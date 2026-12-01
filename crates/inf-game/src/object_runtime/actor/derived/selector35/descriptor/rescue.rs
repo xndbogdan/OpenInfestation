@@ -164,7 +164,7 @@ impl ObjectArena {
         actor: ObjectId,
         live_grants: &crate::object_runtime::LiveGrantContext<'_>,
     ) -> Result<(), crate::object_runtime::LiveGrantError> {
-        let grant = self.actor(actor)?.word_7a;
+        let grant = self.actor(actor)?.grant_id;
         if grant == 0 {
             return Ok(());
         }

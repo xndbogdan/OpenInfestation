@@ -217,7 +217,7 @@ fn selector35_production_tail_uses_live_terrain_motion_and_persistent_sound() {
     let record = owners.sounds.records().snapshot(sound).unwrap();
     assert_eq!(record.state, ProcessSoundRecordState::Linked);
     assert_eq!(record.position, Some(moved));
-    let (volume, pitch) = if world.arena.actor(actor).unwrap().word_8c > 400 {
+    let (volume, pitch) = if world.arena.actor(actor).unwrap().mass > 400 {
         (65536, 8192)
     } else {
         (16384, 65536)
@@ -318,7 +318,7 @@ fn selector35_production_follow_target_queues_predictive_fire_on_the_live_rng() 
         &assets,
         [10_000, 20_000, 12_000],
     );
-    let raised = world.arena.actor(target_actor).unwrap().word_74;
+    let raised = world.arena.actor(target_actor).unwrap().size_eighth;
     world
         .arena
         .initialize_context(

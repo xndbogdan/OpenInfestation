@@ -76,7 +76,7 @@ fn the_vehicle_responds_to_furniture_as_retail_does() {
         }
         {
             let actor = arena.actor_mut(vehicle).unwrap();
-            actor.word_8c = case["mass"].as_u64().unwrap() as u16;
+            actor.mass = case["mass"].as_u64().unwrap() as u16;
             actor.velocity = words(&case["velocity"]);
         }
         let contact: Vec<u32> = case["contact"]

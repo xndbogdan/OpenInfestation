@@ -250,7 +250,7 @@ fn fall(delta: u32, step: VehiclePositionStep, height: u16) -> Fall {
                 std::array::from_fn(
                     |axis| i32::from(after[axis].wrapping_sub(before[axis]) as i16),
                 );
-            let mass = i32::from(world.arena.actor(vehicle).unwrap().word_8c);
+            let mass = i32::from(world.arena.actor(vehicle).unwrap().mass);
             outcome
                 .strengths
                 .push(magnitude(change) as i32 * mass / 192);

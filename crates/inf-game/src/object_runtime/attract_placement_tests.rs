@@ -452,7 +452,7 @@ fn retail_current_sources_complete_setup_preserves_placement_and_camera_custody(
     assert_eq!(arena.object(object).unwrap(), &expected);
     let raised = [
         position[0],
-        position[1].wrapping_add(arena.actor(object).unwrap().word_74),
+        position[1].wrapping_add(arena.actor(object).unwrap().size_eighth),
         position[2],
     ];
     let target = super::super::ActorFollowTarget {
@@ -1098,8 +1098,8 @@ fn complete_setup_constructs_raised_follow_without_refresh_or_other_camera_write
         let target = super::super::ActorFollowTarget {
             handle_04: actor.handle,
             word_10: 2,
-            focus_08: Some([0x0181, 496u16.wrapping_add(actor.word_74), 0xff81]),
-            focus_14: Some([0x0181, 496u16.wrapping_add(actor.word_74), 0xff81]),
+            focus_08: Some([0x0181, 496u16.wrapping_add(actor.size_eighth), 0xff81]),
+            focus_14: Some([0x0181, 496u16.wrapping_add(actor.size_eighth), 0xff81]),
             velocity_1a: None,
         };
         // Live93 refuses nonzero view: raw101 still ends in mode3. Current
@@ -1238,7 +1238,7 @@ fn true_allocation_reads_fresh_actor_handle_and_preserves_constructor_unknowns()
         arena
             .copy_actor_position(actor, [0x1111, 0xfff8, 0x2222])
             .unwrap();
-        arena.actor_mut(actor).unwrap().word_74 = 0xfff0;
+        arena.actor_mut(actor).unwrap().size_eighth = 0xfff0;
         if case == "stale" {
             let retired = arena.allocate_actor(allocation()).unwrap();
             let stale = arena.actor(retired).unwrap().handle;

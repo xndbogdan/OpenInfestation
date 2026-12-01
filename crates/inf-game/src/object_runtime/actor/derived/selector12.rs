@@ -292,7 +292,7 @@ impl ObjectArena {
         // setter or dirty-word update participates in this operation.
         let y = terrain.height_at([x, z]) as u16;
         self.owned_mut(object)?.state.base.position_words = Some([x, y, z]);
-        let id = u32::from(self.actor(object)?.word_7a);
+        let id = u32::from(self.actor(object)?.grant_id);
         grant_into(
             &mut self.selector12_actor_mut(object)?.grants_24c.mask_04,
             grants.table,

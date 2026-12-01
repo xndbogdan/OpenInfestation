@@ -627,7 +627,7 @@ impl ObjectArena {
         if state.linked_175 && state.links_17c == 0 {
             let hint = state.hint_180;
             if let Some(player) = host.first_player(self).map_err(Selector18Error::Host)? {
-                let grant = self.actor(field)?.word_7a;
+                let grant = self.actor(field)?.grant_id;
                 if grant != 0 {
                     host.grant(self, player, grant)
                         .map_err(Selector18Error::Host)?;
@@ -768,7 +768,7 @@ impl ObjectArena {
             *word = word.wrapping_add(add);
         }
         // 00476DC6..00476E3E: a +8C of 1 hears where the edge is.
-        let correction = if self.actor(actor)?.word_8c == 1 {
+        let correction = if self.actor(actor)?.mass == 1 {
             let distance = isqrt_48efc0(squared as i32) as i32;
             let gap = if inside {
                 edge.wrapping_sub(distance).wrapping_sub(1)

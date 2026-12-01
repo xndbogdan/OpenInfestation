@@ -516,7 +516,7 @@ fn signed_velocity_clamp_and_word_wrap_are_distinct_from_position_height() {
     let (mut arena, actor) = fixture();
     let math = NativeBasisMath::new(SINE);
     let process = process(Some(0));
-    arena.actor_mut(actor).unwrap().word_74 = 999;
+    arena.actor_mut(actor).unwrap().size_eighth = 999;
     for (velocity, z) in [(5000, 2000), (-5000, 3600), (4, 2600), (-4, 2600)] {
         arena.actor_mut(actor).unwrap().velocity = [0, 0, velocity as u16];
         let mut parameters = Parameters::new();
@@ -619,7 +619,7 @@ fn real_follow_refresh_uses_raw08_not_retained14_and_own_velocity() {
                 },
             )
             .unwrap();
-        arena.actor_mut(referent).unwrap().word_74 = 25;
+        arena.actor_mut(referent).unwrap().size_eighth = 25;
         arena.actor_mut(referent).unwrap().velocity = [100, 200, 300];
         arena.actor_mut(actor).unwrap().velocity = [7, 8, 9];
         let target = arena

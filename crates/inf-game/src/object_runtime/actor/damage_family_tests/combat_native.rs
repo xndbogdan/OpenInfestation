@@ -192,7 +192,7 @@ fn combat_family_death_matches_native_gates_and_retains_broadcast_on_placement_f
         covered += 1;
         let (mut arena, actor, _, _) = setup();
         arena.actor_mut(actor).unwrap().team = word(&input["category"]);
-        arena.actor_mut(actor).unwrap().byte_78 = word(&input["placement"]) as u8;
+        arena.actor_mut(actor).unwrap().death_index = word(&input["placement"]) as u8;
         arena.derived_actor_mut(actor).unwrap().word_164 = 80;
         let base = &mut arena.owned_mut(actor).unwrap().state.base;
         base.flags = word(&input["flags"]);

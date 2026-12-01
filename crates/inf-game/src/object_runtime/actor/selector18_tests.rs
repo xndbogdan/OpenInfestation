@@ -490,7 +490,7 @@ fn the_recorded_pushes_replay() {
         arena.owned_mut(pushed).unwrap().state.base.size = record.extent;
         let state = arena.actor_mut(pushed).unwrap();
         state.word_6c = 2;
-        state.word_8c = record.word_8c;
+        state.mass = record.word_8c;
         state.velocity = record.speed;
         let mut host = Recorder::default();
         if record.player {
@@ -519,7 +519,7 @@ fn a_word_8c_of_one_hears_the_correction() {
     let held = actor(&mut arena, [1100, 0, 0], 4);
     let state = arena.actor_mut(held).unwrap();
     state.word_6c = 2;
-    state.word_8c = 1;
+    state.mass = 1;
     let mut host = Recorder::default();
     arena.selector18_keep(field, held, &mut host).unwrap();
     // Edge 1000 - 0, distance 1100: 1000 - 1100 - 1 = -101 along +X; the
@@ -531,7 +531,7 @@ fn a_word_8c_of_one_hears_the_correction() {
     );
     // Outside, approaching: one beyond the edge.
     let field_outside = actor(&mut arena, [990, 0, 0], 4);
-    arena.actor_mut(field_outside).unwrap().word_8c = 1;
+    arena.actor_mut(field_outside).unwrap().mass = 1;
     let mut host = Recorder::default();
     arena
         .selector18_keep(field, field_outside, &mut host)
@@ -623,7 +623,7 @@ fn the_update_fades_times_and_releases() {
     assert!(state.on_176);
     assert_eq!(state.clock_164, 1_100_001);
     // Released with a hint: the grant, the hint, then off for good.
-    arena.actor_mut(field).unwrap().word_7a = 0x33;
+    arena.actor_mut(field).unwrap().grant_id = 0x33;
     let state = arena.selector18_mut(field).unwrap();
     state.linked_175 = true;
     state.hint_180 = 0x1f;

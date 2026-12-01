@@ -74,7 +74,7 @@ impl CreationListenerEffects for RequiredListener {
         assert_eq!(arena.object(object)?.base.flags & INITIALIZED_FLAG, 0);
         assert_eq!(arena.object(object)?.base.dirty_word, 0);
         assert_eq!(
-            arena.actor(object)?.word_74,
+            arena.actor(object)?.size_eighth,
             arena.object(object)?.base.size >> 3
         );
         Err(CreationListenerError::UnsupportedInterface(
@@ -353,10 +353,10 @@ fn original_leaf1_slot34_admits93_model77_shared_payload_and_afterload() {
     assert_eq!(actor.rotating.visual.model_word, 77);
     assert_eq!(actor.health, payload.initial_health.value);
     assert_eq!(actor.maximum_health, Some(payload.initial_health.value));
-    assert_eq!(actor.word_8c, payload.word_08.value);
+    assert_eq!(actor.mass, payload.word_08.value);
     assert_eq!(actor.word_76, Some(payload.word_40.value));
     assert!(matches!(actor.damage_table, ActorDamageTable::Payload(_)));
-    assert_eq!(actor.word_74, object.base.size >> 3);
+    assert_eq!(actor.size_eighth, object.base.size >> 3);
     assert_eq!(object.base.position_words, Some([0xfffe, 0x8000, 1]));
     assert_eq!(object.base.resource_word, 0x34);
     assert_eq!(object.base.placement_word, u16::MAX);

@@ -303,7 +303,7 @@ fn inject(
         for index in 0..10 {
             actor.rotating.basis.words[index] = receipt.dword(0x44 + index as u32 * 4);
         }
-        actor.word_8c = receipt.low(0x8c);
+        actor.mass = receipt.low(0x8c);
         actor.velocity = [receipt.high(0x8c), receipt.low(0x90), receipt.high(0x90)];
         actor.spin = [
             receipt.dword(0x94),
@@ -416,7 +416,7 @@ fn mismatches(arena: &ObjectArena, vehicle: ObjectId, receipt: &Receipt<'_>) -> 
             receipt.dword(0x44 + index as u32 * 4).into(),
         );
     }
-    check("+8c", actor.word_8c.into(), receipt.low(0x8c).into());
+    check("+8c", actor.mass.into(), receipt.low(0x8c).into());
     for (axis, native) in [receipt.high(0x8c), receipt.low(0x90), receipt.high(0x90)]
         .into_iter()
         .enumerate()

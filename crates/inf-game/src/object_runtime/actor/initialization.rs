@@ -72,9 +72,9 @@ impl ObjectArena {
         actor.health = payload.initial_health.value;
         actor.maximum_health = Some(payload.initial_health.value);
         actor.damage_table = ActorDamageTable::Payload(Arc::clone(payload));
-        actor.word_8c = payload.word_08.value;
+        actor.mass = payload.word_08.value;
         actor.team = map_actor_selector(payload.selector_0c.value);
-        actor.word_7a = if payload.word_38.value < 175 {
+        actor.grant_id = if payload.word_38.value < 175 {
             payload.word_38.value
         } else {
             0
@@ -97,7 +97,7 @@ impl ObjectArena {
     /// initialized flag are owned by the enclosing factory, not this method.
     pub fn finish_actor_initialization(&mut self, object: ObjectId) -> Result<(), ObjectError> {
         let extent = self.object(object)?.base.size;
-        self.actor_mut(object)?.word_74 = extent >> 3;
+        self.actor_mut(object)?.size_eighth = extent >> 3;
         Ok(())
     }
 }

@@ -536,7 +536,7 @@ fn a_generator_burns_then_blows_up_into_its_wreck() {
         (0, 0x46)
     );
     let actor = arena.actor(target).unwrap();
-    assert_eq!((actor.word_74, actor.word_c8), (0, 0));
+    assert_eq!((actor.size_eighth, actor.word_c8), (0, 0));
     assert_ne!(actor.rotating.basis, basis);
     assert_eq!(arena.object(target).unwrap().base.flags & 2, 0);
     assert_eq!(course.status, 16);
@@ -655,9 +655,9 @@ fn receipt_target(arena: &mut ObjectArena, case: &serde_json::Value) -> ObjectId
     let actor = arena.actor_mut(target).unwrap();
     actor.rotating.basis.words = std::array::from_fn(|i| basis[i] as u32);
     actor.rotating.visual.model_word = number("model") as u16;
-    actor.word_74 = number("word_74") as u16;
-    actor.word_7a = number("grant") as u16;
-    actor.byte_78 = number("index") as u8;
+    actor.size_eighth = number("word_74") as u16;
+    actor.grant_id = number("grant") as u16;
+    actor.death_index = number("index") as u8;
     actor.health = number("health") as u16;
     actor.maximum_health = Some(number("maximum") as u16);
     actor.life_state = number("state") as u32;
@@ -801,7 +801,11 @@ fn target_updates_match_the_native_receipt() {
             number("model_after"),
             "{name}"
         );
-        assert_eq!(u64::from(actor.word_74), number("word_74_after"), "{name}");
+        assert_eq!(
+            u64::from(actor.size_eighth),
+            number("word_74_after"),
+            "{name}"
+        );
         assert_eq!(u64::from(actor.word_c8), number("word_c8_after"), "{name}");
         assert_eq!(u64::from(actor.health), number("health_after"), "{name}");
         let basis_after: Vec<u32> = case["basis_after"]
@@ -857,7 +861,7 @@ fn target_deaths_match_the_native_receipt() {
         arena.owned_mut(other).unwrap().state.base.resource_word = number("other_resource") as u16;
         let actor = arena.actor_mut(other).unwrap();
         actor.life_state = number("other_state") as u32;
-        actor.word_7a = number("other_grant") as u16;
+        actor.grant_id = number("other_grant") as u16;
         let mut course = receipt_course(case);
         arena
             .retire_selector39(target, &mut course)

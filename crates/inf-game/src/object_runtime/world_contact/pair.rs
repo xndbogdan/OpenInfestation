@@ -94,8 +94,8 @@ impl ObjectArena {
         let displacement = contact
             .displacement()
             .ok_or(ActorPairError::RequiredContact { offset: 0x10 })?;
-        let mass_a = i32::from(self.actor(a)?.word_8c);
-        let mass_b = i32::from(self.actor(b)?.word_8c);
+        let mass_a = i32::from(self.actor(a)?.mass);
+        let mass_b = i32::from(self.actor(b)?.mass);
         let saved_a = self.actor(a)?.velocity;
         let saved_b = self.actor(b)?.velocity;
         let static_a = self.object(a)?.base.flags & 8 != 0;

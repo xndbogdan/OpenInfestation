@@ -175,7 +175,7 @@ impl ObjectArena {
                 self.set_visual_model(object, model.raw.value, context.runtime)?
             }
             (4, ActorWords8e(value)) => self.actor_mut(object)?.velocity = value.value,
-            (5, ActorWord8c(value)) => self.actor_mut(object)?.word_8c = value.value,
+            (5, ActorWord8c(value)) => self.actor_mut(object)?.mass = value.value,
             (6, ActorSelectorB4(value)) => {
                 self.actor_mut(object)?.team = map_actor_selector(value.value)
             }
@@ -183,7 +183,7 @@ impl ObjectArena {
                 self.actor_mut(object)?.maximum_health = Some(value.value)
             }
             (8, ActorCurrentHealth(value)) => self.actor_mut(object)?.health = value.value,
-            (9, ActorWord7a(value)) => self.actor_mut(object)?.word_7a = value.value,
+            (9, ActorWord7a(value)) => self.actor_mut(object)?.grant_id = value.value,
             (10, ActorShiftedByte7c(value)) => {
                 self.actor_mut(object)?.byte_7c = (value.value >> 8) as u8
             }

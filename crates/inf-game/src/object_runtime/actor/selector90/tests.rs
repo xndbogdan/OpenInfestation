@@ -618,7 +618,7 @@ fn retail_resource142_uses_canonical_selector90_admission_commands_and_listener_
         payload.initial_health.value
     );
     assert_eq!(
-        arena.actor(helper).unwrap().word_74,
+        arena.actor(helper).unwrap().size_eighth,
         arena.object(helper).unwrap().base.size >> 3
     );
     assert_eq!(arena.object(helper).unwrap().base.resource_word, 142);

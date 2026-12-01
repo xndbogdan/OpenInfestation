@@ -550,7 +550,7 @@ fn pose_checks_primary_first_and_secondary_only_after_actual_refresh_and_actor_r
             let mut target_data = arena.actor_follow_target(target).unwrap();
             let focus = [
                 position[0],
-                position[1].wrapping_add(actor.word_74),
+                position[1].wrapping_add(actor.size_eighth),
                 position[2],
             ];
             target_data.focus_08 = Some(focus);

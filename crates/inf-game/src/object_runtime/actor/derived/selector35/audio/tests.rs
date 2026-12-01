@@ -118,7 +118,7 @@ fn selector35_audio_native_range_threshold_and_camera_prefix_match() {
         let actor = add_actor(&mut arena, words(&input["position"]));
         let listener = add_actor(&mut arena, words(&input["camera"]));
         let mut sounds = sound_runtime();
-        arena.actor_mut(actor).unwrap().word_8c = input["word8c"].as_u64().unwrap() as u16;
+        arena.actor_mut(actor).unwrap().mass = input["word8c"].as_u64().unwrap() as u16;
         // Deliberately contradict +8C: native audio must not select by size +28.
         arena.owned_mut(actor).unwrap().state.base.size = if input["word8c"].as_u64().unwrap() > 400
         {

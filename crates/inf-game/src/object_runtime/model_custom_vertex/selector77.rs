@@ -61,7 +61,7 @@ impl ObjectArena {
                 offset: 0x34,
             },
         )?[1];
-        self.actor_mut(source)?.word_74 = world[1].wrapping_sub(actor_y);
+        self.actor_mut(source)?.size_eighth = world[1].wrapping_sub(actor_y);
         Ok(())
     }
 }

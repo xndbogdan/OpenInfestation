@@ -172,7 +172,7 @@ impl ObjectArena {
         self.owned_mut(actor)?.state.base.dirty_word |= 0x100;
         self.actor_mut(actor)?.rotating.visual.model_word = model;
         self.dying_effect(actor, FamilyDyingEffect::RefreshModel, 0x47a110, host, rng)?;
-        self.actor_mut(actor)?.word_74 = 0;
+        self.actor_mut(actor)?.size_eighth = 0;
         Ok(())
     }
 }

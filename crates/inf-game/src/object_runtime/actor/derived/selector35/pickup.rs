@@ -57,7 +57,7 @@ impl ObjectArena {
             .wrapping_add(1);
         state.bytes_240[3] = Some(aboard);
         if aboard >= count {
-            let index = self.actor(ship)?.byte_78 as i8;
+            let index = self.actor(ship)?.death_index as i8;
             host.complete_placement(index)
                 .map_err(|error| Selector35PickupError::Host {
                     address: 0x0043_f7f6,

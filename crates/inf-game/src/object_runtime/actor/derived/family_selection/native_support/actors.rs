@@ -80,12 +80,12 @@ pub(super) fn supply_actor_fields(
     let actor = arena.actor_mut(id).unwrap();
     actor.handle = wanted;
     actor.velocity = supplied.get("velocity_words").map(xyz).unwrap_or([0; 3]);
-    actor.word_74 = number(&supplied["size_word"]) as u16;
+    actor.size_eighth = number(&supplied["size_word"]) as u16;
     actor.team = number(&supplied["class"]);
     actor.life_state = number(&supplied["lifecycle"]);
     actor.damage_table = ActorDamageTable::Payload(Arc::clone(&responses));
     if layout == FixtureLayout::Selector12ActorList104 {
-        actor.word_7a = number(&supplied["grant_word7a"]) as u16;
+        actor.grant_id = number(&supplied["grant_word7a"]) as u16;
         if let crate::object_runtime::ActorExtension::Selector30(state) = &mut actor.extension {
             state.byte_18e = number(&supplied["interaction_byte18e"]) as u8;
         }

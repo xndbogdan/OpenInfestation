@@ -92,7 +92,7 @@ fn after_load_without_links_or_completion_only_clears_byte_138() {
 #[test]
 fn completed_target_disposes_and_reports_g1c3() {
     let (mut arena, object) = arena_with_target();
-    arena.actor_mut(object).unwrap().byte_78 = 33;
+    arena.actor_mut(object).unwrap().death_index = 33;
     arena.selector39_mut(object).unwrap().byte_162 = 1;
     let mut completion = [0; 4];
     completion[1] = 1 << 1;

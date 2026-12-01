@@ -257,7 +257,7 @@ fn delegation_rejection_and_postinit_keep_their_original_owners() {
     let before_base = arena.object(object).unwrap().base.clone();
     let before_extension = arena.selector11_actor(object).unwrap().clone();
     arena.finish_selector11_initialization(object).unwrap();
-    assert_eq!(arena.actor(object).unwrap().word_74, 0x1fff);
+    assert_eq!(arena.actor(object).unwrap().size_eighth, 0x1fff);
     assert_eq!(
         arena
             .derived_actor(object)

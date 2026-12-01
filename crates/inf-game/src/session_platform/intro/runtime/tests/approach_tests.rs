@@ -375,7 +375,7 @@ fn run(
                 std::array::from_fn(
                     |axis| i32::from(after[axis].wrapping_sub(before[axis]) as i16),
                 );
-            let mass = i32::from(world.arena.actor(vehicle).unwrap().word_8c);
+            let mass = i32::from(world.arena.actor(vehicle).unwrap().mass);
             out.strengths.push(magnitude(change) as i32 * mass / 192);
         }
         out.motions.push(motion(&world.arena, vehicle));

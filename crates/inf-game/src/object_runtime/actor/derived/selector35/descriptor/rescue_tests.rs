@@ -205,8 +205,8 @@ fn selector35_rescue_matches_the_original() {
         base.dirty_word = u(&i["dirty38"]) as u16;
         let actor = arena.actor_mut(ship).unwrap();
         actor.life_state = u(&i["c4"]);
-        actor.byte_78 = u(&i["byte78"]) as u8;
-        actor.word_7a = u(&i["word7a"]) as u16;
+        actor.death_index = u(&i["byte78"]) as u8;
+        actor.grant_id = u(&i["word7a"]) as u16;
         let basis: Vec<u32> = i["basis"]
             .as_array()
             .unwrap()

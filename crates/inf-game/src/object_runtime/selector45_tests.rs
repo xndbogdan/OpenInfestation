@@ -97,7 +97,7 @@ fn four_play_heaven_reads_the_timing_ring_as_its_completion_words() {
         .actor_list()
         .iter()
         .filter(|&&actor| world.arena.selector30_actor(actor).is_ok())
-        .map(|&actor| world.arena.actor(actor).unwrap().byte_78 as i8)
+        .map(|&actor| world.arena.actor(actor).unwrap().death_index as i8)
         .collect();
     assert!(!read.is_empty());
     assert!(read.iter().all(|&index| index == -1));

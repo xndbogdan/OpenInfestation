@@ -253,7 +253,7 @@ fn prepare(case: &Value) -> (ObjectArena, ObjectId) {
         }),
     };
     state.rotating.visual.model_word = 0x30;
-    state.word_74 = 0x77;
+    state.size_eighth = 0x77;
     state.team = get(case, "team", 2) as u32;
     state.life_state = get(case, "state", 3) as u32;
     state.word_c8 = 0;
@@ -414,7 +414,7 @@ fn selector11_update_matches_native_segment_a() {
             "word_1ae": state.word_1ae,
             "word_1b0": state.word_1b0,
             "word_1b2": state.word_1b2,
-            "word_74": object.word_74,
+            "word_74": object.size_eighth,
             "word_c8": object.word_c8,
             "model": object.rotating.visual.model_word,
             "dirty": after["dirty"],

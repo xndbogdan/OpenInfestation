@@ -157,7 +157,7 @@ fn terrain_push_matches_native_0047d2f0_position_rebound_and_impact_packet() {
             words::<3>(&case["position"]).map(|w| w as u16),
         );
         let state = arena.actor_mut(actor).unwrap();
-        state.word_8c = case["mass"].as_u64().unwrap() as u16;
+        state.mass = case["mass"].as_u64().unwrap() as u16;
         state.velocity = words::<3>(&case["velocity"]).map(|w| w as u16);
         let [x, y, z] = words::<3>(&case["normal"]);
         let displacement = case["displacement"].as_u64().unwrap() as u32;
@@ -262,7 +262,7 @@ fn the_vehicle_responds_to_terrain_through_0047d2f0() {
         .unwrap();
     set_actor(&mut arena, vehicle, 0, [100, 200, 300]);
     let state = arena.actor_mut(vehicle).unwrap();
-    state.word_8c = 100;
+    state.mass = 100;
     state.velocity = [0, (-400i16) as u16, 0];
     let contact = CollisionContact::from_native_words([
         Some(1),
@@ -365,7 +365,7 @@ fn the_powerball_responds_to_terrain_through_0047d2f0() {
         let flags = u32::from_le_bytes(before[0x2c..0x30].try_into().unwrap());
         set_actor(&mut arena, ball, flags, position);
         let state = arena.actor_mut(ball).unwrap();
-        state.word_8c = word(&before, 0x8c);
+        state.mass = word(&before, 0x8c);
         state.velocity = velocity;
         let mut host = Host::new(None);
         arena
@@ -527,7 +527,7 @@ fn furniture_response_matches_native_0047bfd0_rebound_kinds_and_damage() {
             words::<3>(&case["position"]).map(|w| w as u16),
         );
         let state = arena.actor_mut(actor).unwrap();
-        state.word_8c = case["mass"].as_u64().unwrap() as u16;
+        state.mass = case["mass"].as_u64().unwrap() as u16;
         state.velocity = words::<3>(&case["velocity"]).map(|w| w as u16);
         let [x, y, z] = words::<3>(&case["normal"]);
         let displacement = case["displacement"].as_u64().unwrap() as u32;
@@ -747,7 +747,7 @@ fn set_pair_actor(arena: &mut ObjectArena, actor: ObjectId, spec: &Value) {
         words::<3>(&spec["position"]).map(|w| w as u16),
     );
     let state = arena.actor_mut(actor).unwrap();
-    state.word_8c = spec["mass"].as_u64().unwrap() as u16;
+    state.mass = spec["mass"].as_u64().unwrap() as u16;
     state.life_state = spec["state"].as_u64().unwrap() as u32;
     state.velocity = words::<3>(&spec["velocity"]).map(|w| w as u16);
     state.rotating.visual.radius_word = spec["radius"].as_u64().unwrap() as u16;
@@ -1200,7 +1200,7 @@ fn the_boulders_throw_up_dust_as_infest04s_do() {
         set_actor(&mut arena, boulder, dword(&before, 0x2c), position);
         arena.owned_mut(boulder).unwrap().state.base.size = word(&before, 0x28);
         let state = arena.actor_mut(boulder).unwrap();
-        state.word_8c = word(&before, 0x8c);
+        state.mass = word(&before, 0x8c);
         state.velocity = velocity;
         let mut host = BoulderHost {
             terrain: &world.terrain,

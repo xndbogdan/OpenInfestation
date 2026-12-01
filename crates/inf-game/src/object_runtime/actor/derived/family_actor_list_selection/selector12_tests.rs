@@ -88,7 +88,7 @@ fn four_roles(f: &mut Fixture) -> (ObjectId, ObjectId, ObjectId, ObjectId) {
     let primary = enemy(f, [100, 0, 0], 3, true);
     let interaction = resource(f, [200, 0, 0], 3);
     let grant = enemy(f, [100, 0, 0], 0, false);
-    f.arena.actor_mut(grant).unwrap().word_7a = 3;
+    f.arena.actor_mut(grant).unwrap().grant_id = 3;
     selector12_mut(f, owner).grants_24c.mask_04 = [0; 6];
     (owner, primary, interaction, grant)
 }
@@ -180,7 +180,7 @@ fn grant_signed_negative_y_carries_and_owned_or_zero_ids_bypass() {
         let mut f = Fixture::new();
         let owner = vehicle(&mut f, Some([0; 3]), 18, 2000);
         let grant = enemy(&mut f, [0, y as u16, 0], 0, false);
-        f.arena.actor_mut(grant).unwrap().word_7a = id;
+        f.arena.actor_mut(grant).unwrap().grant_id = id;
         selector12_mut(&mut f, owner).grants_24c.mask_04 = [0; 6];
         if owned {
             selector12_mut(&mut f, owner).grants_24c.mask_04[0] = 1 << 3;
@@ -200,7 +200,7 @@ fn grant_signed_negative_y_carries_and_owned_or_zero_ids_bypass() {
     let mut f = Fixture::new();
     let owner = vehicle(&mut f, Some([0; 3]), 18, 1000);
     let grant = enemy(&mut f, [0; 3], 0, false);
-    f.arena.actor_mut(grant).unwrap().word_7a = 192;
+    f.arena.actor_mut(grant).unwrap().grant_id = 192;
     assert_eq!(
         f.run(owner),
         Err(FamilyActorListSelectionError::Grant(

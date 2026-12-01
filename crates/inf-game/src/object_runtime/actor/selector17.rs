@@ -269,7 +269,7 @@ impl ObjectArena {
         let Some(view) = self.person_view(person)? else {
             return Ok(());
         };
-        let kind = self.actor(person)?.word_7a;
+        let kind = self.actor(person)?.grant_id;
         self.selector17_mut(prison)?.kind_15c = kind;
         // 004752E0(0x15) on the view's grants +24C: bit 0x15 of its mask.
         let mask = self.selector12_actor(view)?.grants_24c.mask_04[0];

@@ -90,7 +90,7 @@ fn owned_target_methods_and_live_callers_match_original_bytecode() {
                 .unwrap();
             arena.actor_mut(actor).unwrap().handle = handle;
             let state = arena.actor_mut(actor).unwrap();
-            state.word_74 = case["raise_word"].as_u64().unwrap() as u16;
+            state.size_eighth = case["raise_word"].as_u64().unwrap() as u16;
             state.velocity = words(case, "velocity");
             state.life_state = case["state"].as_u64().unwrap() as u32;
             state.rotating.basis = NativeBasis {

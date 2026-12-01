@@ -560,7 +560,7 @@ impl ObjectArena {
         &mut self,
         object: ObjectId,
     ) -> Result<(), DerivedActorError> {
-        let word = u32::from(self.actor(object)?.word_8c);
+        let word = u32::from(self.actor(object)?.mass);
         self.selector2_actor_mut(object)?.word_184 = Some(word);
         self.finish_actor_initialization(object)?;
         Ok(())

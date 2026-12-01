@@ -255,7 +255,7 @@ impl ObjectArena {
         object: ObjectId,
         world_completion: &[u32; 4],
     ) -> Result<(), ObjectError> {
-        let index = self.actor(object)?.byte_78 as i8;
+        let index = self.actor(object)?.death_index as i8;
         if !world_completion_bit(world_completion, index) {
             return Ok(());
         }
@@ -319,7 +319,7 @@ impl ObjectArena {
     where
         H::Error: std::fmt::Debug,
     {
-        let index = self.actor(actor)?.byte_78 as i8;
+        let index = self.actor(actor)?.death_index as i8;
         host.mark_death(self, index)
             .map_err(|error| FamilyDeathError::Host {
                 address: 0x0040_de36,

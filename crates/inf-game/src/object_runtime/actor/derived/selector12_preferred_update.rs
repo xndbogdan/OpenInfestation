@@ -53,7 +53,7 @@ impl ObjectArena {
             //467677 uses the actual allocation's virtual10, not kind-based
             //reconstruction of a new follow target.
             match self.resolve_target_actor(&target)? {
-                Some(referent) => self.actor(referent)?.word_7a,
+                Some(referent) => self.actor(referent)?.grant_id,
                 None => 0,
             }
         } else {

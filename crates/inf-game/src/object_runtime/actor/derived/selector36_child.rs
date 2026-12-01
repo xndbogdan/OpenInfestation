@@ -100,7 +100,7 @@ impl ObjectArena {
         self.actor_mut(actor)?.rotating.visual.model_word = model;
         host.refresh_child_parent_model(self, actor)
             .map_err(ActorChildError::Service)?;
-        self.actor_mut(actor)?.word_74 = 0;
+        self.actor_mut(actor)?.size_eighth = 0;
         let Family4236d0Class::Selector36(state) = &mut self.family4236d0_actor_mut(actor)?.class
         else {
             unreachable!("selector36 checked above")

@@ -181,12 +181,12 @@ fn postinitialization_raises_it_and_keeps_its_home() {
     let mut arena = arena();
     let boulder = boulder(&mut arena);
     arena.owned_mut(boulder).unwrap().state.base.size = 135;
-    arena.actor_mut(boulder).unwrap().word_74 = 7;
+    arena.actor_mut(boulder).unwrap().size_eighth = 7;
     arena.finish_selector59_initialization(boulder).unwrap();
     let raised = Some([0x100, 0x200 + 135, 0x100]);
     assert_eq!(arena.object(boulder).unwrap().base.position_words, raised);
     assert_eq!(arena.selector59(boulder).unwrap().home_138, raised);
-    assert_eq!(arena.actor(boulder).unwrap().word_74, 7);
+    assert_eq!(arena.actor(boulder).unwrap().size_eighth, 7);
 }
 
 /// The update before the postinitialization reads an unwritten +138.
@@ -301,7 +301,7 @@ fn crushing_damages_by_the_change_of_speed() {
     let boulder = boulder(&mut arena);
     let set = |arena: &mut ObjectArena, mass: u16, velocity: [i16; 3]| {
         let actor = arena.actor_mut(boulder).unwrap();
-        actor.word_8c = mass;
+        actor.mass = mass;
         actor.velocity = velocity.map(|word| word as u16);
     };
     let packet = |strength: i16| ActorDamagePacket {
@@ -526,8 +526,7 @@ fn crushes_match_infest04() {
         let before = bytes(&pair.before);
         let (fields, radius) = capture(&pair.before);
         set(&mut arena, boulder, &fields, radius);
-        arena.actor_mut(boulder).unwrap().word_8c =
-            u16::from_le_bytes([before[0x8c], before[0x8d]]);
+        arena.actor_mut(boulder).unwrap().mass = u16::from_le_bytes([before[0x8c], before[0x8d]]);
         let crush = arena.selector59_crush(boulder, pair.saved).unwrap();
         let recorded = pair.damage.first().map(|damage| {
             let packet = bytes(&damage.packet);

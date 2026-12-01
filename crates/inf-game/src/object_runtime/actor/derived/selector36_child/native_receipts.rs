@@ -42,7 +42,7 @@ fn supply(arena: &mut ObjectArena, actor: ObjectId, value: &Value) {
     state.rotating.visual.radius_word = number(&value["radius"]) as u16;
     state.rotating.visual.model_word = number(&value["model"]) as u16;
     state.rotating.basis.words = words(&value["basis"]);
-    state.word_74 = number(&value["height"]) as u16;
+    state.size_eighth = number(&value["height"]) as u16;
     // Explicit supplied native memory, not a registry-construction claim.
     state.handle = ActorHandle::from_raw(number(&value["source"]));
     state.owner_handle = ActorHandle::from_raw(number(&value["parent_source"]));
@@ -58,7 +58,7 @@ fn snapshot(arena: &ObjectArena, actor: ObjectId) -> Value {
         "flags":base.flags,"size":base.size,"position":base.position_words.unwrap(),
         "dirty":base.dirty_word,"radius":state.rotating.visual.radius_word,
         "model":state.rotating.visual.model_word,"basis":state.rotating.basis.words,
-        "height":state.word_74,"source":state.handle.raw(),
+        "height":state.size_eighth,"source":state.handle.raw(),
         "parent_source":state.owner_handle.raw(),"velocity":state.velocity,
         "owner":state.team,"state_flags":arena.family4236d0_actor(actor).unwrap().word_264,
         "counter":arena.selector36_actor(actor).unwrap().word_27e
@@ -281,7 +281,7 @@ impl ActorChildHost for Host<'_> {
         self.events.push(json!({
             "kind":"refresh","model":actor.rotating.visual.model_word,
             "state_flags":arena.family4236d0_actor(parent).unwrap().word_264,
-            "dirty":arena.object(parent).unwrap().base.dirty_word,"height":actor.word_74,
+            "dirty":arena.object(parent).unwrap().base.dirty_word,"height":actor.size_eighth,
             "counter":arena.selector36_actor(parent).unwrap().word_27e
         }));
         self.stop("refresh")?;

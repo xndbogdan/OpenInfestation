@@ -438,7 +438,7 @@ fn direct_eye_tracks_primary_and_refreshes_secondary_look_velocity() {
         .allocate_actor(allocation(Some([10000, 3000, 4000])))
         .unwrap();
     arena.owned_mut(secondary).unwrap().state.base.flags |= 0x40000;
-    arena.actor_mut(secondary).unwrap().word_74 = 17;
+    arena.actor_mut(secondary).unwrap().size_eighth = 17;
     arena.actor_mut(secondary).unwrap().velocity = [20, 0xffff, 0x8000];
     let target = arena
         .follow_target_resource(FollowTargetRequest::resolve_actor(
@@ -483,7 +483,7 @@ fn target_refresh_preserves_the_explicit_point_until_settings_copy_and_keeps_mis
     assert_eq!((target.focus_08, target.velocity_1a), (None, None));
     assert_eq!(target.focus_14, Some([10000, 2000, 3000]));
     arena.owned_mut(actor).unwrap().state.base.position_words = Some([0xffff, 0xffff, 1]);
-    arena.actor_mut(actor).unwrap().word_74 = 2;
+    arena.actor_mut(actor).unwrap().size_eighth = 2;
     assert_eq!(arena.refresh_follow_target(&mut target, 0).unwrap(), 3);
     assert_eq!(target.focus_08, Some([0xffff, 1, 1]));
     assert_eq!(target.focus_14, Some([10000, 2000, 3000]));

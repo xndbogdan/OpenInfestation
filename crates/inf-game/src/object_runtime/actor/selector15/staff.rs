@@ -152,7 +152,7 @@ impl ObjectArena {
             self.owned_mut(factory)?.state.base.dirty_word |= 0x200;
         }
         if self.free_staff(factory, None)? == 0 {
-            let index = self.actor(factory)?.byte_78 as i8;
+            let index = self.actor(factory)?.death_index as i8;
             host.complete_placement(index)
                 .map_err(|error| FactoryError::Host {
                     address: 0x0040_db28,

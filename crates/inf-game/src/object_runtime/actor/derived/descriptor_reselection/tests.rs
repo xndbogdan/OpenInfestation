@@ -49,7 +49,7 @@ fn fixture(input: &Value, stop_refresh: bool) -> (ObjectArena, ObjectId, [Native
     };
     arena.owned_mut(referent).unwrap().state.base.position_words =
         (refresh != "error").then(|| xyz(&input["refresh_point"]));
-    arena.actor_mut(referent).unwrap().word_74 = 0;
+    arena.actor_mut(referent).unwrap().size_eighth = 0;
     arena.actor_mut(referent).unwrap().life_state = 4;
     let handle = if refresh == "stale" {
         ActorHandle::from_raw(0)

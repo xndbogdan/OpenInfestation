@@ -50,7 +50,7 @@ fn a_type_2_target_is_refreshed_and_framed_without_the_sight() {
     arena.owned_mut(other).unwrap().state.base.position_words = Some([0x1000, 0x40, 0x2000]);
     {
         let actor = arena.actor_mut(other).unwrap();
-        actor.word_74 = 0x10;
+        actor.size_eighth = 0x10;
         actor.health = 30;
         actor.maximum_health = Some(40);
         actor.team = 5;

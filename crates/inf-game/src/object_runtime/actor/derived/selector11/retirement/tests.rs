@@ -45,7 +45,7 @@ fn supplied_actor(case: &Value) -> (ObjectArena, ObjectId) {
         )
         .unwrap();
     arena.owned_mut(actor).unwrap().state.base.flags = number(&case["flags"]);
-    arena.actor_mut(actor).unwrap().byte_78 = number(&case["index"]) as u8;
+    arena.actor_mut(actor).unwrap().death_index = number(&case["index"]) as u8;
     arena.actor_mut(actor).unwrap().life_state = 1;
     arena.actor_mut(actor).unwrap().health = 0;
     let DerivedActorClass::Selector11(state) = &mut arena.derived_actor_mut(actor).unwrap().class
@@ -60,7 +60,7 @@ fn snapshot(arena: &ObjectArena, actor: ObjectId) -> Value {
     json!({
         "flags":arena.object(actor).unwrap().base.flags,
         "position":arena.object(actor).unwrap().base.position_words.unwrap(),
-        "index":arena.actor(actor).unwrap().byte_78,
+        "index":arena.actor(actor).unwrap().death_index,
         "word_1b2":arena.selector11_actor(actor).unwrap().word_1b2,
     })
 }
@@ -96,7 +96,7 @@ impl Host<'_> {
                 .position_words = Some(words(&mutation["position"]));
         }
         if !mutation["index"].is_null() {
-            arena.actor_mut(self.actor).unwrap().byte_78 = number(&mutation["index"]) as u8;
+            arena.actor_mut(self.actor).unwrap().death_index = number(&mutation["index"]) as u8;
         }
         if self.case["fail"].as_str() == Some(kind) {
             Err(kind)
