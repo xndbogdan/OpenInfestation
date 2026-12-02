@@ -30,8 +30,8 @@ const VIEW_DIVISOR: [u32; 2] = [4, 2];
 const NOISE_FORMAT: vk::Format = vk::Format::R8G8B8A8_UNORM;
 const LIGHT_FORMAT: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
 const SHADOW_FORMAT: vk::Format = vk::Format::R16_SFLOAT;
-/// Where the view's clouds lie: where the far light starts, the near band's
-/// light through and share, where the far light ends (`clouds_toward`).
+/// Where the view's clouds lie: the far light's distance, the near band's
+/// light through and share, all the light's distance (`clouds_toward`).
 const AWAY_FORMAT: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
 
 /// `pt_sky_clouds.comp`'s passes.

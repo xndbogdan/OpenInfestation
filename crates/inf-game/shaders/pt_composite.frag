@@ -253,9 +253,7 @@ void main() {
         vec4 before = sky ? clouds : clouds_before(clouds, placed, reach, beyond);
         vec4 veil = vec4(0.0, 0.0, 0.0, 1.0);
         if (misted) {
-            // Midway through them (placed.a alone where all lie near the eye).
-            float lies = placed.r < CLOUD_DISTANCE_NONE ? 0.5 * (placed.r + placed.a) : placed.a;
-            float z = min(min(lies * CLOUD_DISTANCE_UNIT, reach) * dot(view, frame.forward),
+            float z = min(min(placed.a * CLOUD_DISTANCE_UNIT, reach) * dot(view, frame.forward),
                           frame.volume_far);
             float slice = depth_slice(z, frame.volume_far);
             veil = mix(veil, sample_volume(mist, v_texture, slice - 0.5),
