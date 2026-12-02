@@ -84,7 +84,7 @@ pub const MOST_LIGHTS: usize = 8;
 /// brightness there against its light on a surface, and how far its light
 /// carries into the cloud (to 1/e) against its reach on one.
 const LIGHT_SIGHT: f32 = 8000.0;
-const LIGHT_GAIN: f32 = 0.04;
+const LIGHT_GAIN: f32 = 0.125;
 const LIGHT_REACH: f32 = 0.5;
 /// The most lamps lighting the clouds (the nearest vehicles' first), and
 /// their beams' brightness in them against their light on a surface.
