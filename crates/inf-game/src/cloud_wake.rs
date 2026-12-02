@@ -2,10 +2,13 @@
 //! `pt_sky.glsl`'s `cloud_hole`), and the blasts' light inside them. Only
 //! a look: the world keeps it beside the game, which never reads it.
 //!
-//! - The craft the camera follows: where it has flown, a point every
-//!   quarter of a second for three seconds, along which the clouds thin, a
-//!   tube that widens and closes again as the cloud heals, as an aircraft's
-//!   exhaust and wake clear a path through real cloud.
+//! - The craft the camera follows, while it flies fast: where it has flown,
+//!   a point every quarter of a second for three seconds, along which the
+//!   clouds thin, a tube that widens and closes again as the cloud heals,
+//!   as an aircraft's exhaust and wake clear a path through real cloud.
+//!   Standing, turning on the spot or driving it leaves the clouds alone:
+//!   until 2026-12 it cleared a bubble round itself wherever it was, which
+//!   dragged behind it as a dark trail across the deck.
 //! - Anything else flying fast through the clouds' layer (a missile, the
 //!   Cranial Implanter, a rocket; user, 2026-11-15: "if they fly at high
 //!   speed through clouds, how do real clouds act?"): a narrower tunnel the
@@ -42,6 +45,9 @@ const CRAFT_LIFE: f32 = 3.0;
 /// faster than `LEAP` it was put there, not flown.
 const FAST: f32 = 600.0;
 const LEAP: f32 = 12_000.0;
+/// The craft's speed is taken over at least this long (microseconds): its
+/// whole-unit positions a frame apart say little at a high frame rate.
+const CRAFT_SPEED_MICROS: u64 = 100_000;
 /// A tunnel, as the craft's tube: narrower, lasting a little longer.
 const TUNNEL_RADIUS: f32 = 70.0;
 const TUNNEL_GROWTH: f32 = 90.0;
@@ -106,6 +112,10 @@ pub struct CloudWake {
     /// The craft's tube: each point where the craft was (16-bit world
     /// words) and when.
     points: VecDeque<([u16; 3], u64)>,
+    /// Where and when the craft's speed was last taken from, and whether it
+    /// flew fast then.
+    craft_seen: Option<([u16; 3], u64)>,
+    craft_fast: bool,
     fliers: FastMap<ObjectId, Flier>,
     blasts: Vec<Blast>,
     clock: u64,
@@ -203,7 +213,26 @@ impl CloudWake {
             *self = Self::default();
         }
         self.clock = micros;
-        lay(&mut self.points, craft, micros, CRAFT_LIFE);
+        match (craft, self.craft_seen) {
+            (Some(at), Some((then, when))) => {
+                if micros - when >= CRAFT_SPEED_MICROS {
+                    let speed = between(then, at) / seconds(when, micros);
+                    self.craft_fast = (FAST..LEAP).contains(&speed);
+                    self.craft_seen = Some((at, micros));
+                }
+            }
+            (Some(at), None) => self.craft_seen = Some((at, micros)),
+            (None, _) => {
+                self.craft_seen = None;
+                self.craft_fast = false;
+            }
+        }
+        lay(
+            &mut self.points,
+            craft.filter(|_| self.craft_fast),
+            micros,
+            CRAFT_LIFE,
+        );
         let Some(layer) = layer else {
             self.fliers.clear();
             self.blasts.clear();
@@ -288,7 +317,8 @@ impl CloudWake {
             [CRAFT_RADIUS, CRAFT_GROWTH, CRAFT_LIFE],
             &mut tube,
         );
-        // The craft now, at its tube's head.
+        // The craft now, at its tube's head, while it still flies fast.
+        let craft = craft.filter(|_| self.craft_fast);
         if let (Some([x, y, z]), Some(&(newest, laid))) = (craft, self.points.back()) {
             let [bx, by, bz] = relative(newest, eye);
             let age = 0.5 * seconds(laid, micros);
@@ -417,16 +447,52 @@ mod tests {
     #[test]
     fn the_tube_meets_itself_across_the_wrap_and_restarts_with_the_clock() {
         let mut wake = CloudWake::default();
-        wake.follow(Some([65_500, 0, 10]), [], &[], None, 1_000_000);
+        // Flying fast along X toward the wrap: 100 units each tenth of a
+        // second, the first point laid at 65,500.
+        for step in 0..3u64 {
+            let at = [(65_400 + step * 100) as u16, 0, 10];
+            wake.follow(Some(at), [], &[], None, 1_000_000 + step * 100_000);
+        }
         // From an eye just across the wrap, the craft's point lies 46 units
         // behind it.
-        let holes = wake.holes([10, 0, 10], Some([0.0, 0.0, 0.0]), None, 1_000_000);
+        let holes = wake.holes([10, 0, 10], Some([0.0, 0.0, 0.0]), None, 1_200_000);
         assert_eq!(holes.len(), 1);
         assert_eq!(holes[0][4..7], [-46.0, 0.0, 0.0]);
         // A clock that went back (a new world) starts afresh.
         wake.follow(Some([5, 0, 5]), [], &[], None, 0);
-        let holes = wake.holes([0, 0, 0], Some([5.0, 0.0, 5.0]), None, 0);
-        assert_eq!(holes[0][4..7], [5.0, 0.0, 5.0]);
+        assert!(wake.holes([0, 0, 0], Some([5.0, 0.0, 5.0]), None, 0).is_empty());
+    }
+
+    /// A craft standing, turning on the spot or driving leaves the clouds
+    /// alone, and a tube it flew stops at where it slowed.
+    #[test]
+    fn a_slow_craft_leaves_no_tube() {
+        let mut wake = CloudWake::default();
+        let mut micros = 0;
+        // A hovercraft drifting in a small circle as it spins: 300 a second.
+        for frame in 0..400u64 {
+            micros = frame * 16_000;
+            let turn = frame as f32 * 0.06;
+            let at = [(1000.0 + 80.0 * turn.cos()) as u16, 4000, (1000.0 + 80.0 * turn.sin()) as u16];
+            wake.follow(Some(at), [], &[], Some(LAYER), micros);
+        }
+        assert!(wake.holes([1000, 4000, 1000], Some([0.0; 3]), Some(LAYER), micros).is_empty());
+        // Then fast along X for a second, and standing after it: the tube
+        // no longer reaches the craft, and heals.
+        let from = micros;
+        for frame in 1..=62u64 {
+            micros = from + frame * 16_000;
+            wake.follow(Some([(1000 + frame * 12) as u16, 4000, 1000]), [], &[], Some(LAYER), micros);
+        }
+        assert!(!wake.holes([1744, 4000, 1000], Some([0.0; 3]), Some(LAYER), micros).is_empty());
+        for frame in 1..=30u64 {
+            wake.follow(Some([1744, 4000, 1000]), [], &[], Some(LAYER), micros + frame * 16_000);
+        }
+        micros += 30 * 16_000;
+        let holes = wake.holes([1744, 4000, 1000], Some([0.0; 3]), Some(LAYER), micros);
+        assert!(!holes.is_empty() && holes.iter().all(|hole| hole[..3] != [0.0; 3]));
+        wake.follow(Some([1744, 4000, 1000]), [], &[], Some(LAYER), micros + 4_000_000);
+        assert!(wake.holes([1744, 4000, 1000], Some([0.0; 3]), Some(LAYER), micros + 4_000_000).is_empty());
     }
 
     /// A missile flying fast through the layer leaves a tunnel that closes
