@@ -250,6 +250,22 @@ const float CLOUD_CLEAR = 50.0;
 // least 60% in sight inside a cloud, while all beyond it whites out.
 const float CLOUD_FLOOR = 0.5;
 
+// Which look the clouds take (the including shader's CLOUD_LOOK; sky.rs's
+// cloud_look): 0 as shipped; 1 billowed: bodies that hold their strength to
+// mid-layer under tops that close in as domes, their edges eroded deeper
+// and, near the eye, by a finer noise too; 2 that with deeper light: the
+// sun's powder by the cloud toward it, darker bases and creases; 3 as 2 (the
+// device marches it at twice the width).
+#ifndef CLOUD_LOOK
+#define CLOUD_LOOK 0u
+#endif
+bool cloud_billowed() {
+    return (CLOUD_LOOK & 3u) >= 1u;
+}
+bool cloud_deep_light() {
+    return (CLOUD_LOOK & 3u) >= 2u;
+}
+
 float remap(float value, float low, float high, float to_low, float to_high) {
     return to_low + (clamp(value, low, high) - low) / max(high - low, 1.0e-5) * (to_high - to_low);
 }
@@ -268,8 +284,8 @@ vec2 cloud_shape(float h) {
     float domed = frame.cloud_round;
     if (shape < 0.5) {
         // Cumulus: flat bases, domed tops.
-        return vec2(smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(mix(0.45, 0.15, domed), 1.0, h)),
-                    0.22 * domed);
+        float holds = cloud_billowed() ? 0.55 : mix(0.45, 0.15, domed);
+        return vec2(smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(holds, 1.0, h)), 0.22 * domed);
     }
     if (shape < 1.5) {
         // Stratus: a thin sheet low in the layer.
@@ -343,7 +359,10 @@ float cloud_density_at(vec3 world, bool detail, out float h) {
     // dimensions, not the field's two drawn upward. An overcast (cover past
     // 0.7) closes toward a full deck.
     vec2 shaped = cloud_shape(h);
-    float edge = 0.5 + 0.3 * (0.5 - frame.cloud_cover) + shaped.y * h;
+    // Billowed, the footprint closes in with the square of the height: sides
+    // that stand, then a dome.
+    float edge = 0.5 + 0.3 * (0.5 - frame.cloud_cover)
+        + shaped.y * (cloud_billowed() ? 2.2 * h * h : h);
     float fullest = mix(0.7, 1.0, smoothstep(0.7, 1.0, frame.cloud_cover));
     float coverage = fullest * smoothstep(edge - 0.1, edge + 0.15, weather);
     if (coverage <= 0.0) {
@@ -360,8 +379,19 @@ float cloud_density_at(vec3 world, bool detail, out float h) {
         vec3 fine = textureLod(sky_detail_noise, p * 6.0, 0.0).rgb;
         float wisps = fine.r * 0.625 + fine.g * 0.25 + fine.b * 0.125;
         // Wispy at the base, billowing higher up.
+        float deep = 0.45;
+        if (cloud_billowed()) {
+            deep = 0.62;
+            // A finer noise within a few thousand units of the eye, where the
+            // march's steps are short enough to see it.
+            float near = 1.0 - smoothstep(1200.0, 4000.0, distance(world, frame.eye));
+            if (near > 0.0) {
+                vec3 finer = textureLod(sky_detail_noise, p * 23.0 + 0.37, 0.0).rgb;
+                wisps = mix(wisps, finer.r * 0.625 + finer.g * 0.25 + finer.b * 0.125, 0.4 * near);
+            }
+        }
         float erode = mix(wisps, 1.0 - wisps, clamp(h * 4.0, 0.0, 1.0));
-        density = remap(density, erode * 0.45, 1.0, 0.0, 1.0);
+        density = remap(density, erode * deep, 1.0, 0.0, 1.0);
     }
     return max(density, 0.0);
 }
@@ -448,17 +478,17 @@ float cloud_sun_depth(vec3 world) {
     return depth;
 }
 
-// The sunlight cloud point `world` scatters toward a view `facing` the sun
+// The sunlight a cloud point under optical depth `depth` of cloud toward
+// the sun scatters toward a view `facing` the sun
 // by that cosine: Beer-Lambert through the cloud toward the sun, then
 // Hillaire's octaves (2016) for the light scattered many times inside,
 // each with half the share, half the depth's hold and half the lean of
 // the phase (a forward lobe for the silver lining, a gentler backward
 // one), which keeps thick clouds bright and white.
-float cloud_sunlight(vec3 world, float facing) {
+float cloud_sunlight(float depth, float facing) {
     if (frame.sun_direction.y <= 0.0) {
         return 0.0;
     }
-    float depth = cloud_sun_depth(world) * CLOUD_SIGMA;
     float light = 0.0;
     float share = 1.0;
     // Each octave scatters on the albedo's part of the last: smog's light
@@ -573,10 +603,21 @@ vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, ou
             near_depth += optical;
             optical = eased;
         }
+        float sun_depth = cloud_sun_depth(world) * CLOUD_SIGMA;
         float powder = 1.0 - exp(-density * 4.0);
-        vec3 sunlit = CLOUD_SUN * frame.cloud_lit * cloud_sunlight(world, facing)
+        vec3 low_light = frame.cloud_shade;
+        vec3 high_light = mix(frame.cloud_shade, frame.sky_zenith, 0.5);
+        if (cloud_deep_light()) {
+            // The powder by the cloud toward the sun (Schneider 2015), seen
+            // most looking toward it; the sky's light less at the bases
+            // and in the thick of a cloud, more at the tops.
+            powder = mix(1.0, 1.0 - exp(-2.0 * sun_depth - density * 2.0), 0.6 + 0.4 * facing);
+            low_light *= 0.55;
+            high_light *= 1.3 * mix(1.0, 0.6, clamp(density, 0.0, 1.0));
+        }
+        vec3 sunlit = CLOUD_SUN * frame.cloud_lit * cloud_sunlight(sun_depth, facing)
             * mix(0.5, 1.0, powder);
-        vec3 ambient = mix(frame.cloud_shade, mix(frame.cloud_shade, frame.sky_zenith, 0.5), h)
+        vec3 ambient = mix(low_light, high_light, h)
             // Light from below (lava, Artoria's clarifiers) on the undersides,
             // fading up through the layer.
             + frame.cloud_under * (1.5 * (1.0 - h) * (1.0 - h));

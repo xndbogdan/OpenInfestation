@@ -39,6 +39,20 @@ const VIEW_PASS: u32 = 0;
 const CUBE_PASS: u32 = 1;
 const SHADOW_PASS: u32 = 2;
 
+/// Which look the clouds take (`pt_sky_clouds.comp`'s `pass.look`), from
+/// `INF_CLOUD_LOOK` until the player's settings carry it: 0 the shipped one,
+/// 1 billowed, 2 billowed with deeper light, 3 that at twice the width
+/// (`pt_sky.glsl`'s CLOUD_LOOK).
+fn cloud_look() -> u32 {
+    static LOOK: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *LOOK.get_or_init(|| {
+        std::env::var("INF_CLOUD_LOOK")
+            .ok()
+            .and_then(|text| text.parse().ok())
+            .unwrap_or(0)
+    })
+}
+
 /// How a sky image is laid out.
 #[derive(Clone, Copy)]
 enum Shape {
@@ -167,7 +181,7 @@ impl Sky {
         }
         let push = [vk::PushConstantRange::default()
             .stage_flags(vk::ShaderStageFlags::COMPUTE)
-            .size(8)];
+            .size(12)];
         for (set_layout, layout) in [
             (self.noise_set_layout, &mut self.noise_layout),
             (self.set_layout, &mut self.layout),
@@ -293,7 +307,9 @@ impl Sky {
         clouded: bool,
         traced: bool,
     ) -> Result<SkyViews, VkDeviceError> {
-        let view_size = [0, 1].map(|axis| display[axis].div_ceil(VIEW_DIVISOR[axis]).max(1));
+        // Look 3 marches twice the columns.
+        let divisor = if cloud_look() & 3 == 3 { [2, 2] } else { VIEW_DIVISOR };
+        let view_size = [0, 1].map(|axis| display[axis].div_ceil(divisor[axis]).max(1));
         if self.shape.is_none() {
             self.shape = Some(sky_image(
                 state,
@@ -410,7 +426,7 @@ impl Sky {
                 layout,
                 vk::ShaderStageFlags::COMPUTE,
                 0,
-                &[push[0].to_le_bytes(), push[1].to_le_bytes()].concat(),
+                &[push[0].to_le_bytes(), push[1].to_le_bytes(), cloud_look().to_le_bytes()].concat(),
             );
             core.device
                 .cmd_dispatch(command, groups[0], groups[1], groups[2]);
@@ -557,7 +573,7 @@ impl Sky {
             self.layout,
             vk::ShaderStageFlags::COMPUTE,
             0,
-            &[CUBE_PASS.to_le_bytes(), 0_u32.to_le_bytes()].concat(),
+            &[CUBE_PASS.to_le_bytes(), 0_u32.to_le_bytes(), cloud_look().to_le_bytes()].concat(),
         );
         core.device.cmd_dispatch(command, side, side, 6);
         // Each level from the one above, all six faces at once.

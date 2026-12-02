@@ -19,6 +19,14 @@ layout(local_size_x = 8, local_size_y = 8) in;
 
 #define FRAME_BINDING 0
 #include "pt_frame.glsl"
+layout(push_constant) uniform Pass {
+    uint which;
+    // 1 when the history holds the last frame's clouds at this size.
+    uint history;
+    // Which look the clouds take (sky.rs's cloud_look).
+    uint look;
+} pass;
+#define CLOUD_LOOK pass.look
 #define SKY_NOISE_BINDING 1
 #include "pt_sky.glsl"
 
@@ -30,11 +38,6 @@ layout(set = 0, binding = 6, r16f) uniform writeonly image2D shadow_out;
 // CLOUD_DISTANCE_UNIT), and its history.
 layout(set = 0, binding = 7, rgba16f) uniform writeonly image2D away_out;
 layout(set = 0, binding = 8) uniform sampler2D away_history;
-layout(push_constant) uniform Pass {
-    uint which;
-    // 1 when the history holds the last frame's clouds at this size.
-    uint history;
-} pass;
 
 // The direction through texel `xy` (0 to 1 across) of cube face `face`.
 vec3 cube_direction(vec2 xy, int face) {
