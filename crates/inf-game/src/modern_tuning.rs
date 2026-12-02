@@ -567,6 +567,10 @@ pub struct LightingTuning {
     /// The sun's specular on a model, multiplied by its metalness: a metal's
     /// highlight brighter, matte paint's left as tuned (1: as tuned).
     pub metal_shine: f32,
+    /// A metal's reflection of its surroundings brightened, and more at its
+    /// edges (a Fresnel term), so nearby coloured light (a generator's red
+    /// pool) reads on the craft (0: none). The path tracer's alone.
+    pub metal_sheen: f32,
     /// The sun's share of the mist's light, its shafts, multiplied.
     pub shafts: f32,
     /// The glowing models' and retail's lights' strength, multiplied.
@@ -2185,6 +2189,9 @@ mod tests {
         assert!(extreme.metal_reflect > 1.0 && extreme.metal_rough < 1.0);
         assert!(extreme.water_glint > 1.0 && extreme.water_glint_sharpness > 1.0);
         assert!(extreme.metal_shine > 1.0);
+        // A metal's sheen: mild under the first two, strongest under Extreme.
+        assert!(remaster.metal_sheen > 0.0 && candy.metal_sheen >= remaster.metal_sheen);
+        assert!(extreme.metal_sheen > candy.metal_sheen);
         // The lights in the clouds: subtle but for Eye candy Extreme's.
         assert_eq!(remaster.cloud_lights, candy.cloud_lights);
         assert!(extreme.cloud_lights > candy.cloud_lights);

@@ -237,6 +237,10 @@ layout(set = FRAME_SET, binding = FRAME_BINDING, scalar) uniform Frame {
     float water_glint_gain;
     float water_glint_sharpness;
     float metal_shine;
+    // The preset's sheen: how much brighter a metal's reflection of its
+    // surroundings shows, more at its edges (Fresnel), so nearby coloured
+    // light reads on it (0: none).
+    float metal_sheen;
     // The preset's direct light (the sun's, the lamps' and retail's
     // deposited lights' and glows') and its fill (the sky's light, retail's
     // ambient floor and the bounce light), multiplied (1: as tuned): the

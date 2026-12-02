@@ -2987,6 +2987,12 @@ void main() {
     float weight = 1.0;
     vec3 toward = glossy ? glossy_direction(direction, normal, rough, xi, weight)
                          : cosine_direction(normal, xi);
+    // A smoothed normal (a nose's, a hub's) turns some mirror rays under the
+    // flat face, into the model's own dark inside: mirrored back above it.
+    float under = dot(toward, face);
+    if (glossy && under < 0.0) {
+        toward -= 2.0 * under * face;
+    }
     vec3 origin = position + face * 0.5;
     float t = 0.0;
     // What the bounce ray met, for a bounce that casts none (a glossy one

@@ -75,10 +75,20 @@ void main() {
         // so a lower fill does not dim what it mirrors (the filter mixed the
         // diffuse and glossy lobes by metalness). The form leaves Remaster's
         // fill of 1 bit-exact, the multiply and add of a mix not always.
-        float metal = imageLoad(path_surface, pixel).z;
+        vec4 material = imageLoad(path_surface, pixel);
+        float metal = material.z;
         float fill = 1.0 - (1.0 - metal) * (1.0 - frame.fill_gain);
-        color = surface_albedo * (direct.rgb + sun.rgb * bounce.a
-                                  + direct.a * bounce.rgb * fill)
+        // What a metal mirrors keeps its own colour: its share of the bounce
+        // takes the paint's brightness, not its hue (a clear coat's glossy
+        // bounce left its hue in the trace, so keeps the albedo that undoes
+        // that). The preset's sheen brightens it, toward white at its edges.
+        float shade = dot(surface_albedo, vec3(0.2126, 0.7152, 0.0722));
+        vec3 mirrors = material.w < 0.0 ? surface_albedo : mix(surface_albedo, vec3(shade), metal);
+        float sheen = frame.metal_sheen * metal;
+        float edge = pow(1.0 - clamp(dot(geometry.xyz, -pixel_direction(vec2(pixel))), 0.0, 1.0), 5.0);
+        mirrors = mirrors * (1.0 + sheen) + (1.0 - mirrors) * (sheen * edge);
+        color = surface_albedo * (direct.rgb + sun.rgb * bounce.a)
+            + mirrors * (direct.a * bounce.rgb * fill)
             + imageLoad(specular_image, pixel).rgb * bounce.a;
     }
     // Retail's fog, mixed in retail's tones as retail mixed it.
