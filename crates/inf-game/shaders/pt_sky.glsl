@@ -23,8 +23,12 @@ const float SKY_WRAP = 65536.0;
 // surface still shows in alpha. The near band, the clouds between the eye
 // and the craft it follows (frame.cloud_craft), lies in front of all
 // beyond it, and of a nearer surface by its distance; the rest in front of
-// a surface well beyond their distance, or `beyond` of it at least (a
-// world faded into the fog, which takes them as the sky does).
+// a surface by how far through them it stands (from where their light
+// starts, placed.r, to where it ends, placed.a), or `beyond` of it at
+// least (a world faded into the fog, which takes them as the sky does).
+// Until 2026-12 they lay at their light's mean distance, all or nothing
+// within a quarter of it: a hill inside a cloud bank stood clear of the
+// cloud in front of it, and the deck came and went as the eye climbed.
 vec4 clouds_before(vec4 clouds, vec4 placed, float along, float beyond) {
     float craft = frame.cloud_craft;
     float near_through = clamp(placed.g, 1.0e-4, 1.0);
@@ -35,8 +39,9 @@ vec4 clouds_before(vec4 clouds, vec4 placed, float along, float beyond) {
         float lit = near_through < 0.999 ? (1.0 - through) / (1.0 - near_through) : part;
         return vec4(near_light * lit, through);
     }
-    float away = placed.r * CLOUD_DISTANCE_UNIT;
-    float front = smoothstep(max(0.75 * away, craft), max(1.25 * away, 1.1 * craft) + 1.0, along);
+    float starts = max(placed.r * CLOUD_DISTANCE_UNIT, craft);
+    float ends = max(max(placed.a * CLOUD_DISTANCE_UNIT, starts), 1.1 * craft) + 1.0;
+    float front = clamp((along - starts) / (ends - starts), 0.0, 1.0);
     front = max(front, beyond);
     float far_through = clamp(clouds.a / near_through, 0.0, 1.0);
     return vec4(near_light + (clouds.rgb - near_light) * front,
@@ -472,8 +477,11 @@ float cloud_sunlight(vec3 world, float facing) {
 // steps, each sampled `jitter` (0 to 1) into it: their light in rgb, and
 // how much of what lies behind them shows in alpha. `placed` takes, in
 // world units along the ray, how far the light beyond the near band comes
-// from (x, 1e30 where there is none) and all the light's (w), and of the
-// near band, the clouds within `near_reach` of the eye (the craft the
+// starts (x, 1e30 where there is none: where the first fiftieth of it is
+// passed) and ends (w; all the light's distance where none lies beyond the
+// near band: its mean and its spread, a quarter past the mean at most);
+// `lies` takes all the light's mean distance; and of the near band, the
+// clouds within `near_reach` of the eye (the craft the
 // camera follows; 0: none), how much it lets through (y) and its share of
 // the light (z); the near band takes at most CLOUD_FLOOR of optical depth.
 // Lit by the sun through their depth, darker at thin edges (the powder
@@ -482,9 +490,11 @@ float cloud_sunlight(vec3 world, float facing) {
 // the eye its steps start at 12 units and grow by a twelfth of the
 // distance, up to the even step across the layer, so a flight through a
 // cloud whites out with its wisps sharp as they stream past.
-vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, out vec4 placed) {
+vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, out vec4 placed,
+                   out float lies) {
     vec4 none = vec4(0.0, 0.0, 0.0, 1.0);
     placed = vec4(1.0e30, 1.0, 0.0, 1.0e30);
+    lies = 1.0e30;
     if (frame.cloud_cover <= 0.0) {
         return none;
     }
@@ -525,6 +535,8 @@ vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, ou
     float weights = 0.0;
     float far_weighed = 0.0;
     float far_weights = 0.0;
+    float far_squares = 0.0;
+    float far_first = -1.0;
     vec3 near_light = vec3(0.0);
     float near_through = 1.0;
     float near_depth = 0.0;
@@ -592,6 +604,10 @@ vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, ou
             near_through = through;
         } else {
             far_weighed += share * at;
+            far_squares += share * at * at;
+            if (far_first < 0.0 && far_weights > 0.02) {
+                far_first = at;
+            }
             far_weights += share;
         }
         if (through < 0.01) {
@@ -599,10 +615,17 @@ vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, ou
         }
     }
     float haze = exp(-enter / frame.cloud_haze);
-    placed = vec4(far_weights > 1.0e-4 ? far_weighed / far_weights : 1.0e30,
+    lies = weights > 1.0e-4 ? weighed / weights : 1.0e30;
+    placed = vec4(1.0e30,
                   1.0 - (1.0 - near_through) * haze,
                   clamp(dot(near_light, vec3(1.0)) / max(dot(light, vec3(1.0)), 1.0e-6), 0.0, 1.0),
-                  weights > 1.0e-4 ? weighed / weights : 1.0e30);
+                  lies);
+    if (far_weights > 1.0e-4) {
+        float mean = far_weighed / far_weights;
+        float spread = sqrt(max(far_squares / far_weights - mean * mean, 0.0));
+        placed.x = far_first >= 0.0 ? min(far_first, mean) : 0.75 * mean;
+        placed.w = clamp(mean + spread, 1.05 * placed.x, 1.25 * mean);
+    }
     return vec4(light * haze, 1.0 - (1.0 - through) * haze);
 }
 #endif
