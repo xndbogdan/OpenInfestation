@@ -303,7 +303,11 @@ impl Sky {
         traced: bool,
     ) -> Result<SkyViews, VkDeviceError> {
         // Look 3 marches twice the columns.
-        let divisor = if cloud_look() == 3 { [2, 2] } else { VIEW_DIVISOR };
+        let divisor = if cloud_look() == 3 {
+            [2, 2]
+        } else {
+            VIEW_DIVISOR
+        };
         let view_size = [0, 1].map(|axis| display[axis].div_ceil(divisor[axis]).max(1));
         if self.shape.is_none() {
             self.shape = Some(sky_image(
@@ -421,7 +425,12 @@ impl Sky {
                 layout,
                 vk::ShaderStageFlags::COMPUTE,
                 0,
-                &[push[0].to_le_bytes(), push[1].to_le_bytes(), cloud_look().to_le_bytes()].concat(),
+                &[
+                    push[0].to_le_bytes(),
+                    push[1].to_le_bytes(),
+                    cloud_look().to_le_bytes(),
+                ]
+                .concat(),
             );
             core.device
                 .cmd_dispatch(command, groups[0], groups[1], groups[2]);
@@ -568,7 +577,12 @@ impl Sky {
             self.layout,
             vk::ShaderStageFlags::COMPUTE,
             0,
-            &[CUBE_PASS.to_le_bytes(), 0_u32.to_le_bytes(), cloud_look().to_le_bytes()].concat(),
+            &[
+                CUBE_PASS.to_le_bytes(),
+                0_u32.to_le_bytes(),
+                cloud_look().to_le_bytes(),
+            ]
+            .concat(),
         );
         core.device.cmd_dispatch(command, side, side, 6);
         // Each level from the one above, all six faces at once.

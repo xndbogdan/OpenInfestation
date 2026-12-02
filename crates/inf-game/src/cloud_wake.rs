@@ -460,7 +460,9 @@ mod tests {
         assert_eq!(holes[0][4..7], [-46.0, 0.0, 0.0]);
         // A clock that went back (a new world) starts afresh.
         wake.follow(Some([5, 0, 5]), [], &[], None, 0);
-        assert!(wake.holes([0, 0, 0], Some([5.0, 0.0, 5.0]), None, 0).is_empty());
+        assert!(wake
+            .holes([0, 0, 0], Some([5.0, 0.0, 5.0]), None, 0)
+            .is_empty());
     }
 
     /// A craft standing, turning on the spot or driving leaves the clouds
@@ -473,26 +475,59 @@ mod tests {
         for frame in 0..400u64 {
             micros = frame * 16_000;
             let turn = frame as f32 * 0.06;
-            let at = [(1000.0 + 80.0 * turn.cos()) as u16, 4000, (1000.0 + 80.0 * turn.sin()) as u16];
+            let at = [
+                (1000.0 + 80.0 * turn.cos()) as u16,
+                4000,
+                (1000.0 + 80.0 * turn.sin()) as u16,
+            ];
             wake.follow(Some(at), [], &[], Some(LAYER), micros);
         }
-        assert!(wake.holes([1000, 4000, 1000], Some([0.0; 3]), Some(LAYER), micros).is_empty());
+        assert!(wake
+            .holes([1000, 4000, 1000], Some([0.0; 3]), Some(LAYER), micros)
+            .is_empty());
         // Then fast along X for a second, and standing after it: the tube
         // no longer reaches the craft, and heals.
         let from = micros;
         for frame in 1..=62u64 {
             micros = from + frame * 16_000;
-            wake.follow(Some([(1000 + frame * 12) as u16, 4000, 1000]), [], &[], Some(LAYER), micros);
+            wake.follow(
+                Some([(1000 + frame * 12) as u16, 4000, 1000]),
+                [],
+                &[],
+                Some(LAYER),
+                micros,
+            );
         }
-        assert!(!wake.holes([1744, 4000, 1000], Some([0.0; 3]), Some(LAYER), micros).is_empty());
+        assert!(!wake
+            .holes([1744, 4000, 1000], Some([0.0; 3]), Some(LAYER), micros)
+            .is_empty());
         for frame in 1..=30u64 {
-            wake.follow(Some([1744, 4000, 1000]), [], &[], Some(LAYER), micros + frame * 16_000);
+            wake.follow(
+                Some([1744, 4000, 1000]),
+                [],
+                &[],
+                Some(LAYER),
+                micros + frame * 16_000,
+            );
         }
         micros += 30 * 16_000;
         let holes = wake.holes([1744, 4000, 1000], Some([0.0; 3]), Some(LAYER), micros);
         assert!(!holes.is_empty() && holes.iter().all(|hole| hole[..3] != [0.0; 3]));
-        wake.follow(Some([1744, 4000, 1000]), [], &[], Some(LAYER), micros + 4_000_000);
-        assert!(wake.holes([1744, 4000, 1000], Some([0.0; 3]), Some(LAYER), micros + 4_000_000).is_empty());
+        wake.follow(
+            Some([1744, 4000, 1000]),
+            [],
+            &[],
+            Some(LAYER),
+            micros + 4_000_000,
+        );
+        assert!(wake
+            .holes(
+                [1744, 4000, 1000],
+                Some([0.0; 3]),
+                Some(LAYER),
+                micros + 4_000_000
+            )
+            .is_empty());
     }
 
     /// A missile flying fast through the layer leaves a tunnel that closes
