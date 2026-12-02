@@ -3458,12 +3458,15 @@ void main() {
             vec3 unused_up;
             specular *= sun_under_water(position, sunk, unused_up);
         }
+    }
+    // The diffuse less what the surface reflects, and none of a metal's,
+    // on every face: once only on those the sun reached, a metal's faces
+    // turned from the sun took the local lights' diffuse light whole.
+    if (highlighted) {
         float diffuse = (1.0 - surface.metal)
             * (1.0 - fresnel(vec3(0.04), dot(surface.normal, -direction)).x);
         direct *= diffuse;
         sun *= diffuse;
-    }
-    if (highlighted) {
         // The local lights' highlights are not the sun's: no sun shadow on
         // them. The resolve multiplies the light image by the albedo.
         direct += local_highlight * (frame.direct_gain * shine) / max(albedo, vec3(0.003));
