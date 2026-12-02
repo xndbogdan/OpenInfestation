@@ -2189,9 +2189,8 @@ mod tests {
         assert!(extreme.metal_reflect > 1.0 && extreme.metal_rough < 1.0);
         assert!(extreme.water_glint > 1.0 && extreme.water_glint_sharpness > 1.0);
         assert!(extreme.metal_shine > 1.0);
-        // A metal's sheen: mild under the first two, strongest under Extreme.
-        assert!(remaster.metal_sheen > 0.0 && candy.metal_sheen >= remaster.metal_sheen);
-        assert!(extreme.metal_sheen > candy.metal_sheen);
+        // A metal's sheen: off everywhere (the user preferred the restrained look).
+        assert!([&remaster, &candy, &extreme].iter().all(|t| t.metal_sheen == 0.0));
         // The lights in the clouds: subtle but for Eye candy Extreme's.
         assert_eq!(remaster.cloud_lights, candy.cloud_lights);
         assert!(extreme.cloud_lights > candy.cloud_lights);

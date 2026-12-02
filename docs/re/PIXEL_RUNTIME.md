@@ -1399,10 +1399,10 @@ any of it would change the game.
   (a clear coat keeps its albedo, its glossy bounce freed of it in the
   trace), and a mirror ray a smoothed normal turned under the flat face
   is mirrored back above it, so noses and hubs stop reflecting the model's
-  own dark inside. `metal_sheen` (Remaster 0.15, Eye candy 0.25, Eye candy
-  Extreme 0.6) brightens that reflection by `1 + sheen * metal` and turns
-  it toward white at grazing angles (Schlick's `(1 - n.v)^5`), so nearby
-  coloured light (a generator's red pool) reads on the craft.
+  own dark inside. `metal_sheen` would brighten that reflection by
+  `1 + sheen * metal` and turn it toward white at grazing angles (Schlick's
+  `(1 - n.v)^5`); it is 0 under every preset, since the brightened noses
+  read as washed out and the plain look was preferred.
 
   Eye candy Extreme's tonemap (`pt_frame.glsl`'s `tonemap`) also bends the
   linear tones about mid-grey (`contrast` 0.15 about `pivot` 0.18) before
