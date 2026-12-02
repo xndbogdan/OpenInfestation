@@ -2190,6 +2190,11 @@ impl State {
             .swapchain_loader
             .as_ref()
             .expect("a visible window has a swapchain loader");
+        // A minimized window has no area and no swapchain to make: run the
+        // frame's work and show nothing until it comes back.
+        if drawable.contains(&0) {
+            return self.submit(core, None);
+        }
         if self
             .swapchain
             .as_ref()

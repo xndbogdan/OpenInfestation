@@ -422,6 +422,11 @@ pub(super) fn copy_framebuffer(
     scaling: ClassicScaling,
 ) -> Result<[u32; 2], String> {
     let framebuffer = frame.buffer_size();
+    // A minimized window (full screen after Alt+Tab) has no area: nothing to show.
+    let size = output.output_size()?;
+    if size.contains(&0) {
+        return Ok(size);
+    }
     match output {
         Output::Canvas(canvas) => {
             let texture = texture.ok_or("the SDL presentation texture is missing")?;
