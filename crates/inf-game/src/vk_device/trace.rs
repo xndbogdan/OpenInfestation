@@ -125,6 +125,9 @@ const FRAME_FLOATS: usize = 279
     + 8 * crate::cloud_wake::MOST_HOLES
     + 1
     + 8 * crate::cloud_wake::MOST_FLASHES
+    + 1
+    + 12 * crate::cloud_wake::MOST_LIGHTS
+    + 3
     + 7;
 /// How far from the craft's middle its wet line wets what lies under it
 /// (`pt_wet.glsl`'s `craft_wetness`): past its far side.
@@ -1892,6 +1895,9 @@ fn sprite_energy(texture: &CpuTexture) -> f32 {
 /// the frame's index and last view, and the geometry the trace uploaded
 /// (its counts and offsets; none for the raster's own passes).
 pub(super) struct FrameShape<'a> {
+    /// The shots' lights for the clouds ([`crate::cloud_wake::lights`]'s
+    /// `shots`); the raster gathers none.
+    pub cloud_shots: &'a [[f32; 12]],
     pub display: [u32; 2],
     pub extent: [u32; 2],
     pub upscaled: bool,
@@ -2532,14 +2538,20 @@ pub(super) fn frame_block(
     ]);
     // The clouds' rise either way, a share of the layer's thickness, and
     // the near band, just past the craft the camera follows.
+    let cloud_rise = clouds.rise.clamp(0.0, 0.5) * (clouds.top - clouds.base).max(100.0);
     put(&[
-        clouds.rise.clamp(0.0, 0.5) * (clouds.top - clouds.base).max(100.0),
+        cloud_rise,
         feed.craft.map_or(0.0, |craft| {
             (craft.iter().map(|axis| axis * axis).sum::<f32>().sqrt() + CRAFT_REACH).min(4000.0)
         }),
     ]);
     // The holes in them and the blasts' flashes in them, only under the
     // modern sky's clouds.
+    let cloud_layer = crate::cloud_wake::CloudLayer {
+        low: clouds.base - cloud_rise,
+        high: clouds.top.max(clouds.base + 100.0) + cloud_rise,
+    };
+    let eye_height = camera.eye[1] as f32;
     for (list, most) in [
         (&feed.cloud_holes, crate::cloud_wake::MOST_HOLES),
         (&feed.cloud_flashes, crate::cloud_wake::MOST_FLASHES),
@@ -2554,6 +2566,32 @@ pub(super) fn frame_block(
             put(&taken.get(slot).copied().unwrap_or_default());
         }
     }
+    // The shots' lights in the layer, then the lamps whose beams light it.
+    let cloud_shots = if clouded {
+        crate::cloud_wake::lights(
+            shape.cloud_shots,
+            eye_height,
+            cloud_layer,
+            lighting.cloud_lights,
+        )
+    } else {
+        Vec::new()
+    };
+    put(&[cloud_shots.len() as f32]);
+    for slot in 0..crate::cloud_wake::MOST_LIGHTS {
+        put(&cloud_shots.get(slot).copied().unwrap_or_default());
+    }
+    put(&if clouded {
+        crate::cloud_wake::lamps(
+            lamps,
+            eye_height,
+            cloud_layer,
+            lamp.look(false).reach,
+            lighting.cloud_lights,
+        )
+    } else {
+        [0.0; 3]
+    });
     // The craft the camera follows, wet where the water reached it
     // (none under thermal vision).
     let wet = if feed.infrared {
@@ -4236,6 +4274,7 @@ impl State {
         // those sprites hold light (the tokens glow, but not
         // constantly, rather in a pulse): a token's core shrinks and
         // swells.
+        let mut cloud_shots: Vec<[f32; 12]> = Vec::new();
         for glow in &feed.glows {
             let mut tint = [0.0_f32; 3];
             let mut held = 0.0_f32;
@@ -4289,6 +4328,9 @@ impl State {
             } else {
                 0.0
             };
+            if glow.model == crate::world_scene::SHOT_GLOWS {
+                cloud_shots.push([x, y, z, glow.reach, ex, ey, ez, 0.0, r, g, b, 0.0]);
+            }
             sources.push([x, y, z, glow.reach, r, g, b, 2.0, ex, ey, ez, heat]);
         }
         let source_dist2 = |s: &[f32; 12]| {
@@ -4468,6 +4510,7 @@ impl State {
         } = frame_block(
             feed,
             &FrameShape {
+                cloud_shots: &cloud_shots,
                 display,
                 extent,
                 upscaled: upscale_extent.is_some(),

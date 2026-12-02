@@ -112,6 +112,9 @@ void main() {
                 // its history by: it takes the new march whole, or a bank
                 // the eye swings past trails over the sky behind it.
                 fresh = max(fresh, smoothstep(0.7, 1.0, clouds.a));
+                // What the lamps and the shots light takes half: the light
+                // moves over the cloud, and would trail behind itself.
+                fresh = max(fresh, 0.5 * smoothstep(0.05, 0.4, cloud_lights_share));
                 clouds = mix(textureLod(view_history, then, 0.0), clouds, fresh);
                 kept = mix(textureLod(away_history, then, 0.0), kept, fresh);
             }

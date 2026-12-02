@@ -18,6 +18,10 @@
 //!   twenty seconds; and its flash lighting the cloud round it from inside
 //!   for half a second, as an explosion lights real cloud.
 //!
+//! - The shots' lights under the tracer (the bolts', the sparks', the
+//!   lasers' beams, in their own colours) and the headlamps' beams light
+//!   the cloud they pass through, lightly ([`lights`], [`lamps`]).
+//!
 //! Each hole goes to the device as a capsule (eye-relative ends, its
 //! radius, how much of the cloud it clears), nearest first; each flash as
 //! a point light (where, how far its light reaches, its light).
@@ -72,6 +76,83 @@ const FLASH_SECONDS: f32 = 0.5;
 const FLASH_COLOUR: [f32; 3] = [1.0, 0.72, 0.42];
 const FLASH_REACH: [f32; 2] = [900.0, 2000.0];
 const FLASH_GAIN: [f32; 2] = [1.5, 3.0];
+
+/// The most shots' lights lighting the clouds at one time (`pt_frame.glsl`'s
+/// `CLOUD_SHOTS`).
+pub const MOST_LIGHTS: usize = 8;
+/// A shot's light in the clouds: how far from the eye it still counts, its
+/// brightness there against its light on a surface, and how far its light
+/// carries into the cloud (to 1/e) against its reach on one.
+const LIGHT_SIGHT: f32 = 8000.0;
+const LIGHT_GAIN: f32 = 0.04;
+const LIGHT_REACH: f32 = 0.5;
+/// The most lamps lighting the clouds (the nearest vehicles' first), and
+/// their beams' brightness in them against their light on a surface.
+pub const MOST_LAMPS: usize = 4;
+const LAMP_GAIN: f32 = 0.3;
+
+/// The shots' lights within the clouds' `layer` or by it, the nearest
+/// first, at most [`MOST_LIGHTS`]. Each of `shots` and of the lights is
+/// `[one end, reach, the other end (a laser's beam; a bolt's the same), 0,
+/// light, 0]`, eye-relative. `strength` is the lighting preset's.
+pub fn lights(
+    shots: &[[f32; 12]],
+    eye_height: f32,
+    layer: CloudLayer,
+    strength: f32,
+) -> Vec<[f32; 12]> {
+    if strength <= 0.0 {
+        return Vec::new();
+    }
+    let far = |light: &[f32; 12]| light[0] * light[0] + light[1] * light[1] + light[2] * light[2];
+    let mut lights: Vec<[f32; 12]> = shots
+        .iter()
+        .filter(|shot| far(shot) < LIGHT_SIGHT * LIGHT_SIGHT)
+        .filter_map(|shot| {
+            let reach = shot[3] * LIGHT_REACH;
+            let [r, g, b] =
+                [8, 9, 10].map(|channel| shot[channel].max(0.0) * LIGHT_GAIN * strength);
+            let near = |height: f32| layer.near(eye_height + height, 2.0 * reach);
+            (reach > 0.0 && r + g + b > 0.0 && (near(shot[1]) || near(shot[5]))).then_some([
+                shot[0], shot[1], shot[2], reach, shot[4], shot[5], shot[6], 0.0, r, g, b, 0.0,
+            ])
+        })
+        .collect();
+    lights.sort_by(|a, b| far(a).total_cmp(&far(b)));
+    lights.truncate(MOST_LIGHTS);
+    lights
+}
+
+/// The lamps lighting the clouds: how many of `lamps` (the first, at most
+/// [`MOST_LAMPS`]; none unless one stands in the clouds' `layer` or
+/// within `reach`, its beam's, of it), how brightly under the lighting
+/// preset's `strength`, and how far from the eye their light ends.
+pub fn lamps(
+    lamps: &[crate::scene_feed::SceneLamp],
+    eye_height: f32,
+    layer: CloudLayer,
+    reach: f32,
+    strength: f32,
+) -> [f32; 3] {
+    let lamps = &lamps[..lamps.len().min(MOST_LAMPS)];
+    let lit = lamps
+        .iter()
+        .any(|lamp| layer.near(eye_height + lamp.position[1], reach));
+    if strength <= 0.0 || !lit {
+        return [0.0; 3];
+    }
+    let far = lamps
+        .iter()
+        .map(|lamp| {
+            lamp.position
+                .iter()
+                .map(|axis| axis * axis)
+                .sum::<f32>()
+                .sqrt()
+        })
+        .fold(0.0, f32::max);
+    [lamps.len() as f32, LAMP_GAIN * strength, far + reach]
+}
 
 /// The clouds' layer as the holes take it: its lowest and highest world
 /// heights, its clouds' rise either way included.
@@ -561,6 +642,55 @@ mod tests {
         let end = 119 * 16_000 + (TUNNEL_LIFE * 1.0e6) as u64 + 1;
         wake.follow(None, [], &[], Some(LAYER), end);
         assert!(wake.holes([0, 4000, 0], None, Some(LAYER), end).is_empty());
+    }
+
+    /// A shot's light in the layer lights the cloud in its colour, from
+    /// where it flies; a dark one and one far under the layer light
+    /// nothing, and a laser's beam lights it from either end. A lamp in the
+    /// layer lights it; one on the ground far below does not.
+    #[test]
+    fn shots_and_lamps_in_the_layer_light_the_clouds() {
+        use crate::scene_feed::SceneLamp;
+        let shot = |height: f32, end: f32, green: f32| {
+            [
+                100.0,
+                height,
+                0.0,
+                400.0,
+                100.0,
+                end,
+                0.0,
+                0.0,
+                0.2 * green,
+                green,
+                0.3 * green,
+                0.0,
+            ]
+        };
+        let shots = [
+            shot(0.0, 0.0, 1.0),
+            shot(0.0, 0.0, 0.0),
+            shot(-3500.0, -3500.0, 1.0),
+            shot(-3500.0, 50.0, 1.0),
+        ];
+        let lit = lights(&shots, 4000.0, LAYER, 1.0);
+        assert_eq!(lit.len(), 2);
+        assert_eq!(lit[0][..4], [100.0, 0.0, 0.0, 400.0 * LIGHT_REACH]);
+        assert!(lit[0][9] > lit[0][8] && lit[1][5] == 50.0);
+        assert_eq!(lights(&shots, 4000.0, LAYER, 3.0)[0][9], 3.0 * lit[0][9]);
+        assert!(lights(&shots, 4000.0, LAYER, 0.0).is_empty());
+        let many = [shot(0.0, 0.0, 1.0); 20];
+        assert_eq!(lights(&many, 4000.0, LAYER, 1.0).len(), MOST_LIGHTS);
+
+        let lamp = [SceneLamp {
+            position: [0.0, -50.0, 300.0],
+            ..Default::default()
+        }; 6];
+        let [count, light, far] = lamps(&lamp, 4000.0, LAYER, 2000.0, 1.0);
+        assert_eq!(count, MOST_LAMPS as f32);
+        assert!(light > 0.0 && far > 2300.0);
+        assert_eq!(lamps(&lamp, 0.0, LAYER, 100.0, 1.0), [0.0; 3]);
+        assert_eq!(lamps(&lamp, 4000.0, LAYER, 2000.0, 0.0), [0.0; 3]);
     }
 
     /// A blast in the layer holes it, opening fast, rising and filling in

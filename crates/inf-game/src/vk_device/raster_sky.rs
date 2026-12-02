@@ -333,6 +333,7 @@ impl State {
             [..splash_bytes.len()]
             .copy_from_slice(splash_bytes);
         let shape = FrameShape {
+            cloud_shots: &[],
             display,
             extent: render,
             upscaled: render != display,

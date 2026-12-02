@@ -576,6 +576,10 @@ pub struct LightingTuning {
     pub effects: f32,
     /// The thrusters' trails' density, multiplied (0: none).
     pub trails: f32,
+    /// How strongly the headlamps' beams and the shots' and muzzle
+    /// flashes' lights light the modern sky's clouds round them
+    /// ([`crate::cloud_wake`]), multiplied (0: not at all).
+    pub cloud_lights: f32,
     /// The direct light, multiplied: the sun's rays, the headlamps' beams
     /// and retail's deposited lights and glows, the light a surface takes
     /// only where it faces it (1: as tuned). Raising it against `fill` is
@@ -2181,6 +2185,9 @@ mod tests {
         assert!(extreme.metal_reflect > 1.0 && extreme.metal_rough < 1.0);
         assert!(extreme.water_glint > 1.0 && extreme.water_glint_sharpness > 1.0);
         assert!(extreme.metal_shine > 1.0);
+        // The lights in the clouds: subtle but for Eye candy Extreme's.
+        assert_eq!(remaster.cloud_lights, candy.cloud_lights);
+        assert!(extreme.cloud_lights > candy.cloud_lights);
         let tuned = ModernTuning::read(Some(r#"{"lighting": {"eye_candy": {"saturation": 1.4}}}"#))
             .unwrap();
         assert_eq!(tuned.lighting(Lighting::EyeCandy).saturation, 1.4);

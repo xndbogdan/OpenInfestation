@@ -471,6 +471,10 @@ float cloud_hole(vec3 p, uint near) {
     return hole;
 }
 
+// The share of clouds_toward's last light that the lamps and the shots'
+// lights gave: they move over the cloud, so its history takes them sooner.
+float cloud_lights_share = 0.0;
+
 // How much of the brightest blast's flash in the clouds is left, 0 to 1:
 // the clouds' history takes a flash quickly, as the lightning's.
 float cloud_flash_now() {
@@ -588,6 +592,9 @@ vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, ou
     float near_depth = 0.0;
     uint holes = cloud_holes_near(direction);
     int flashes = int(frame.cloud_flash_count);
+    int shots = int(frame.cloud_shot_count);
+    int lamps = int(frame.cloud_lamp_count);
+    float moving = 0.0;
     float t = enter;
     // Far from the eye every step is the even one, as the march always
     // took; the short steps near it add at most about 60.
@@ -649,9 +656,32 @@ vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, ou
             glow += frame.cloud_flashes[2 * f + 1].rgb
                 * exp(-length(direction * at - from.xyz) / from.w);
         }
+        // The shots' lights round them, a laser's along its beam; they
+        // move, so the history takes them sooner.
+        vec3 moved = vec3(0.0);
+        for (int s = 0; s < shots; s++) {
+            vec4 a = frame.cloud_shots[3 * s];
+            vec3 ab = frame.cloud_shots[3 * s + 1].xyz - a.xyz;
+            vec3 p = direction * at - a.xyz;
+            float along = clamp(dot(p, ab) / max(dot(ab, ab), 1.0e-3), 0.0, 1.0);
+            moved += frame.cloud_shots[3 * s + 2].rgb * exp(-length(p - ab * along) / a.w);
+        }
+        glow += moved;
+        // The lamps' beams, as the air glows in them.
+        if (at < frame.cloud_lamp_far) {
+            for (int l = 0; l < lamps; l++) {
+                vec3 toward;
+                float distance;
+                vec3 beam = frame.cloud_lamp_light
+                    * glowing_beam(frame.lamps[l], direction * at, toward, distance);
+                glow += beam;
+                moved += beam;
+            }
+        }
         float absorbed = exp(-optical);
         float share = through * (1.0 - absorbed);
         vec3 lit = share * (sunlit + ambient + glow);
+        moving += share * dot(moved, vec3(1.0));
         light += lit;
         weighed += share * at;
         squares += share * at * at;
@@ -669,6 +699,7 @@ vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, ou
         }
     }
     float haze = exp(-enter / frame.cloud_haze);
+    cloud_lights_share = moving / max(dot(light, vec3(1.0)), 1.0e-6);
     sharp = weighed > 1.0e-4 ? squares / weighed : 1.0e30;
     placed = vec4(far_weights > 1.0e-4 ? far_weighed / far_weights : 1.0e30,
                   1.0 - (1.0 - near_through) * haze,

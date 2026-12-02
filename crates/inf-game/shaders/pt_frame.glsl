@@ -49,9 +49,10 @@ struct Lamp {
 // A struck crystal's pairs of arc anchors (crystal_flares.rs's ARC_PAIRS).
 #define ARC_PAIRS 6
 // The holes in the clouds and the blasts' flashes in them (cloud_wake.rs's
-// MOST_HOLES and MOST_FLASHES).
+// MOST_HOLES, MOST_FLASHES and MOST_LIGHTS).
 #define CLOUD_HOLES 32
 #define CLOUD_FLASHES 4
+#define CLOUD_SHOTS 8
 
 #ifndef FRAME_SET
 #define FRAME_SET 0
@@ -425,6 +426,17 @@ layout(set = FRAME_SET, binding = FRAME_BINDING, scalar) uniform Frame {
     // 1/e), its light and how much of its flash is left (0 to 1).
     float cloud_flash_count;
     vec4 cloud_flashes[2 * CLOUD_FLASHES];
+    // The shots' lights in them (cloud_wake.rs's lights): how many, each
+    // three, one end (eye-relative) and how far its light carries into the
+    // cloud (to 1/e), the other end, and its light.
+    float cloud_shot_count;
+    vec4 cloud_shots[3 * CLOUD_SHOTS];
+    // The lamps whose beams light the clouds (cloud_wake.rs's lamps): how
+    // many of the first, how brightly, and how far from the eye their
+    // light ends.
+    float cloud_lamp_count;
+    float cloud_lamp_light;
+    float cloud_lamp_far;
     // The craft the camera follows, wet where the water reached it
     // (craft_wet.rs): its middle (eye-relative) and how far from it its wet
     // reaches, then its wet line (eye-relative height) and how wet it is
