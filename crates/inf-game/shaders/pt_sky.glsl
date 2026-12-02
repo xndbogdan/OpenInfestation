@@ -505,16 +505,19 @@ float cloud_sunlight(float depth, float facing) {
 // from (x, 1e30 where there is none) and all the light's (w), and of the
 // near band, the clouds within `near_reach` of the eye (the craft the
 // camera follows; 0: none), how much it lets through (y) and its share of
-// the light (z); the near band takes at most CLOUD_FLOOR of optical depth.
+// the light (z); `sharp` takes the light's distance weighed by itself, so
+// toward its far part; the near band takes at most CLOUD_FLOOR of optical depth.
 // Lit by the sun through their depth, darker at thin edges (the powder
 // term), and by the sky above and the ground below; far ones fade into the
 // horizon's haze. The march starts at the eye inside the layer, and near
 // the eye its steps start at 12 units and grow by a twelfth of the
 // distance, up to the even step across the layer, so a flight through a
 // cloud whites out with its wisps sharp as they stream past.
-vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, out vec4 placed) {
+vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, out vec4 placed,
+                   out float sharp) {
     vec4 none = vec4(0.0, 0.0, 0.0, 1.0);
     placed = vec4(1.0e30, 1.0, 0.0, 1.0e30);
+    sharp = 1.0e30;
     if (frame.cloud_cover <= 0.0) {
         return none;
     }
@@ -553,6 +556,7 @@ vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, ou
     float through = 1.0;
     float weighed = 0.0;
     float weights = 0.0;
+    float squares = 0.0;
     float far_weighed = 0.0;
     float far_weights = 0.0;
     vec3 near_light = vec3(0.0);
@@ -626,6 +630,7 @@ vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, ou
         vec3 lit = share * (sunlit + ambient + glow);
         light += lit;
         weighed += share * at;
+        squares += share * at * at;
         weights += share;
         through *= absorbed;
         if (near) {
@@ -640,6 +645,7 @@ vec4 clouds_toward(vec3 direction, int steps, float jitter, float near_reach, ou
         }
     }
     float haze = exp(-enter / frame.cloud_haze);
+    sharp = weighed > 1.0e-4 ? squares / weighed : 1.0e30;
     placed = vec4(far_weights > 1.0e-4 ? far_weighed / far_weights : 1.0e30,
                   1.0 - (1.0 - near_through) * haze,
                   clamp(dot(near_light, vec3(1.0)) / max(dot(light, vec3(1.0)), 1.0e-6), 0.0, 1.0),

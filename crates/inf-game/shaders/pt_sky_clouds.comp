@@ -85,15 +85,18 @@ void main() {
         vec2 uv = (vec2(texel) + 0.5) / vec2(size);
         vec3 direction = native_direction(uv * frame.native - 0.5);
         vec4 placed;
-        vec4 clouds = clouds_toward(direction, 64, jitter, frame.cloud_craft, placed);
+        float sharp;
+        vec4 clouds = clouds_toward(direction, 64, jitter, frame.cloud_craft, placed, sharp);
         // Clouds farther than the image holds count as clear sky.
         vec4 kept = vec4(min(placed.x / CLOUD_DISTANCE_UNIT, CLOUD_DISTANCE_NONE), placed.yz,
                          min(placed.w / CLOUD_DISTANCE_UNIT, CLOUD_DISTANCE_NONE));
         if (pass.history != 0u) {
             vec3 seen = direction;
             if (kept.w < CLOUD_DISTANCE_NONE) {
+                // By the far light's distance (`sharp`): seen through the
+                // cloud the eye is in, the banks beyond hold the detail.
                 // Within the wrap, as pt_history.glsl's from_previous_eye.
-                seen = frame.eye + direction * placed.w - frame.previous_eye;
+                seen = frame.eye + direction * sharp - frame.previous_eye;
                 seen.xz = mod(seen.xz + 32768.0, 65536.0) - 32768.0;
             }
             vec2 then = previous_place(normalize(seen));
@@ -105,6 +108,10 @@ void main() {
                 float fresh = max(mix(0.5, 1.0 / 6.0, smoothstep(1000.0, 3000.0, placed.w)),
                                   mix(1.0 / 6.0, 0.75,
                                       max(lightning_flash().w, cloud_flash_now())));
+                // Clear sky has no noise to average and no distance to find
+                // its history by: it takes the new march whole, or a bank
+                // the eye swings past trails over the sky behind it.
+                fresh = max(fresh, smoothstep(0.7, 1.0, clouds.a));
                 clouds = mix(textureLod(view_history, then, 0.0), clouds, fresh);
                 kept = mix(textureLod(away_history, then, 0.0), kept, fresh);
             }
@@ -119,7 +126,8 @@ void main() {
         }
         vec3 direction = cube_direction((vec2(texel) + 0.5) / float(side), face);
         vec4 placed;
-        vec4 clouds = clouds_toward(direction, 24, 0.5, 0.0, placed);
+        float sharp;
+        vec4 clouds = clouds_toward(direction, 24, 0.5, 0.0, placed, sharp);
         vec3 color = sky_gradient(direction, 0.0) * clouds.a + clouds.rgb;
         imageStore(cube_out, ivec3(texel, face), vec4(color, 1.0));
     } else {
