@@ -39,18 +39,13 @@ const VIEW_PASS: u32 = 0;
 const CUBE_PASS: u32 = 1;
 const SHADOW_PASS: u32 = 2;
 
-/// Which look the clouds take (`pt_sky_clouds.comp`'s `pass.look`), from
-/// `INF_CLOUD_LOOK` until the player's settings carry it: 0 the shipped one,
-/// 1 billowed, 2 billowed with deeper light, 3 that at twice the width, 4
-/// look 2 with finer edges (`pt_sky.glsl`'s CLOUD_LOOK).
+/// Which look the clouds take (`pt_sky_clouds.comp`'s `pass.look`,
+/// `pt_sky.glsl`'s CLOUD_LOOK): 4, billowed with deeper light and finer
+/// edges, chosen by the user (2026-12-02) over 0 the old one, 1 billowed,
+/// 2 billowed with deeper light and 3 that at twice the width.
+// shortcut: the shaders keep looks 0-3's branches; strip them if no look comes back.
 pub(super) fn cloud_look() -> u32 {
-    static LOOK: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
-    *LOOK.get_or_init(|| {
-        std::env::var("INF_CLOUD_LOOK")
-            .ok()
-            .and_then(|text| text.parse().ok())
-            .unwrap_or(0)
-    })
+    4
 }
 
 /// How a sky image is laid out.
