@@ -4509,6 +4509,9 @@ impl State {
         self.graded = (!feed.infrared && lighting.grades()).then_some(lighting);
         // The raster's late draws over this world take its distance fog.
         self.traced_fog = distance_fog;
+        // And its clouds: a crystal's blended faces showed crisp through a
+        // thick bank (2026-12-02).
+        self.traced_clouds = clouded;
         // Thermal vision sees through the raster's smoke by half.
         self.thermal_effects = feed.infrared;
         // The modern sky's clouds, cube map and shadow map, which the trace

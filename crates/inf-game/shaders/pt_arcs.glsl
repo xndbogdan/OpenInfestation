@@ -66,6 +66,12 @@ void arc_run(vec3 direction, vec3 a, vec3 b, float reach, float weight, inout ve
                                  exp(-off * off / (ARC_BLOOM * ARC_BLOOM))));
 }
 
+// What shows of a light `along` the view through what lies before it, for
+// the includer to define (the composite's clouds).
+#ifndef ARC_SHOWS
+#define ARC_SHOWS(along) 1.0
+#endif
+
 // The struck crystals' arcs along the view `direction`, in front of the
 // world at `reach` (along the view: whatever stands in front, the craft
 // against the crystal among it, hides them), and a faint blue haze round
@@ -131,7 +137,7 @@ vec3 crystal_arcs(vec3 direction, float reach) {
             ? exp(-aside * aside / (0.36 * radius * radius)) * 0.05
             : 0.0;
         light += (vec3(0.85, 0.93, 1.0) * 2.5 * lit.x + tint * (0.75 * lit.y + 0.14 * lit.z + haze))
-            * burst;
+            * (burst * ARC_SHOWS(length(middle)));
     }
     return light;
 }

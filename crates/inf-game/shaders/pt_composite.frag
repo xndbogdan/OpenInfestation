@@ -36,6 +36,20 @@ layout(set = 0, binding = 5) uniform sampler2D sky_clouds_away;
 layout(location = 0) in vec2 v_texture;
 layout(location = 0) out vec4 o_color;
 
+// What the modern sky's clouds leave of a light `along` the view through
+// this pixel (a gate's field, a struck crystal's arcs), as of the world
+// there (clouds_before): none of them over the view under the water.
+float cloud_shows(float along) {
+    if (frame.sky_modern < 0.5 || frame.eye_under > 0.5) {
+        return 1.0;
+    }
+    vec4 clouds = textureLod(sky_clouds, v_texture, 0.0);
+    return clouds.a < 1.0
+        ? clouds_before(clouds, textureLod(sky_clouds_away, v_texture, 0.0), along, 0.0).a
+        : 1.0;
+}
+#define ARC_SHOWS(along) cloud_shows(along)
+
 #include "pt_arcs.glsl"
 
 // Value noise in two dimensions, 0 to 1, wrapping every `period` cells
@@ -96,7 +110,7 @@ vec4 fields_along(float reach) {
         float energy = (0.12 + 0.9 * filament + 0.25 * fine * fine) * (1.0 - 0.5 * s)
             + 1.0 * core + 0.25 * rim;
         float alpha = clamp(energy * field.strength * flicker, 0.0, 0.9)
-            * (1.0 - smoothstep(0.7, 1.0, s));
+            * (1.0 - smoothstep(0.7, 1.0, s)) * cloud_shows(t);
         vec3 color = mix(field.color, vec3(1.0), 0.6 * core);
         light = vec4(light.rgb + (1.0 - light.a) * color * alpha,
                      light.a + (1.0 - light.a) * alpha);

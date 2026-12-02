@@ -51,7 +51,10 @@ void main() {
     v_fog = a_fog;
     v_native = a_position.xy + 0.5;
     v_light = 1.0;
-    if (push.fog_mode > 1.5 || a_position.z >= 1.0 || a_position.z <= 0.0) {
+    // A world without the distance fog comes here for its clouds alone
+    // (vk_textured_fog.frag) and keeps retail's full light.
+    if (push.fog_mode > 1.5 || frame.distance_fog < 0.5 || a_position.z >= 1.0
+        || a_position.z <= 0.0) {
         return;
     }
     // The corner in the world, from its TL depth (1 - near / z).

@@ -311,6 +311,9 @@ struct State {
     /// This frame's traced world has a distance fog, which the raster's
     /// late draws over it take until its last draw is in.
     traced_fog: bool,
+    /// This frame's traced world lies under the modern sky's clouds, which
+    /// cover the raster's late draws as far as they lie before them.
+    traced_clouds: bool,
     /// This frame's traced world is thermal vision's: the raster's smoke and
     /// darkening sprites over it draw at half strength, as a thermal camera
     /// sees through them, until the camera is laid over it.
@@ -718,6 +721,7 @@ impl VkDevice {
                 grade: None,
                 graded: None,
                 traced_fog: false,
+                traced_clouds: false,
                 thermal_effects: false,
                 filtering: crate::frontend_video::FILTERING_RETAIL_MOST,
                 modern: Default::default(),
@@ -2810,9 +2814,13 @@ impl VkFrame {
                 }
             }
         }
-        // Over a traced world, its fog in place of retail's vertex fog.
-        let traced_fog =
-            self.device.state.borrow().traced_fog && draw.texture.is_some() && draw.depth_test;
+        // Over a traced world, its fog in place of retail's vertex fog, and
+        // its clouds over the draw (vk_textured_fog.frag).
+        let (world_fog, world_clouds) = {
+            let state = self.device.state.borrow();
+            (state.traced_fog, state.traced_clouds)
+        };
+        let traced_fog = (world_fog || world_clouds) && draw.texture.is_some() && draw.depth_test;
         // The modern raster's world always has its depth.
         let depth_always =
             self.raster_depth && !draw.depth_test && draw.blend == D3dTextureBlend::Copy;
@@ -2862,7 +2870,7 @@ impl VkFrame {
             self.flush();
             self.key = Some(key);
         }
-        if traced_fog {
+        if traced_fog && world_fog {
             for corner in &mut corners {
                 corner.fog = [0, 0, 0, 255];
             }
@@ -3457,7 +3465,10 @@ impl VkFrame {
     /// The traced world's last draw is in: its lighting preset's grade over
     /// it, before the HUD, which its fog leaves.
     pub(crate) fn finish_traced_world(&mut self) {
-        self.device.state.borrow_mut().traced_fog = false;
+        let mut state = self.device.state.borrow_mut();
+        state.traced_fog = false;
+        state.traced_clouds = false;
+        drop(state);
         self.device.state.borrow_mut().thermal_effects = false;
         if self.device.state.borrow().graded.is_none() {
             return;
