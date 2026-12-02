@@ -250,16 +250,25 @@ const float CLOUD_FLOOR = 0.5;
 // mid-layer under tops that close in as domes, their edges eroded deeper
 // and, near the eye, by a finer noise too; 2 that with deeper light: the
 // sun's powder by the cloud toward it, darker bases and creases; 3 as 2 (the
-// device marches it at twice the width).
+// device marches it at twice the width); 4 as 2, the thin of each cloud (its
+// edges, wisps and tops) carved by a finer noise, and the composite laying
+// the view's clouds out tap by tap (pt_composite.frag's clouds_laid).
 #ifndef CLOUD_LOOK
 #define CLOUD_LOOK 0u
 #endif
 bool cloud_billowed() {
-    return (CLOUD_LOOK & 3u) >= 1u;
+    return CLOUD_LOOK >= 1u;
 }
 bool cloud_deep_light() {
-    return (CLOUD_LOOK & 3u) >= 2u;
+    return CLOUD_LOOK >= 2u;
 }
+bool cloud_edged() {
+    return CLOUD_LOOK == 4u;
+}
+// Below this density a cloud is its shell, which the edged look carves.
+const float CLOUD_SHELL = 0.3;
+// How much density its noise moves either way, mid-shell, times four.
+const float CLOUD_SHELL_GRAIN = 1.0;
 
 float remap(float value, float low, float high, float to_low, float to_high) {
     return to_low + (clamp(value, low, high) - low) / max(high - low, 1.0e-5) * (to_high - to_low);
@@ -387,6 +396,21 @@ float cloud_density_at(vec3 world, bool detail, out float h) {
         }
         float erode = mix(wisps, 1.0 - wisps, clamp(h * 4.0, 0.0, 1.0));
         density = remap(density, erode * deep, 1.0, 0.0, 1.0);
+        if (cloud_edged() && density > 0.0 && density < CLOUD_SHELL) {
+            // The shell alone pays for a finer noise (Nubis's and Frostbite's
+            // erosion of the thin of a cloud): it thins and thickens by turns,
+            // the most mid-shell and not at all where the body starts, so
+            // the edge breaks up while the cloud keeps its bulk. The noise
+            // lies in the clouds' own space, as the rest, and fades where a
+            // pixel no longer holds it.
+            float seen = 1.0 - smoothstep(5000.0, 12000.0, distance(world, frame.eye));
+            if (seen > 0.0) {
+                vec3 finer = textureLod(sky_detail_noise, p * 37.0 + 0.61, 0.0).rgb;
+                float grain = finer.r * 0.625 + finer.g * 0.25 + finer.b * 0.125;
+                float within = density / CLOUD_SHELL;
+                density += (0.5 - grain) * CLOUD_SHELL_GRAIN * seen * within * (1.0 - within);
+            }
+        }
     }
     return max(density, 0.0);
 }

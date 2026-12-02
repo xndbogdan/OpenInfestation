@@ -41,9 +41,9 @@ const SHADOW_PASS: u32 = 2;
 
 /// Which look the clouds take (`pt_sky_clouds.comp`'s `pass.look`), from
 /// `INF_CLOUD_LOOK` until the player's settings carry it: 0 the shipped one,
-/// 1 billowed, 2 billowed with deeper light, 3 that at twice the width
-/// (`pt_sky.glsl`'s CLOUD_LOOK).
-fn cloud_look() -> u32 {
+/// 1 billowed, 2 billowed with deeper light, 3 that at twice the width, 4
+/// look 2 with finer edges (`pt_sky.glsl`'s CLOUD_LOOK).
+pub(super) fn cloud_look() -> u32 {
     static LOOK: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
     *LOOK.get_or_init(|| {
         std::env::var("INF_CLOUD_LOOK")
@@ -308,7 +308,7 @@ impl Sky {
         traced: bool,
     ) -> Result<SkyViews, VkDeviceError> {
         // Look 3 marches twice the columns.
-        let divisor = if cloud_look() & 3 == 3 { [2, 2] } else { VIEW_DIVISOR };
+        let divisor = if cloud_look() == 3 { [2, 2] } else { VIEW_DIVISOR };
         let view_size = [0, 1].map(|axis| display[axis].div_ceil(divisor[axis]).max(1));
         if self.shape.is_none() {
             self.shape = Some(sky_image(

@@ -431,6 +431,8 @@ layout(set = FRAME_SET, binding = FRAME_BINDING, scalar) uniform Frame {
     // (0: dry).
     vec4 craft_wet_at;
     vec2 craft_wet;
+    // Which look the clouds take (pt_sky.glsl's CLOUD_LOOK).
+    float cloud_look;
 } frame;
 
 // A lamp's light at eye-relative `position`, before the surface's facing

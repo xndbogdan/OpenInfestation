@@ -36,6 +36,10 @@ layout(set = 0, binding = 5) uniform sampler2D sky_clouds_away;
 layout(location = 0) in vec2 v_texture;
 layout(location = 0) out vec4 o_color;
 
+// How hard the edged look's blend leans toward the view's cloud pixels as
+// clear as the edge (clouds_laid): e to the minus this per whole difference.
+const float CLOUD_EDGE_LEAN = 6.0;
+
 // What the modern sky's clouds leave of a light `along` the view through
 // this pixel (a gate's field, a struck crystal's arcs), as of the world
 // there (clouds_before): none of them over the view under the water.
@@ -49,6 +53,51 @@ float cloud_shows(float along) {
         : 1.0;
 }
 #define ARC_SHOWS(along) cloud_shows(along)
+
+// The edged look's clouds at this pixel (pt_sky.glsl's CLOUD_LOOK 4), before
+// a surface `reach` along the view (`sky`: none; `beyond` as clouds_before's),
+// and how far their light lies (`away`, in CLOUD_DISTANCE_UNIT). The view's
+// clouds are marched at a fraction of the display's size: each of the four
+// nearest of its pixels is first laid before this pixel's own surface, then
+// they are blended, so a ridge cuts the clouds behind it at the display's
+// sharpness (blending where they lie first drew a halo along it). And the
+// blend leans toward the pixels as clear as the clouds' edge here, steepened
+// within what the four hold, so the edge is narrower than their spacing and
+// overshoots nothing.
+vec4 clouds_laid(float reach, float beyond, bool sky, out float away) {
+    ivec2 size = textureSize(sky_clouds, 0);
+    vec2 at = v_texture * vec2(size) - 0.5;
+    ivec2 corner = ivec2(floor(at));
+    vec2 f = at - vec2(corner);
+    vec4 each[4];
+    float far[4];
+    vec4 share = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+    float mean = 0.0;
+    float low = 1.0;
+    float high = 0.0;
+    for (int i = 0; i < 4; i++) {
+        ivec2 tap = clamp(corner + ivec2(i & 1, i >> 1), ivec2(0), size - 1);
+        vec4 clouds = texelFetch(sky_clouds, tap, 0);
+        vec4 placed = texelFetch(sky_clouds_away, tap, 0);
+        each[i] = sky ? clouds : clouds_before(clouds, placed, reach, beyond);
+        far[i] = placed.a;
+        mean += share[i] * each[i].a;
+        low = min(low, each[i].a);
+        high = max(high, each[i].a);
+    }
+    float edge = low + (high - low) * smoothstep(0.1, 0.9, (mean - low) / max(high - low, 1.0e-4));
+    vec4 laid = vec4(0.0);
+    away = 0.0;
+    float shares = 0.0;
+    for (int i = 0; i < 4; i++) {
+        float w = share[i] * exp(-CLOUD_EDGE_LEAN * abs(each[i].a - edge)) + 1.0e-5;
+        laid += w * each[i];
+        away += w * far[i];
+        shares += w;
+    }
+    away /= shares;
+    return laid / shares;
+}
 
 #include "pt_arcs.glsl"
 
@@ -263,11 +312,18 @@ void main() {
     vec4 clouds = frame.sky_modern > 0.5 ? texture(sky_clouds, v_texture)
                                          : vec4(0.0, 0.0, 0.0, 1.0);
     if (clouds.a < 1.0) {
-        vec4 placed = texture(sky_clouds_away, v_texture);
-        vec4 before = sky ? clouds : clouds_before(clouds, placed, reach, beyond);
+        float away;
+        vec4 before;
+        if (frame.cloud_look > 3.5) {
+            before = clouds_laid(reach, beyond, sky, away);
+        } else {
+            vec4 placed = texture(sky_clouds_away, v_texture);
+            before = sky ? clouds : clouds_before(clouds, placed, reach, beyond);
+            away = placed.a;
+        }
         vec4 veil = vec4(0.0, 0.0, 0.0, 1.0);
         if (misted) {
-            float z = min(min(placed.a * CLOUD_DISTANCE_UNIT, reach) * dot(view, frame.forward),
+            float z = min(min(away * CLOUD_DISTANCE_UNIT, reach) * dot(view, frame.forward),
                           frame.volume_far);
             float slice = depth_slice(z, frame.volume_far);
             veil = mix(veil, sample_volume(mist, v_texture, slice - 0.5),

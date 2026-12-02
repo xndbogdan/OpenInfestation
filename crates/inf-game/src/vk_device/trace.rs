@@ -125,7 +125,7 @@ const FRAME_FLOATS: usize = 279
     + 8 * crate::cloud_wake::MOST_HOLES
     + 1
     + 8 * crate::cloud_wake::MOST_FLASHES
-    + 6;
+    + 7;
 /// How far from the craft's middle its wet line wets what lies under it
 /// (`pt_wet.glsl`'s `craft_wetness`): past its far side.
 const CRAFT_WET_REACH: f32 = 220.0;
@@ -2563,6 +2563,7 @@ pub(super) fn frame_block(
     };
     put(&feed.craft.unwrap_or_default());
     put(&[CRAFT_WET_REACH, feed.craft_wet[0], wet]);
+    put(&[super::sky::cloud_look() as f32]);
     debug_assert_eq!(at, FRAME_FLOATS);
     FrameBlock {
         block,
