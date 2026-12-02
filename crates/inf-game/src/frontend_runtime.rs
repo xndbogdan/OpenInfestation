@@ -337,7 +337,17 @@ impl<D: FrontendDisplayHost> FrontendPlatformEffects<'_, D> {
         let modes = self.display.monitor_modes(device);
         self.platform.settings.set_desktop(modes.desktop);
         let old = self.platform.settings.display_selection();
-        let new = modes.select_mode(old, old.mode.toggled());
+        let mut new = modes.select_mode(old, old.mode.toggled());
+        // Port: Full Screen takes the monitor's top mode, so the way back
+        // restores the window Alt+Enter left rather than one that size.
+        let video = &mut self.platform.video;
+        if old.mode == DisplayMode::Window {
+            video.window_before_toggle = Some(old.size);
+        } else if let Some(size) = video.window_before_toggle.take() {
+            if modes.sizes(DisplayMode::Window).contains(&size) {
+                new.size = size;
+            }
+        }
         let result = self.reset_to(old, new, modes.desktop, device);
         self.finish_reset(result)
     }
@@ -353,6 +363,7 @@ impl<D: FrontendDisplayHost> FrontendPlatformEffects<'_, D> {
             }
             Err(FrontendRuntimeError::DisplayReset(message)) => {
                 // 00462F40/00463000 dispose the caught reset error and return.
+                eprintln!("Infestation: display reset failed, kept the old display: {message}");
                 self.platform.video.last_reset_error = Some(message);
                 Ok(())
             }

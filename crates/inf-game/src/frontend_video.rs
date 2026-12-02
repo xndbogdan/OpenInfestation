@@ -68,6 +68,8 @@ pub struct FrontendVideoState {
     /// Diagnostic custody for caught native reset failures, not a UI timer.
     pub last_reset_error: Option<String>,
     pub last_device_save_error: Option<String>,
+    /// The window's size when Alt+Enter last left it, for the way back.
+    pub window_before_toggle: Option<[u32; 2]>,
 }
 
 impl FrontendVideoState {
@@ -107,6 +109,7 @@ impl FrontendVideoState {
             published_device,
             last_reset_error: None,
             last_device_save_error: None,
+            window_before_toggle: None,
         })
     }
 

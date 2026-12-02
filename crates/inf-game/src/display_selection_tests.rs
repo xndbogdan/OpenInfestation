@@ -188,6 +188,34 @@ fn a_display_change_takes_full_screen_at_the_top_and_keeps_the_nearest_listed_si
 }
 
 #[test]
+fn leaving_full_screen_at_the_desktop_size_takes_a_window_inside_the_desktop() {
+    let modes = MonitorModes::new(
+        Some([3840, 2160]),
+        [[1920, 1080], [2560, 1440], [3840, 2160]],
+    );
+    let full = DisplaySelection {
+        mode: DisplayMode::FullScreen,
+        size: [3840, 2160],
+    };
+    assert_eq!(
+        modes.select_mode(full, DisplayMode::Window),
+        DisplaySelection {
+            mode: DisplayMode::Window,
+            size: [2560, 1440],
+        }
+    );
+    // A size that already fits stays.
+    let smaller = DisplaySelection {
+        size: [1920, 1080],
+        ..full
+    };
+    assert_eq!(
+        modes.select_mode(smaller, DisplayMode::Window).size,
+        [1920, 1080]
+    );
+}
+
+#[test]
 fn the_resolution_row_steps_like_00453b80() {
     use MenuCommand::*;
     let modes = MonitorModes::new(Some([1920, 1080]), [[1280, 720], [1920, 1080]]);

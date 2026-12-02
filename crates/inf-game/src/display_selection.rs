@@ -264,6 +264,24 @@ impl MonitorModes {
             Some(size) => new.adopt(mode, size),
             None => new.mode = mode,
         }
+        // Full Screen at the desktop's size would come back as a window the
+        // size of the desktop, which looks like it never left: take the
+        // largest window that fits inside it.
+        if mode == DisplayMode::Window && old.mode != DisplayMode::Window {
+            if let Some(desktop) = self.desktop {
+                let fits = |size: [u32; 2]| size[0] < desktop[0] && size[1] < desktop[1];
+                if !fits(new.size) {
+                    if let Some(size) = self
+                        .menu_sizes(mode)
+                        .into_iter()
+                        .filter(|&size| fits(size))
+                        .max_by_key(|size| u64::from(size[0]) * u64::from(size[1]))
+                    {
+                        new.size = size;
+                    }
+                }
+            }
+        }
         new
     }
 
