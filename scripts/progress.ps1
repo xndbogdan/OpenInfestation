@@ -241,9 +241,12 @@ $svg = New-Object Text.StringBuilder
 [void]$svg.Append("<svg xmlns=`"http://www.w3.org/2000/svg`" width=`"$mapWidth`" height=`"$mapHeight`" viewBox=`"0 0 $mapWidth $mapHeight`" font-family=`"Segoe UI, Helvetica, Arial, sans-serif`" font-size=`"12`">`n")
 [void]$svg.Append("<rect width=`"$mapWidth`" height=`"$mapHeight`" fill=`"#0d1117`"/>`n")
 [void]$svg.Append("<text x=`"8`" y=`"18`" fill=`"#e6edf3`" font-size=`"13`">Infestation: $(Format-Count $game.Count) retail functions, one square each, grouped by owning RE note</text>`n")
-[void]$svg.Append("<text x=`"8`" y=`"36`" fill=`"#8b949e`">$(Format-Count $tileCounts['validated']) validated, $(Format-Count $tileCounts['ported']) ported, $(Format-Count $tileCounts['none']) not looked into, $(Format-Count $tileCounts['skipped']) skipped</text>`n")
+# A state no square has drops out of the counts and the legend.
+$shown = @($legend.Keys | Where-Object { $tileCounts[$_] -gt 0 })
+$short = @{ validated = 'validated'; ported = 'ported'; none = 'not looked into'; skipped = 'skipped' }
+[void]$svg.Append("<text x=`"8`" y=`"36`" fill=`"#8b949e`">$(($shown | ForEach-Object { "$(Format-Count $tileCounts[$_]) $($short[$_])" }) -join ', ')</text>`n")
 $legendX = 8
-foreach ($state in $legend.Keys) {
+foreach ($state in $shown) {
     [void]$svg.Append("<rect x=`"$legendX`" y=`"44`" width=`"$tile`" height=`"$tile`" fill=`"$($colors[$state])`"/>")
     [void]$svg.Append("<text x=`"$($legendX + 14)`" y=`"52`" fill=`"#8b949e`" font-size=`"11`">$(Format-Xml $legend[$state])</text>`n")
     $legendX += 40 + 6 * $legend[$state].Length
@@ -321,8 +324,7 @@ start. Run ``scripts/progress.ps1 -ListUnresolved`` to list them.
 
 Each square is one retail function, in address order inside the RE note that
 cites its functions most often (hover a group for its validated count).
-Blue is validated against retail, green is ported (referenced by port code),
-gray is not looked into, and muted red is skipped (``not-needed``). Validated
+Blue is validated against retail, green is ported (referenced by port code),$(if ($tileCounts['none'] -gt 0) { "`ngray is not looked into," }) and muted red is skipped (``not-needed``). Validated
 means a private audit compared the function with retail and no open divergence
 still cites it ([``validated.csv``](validated.csv)).$(if ($notesOnly -gt 0) { " $(Format-Count $notesOnly) functions that only RE notes cite show as gray." }) A function only catalog notes cite (small functions,
 native receipts, routine notes) joins its nearest neighbour's note; most of

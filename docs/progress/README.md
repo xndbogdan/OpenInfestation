@@ -35,8 +35,7 @@ start. Run `scripts/progress.ps1 -ListUnresolved` to list them.
 
 Each square is one retail function, in address order inside the RE note that
 cites its functions most often (hover a group for its validated count).
-Blue is validated against retail, green is ported (referenced by port code),
-gray is not looked into, and muted red is skipped (`not-needed`). Validated
+Blue is validated against retail, green is ported (referenced by port code), and muted red is skipped (`not-needed`). Validated
 means a private audit compared the function with retail and no open divergence
 still cites it ([`validated.csv`](validated.csv)). A function only catalog notes cite (small functions,
 native receipts, routine notes) joins its nearest neighbour's note; most of
