@@ -347,6 +347,8 @@ pub(crate) fn world_retirement_owners<'b>(
                     world_flags: loan.world_flags,
                 }),
             map: owners.map.as_deref_mut(),
+            camera_settings: owners.camera_settings,
+            flash: owners.flash.as_deref_mut(),
         }),
     }
 }
@@ -752,6 +754,8 @@ impl ActorDamageReactionHost for ReactionHost<'_, '_, '_> {
                                 }
                             }),
                             map: self.core.map.as_deref_mut(),
+                            camera_settings: self.core.camera_settings,
+                            flash: self.core.flash.as_deref_mut(),
                         }),
                     },
                     rng,

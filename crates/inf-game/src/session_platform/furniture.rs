@@ -96,8 +96,8 @@ impl FurnitureRadiusCallbackHost for WorldFurnitureEffectsHost<'_, '_> {
             },
             &mut WorldDamageOwners {
                 grant_text: self.grant_text,
-                camera_settings: None,
-                flash: None,
+                camera_settings: Some(self.camera_settings),
+                flash: Some(&mut *self.flash),
                 mission: self.mission,
                 tasks: self.tasks,
                 terrain: inputs.terrain,

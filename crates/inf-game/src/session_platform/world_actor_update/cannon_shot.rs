@@ -62,6 +62,10 @@ pub(crate) struct WorldShotHost<'a, 'exe> {
     pub grant_text: Option<&'a crate::grant_text::GrantTextData<'a>>,
     /// The world map a death's radar jam (00420BE0) writes, as a Powerball's.
     pub map: Option<&'a mut crate::world_map::WorldMapState>,
+    /// The camera settings and world flash a hit on a vehicle viewed from
+    /// inside needs (004212F0 -> 00487D70).
+    pub camera_settings: crate::object_runtime::CameraSettings,
+    pub flash: &'a mut crate::world_flash::WorldFlashState,
 }
 
 impl WorldShotHost<'_, '_> {
@@ -156,8 +160,8 @@ impl CannonShotHost for WorldShotHost<'_, '_> {
                     owner,
                     &mut WorldDamageOwners {
                         grant_text: self.grant_text,
-                        camera_settings: None,
-                        flash: None,
+                        camera_settings: Some(self.camera_settings),
+                        flash: Some(&mut *self.flash),
                         mission: self.mission,
                         tasks: self.tasks,
                         terrain: self.terrain,

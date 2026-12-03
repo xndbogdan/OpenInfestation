@@ -12,7 +12,7 @@ use crate::{
     },
     process_sound::{ProcessSoundRef, ProcessSoundVoiceTeardown},
     session_platform::world_actor_factory::{WorldCameraFactoryContext, WorldCameraInputs},
-    world_flash::{WorldFlashPosition, WorldFlashRequest, WorldFlashState},
+    world_flash::{WorldFlashPosition, WorldFlashRequest},
 };
 
 use super::WorldFamilyUpdateHost;
@@ -26,7 +26,6 @@ pub(crate) struct WorldSirenHost<'a, 'exe> {
     pub status_load_factor: i32,
     pub attract: bool,
     pub world_flags: u32,
-    pub flash: &'a mut WorldFlashState,
     pub camera_settings: CameraSettings,
     pub animation_clock: u32,
 }
@@ -150,7 +149,10 @@ impl SirenHost for WorldSirenHost<'_, '_> {
             camera: camera.factory(&*owners.terrain, self.world_flags, &mut *loan.listeners),
             residency: owners.residency,
         };
-        self.flash
+        owners
+            .flash
+            .as_deref_mut()
+            .ok_or_else(|| live("0047FB58 00487D70", "the world flash"))?
             .trigger(
                 arena,
                 WorldFlashRequest {

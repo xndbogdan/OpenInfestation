@@ -16,7 +16,7 @@ use crate::{
         world_actor_factory::{WorldCameraFactoryContext, WorldCameraInputs},
     },
     terrain_runtime::ProcessTerrainPolicy,
-    world_flash::{WorldFlashPosition, WorldFlashRequest, WorldFlashState},
+    world_flash::{WorldFlashPosition, WorldFlashRequest},
 };
 
 use super::WorldFamilyUpdateHost;
@@ -31,7 +31,6 @@ pub(crate) struct WorldStabiliserHost<'a, 'exe> {
     /// Settings +70, which `00450370` rereads.
     pub detail: u32,
     pub world_flags: u32,
-    pub flash: &'a mut WorldFlashState,
     pub camera_settings: CameraSettings,
     pub animation_clock: u32,
 }
@@ -100,7 +99,10 @@ impl SeismicStabiliserUpdateHost for WorldStabiliserHost<'_, '_> {
             camera: camera.factory(&*owners.terrain, self.world_flags, &mut *loan.listeners),
             residency: owners.residency,
         };
-        self.flash
+        owners
+            .flash
+            .as_deref_mut()
+            .ok_or("the stabiliser's flash needs the world flash")?
             .trigger(
                 arena,
                 WorldFlashRequest {

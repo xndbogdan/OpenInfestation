@@ -129,6 +129,11 @@ fn cannon_shot_ground_delivery_picks_the_cells_burst_and_draws_as_recorded() {
                         listeners: &mut world.listeners,
                         sine: &sine,
                         world_flags: world.world_flags,
+                        camera_settings: CameraSettings {
+                            first_person: 0,
+                            camera_style: 0,
+                        },
+                        flash: &mut world.flash,
                     };
                     host.deliver(&mut world.arena, packet, target, owner, &mut rng)
                         .unwrap();

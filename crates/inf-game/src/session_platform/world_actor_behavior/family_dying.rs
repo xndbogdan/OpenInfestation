@@ -573,26 +573,7 @@ impl FamilyDyingHost for DyingServices<'_, '_> {
             FamilyDyingEffect::StatusVisual { microseconds } => {
                 let load_factor = self.owners.particle_load_factor as i32;
                 let mut host = crate::session_platform::world_actor_update::WorldFamilyUpdateHost {
-                    owners: WorldDamageOwners {
-                        grant_text: self.owners.grant_text,
-                        camera_settings: None,
-                        flash: None,
-                        mission: self.owners.mission,
-                        tasks: self.owners.tasks,
-                        terrain: self.owners.terrain,
-                        particles: self.owners.particles,
-                        sounds: self.owners.sounds,
-                        furniture: self.owners.furniture,
-                        residency: self.owners.residency,
-                        executable: self.owners.executable,
-                        factory_process: self.owners.factory_process,
-                        behavior_tables: self.owners.behavior_tables,
-                        animation_clock: self.owners.animation_clock,
-                        session: self.owners.session,
-                        particle_load_factor: self.owners.particle_load_factor,
-                        behavior_factory: None,
-                        map: self.owners.map.as_deref_mut(),
-                    },
+                    owners: self.owners.reborrow(),
                     rng,
                     sine_quarter: self.sine,
                 };

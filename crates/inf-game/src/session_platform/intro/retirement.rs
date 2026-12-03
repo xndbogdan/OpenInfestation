@@ -74,6 +74,10 @@ pub(crate) struct RetirementWorldOwners<'a> {
     pub session: &'a crate::session::SessionState,
     pub behavior_factory:
         Option<crate::session_platform::particles::damage::BehaviorFactoryLoan<'a>>,
+    /// The camera settings and world flash a blast's hit on a vehicle viewed
+    /// from inside needs (004212F0 -> 00487D70).
+    pub camera_settings: Option<crate::object_runtime::CameraSettings>,
+    pub flash: Option<&'a mut crate::world_flash::WorldFlashState>,
 }
 
 pub(crate) struct ProductionRetirementHost<'a> {
@@ -84,8 +88,7 @@ pub(crate) struct ProductionRetirementHost<'a> {
 impl<'a> RetirementOwners<'a> {
     /// The world's damage owners again, for a death that reaches the
     /// world's radius effect, bursts or child factory; None outside a world
-    /// (the intro's sequence). This lifecycle lends no camera settings or
-    /// world flash.
+    /// (the intro's sequence).
     pub(crate) fn world_damage_owners(
         &mut self,
     ) -> Option<crate::session_platform::particles::damage::WorldDamageOwners<'_, 'a>> {
@@ -113,8 +116,8 @@ impl<'a> RetirementOwners<'a> {
                     }
                 }),
                 grant_text: self.grant_text,
-                camera_settings: None,
-                flash: None,
+                camera_settings: world.camera_settings,
+                flash: world.flash.as_deref_mut(),
                 map: world.map.as_deref_mut(),
             },
         )
@@ -743,9 +746,9 @@ impl ActorRadiusEffectHost for RetirementActorRadiusHost<'_, '_> {
                     }
                 }),
                 grant_text: *grant_text,
-                camera_settings: None,
-                flash: None,
-                map: None,
+                camera_settings: world.camera_settings,
+                flash: world.flash.as_deref_mut(),
+                map: world.map.as_deref_mut(),
             };
             return crate::session_platform::particles::damage::apply_world_actor_damage(
                 arena,

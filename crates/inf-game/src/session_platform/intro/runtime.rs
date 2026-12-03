@@ -1217,6 +1217,8 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                     listeners: &mut *listeners,
                     sine,
                     world_flags: world.world_flags,
+                    camera_settings: context.inputs.camera_settings,
+                    flash: &mut world.flash,
                 };
                 if alternate_3c {
                     arena.tick_remote_cannon_shot(actor, context.microseconds, &mut world.rng, &mut host)
@@ -2459,14 +2461,13 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 status_load_factor,
                 attract: context.attract,
                 world_flags: world.world_flags,
-                flash: &mut world.flash,
                 camera_settings: context.inputs.camera_settings,
                 animation_clock: context.clock,
                 family: WorldFamilyUpdateHost {
                     owners: WorldDamageOwners {
                         grant_text: context.grant_text,
                         camera_settings: Some(context.inputs.camera_settings),
-                        flash: None,
+                        flash: Some(&mut world.flash),
                         mission: &mut world.mission,
                         tasks: &mut *context.tasks,
                         terrain: &mut world.terrain,
@@ -2514,14 +2515,13 @@ fn tick_world_actor_callbacks(world: &mut WorldSession, mut context: WorldActorT
                 policy: &mut *context.terrain_policy,
                 detail: context.inputs.settings_70,
                 world_flags: world.world_flags,
-                flash: &mut world.flash,
                 camera_settings: context.inputs.camera_settings,
                 animation_clock: context.clock,
                 family: WorldFamilyUpdateHost {
                     owners: WorldDamageOwners {
                         grant_text: context.grant_text,
                         camera_settings: Some(context.inputs.camera_settings),
-                        flash: None,
+                        flash: Some(&mut world.flash),
                         mission: &mut world.mission,
                         tasks: &mut *context.tasks,
                         terrain: &mut world.terrain,

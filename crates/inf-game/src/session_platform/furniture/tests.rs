@@ -730,3 +730,127 @@ fn furniture_camera_record_runs_the_world_flash_gate_and_continues() {
         0x0053_2d90
     );
 }
+
+/// The live vehicle viewed from inside (+D0): the world camera placed so its
+/// 00487D70 reach (0xF00 along its forward row) ends at the vehicle.
+fn view_vehicle_from_inside(session: &mut PortSession<Recording>) -> (ObjectId, [u16; 3]) {
+    let world = session.world.as_mut().unwrap();
+    let vehicle = world.respawn.as_ref().unwrap().vehicle.unwrap();
+    world
+        .arena
+        .with_supplied_family_dispatch_actor(vehicle, |state| state.mode_byte = 1)
+        .unwrap();
+    let position = world
+        .arena
+        .object(vehicle)
+        .unwrap()
+        .base
+        .position_words
+        .unwrap();
+    let camera = world
+        .arena
+        .existing_world_camera()
+        .unwrap()
+        .flatten()
+        .expect("the world camera");
+    let forward = world.arena.actor(camera).unwrap().rotating.basis.words;
+    let eye = std::array::from_fn(|axis| {
+        position[axis].wrapping_sub((f32::from_bits(forward[7 + axis]) * 3840.0) as i32 as u16)
+    });
+    world.arena.place_for_tests(camera, eye);
+    (vehicle, position)
+}
+
+/// An ammo box's blast (the radius block at 00532C68) reaching the player's
+/// vehicle viewed from inside: 004212F0 flashes its nose through 00487D70
+/// before the damage, and the furniture feature carries on.
+#[test]
+fn furniture_blast_flashes_and_damages_the_vehicle_viewed_from_inside() {
+    let (mut session, state) = loaded();
+    let (vehicle, position) = view_vehicle_from_inside(&mut session);
+    let world = session.world.as_ref().unwrap();
+    let mask = !(world.terrain.sampling().spacing.units() - 1);
+    let origin = [position[0] & mask, position[2] & mask];
+    let health = world.arena.actor(vehicle).unwrap().health;
+    let flash = world.flash.clone();
+    isolate_actors(&mut session, Some(vehicle));
+    isolate_furniture(&mut session, origin, None);
+    enqueue_prefix(&mut session, origin, SOUND_RADIUS_PROGRAM);
+    session.tick_furniture_effects(37, &state);
+    assert!(
+        session.furniture_failure.is_none(),
+        "{:?}",
+        session.furniture_failure
+    );
+    let world = session.world().unwrap();
+    assert!(world.arena.actor(vehicle).unwrap().health < health);
+    assert_ne!(world.flash, flash);
+}
+
+/// An enemy cannon shot delivered to the same vehicle (00488830's type-2
+/// target) reaches 004212F0 too, which flashes and damages it.
+#[test]
+fn cannon_shot_flashes_and_damages_the_vehicle_viewed_from_inside() {
+    use crate::object_runtime::{
+        ActorDamagePacket, ActorFollowTarget, CannonShotHost, NativeTarget,
+    };
+    let (mut session, state) = loaded();
+    let (vehicle, position) = view_vehicle_from_inside(&mut session);
+    isolate_actors(&mut session, Some(vehicle));
+    let executable =
+        inf_formats::FrontendExecutable::parse(session.catalog.assets().executable_bytes())
+            .unwrap();
+    let sine = session.catalog.assets().sine_table().values;
+    let camera_settings = session.platform.world_tick_inputs().camera_settings;
+    let world = session.world.as_mut().unwrap();
+    let handle = world.arena.actor(vehicle).unwrap().handle;
+    let health = world.arena.actor(vehicle).unwrap().health;
+    let flash = world.flash.clone();
+    let target = world
+        .arena
+        .import_fixture_target(NativeTarget::ActorFollow(ActorFollowTarget {
+            handle_04: handle,
+            focus_08: Some(position),
+            word_10: 2,
+            focus_14: Some(position),
+            velocity_1a: None,
+        }));
+    let mut rng = world.rng;
+    crate::session_platform::world_actor_update::WorldShotHost {
+        map: None,
+        grant_text: None,
+        mission: &mut world.mission,
+        tasks: &mut session.tasks,
+        terrain: &mut world.terrain,
+        particles: &mut session.particles,
+        sounds: &mut session.sounds,
+        furniture: &mut session.furniture,
+        residency: &session.residency,
+        executable,
+        factory_process: &mut session.factory_process,
+        behavior_tables: &mut session.actor_behavior_tables,
+        animation_clock: &session.process,
+        session: &state,
+        particle_load_factor: world.fade.performance.particle_load_factor,
+        impact_selectors: world.particle_impact_selectors.unwrap(),
+        listeners: &mut world.listeners,
+        sine: &sine,
+        world_flags: world.world_flags,
+        camera_settings,
+        flash: &mut world.flash,
+    }
+    .deliver(
+        &mut world.arena,
+        ActorDamagePacket {
+            strength: 1000,
+            channel: 5,
+            byte_03: Some(0),
+        },
+        target,
+        ActorHandle::from_raw(0),
+        &mut rng,
+    )
+    .unwrap();
+    assert!(world.arena.actor(vehicle).unwrap().health < health);
+    assert_ne!(world.flash, flash);
+}
