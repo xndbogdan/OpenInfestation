@@ -33,6 +33,8 @@ layout(set = 0, binding = 2) uniform sampler2D mist;
 layout(set = 0, binding = 4) uniform sampler2D sky_clouds;
 // Where along the view they lie (pt_sky.glsl's clouds_before).
 layout(set = 0, binding = 5) uniform sampler2D sky_clouds_away;
+// Retail's sky art the modern sky keeps, at the render size (the resolve's).
+layout(set = 0, binding = 7) uniform sampler2D sky_art;
 layout(location = 0) in vec2 v_texture;
 layout(location = 0) out vec4 o_color;
 
@@ -265,13 +267,24 @@ void main() {
     // retail's tones, uncapped, for the work below, which is tuned in them.
     vec3 traced = texture(color_image, v_texture).rgb;
     vec3 color = to_srgb(frame.guides > 0.5 ? traced : from_transport(traced));
+    if (sky && frame.thermal < 0.5) {
+        // The sky without its clouds, which the resolve laid in the colour
+        // for the upscaler's edges alone: the gradient here, the art where
+        // the render's jittered pixels caught it.
+        color = sky_gradient(view, frame.sky_disc)
+            + texture(sky_art, v_texture - frame.jitter / frame.target).rgb;
+    }
     // A flash of lightning briefly lights everything a little, in its
     // colour (the trace lights what faces it).
     vec4 flash = lightning_flash();
     vec3 flashed = frame.lightning_color * (flash.w * frame.lightning_light);
     color += (color * 0.4 + 0.03) * flashed;
     color = max(color, vec3(0.0));
-    vec3 seen = color * fog.a + fog.rgb;
+    // The world's pixels come with the mist and the fade past the fog's end
+    // already laid, each at its own depth (pt_resolve.comp), before an
+    // upscaler blended them; infrared vision's do not.
+    bool aired = !sky && frame.thermal < 0.5;
+    vec3 seen = aired ? color : color * fog.a + fog.rgb;
     // The world's distance from the eye along the view, as the fog counts.
     float reach = sky ? 1.0e9
                       : depth_distance(depth) / max(dot(view, frame.forward), 1.0e-3);
@@ -282,7 +295,7 @@ void main() {
         // along the view, as retail's far terrain fades into its far
         // colour: the world's 65,536-unit wrap never shows its repeats.
         beyond = smoothstep(frame.fog_end, 1.6 * frame.fog_end, reach);
-        seen = mix(seen, fog_colour(fog), beyond);
+        seen = aired ? seen : mix(seen, fog_colour(fog), beyond);
     }
     // The sky below the horizon takes the fog's colour, as the ground
     // beside it does (`below`).

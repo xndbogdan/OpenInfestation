@@ -8,8 +8,8 @@ Ray Reconstruction at Quality, so a 1280x720 trace), release build.
 - Every Vulkan run prints, when it closes:
   - `Vulkan tracer:` and `Vulkan tracer stages`: the traced frame's GPU
     time by stage (textures, geometry uploads and acceleration-structure
-    builds, the sky's clouds, the trace, the denoiser, the resolve, the
-    anti-aliasing, the upscaler, the mist, the composite), mean and most;
+    builds, the sky's clouds, the trace, the denoiser, the mist, the
+    resolve, the anti-aliasing, the upscaler, the composite), mean and most;
   - `Vulkan frames`: per frame, its time, the CPU's share, the time the
     CPU waited for the GPU, the GPU's time over all of the frame's
     submissions, the swapchain's acquire and present, and the trace's CPU

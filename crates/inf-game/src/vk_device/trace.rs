@@ -176,8 +176,8 @@ const PATCH_MICROS: u64 = 100_000;
 /// The traced frame's stages, each timed from the timestamp before it to
 /// the one after: the sprites' uploads, the geometry's uploads and builds,
 /// the modern sky's clouds, the trace, the denoiser (the bounce light's
-/// history and filter, or thermal vision's gain), the resolve (and the
-/// display's depth), the anti-aliasing, the upscaler, the mist and the
+/// history and filter, or thermal vision's gain), the mist, the resolve
+/// (and the display's depth), the anti-aliasing, the upscaler and the
 /// composite. A stage a frame skips times nothing.
 const STAGES: [&str; 10] = [
     "textures",
@@ -185,10 +185,10 @@ const STAGES: [&str; 10] = [
     "sky",
     "trace",
     "denoise",
+    "mist",
     "resolve",
     "aa",
     "upscale",
-    "mist",
     "composite",
 ];
 const TIMESTAMPS: u32 = STAGES.len() as u32 + 1;
@@ -522,6 +522,9 @@ pub(super) struct Tracer {
     path_surface: Option<Image>,
     /// Each primary hit's specular light from the sun, before its shadow.
     specular: Option<Image>,
+    /// Retail's sky art the modern sky keeps, at the sky's pixels (the
+    /// resolve's), which the composite reads.
+    sky_art: Option<Image>,
     /// The filter's ping-pong pair; the first ends up filtered.
     filtered: [Option<Image>; 2],
     /// The resolved colour and its motion, at the render size.
@@ -797,6 +800,7 @@ impl Tracer {
             object_motion: None,
             path_surface: None,
             specular: None,
+            sky_art: None,
             filtered: [None, None],
             color: None,
             motion: None,
@@ -928,6 +932,8 @@ impl Tracer {
             // The modern sky's clouds along the view, and their distance.
             sampler(4),
             sampler(5),
+            // The sky art the resolve keeps.
+            sampler(7),
             vk::DescriptorSetLayoutBinding::default()
                 .binding(3)
                 .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
@@ -1040,6 +1046,12 @@ impl Tracer {
             // The primary hits' faces and materials, for Ray
             // Reconstruction's guides.
             compute(16, vk::DescriptorType::STORAGE_IMAGE, 1),
+            // The modern sky's clouds, and the sky art it keeps.
+            compute(17, vk::DescriptorType::COMBINED_IMAGE_SAMPLER, 1),
+            compute(18, vk::DescriptorType::STORAGE_IMAGE, 1),
+            // The mist along the view, and where the sky's clouds lie.
+            compute(19, vk::DescriptorType::COMBINED_IMAGE_SAMPLER, 1),
+            compute(20, vk::DescriptorType::COMBINED_IMAGE_SAMPLER, 1),
         ];
         // The colour, its motion, the last frame's anti-aliased colour and
         // this frame's (FXAA reads the first and writes the last).
@@ -1212,11 +1224,11 @@ impl Tracer {
             (vk::DescriptorType::UNIFORM_BUFFER, 9),
             (
                 vk::DescriptorType::STORAGE_IMAGE,
-                13 + 18 + 9 + 15 + 4 + 1 + 2 + 2,
+                13 + 18 + 9 + 16 + 4 + 1 + 2 + 2,
             ),
             (
                 vk::DescriptorType::COMBINED_IMAGE_SAMPLER,
-                TEXTURE_SLOTS + 9,
+                TEXTURE_SLOTS + 13,
             ),
         ]
         .map(|(ty, descriptor_count)| vk::DescriptorPoolSize {
@@ -1439,6 +1451,7 @@ impl Tracer {
             self.object_motion.take(),
             self.path_surface.take(),
             self.specular.take(),
+            self.sky_art.take(),
             self.glossy_hit.take(),
         ]
         .into_iter()
@@ -4598,6 +4611,7 @@ impl State {
             .chain(std::iter::once(&mut tracer.object_motion))
             .chain(std::iter::once(&mut tracer.path_surface))
             .chain(std::iter::once(&mut tracer.specular))
+            .chain(std::iter::once(&mut tracer.sky_art))
             .chain(tracer.glossy.iter_mut())
             .chain(tracer.glossy_filtered.iter_mut())
         {
@@ -4805,6 +4819,7 @@ impl State {
             object_motion,
             made(&tracer.path_surface),
             made(&tracer.specular),
+            made(&tracer.sky_art),
         ] {
             transition(core, command, image, vk::ImageLayout::GENERAL);
         }
@@ -4919,6 +4934,7 @@ impl State {
             [glossy_track, previous_glossy_track].map(storage);
         let path_surface_info = storage(made(&tracer.path_surface));
         let specular_info = storage(made(&tracer.specular));
+        let sky_art_info = storage(made(&tracer.sky_art));
         let layer = |image: &Image| {
             vk::DescriptorImageInfo::default()
                 .image_view(image.view)
@@ -4940,6 +4956,7 @@ impl State {
             sampled(display_depth.unwrap_or(depth), BLIT_SAMPLER),
             sampled(mist_gathered, SMOOTH_SAMPLER),
         ];
+        let sky_art_sampled = sampled(made(&tracer.sky_art), SMOOTH_SAMPLER);
         let sky_info = |view: vk::ImageView| {
             [vk::DescriptorImageInfo::default()
                 .sampler(core.samplers[SMOOTH_SAMPLER])
@@ -5063,6 +5080,15 @@ impl State {
             write(resolve_set, 15, image).image_info(&specular_info),
             write(resolve_set, 16, image).image_info(&path_surface_info),
             write(resolve_set, 14, image).image_info(&object_motion_info),
+            write(resolve_set, 17, vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
+                .image_info(&sky_clouds_info),
+            write(resolve_set, 18, image).image_info(&sky_art_info),
+            write(resolve_set, 19, vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
+                .image_info(&composite_infos[2]),
+            write(resolve_set, 20, vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
+                .image_info(&sky_away_info),
+            write(composite_set, 7, vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
+                .image_info(&sky_art_sampled),
             write(aa_set, 0, uniform).buffer_info(&frame_info),
             write(aa_set, 1, image).image_info(&color_info),
             write(aa_set, 2, image).image_info(&motion_info),
@@ -5222,6 +5248,35 @@ impl State {
             }
         }
         stamp(5);
+        // The mist and the distance fog: their cells lit, then gathered
+        // along the view, which the resolve lays over the colour.
+        if mist {
+            run(tracer.mist, tracer.mist_layout, mist_set);
+            let fresh = i32::from(
+                !(tracer.mist_ran && previous.is_some() && tracer.mist_under == feed.eye_under),
+            );
+            core.device.cmd_push_constants(
+                command,
+                tracer.mist_layout,
+                vk::ShaderStageFlags::COMPUTE,
+                0,
+                bytes_of(&[fresh]),
+            );
+            core.device.cmd_dispatch(
+                command,
+                volume[0].div_ceil(8),
+                (volume[1] * volume[2]).div_ceil(8),
+                1,
+            );
+            pass_barrier(core, command);
+            run(tracer.gather, tracer.gather_layout, gather_set);
+            core.device
+                .cmd_dispatch(command, volume[0].div_ceil(8), volume[1].div_ceil(8), 1);
+            pass_barrier(core, command);
+        }
+        tracer.mist_ran = mist;
+        tracer.mist_under = feed.eye_under;
+        stamp(6);
         // The colour and its motion at the render size, then the display's
         // depth when the tracer renders smaller.
         run(tracer.resolve, tracer.resolve_layout, resolve_set);
@@ -5233,7 +5288,7 @@ impl State {
                 .cmd_dispatch(command, display[0].div_ceil(8), display[1].div_ceil(8), 1);
             pass_barrier(core, command);
         }
-        stamp(6);
+        stamp(7);
         // The traced world's own anti-aliasing, into this frame's history.
         if anti_aliasing == crate::modern_settings::AntiAliasing::Smaa {
             if tracer.smaa.is_none() {
@@ -5263,7 +5318,7 @@ impl State {
         } else {
             tracer.taa_extent = None;
         }
-        stamp(7);
+        stamp(8);
         // The upscaler brings the colour up to the display.
         if let (Some(upscaler), Some(output)) = (tracer.upscaler.as_mut(), upscaled) {
             let frame = UpscaleFrame {
@@ -5292,36 +5347,6 @@ impl State {
                 tracer.upscaler_unavailable(modern.upscaler, &error);
             }
         }
-        stamp(8);
-        // The mist and the distance fog: their cells lit, then gathered
-        // along the view.
-
-        if mist {
-            run(tracer.mist, tracer.mist_layout, mist_set);
-            let fresh = i32::from(
-                !(tracer.mist_ran && previous.is_some() && tracer.mist_under == feed.eye_under),
-            );
-            core.device.cmd_push_constants(
-                command,
-                tracer.mist_layout,
-                vk::ShaderStageFlags::COMPUTE,
-                0,
-                bytes_of(&[fresh]),
-            );
-            core.device.cmd_dispatch(
-                command,
-                volume[0].div_ceil(8),
-                (volume[1] * volume[2]).div_ceil(8),
-                1,
-            );
-            pass_barrier(core, command);
-            run(tracer.gather, tracer.gather_layout, gather_set);
-            core.device
-                .cmd_dispatch(command, volume[0].div_ceil(8), volume[1].div_ceil(8), 1);
-            pass_barrier(core, command);
-        }
-        tracer.mist_ran = mist;
-        tracer.mist_under = feed.eye_under;
         stamp(9);
 
         // The composite into the target, behind the raster's later draws:

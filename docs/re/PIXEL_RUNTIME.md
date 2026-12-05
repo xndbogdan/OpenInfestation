@@ -692,8 +692,11 @@ any of it would change the game.
 
   The composite draws the whole sky in the sky's pixels at the display's
   size, under the mist and the warpgates' fields, so the upscalers never
-  see the drifting clouds; the trace writes the gradient alone where its
-  rays meet nothing, for the edges they blend. Reflections look the sky
+  see the drifting clouds. Where the trace's rays meet nothing, the
+  resolve lays the mist and the clouds over the gradient, for the edges
+  they blend (with the gradient alone, every skyline showed a pale rim
+  under an upscaler, 2026-12-05), and keeps retail's sky art for the
+  composite. Reflections look the sky
   up in a cube map with its clouds. The review of 2026-10-22 found the
   first procedural sky (a gradient with a flat noise layer) plainer than
   every painting; it is gone.
@@ -804,9 +807,13 @@ any of it would change the game.
   - Each frame lights a jittered point in every cell and blends it into the
     last frame's value where the cell's centre was seen then. It then
     gathers each column from the eye outwards.
-  - The composite lays the mist over the traced world. By blending it also
-    covers the raster's painted sky, which takes half of it, since retail's
-    skies are mostly lighter than its fog colours.
+  - The resolve lays the mist over the traced world, and past the fog's
+    end its fade into the fog's colour, at each pixel's own depth before
+    an upscaler blends the pixels: laid after, at the display's depth, a
+    skyline's edge took the unfogged far ground behind it and showed a
+    pale rim (2026-12-05). The composite lays it over the sky. By blending
+    it also covers the raster's painted sky, which takes half of it, since
+    retail's skies are mostly lighter than its fog colours.
   - There is no mist under infrared vision. It costs about 0.1 ms a frame
     at 4K.
   - **The thrusters' trails** (2026-10-24,

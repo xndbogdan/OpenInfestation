@@ -43,6 +43,16 @@ layout(set = 0, binding = 14, rgba16f) uniform readonly image2D object_motion;
 layout(set = 0, binding = 15, rgba16f) uniform readonly image2D specular_image;
 // Each lit primary hit's face, metalness and roughness (the trace's).
 layout(set = 0, binding = 16, rgba16f) uniform readonly image2D path_surface;
+// The modern sky's clouds (pt_sky_clouds.comp) and where they lie, the
+// mist along the view (pt_fog_integrate.comp, gathered before the resolve),
+// and where the sky's pixels keep retail's sky art the trace added
+// (sky_objects, in retail's tones), for the composite.
+layout(set = 0, binding = 17) uniform sampler2D sky_clouds;
+layout(set = 0, binding = 18, rgba16f) uniform writeonly image2D sky_out;
+layout(set = 0, binding = 19) uniform sampler2D mist;
+layout(set = 0, binding = 20) uniform sampler2D sky_clouds_away;
+
+#include "pt_sky.glsl"
 
 // The share of the light a surface reflects specularly, seen at `n_v`,
 // for its F0 and roughness: Karis's analytic fit of the split sum's
@@ -112,6 +122,52 @@ void main() {
         float heat = mix(imageLoad(heat_image, pixel).r, frame.thermal_sky, 0.5 * fog.a);
         color = to_linear(vec3(clamp((heat - gain.range.x) / max(gain.range.y - gain.range.x, 1.0e-3),
                                      0.0, 1.0)));
+    }
+    // The air over the view, at each pixel's own depth, before an upscaler
+    // blends the pixels: the mist, and past the fog's end the fade into its
+    // colour (the composite's, which leaves the world's pixels to this); the
+    // modern sky's pixels as the composite lays them, mist and clouds. Laid
+    // after an upscaler, at the display's depth, a skyline's edge took the
+    // unfogged far ground and the cloudless sky behind it, and showed a pale
+    // rim (2026-12-05). The composite still draws the sky's pixels itself:
+    // the gradient at the display's size, and the art kept here.
+    bool sky = geometry.w <= 0.0;
+    if (frame.eye_under < 0.5 && frame.thermal < 0.5 && (!sky || frame.sky_modern > 0.5)) {
+        vec3 direction = pixel_direction(vec2(pixel));
+        vec2 uv = (vec2(pixel) + 0.5 + frame.jitter) / frame.target;
+        vec3 seen = to_srgb(color);
+        vec3 art = sky ? max(seen - sky_gradient(direction, frame.sky_disc), 0.0) : vec3(0.0);
+        bool misted = frame.mist_density > 0.0 || frame.distance_fog > 0.5 || frame.drift_density > 0.0;
+        vec4 air = vec4(0.0, 0.0, 0.0, 1.0);
+        if (misted) {
+            float z = sky ? frame.volume_far : geometry.w * dot(direction, frame.forward);
+            float slice = depth_slice(z, frame.volume_far);
+            air = mix(air, sample_volume(mist, uv, slice - 0.5), clamp(slice, 0.0, 1.0));
+        }
+        if (sky) {
+            air = mix(vec4(0.0, 0.0, 0.0, 1.0), air, frame.mist_sky);
+        }
+        seen = seen * air.a + air.rgb;
+        if (!sky && frame.distance_fog > 0.5) {
+            seen = mix(seen, fog_colour(air),
+                       smoothstep(frame.fog_end, 1.6 * frame.fog_end, geometry.w));
+        }
+        vec4 clouds = textureLod(sky_clouds, uv, 0.0);
+        if (sky && clouds.a < 1.0) {
+            vec4 veil = vec4(0.0, 0.0, 0.0, 1.0);
+            if (misted) {
+                float away = textureLod(sky_clouds_away, uv, 0.0).a * CLOUD_DISTANCE_UNIT;
+                float slice = depth_slice(min(away * dot(direction, frame.forward), frame.volume_far),
+                                          frame.volume_far);
+                veil = mix(veil, sample_volume(mist, uv, slice - 0.5),
+                           clamp(slice, 0.0, 1.0) * frame.mist_sky);
+            }
+            seen = seen * clouds.a + clouds.rgb * veil.a + veil.rgb * (1.0 - clouds.a);
+        }
+        color = to_linear(seen);
+        if (frame.sky_modern > 0.5) {
+            imageStore(sky_out, pixel, vec4(art, 0.0));
+        }
     }
     imageStore(color_out, pixel, vec4(frame.guides > 0.5 ? color : to_transport(color), 1.0));
     // A failed Ray Reconstruction leaves one-pixel guides behind.
