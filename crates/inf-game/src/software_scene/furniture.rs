@@ -63,6 +63,8 @@ pub struct FurnitureSceneReport {
     pub submitted_models: usize,
     pub no_draw: usize,
     pub omissions: Vec<FurnitureSceneOmission>,
+    /// With a scene feed: the records whose draws laid faces in it.
+    pub fed: Vec<TerrainSparseRecordId>,
 }
 
 pub(super) struct FurnitureModelCallbacks<'a> {
@@ -313,8 +315,9 @@ enum FurnitureItemFailure {
     HardCustody(Box<dyn std::error::Error>),
     Feature(String),
 }
+/// Why the furniture's draws stopped.
 #[derive(Debug, Error)]
-pub(super) enum FurniturePhaseError {
+pub(crate) enum FurniturePhaseError {
     #[error(transparent)]
     Scene(#[from] SoftwareSceneError),
     #[error("{0}")]
@@ -506,23 +509,73 @@ pub(super) fn draw_furniture(
     inputs: &mut SoftwareFurnitureInputs<'_>,
     report: &mut FurnitureSceneReport,
 ) -> Result<(), FurniturePhaseError> {
+    let hits = walk_furniture_records(request.terrain.buckets(), request.domain)
+        .map_err(|error| FurniturePhaseError::Feature(error.to_string()));
+    draw_furniture_hits(
+        scene,
+        FurnitureHits {
+            terrain: request.terrain,
+            hits,
+            mask: request.domain.mask,
+            context: FurnitureDrawContext {
+                view: request.inputs.view,
+                fade: request.inputs.context_projection.fade,
+                far_color: request.far_color,
+            },
+            tint: request.inputs.tint,
+            clock: request.inputs.clock,
+            outside: false,
+        },
+        inputs,
+        report,
+    )
+}
+
+/// The furniture records to draw (0044CD00's walk, or the tracer's own
+/// list), and what their draws read.
+pub(crate) struct FurnitureHits<'t> {
+    pub terrain: &'t mut TerrainRuntime,
+    pub hits: Result<Vec<crate::terrain_furniture::FurnitureHit>, FurniturePhaseError>,
+    pub mask: u16,
+    pub context: FurnitureDrawContext,
+    pub tint: [u8; 3],
+    pub clock: u32,
+    /// Port option: drawn for the tracer alone, outside the view
+    /// ([`super::SoftwareScene::feed_only`]): a record left out is said by
+    /// the caller, not here.
+    pub outside: bool,
+}
+
+/// 0044CD00's per-record draws over `furniture.hits`: each record set up
+/// (0044CEF0) and drawn (004359A0). With a scene feed, the records whose
+/// draws laid faces in it are reported (`fed`).
+pub(crate) fn draw_furniture_hits(
+    scene: &mut SoftwareScene<'_, '_>,
+    furniture: FurnitureHits<'_>,
+    inputs: &mut SoftwareFurnitureInputs<'_>,
+    report: &mut FurnitureSceneReport,
+) -> Result<(), FurniturePhaseError> {
+    let FurnitureHits {
+        terrain,
+        hits,
+        mask,
+        context: initial_context,
+        tint,
+        clock,
+        outside,
+    } = furniture;
     let mut rng = scene.process_rng().ok_or_else(|| {
         FurniturePhaseError::Feature("furniture requires the retained process RNG".into())
     })?;
     scene.clear_furniture_root_registers();
     let result = (|| {
-        let hits = walk_furniture_records(request.terrain.buckets(), request.domain)
-            .map_err(|error| FurniturePhaseError::Feature(error.to_string()))?;
+        let hits = hits?;
         let outside_light_word = inputs
             .executable
             .word(0x0052_6068)
             .map_err(|error| FurniturePhaseError::Feature(error.to_string()))?;
         let anchors = inputs.light_grid.anchors();
-        let mut context = FurnitureDrawContext {
-            view: request.inputs.view,
-            fade: request.inputs.context_projection.fade,
-            far_color: request.far_color,
-        };
+        let mut context = initial_context;
         for hit in hits {
             // A crystal's flash takes the directional light over its draw.
             let mut flashed = None;
@@ -531,36 +584,34 @@ pub(super) fn draw_furniture(
                 index: hit.index,
             };
             report.visited += 1;
+            let laid = scene
+                .scene_feed
+                .as_ref()
+                .map(|builder| builder.feed.triangles.len());
             let item_result = (|| {
                 let setup = setup_furniture_item(
                     hit.record,
                     hit.z,
                     &FurnitureSetupInputs {
-                        cells: request.terrain.cells(),
-                        height_shift: match request.terrain.sampling().height_scale {
+                        cells: terrain.cells(),
+                        height_shift: match terrain.sampling().height_scale {
                             crate::terrain_runtime::TerrainHeightScale::Units16 => 4,
                             crate::terrain_runtime::TerrainHeightScale::Units32 => 5,
                         },
-                        mask: request.domain.mask,
+                        mask,
                         anchors: FurnitureAnchors {
                             x: i32::from(anchors[0]),
                             z: i32::from(anchors[1]),
                         },
                         light_cells: inputs.light_grid.cells(),
                         outside_light_word,
-                        tint_word: u32::from_le_bytes([
-                            request.inputs.tint[0],
-                            request.inputs.tint[1],
-                            request.inputs.tint[2],
-                            0,
-                        ]),
+                        tint_word: u32::from_le_bytes([tint[0], tint[1], tint[2], 0]),
                     },
                 )
                 .map_err(|error| FurnitureItemFailure::Feature(error.to_string()))?;
                 let Some(item) = setup else {
                     return Ok(FurnitureDrawOutcome::LookupZero);
                 };
-                let tint = request.inputs.tint;
                 let flare = inputs
                     .crystal_flares
                     .and_then(|flares| flares.flare([item.xyz[0] as u16, item.xyz[2] as u16]));
@@ -569,7 +620,7 @@ pub(super) fn draw_furniture(
                     item.xyz,
                     item.light_rgb,
                     [tint[0], tint[1], tint[2]],
-                    &*request.terrain,
+                    &*terrain,
                     flare,
                 );
                 // A struck crystal's own faces, which take no light where
@@ -628,13 +679,13 @@ pub(super) fn draw_furniture(
                 };
                 draw_furniture_item(
                     FurnitureDrawRequest {
-                        terrain: &mut *request.terrain,
+                        terrain: &mut *terrain,
                         record,
                         position: item.xyz,
                         context: &mut context,
                         pending,
                         load_factor,
-                        clock: request.inputs.clock,
+                        clock,
                         state: &mut *inputs.state,
                     },
                     &mut host,
@@ -670,6 +721,13 @@ pub(super) fn draw_furniture(
                 scene.primitive_state.effect_color = effect;
             }
             scene.draw_tint = None;
+            let now = scene
+                .scene_feed
+                .as_ref()
+                .map(|builder| builder.feed.triangles.len());
+            if now > laid {
+                report.fed.push(record);
+            }
             match item_result {
                 Ok(FurnitureDrawOutcome::Drawn(FurnitureModelOutcome::Submitted)) => {
                     report.submitted_models += 1
@@ -681,7 +739,7 @@ pub(super) fn draw_furniture(
                     // No omission receipt or registered-mark recovery occurs.
                     // Name the record: the terrain pass's own report only
                     // carries the error.
-                    if error.native_error_code() != Some(0x301) {
+                    if !outside && error.native_error_code() != Some(0x301) {
                         eprintln!(
                             "terrain furniture {record:?} {:?} stopped the terrain pass: {error}",
                             hit.record
@@ -697,11 +755,13 @@ pub(super) fn draw_furniture(
                     // Log newly reached failures independently of the caller's
                     // first-frame summary. The renderer retains this receipt
                     // through frames and clears it at terrain epoch replacement.
-                    if scene.furniture_omissions.insert((
-                        record.bucket,
-                        record.index,
-                        reason.clone(),
-                    )) {
+                    if !outside
+                        && scene.furniture_omissions.insert((
+                            record.bucket,
+                            record.index,
+                            reason.clone(),
+                        ))
+                    {
                         eprintln!(
                             "terrain furniture {record:?} skipped after reached writes: {reason}"
                         );

@@ -169,6 +169,57 @@ vec4 fields_along(float reach) {
     return light;
 }
 
+// The air over the power transformers' plasma cores shimmers (scene_plasma.rs's
+// heat): where the view through this pixel passes near a core or over it,
+// and the world it meets lies beyond, the world shows from a little aside,
+// in waves rising up through the air. Only the traced world moves: the core
+// itself, redrawn after, stays put. How far the colour's coordinates move,
+// and in `beyond` the view depth past which what they then meet must lie.
+// The air reaches HEAT_REACH half-widths from the core and HEAT_LIFT of its
+// length over it; it moves the world up to HEAT_SWAY half-widths there.
+const float HEAT_REACH = 3.5;
+const float HEAT_LIFT = 0.6;
+const float HEAT_SWAY = 0.08;
+vec2 heat_shimmer(vec3 view, float reach, out float beyond) {
+    vec2 moved = vec2(0.0);
+    beyond = 0.0;
+    float facing = dot(view, frame.forward);
+    for (int i = 0; i < int(frame.heat_count); i++) {
+        vec4 a = frame.heat[2 * i];
+        vec4 b = frame.heat[2 * i + 1];
+        vec3 low = a.y < b.y ? a.xyz : b.xyz;
+        vec3 high = a.y < b.y ? b.xyz : a.xyz;
+        vec3 axis = high - low + vec3(0.0, HEAT_LIFT * distance(low, high), 0.0);
+        float air = HEAT_REACH * a.w;
+        // Where the view passes nearest the air's axis.
+        float along_axis = dot(axis, view);
+        float square = dot(axis, axis);
+        float s = clamp((along_axis * dot(view, low) - dot(axis, low))
+                            / max(square - along_axis * along_axis, 1.0e-3),
+                        0.0, 1.0);
+        vec3 point = low + s * axis;
+        float t = max(dot(point, view), frame.near);
+        float off = distance(point, t * view);
+        float depth = t * facing;
+        if (off >= air || reach <= depth) {
+            continue;
+        }
+        float strength = (1.0 - smoothstep(0.3 * air, air, off))
+            * smoothstep(0.0, 0.1, s) * (1.0 - smoothstep(0.5, 1.0, s))
+            * smoothstep(depth, depth + air, reach);
+        // Waves rising through it, whole cycles of the plasma's period.
+        float height = s * sqrt(square);
+        float phase = b.w;
+        float slow = sin(6.28318530718 * (height / 60.0 - 150.0 * frame.heat_clock + phase));
+        float fine = sin(6.28318530718 * (height / 26.0 - 230.0 * frame.heat_clock
+                                          + 1.7 * phase + 0.5 * off / air));
+        vec2 sway = vec2(0.65 * slow + 0.35 * fine, 0.3 * fine) * (HEAT_SWAY * a.w * strength);
+        moved += sway * frame.focal / depth / frame.native;
+        beyond = max(beyond, depth);
+    }
+    return moved;
+}
+
 // Port option, the remastered camera under the water: V2000's wobble
 // (software_frame.rs's WetFrame, from its retail underwater projectors),
 // each point moved round a small circle two pixels of a 480-line view
@@ -263,16 +314,27 @@ void main() {
         // the whole of it veiled dark clouds in the world's fog colour.
         fog = mix(vec4(0.0, 0.0, 0.0, 1.0), fog, frame.mist_sky);
     }
+    // The air over a plasma core shimmers: the world beyond it shows from a
+    // little aside, where what shows there lies beyond the air too.
+    vec2 shown_at = v_texture;
+    if (frame.heat_count > 0.5) {
+        float beyond;
+        vec2 moved = heat_shimmer(view, sky ? 1.0e9 : depth_distance(depth), beyond);
+        if (moved != vec2(0.0)) {
+            float there = texture(depth_image, v_texture + moved).r;
+            shown_at = there >= 1.0 || depth_distance(there) > beyond ? v_texture + moved : v_texture;
+        }
+    }
     // The resolve's light (the upscaler's, the anti-aliasing's), back to
     // retail's tones, uncapped, for the work below, which is tuned in them.
-    vec3 traced = texture(color_image, v_texture).rgb;
+    vec3 traced = texture(color_image, shown_at).rgb;
     vec3 color = to_srgb(frame.guides > 0.5 ? traced : from_transport(traced));
     if (sky && frame.thermal < 0.5) {
         // The sky without its clouds, which the resolve laid in the colour
         // for the upscaler's edges alone: the gradient here, the art where
         // the render's jittered pixels caught it.
         color = sky_gradient(view, frame.sky_disc)
-            + texture(sky_art, v_texture - frame.jitter / frame.target).rgb;
+            + texture(sky_art, shown_at - frame.jitter / frame.target).rgb;
     }
     // A flash of lightning briefly lights everything a little, in its
     // colour (the trace lights what faces it).

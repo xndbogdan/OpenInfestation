@@ -108,7 +108,7 @@ pub(super) const TRACED_DEPTH: vk::Format = vk::Format::R32_SFLOAT;
 /// Motion: where each pixel's point was in the last frame, in render pixels.
 pub(super) const MOTION_IMAGE: vk::Format = vk::Format::R16G16_SFLOAT;
 /// The frame block's floats, in `pt_frame.glsl`'s scalar layout.
-const FRAME_FLOATS: usize = 280
+const FRAME_FLOATS: usize = 281
     + 1
     + 4 * MAX_SPARKS
     + MAX_SPARKS
@@ -128,7 +128,10 @@ const FRAME_FLOATS: usize = 280
     + 1
     + 12 * crate::cloud_wake::MOST_LIGHTS
     + 3
-    + 7;
+    + 7
+    + 1
+    + 2
+    + 8 * crate::scene_plasma::MOST_HEAT;
 /// How far from the craft's middle its wet line wets what lies under it
 /// (`pt_wet.glsl`'s `craft_wetness`): past its far side.
 const CRAFT_WET_REACH: f32 = 220.0;
@@ -348,6 +351,18 @@ const BARE: u32 = 1 << 18;
 /// A model triangle's material bit: one of the scenery crystals, the only
 /// faces a struck crystal's spark runs over (pt_trace.comp's `sparks_at`).
 const CRYSTAL: u32 = 1 << 19;
+/// A glow triangle's material bit: drawn for the tracer alone, outside the
+/// view; reflections see it, the view through the water does not
+/// (pt_trace.comp's `sunk_glow`).
+const OUTSIDE_GLOW: u32 = 1 << 20;
+/// A glow triangle's material bit: a Force Field's dome, which mirrors at
+/// the tuning's own brightness (`materials.force_fields.mirror`,
+/// pt_trace.comp's `mirrored_effects`).
+const FIELD_GLOW: u32 = 1 << 21;
+/// A lit model triangle's material bits: how bright (in 255ths) its
+/// texels must be to shine unlit as painted lamps, none for 0
+/// (the tuning's glow `"texels"`, pt_trace.comp's `model_surface`).
+const PAINTED_LAMP_SHIFT: u32 = 24;
 
 pub(super) struct Tracer {
     set_layout: vk::DescriptorSetLayout,
@@ -550,6 +565,9 @@ pub(super) struct Tracer {
     /// how much light it holds.
     texture_means: HashMap<u64, [f32; 3]>,
     texture_energy: HashMap<u64, f32>,
+    /// Each sprite's painted lamps' colour by its content and their
+    /// brightness (`CpuTexture::bright_colour`).
+    texel_means: HashMap<(u64, u32), Option<[f32; 3]>>,
     /// The blasts in the water showing.
     eruptions: crate::scene_spray::Eruptions,
     /// The thrusters' trails showing.
@@ -813,6 +831,7 @@ impl Tracer {
             smaa: None,
             texture_means: HashMap::new(),
             texture_energy: HashMap::new(),
+            texel_means: HashMap::new(),
             eruptions: Default::default(),
             trails: Default::default(),
             thrust_glow: Default::default(),
@@ -1904,6 +1923,49 @@ fn sprite_energy(texture: &CpuTexture) -> f32 {
     (sum / f64::from(count.max(1))) as f32
 }
 
+/// Where a Force Field's dome (`centre`, `radius`, `height`, as
+/// [`crate::scene_feed::SceneDome`]) lights `point` from: its point toward
+/// the point raised half the way to its nearest point (a wall of light
+/// stands over what is by it). `pt_trace.comp`'s `dome_point` is the same.
+fn dome_point(centre: [f32; 3], radius: f32, height: f32, point: [f32; 3]) -> [f32; 3] {
+    let nearest = dome_toward(centre, radius, height, point);
+    let near = (0..3)
+        .map(|axis| (nearest[axis] - point[axis]).powi(2))
+        .sum::<f32>()
+        .sqrt();
+    dome_toward(
+        centre,
+        radius,
+        height,
+        [point[0], point[1] + 0.5 * near, point[2]],
+    )
+}
+
+/// The point of a dome toward `point` from its centre: on the half
+/// ellipsoid above the centre, on its wall below (`pt_trace.comp`'s
+/// `dome_toward`).
+fn dome_toward(centre: [f32; 3], radius: f32, height: f32, point: [f32; 3]) -> [f32; 3] {
+    let offset: [f32; 3] = std::array::from_fn(|axis| point[axis] - centre[axis]);
+    let across = offset[0].hypot(offset[2]);
+    let [x, z] = if across > 1.0e-3 {
+        [offset[0] / across, offset[2] / across]
+    } else {
+        [1.0, 0.0]
+    };
+    if offset[1] <= 0.0 {
+        return [centre[0] + x * radius, point[1], centre[2] + z * radius];
+    }
+    // Toward the point on the dome scaled round, then back.
+    let [sa, sy] = [across / radius.max(1.0), offset[1] / height.max(1.0)];
+    let length = sa.hypot(sy).max(1.0e-6);
+    let [ua, uy] = [sa / length, sy / length];
+    [
+        centre[0] + x * ua * radius,
+        centre[1] + uy * height,
+        centre[2] + z * ua * radius,
+    ]
+}
+
 /// What the frame block takes beside the feed: the view's sizes and jitter,
 /// the frame's index and last view, and the geometry the trace uploaded
 /// (its counts and offsets; none for the raster's own passes).
@@ -2059,16 +2121,23 @@ pub(super) fn frame_block(
     put(&feed.sun.direction);
     put(&feed.sun.color);
     put(&feed.sun.ambient);
+    // The share of its light a world at dusk is lit by (sky.daylight);
+    // thermal vision keeps its own.
+    let dusk_share = if feed.infrared {
+        1.0
+    } else {
+        tuning.sky(feed.world).daylight.clamp(0.0, 1.0)
+    };
     // Under a modern sky the fog's colour falls with the world's light
-    // as the sky does (Artoria's dead generators, Pelagia's night), so
-    // the haze darkens with what it veils (Stage 2's E4).
+    // as the sky does (Artoria's dead generators, Pelagia's night, a world
+    // at dusk), so the haze darkens with what it veils (Stage 2's E4).
     let fog_follow: [f32; 3] = match feed.light_base {
         Some(base)
             if tuning.sky(feed.world).style == crate::modern_tuning::SkyStyle::Modern
                 && !feed.infrared =>
         {
             std::array::from_fn(|channel| {
-                (feed.sun.color[channel] / base[channel].max(1.0e-3)).clamp(0.08, 1.0)
+                (feed.sun.color[channel] / base[channel].max(1.0e-3) * dusk_share).clamp(0.08, 1.0)
             })
         }
         _ => [1.0; 3],
@@ -2167,7 +2236,7 @@ pub(super) fn frame_block(
     // so dark is never black.
     let follow: [f32; 3] = match feed.light_base {
         Some(base) if modern_sky => std::array::from_fn(|channel| {
-            (feed.sun.color[channel] / base[channel].max(1.0e-3)).clamp(0.08, 1.0)
+            (feed.sun.color[channel] / base[channel].max(1.0e-3) * dusk_share).clamp(0.08, 1.0)
         }),
         _ => [1.0; 3],
     };
@@ -2242,7 +2311,7 @@ pub(super) fn frame_block(
     // dark shapes in a night sky.
     let clouds = sky.clouds;
     let clouded = modern_sky && clouds.cover > 0.0 && !feed.infrared && shape.world_view;
-    let light = feed.sun.color;
+    let light = feed.sun.color.map(|channel| channel * dusk_share);
     let peak = light.into_iter().fold(1.0e-3, f32::max);
     let daylight = ((0.3 * light[0] + 0.6 * light[1] + 0.1 * light[2]) * 2.0).clamp(0.0, 1.0);
     let dim = 0.25 + 0.75 * daylight;
@@ -2444,6 +2513,7 @@ pub(super) fn frame_block(
     }
     put(&[shape.glow_first as f32]);
     put(&[water_look.sunk.max(0.0)]);
+    put(&[tuning.materials().force_fields.mirror.max(0.0)]);
     put(&drift_words);
     // The world in the modern sky (E6), none under the painted one.
     match sky.planet.filter(|_| modern_sky) {
@@ -2542,7 +2612,7 @@ pub(super) fn frame_block(
     // baked shade rose with the sun's facing (its reflectance's source),
     // and how strongly the modern sky lights what it shines on.
     put(&[terrain.map_or(0.5, |terrain| terrain.shade_slope)]);
-    put(&[sky.light.max(0.0)]);
+    put(&[sky.light.max(0.0) * dusk_share]);
     put(&[if shape.upscaled { 1.0 } else { 0.0 }]);
     put(&[shape.emissive_groups as f32]);
     // The remastered camera's eye under the water, and how far one sees
@@ -2617,6 +2687,21 @@ pub(super) fn frame_block(
     put(&feed.craft.unwrap_or_default());
     put(&[CRAFT_WET_REACH, feed.craft_wet[0], wet]);
     put(&[super::sky::cloud_look() as f32]);
+    put(&[dusk_share]);
+    // The air over the transformers' plasma cores, which shimmers (none
+    // under thermal vision), and the plasma's clock it rises by.
+    let heat = if feed.infrared {
+        Vec::new()
+    } else {
+        crate::scene_plasma::heat(camera, &feed.cores)
+    };
+    put(&[
+        heat.len() as f32,
+        crate::scene_plasma::period_share(feed.clock_micros),
+    ]);
+    for slot in 0..crate::scene_plasma::MOST_HEAT {
+        put(&heat.get(slot).copied().unwrap_or_default());
+    }
     debug_assert_eq!(at, FRAME_FLOATS);
     FrameBlock {
         block,
@@ -3080,20 +3165,17 @@ impl State {
         let (sky, models): (Vec<_>, Vec<_>) = rest
             .into_iter()
             .partition(|triangle| triangle.surface == SceneSurface::Sky);
-        // The sunk glows last of all, after the masked sprites' triangles,
-        // each in a bottom level rays test.
-        // The models outside the view lay no sunk glow: only the view
-        // through the water sums those.
+        // The glows (sunk and additive faces) last of all, after the masked
+        // sprites' triangles, each in a bottom level rays test. Those of the
+        // models outside the view only mirror (OUTSIDE_GLOW): the view
+        // through the water, which sums the sunk ones, shows what the view
+        // does.
         let (glows, models): (Vec<_>, Vec<_>) =
             models
                 .into_iter()
                 .partition(|triangle: &&crate::scene_feed::SceneTriangle| {
                     triangle.surface == SceneSurface::Glow
                 });
-        let glows: Vec<_> = glows
-            .into_iter()
-            .filter(|triangle: &&crate::scene_feed::SceneTriangle| !triangle.culled)
-            .collect();
         let (cutouts, models): (Vec<_>, Vec<_>) = models
             .into_iter()
             .partition(|triangle: &&crate::scene_feed::SceneTriangle| triangle.cutout);
@@ -3258,6 +3340,8 @@ impl State {
                     .unwrap_or(1.0)
             },
         );
+        // Each model's sprite's painted lamps' brightness, if any.
+        let mut painted: HashMap<(u16, u32), u32> = HashMap::new();
         let triangle_words: Vec<[u32; 6]> = ordered()
             .map(|triangle| {
                 let texture = triangle
@@ -3303,6 +3387,38 @@ impl State {
                 }
                 if look.is_some_and(|look| look.crystal) {
                     material |= CRYSTAL;
+                }
+                if triangle.surface == SceneSurface::Glow && triangle.culled {
+                    material |= OUTSIDE_GLOW;
+                }
+                let sprite = triangle
+                    .texture
+                    .and_then(|index| feed.textures.get(index as usize))
+                    .map(|&(_, sprite)| i32::from(sprite));
+                if triangle.surface == SceneSurface::Glow
+                    && sprite.is_some_and(|sprite| {
+                        [
+                            crate::object_runtime::FORCE_FIELD_BAND_SPRITE,
+                            crate::object_runtime::FORCE_FIELD_BOTTOM_SPRITE,
+                            crate::object_runtime::FORCE_FIELD_DECAL_SPRITE,
+                        ]
+                        .contains(&sprite)
+                    })
+                {
+                    material |= FIELD_GLOW;
+                }
+                if let (SceneSurface::Opaque, Some(model), Some(texture), Some(sprite)) =
+                    (triangle.surface, triangle.model, triangle.texture, sprite)
+                {
+                    material |= *painted.entry((model, texture)).or_insert_with(|| {
+                        feed.model_names
+                            .get(&model)
+                            .and_then(|name| materials.glow_of(name, sprite as i16))
+                            .and_then(|glow| glow.texels)
+                            .map_or(0, |bright| {
+                                ((bright * 255.0).round() as u32).max(1) << PAINTED_LAMP_SHIFT
+                            })
+                    });
                 }
                 [
                     texture,
@@ -4259,7 +4375,11 @@ impl State {
 
         // The frame's deposited lights, the nearest first, for the ground's
         // shadowed light.
-        let mut sources: Vec<[f32; 12]> = grid.map_or_else(Vec::new, |grid| {
+        // Each light: where, its reach, its colour, its kind, where it shines
+        // from (or a glow's other end, or a dome's height and reach), its
+        // heat, how far across it is (0: a point), and a tube's plasma now
+        // (crate::scene_plasma::flow; 1 and 0 for any other light).
+        let mut sources: Vec<[f32; 15]> = grid.map_or_else(Vec::new, |grid| {
             grid.sources
                 .iter()
                 .map(|source| {
@@ -4280,6 +4400,10 @@ impl State {
                         ey,
                         ez,
                         source.heat,
+                        // A point: the shaders' LIGHT_SIZE.
+                        0.0,
+                        1.0,
+                        0.0,
                     ]
                 })
                 .collect()
@@ -4299,14 +4423,29 @@ impl State {
                     continue;
                 };
                 let key = texture.content_key();
-                let mean = *tracer
-                    .texture_means
-                    .entry(key)
-                    .or_insert_with(|| texture.mean_colour());
-                let energy = *tracer
-                    .texture_energy
-                    .entry(key)
-                    .or_insert_with(|| sprite_energy(texture));
+                // A painted lamp's in its lamps' colour, each face alike.
+                let (mean, energy) = match glow.texels {
+                    Some(bright) => {
+                        let Some(mean) = *tracer
+                            .texel_means
+                            .entry((key, bright.to_bits()))
+                            .or_insert_with(|| texture.bright_colour(bright))
+                        else {
+                            continue;
+                        };
+                        (mean, GLOW_ENERGY)
+                    }
+                    None => (
+                        *tracer
+                            .texture_means
+                            .entry(key)
+                            .or_insert_with(|| texture.mean_colour()),
+                        *tracer
+                            .texture_energy
+                            .entry(key)
+                            .or_insert_with(|| sprite_energy(texture)),
+                    ),
+                };
                 let light = f32::from(count) * energy;
                 for (sum, channel) in tint.iter_mut().zip(mean) {
                     *sum += channel * light;
@@ -4346,9 +4485,96 @@ impl State {
             if glow.model == crate::world_scene::SHOT_GLOWS {
                 cloud_shots.push([x, y, z, glow.reach, ex, ey, ez, 0.0, r, g, b, 0.0]);
             }
-            sources.push([x, y, z, glow.reach, r, g, b, 2.0, ex, ey, ez, heat]);
+            // A line glow the tuning makes (`"line"`: the transformer's
+            // core) a tube, lit from a point along it at random (kind 4); a
+            // laser's beam stays lit from its nearest point.
+            let tube = glow.line.is_some() && glow.end.is_some();
+            let kind = if tube { 4.0 } else { 2.0 };
+            // A tube burns as plasma, in the phase of where it stands.
+            let [swell, ripple] = if tube {
+                let [eye_x, _, eye_z] = feed.camera.eye;
+                let phase =
+                    crate::scene_plasma::phase(eye_x + f64::from(x), eye_z + f64::from(z));
+                crate::scene_plasma::flow(feed.clock_micros, phase)
+            } else {
+                [1.0, 0.0]
+            };
+            sources.push([
+                x, y, z, glow.reach, r, g, b, kind, ex, ey, ez, heat, glow.size, swell, ripple,
+            ]);
         }
-        let source_dist2 = |s: &[f32; 12]| {
+        // The Force Fields' domes (kind 3): their surface lights what is
+        // within the tuning's reach of it, in their band's mean colour times
+        // their light's hue; the record's emitter holds the dome's height
+        // and that reach.
+        let (strength, reach) = materials.force_fields.light;
+        // As bright against the world in a dark world as in daylight: its
+        // strength by the world's light (the sun's and the ambient's mean)
+        // over the tuning's daylight.
+        let world_light = (0..3)
+            .map(|channel| feed.sun.color[channel] + feed.sun.ambient[channel])
+            .sum::<f32>()
+            / 3.0
+            * if feed.infrared {
+                1.0
+            } else {
+                crate::modern_tuning::current().sky(feed.world).daylight.clamp(0.0, 1.0)
+            };
+        let daylight = materials.force_fields.daylight;
+        let strength = if daylight > 0.0 {
+            strength * (world_light / daylight).clamp(0.0, 1.0)
+        } else {
+            strength
+        };
+        if strength > 0.0 && reach > 0.0 {
+            for dome in &feed.domes {
+                let mean = dome
+                    .texture
+                    .and_then(|index| textures.get(index as usize))
+                    .map_or([1.0; 3], |texture| {
+                        *tracer
+                            .texture_means
+                            .entry(texture.content_key())
+                            .or_insert_with(|| texture.mean_colour())
+                    });
+                let brightest = mean.iter().copied().fold(0.0, f32::max);
+                let [r, g, b] = std::array::from_fn(|channel| {
+                    let tint = if brightest > 0.0 {
+                        mean[channel] / brightest
+                    } else {
+                        1.0
+                    };
+                    tint * dome.hue[channel] * strength * lighting.glows.max(0.0)
+                });
+                let [x, y, z] = dome.centre;
+                // As wide across as its wall stands high.
+                sources.push([
+                    x,
+                    y,
+                    z,
+                    dome.radius,
+                    r,
+                    g,
+                    b,
+                    3.0,
+                    dome.height,
+                    reach,
+                    0.0,
+                    0.0,
+                    dome.height,
+                    1.0,
+                    0.0,
+                ]);
+            }
+        }
+        let source_dist2 = |s: &[f32; 15]| {
+            if (s[7] - 3.0).abs() < 0.5 {
+                // A dome: its surface's nearest the eye, less its reach.
+                let point = dome_point([s[0], s[1], s[2]], s[3], s[8], [0.0; 3]);
+                let distance =
+                    (point.iter().map(|axis| axis * axis).sum::<f32>().sqrt() - s[9]).max(0.0);
+                return distance * distance;
+            }
             let [dx, dz] = [s[8] - s[0], s[10] - s[2]];
             let len2 = dx * dx + dz * dz;
             let t = if len2 > 0.0 && s[7] > 1.5 {
@@ -5782,8 +6008,42 @@ fn view_to_clip(camera: &crate::scene_feed::SceneCamera) -> [f32; 16] {
 
 #[cfg(test)]
 mod tests {
-    use super::{preparation_share, sprite_energy, FRAME_FLOATS, TRACER_PASSES};
+    use super::{dome_point, preparation_share, sprite_energy, FRAME_FLOATS, TRACER_PASSES};
     use crate::d3d_texture::test_texture;
+
+    /// A dome's light comes from its surface above what lies by it: from a
+    /// point on the ground 600 outside a dome's wall, the point lit from lies
+    /// on the dome and higher than the ground point, by about half the way
+    /// across; and it moves on smoothly as the ground rises past the
+    /// centre's height, where aiming level with the point once cut the light
+    /// off along a hard line.
+    #[test]
+    fn a_dome_lights_from_above_what_lies_by_it() {
+        let (centre, radius, height) = ([0.0, 0.0, 0.0], 5000.0, 2400.0);
+        let on_dome = |[x, y, z]: [f32; 3]| {
+            let across = x.hypot(z);
+            if y <= 0.0 {
+                (across - radius).abs() < 0.5
+            } else {
+                ((across / radius).powi(2) + (y / height).powi(2) - 1.0).abs() < 1.0e-3
+            }
+        };
+        let below = dome_point(centre, radius, height, [0.0, -100.0, 5600.0]);
+        assert!(on_dome(below), "{below:?}");
+        // 600 from the wall at -100: lifted to 200, which the dome's curve
+        // above the centre takes a little lower.
+        assert!((150.0..=200.0).contains(&below[1]), "{below:?}");
+        let mut last = dome_point(centre, radius, height, [0.0, -50.0, 5600.0]);
+        for step in 1..=100 {
+            let y = -50.0 + step as f32;
+            let point = dome_point(centre, radius, height, [0.0, y, 5600.0]);
+            assert!(on_dome(point), "{y}: {point:?}");
+            assert!(point[1] > y, "{y}: {point:?}");
+            let moved = (0..3).map(|axis| (point[axis] - last[axis]).powi(2)).sum::<f32>();
+            assert!(moved.sqrt() < 5.0, "{y}: {last:?} to {point:?}");
+            last = point;
+        }
+    }
 
     /// The preparation's share climbs with the passes made, then with the
     /// time the trace's pipeline takes, and stays short of the end (the

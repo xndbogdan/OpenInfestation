@@ -227,6 +227,16 @@ the painting's silhouette kept as a horizon layer.
   4,000, tops to 12,000. Teal zenith to a paler teal horizon that meets the
   green haze. Sun disc at 53 degrees in the light's colour. Strong drifting
   cloud shadows on the snow. No band (the mountains are real terrain).
+- **At dusk under the tracer** (2026-12-08, the user's choice of three
+  renders, `.tmp/silo/dusk-sheet.png`: as retail, dusk at 0.45, near night
+  at 0.18). Retail's bright day left its 20 tripod lamps (`marker`), its
+  runway lights and towers nothing to do, and "in level 2 typically the
+  player does not have headlights". `sky.daylight` 0.45 lights the world by
+  that share of its tint (`sun_light()` and `sky_light`; the tint, and so
+  the ground's reflectance, kept), and the modern sky, its clouds and the
+  fog follow it down as they follow Artoria's and Pelagia's falling light;
+  stars 0.15. The lamps keep their flare's pink. Software, OpenGL and
+  Vulkan without tracing keep retail's day.
 
 ### World 3: Stendahl Alpha
 
@@ -287,6 +297,12 @@ the painting's silhouette kept as a horizon layer.
 - Recipe: stratus and altocumulus sheets (cover 0.55), rose-lilac, soft
   edges, slow drift; the pale-gold gaps around the sun's side. A light
   haze, for the dense air.
+- **Darker under the tracer** (2026-12-08, the user's choice of renders
+  at 100, 70, 50 and 35% from its start and inside its first barricaded
+  compound, `.tmp/silo/helni-sheet.png`): `sky.daylight` 0.7 (as Terra
+  Nova's, above), stars 0.1. Its 46 barricade lamps light by their glow;
+  its electric fences (`fencev`) glow without light, left so at this
+  level.
 
 ### World 7: Sanrel-Dek
 

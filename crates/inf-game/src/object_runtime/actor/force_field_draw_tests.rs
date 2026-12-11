@@ -272,3 +272,86 @@ fn force_field_draw_matches_native_dome_packets() {
     }
     assert_eq!((receipt.cases.len(), packets), (18, 2702));
 }
+
+/// The tracer's whole dome (port option) is retail's: over sloped ground,
+/// coarse and fine, it samples the ground as 004777A0 does, point for
+/// point, and with every quad admitted unfogged (a projection that numbers
+/// each point it is given) its segments are 004777A0's quads in order,
+/// corner for corner, in the same sprites.
+#[test]
+fn the_whole_dome_is_retails() {
+    let sine = crate::frontend_assets::FrontendAssets::open(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../retail"),
+    )
+    .unwrap()
+    .sine_table()
+    .values;
+    for detail in [0, 1] {
+        let (segments, meridians) = ForceFieldDome::rings(detail);
+        let dome = ForceFieldDome {
+            position: [0x1234, 0xffc0, 0x8000],
+            radius: 0x5dc,
+            height: 0x2ee,
+            fade: 400_000,
+            segments,
+            meridians,
+            clock: 0x1357,
+            light: 0x0040_6040,
+        };
+        let ground = |samples: &mut Vec<[u16; 2]>, x: u16, z: u16| {
+            samples.push([x, z]);
+            Ok::<i16, std::convert::Infallible>(
+                -0x80 + ((i32::from(x as i16) - 0x1234 + i32::from(z as i16)) >> 3) as i16,
+            )
+        };
+        let mut points = Vec::new();
+        let mut quads = Vec::new();
+        let mut retail_samples = Vec::new();
+        force_field_dome(
+            &dome,
+            &sine,
+            |x, z| ground(&mut retail_samples, x, z),
+            |local| {
+                points.push(local);
+                Ok(DomePoint {
+                    xy: (points.len() - 1) as u32,
+                    depth: 1000,
+                    clip: 0x12,
+                    fog: Some(0),
+                })
+            },
+            |quad| {
+                quads.push(quad);
+                Ok(())
+            },
+        )
+        .unwrap();
+        let mut faces = Vec::new();
+        let mut shell_samples = Vec::new();
+        force_field_shell(
+            &dome,
+            &sine,
+            |x, z| ground(&mut shell_samples, x, z),
+            |face| {
+                faces.push(face);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(shell_samples, retail_samples, "detail {detail}");
+        assert_eq!(faces.len(), (segments * meridians) as usize, "detail {detail}");
+        assert_eq!(quads.len(), faces.len(), "detail {detail}");
+        for (index, (quad, face)) in quads.iter().zip(&faces).enumerate() {
+            let corners = quad.corners.map(|corner| points[corner.xy as usize]);
+            assert_eq!(corners, face.corners, "detail {detail} quad {index}");
+            assert_eq!(quad.sprite, face.sprite, "detail {detail} quad {index}");
+        }
+        assert_eq!(
+            faces
+                .iter()
+                .filter(|face| face.sprite == FORCE_FIELD_DECAL_SPRITE)
+                .count(),
+            1
+        );
+    }
+}

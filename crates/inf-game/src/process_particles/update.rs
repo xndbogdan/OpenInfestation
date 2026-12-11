@@ -326,7 +326,7 @@ impl ProcessParticleRuntime {
             }
         };
         let mut report = ParticleUpdateReport::default();
-        for slot in 0..super::PARTICLE_POOL_SIZE {
+        for slot in 0..self.capacity() {
             let Some(id) = self.occupant(slot) else {
                 continue;
             };

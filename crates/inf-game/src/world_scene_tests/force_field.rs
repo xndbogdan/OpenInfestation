@@ -2,55 +2,77 @@
 
 use super::*;
 
-/// Tabuchi's Force Field (world 9) seen from outside, on and off: the world
-/// draw reaches its +2C without an omission either way, and on, its dome's
-/// D6 quads reach the pixels.
-#[test]
-fn tabuchi_force_field_dome_reaches_the_pixels() {
-    let (assets, resident, mut world, _maps) = load_campaign_world(
-        4,
-        9,
-        crate::terrain_runtime::TerrainSpacing::Units256,
-        crate::world_backend::OfflineWorldLoadPolicy::RetainedManager { text_data: None },
-    );
-    let field = world
-        .arena
-        .actor_list()
-        .iter()
-        .copied()
-        .find(|&actor| world.arena.force_field(actor).is_ok())
-        .expect("Tabuchi's field");
-    assert!(world.arena.force_field(field).unwrap().on_176);
-    // Faded in, as after its first half second of updates.
-    world
-        .arena
-        .supply_force_field_fade(field, crate::object_runtime::FORCE_FIELD_FADE)
+/// What a force field test draws from: Tabuchi (world 9) loaded, with its
+/// field faded in, as after its first half second of updates.
+struct FieldWorld {
+    assets: FrontendAssets,
+    resident: ResidentRuntime,
+    world: WorldSession,
+    field: crate::object_runtime::ObjectId,
+    tables: PrimitiveTables,
+    camera_inputs: WorldCameraFixture,
+    furniture: WorldFurnitureFixture,
+    animation: AnimationClock,
+}
+
+impl FieldWorld {
+    fn tabuchi() -> Self {
+        let (assets, resident, mut world, _maps) = load_campaign_world(
+            4,
+            9,
+            crate::terrain_runtime::TerrainSpacing::Units256,
+            crate::world_backend::OfflineWorldLoadPolicy::RetainedManager { text_data: None },
+        );
+        let field = world
+            .arena
+            .actor_list()
+            .iter()
+            .copied()
+            .find(|&actor| world.arena.force_field(actor).is_ok())
+            .expect("Tabuchi's field");
+        assert!(world.arena.force_field(field).unwrap().on_176);
+        world
+            .arena
+            .supply_force_field_fade(field, crate::object_runtime::FORCE_FIELD_FADE)
+            .unwrap();
+        let tables = PrimitiveTables::from_executable(
+            FrontendExecutable::parse(assets.executable_bytes()).unwrap(),
+        )
         .unwrap();
-    let [x, y, z] = world
-        .arena
-        .object(field)
-        .unwrap()
-        .base
-        .position_words
-        .unwrap();
-    // 4000 short of its centre along Z, looking along +Z, above its top.
-    supply_native_camera(
-        &mut world,
-        [x, y.wrapping_add(900), z.wrapping_sub(4000)],
-        MenuBasis::INITIAL,
-    );
-    let tables = PrimitiveTables::from_executable(
-        FrontendExecutable::parse(assets.executable_bytes()).unwrap(),
-    )
-    .unwrap();
-    let camera_inputs = WorldCameraFixture::new(&assets);
-    let mut furniture = WorldFurnitureFixture::new(&assets, &world);
-    let mut animation = AnimationClock::default();
-    animation.advance(256 * 20_000);
-    let mut draw = |world: &mut WorldSession| {
+        let camera_inputs = WorldCameraFixture::new(&assets);
+        let furniture = WorldFurnitureFixture::new(&assets, &world);
+        let mut animation = AnimationClock::default();
+        animation.advance(256 * 20_000);
+        Self {
+            assets,
+            resident,
+            world,
+            field,
+            tables,
+            camera_inputs,
+            furniture,
+            animation,
+        }
+    }
+
+    /// The field's centre.
+    fn centre(&self) -> [u16; 3] {
+        self.world
+            .arena
+            .object(self.field)
+            .unwrap()
+            .base
+            .position_words
+            .unwrap()
+    }
+
+    /// One frame from `eye` looking along `basis`: the outcome, and the
+    /// pixels' D6 quads and unsupported commands.
+    fn draw(&mut self, eye: [u16; 3], basis: MenuBasis) -> (WorldDrawOutcome, [usize; 2]) {
+        supply_native_camera(&mut self.world, eye, basis);
         let frame = crate::presentation::NativeFrame::original([1024, 768]);
-        let resources = RenderResources::new(&resident);
-        let startup = frontend_startup(&resident, frame).unwrap();
+        let resources = RenderResources::new(&self.resident);
+        let startup = frontend_startup(&self.resident, frame).unwrap();
         let [width, height] = frame.size;
         let mut pixels = SoftwareFrame::new(width, height, [17, 23, 31, 255]);
         let mut scene = SoftwareScene::new(SoftwareSceneRequest {
@@ -59,18 +81,19 @@ fn tabuchi_force_field_dome_reaches_the_pixels() {
                 (startup.scene).environment,
             ),
             resources,
-            tables: &tables,
+            tables: &self.tables,
             frame: &mut pixels,
             config: startup.scene,
         })
         .unwrap();
-        scene.set_terrain(Some(world.terrain.clone()));
+        scene.set_terrain(Some(self.world.terrain.clone()));
         let mut host = ResidentSceneHost {
             resources,
             backend: &mut scene,
         };
         let mut object_light_policy =
-            FixtureObjectLightPolicy::new(false, world.terrain.sampling().spacing);
+            FixtureObjectLightPolicy::new(false, self.world.terrain.sampling().spacing);
+        let executable = FrontendExecutable::parse(self.assets.executable_bytes()).unwrap();
         let outcome = draw_world_frame(
             WorldDrawRequest {
                 camera_clearance: None,
@@ -81,21 +104,21 @@ fn tabuchi_force_field_dome_reaches_the_pixels() {
                 pickup_text_data: None,
                 weapon_tables: None,
                 object_draw_process:
-                    &mut crate::object_runtime::ObjectDrawProcessState::native_startup(
-                        FrontendExecutable::parse(assets.executable_bytes()).unwrap(),
-                    )
-                    .unwrap(),
+                    &mut crate::object_runtime::ObjectDrawProcessState::native_startup(executable)
+                        .unwrap(),
                 attract_demo: &false,
-                world,
-                animation: &animation,
+                world: &mut self.world,
+                animation: &self.animation,
                 particles: &mut crate::process_particles::ProcessParticleRuntime::default(),
                 light_grid: &mut crate::world_lighting::WorldLightGrid::default(),
                 object_light_policy: &mut object_light_policy,
                 object_light_failure_policy:
                     crate::object_runtime::Flag0LightFailurePolicy::UnownedObjectLightCallbackApproximation,
-                executable: FrontendExecutable::parse(assets.executable_bytes()).unwrap(),
-                camera: camera_inputs.inputs(&resident, animation.value()),
-                furniture: furniture.inputs(),
+                executable,
+                camera: self
+                    .camera_inputs
+                    .inputs(&self.resident, self.animation.value()),
+                furniture: self.furniture.inputs(),
                 sound: None,
             },
             WorldFrameInputs {
@@ -123,6 +146,7 @@ fn tabuchi_force_field_dome_reaches_the_pixels() {
                 network_team_flag: 0,
                 infrared: false,
                 game: crate::presentation::GameView::Retail,
+                traced_particles: false,
                 game_far: None,
             },
             &mut host,
@@ -132,14 +156,80 @@ fn tabuchi_force_field_dome_reaches_the_pixels() {
         let stats = [scene.pixels.stats.d6_quads, scene.pixels.stats.unsupported];
         drop(scene);
         (outcome, stats)
-    };
-    let (on, on_pixels) = draw(&mut world);
-    world.arena.switch_force_field(field, false, 0).unwrap();
-    let (off, off_pixels) = draw(&mut world);
+    }
+}
+
+/// Tabuchi's Force Field (world 9) seen from outside, on and off: the world
+/// draw reaches its +2C without an omission either way, and on, its dome's
+/// D6 quads reach the pixels.
+#[test]
+fn tabuchi_force_field_dome_reaches_the_pixels() {
+    let mut field = FieldWorld::tabuchi();
+    let [x, y, z] = field.centre();
+    // 4000 short of its centre along Z, looking along +Z, above its top.
+    let eye = [x, y.wrapping_add(900), z.wrapping_sub(4000)];
+    let (on, on_pixels) = field.draw(eye, MenuBasis::INITIAL);
+    field
+        .world
+        .arena
+        .switch_force_field(field.field, false, 0)
+        .unwrap();
+    let (off, off_pixels) = field.draw(eye, MenuBasis::INITIAL);
     assert_eq!(on.skips.object_draw, off.skips.object_draw, "{on:?}");
     assert_eq!(on_pixels[1], 0, "{on_pixels:?}");
     assert!(
         on_pixels[0] > off_pixels[0],
         "on {on_pixels:?}, off {off_pixels:?}"
     );
+}
+
+/// The traced frame's dome (port option): the whole of Tabuchi's field in
+/// the tracer's glows whichever way the eye looks. Facing it, every
+/// segment is in the view's glows, and the quads the raster draws give no
+/// mirrored discs; with its centre behind the eye (the field outside the
+/// view, drawn for the tracer alone), every segment is in the glows outside
+/// the view; switched off, none. The pixels are the raster's either way.
+#[test]
+fn the_tracer_takes_the_whole_dome_in_and_out_of_view() {
+    let mut field = FieldWorld::tabuchi();
+    let [x, y, z] = field.centre();
+    let state = field.world.arena.force_field(field.field).unwrap();
+    let radius = state.radius_154;
+    let (segments, meridians) = crate::object_runtime::ForceFieldDome::rings(0);
+    // Each segment a quad of two triangles.
+    let whole = (2 * segments * meridians) as usize;
+    // Facing it from 4000 short of its centre, as above, and from just
+    // past its rim, looking on along +Z, away from it.
+    let facing = [x, y.wrapping_add(900), z.wrapping_sub(4000)];
+    let away = [
+        x,
+        y.wrapping_add(300),
+        z.wrapping_add(radius as u16 + 300),
+    ];
+    crate::software_scene::FEED_UNTRACED.set(true);
+    let mut glows = Vec::new();
+    let mut pixels = Vec::new();
+    for on in [true, false] {
+        field
+            .world
+            .arena
+            .switch_force_field(field.field, on, 0)
+            .unwrap();
+        for eye in [facing, away] {
+            let (_, drawn) = field.draw(eye, MenuBasis::INITIAL);
+            glows.push(crate::software_scene::FEED_GLOWS.take());
+            pixels.push(drawn[0]);
+        }
+    }
+    crate::software_scene::FEED_UNTRACED.set(false);
+    let [facing_on, away_on, facing_off, away_off] = [glows[0], glows[1], glows[2], glows[3]];
+    // Most of the dome, at most all of it: a segment wholly past the far
+    // distance lays nothing.
+    let most = |count: usize| count > whole / 2 && count <= whole;
+    assert!(most(facing_on[0] - facing_off[0]), "{glows:?}");
+    assert_eq!(facing_on[1], facing_off[1], "{glows:?}");
+    assert_eq!(facing_on[2], facing_off[2], "no discs of the dome: {glows:?}");
+    assert!(most(away_on[1] - away_off[1]), "{glows:?}");
+    assert_eq!(away_on[0], away_off[0], "{glows:?}");
+    assert!(pixels[0] > pixels[2], "{pixels:?}");
 }

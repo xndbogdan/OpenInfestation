@@ -53,6 +53,9 @@ struct Lamp {
 #define CLOUD_HOLES 32
 #define CLOUD_FLASHES 4
 #define CLOUD_SHOTS 8
+// The power transformers' cores whose air shimmers (scene_plasma.rs's
+// MOST_HEAT).
+#define HEAT_CORES 4
 
 #ifndef FRAME_SET
 #define FRAME_SET 0
@@ -343,6 +346,9 @@ layout(set = FRAME_SET, binding = FRAME_BINDING, scalar) uniform Frame {
     // How strongly a pick-up sunk under the water shows through it (1: as
     // retail's blend adds it).
     float sunk_pickups;
+    // How brightly the metal and the water mirror a Force Field's dome
+    // (modern_tuning.rs's FieldDomeTuning::mirror).
+    float field_mirrors;
     // The drawn wind's drift low over the ground (0: none): its density per
     // thousand units at the ground now (its gust in it), the height it thins
     // by, the wind's velocity across X and Z in world units a second, and
@@ -449,6 +455,17 @@ layout(set = FRAME_SET, binding = FRAME_BINDING, scalar) uniform Frame {
     vec2 craft_wet;
     // Which look the clouds take (pt_sky.glsl's CLOUD_LOOK).
     float cloud_look;
+    // How much of the world's light the tracer lights it by (the tuning's
+    // sky.daylight: 1 retail's, below at dusk or night), on the sun's light;
+    // the sky's (sky_light) and the sky's colours take it on the host.
+    float daylight;
+    // The air over the power transformers' plasma cores, which shimmers
+    // (scene_plasma.rs's heat): how many cores, the share of the plasma's
+    // period its clock has run, and each core's ends (eye-relative), the
+    // first with its half-width in w, the second with its phase.
+    float heat_count;
+    float heat_clock;
+    vec4 heat[2 * HEAT_CORES];
 } frame;
 
 // A lamp's light at eye-relative `position`, before the surface's facing
@@ -607,11 +624,13 @@ vec3 light_to_linear(vec3 c) {
 // decoded at full light and its excess kept as it is: retail showed
 // min(1, tint N.L + ambient), which linear light under the tonemap follows
 // best this way (decoding the excess with retail's gamma made it three or
-// four times full light and blew the ground out to white).
+// four times full light and blew the ground out to white). A world at dusk
+// (frame.daylight) takes that share of it, its tint, and so its ground's
+// reflectance, kept.
 vec3 sun_light() {
     vec3 tint = frame.sun_color;
     float peak = max(1.0, max(tint.r, max(tint.g, tint.b)));
-    return to_linear(tint / peak) * peak;
+    return to_linear(tint / peak) * peak * frame.daylight;
 }
 
 // Henyey-Greenstein's phase over 4 pi: 1 for light scattered alike every way.

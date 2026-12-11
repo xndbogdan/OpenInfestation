@@ -127,6 +127,7 @@ fn launcher_options_save_writes_the_chosen_rows() {
     click(&mut harness, "AMD FSR 3.1");
     let fix = harness.state().options.as_ref().unwrap().fixes[0];
     click(&mut harness, FIX_LABELS[0]);
+    click(&mut harness, CONTROLS_HINT_LABEL);
     let music = harness.state().options.as_ref().unwrap().music;
     harness
         .get_by_role_and_label(Role::Slider, "Music volume:")
@@ -144,6 +145,8 @@ fn launcher_options_save_writes_the_chosen_rows() {
     assert_eq!(settings.renderer(), RendererChoice::Vulkan);
     assert_eq!(settings.modern().upscaler, Upscaler::Fsr);
     assert_eq!(fix_values(settings.fixes())[0], !fix);
+    // The controls hint is on by default; ticking it off saves off.
+    assert!(!settings.controls_hint());
     assert_eq!(settings.words()[1], music.saturating_sub(1));
     assert_ne!(settings.words()[1], music);
     assert!(LauncherPreferences::load(&dir.join("launcher.json")).skip_launcher);

@@ -136,6 +136,7 @@ struct Pending {
     ambience: u32,
     controller: usize,
     controller_hints: usize,
+    controls_hint: bool,
     camera: usize,
     fixes: [bool; FIXES],
     skip: bool,
@@ -526,6 +527,7 @@ impl Launcher {
                     .iter()
                     .position(|&(h, _)| h == settings.controller_hints()),
             ),
+            controls_hint: settings.controls_hint(),
             camera: (words[inf_game::camera_clearance::CAMERA_STYLE_CELL] as usize)
                 .min(CAMERA_STYLES.len() - 1),
             fixes: fix_values(settings.fixes()),
@@ -569,6 +571,7 @@ impl Launcher {
         settings.set_scaling(SCALINGS[pending.scaling].0);
         settings.set_controller_layout(CONTROLLER_LAYOUTS[pending.controller].0);
         settings.set_controller_hints(CONTROLLER_HINTS[pending.controller_hints].0);
+        settings.set_controls_hint(pending.controls_hint);
         let words = settings.words_mut();
         words[0] = pending.effects;
         words[1] = pending.music;
@@ -836,6 +839,9 @@ impl Launcher {
                     ui.end_row();
                     ui.label("Controller hints:");
                     combo(ui, "Controller hints", "controller_hints", &mut p.controller_hints, &CONTROLLER_HINTS.map(|(_, l)| l));
+                    ui.end_row();
+                    ui.label("");
+                    ui.checkbox(&mut p.controls_hint, CONTROLS_HINT_LABEL);
                     ui.end_row();
                     ui.label("Camera style:");
                     combo(ui, "Camera style", "camera", &mut p.camera, &CAMERA_STYLES);

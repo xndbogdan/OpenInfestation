@@ -109,4 +109,33 @@ impl<'r, L: ParticleDrawLighting> ParticleDrawHost<'r> for SceneParticleHost<'_,
         })?;
         Ok(())
     }
+    /// A kept particle's sprite, where it adds light, as the emitter the
+    /// raster's quad of it would have given the reflections
+    /// (`scene_capture::capture_emitter`): a disc, its sprite at full colour.
+    fn tracer_sprite(
+        &mut self,
+        sprite: crate::process_particles::draw::TracerSprite<'r>,
+    ) -> Result<(), Self::Error> {
+        // The particles' quads draw in mode 0 (their packets' +20).
+        const MODE: u32 = 0;
+        let Some(builder) = self.scene.scene_feed_mut() else {
+            return Ok(());
+        };
+        if !crate::scene_capture::adds_light(&sprite.texture, MODE) {
+            return Ok(());
+        }
+        let texture = builder.sprite(
+            sprite.slot,
+            sprite.texture,
+            crate::d3d_textured::sprite_mode(MODE),
+        );
+        builder.feed.emitters.push(crate::scene_feed::SceneEmitter {
+            position: sprite.position,
+            span: [0.0; 3],
+            radius: sprite.half_size,
+            texture: Some(texture),
+            color: [255; 3],
+        });
+        Ok(())
+    }
 }

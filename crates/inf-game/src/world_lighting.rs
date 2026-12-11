@@ -118,6 +118,13 @@ pub struct TerrainLightSource {
     pub particle: bool,
     /// Signed X, Y and Z.
     pub emitter: Option<[i32; 3]>,
+    /// The object whose light it is, when an object's light callback
+    /// deposited it ([`WorldLightGrid::add_from_object`]): the tracer lets it
+    /// shine from that object's glowing parts.
+    pub object: Option<crate::object_runtime::ObjectId>,
+    /// That object's model (an H8 slot), whose tuned light height
+    /// (`materials.light_heights`) lifts it where its glowing parts do not.
+    pub model: Option<u16>,
     /// Non-native, for thermal vision: the colour asked for, before
     /// infrared's green, and whether it warms what it lights (all but the
     /// lamp infrared hangs on the player).
@@ -203,6 +210,26 @@ impl WorldLightGrid {
         outcome
     }
 
+    /// [`Self::add_from`] for `object`'s own light, of model `model`,
+    /// shining from `emitter` unless the tracer finds the object's glowing
+    /// parts or a height for its model.
+    pub fn add_from_object(
+        &mut self,
+        request: TerrainLightRequest,
+        policy: TerrainLightPolicy,
+        emitter: [i32; 3],
+        object: crate::object_runtime::ObjectId,
+        model: Option<u16>,
+    ) -> Result<TerrainLightOutcome, TerrainLightError> {
+        let before = self.sources.len();
+        let outcome = self.add_from(request, policy, emitter, false);
+        for source in &mut self.sources[before..] {
+            source.object = Some(object);
+            source.model = model;
+        }
+        outcome
+    }
+
     /// Execute 0045B1A0. Native integer wrap and unusual negative-radius square
     /// sign are intentional. A native division fault retains the written prefix.
     pub fn add(
@@ -245,6 +272,8 @@ impl WorldLightGrid {
             rgb,
             particle: false,
             emitter: None,
+            object: None,
+            model: None,
             own: request.rgb,
             warms: true,
         });

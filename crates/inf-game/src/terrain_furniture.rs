@@ -294,6 +294,48 @@ pub fn walk_furniture_records(
     Ok(hits)
 }
 
+/// Port option, the tracer's: the records whose cells lie within `reach`
+/// world units of `centre` (X, Z) across X and Z, wrapping, each as
+/// 0044CD00 would select it: its cell row aligned by `mask` (a coarse
+/// ground's odd rows are never walked) and, but at fine spacing (`mask`
+/// 0x7F), only even X. In bucket order.
+pub fn furniture_near(
+    buckets: &[TerrainBucket],
+    centre: [u16; 2],
+    reach: u16,
+    mask: u16,
+) -> Vec<FurnitureHit> {
+    let cells = i32::from(reach >> 7) + 1;
+    let [cx, cz] = centre.map(|word| i32::from(word >> 7));
+    let mut hits = Vec::new();
+    let mut rows: Vec<usize> = (-cells..=cells)
+        .map(|dz| ((cz + dz) & 0x1ff) as usize)
+        .collect();
+    rows.sort_unstable();
+    rows.dedup();
+    for cell in rows {
+        let z = (cell as u16) << 7;
+        if z & mask != 0 {
+            continue;
+        }
+        let Some(bucket) = buckets.get(cell) else {
+            continue;
+        };
+        for (index, record) in bucket.records.iter().enumerate() {
+            let dx = (i32::from(record.x) - cx + 256).rem_euclid(512) - 256;
+            if dx.abs() <= cells && (mask == 0x7f || record.x & 1 == 0) {
+                hits.push(FurnitureHit {
+                    bucket: cell,
+                    index,
+                    record: *record,
+                    z,
+                });
+            }
+        }
+    }
+    hits
+}
+
 #[cfg(test)]
 #[path = "terrain_furniture_tests.rs"]
 mod tests;

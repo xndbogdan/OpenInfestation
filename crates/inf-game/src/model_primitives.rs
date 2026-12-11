@@ -59,6 +59,29 @@ pub mod quad;
 mod shared_shade_clipping;
 mod uv_only_clipping;
 
+/// `PortFixes::hud_laser_top`, set once at startup: on, the laser mine's
+/// HUD icon leaves out its black top face ([`hud_laser_black_top`]).
+pub static HUD_LASER_TOP: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(true);
+
+/// The laser mine's HUD icon (`hudlaser`, H8/184).
+const HUD_LASER_MODEL: u16 = 184;
+
+/// Whether `instruction` of model `model` is the laser mine HUD icon's
+/// opaque black face (sprite 233) on the top's corners 21, 18, 22 and 24.
+/// The grey panel (260, fully opaque) covers the same four corners; the
+/// HUD's texture-sorted batch draws the black face last, so the top showed
+/// black.
+pub fn hud_laser_black_top(model: u16, instruction: &inf_formats::ModelInstruction) -> bool {
+    model == HUD_LASER_MODEL
+        && matches!(
+            &instruction.kind,
+            inf_formats::ModelInstructionKind::Quad(quad)
+                if quad.material.global_id == 233
+                    && quad.vertices.map(|slot| slot.raw()) == [21, 18, 22, 24]
+        )
+}
+
 /// Prepares one model drawing instruction as a draw command.
 pub fn prepare<'a, H: PrimitiveHost<'a>>(
     request: &ModelPrimitiveRequest<'_>,
@@ -67,6 +90,11 @@ pub fn prepare<'a, H: PrimitiveHost<'a>>(
     values: &mut crate::model_values::ModelValues,
     host: &mut H,
 ) -> Result<PrimitiveOutcome, PrimitiveError<H::Error>> {
+    if HUD_LASER_TOP.load(std::sync::atomic::Ordering::Relaxed)
+        && hud_laser_black_top(request.model.identity.global_index, request.instruction)
+    {
+        return Ok(PrimitiveOutcome::default());
+    }
     match request.instruction.raw_command as u8 {
         0x01 => fan::prepare_fan(request, state, tables, host),
         0x07 => edge::prepare_edge(request, state, tables, host),

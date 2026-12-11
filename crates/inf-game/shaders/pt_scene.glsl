@@ -91,6 +91,18 @@ const uint BARE = 1u << 18;
 // One of the scenery crystals (vk_device/trace.rs's CRYSTAL): only their
 // faces take a struck crystal's spark (sparks_at).
 const uint CRYSTAL = 1u << 19;
+// A glow triangle's material bit (vk_device/trace.rs's OUTSIDE_GLOW): drawn
+// for the tracer alone, outside the view; reflections see it, the view
+// through the water does not (pt_trace.comp's sunk_glow).
+const uint OUTSIDE_GLOW = 1u << 20;
+// A glow triangle's material bit (trace.rs's FIELD_GLOW): a Force Field's
+// dome, which mirrors at frame.field_mirrors (pt_trace.comp's
+// mirrored_effects).
+const uint FIELD_GLOW = 1u << 21;
+// A lit model triangle's material bits (trace.rs's PAINTED_LAMP_SHIFT): how
+// bright (in 255ths) its texels must be to shine unlit as painted lamps;
+// 0: none (model_surface).
+const uint PAINTED_LAMP_SHIFT = 24u;
 
 // A candidate hit, which only a masked sprite's triangle gives: solid where
 // its texel is (the raster keys the rest away, alpha 0). Those outside the

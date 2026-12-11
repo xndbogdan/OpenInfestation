@@ -154,6 +154,11 @@ pub struct WorldFrameInputs {
     pub infrared: bool,
     /// The game the frame plays ([`crate::presentation::GameView::for_frame`]).
     pub game: crate::presentation::GameView,
+    /// Port option, not a retail setting: the traced remaster's game keeps
+    /// its particles within the tracer's sphere alive
+    /// ([`crate::frontend_settings::PortFixes::traced_particles`]); it
+    /// does nothing in any other game.
+    pub traced_particles: bool,
     /// The fog's `far` and `past` the traced remaster's game sees this
     /// world by, as its session keeps them; none: the build's tuning.
     pub game_far: Option<[f32; 2]>,
@@ -284,6 +289,9 @@ pub struct WorldDrawOutcome {
     /// Port option: the objects drawn for the tracer alone, outside its
     /// view or round its first-person eye (their near callbacks).
     pub outside: usize,
+    /// Port option: the silos drawn for the tracer alone, within its sphere
+    /// outside the view ([`outside_furniture`]).
+    pub outside_furniture: usize,
     pub focals: [i32; 2],
     pub depth: (u32, u32),
 }
@@ -1438,6 +1446,7 @@ fn draw_world_pass<'r>(
         sound_omissions: 0,
         arena_overflow: false,
         outside: 0,
+        outside_furniture: 0,
         focals: spec.focals,
         depth,
     };
@@ -1487,10 +1496,20 @@ fn draw_world_pass<'r>(
         projection_dispatch: crate::model_context::ModelDispatch::Far,
         far_color,
     };
+    // Port option (`PortFixes::traced_particles`): the traced remaster's
+    // game keeps the particles within its sphere alive for the tracer, in a
+    // pool grown to hold them.
+    let keep_particles = (frame.traced_particles
+        && frame.game == crate::presentation::GameView::Remaster { traced: true })
+    .then_some(KEEP_PARTICLES_WITHIN);
+    if keep_particles.is_some() {
+        particles.grow_to(crate::process_particles::TRACED_PARTICLE_POOL_SIZE);
+    }
     let particle_request = crate::process_particles::draw::ParticleDrawRequest {
         bank: crate::process_particles::draw::ParticleDrawBank::Active,
         context: particle_context,
         terrain: Some(&world.terrain),
+        keep_within: keep_particles,
     };
     let mut object_context = crate::object_runtime::ObjectDrawContext {
         view,
@@ -1726,6 +1745,7 @@ fn draw_world_pass<'r>(
                     ..particle_context
                 },
                 terrain: Some(&world.terrain),
+                keep_within: keep_particles,
             },
             executable,
             &mut WorldParticleLighting {
@@ -1843,6 +1863,8 @@ fn draw_world_pass<'r>(
             tables: host.backend.primitive_tables(),
         };
         let terrain_scope = crate::cpu_profile::scope("world: terrain and furniture");
+        // The furniture records whose draws laid faces in the traced view.
+        let mut furniture_fed = Vec::new();
         let terrain_before = host.backend.stats.terrain_commands;
         let water_before = host.backend.stats.water_commands;
         match host
@@ -1867,6 +1889,7 @@ fn draw_world_pass<'r>(
                 outcome.terrain_omissions = result.traversal.omitted_features;
                 outcome.furniture_models = result.furniture.submitted_models;
                 outcome.furniture_omissions = result.furniture.omissions.len();
+                furniture_fed = result.furniture.fed;
                 outcome.terrain_completed_strip_rejections = result.traversal.rejected;
                 for omission in result.omissions {
                     let line = format!(
@@ -1895,7 +1918,8 @@ fn draw_world_pass<'r>(
         // reaches it, and the craft round a first-person eye, drawn for the
         // tracer alone on copies of the game, as the view shown is drawn
         // apart from it ([`GameAsDrawn`]).
-        let mut outside = match host.backend.scene_feed_mut() {
+        let furniture_mask = world.terrain.sampling().spacing.units() - 1;
+        let (mut outside, near_furniture) = match host.backend.scene_feed_mut() {
             Some(builder) if !frame.infrared => {
                 let eye = view.eye;
                 let ground = |at: [f32; 3]| {
@@ -1915,15 +1939,25 @@ fn draw_world_pass<'r>(
                     Vec::new()
                 };
                 outside.extend(world.arena.first_person_craft());
+                let near = outside_furniture(
+                    &world.terrain,
+                    host.resources,
+                    eye,
+                    furniture_mask,
+                    &furniture_fed,
+                );
                 #[cfg(test)]
-                if NOTHING_OUTSIDE.get() {
+                let near = if NOTHING_OUTSIDE.get() {
                     outside.clear();
-                }
-                outside
+                    Vec::new()
+                } else {
+                    near
+                };
+                (outside, near)
             }
-            _ => Vec::new(),
+            _ => (Vec::new(), Vec::new()),
         };
-        if !outside.is_empty() && !host.backend.stopped() {
+        if (!outside.is_empty() || !near_furniture.is_empty()) && !host.backend.stopped() {
             let _outside_scope = crate::cpu_profile::scope("world: outside the view");
             let drawn = crate::event_log::silenced(|| {
                 crate::object_runtime::refusing_writes(|| -> Result<_, SoftwareSceneError> {
@@ -1940,7 +1974,13 @@ fn draw_world_pass<'r>(
                     // A failed set-aside leaves the game as it was.
                     let kept = match GameAsDrawn::set_aside(&mut owners, host.backend) {
                         Ok(kept) => kept,
-                        Err(error) => return Ok(Err(error.to_string())),
+                        Err(error) => {
+                            return Ok((
+                                Err(error.to_string()),
+                                crate::software_scene::FurnitureSceneReport::default(),
+                                None,
+                            ))
+                        }
                     };
                     // The craft drawn whole: its first-person mode cleared
                     // on the copy.
@@ -1979,14 +2019,72 @@ fn draw_world_pass<'r>(
                         )
                     });
                     drop(request);
+                    // The silos within the sphere the view did not draw.
+                    let mut furniture_report = crate::software_scene::FurnitureSceneReport::default();
+                    let mut furniture_stop = None;
+                    if !near_furniture.is_empty() {
+                        let world = &mut *owners.world;
+                        let tint = world.presentation.tint_word.to_le_bytes();
+                        let mut inputs = crate::software_scene::SoftwareFurnitureInputs {
+                            state: &mut *owners.furniture,
+                            pending: furniture.pending,
+                            light_grid: &*owners.light_grid,
+                            particles: &mut *owners.particles,
+                            executable,
+                            birth_inputs: furniture.birth_inputs,
+                            load_factor: world.fade.performance.particle_load_factor as i32,
+                            crystal_flares: Some(&world.crystal_flares),
+                        };
+                        let furniture_drawn = host.backend.feed_only(|scene| {
+                            crate::software_scene::draw_furniture_hits(
+                                scene,
+                                crate::software_scene::FurnitureHits {
+                                    terrain: &mut world.terrain,
+                                    hits: Ok(near_furniture.clone()),
+                                    mask: furniture_mask,
+                                    context: crate::terrain_furniture::draw::FurnitureDrawContext {
+                                        view,
+                                        fade: [object_context.near, object_context.far],
+                                        far_color: object_context.far_color,
+                                    },
+                                    tint: [tint[0], tint[1], tint[2]],
+                                    clock: animation_clock,
+                                    outside: true,
+                                },
+                                &mut inputs,
+                                &mut furniture_report,
+                            )
+                        });
+                        if let Some(Err(error)) = furniture_drawn {
+                            furniture_stop = Some(error.to_string());
+                        }
+                    }
                     kept.put_back(&mut owners, host.backend)?;
-                    Ok(match drawn {
-                        Some(Ok(drawn)) => Ok(drawn),
-                        Some(Err(error)) => Err(error.to_string()),
-                        None => Ok(Default::default()),
-                    })
+                    Ok((
+                        match drawn {
+                            Some(Ok(drawn)) => Ok(drawn),
+                            Some(Err(error)) => Err(error.to_string()),
+                            None => Ok(Default::default()),
+                        },
+                        furniture_report,
+                        furniture_stop,
+                    ))
                 })
             })?;
+            let (drawn, furniture_report, furniture_stop) = drawn;
+            outcome.outside_furniture = furniture_report.submitted_models;
+            let furniture_said = furniture_report
+                .omissions
+                .into_iter()
+                .map(|omission| {
+                    format!(
+                        "World outside the view furniture {:?} omitted, its writes put back: {}",
+                        omission.record, omission.reason
+                    )
+                })
+                .chain(furniture_stop.map(|error| {
+                    format!("World outside the view furniture stopped, its writes put back: {error}")
+                }));
             let said: Vec<_> = match drawn {
                 Ok(drawn) => {
                     outcome.outside = drawn.near_callbacks;
@@ -2007,7 +2105,7 @@ fn draw_world_pass<'r>(
                     )]
                 }
             };
-            for line in said {
+            for line in said.into_iter().chain(furniture_said) {
                 if world.draw_omissions_logged.insert(line.clone()) {
                     eprintln!("{line}");
                 }
@@ -3092,6 +3190,57 @@ pub(crate) fn feed_light_grid(
         .mapped(0x0052_6068, 3)
         .map(|mapped| std::array::from_fn(|channel| mapped.bytes[channel] as i8))
         .unwrap_or_default();
+    if scene.scene_feed_mut().is_none() {
+        return;
+    }
+    // Where each object light shines from by the tuning's heights
+    // (`materials.light_heights`), unless its object's glowing parts, or
+    // the lamp's by it, say better (`SceneFeed::place_object_lights`): its
+    // own model's height above the object; else, for a light whose object
+    // draws no lamp of its own (retail's invisible terrain lights beside a
+    // lamp post), the nearest furniture within LAMP_NEAR whose model the
+    // tuning names, that high above the ground under it.
+    let tuning = crate::modern_tuning::current();
+    let height_of = |slot: u16| {
+        scene
+            .model_name(slot)
+            .and_then(|name| tuning.materials().light_height_of(&name))
+            .map(|height| height.round() as i32)
+    };
+    let mask = inputs.spacing.saturating_sub(1);
+    let raised: Vec<Option<[i32; 3]>> = light_grid
+        .sources()
+        .iter()
+        .map(|source| {
+            let ([x, y, z], _) = (source.emitter?, source.object?);
+            if let Some(height) = source.model.and_then(height_of) {
+                return Some([x, y + height, z]);
+            }
+            let [lx, lz] = source.world_xz.map(|axis| axis as u16);
+            crate::terrain_furniture::furniture_near(
+                inputs.terrain.buckets(),
+                [lx, lz],
+                LAMP_NEAR,
+                mask,
+            )
+            .into_iter()
+            .filter_map(|hit| {
+                let at = [hit.record.x << 7, hit.z];
+                let apart = f32::from(at[0].wrapping_sub(lx) as i16)
+                    .hypot(f32::from(at[1].wrapping_sub(lz) as i16));
+                let height = scene
+                    .furniture_model_slot(hit.record.resource_lookup)
+                    .and_then(height_of)?;
+                (apart <= f32::from(LAMP_NEAR)).then_some((apart, at, height))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, [fx, fz], height)| {
+                // The furniture's base, as setup_furniture_item places it.
+                let ground = i32::from(inputs.terrain.raw_height_at([fx, fz]));
+                [i32::from(fx as i16), ground + height, i32::from(fz as i16)]
+            })
+        })
+        .collect();
     let Some(builder) = scene.scene_feed_mut() else {
         return;
     };
@@ -3109,14 +3258,15 @@ pub(crate) fn feed_light_grid(
         sources: light_grid
             .sources()
             .iter()
-            .map(|source| {
+            .zip(raised)
+            .map(|(source, raised)| {
                 let above = |[x, y, z]: [i32; 3]| {
                     let ground = inputs.terrain.height_at([x as u16, z as u16]);
                     [x, y.max(i32::from(ground) + LIGHT_SOURCE_HEIGHT), z]
                 };
                 let [x, z] = source.world_xz;
                 let position = above([x, i32::MIN, z]);
-                let emitter = source.emitter.map_or(position, above);
+                let emitter = raised.or(source.emitter).map_or(position, above);
                 let relative = |point: [i32; 3]| {
                     std::array::from_fn(
                         |axis| f32::from(point[axis].wrapping_sub(eye[axis]) as i16),
@@ -3140,10 +3290,88 @@ pub(crate) fn feed_light_grid(
                     } else {
                         0.0
                     },
+                    object: source.object,
                 }
             })
             .collect(),
     });
+}
+
+/// Port option, the tracer's sphere round the eye (world units; 2026-12-08,
+/// the user's choice: twice [`OUTSIDE_VIEW_NEAR`], past the 1,920 units
+/// behind the eye retail's light grid reaches). The traced remaster's game
+/// keeps the particles the view culls within it alive, drawn for the tracer
+/// alone ([`crate::process_particles::draw::ParticleDrawRequest::keep_within`]);
+/// and under any traced view, the furniture the tuning names
+/// (`materials.outside`) within it the view did not draw is drawn for the
+/// tracer alone ([`outside_furniture`]).
+const TRACER_SPHERE: u32 = 2048;
+const KEEP_PARTICLES_WITHIN: u32 = TRACER_SPHERE;
+
+/// How far across (world units) from an object light the lamp beside it may
+/// stand: retail's invisible terrain lights stand within 128 of the lamp
+/// posts they light for (Command Centre's 37 beside `alliedpost`).
+const LAMP_NEAR: u16 = 200;
+
+/// Port option: the furniture the tuning keeps outside the view
+/// (`materials.outside`: the breakable silos, whose damaged core lights what
+/// is near it, and the lamps) within [`TRACER_SPHERE`] of `eye` (in 3D, at
+/// the ground under their cell) whose draws laid nothing in the traced view
+/// (`fed`, the view's), as 0044CD00 selects records at spacing `mask`
+/// ([`crate::terrain_furniture::furniture_near`]): drawn for the tracer
+/// alone, they light and shadow it and show in its reflections from behind
+/// and beside the eye.
+fn outside_furniture(
+    terrain: &crate::terrain_runtime::TerrainRuntime,
+    resources: crate::render_resources::RenderResources<'_>,
+    eye: [i32; 3],
+    mask: u16,
+    fed: &[crate::terrain_runtime::TerrainSparseRecordId],
+) -> Vec<crate::terrain_furniture::FurnitureHit> {
+    let Ok(table) =
+        crate::world_furniture_effect::resident::resident_placement_table(resources.resident_runtime())
+    else {
+        return Vec::new();
+    };
+    let reach = i64::from(TRACER_SPHERE);
+    let tuning = crate::modern_tuning::current();
+    let materials = tuning.materials();
+    if materials.outside.is_empty() {
+        return Vec::new();
+    }
+    // Each model's answer, once a frame.
+    let mut kept = crate::fast_hash::FastMap::<u16, bool>::default();
+    crate::terrain_furniture::furniture_near(
+        terrain.buckets(),
+        [eye[0] as u16, eye[2] as u16],
+        TRACER_SPHERE as u16,
+        mask,
+    )
+    .into_iter()
+    .filter(|hit| {
+        let id = crate::terrain_runtime::TerrainSparseRecordId {
+            bucket: hit.bucket as u16,
+            index: hit.index,
+        };
+        let listed = table
+            .slots
+            .get(usize::from(hit.record.resource_lookup.raw()))
+            .is_some_and(|slot| {
+                *kept.entry(slot.resource_word).or_insert_with(|| {
+                    resources
+                        .model_name(slot.resource_word)
+                        .is_some_and(|name| materials.kept_outside(&name))
+                })
+            });
+        let at = [hit.record.x << 7, hit.z];
+        let offset = [
+            i64::from(at[0].wrapping_sub(eye[0] as u16) as i16),
+            i64::from(terrain.height_at(at)) - i64::from(eye[1]),
+            i64::from(at[1].wrapping_sub(eye[2] as u16) as i16),
+        ];
+        listed && !fed.contains(&id) && offset.iter().map(|axis| axis * axis).sum::<i64>() <= reach * reach
+    })
+    .collect()
 }
 
 /// Port option, the full path tracing plan's stage 8: the tracer takes the

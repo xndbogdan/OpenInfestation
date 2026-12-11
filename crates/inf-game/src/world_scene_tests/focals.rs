@@ -161,6 +161,7 @@ fn intro_and_mission_draws_consume_current_special_view_state() {
                 network_team_flag: 0,
                     infrared: false,
                     game: crate::presentation::GameView::Retail,
+                    traced_particles: false,
                     game_far: None,
                 },
                 &mut host,

@@ -318,12 +318,34 @@ pub struct SceneGlow {
     pub reach: f32,
     pub gather: f32,
     pub model: u16,
+    /// How far across its gathered faces reach (world units; 0: a point;
+    /// twice its farthest face from its middle as gathered, that face's
+    /// size added),
+    /// the size its highlights on metal take (2026-12-08: a silo's core
+    /// mirrored as a 40-unit point left the metal by it dark).
+    pub size: f32,
     /// How many faces it gathers.
     pub faces: u32,
+    /// A lamp's (the tuning's `"lamp"`): a light of retail's grid beside it
+    /// shines from it in its stead ([`SceneFeed::place_object_lights`]).
+    pub lamp: bool,
+    /// A lamp's that keeps its own light (the tuning's `"keep"`): the light
+    /// of retail's beside it gives none instead.
+    pub keep: bool,
+    /// Shines from a line along its gathered parts' longest side, over that
+    /// share of it from its least end (the tuning's `"line"`,
+    /// [`SceneFeed::stretch_line_glows`]).
+    pub line: Option<[f32; 2]>,
+    /// The box round every point its gathered parts reach, eye-relative:
+    /// least and most on each axis.
+    pub span: [[f32; 3]; 2],
     /// The sprites its faces show, each with how many faces show it (the
     /// first four), so it shines in all of theirs whichever is drawn
     /// first.
     pub sprites: [(u32, u16); 4],
+    /// A painted lamp's (the tuning's `"texels"`): it shines in the mean of
+    /// its sprites' texels at least this bright, as they do, not of them all.
+    pub texels: Option<f32>,
 }
 
 impl SceneGlow {
@@ -343,6 +365,22 @@ impl SceneGlow {
             *slot = (texture, 1);
         }
     }
+}
+
+/// A Force Field's dome as its draw lays it (port option, the tracer's): its
+/// centre (eye-relative), its radius and its height above the centre (a
+/// dome above, a wall below), the hue of the light its draw sets (0 to 1,
+/// the brightest channel 1) and its band's sprite (an index into
+/// [`SceneFeed::textures`] once traced), in whose mean colour times that
+/// hue its surface lights what is near it
+/// ([`crate::modern_tuning::FieldDomeTuning`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SceneDome {
+    pub centre: [f32; 3],
+    pub radius: f32,
+    pub height: f32,
+    pub hue: [f32; 3],
+    pub texture: Option<u32>,
 }
 
 /// A vehicle's exhaust (the tuning's trails): where it is, eye-relative,
@@ -454,6 +492,20 @@ pub struct SceneBolt {
     pub look: usize,
 }
 
+/// A power transformer's core the trace's frame redraws as flowing plasma
+/// ([`crate::scene_plasma`]): its ends (eye-relative, retail's points, which
+/// the middle of its sprite spans), retail's half-width for it, its sprite
+/// (an index into the builder's sprites, whose texels it takes) and the
+/// colour retail's raster draws them in at each end (0 to 1,
+/// [`SceneFeedBuilder::tint_core`]; none where retail drew none).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SceneCore {
+    pub ends: [[f32; 3]; 2],
+    pub half_width: f32,
+    pub sprite: u32,
+    pub tint: [[f32; 3]; 2],
+}
+
 /// A flare of such a gate, where retail's quad drew it: its middle in
 /// native pixels, its view depth and its half-diagonal in native pixels,
 /// with its sprite and its gate's look as a bolt's.
@@ -526,6 +578,10 @@ pub struct SceneLightSource {
     /// How much it warms what it lights under thermal vision: a particle's
     /// own colour's brightest channel; lamps, infrared's among them, none.
     pub heat: f32,
+    /// The object whose light it is, if an object's: it shines from that
+    /// object's glowing parts where its draw laid some
+    /// ([`SceneFeed::place_object_lights`]).
+    pub object: Option<crate::object_runtime::ObjectId>,
 }
 
 /// A raining or snowing world's weather in one frame: the share of its
@@ -538,6 +594,15 @@ pub struct SceneWeather {
     pub wet_models: f32,
     pub puddles: f32,
 }
+
+/// How far across, in world units, from an object light's own X/Z its
+/// object's glowing parts may lie to shine it ([`SceneFeed::place_object_lights`]):
+/// a factory's dock light takes the glow round its dock, not its roof lamp.
+const GLOW_NEAR: f32 = 400.0;
+/// How far across from an object light the furniture's glowing parts may
+/// lie to shine it, where its object laid none: the lamp post an invisible
+/// terrain light stands by (within 128 in retail's worlds).
+const LAMP_GLOW_NEAR: f32 = 200.0;
 
 /// One world frame's scene.
 #[derive(Clone, Debug, Default)]
@@ -654,11 +719,15 @@ pub struct SceneFeed {
     /// The blended sprites that add light, which the water and metal
     /// mirror under Eye candy.
     pub emitters: Vec<SceneEmitter>,
+    /// The Force Fields' domes, which light what is near their surface.
+    pub domes: Vec<SceneDome>,
     /// The arcs that span fields of energy.
     pub arcs: Vec<SceneArc>,
     /// The gates' arcs and flares the trace's frame redraws.
     pub bolts: Vec<SceneBolt>,
     pub glints: Vec<SceneGlint>,
+    /// The transformers' cores the trace's frame redraws.
+    pub cores: Vec<SceneCore>,
     /// The vehicles' headlamps, which light in place of retail's pool.
     pub lamps: Vec<SceneLamp>,
     /// The vehicles' exhausts the tuning's trails name, as drawn, and where
@@ -701,6 +770,169 @@ impl SceneFeed {
             .filter(|_| self.weather.is_some_and(|weather| weather.wet_ground > 0.0))
     }
 
+    /// Port option, the tracer's: each object's light from retail's grid
+    /// shines from the middle of the glowing parts its draws laid this
+    /// frame (its faces retail drew unlit, its additive faces), each by its
+    /// area: a silo's green core, a factory's blue lights, the human
+    /// factory's yellow emitter inside, those within [`GLOW_NEAR`] across
+    /// of the light's own X/Z (a factory lights at its dock). The grid
+    /// knows no height, and its lights stood on the ground (2026-12-08: the
+    /// user, "light doesn't propagate from the glowy thing but from the
+    /// ground"). Else it shines from the nearest lamp's glow within
+    /// [`LAMP_GLOW_NEAR`] across (the tuning's `"lamp"` glows: a lamp post's
+    /// flare, its own or the post's an invisible terrain light stands by),
+    /// which then gives no light of its own, so a lamp retail lit is lit
+    /// once, unless that lamp keeps its own light (the tuning's `"keep"`:
+    /// the transformer's orange core, by a dim fill of retail's), when the
+    /// light gives none instead; else from the furniture's glowing faces
+    /// there. An object that
+    /// laid none of these keeps the light where it stood, lifted by its
+    /// model's tuned height (`materials.light_heights`,
+    /// [`crate::world_scene`]'s light feed).
+    pub fn place_object_lights(&mut self) {
+        let Some(grid) = self.light_grid.as_mut() else {
+            return;
+        };
+        if grid.sources.iter().all(|source| source.object.is_none()) {
+            return;
+        }
+        // Each object's glowing faces, and the furniture's (no object's):
+        // their middles and areas.
+        let mut glowing: crate::fast_hash::FastMap<
+            crate::object_runtime::ObjectId,
+            Vec<([f64; 3], f64)>,
+        > = Default::default();
+        let mut furniture: Vec<([f64; 3], f64)> = Vec::new();
+        for triangle in &self.triangles {
+            if !matches!(triangle.surface, SceneSurface::Emissive | SceneSurface::Glow) {
+                continue;
+            }
+            let object = triangle
+                .object
+                .and_then(|index| self.objects.get(index as usize));
+            let [a, b, c] = triangle
+                .vertices
+                .map(|vertex| self.vertices[vertex as usize].position.map(f64::from));
+            let [u, v] = [b, c].map(|corner| std::array::from_fn::<f64, 3, _>(|k| corner[k] - a[k]));
+            let cross = [
+                u[1] * v[2] - u[2] * v[1],
+                u[2] * v[0] - u[0] * v[2],
+                u[0] * v[1] - u[1] * v[0],
+            ];
+            let area = 0.5 * cross.iter().map(|k| k * k).sum::<f64>().sqrt();
+            if area <= 0.0 {
+                continue;
+            }
+            let middle = std::array::from_fn(|k| (a[k] + b[k] + c[k]) / 3.0);
+            match object {
+                Some(object) => glowing.entry(object.id).or_default().push((middle, area)),
+                None => furniture.push((middle, area)),
+            }
+        }
+        // The area-weighted middle of `faces` within `near` across of the
+        // light at X/Z `x`, `z`, if any.
+        let middle_of = |faces: &[([f64; 3], f64)], x: f64, z: f64, near: f64| {
+            let (sum, weight) = faces
+                .iter()
+                .filter(|(middle, _)| (middle[0] - x).hypot(middle[2] - z) <= near)
+                .fold(([0.0; 3], 0.0), |(mut sum, weight), (middle, area)| {
+                    for k in 0..3 {
+                        sum[k] += middle[k] * area;
+                    }
+                    (sum, weight + area)
+                });
+            (weight > 0.0).then(|| sum.map(|k: f64| (k / weight) as f32))
+        };
+        // The lamps' glows a light of retail's took, which give none of
+        // their own, and the lights of retail's a lamp that keeps its own
+        // light stands in for, which give none.
+        let mut taken = vec![false; self.glows.len()];
+        let mut stood_in = vec![false; grid.sources.len()];
+        for (source, stood_in) in grid.sources.iter_mut().zip(&mut stood_in) {
+            let Some(object) = source.object else {
+                continue;
+            };
+            let [x, _, z] = source.position.map(f64::from);
+            let own = glowing
+                .get(&object)
+                .and_then(|faces| middle_of(faces, x, z, f64::from(GLOW_NEAR)));
+            let beside = |glow: &SceneGlow| {
+                let [gx, _, gz] = glow.position.map(f64::from);
+                glow.lamp && (gx - x).hypot(gz - z) <= f64::from(LAMP_GLOW_NEAR)
+            };
+            // A lamp that keeps its own light beside it (the transformer's
+            // core by a dim fill of retail's) lights in its stead.
+            if own.is_none() && self.glows.iter().any(|glow| glow.keep && beside(glow)) {
+                *stood_in = true;
+                continue;
+            }
+            // Else the lamps' glows beside it, its own or a lamp post's
+            // (retail's invisible terrain lights stand by the posts they
+            // light for), from the middle of all of them (a lamp of two
+            // glowing parts), which it takes; else the furniture's glowing
+            // faces beside it.
+            let mut lamp = || {
+                let (mut sum, mut weight) = ([0.0f64; 3], 0.0f64);
+                for (index, glow) in self.glows.iter().enumerate() {
+                    if !beside(glow) {
+                        continue;
+                    }
+                    taken[index] = true;
+                    let faces = f64::from(glow.faces.max(1));
+                    for k in 0..3 {
+                        sum[k] += f64::from(glow.position[k]) * faces;
+                    }
+                    weight += faces;
+                }
+                (weight > 0.0).then(|| sum.map(|k| (k / weight) as f32))
+            };
+            let emitter = own.or_else(&mut lamp);
+            if let Some(emitter) =
+                emitter.or_else(|| middle_of(&furniture, x, z, f64::from(LAMP_GLOW_NEAR)))
+            {
+                source.emitter = emitter;
+            }
+        }
+        let mut index = 0;
+        self.glows.retain(|_| {
+            index += 1;
+            !taken[index - 1]
+        });
+        let mut index = 0;
+        grid.sources.retain(|_| {
+            index += 1;
+            !stood_in[index - 1]
+        });
+    }
+
+    /// Port option, the tracer's: each glow the tuning makes a line
+    /// (`"line"`: the transformer's tall core) shines from a line through its
+    /// middle along its parts' longest side, over the share of them the
+    /// tuning gives from their least end (the core's foot stands in its
+    /// housing), as a glowing tube lights (`pt_trace.comp`'s `is_tube`),
+    /// not from its middle alone. After [`Self::place_object_lights`], whose
+    /// lights of retail's take a lamp's glow at its middle.
+    pub fn stretch_line_glows(&mut self) {
+        for glow in self.glows.iter_mut().filter(|glow| glow.end.is_none()) {
+            let Some([from, to]) = glow.line else {
+                continue;
+            };
+            let [least, most] = glow.span;
+            let (axis, length) = (0..3)
+                .map(|axis| (axis, most[axis] - least[axis]))
+                .fold((0, 0.0), |best, next| if next.1 > best.1 { next } else { best });
+            if length < 1.0 {
+                continue;
+            }
+            let mut start = glow.position;
+            let mut end = glow.position;
+            start[axis] = least[axis] + length * from;
+            end[axis] = least[axis] + length * to;
+            glow.position = start;
+            glow.end = Some(end);
+        }
+    }
+
     /// Begin a frame's feed for `camera`, keeping the allocations.
     pub fn begin(&mut self, camera: SceneCamera) {
         self.camera = camera;
@@ -731,9 +963,11 @@ impl SceneFeed {
         self.blasts.clear();
         self.glows.clear();
         self.emitters.clear();
+        self.domes.clear();
         self.arcs.clear();
         self.bolts.clear();
         self.glints.clear();
+        self.cores.clear();
         self.lamps.clear();
         self.exhausts.clear();
         self.thrusts.clear();
@@ -811,6 +1045,10 @@ pub struct SceneFeedBuilder<'r> {
     /// A gate's flare, captured and waiting for its command's corners: its
     /// sprite index and its gate's look.
     pub gate_glint: Option<(u32, usize)>,
+    /// A transformer's core, captured last in [`SceneFeed::cores`] and
+    /// waiting for its command's colour ([`Self::tint_core`]), with its
+    /// emitter's place in [`SceneFeed::emitters`].
+    pub core_tint: Option<usize>,
     /// The primitive being prepared was added to [`SceneSurface::Glow`] in 3D,
     /// while the raster still draws it for the primary view.
     pub glow_fed: bool,
@@ -976,6 +1214,7 @@ impl<'r> SceneFeedBuilder<'r> {
             sky_billboard: None,
             sunk_billboard: None,
             gate_glint: None,
+            core_tint: None,
             glow_fed: false,
             terrain_sprites: Vec::new(),
             water_sprite: None,
@@ -1295,10 +1534,21 @@ impl<'r> SceneFeedBuilder<'r> {
             Some(glow) => {
                 glow.faces += 1;
                 glow.add_sprite(light.texture);
+                for axis in 0..3 {
+                    glow.span[0][axis] = glow.span[0][axis].min(light.span[0][axis]);
+                    glow.span[1][axis] = glow.span[1][axis].max(light.span[1][axis]);
+                }
                 let share = 1.0 / glow.faces as f32;
                 for (axis, value) in glow.position.iter_mut().enumerate() {
                     *value += (centre[axis] - *value) * share;
                 }
+                // Across: twice its farthest face from its middle, that
+                // face's own size added.
+                let apart = (0..3)
+                    .map(|axis| (centre[axis] - glow.position[axis]).powi(2))
+                    .sum::<f32>()
+                    .sqrt();
+                glow.size = glow.size.max(2.0 * apart + light.size);
             }
             None => self.lone_glow(centre, light),
         }
@@ -1335,7 +1585,39 @@ impl<'r> SceneFeedBuilder<'r> {
         self.sky_billboard = None;
         self.sunk_billboard = None;
         self.gate_glint = None;
+        self.core_tint = None;
         self.glow_fed = false;
+    }
+
+    /// The waiting core ([`Self::core_tint`]) in the colour of `quad`, the
+    /// command retail's raster drew it with: its effect colour at each end,
+    /// faded there by the far fog as an additive far quad is (004D9A65);
+    /// its emitter in that colour's hue, as [`crate::scene_capture`]'s
+    /// `capture_emitter` takes an effect quad's.
+    pub fn tint_core(&mut self, quad: &crate::d3d_effect::EffectQuad<'_>) {
+        let Some(emitter) = self.core_tint.take() else {
+            return;
+        };
+        let peak = quad.effect_rgb.into_iter().max().unwrap_or(0);
+        if let (Some(emitter), true) = (self.feed.emitters.get_mut(emitter), peak > 0) {
+            emitter.color = quad.effect_rgb.map(|channel| {
+                ((u32::from(channel) * 255 + u32::from(peak) / 2) / u32::from(peak)) as u8
+            });
+        }
+        let Some(core) = self.feed.cores.last_mut() else {
+            return;
+        };
+        // The command's corners 0 and 1 stand at the edge's start and end.
+        core.tint = [0, 1].map(|corner| {
+            let scale = match quad.shading {
+                crate::d3d_effect::EffectQuadShading::Far { fog, .. } if quad.flags & 0x30 != 0 => {
+                    f64::from(256 - u16::from(fog[corner]) - u16::from(fog[corner] >> 7)) / 128.0
+                }
+                _ => 255.0 / 128.0,
+            };
+            crate::d3d_effect::scaled_effect_rgb(quad.effect_rgb, scale)
+                .map(|channel| f32::from(channel) / 255.0)
+        });
     }
 
     /// The waiting gate flare ([`Self::gate_glint`]) at the corners its
@@ -1977,6 +2259,160 @@ mod tests {
         builder.own_light = 0.0;
         assert_eq!(builder.model_light(light), 0);
         assert_eq!(builder.feed.model_lights[0].own, 0.0);
+    }
+
+    /// An object's light from retail's grid shines from the middle of that
+    /// object's glowing faces near it (its far ones left out); a light
+    /// whose object laid none there, from the furniture's glowing faces
+    /// beside it (a lamp post); one by a lamp's glow, from that glow, which
+    /// then gives no light of its own; one with none stays where it stood;
+    /// and a particle's is never moved.
+    #[test]
+    fn object_lights_shine_from_their_glowing_parts() {
+        use crate::object_runtime::ObjectId;
+        let mut builder = SceneFeedBuilder::new(SceneCamera::default(), [6, 1, 3]);
+        let [gate, post, marker, bare] = [1, 2, 3, 4].map(ObjectId::for_test);
+        // A glowing upright square, `size` across, its middle at `at`.
+        let square = |builder: &mut SceneFeedBuilder<'_>, at: [f32; 3], size: f32, surface| {
+            let h = size / 2.0;
+            let corner = |dx: f32, dy: f32| SceneVertex {
+                position: [at[0] + dx, at[1] + dy, at[2]],
+                ..SceneVertex::default()
+            };
+            let corners = [corner(-h, -h), corner(h, -h), corner(h, h), corner(-h, h)];
+            builder.face(&corners, None, surface, None, None, false);
+        };
+        builder.begin_object(gate, [0; 3], None, None);
+        // The gate's portal 300 up, a glowing ring at its foot (three
+        // times the portal's area at 40 up), and a far light 900 away.
+        square(&mut builder, [0.0, 300.0, 0.0], 100.0, SceneSurface::Emissive);
+        square(&mut builder, [0.0, 40.0, 50.0], 173.2, SceneSurface::Glow);
+        square(&mut builder, [900.0, 500.0, 0.0], 100.0, SceneSurface::Emissive);
+        // An opaque face, which is no glow.
+        square(&mut builder, [0.0, 600.0, 0.0], 400.0, SceneSurface::Opaque);
+        builder.end_object();
+        // A lamp post's head (furniture: no object) beside the post light.
+        square(&mut builder, [2000.0, 450.0, 0.0], 40.0, SceneSurface::Emissive);
+        let light = |at: [f32; 3], object: Option<ObjectId>, particle: bool| SceneLightSource {
+            position: at,
+            radius: 500.0,
+            emitter: at,
+            particle,
+            object,
+            ..SceneLightSource::default()
+        };
+        builder.feed.light_grid = Some(SceneLightGrid {
+            sources: vec![
+                light([0.0, 10.0, 0.0], Some(gate), false),
+                light([2100.0, 10.0, 0.0], Some(post), false),
+                light([5000.0, 10.0, 0.0], Some(marker), false),
+                light([0.0, 10.0, 0.0], None, true),
+                light([20000.0, 10.0, 0.0], Some(bare), false),
+            ],
+            ..SceneLightGrid::default()
+        });
+        // Three lamps' parts: two beside a light of retail's (a flare 150 up,
+        // another part 350 up), which shines from their middle and takes
+        // both, one beside none, which stays a light of its own; and a glow
+        // that is no lamp's beside the post light, which it leaves.
+        let flare = |at: [f32; 3], lamp| SceneGlow {
+            position: at,
+            strength: 1.0,
+            reach: 800.0,
+            lamp,
+            ..SceneGlow::default()
+        };
+        builder.feed.glows = vec![
+            flare([5050.0, 150.0, 0.0], true),
+            flare([4950.0, 350.0, 0.0], true),
+            flare([9000.0, 150.0, 0.0], true),
+            flare([2100.0, 50.0, 30.0], false),
+        ];
+        builder.feed.place_object_lights();
+        let sources = &builder.feed.light_grid.as_ref().unwrap().sources;
+        let [gate_light, post_light, marker_light, spark, bare_light] =
+            [0, 1, 2, 3, 4].map(|index| sources[index].emitter);
+        let glows: Vec<_> = builder.feed.glows.iter().map(|glow| glow.position).collect();
+        assert_eq!(glows, [[9000.0, 150.0, 0.0], [2100.0, 50.0, 30.0]]);
+        // The portal's and the ring's middle by their areas: (300 + 3 * 40) / 4.
+        assert!((gate_light[1] - 105.0).abs() < 1.0, "{gate_light:?}");
+        assert!(gate_light[0].abs() < 1.0, "{gate_light:?}");
+        assert_eq!(post_light, [2000.0, 450.0, 0.0]);
+        assert_eq!(marker_light, [5000.0, 250.0, 0.0]);
+        assert_eq!(spark, [0.0, 10.0, 0.0]);
+        assert_eq!(bare_light, [20000.0, 10.0, 0.0]);
+    }
+
+    /// A lamp that keeps its own light (the transformer's core) stands in for
+    /// the light of retail's beside it, which gives none, and keeps its
+    /// glow: retail's dim fills beside 8 transformers had taken their orange
+    /// glow away (2026-12-10). A lamp that does not keep its light is still
+    /// taken by the light beside it, and a light by no lamp keeps shining.
+    #[test]
+    fn a_lamp_that_keeps_its_light_stands_in_for_retails() {
+        use crate::object_runtime::ObjectId;
+        let mut builder = SceneFeedBuilder::new(SceneCamera::default(), [6, 1, 3]);
+        let [fill, post, bare] = [1, 2, 3].map(ObjectId::for_test);
+        let light = |at: [f32; 3], object| SceneLightSource {
+            position: at,
+            radius: 500.0,
+            emitter: at,
+            object: Some(object),
+            ..SceneLightSource::default()
+        };
+        builder.feed.light_grid = Some(SceneLightGrid {
+            sources: vec![
+                light([60.0, 10.0, 0.0], fill),
+                light([3000.0, 10.0, 0.0], post),
+                light([9000.0, 10.0, 0.0], bare),
+            ],
+            ..SceneLightGrid::default()
+        });
+        let glow = |at: [f32; 3], keep| SceneGlow {
+            position: at,
+            strength: 1.0,
+            reach: 800.0,
+            lamp: true,
+            keep,
+            ..SceneGlow::default()
+        };
+        builder.feed.glows = vec![glow([0.0, 195.0, 0.0], true), glow([3000.0, 150.0, 0.0], false)];
+        builder.feed.place_object_lights();
+        let glows: Vec<_> = builder.feed.glows.iter().map(|glow| glow.position).collect();
+        assert_eq!(glows, [[0.0, 195.0, 0.0]]);
+        let grid = builder.feed.light_grid.as_ref().unwrap();
+        let sources: Vec<_> = grid.sources.iter().map(|source| source.emitter).collect();
+        assert_eq!(sources, [[3000.0, 150.0, 0.0], [9000.0, 10.0, 0.0]]);
+    }
+
+    /// A line glow gathered from parts end to end shines from a line through
+    /// its middle along their longest side, over the tuning's share of it
+    /// (the transformer's core, upright, above its foot in the housing); a
+    /// point glow stays a point.
+    #[test]
+    fn a_line_glow_stretches_along_its_parts() {
+        let mut builder = SceneFeedBuilder::new(SceneCamera::default(), [6, 1, 3]);
+        let part = |span: [[f32; 3]; 2], model, line| SceneGlow {
+            strength: 1.0,
+            reach: 800.0,
+            model,
+            line,
+            span,
+            ..SceneGlow::default()
+        };
+        // Two upright edges of one core, 108 to 195 and 195 to 282 up, which
+        // shines from a quarter of the way up to its top.
+        let core = Some([0.25, 1.0]);
+        builder.glow([100.0, 151.5, 0.0], part([[100.0, 108.0, -4.0], [100.0, 195.0, 4.0]], 1, core));
+        builder.glow([100.0, 238.5, 0.0], part([[100.0, 195.0, -4.0], [100.0, 282.0, 4.0]], 1, core));
+        builder.glow([500.0, 50.0, 0.0], part([[490.0, 40.0, 0.0], [510.0, 60.0, 0.0]], 2, None));
+        builder.feed.stretch_line_glows();
+        let glows = &builder.feed.glows;
+        assert_eq!(glows.len(), 2);
+        assert_eq!(glows[0].position, [100.0, 151.5, 0.0]);
+        assert_eq!(glows[0].end, Some([100.0, 282.0, 0.0]));
+        assert_eq!(glows[1].position, [500.0, 50.0, 0.0]);
+        assert_eq!(glows[1].end, None);
     }
 
     /// An additive model face over an opaque face's own corners (a crystal's

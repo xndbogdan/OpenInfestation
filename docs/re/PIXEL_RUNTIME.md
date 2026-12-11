@@ -361,6 +361,19 @@ any of it would change the game.
       feed gives it slot 28, lit from 44 as the face beside it lights that
       corner, so it pairs with its black face as the others do
       (`scene_capture.rs`, `unfold_duct`); the raster draws retail's.
+    - **The duct's grey top** (2026-12-08), slots 14, 16, 24, 22, lights
+      its mouth corners from 46 and 48: the hub's normal (0, 0, 4096,
+      along the axis) and a black lining face's (into the duct). Its
+      siblings light each mouth corner as the corner beside it (16, 18,
+      26, 24 from 40, 42, 42, 40). Seen from outside, once the port fix
+      `hovercraft_fans` lets the shell show, the two turned the traced
+      normal across the face and left a dark arch on each duct's top. The
+      feed lights them from 40 and 38 (`relight_duct_top`); the raster
+      draws retail's. The shell's own normals (slots 30 to 44) lean up to
+      43 degrees back toward the fan, so from behind they face away from
+      the eye on faces turned toward it; the trace's diffuse share now
+      takes the Fresnel at the face's angle where the normal's is
+      grazing (`pt_trace.comp`), where before it left no diffuse at all.
     - **The jet's mouth** (radius 10 to 11) stays a pentagon: its blue glow
       (sprite 599) is additive, so the raster draws it over the trace in
       retail's shape, and a round mouth left black slivers round it. Both
@@ -1047,6 +1060,111 @@ any of it would change the game.
   pylon and the ground round it orange from its core, one additive edge
   of sprite 342 from 108 to 282 units up its middle, in the tuning's own
   colour (2026-10-23).
+- **The transformer's plasma moves** (2026-12-10, the user: it "looks like
+  plasma, so maybe it should behave in a flowy or wavy superheated way").
+  Path tracing only; the other renderers draw retail's still core
+  (`scene_plasma.rs`).
+  - *Its light* swells by up to a quarter either way (two waves, 3.75 s and
+    2.3 s a cycle) and ripples rise up the tube (a 260-unit wave, 1.9 s a
+    cycle, 0.3 deep), 1 on average, so the pool is as bright as before. The
+    tube's light takes it at each point it is sampled from
+    (`pt_trace.comp`'s `plasma`). Each transformer has its own phase, from
+    where it stands: smooth in position, because the feed gives a far core
+    back a unit or two off from frame to frame. A 256-unit step along X
+    shifts the phase by about 0.38 of a cycle, so Luna Azine's row of six
+    never pulses together.
+  - *The core* is redrawn over the traced world in place of retail's strip
+    (`capture_edge` feeds it, and the raster skips retail's strip only while
+    the world is traced). The redraw takes retail's sprite between the
+    edge's points as `model_primitives/edge.rs` lays it, in retail's colour
+    for the command: its effect colour, or a far quad's fade (`004D9A65`).
+    Its hot middle sways and swells within the strip, and bands rise
+    through it with the light's ripples. Its half-width is
+    focal × width / depth unrounded. Retail's integer strip is about one
+    native pixel narrower each side (7 against 8.4 at the Tabuchi reference
+    spot).
+  - *The air* round the core and over it (3.5 half-widths out, 0.6 of its
+    length up) shimmers. The composite reads the traced colour from up to
+    0.08 half-widths aside, in waves rising through the air. It does so only
+    where the world lies beyond the core and the pixel read from does too;
+    the core, drawn afterwards, stays put. It covers the nearest four drawn
+    cores and does nothing under thermal vision. Cost: hidden fixed-step
+    runs at 3840x2160 with the Tabuchi transformer close, 600 frames each,
+    alternated three times against the build without it. The composite
+    stage went from 0.33, 0.33 and 0.32 ms to 0.38, 0.38 and 0.37 ms, about
+    0.05 ms of a 14.3 to 15.6 ms traced frame.
+  - *The clock* is the game's animation clock (`00546F30/34`), as the
+    other traced extras use it, read only: frames are reproducible, and the
+    plasma stops when the game is paused. Every rate is a whole number of
+    cycles in 120 s, so the clock's wrap never jumps. Nothing here writes
+    game state, draws a random number, takes a particle or a sound slot, or
+    reaches the network. A path-traced replay's event log is the same as
+    the build before this change, line for line, apart from the
+    remastered ambience's lines. Those vary between identical runs of one
+    build: the ambience starts once its recordings are decoded, and its
+    bus levels are measured from the mixed sound.
+- **More models light their surroundings** (2026-12-11). Path tracing
+  only; the other renderers are unchanged. Each one is a glow entry in
+  `modern_tuning.json`, using the same machinery as the transformer:
+  - *The barracks* (`bunkers` H8/76): retail painted their light. The
+    door face (sprite 234) carries two painted lamps, and additive wedges
+    (575, with 577 at the sides) fall from the wall to the ground in front
+    as flat brightness. Under the tracer nobody draws the wedges (the
+    entry's `"baked"` sprites). The door's texels at least 0.8 bright
+    (`"texels"`) shine unlit (`pt_trace.comp`'s `model_surface`, from a
+    threshold in the triangle's material bits 24 to 31). The face lights
+    the ground in front, 16 units out from its middle, in the plain mean
+    of those texels (`CpuTexture::bright_colour`): a light falling off
+    round a lamp, in place of the painted wedge.
+  - *The arrows* (`arrow` H8/77): a faint glow in their own lavender
+    (sprite 694, 0.5 over 500 units). It shows on the ground round them
+    in the dark.
+  - *The enemy posts* (`nmepost` H8/397): a faint red glow from their
+    glowing panels and the flare on top (sprites 236 and 282).
+  - *The petrol factory's column* (`petrotfact2` H8/568): the green core
+    (sprites 257 and 457) is now a tube up the whole column, the
+    transformer's plasma moving up it. It is weak (1.0 over 600 units),
+    where it used to be a strong point that turned the snow round
+    world 10's ring green. Its parts gather within 350 units, so each of
+    the ring's columns, 392 apart, has a tube of its own.
+  - *Left out: the power pad* (`powerpad` H8/161 under `factory1`). Its
+    yellow faces (sprite 584) lie in the factory's dock mouth, 31 units
+    above the floor and under the ramp. A test light ten times stronger
+    changed nothing outside the factory or while docked, so it has no
+    entry.
+  - *The HUD laser's black line* (`hudlaser` H8/184, the laser mine's
+    secondary weapon icon) is retail's look, and a port fix now removes it
+    in every renderer (`PortFixes::hud_laser_top`, `--hud-laser-top`, on by
+    default). The icon's program lays four faces on the top's corners 21,
+    18, 22 and 24: the green strip (590, additive), an opaque black face
+    (233), the strip again and the grey panel (260, opaque). The HUD's
+    batch sorts opaque faces by texture, not by depth or program order:
+    retail sorts by the texture entry's address, and the port by first
+    use. Black, used all over the world, draws after the panel, so the
+    top shows black, and turns into a black line edge-on as the icon
+    spins. Infest.exe draws it the same (the lab's Direct3D snapshot).
+    The model viewer draws in program order and shows the grey top. With
+    the fix on, `model_primitives::prepare` leaves out that one black face,
+    so the grey panel shows under the strip.
+    - *Other models:* the black base layer under other faces on the same
+      corners recurs: the other mine icons `hudprox`, `hudrmote` and
+      `hudnpalm`, the in-world mines (`laser`, `proximity`, `remote`,
+      `napalm`), the power-up models, `gatebod` and a few vehicles. The fix
+      matches only `hudlaser`'s top face. A test over every resident model
+      finds that one face alone. The in-world `laser` keeps its program
+      order, since the world sorts by depth.
+    - *Checks:* with the fix off, the software and OpenGL frames are
+      byte-identical to the build before the fix. With it on, only the
+      icon's top changes. The event log is the same with the fix on and
+      off.
+  - *Cost* at 3840x2160 (hidden fixed-step runs, GPU tracer time per frame):
+    - World 10's ring of eight columns, standing inside it: 18.2 and
+      19.2 ms before, 20.7 and 21.8 ms after.
+    - World 8's ten barracks: 15.3, 15.3 and 15.8 ms before, 16.2,
+      17.8 and 17.2 ms after.
+  - *Game state:* none is touched. A path-traced run's event log
+    (600 frames) matches the build before, line for line, apart from the
+    ambience lines, which also vary between two runs of that build.
 - **The guns' shots as lights** (2026-10-22). Retail's shots light
   nothing: the bolts (`00466710`'s class `00526EFC`, the plasma's among
   them) draw animation tables whose frames all hold no light (`00539D28` to
@@ -1115,6 +1233,62 @@ any of it would change the game.
   X/Z, since the grid holds no height, with where it shines from: the hull
   for the vehicle's lamps (the headlamp lights the ground far ahead of it),
   the particle for a particle's, at least 64 above the ground there.
+  - **Objects' lights** (2026-12-08: the user, "light doesn't propagate
+    from the glowy thing but from the ground"). Every other object light
+    (`light_pass`'s callbacks, targets and generators, factories, barriers,
+    terrain lights, gates, eyes) carries its object and model
+    (`WorldLightGrid::add_from_object`), and shines from, in order:
+    1. the area-weighted middle of the glowing faces (retail's unlit and
+       additive ones) its object laid this frame within 400 across of the
+       light (`SceneFeed::place_object_lights`), so a factory's dock light
+       takes its dock's glow;
+    2. else the lamps' glows within 200 across, its own or a lamp post's
+       (the tuning's glows marked `"lamp"`: `marker`'s flare, `lites`,
+       `emitarm`, `alliedpost`...), from their middle; those glows then
+       give no light of their own, so a lamp retail lit is lit once (the
+       drawn `marker` lights of worlds 3 and 4, Command Centre's posts),
+       and a lamp retail left unlit (Terra Nova's 20 `marker` posts, the
+       runways' lights, the barricades') lights by its glow;
+    3. else the furniture's glowing faces within 200 across (an invisible
+       terrain light, model word `powerup`, draws nothing and stands by the
+       lamp post it lights for: Command Centre's 37 beside `alliedpost`);
+    4. else its model's tuned height above its object
+       (`materials.light_heights`, measured from each model's glowing parts
+       over its animation, else its mid-height) if its object draws that
+       model (a terrain light with draw gate 0 names one it never draws),
+       or else the nearest tuned furniture lamp's within 200, above that
+       furniture's base (a lamp out of view; only furniture that glows is
+       tuned: `alliedpost`, `emitter`, `util04` and the like, not the
+       plants and pipes some fill lights stand by);
+    5. else its object's place, at least 64 above the ground.
+    Billboards are the raster's and lay no faces in the feed: a model that
+    glows only through them shines from its lamp glow if tuned, else takes
+    its tuned height. The power transformer (`util04`) is a lamp that
+    keeps its own light (`"keep"`): 8 of the 28 (Luna Azine's row of six,
+    Tabuchi's southern two) stand by a dim fill of retail's (reach 500,
+    colour about 10, 7, 0 of 128), and lit by both they were lit twice;
+    from 2026-12-08 that fill took their glow, and up close they lost
+    their orange (2026-12-10, the user: "looks like retail with no orange
+    glow"). The fill now gives none and the glow lights them once. The
+    transformer is also a tube (`"line"`, the user's choice: its light from
+    its tall orange core, not a point): its glow runs along its parts'
+    longest side over the share `"line"` gives
+    (`SceneFeed::stretch_line_glows`), a light of kind 4 that a primary hit
+    takes from 4 points evenly along it, a shadow ray each, and a bounce
+    from one at random (`pt_trace.comp`'s `is_tube`). The core is one edge
+    from 108 to 282 up, and its lowest quarter stands in the housing: from
+    the ground 250 out, 0 of 16 ways see its foot and 6 of 16 see 130 up,
+    against 15 or 16 from 152 up. End to end, the lowest of its 4 points
+    lit little, and the pool at Tabuchi's -20736, 19712 took 8% less light
+    and 14% less orange than from the point at the core's middle it
+    replaced; from a quarter up to its top, as tuned since 2026-12-10, it
+    takes as much. From its nearest point alone, the core's foot, the
+    housing shadowed the pool round it away; from one point at random, the
+    pool grained, the denoiser not gathering a primary hit's glows. The
+    lamps' glows and the furniture the tuning keeps
+    outside the view (`materials.outside`) light from behind and beside the
+    eye too. The grid's cells, which the game and the raster read, are
+    retail's.
   - **On the ground.** A primary ray takes the ground's light from the
     nearest 64 sources instead of the grid, each as retail deposits it (its
     colour times `1 - d^2/r^2` in X/Z, the sum within the grid's signed

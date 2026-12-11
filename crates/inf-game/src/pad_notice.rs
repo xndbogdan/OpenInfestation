@@ -29,12 +29,12 @@ pub const DURATION_MICROS: u64 = 2_500_000;
 const STYLE: i32 = 0x2a;
 /// The box's top, its height (one menu row) and horizontal padding. The
 /// glyphs sit on a baseline 15 pixels below the top, two below the box's.
-const TOP_PIXELS: i32 = 6;
-const HEIGHT_PIXELS: i32 = 18;
-const PADDING_PIXELS: i32 = 6;
+pub(crate) const TOP_PIXELS: i32 = 6;
+pub(crate) const HEIGHT_PIXELS: i32 = 18;
+pub(crate) const PADDING_PIXELS: i32 = 6;
 const BASELINE_DROP_PIXELS: i32 = 15;
 /// Free space kept between the box and the screen's sides.
-const MARGIN_PIXELS: i32 = 8;
+pub(crate) const MARGIN_PIXELS: i32 = 8;
 
 /// Whether a pad was connected or removed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -210,40 +210,98 @@ fn draw_boxed<'f, 'r>(
     left: i32,
     top: i32,
 ) -> Result<(), String> {
+    let measured = text_width(resources, text)?;
+    draw_box(
+        scene,
+        [
+            left - PADDING_PIXELS,
+            top,
+            left + measured + PADDING_PIXELS,
+            top + HEIGHT_PIXELS,
+        ],
+    )?;
+    draw_text(scene, resources, text, left, top)
+}
+
+/// `text`'s width in font 0, in pixels.
+pub(crate) fn text_width(resources: RenderResources<'_>, text: &[u8]) -> Result<i32, String> {
     let font = resources.font(0).map_err(|error| error.to_string())?;
-    let style = resources.style(STYLE).map_err(|error| error.to_string())?;
-    let measured =
-        i32::from(measure_text_width(font, text).map_err(|error| error.to_string())? as i16);
-    let bottom = top + HEIGHT_PIXELS;
-    let box_left = left - PADDING_PIXELS;
-    let box_right = left + measured + PADDING_PIXELS;
+    Ok(i32::from(
+        measure_text_width(font, text).map_err(|error| error.to_string())? as i16,
+    ))
+}
+
+/// A packed-black box over `[left, top, right, bottom]`.
+pub(crate) fn draw_box(
+    scene: &mut SoftwareScene<'_, '_>,
+    [left, top, right, bottom]: [i32; 4],
+) -> Result<(), String> {
     // Packed black: the converted H7 zero. Depth 0x40 is the gameplay
     // overlay's near depth, so depth-tested frames keep it in front. The
     // renderer's projection and depth policy are left as the frame drew them.
     scene
         .draw_flat_quad_direct(DirectFlatQuad {
             corners: [
-                [box_left as i16, top as i16],
-                [box_right as i16, top as i16],
-                [box_right as i16, bottom as i16],
-                [box_left as i16, bottom as i16],
+                [left as i16, top as i16],
+                [right as i16, top as i16],
+                [right as i16, bottom as i16],
+                [left as i16, bottom as i16],
             ],
             vertex_depths: [0x40; 4],
             descriptor_word: 0,
             color_word: 0,
         })
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| error.to_string())
+}
+
+/// One line of `text` in the notice's style, its first glyph at `left` on
+/// the baseline of a row whose top is `top`.
+pub(crate) fn draw_text<'f, 'r>(
+    scene: &mut SoftwareScene<'f, 'r>,
+    resources: RenderResources<'r>,
+    text: &[u8],
+    left: i32,
+    top: i32,
+) -> Result<(), String> {
+    draw_line(
+        scene,
+        resources,
+        text,
+        [left, top + BASELINE_DROP_PIXELS],
+        STYLE,
+        1.0,
+    )
+}
+
+/// One line of `text` in font 0 and H6 style `style`, its first glyph at
+/// `origin` on the baseline, every glyph `scale` times its size about that
+/// point.
+pub(crate) fn draw_line<'f, 'r>(
+    scene: &mut SoftwareScene<'f, 'r>,
+    resources: RenderResources<'r>,
+    text: &[u8],
+    origin: [i32; 2],
+    style: i32,
+    scale: f32,
+) -> Result<(), String> {
+    let font = resources.font(0).map_err(|error| error.to_string())?;
+    let style = resources.style(style).map_err(|error| error.to_string())?;
     draw_line_text(
         &mut LineTextRequest {
             text,
             font,
-            position_pixels: [left, top + BASELINE_DROP_PIXELS],
+            position_pixels: origin,
             color: MenuColor::from_word(style),
             base_color: MenuColor::from_word(INITIAL_GLYPH_BASE_WORD),
             context_origin_pixels: [0, 0],
         },
         &resources,
-        &mut Glyphs { scene, resources },
+        &mut Glyphs {
+            scene,
+            resources,
+            origin,
+            scale,
+        },
     )
     .map_err(|error| format!("{error:?}"))
 }
@@ -290,15 +348,26 @@ fn latin_1_name(font: &Font, name: &str) -> Option<Vec<u8>> {
         .collect()
 }
 
-/// The line's glyphs, drawn at once through the scene's pixels.
+/// The line's glyphs, drawn at once through the scene's pixels, `scale`
+/// times their size about `origin`.
 struct Glyphs<'a, 'f, 'r> {
     scene: &'a mut SoftwareScene<'f, 'r>,
     resources: RenderResources<'r>,
+    origin: [i32; 2],
+    scale: f32,
 }
 
 impl MenuTextHost for Glyphs<'_, '_, '_> {
     type Error = String;
-    fn submit_glyph(&mut self, glyph: MenuGlyphQuad) -> Result<(), String> {
+    fn submit_glyph(&mut self, mut glyph: MenuGlyphQuad) -> Result<(), String> {
+        if self.scale != 1.0 {
+            glyph.corners = glyph.corners.map(|corner| {
+                std::array::from_fn(|axis| {
+                    let origin = self.origin[axis] as f32;
+                    (origin + (f32::from(corner[axis]) - origin) * self.scale).round() as i16
+                })
+            });
+        }
         let mut command =
             glyph_command(self.resources, glyph).map_err(|error| error.to_string())?;
         self.scene

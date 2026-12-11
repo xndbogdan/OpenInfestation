@@ -67,6 +67,21 @@ pub enum PortText {
     ControllerConnected,
     /// The notice that a controller was removed.
     ControllerRemoved,
+    /// The controls overlay's start hint, after the key's name ("H for
+    /// controls").
+    ForControls,
+    /// The start hint's countdown, before the seconds left ("closing in 5").
+    ClosingIn,
+    /// The controls overlay's line for the weapon keys, in the words of
+    /// retail's Gun Select row.
+    Guns,
+    /// The controls overlay's line for the vehicle form keys, in the words
+    /// of retail's Next Mode row.
+    Modes,
+    /// The controls overlay's title, in the start hint's words.
+    Controls,
+    /// The controls overlay's last line, before the key that closes it.
+    HideList,
 }
 
 impl PortText {
@@ -297,6 +312,54 @@ impl PortText {
                 b"Mando desconectado",
                 b"Controller verwijderd",
             ],
+            Self::ForControls => [
+                b" for controls",
+                b" pour les commandes",
+                b" f\xfcr die Steuerung",
+                b" per i comandi",
+                b" para los controles",
+                b" voor de besturing",
+            ],
+            Self::ClosingIn => [
+                b"closing in ",
+                b"fermeture dans ",
+                b"schlie\xdft in ",
+                b"chiusura tra ",
+                b"se cierra en ",
+                b"sluit over ",
+            ],
+            Self::Guns => [
+                b"Guns",
+                b"Armes",
+                b"Gesch\xfctze",
+                b"Armi",
+                b"Armas",
+                b"Wapens",
+            ],
+            Self::Modes => [
+                b"Modes",
+                b"Modes",
+                b"Modi",
+                b"Modalit\xe0",
+                b"Modos",
+                b"Standen",
+            ],
+            Self::Controls => [
+                b"Controls",
+                b"Commandes",
+                b"Steuerung",
+                b"Comandi",
+                b"Controles",
+                b"Besturing",
+            ],
+            Self::HideList => [
+                b"Hide this list",
+                b"Masquer cette liste",
+                b"Liste ausblenden",
+                b"Nascondi questo elenco",
+                b"Ocultar esta lista",
+                b"Deze lijst verbergen",
+            ],
         };
         texts
             .get(usize::from(language))
@@ -338,6 +401,12 @@ mod tests {
             PortText::PreparingGraphics,
             PortText::ControllerConnected,
             PortText::ControllerRemoved,
+            PortText::ForControls,
+            PortText::ClosingIn,
+            PortText::Guns,
+            PortText::Modes,
+            PortText::Controls,
+            PortText::HideList,
         ] {
             for language in 0..6 {
                 assert!(!text.text(language).is_empty());

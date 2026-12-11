@@ -158,6 +158,7 @@ fn tabuchi_water_view_fits_the_widescreen_arena_and_overflows_retails() {
                 network_team_flag: 0,
                 infrared: false,
                 game,
+                traced_particles: false,
                 game_far: None,
             },
             &mut host,

@@ -378,6 +378,12 @@ impl<'a, S: ModelCommandServices<'a>> PrimitiveHost<'a> for ModelCommandBackend<
                         builder.place_gate_glint(corners);
                     }
                 }
+                // A transformer's core, in the colour its command drew.
+                if builder.core_tint.is_some() && effect_quad {
+                    if let Ok(Some(quad)) = crate::d3d_effect::read_effect_quad(&command) {
+                        builder.tint_core(&quad);
+                    }
+                }
                 builder.submitted(command.depth);
             } else if builder.has_pending() {
                 self.feed_order = Some(builder.submitted(command.depth));

@@ -152,15 +152,55 @@ struct LightSource {
     float radius;
     vec3 color;
     // 1 for a particle's light, which anything may shadow; nothing shadows
-    // an actor's (share_shadowed). 2 for a glowing model's (glow_light).
+    // an actor's (share_shadowed). 2 for a glowing model's (glow_light). 3
+    // for a Force Field's dome (glow_light too): `position` its centre,
+    // `radius` its radius. 4 for a glowing tube (a glow too: the
+    // transformer's core), lit from a point along it at random (is_tube).
     float particle;
     // Where it shines from: the actor carrying it (the headlamp lights the
-    // ground far ahead of its hull) or the particle shedding it.
+    // ground far ahead of its hull) or the particle shedding it; a glow's
+    // other end; a dome's height (x) and how far from its surface it
+    // lights (y).
     vec3 emitter;
     // How much it warms what it lights under thermal vision.
     float heat;
+    // How far across it is (world units; 0: a point, LIGHT_SIZE): the size
+    // a glow's highlight on metal takes (glow_light).
+    float size;
+    // A tube's plasma (scene_plasma.rs's flow): how brightly it burns now
+    // before its ripples, and where they stand (cycles); 1 and 0 for any
+    // other light.
+    float swell;
+    float ripple;
 };
 layout(set = 0, binding = 19, scalar) readonly buffer LightSources { LightSource sources[]; };
+
+// A Force Field's dome (kind 3).
+bool is_dome(LightSource source) {
+    return abs(source.particle - 3.0) < 0.5;
+}
+
+// A glowing tube (kind 4): a line glow whose every point shines, so each
+// look at it takes one at random (the transformer's core, whose foot stands
+// inside its housing: its nearest point lit nothing round it).
+bool is_tube(LightSource source) {
+    return source.particle > 3.5;
+}
+
+// How brightly a light burns at its eye-relative `point`: a tube's plasma
+// swells and its ripples rise up it (scene_plasma.rs's brightness, its
+// RIPPLE and WAVE), 1 on average; any other light as it is.
+const float PLASMA_RIPPLE = 0.3;
+const float PLASMA_WAVE = 260.0;
+
+float plasma(LightSource source, vec3 point) {
+    if (!is_tube(source)) {
+        return 1.0;
+    }
+    float height = frame.eye.y + point.y;
+    return source.swell
+        + PLASMA_RIPPLE * sin(6.2831853 * (height / PLASMA_WAVE + source.ripple));
+}
 // A primary hit's sun before its shadow (the world's, or the light its
 // model was shaded with), which the resolve takes times the visibility the
 // denoiser filters (`bounce_out`'s alpha): soft shadows.
@@ -526,13 +566,21 @@ Surface model_surface(int primitive, vec3 weights, Ray ray) {
     surface.albedo = unpack(a.color) * weights.x + unpack(b.color) * weights.y
         + unpack(c.color) * weights.z;
     Triangle triangle = triangles[primitive];
+    vec4 texel = vec4(0.0);
     if (triangle.texture != NO_TEXTURE) {
-        surface.albedo *= sample_texture(triangle.texture, uv, ray, a.position, b.position,
-                                         c.position, a.uv, b.uv, c.uv);
+        texel = sample_texture(triangle.texture, uv, ray, a.position, b.position,
+                               c.position, a.uv, b.uv, c.uv);
+        surface.albedo *= texel;
     }
     surface.albedo.rgb = to_linear(surface.albedo.rgb);
     // Retail draws the painted sky unlit too.
     surface.emissive = triangle.surface == SURFACE_EMISSIVE || triangle.surface == SURFACE_SKY;
+    // A painted lamp on a lit face (the barracks' door) shines as drawn;
+    // its glow lights round it.
+    uint painted = triangle.material >> PAINTED_LAMP_SHIFT;
+    if (painted != 0u && max(texel.r, max(texel.g, texel.b)) * 255.0 >= float(painted)) {
+        surface.emissive = true;
+    }
     // An unlit face the tuning makes glow brighter than retail drew it
     // (materials.emitters) sends its colour times its gain, past full light.
     if (surface.emissive && triangle_emitters[primitive] != NO_LIGHT) {
@@ -1005,26 +1053,90 @@ vec3 traced_sources(vec3 position, vec3 normal, vec3 face, bool model, inout uin
 
 // How far short of a glow its shadow ray stops: its own model's size.
 const float GLOW_CLEARANCE = 48.0;
+// How many points along a glowing tube light a primary hit (glow_light).
+const int TUBE_POINTS = 4;
+
+// The point of a Force Field's dome (a kind-3 source) toward eye-relative
+// `position` from its centre: on the half ellipsoid above the centre, its
+// radius across and its height up, and on its wall below.
+vec3 dome_toward(LightSource source, vec3 position) {
+    vec3 offset = position - source.position;
+    float across = length(offset.xz);
+    vec2 way = across > 1.0e-3 ? offset.xz / across : vec2(1.0, 0.0);
+    float radius = source.radius;
+    if (offset.y <= 0.0) {
+        return vec3(source.position.x + way.x * radius, position.y,
+                    source.position.z + way.y * radius);
+    }
+    vec2 scaled = normalize(vec2(across / max(radius, 1.0), offset.y / max(source.emitter.x, 1.0))
+                            + vec2(1.0e-6, 0.0));
+    return source.position + vec3(way.x * scaled.x * radius, scaled.y * source.emitter.x,
+                                  way.y * scaled.x * radius);
+}
+
+// Where a dome's light reaches eye-relative `position` from: its point
+// toward the position raised half the way to its nearest point. The dome
+// is a wall of light standing over what is by it; aimed at the point level
+// with it, the light's shadow ray grazed the ground and every bump cut it
+// off along a hard line. vk_device/trace.rs's dome_point is the same.
+vec3 dome_point(LightSource source, vec3 position) {
+    float near = length(dome_toward(source, position) - position);
+    return dome_toward(source, position + vec3(0.0, 0.5 * near, 0.0));
+}
+
+// Where a glow (kind 2, 3 or 4) shines on eye-relative `position` from: a
+// point glow's place, a line glow's nearest point, a tube's point at random
+// along it, a dome's point toward it.
+vec3 glow_point(LightSource source, vec3 position, inout uint seed) {
+    if (is_dome(source)) {
+        return dome_point(source, position);
+    }
+    vec3 span = source.emitter - source.position;
+    if (is_tube(source)) {
+        return source.position + span * random(seed);
+    }
+    float len2 = dot(span, span);
+    return len2 > 0.0
+        ? source.position + span * clamp(dot(position - source.position, span) / len2, 0.0, 1.0)
+        : source.emitter;
+}
+
+// How far a glow lights from where it shines: a dome from its surface.
+float glow_reach(LightSource source) {
+    return is_dome(source) ? source.emitter.y : source.radius;
+}
 
 // A glow's light at an eye-relative point facing `normal`, unshadowed, and
 // the way and distance to its nearest point; false for a source that is no
 // glow or lies out of reach.
+bool glow_share_from(LightSource source, vec3 emitter, vec3 position, vec3 normal, out vec3 light,
+                     out vec3 direction, out float reach);
+
 bool glow_share(LightSource source, vec3 position, vec3 normal, out vec3 light,
-                out vec3 direction, out float reach) {
+                out vec3 direction, out float reach, inout uint seed) {
     light = vec3(0.0);
     direction = vec3(0.0);
     reach = 0.0;
     if (source.particle < 1.5) {
         return false;
     }
-    vec3 span = source.emitter - source.position;
-    float len2 = dot(span, span);
-    vec3 emitter = len2 > 0.0
-        ? source.position + span * clamp(dot(position - source.position, span) / len2, 0.0, 1.0)
-        : source.emitter;
+    vec3 emitter = glow_point(source, position, seed);
+    if (!glow_share_from(source, emitter, position, normal, light, direction, reach)) {
+        return false;
+    }
+    light *= plasma(source, emitter);
+    return true;
+}
+
+// glow_share's light from the glow's point `emitter`.
+bool glow_share_from(LightSource source, vec3 emitter, vec3 position, vec3 normal, out vec3 light,
+                     out vec3 direction, out float reach) {
+    light = vec3(0.0);
+    direction = vec3(0.0);
+    reach = 0.0;
     vec3 toward = emitter - position;
     float d2 = dot(toward, toward);
-    float r2 = source.radius * source.radius;
+    float r2 = glow_reach(source) * glow_reach(source);
     if (d2 >= r2) {
         return false;
     }
@@ -1046,7 +1158,31 @@ vec3 glow_light(vec3 position, vec3 normal, vec3 face, inout uint seed) {
         vec3 light;
         vec3 direction;
         float reach;
-        if (!glow_share(sources[i], position, normal, light, direction, reach)) {
+        if (is_tube(sources[i])) {
+            // A tube from TUBE_POINTS points evenly along it, a shadow ray
+            // each: one at random grained the light it laid on what it lit,
+            // which the denoiser does not gather.
+            LightSource tube = sources[i];
+            vec3 span = tube.emitter - tube.position;
+            for (int k = 0; k < TUBE_POINTS; k++) {
+                vec3 at = tube.position + span * ((float(k) + 0.5) / float(TUBE_POINTS));
+                if (!glow_share_from(tube, at, position, normal, light, direction, reach)) {
+                    continue;
+                }
+                light *= plasma(tube, at) / float(TUBE_POINTS);
+                if (reach > GLOW_CLEARANCE) {
+                    light *= light_visibility(position + face * 0.5 + normal * frame.shadow_lift,
+                                              direction, reach, GLOW_CLEARANCE, 1, LIGHT_SIZE,
+                                              face, false, seed);
+                }
+                sum += light;
+                float wrap = 0.5 + 0.5 * dot(normal, direction);
+                add_highlight(normal, direction, reach, max(LIGHT_SIZE, tube.size),
+                              light / max(wrap * wrap, 1.0e-4));
+            }
+            continue;
+        }
+        if (!glow_share(sources[i], position, normal, light, direction, reach, seed)) {
             continue;
         }
         if (reach > GLOW_CLEARANCE) {
@@ -1057,8 +1193,11 @@ vec3 glow_light(vec3 position, vec3 normal, vec3 face, inout uint seed) {
         sum += light;
         // Its strength without glow_share's wrapped facing: where that is
         // near nothing the surface faces away and has no highlight either.
+        // At its own size: a silo's core, a field's wall, mirrored as a
+        // 40-unit point, left the metal by it dark (2026-12-08).
         float wrap = 0.5 + 0.5 * dot(normal, direction);
-        add_highlight(normal, direction, reach, LIGHT_SIZE, light / max(wrap * wrap, 1.0e-4));
+        add_highlight(normal, direction, reach, max(LIGHT_SIZE, sources[i].size),
+                      light / max(wrap * wrap, 1.0e-4));
     }
     return sum;
 }
@@ -1128,7 +1267,11 @@ vec3 bounce_candidate(int index, vec3 position, vec3 normal, bool model, bool gr
         if (source.particle > 1.5) {
             kind = 1;
             vec3 light;
-            if (!glow_share(source, position, normal, light, toward, reach)) {
+            // The same point along a tube however often this light is
+            // asked for at this hit this frame: weighed, then shadowed.
+            uint seed = hash(floatBitsToUint(position.x) ^ hash(floatBitsToUint(position.z)
+                                                                ^ hash(uint(frame.frame_index) + uint(index))));
+            if (!glow_share(source, position, normal, light, toward, reach, seed)) {
                 return vec3(0.0);
             }
             return light;
@@ -1535,7 +1678,8 @@ vec3 mirrored_effects(vec3 origin, vec3 direction, float t) {
         vec3 color = unpack(a.color).rgb * shade_a * weights.x
             + unpack(b.color).rgb * shade_b * weights.y
             + unpack(c.color).rgb * shade_c * weights.z;
-        sum += textureLod(textures[nonuniformEXT(triangle.texture)], uv, 1.0).rgb * color;
+        float gain = (triangle.material & FIELD_GLOW) != 0u ? frame.field_mirrors : 1.0;
+        sum += textureLod(textures[nonuniformEXT(triangle.texture)], uv, 1.0).rgb * color * gain;
     }
     return sum * frame.effect_mirrors;
 }
@@ -2166,7 +2310,7 @@ vec3 sunk_glow(vec3 start, vec3 direction, vec3 body) {
         int primitive = rayQueryGetIntersectionPrimitiveIndexEXT(query, false)
             + int(frame.glow_first);
         Triangle triangle = triangles[primitive];
-        if (triangle.texture == NO_TEXTURE) {
+        if (triangle.texture == NO_TEXTURE || (triangle.material & OUTSIDE_GLOW) != 0u) {
             continue;
         }
         vec2 bary = rayQueryGetIntersectionBarycentricsEXT(query, false);
@@ -2293,10 +2437,11 @@ vec3 water_surface_glints(vec3 position, vec3 direction, vec3 normal, vec3 face,
     // sparkles in its ripples.
     for (int i = 0; i < int(frame.light_count); i++) {
         LightSource source = sources[i];
-        vec3 span = source.particle > 1.5 ? source.emitter - source.position : vec3(0.0);
+        bool dome = is_dome(source);
+        vec3 span = source.particle > 1.5 && !dome ? source.emitter - source.position : vec3(0.0);
         float len2 = dot(span, span);
-        vec3 point = source.position;
-        vec3 emitter = source.emitter;
+        vec3 point = dome ? dome_point(source, position) : source.position;
+        vec3 emitter = dome ? point : source.emitter;
         if (len2 > 1.0e-4) {
             vec3 w0 = position - source.position;
             float b = dot(mirrored, span);
@@ -2309,14 +2454,14 @@ vec3 water_surface_glints(vec3 position, vec3 direction, vec3 normal, vec3 face,
             emitter = point;
         }
         vec3 toward = point - position;
-        float r2 = source.radius * source.radius;
+        float r2 = dome ? source.emitter.y * source.emitter.y : source.radius * source.radius;
         float d2 = dot(toward.xz, toward.xz);
         if (d2 < r2) {
             vec3 from = normalize(emitter - position);
             float shine = pow(max(dot(normal, normalize(from - direction)), 0.0),
                               120.0 * frame.water_glint_sharpness);
-            color += max(source.color, 0.0) * (1.0 - d2 / r2) * shine * 2.0
-                * frame.water_glint_gain * (1.0 - cover) * edge;
+            color += max(source.color, 0.0) * plasma(source, point) * (1.0 - d2 / r2) * shine
+                * 2.0 * frame.water_glint_gain * (1.0 - cover) * edge;
         }
     }
     float roughness = max(frame.lamp_water_gloss, 0.02);
@@ -3467,10 +3612,14 @@ void main() {
     }
     // The diffuse less what the surface reflects, and none of a metal's,
     // on every face: once only on those the sun reached, a metal's faces
-    // turned from the sun took the local lights' diffuse light whole.
+    // turned from the sun took the local lights' diffuse light whole. Seen
+    // at least as squarely as its face: a model's normal may lean away from
+    // the eye on a face turned toward it, and there the Fresnel of a grazing
+    // view left no diffuse at all (the hovercraft's ducts black from behind,
+    // their normals leaning back to their fans, 2026-12-08).
     if (highlighted) {
-        float diffuse = (1.0 - surface.metal)
-            * (1.0 - fresnel(vec3(0.04), dot(surface.normal, -direction)).x);
+        float seen_from = max(dot(surface.normal, -direction), dot(surface.face, -direction));
+        float diffuse = (1.0 - surface.metal) * (1.0 - fresnel(vec3(0.04), seen_from).x);
         direct *= diffuse;
         sun *= diffuse;
         // The local lights' highlights are not the sun's: no sun shadow on

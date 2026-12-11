@@ -719,3 +719,30 @@ Run folders in `.tmp\plan-round\runs\`. Helpers
 `pair.py`, `mockup.py`, and in `scripts/`: `dump2.py` (one model's
 corners, normals and commands), `rings.py` (the ring scan), `lit.py`
 (lighting kinds and children), `names.py`, `spr.py`, `sprsheet.py`.
+
+## The breakable silos (2026-12-08)
+
+The user asked for the undamaged silo, `platforma` (H8 164, child of the
+furniture model H8 163 `platform` at state 0), to be rounded like the
+wheels, its light looking wrong on retail's eight facets, and dented. It is
+a regular eight-sided prism about Y (radius 111.2, centred at z = +2), its
+barrel 109 to 306 high, tapering to 77 at 349 and to 80 at 66, so the
+round split takes it as it takes `f03silo1/2` (`round.parts`, axis `y`,
+centre `[0, 0, 2]`).
+
+The dents are new (`round_parts::subdivide`, `round_parts::dent`, tuning
+`dents`). After the split, every edge longer than half a dent's `size` is
+halved again and again, each new point on the round surface between its
+ends; an edge is cut by its length alone and its halves are placed from its
+ends alone, so faces sharing an edge cut it alike. Every corner is then
+pushed out from the axis (or in) by up to `depth` units, by two octaves of
+smooth value noise at its place on the part, offset by the part's own world
+place, so each silo dents its own way. Its normal tilts by the noise's
+slope. The dents fade to nothing over `fade` at the ends of the heights
+`along`, so the barrel meets its tapers and feet unbroken. A new corner
+takes the mean of the two it halves for its texture, colour, shade and fog,
+so a four-cornered face's texture stays exact. Parts smaller than 6 pixels
+a dent on screen are not dented (`scene_capture::DENT_PIXELS`). The raster
+draws retail's facets. Shipped: depth 2.5, size 70, along 109 to 306, fade
+30. `dented_sides_meet_without_a_crack` and
+`dents_stay_within_their_depth_and_their_heights` pin it.

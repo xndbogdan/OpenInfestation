@@ -303,6 +303,12 @@ impl SdlInput {
         self.last_input == LastInput::Pad
     }
 
+    /// The pad's native type (2, 8 or 9), from its notifications alone, once
+    /// one has been read.
+    pub fn pad_native_type(&self) -> Option<u8> {
+        self.pad.as_ref().map(|pad| pad.native_type)
+    }
+
     /// Eligible native type 0, proven by the physical keyboard constructor.
     /// Binding installation and input-context selection remain caller-owned.
     pub fn frontend_device(&self) -> FrontendDevice {

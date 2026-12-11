@@ -501,6 +501,23 @@ pub struct RoundPart {
     pub radius: Option<[f32; 2]>,
     #[serde(default)]
     pub along: Option<[f32; 2]>,
+    #[serde(default)]
+    pub dents: Option<DentTuning>,
+}
+
+/// A round part's dented metal (the silos, 2026-12-08: the user's wish,
+/// their light looked too smooth on retail's facets): its surface pushed in
+/// and out by up to `depth` units in dents about `size` across, between
+/// the heights `along` its axis (from its centre), fading out over `fade`
+/// at each end so it meets the rest of its model unbroken. Each placed part
+/// dents its own way.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DentTuning {
+    pub depth: f32,
+    pub size: f32,
+    pub along: [f32; 2],
+    pub fade: f32,
 }
 
 /// A model's own axis a round part turns about, or `Sphere`, every axis: a
@@ -757,6 +774,13 @@ pub struct SkyTuning {
     /// so the sky's light is tuned apart from its look
     /// ([the plan](../../../docs/rt-plans/full-path-tracing.md)).
     pub light: f32,
+    /// How much of the world's light (retail's tint: the sun and its
+    /// ambient) the tracer lights it by (1: retail's). Below 1 the world
+    /// stands at dusk or night under the tracer alone, so its lamps show
+    /// (2026-12-08, the user: Terra Nova's lamps "help with visibility and
+    /// there was a need for them there", yet retail's Terra Nova is bright).
+    #[serde(default = "whole")]
+    pub daylight: f32,
     /// A world hanging in the sky (Foldrak Noir's "enormous artificial
     /// alien homeworld"): none keeps the sky empty.
     #[serde(default)]
@@ -989,8 +1013,9 @@ pub struct MaterialTuning {
     /// them under the tracer (lights, signs, the logo), each with how many
     /// times (`*` as in `names`; 1: as retail). They light what is near them
     /// as brightly, and show past full light (the tonemap pales them). Which
-    /// ones is a choice (the full path tracing plan's stage 5): none by
-    /// default, every emitter as retail drew it.
+    /// ones is a choice (the full path tracing plan's stage 5): every emitter
+    /// as retail drew it but the damaged silos' green core (`dplatb`,
+    /// `dplatc`; 2026-12-08, the user's wish: it lights more).
     #[serde(default)]
     pub emitters: Vec<(String, f32)>,
     /// Model names whose faces in `sprites` glow with their vehicle's
@@ -1004,6 +1029,71 @@ pub struct MaterialTuning {
     /// grip, they dim as its engine's load drops.
     #[serde(default)]
     pub thrust_glows: Vec<ThrustGlow>,
+    /// The Force Fields' domes, traced whole in or out of view
+    /// ([`FieldDomeTuning`]).
+    #[serde(default)]
+    pub force_fields: FieldDomeTuning,
+    /// Model names (`*` as in `names`) whose objects' lights from retail's
+    /// grid shine from this high above the object, where its draw laid no
+    /// glowing part near the light this frame
+    /// ([`crate::scene_feed::SceneFeed::place_object_lights`]): the grid
+    /// knows no height, and left them on the ground. Also the furniture
+    /// lamps (`alliedpost`, `emitter`) whose invisible terrain lights stand
+    /// beside them, above the furniture's base. Measured from each model's
+    /// glowing parts (its unlit, additive faces, edges and billboards over
+    /// its animation), else its mid-height (2026-12-08).
+    #[serde(default)]
+    pub light_heights: Vec<(String, f32)>,
+    /// Furniture model names (`*` as in `names`, the record's own model, not
+    /// its parts') drawn for the tracer alone where the view did not draw
+    /// them, within its sphere round the eye
+    /// (`world_scene::outside_furniture`): the scenery whose glow lights
+    /// and shows in reflections from behind and beside the eye (the
+    /// breakable silos, the lamps).
+    #[serde(default)]
+    pub outside: Vec<String>,
+}
+
+impl MaterialTuning {
+    /// Whether furniture of the model named `name` is traced outside the
+    /// view ([`Self::outside`]).
+    pub fn kept_outside(&self, name: &str) -> bool {
+        self.outside
+            .iter()
+            .any(|pattern| glob(pattern.as_bytes(), name.as_bytes()))
+    }
+
+    /// How high above its object the light of a model named `name` shines
+    /// from, if the tuning says.
+    pub fn light_height_of(&self, name: &str) -> Option<f32> {
+        self.light_heights
+            .iter()
+            .find(|(pattern, _)| glob(pattern.as_bytes(), name.as_bytes()))
+            .map(|&(_, height)| height)
+    }
+}
+
+/// A Force Field's dome under the tracer, which retail lets light nothing:
+/// how brightly the metal and the water mirror it, times its sprites at
+/// their full colour in the light's hue (1: one layer of the dome as
+/// bright as its sprites; the raster's quads, mirrored as discs, once
+/// added several layers), and the light its surface sheds on what is near,
+/// its strength (the light's hue times it) and its reach from the surface
+/// in world units (0: none), that strength taken whole where the world's
+/// light (the tracer's sun and ambient, their channels' mean) reaches
+/// `daylight` and the world's share of it below (0: always whole), so a
+/// field reads alike against a dark world and a sunlit one. 2026-12-08: the
+/// user's wish, a field lights the craft green from behind as from in
+/// front, mirrors as brightly as its discs did, and scales with the
+/// world's light (at 0.5 whole it flooded world 3's dark ground; daylight
+/// 2.1 is sunlit Pillier Stren's, world 3's 1.2).
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FieldDomeTuning {
+    pub mirror: f32,
+    pub light: (f32, f32),
+    #[serde(default)]
+    pub daylight: f32,
 }
 
 /// A model's faces that glow with its vehicle's thrust
@@ -1040,9 +1130,22 @@ pub struct GateTuning {
 /// A model that glows: `[name, strength, reach]`, its light its sprite's
 /// colour times the strength, or `[name, strength, reach, [r, g, b]]` in
 /// that colour (0 to 1) instead, or `{"name", "strength", "reach",
-/// "sprites"}`, its light only from its parts in those sprites, and with
+/// "sprites"}`, its light only from its parts in those sprites (none
+/// listed: all its parts), in `"color"` if given, and with
 /// `"gather"` its parts that far apart (world units) give lights of their
-/// own (the VTOL's two jets).
+/// own (the VTOL's two jets). A glow's parts are its additive faces, edges
+/// and billboards; with `"unlit": true` its faces retail drew unlit in
+/// those sprites too (the silos' green core, which is opaque). With
+/// `"lamp": true` it is a lamp's: a light of retail's beside it shines from
+/// it, and it gives no light of its own
+/// ([`crate::scene_feed::SceneFeed::place_object_lights`]); with `"keep":
+/// true` as well it keeps its own light, and that light of retail's gives
+/// none (the transformer's orange core, whose glow the dim fills of retail's
+/// beside 8 of them had taken away). With `"line": [from, to]` it
+/// shines from a line along its gathered parts' longest side, over that
+/// share of it from its least end (the transformer's tall core above its
+/// foot, which stands in its housing), not from their middle
+/// ([`crate::scene_feed::SceneFeed::stretch_line_glows`]).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(untagged)]
 pub enum GlowEntry {
@@ -1055,21 +1158,55 @@ pub enum GlowEntry {
         name: String,
         strength: f32,
         reach: f32,
+        /// Empty: every sprite of the model's.
+        #[serde(default)]
         sprites: Vec<i16>,
+        /// Its own colour (0 to 1) instead of its sprites'.
+        #[serde(default)]
+        color: Option<[f32; 3]>,
         #[serde(default)]
         gather: Option<f32>,
+        #[serde(default)]
+        unlit: bool,
+        #[serde(default)]
+        lamp: bool,
+        #[serde(default)]
+        keep: bool,
+        #[serde(default)]
+        line: Option<[f32; 2]>,
+        /// Lit faces in its sprites whose texels at least this bright (0
+        /// to 1) are painted lamps: they shine unlit, and the face lights
+        /// in their colour.
+        #[serde(default)]
+        texels: Option<f32>,
+        /// Its sprites whose faces are retail's painted light (the
+        /// barracks' beams): nobody draws them while its light is traced.
+        #[serde(default)]
+        baked: Vec<i16>,
     },
 }
 
 /// The light a glowing model gives: its strength, its reach (world units)
-/// and its colour, if not its sprite's; and how far apart its parts give
-/// lights of their own, if not a quarter of its reach.
+/// and its colour, if not its sprite's; how far apart its parts give
+/// lights of their own, if not a quarter of its reach; and whether its
+/// unlit faces light as well as its additive parts.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Glow {
     pub strength: f32,
     pub reach: f32,
     pub color: Option<[f32; 3]>,
     pub gather: Option<f32>,
+    pub unlit: bool,
+    /// A lamp's: retail's light beside it takes it ([`GlowEntry`]).
+    pub lamp: bool,
+    /// A lamp's that keeps its light: retail's beside it gives none
+    /// ([`GlowEntry`]).
+    pub keep: bool,
+    /// A line along that share of its parts, not a point ([`GlowEntry`]).
+    pub line: Option<[f32; 2]>,
+    /// A painted lamp's: its lit faces' texels at least this bright shine
+    /// ([`GlowEntry`]).
+    pub texels: Option<f32>,
 }
 
 /// A sprite's own material ([`MaterialTuning::sprites`]).
@@ -1118,7 +1255,7 @@ impl MaterialTuning {
     /// `sprite`, if they glow.
     pub fn glow_of(&self, name: &str, sprite: i16) -> Option<Glow> {
         self.glows.iter().find_map(|entry| {
-            let (pattern, strength, reach, color, sprites, gather) = match entry {
+            let (pattern, strength, reach, color, sprites, gather, unlit, lamp, keep, line, texels) = match entry {
                 GlowEntry::Tinted(pattern, strength, reach, color) => (
                     pattern,
                     *strength,
@@ -1126,17 +1263,44 @@ impl MaterialTuning {
                     Some(color.map(|c| c.clamp(0.0, 1.0))),
                     None,
                     None,
+                    false,
+                    false,
+                    false,
+                    None,
+                    None,
                 ),
                 GlowEntry::Sprite(pattern, strength, reach) => {
-                    (pattern, *strength, *reach, None, None, None)
+                    (pattern, *strength, *reach, None, None, None, false, false, false, None, None)
                 }
                 GlowEntry::Sprites {
                     name,
                     strength,
                     reach,
                     sprites,
+                    color,
                     gather,
-                } => (name, *strength, *reach, None, Some(sprites), *gather),
+                    unlit,
+                    lamp,
+                    keep,
+                    line,
+                    texels,
+                    ..
+                } => (
+                    name,
+                    *strength,
+                    *reach,
+                    color.map(|color| color.map(|c| c.clamp(0.0, 1.0))),
+                    (!sprites.is_empty()).then_some(sprites),
+                    *gather,
+                    *unlit,
+                    *lamp,
+                    *keep,
+                    line.map(|[from, to]| {
+                        let from = from.clamp(0.0, 1.0);
+                        [from, to.clamp(from, 1.0)]
+                    }),
+                    texels.map(|bright| bright.clamp(0.0, 1.0)),
+                ),
             };
             (glob(pattern.as_bytes(), name.as_bytes())
                 && sprites.is_none_or(|sprites| sprites.contains(&sprite)))
@@ -1145,7 +1309,23 @@ impl MaterialTuning {
                 reach: reach.max(1.0),
                 color,
                 gather: gather.map(|apart| apart.max(0.0)),
+                unlit,
+                lamp,
+                keep,
+                line,
+                texels,
             })
+        })
+    }
+
+    /// Whether the faces of the model named `name` in sprite `sprite` are
+    /// retail's painted light its traced glow replaces ([`GlowEntry`]).
+    pub fn baked(&self, name: &str, sprite: i16) -> bool {
+        self.glows.iter().any(|entry| match entry {
+            GlowEntry::Sprites { name: pattern, baked, .. } => {
+                glob(pattern.as_bytes(), name.as_bytes()) && baked.contains(&sprite)
+            }
+            _ => false,
         })
     }
 
@@ -1980,9 +2160,18 @@ mod tests {
         let quenched = ModernTuning::read(Some(r#"{"materials": {"glows": []}}"#)).unwrap();
         assert_eq!(quenched.materials().glow_of("token02", 0), None);
         assert_eq!(defaults.materials().field_of("gatebod"), None);
-        // Every emitter as retail drew it, unless the tuning names it.
-        assert!(defaults.materials().emitters.is_empty());
+        // Every emitter as retail drew it, unless the tuning names it: only
+        // the damaged silos' green core (2026-12-08) lights more.
+        let named: Vec<&str> = defaults
+            .materials()
+            .emitters
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect();
+        assert_eq!(named, ["dplatb", "dplatc"]);
         assert_eq!(defaults.materials().emitter_of("titleinfestation"), 1.0);
+        assert_eq!(defaults.materials().emitter_of("platforma"), 1.0);
+        assert!(defaults.materials().emitter_of("dplatb") > 1.0);
         let signs = ModernTuning::read(Some(
             r#"{"materials": {"names": [], "emitters": [["sign*", 3.0], ["dark", -1.0]]}}"#,
         ))
@@ -2020,8 +2209,25 @@ mod tests {
                 reach: 300.0,
                 color: Some([1.0, 0.5, 1.0]),
                 gather: None,
+                unlit: false,
+                lamp: false,
+                keep: false,
+                line: None,
+                texels: None,
             })
         );
+        // A painted lamp's bright texels, and the painted light its glow
+        // replaces.
+        let painted = ModernTuning::read(Some(
+            r#"{"materials": {"glows": [{"name": "bunk*", "strength": 1.0, "reach": 600.0,
+                "sprites": [234], "texels": 1.5, "baked": [575]}]}}"#,
+        ))
+        .unwrap();
+        let painted = painted.materials();
+        assert_eq!(painted.glow_of("bunkers", 234).unwrap().texels, Some(1.0));
+        assert!(painted.baked("bunkers", 575));
+        assert!(!painted.baked("bunkers", 234));
+        assert!(!painted.baked("arrow", 575));
     }
 
     /// The sky stays retail's painted one unless switched, everywhere or
@@ -2037,6 +2243,36 @@ mod tests {
         assert_eq!(tuning.sky(1).style, SkyStyle::Modern);
         for world in (0..=33).filter(|world| *world != 1) {
             assert!(!tuning.sky(world).precip.with_night, "world {world}");
+        }
+    }
+
+    /// The power transformer glows orange from any of its parts, and is a
+    /// lamp that keeps its light: the dim fill of retail's beside 8 of the
+    /// 28 gives none in its stead, so it is lit once, and orange (that fill
+    /// had taken its glow away, 2026-12-10). It shines from its core above
+    /// the quarter that stands in its housing.
+    #[test]
+    fn the_transformer_is_an_orange_lamp() {
+        let tuning = ModernTuning::defaults();
+        for sprite in [0, 342, 999] {
+            let glow = tuning.materials().glow_of("util04", sprite).unwrap();
+            assert_eq!(glow.color, Some([1.0, 0.42, 0.12]));
+            assert!(glow.lamp && glow.keep);
+            assert_eq!(glow.line, Some([0.25, 1.0]));
+            assert_eq!((glow.strength, glow.reach), (1.0, 800.0));
+        }
+    }
+
+    /// Terra Nova stands at dusk under the tracer, so its lamps show, and
+    /// Helniazine a little darker (the user's picks of renders at several
+    /// levels); every other world keeps its light.
+    #[test]
+    fn terra_nova_and_helniazine_stand_at_dusk() {
+        let tuning = ModernTuning::defaults();
+        assert_eq!(tuning.sky(2).daylight, 0.45);
+        assert_eq!(tuning.sky(6).daylight, 0.7);
+        for world in (0..=33).filter(|world| ![2, 6].contains(world)) {
+            assert_eq!(tuning.sky(world).daylight, 1.0, "world {world}");
         }
     }
 
