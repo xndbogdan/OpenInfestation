@@ -131,6 +131,8 @@ pub struct AppIo<'a, 't> {
     pub notifications: &'a mut Vec<InputNotification>,
     /// The port's pad hot-plug notice, presented with the frame.
     pub pad_notice: &'a mut crate::pad_notice::PadNotice,
+    /// The port's controls overlay and start hint, presented with the frame.
+    pub controls_overlay: &'a mut crate::controls_overlay::ControlsOverlay,
     pub now_micros: u64,
     pub(super) clock: &'a mut super::AppClock,
     pub(super) loading_stats: &'a mut super::loading::LoadingPresentationStats,
@@ -897,6 +899,16 @@ impl SessionFrameHost for AppFrame<'_, '_, '_, '_> {
             .frontend
             .settings
             .residency_language();
+        // Port-only controls overlay and start hint, drawn the same way.
+        if let Err(error) = self.io.controls_overlay.draw_current(
+            &mut *render.scene,
+            render.resources,
+            render.dimensions,
+            &*self.session,
+            self.io.now_micros,
+        ) {
+            eprintln!("Infestation: the controls overlay failed: {error}");
+        }
         if let Err(error) = self.io.pad_notice.draw_current(
             &mut *render.scene,
             render.resources,

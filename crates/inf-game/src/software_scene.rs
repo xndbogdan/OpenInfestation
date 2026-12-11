@@ -29,6 +29,7 @@ pub use current_resources::{
     ResourceLoanPhaseError,
 };
 pub use flash::SoftwareFlashError;
+pub(crate) use furniture::{draw_furniture_hits, FurnitureHits};
 pub use furniture::{
     FurnitureSceneOmission, FurnitureSceneReport, SoftwareFurnitureInputs,
     SoftwareTerrainDrawRequest,
@@ -734,6 +735,9 @@ thread_local! {
     /// those faces, its wheels and its exhausts.
     pub(crate) static FEED_ENDED: std::cell::RefCell<(Vec<crate::object_runtime::ObjectId>, [usize; 3])> =
         const { std::cell::RefCell::new((Vec::new(), [0; 3])) };
+    /// Tests: the last scene feed's glow triangles in the view and outside
+    /// it, and its emitters, as its frame ended.
+    pub(crate) static FEED_GLOWS: std::cell::Cell<[usize; 3]> = const { std::cell::Cell::new([0; 3]) };
 }
 
 fn feed_untraced() -> bool {
@@ -803,6 +807,26 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
         self.scene_feed.as_mut()
     }
 
+    /// The H8 slot a furniture record's H11 `lookup` draws, if resident.
+    pub(crate) fn furniture_model_slot(
+        &self,
+        lookup: inf_formats::TerrainResourceLookup,
+    ) -> Option<u16> {
+        let table = crate::world_furniture_effect::resident::resident_placement_table(
+            self.resources.resident_runtime(),
+        )
+        .ok()?;
+        table
+            .slots
+            .get(usize::from(lookup.raw()))
+            .map(|slot| slot.resource_word)
+    }
+
+    /// The name of H8 model `slot`, if resident and named.
+    pub(crate) fn model_name(&self, slot: u16) -> Option<String> {
+        self.resources.model_name(slot)
+    }
+
     /// Resolve the feed's sprites to the textures the raster would sample
     /// and trace the world into the frame. The next flush then replays only
     /// what the feed did not take.
@@ -817,6 +841,8 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             crate::scene_capture::capture_emitter(builder, command);
         }
         builder.settle_faces();
+        builder.feed.place_object_lights();
+        builder.feed.stretch_line_glows();
         // The raster's blended faces a traced face was drawn after: retail's
         // later draw covered them but for its keyed texels, so the device
         // lays them behind it.
@@ -896,6 +922,11 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
                 .texture
                 .and_then(|sprite| slots.get(sprite as usize).copied().flatten());
         }
+        for dome in &mut feed.domes {
+            dome.texture = dome
+                .texture
+                .and_then(|sprite| slots.get(sprite as usize).copied().flatten());
+        }
         let textures: Vec<_> = allocations
             .iter()
             .filter_map(|allocation| self.pixels.textures.get(*allocation))
@@ -948,6 +979,22 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             }
         }
         if self.pixels.frame.trace_world(&builder.feed, &textures) {
+            // The transformers' cores, flowing as plasma in their sprites'
+            // texels.
+            let plasma = crate::scene_plasma::fans(
+                &builder.feed.camera,
+                &builder.feed.cores,
+                builder.feed.clock_micros,
+                |sprite, at| {
+                    resolved
+                        .get(sprite as usize)
+                        .copied()
+                        .flatten()
+                        .and_then(|(allocation, _, _)| self.pixels.textures.get(allocation))
+                        .map_or([0.0; 3], |texture| crate::scene_plasma::strip_texel(texture, at))
+                },
+            );
+            self.pixels.frame.add_light_fans(&plasma);
             for (look, gate) in gates.iter().enumerate() {
                 let own_bolts: Vec<_> = bolts
                     .iter()
@@ -1063,6 +1110,19 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
                         builder.feed.exhausts.len(),
                     ],
                 )
+            });
+            #[cfg(test)]
+            FEED_GLOWS.set({
+                let glows = builder
+                    .feed
+                    .triangles
+                    .iter()
+                    .filter(|t| t.surface == crate::scene_feed::SceneSurface::Glow);
+                [
+                    glows.clone().filter(|t| !t.culled).count(),
+                    glows.filter(|t| t.culled).count(),
+                    builder.feed.emitters.len(),
+                ]
             });
             builder.motion.finish_frame();
             self.pixels.frame.keep_motion(builder.motion);
@@ -1381,7 +1441,8 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
     /// what they queue for the raster goes to an arena of its own, dropped
     /// after with any stop it latched, so the raster draws nothing of them.
     /// Nor does the frame draw anything of theirs over the view: the gates'
-    /// lightning, flares and fields they laid go too, and the exhausts and
+    /// lightning, flares and fields and the transformers' cores they laid
+    /// go too, and the exhausts and
     /// wheels (the trails in the mist, the wakes by wheel) that retail's
     /// draw never laid for the hull in first person. None without a feed.
     pub(crate) fn feed_only<T>(&mut self, draw: impl FnOnce(&mut Self) -> T) -> Option<T> {
@@ -1392,6 +1453,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             feed.feed.arcs.len(),
             feed.feed.exhausts.len(),
             feed.feed.wheels.len(),
+            feed.feed.cores.len(),
         );
         feed.culled = true;
         let first = feed.feed.triangles.len();
@@ -1414,6 +1476,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             feed.feed.arcs.truncate(overlays.2);
             feed.feed.exhausts.truncate(overlays.3);
             feed.feed.wheels.truncate(overlays.4);
+            feed.feed.cores.truncate(overlays.5);
         }
         Some(drawn)
     }

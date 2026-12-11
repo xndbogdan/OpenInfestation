@@ -458,3 +458,16 @@ fn mean_colour_takes_the_coloured_texels_brightest_channel_one() {
     // Nothing drawn: white.
     assert_eq!(test_texture([2, 2], |_, _| [0; 4]).mean_colour(), [1.0; 3]);
 }
+
+/// A painted lamp shines in its bright texels' plain mean: a grey door with
+/// a warm lamp shines warm; a texture with nothing that bright gives none.
+#[test]
+fn bright_colour_takes_only_the_bright_texels() {
+    let door = test_texture([4, 4], |x, y| match (x, y) {
+        (1, 1) => [240, 200, 120, 255],
+        (2, 2) => [0, 0, 0, 0],
+        _ => [120, 120, 130, 255],
+    });
+    assert_eq!(door.bright_colour(0.8), Some([1.0, 200.0 / 240.0, 0.5]));
+    assert_eq!(door.bright_colour(0.99), None);
+}

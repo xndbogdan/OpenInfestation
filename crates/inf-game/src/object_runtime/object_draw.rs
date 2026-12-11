@@ -1518,6 +1518,23 @@ impl ObjectArena {
         })
     }
 
+    /// Port option, the tracer's: the H8 slot of the model `source` draws
+    /// (a light's object, whose model sets where its light shines from);
+    /// none for an object that draws no model: a terrain light whose draw
+    /// gate is 0 (00461C30) names a model it never draws.
+    pub(crate) fn model_slot_of(&self, source: ObjectId) -> Option<u16> {
+        if let ObjectClass::TerrainLight { light, .. }
+        | ObjectClass::RotatingTerrainLight { light, .. } = &self.object(source).ok()?.class
+        {
+            if light.as_ref().is_none_or(|light| light.draw_gate == 0) {
+                return None;
+            }
+        }
+        self.draw_model_word(source)
+            .ok()
+            .filter(|&word| word != 0 && word != 0xffff)
+    }
+
     /// Port setting, not retail: the model, position and basis `source`
     /// draws with, as its draw takes them, for Ultra ground's footings
     /// ([`crate::ultra_footings`]); none for an object that draws no model.

@@ -102,6 +102,28 @@ pub struct ParticleDrawRequest<'a> {
     pub bank: ParticleDrawBank,
     pub context: ParticleDrawContext,
     pub terrain: Option<&'a TerrainRuntime>,
+    /// Port option, the traced remaster's (Vulkan path tracing, single
+    /// player; none is retail's): a particle the view culls within this many
+    /// units of the eye lives on, where retail marks it for its next update
+    /// to delete, and draws for the tracer alone (its light, and its sprite
+    /// for the reflections: [`ParticleDrawHost::tracer_sprite`]), so the
+    /// fires behind the camera still light and mirror. The game then differs
+    /// from retail's (2026-12-08, the user's choice): the kept particles
+    /// update on, drawing the shared RNG, birthing trails and splashes,
+    /// playing their sounds, and holding cells; they show again when the
+    /// view turns to them.
+    pub keep_within: Option<u32>,
+}
+
+/// A kept particle's sprite for the tracer
+/// ([`ParticleDrawRequest::keep_within`]): where it is (eye-relative world
+/// units), its world half size, and its sprite.
+#[derive(Clone, Copy)]
+pub struct TracerSprite<'r> {
+    pub position: [f32; 3],
+    pub half_size: f32,
+    pub slot: i16,
+    pub texture: RenderResource<'r>,
 }
 
 /// The actual 0045B1A0 effect; no successful empty default is provided.
@@ -115,6 +137,44 @@ pub trait ParticleDrawLighting {
         request: TerrainLightRequest,
         emitter: [i32; 3],
     ) -> Result<(), Self::Error>;
+}
+
+/// Port option: a kept particle's sprite for the tracer
+/// ([`ParticleDrawRequest::keep_within`]), `delta` from the eye: the draw's
+/// own size, `(dims * frame scale * +2C) >> 8` over 512 world units a half
+/// (the screen half is that times the focal over the depth), raised by its
+/// half height where its table's byte `+0E` has no bit 4, as the draw raises
+/// its quad.
+fn tracer_sprite<'r, H: ParticleDrawHost<'r>>(
+    executable: FrontendExecutable<'_>,
+    table: u32,
+    scale: i32,
+    frame: &animation::ParticleAnimationFrame,
+    delta: [i32; 3],
+    host: &mut H,
+) -> Result<(), ParticleDrawError<H::Error>> {
+    let Some(texture) = host
+        .sprite(frame.sprite_slot)
+        .map_err(ParticleDrawError::Host)?
+    else {
+        return Ok(());
+    };
+    let dimensions = texture.sprite_dimensions()?;
+    let factor = i32::from(frame.scale).wrapping_mul(scale);
+    let half =
+        dimensions.map(|size| (i32::from(size).wrapping_mul(factor) >> 8) as f32 / 512.0);
+    let flags = executable.mapped(table.wrapping_add(0x0e), 1)?.bytes[0];
+    let mut position = delta.map(|axis| axis as f32);
+    if flags & 4 == 0 {
+        position[1] += half[1];
+    }
+    host.tracer_sprite(TracerSprite {
+        position,
+        half_size: half[0].max(half[1]),
+        slot: frame.sprite_slot,
+        texture,
+    })
+    .map_err(ParticleDrawError::Host)
 }
 
 /// What the particle drawing needs from the game: lighting and drawing services.
@@ -133,6 +193,11 @@ pub trait ParticleDrawHost<'r>: ParticleDrawLighting {
     /// Converted H7 DWORD. Absence becomes a typed stop at its reached read.
     fn shadow_material(&mut self, _slot: i16) -> Result<Option<u32>, Self::Error> {
         Ok(None)
+    }
+    /// Port option: a kept particle's sprite, which only the tracer takes
+    /// ([`ParticleDrawRequest::keep_within`]); nothing for a host without one.
+    fn tracer_sprite(&mut self, _sprite: TracerSprite<'r>) -> Result<(), Self::Error> {
+        Ok(())
     }
 }
 
@@ -381,6 +446,14 @@ impl ProcessParticleRuntime {
         let y = i32::from((xy >> 16) as i16);
         let clip = projected.bytes[8].expect("projector writes clip");
         let projection = request.context.projection;
+        // Port option: inside the traced remaster's sphere.
+        let kept = request.keep_within.is_some_and(|reach| {
+            delta
+                .iter()
+                .map(|&axis| i64::from(axis) * i64::from(axis))
+                .sum::<i64>()
+                <= i64::from(reach) * i64::from(reach)
+        });
         if clip & 0x6d != 0
             && (clip & 0x40 != 0
                 || depth >= projection.fade[1]
@@ -389,6 +462,25 @@ impl ProcessParticleRuntime {
                 || (projection.viewport[1] >> 1).wrapping_add(y).wrapping_abs()
                     > projection.viewport[1].wrapping_mul(2))
         {
+            if kept {
+                // It lives on, its light and sprite the tracer's alone.
+                let frame = animation::ParticleAnimationFrame::read(
+                    executable,
+                    animation::frame_address(executable, table, self.record(id)?.read_word(0x10)?)?,
+                )?;
+                self.draw_light(
+                    id,
+                    ParticleLightParameters {
+                        amount: frame.light_amount,
+                        rgb: frame.light_rgb,
+                    },
+                    request.terrain,
+                    host,
+                )?;
+                tracer_sprite(executable, table, scale, &frame, delta, host)?;
+                report.culled += 1;
+                return Ok(());
+            }
             if self.record(id)?.read_word(0x12)? & 2 == 0 {
                 self.flag(id, 0x40)?;
             }
@@ -437,6 +529,11 @@ impl ProcessParticleRuntime {
                 || (y.wrapping_add(half[1]) as u32)
                     >= projection.viewport[1].wrapping_add(half[1].wrapping_mul(2)) as u32)
         {
+            // Off the screen, it already lives on and lit: in the traced
+            // remaster's sphere, its sprite is the tracer's too.
+            if kept {
+                tracer_sprite(executable, table, scale, &frame, delta, host)?;
+            }
             report.culled += 1;
             return Ok(());
         }

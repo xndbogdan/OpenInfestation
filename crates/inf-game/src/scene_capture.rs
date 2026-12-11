@@ -368,6 +368,7 @@ pub(crate) fn capture_primitive<'a>(
             };
             if matches!(kind, ModelInstructionKind::Quad(_)) {
                 unfold_duct(model_name(request), &mut face.slots, &mut face.lighting);
+                relight_duct_top(model_name(request), &face.slots, &mut face.lighting);
             }
             face
         }
@@ -425,6 +426,11 @@ pub(crate) fn capture_primitive<'a>(
             {
                 return true;
             }
+            // Retail's painted light the tuning's traced glow replaces (the
+            // barracks' beams): nobody draws it.
+            if !sky && baked_face(request, id) {
+                return true;
+            }
             // Additive, darkening and half-alpha sprites stay blended on the
             // raster, over the tracer's world; a glowing model's additive
             // ones (the crystals') still light it, and every additive model
@@ -448,6 +454,19 @@ pub(crate) fn capture_primitive<'a>(
                     note_raster_face(builder, request, &face);
                     return false;
                 }
+            } else if face.unlit
+                && !sky
+                && model_glow(request, id).is_some_and(|glow| glow.unlit)
+            {
+                // A glow whose unlit faces light (the silos' green core):
+                // the face stays the tracer's emissive, and lights as the
+                // glow's additive parts do.
+                glow_face(builder, request, &face, id, resource, mode);
+            } else if !sky && model_glow(request, id).is_some_and(|glow| glow.texels.is_some()) {
+                // A lit face with painted lamps (the barracks' door): it
+                // lights in their colour, and they shine (pt_trace.comp's
+                // model_surface).
+                glow_face(builder, request, &face, id, resource, mode);
             }
             let sprite = builder.sprite(id, resource, sprite_mode(mode));
             if let Some(band) = band {
@@ -663,10 +682,29 @@ pub(crate) fn capture_primitive<'a>(
                         round_vertex(corner, corners, normals, &face.factors, lighting)
                     }),
                 );
+                let dented = round
+                    .model
+                    .part
+                    .dents
+                    .filter(|dents| dents.size * pixels > DENT_PIXELS)
+                    .map(|dents| {
+                        let eye = builder.feed.camera.eye;
+                        let centre = frame.centre();
+                        let dents = crate::round_parts::Dents {
+                            depth: dents.depth,
+                            size: dents.size,
+                            along: dents.along,
+                            fade: dents.fade,
+                            seed: std::array::from_fn(|axis| {
+                                (eye[axis] + f64::from(centre[axis])).rem_euclid(65536.0) as f32
+                            }),
+                        };
+                        dent_vertices(frame, &dents, &mut vertices, &split.triangles)
+                    });
                 builder.split_face(
                     corners,
                     &vertices,
-                    &split.triangles,
+                    dented.as_deref().unwrap_or(split.triangles.as_slice()),
                     texture,
                     surface,
                     Some(model),
@@ -735,6 +773,55 @@ fn sunk_below(plane: Option<f32>, points: &[[f32; 3]]) -> bool {
 /// The on-screen radius, in pixels, every round part's rim edges are cut
 /// for: about 7 degrees a piece at the tuned tolerance.
 const STEADY_ROUND_PIXELS: f32 = 256.0;
+
+/// The fewest pixels a dent spans on screen for a round part to take its
+/// dents: smaller, they would only shimmer.
+const DENT_PIXELS: f32 = 6.0;
+
+/// A round part's split face's `vertices`, over `triangles`, cut finer and
+/// dented as `dents` says ([`crate::round_parts::subdivide`],
+/// [`crate::round_parts::dent`]): each new corner the mean of the two it
+/// halves but for its place on the part, then every corner dented. Gives
+/// the new triangles.
+fn dent_vertices(
+    frame: &crate::round_parts::PartFrame,
+    dents: &crate::round_parts::Dents,
+    vertices: &mut Vec<SceneVertex>,
+    triangles: &[[u32; 3]],
+) -> Vec<[u32; 3]> {
+    let positions: Vec<[f32; 3]> = vertices.iter().map(|vertex| vertex.position).collect();
+    let cut = crate::round_parts::subdivide(frame, &positions, triangles, dents.size * 0.5);
+    for (index, &(a, b)) in cut.halves.iter().enumerate() {
+        let [p, q] = [vertices[a as usize], vertices[b as usize]];
+        let mean = |x: f32, y: f32| (x + y) * 0.5;
+        let byte = |x: u8, y: u8| ((u16::from(x) + u16::from(y) + 1) / 2) as u8;
+        let normal: [f32; 3] = std::array::from_fn(|c| p.normal[c] + q.normal[c]);
+        let length = normal.iter().map(|c| c * c).sum::<f32>().sqrt();
+        vertices.push(SceneVertex {
+            position: cut.positions[positions.len() + index],
+            normal: if length > 1.0e-6 {
+                normal.map(|c| c / length)
+            } else {
+                [0.0; 3]
+            },
+            uv: std::array::from_fn(|c| mean(p.uv[c], q.uv[c])),
+            color: std::array::from_fn(|c| byte(p.color[c], q.color[c])),
+            // A shade both ends have, else none.
+            shade: if p.shade[3] == 255 && q.shade[3] == 255 {
+                std::array::from_fn(|c| byte(p.shade[c], q.shade[c]))
+            } else {
+                [0; 4]
+            },
+            fog: std::array::from_fn(|c| byte(p.fog[c], q.fog[c])),
+            motion: std::array::from_fn(|c| mean(p.motion[c], q.motion[c])),
+        });
+    }
+    for vertex in vertices.iter_mut() {
+        (vertex.position, vertex.normal) =
+            crate::round_parts::dent(frame, dents, vertex.position, vertex.normal);
+    }
+    cut.triangles
+}
 
 /// A round part in one draw (the tuning's `round`): its frame, eye-relative, as plain and as mirrored faces take it
 /// (the centre's x negated), the pixels a unit of it takes on screen at its
@@ -992,19 +1079,65 @@ fn glow_face<'a>(
     if corners.len() != face.slots.len() {
         return;
     }
-    let centre = std::array::from_fn(|axis| {
+    let centre: [f32; 3] = std::array::from_fn(|axis| {
         corners.iter().map(|corner| corner[axis]).sum::<f32>() / corners.len() as f32
     });
-    add_glow(builder, request, glow, centre, id, resource, mode);
+    let across = 2.0
+        * corners
+            .iter()
+            .map(|corner| (0..3).map(|axis| (corner[axis] - centre[axis]).powi(2)).sum::<f32>())
+            .fold(0.0, f32::max)
+            .sqrt();
+    // A painted lamp lights out from its face, not along it.
+    let centre = match glow.texels {
+        Some(_) => {
+            let out = face_normal(&corners).unwrap_or([0.0; 3]);
+            let origin = builder.world(request.transform.view_position);
+            let away = (0..3).map(|axis| out[axis] * (centre[axis] - origin[axis])).sum::<f32>();
+            let lift = PAINTED_LAMP_LIFT * away.signum();
+            std::array::from_fn(|axis| centre[axis] + out[axis] * lift)
+        }
+        None => centre,
+    };
+    add_glow(builder, request, glow, centre, across, &corners, id, resource, mode);
 }
 
-/// A glowing model's light at `centre`: in its sprite's colour, or the
-/// tuning's own.
+/// How far out from its face a painted lamp's light stands (world units).
+const PAINTED_LAMP_LIFT: f32 = 16.0;
+
+/// The unit normal of a face's first three corners, if they span one.
+fn face_normal(corners: &[[f32; 3]]) -> Option<[f32; 3]> {
+    let [a, b, c] = [corners.first()?, corners.get(1)?, corners.get(2)?];
+    let [u, v]: [[f32; 3]; 2] = [
+        std::array::from_fn(|axis| b[axis] - a[axis]),
+        std::array::from_fn(|axis| c[axis] - a[axis]),
+    ];
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    let length = n.iter().map(|k| k * k).sum::<f32>().sqrt();
+    (length > 1.0e-6).then(|| n.map(|k| k / length))
+}
+
+/// Whether a face in sprite `id` is retail's painted light the tuning's
+/// traced glow of its model replaces ([`crate::modern_tuning::GlowEntry`]'s
+/// `baked`).
+fn baked_face(request: &ModelPrimitiveRequest<'_>, id: i16) -> bool {
+    model_name(request).is_some_and(|name| {
+        crate::modern_tuning::current()
+            .materials()
+            .baked(&String::from_utf8_lossy(name), id)
+    })
+}
+
+/// A glowing model's light at `centre`, `size` across, reaching `points`:
+/// in its sprite's colour, or the tuning's own.
+#[allow(clippy::too_many_arguments)]
 fn add_glow<'a>(
     builder: &mut SceneFeedBuilder<'a>,
     request: &ModelPrimitiveRequest<'_>,
     glow: crate::modern_tuning::Glow,
     centre: [f32; 3],
+    size: f32,
+    points: &[[f32; 3]],
     id: i16,
     resource: crate::render_resources::RenderResource<'a>,
     mode: u32,
@@ -1028,6 +1161,17 @@ fn add_glow<'a>(
             reach: glow.reach,
             gather: glow.gather.unwrap_or(0.0),
             model: request.model.identity.global_index,
+            size,
+            lamp: glow.lamp,
+            keep: glow.keep,
+            line: glow.line,
+            texels: glow.texels,
+            span: points.iter().fold([centre; 2], |[least, most], point| {
+                [
+                    std::array::from_fn(|axis| least[axis].min(point[axis])),
+                    std::array::from_fn(|axis| most[axis].max(point[axis])),
+                ]
+            }),
             ..Default::default()
         },
     );
@@ -1068,7 +1212,11 @@ fn glow_edge<'a>(
     }
     if let (Some(glow), true) = (glow, additive) {
         let centre = std::array::from_fn(|axis| 0.5 * (start[axis] + end[axis]));
-        add_glow(builder, request, glow, centre, id, resource, mode);
+        let length = (0..3)
+            .map(|axis| (end[axis] - start[axis]).powi(2))
+            .sum::<f32>()
+            .sqrt();
+        add_glow(builder, request, glow, centre, length, &[start, end], id, resource, mode);
     }
 }
 
@@ -1111,6 +1259,49 @@ fn gate_bolt<'a>(
         sprite,
         look,
     });
+    true
+}
+
+/// An additive edge of a model whose tuned glow is a tube (the power
+/// transformer's core), kept as a core the trace's frame redraws as plasma
+/// ([`crate::scene_plasma`]) and as an emitter for its mirrors: fed, so the
+/// raster leaves it while the world is traced.
+fn plasma_core<'a>(
+    builder: &mut SceneFeedBuilder<'a>,
+    request: &ModelPrimitiveRequest<'_>,
+    edge: &ModelEdge,
+    id: i16,
+    resource: crate::render_resources::RenderResource<'a>,
+    mode: u32,
+) -> bool {
+    if model_glow(request, id).and_then(|glow| glow.line).is_none() {
+        return false;
+    }
+    let half_width = f32::from(edge.parameter as i16).abs();
+    let slots = edge.vertices.map(|slot| slot.raw() as i16);
+    let (Some(start), Some(end), true) = (
+        request.vertices.drawn_view(slots[0]),
+        request.vertices.drawn_view(slots[1]),
+        half_width > 0.0,
+    ) else {
+        return false;
+    };
+    let ends = [builder.world(start), builder.world(end)];
+    let sprite = builder.sprite(id, resource, sprite_mode(mode));
+    builder.feed.emitters.push(SceneEmitter {
+        position: ends[0],
+        span: std::array::from_fn(|axis| ends[1][axis] - ends[0][axis]),
+        radius: half_width,
+        texture: Some(sprite),
+        color: [255; 3],
+    });
+    builder.feed.cores.push(crate::scene_feed::SceneCore {
+        ends,
+        half_width,
+        sprite,
+        tint: [[0.0; 3]; 2],
+    });
+    builder.core_tint = Some(builder.feed.emitters.len() - 1);
     true
 }
 
@@ -1213,7 +1404,8 @@ fn glow_billboard<'a>(
         return;
     }
     let centre = builder.world(view);
-    add_glow(builder, request, glow, centre, id, resource, mode);
+    // A billboard's world size is the raster's to work out: a point.
+    add_glow(builder, request, glow, centre, 0.0, &[], id, resource, mode);
 }
 
 /// A billboard (1A, 1B) whose sprite `arguments[1]` adds and whose vertex
@@ -1406,6 +1598,27 @@ fn unfold_duct(name: Option<&[u8]>, slots: &mut [ModelSlotRef], lighting: &mut [
     }
 }
 
+/// The top of the duct's grey shell (`scatfan`), slots [14, 16, 24, 22],
+/// lights its two mouth corners from [46, 48]: the fan hub's normal, along
+/// the duct's axis, and the black lining's, into the duct. Each other grey
+/// face of the shell lights a mouth corner from the normal of the corner
+/// beside it ([16, 18, 26, 24] from [40, 42, 42, 40]). Retail only darkens
+/// those two corners' shade; the tracer shades along the normals, and the
+/// two turning from out to in across the face left a dark arch on top of
+/// each duct, seen once the duct's outside shows (the port fix
+/// `hovercraft_fans`). The tracer lights them from [40, 38], as the faces
+/// beside it do. The raster draws retail's.
+fn relight_duct_top(name: Option<&[u8]>, slots: &[ModelSlotRef], lighting: &mut [ModelSlotRef]) {
+    let raw = |refs: &[ModelSlotRef]| refs.iter().map(|slot| slot.raw()).collect::<Vec<_>>();
+    if name == Some(&b"scatfan"[..])
+        && raw(slots) == [14, 16, 24, 22]
+        && raw(lighting) == [38, 40, 48, 46]
+    {
+        lighting[2] = ModelSlotRef::from_raw(40);
+        lighting[3] = ModelSlotRef::from_raw(38);
+    }
+}
+
 /// Retail's blast wave (`exwave*`, the fading visual a blast builds: its
 /// blue streaks drawn as edges) where it stands under the water's plane: the
 /// traced water hides it, as it hides the blast's fireballs, and the
@@ -1481,14 +1694,15 @@ fn capture_edge<'a>(
         return false;
     };
     // Blended edges stay on the raster; a glowing model's additive ones
-    // (the warpgate's lightning) still light the world.
+    // (the warpgate's lightning) still light the world, and the
+    // transformer's core is redrawn as plasma over the traced world.
     if variant.flags.raw() & TRANSLUCENT_SPRITE_FLAGS != 0 {
         if gate_bolt(builder, request, edge, id, resource, mode) {
             return true;
         }
         let additive = variant.flags.raw() & ADDITIVE_SPRITE_FLAG != 0;
         glow_edge(builder, request, edge, id, resource, mode, additive);
-        return false;
+        return additive && plasma_core(builder, request, edge, id, resource, mode);
     }
     let slots = edge.vertices.map(|slot| slot.raw() as i16);
     let (Some(start), Some(end)) = (
@@ -1553,6 +1767,19 @@ fn capture_edge<'a>(
         variant.flags.raw() & 1 != 0,
     );
     true
+}
+
+/// Whether H3 sprite `resource` drawn in primitive mode `mode` adds light:
+/// its variant blends additively.
+pub(crate) fn adds_light(resource: &crate::render_resources::RenderResource<'_>, mode: u32) -> bool {
+    let RenderResourceData::Sprite(entry) = resource.data else {
+        return false;
+    };
+    entry
+        .selectors
+        .variant_index(sprite_mode(mode))
+        .and_then(|selector| entry.variants.get(selector))
+        .is_some_and(|variant| variant.flags.raw() & ADDITIVE_SPRITE_FLAG != 0)
 }
 
 /// A blended quad the raster draws (a particle's sprite, a bolt's streak,
@@ -1733,8 +1960,8 @@ fn quad_emitter(corners: [[f32; 3]; 4], camera: &SceneCamera) -> Option<([f32; 3
 #[cfg(test)]
 mod tests {
     use super::{
-        blast_wave_under_water, brightened, quad_emitter, quad_emitter_shape, sunk_below, tinted,
-        unfold_duct,
+        blast_wave_under_water, brightened, quad_emitter, quad_emitter_shape, relight_duct_top,
+        sunk_below, tinted, unfold_duct,
     };
     use inf_formats::{ModelInstructionKind, ModelQuadLighting, ModelSlotRef};
 
@@ -1880,6 +2107,82 @@ mod tests {
         assert!(!blast_wave_under_water(Some(b"exwave8"), -100.0, -200.0));
         assert!(!blast_wave_under_water(Some(b"gatebod"), -300.0, -200.0));
         assert!(!blast_wave_under_water(None, -300.0, -200.0));
+    }
+
+    /// The top of the duct's grey shell lights its two mouth corners from
+    /// the hub's normal, along the axis, and the black lining's, turned
+    /// from the shell's own; the tracer lights them from the corners beside
+    /// them, as the shell's other faces light theirs.
+    #[test]
+    fn the_ducts_top_lights_its_mouth_as_its_siblings_do() {
+        let (residency, _, _) = crate::test_worlds::offline_world_retained(
+            18,
+            crate::terrain_runtime::TerrainSpacing::Units256,
+        );
+        let duct = (0..4096)
+            .filter_map(|slot| {
+                crate::object_runtime::resident_model_resource(&residency, slot)
+                    .ok()
+                    .flatten()
+            })
+            .find(|binding| {
+                binding
+                    .model
+                    .name
+                    .as_ref()
+                    .and_then(|name| name.ascii(binding.allocation.bytes()))
+                    == Some("scatfan")
+            })
+            .expect("the duct's model is resident");
+        let mut faces = Vec::new();
+        for instruction in &duct.model.program.instructions {
+            if let ModelInstructionKind::Quad(quad) = &instruction.kind {
+                let lighting: Vec<u16> = match &quad.lighting {
+                    ModelQuadLighting::Shared(slot) => vec![slot.raw(); 4],
+                    ModelQuadLighting::PerVertex(slots) => {
+                        slots.iter().map(|slot| slot.raw()).collect()
+                    }
+                };
+                let slots: Vec<u16> = quad.vertices.iter().map(|slot| slot.raw()).collect();
+                faces.push((slots, lighting));
+            }
+        }
+        let lit = |slots: &[u16]| {
+            faces
+                .iter()
+                .find(|(face, _)| face == slots)
+                .map(|(_, lighting)| lighting.clone())
+                .unwrap()
+        };
+        assert_eq!(lit(&[14, 16, 24, 22]), [38, 40, 48, 46]);
+        // Its sibling lights each mouth corner as the corner beside it.
+        assert_eq!(lit(&[16, 18, 26, 24]), [40, 42, 42, 40]);
+        // Slot 48 lights a black face of the lining; its normal turns from
+        // slot 40's, and slot 46's runs along the duct's axis.
+        assert!(faces.iter().any(|(_, lighting)| *lighting == [48; 4]));
+        let normal = |slot: usize| {
+            let raw = duct.model.normals[slot / 2 - 1];
+            [raw.x, raw.y, raw.z].map(i32::from)
+        };
+        let dot = |a: [i32; 3], b: [i32; 3]| (0..3).map(|axis| a[axis] * b[axis]).sum::<i32>();
+        assert!(dot(normal(48), normal(40)) < 0);
+        assert_eq!(normal(46), [0, 0, 4096]);
+        let to_refs = |raw: &[u16]| -> Vec<ModelSlotRef> {
+            raw.iter().copied().map(ModelSlotRef::from_raw).collect()
+        };
+        let raw = |refs: &[ModelSlotRef]| refs.iter().map(|slot| slot.raw()).collect::<Vec<_>>();
+        let slots = to_refs(&[14, 16, 24, 22]);
+        let mut lighting = to_refs(&[38, 40, 48, 46]);
+        relight_duct_top(Some(b"scatfan"), &slots, &mut lighting);
+        assert_eq!(raw(&lighting), [38, 40, 40, 38]);
+        // Another model's quad, and the duct's other faces, stay as they are.
+        let mut other = to_refs(&[38, 40, 48, 46]);
+        relight_duct_top(Some(b"hoverjet2"), &slots, &mut other);
+        assert_eq!(raw(&other), [38, 40, 48, 46]);
+        let sibling = to_refs(&[16, 18, 26, 24]);
+        let mut sibling_light = to_refs(&[40, 42, 42, 40]);
+        relight_duct_top(Some(b"scatfan"), &sibling, &mut sibling_light);
+        assert_eq!(raw(&sibling_light), [40, 42, 42, 40]);
     }
 
     /// The duct's folded underside is the only quad of a world's models

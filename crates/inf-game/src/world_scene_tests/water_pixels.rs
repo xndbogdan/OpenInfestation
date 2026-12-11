@@ -130,6 +130,7 @@ fn native_world_draw_includes_authored_ordinary_water_pixels_and_retained_receip
                 network_team_flag: 0,
                 infrared: false,
                 game: crate::presentation::GameView::Retail,
+                traced_particles: false,
                 game_far: None,
             },
             &mut host,

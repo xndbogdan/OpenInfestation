@@ -8,11 +8,13 @@ use super::*;
 use crate::model_context::{ModelContext, ModelDispatch};
 use crate::model_vertices::{ModelVertexInput, ModelVertexProjection, ModelVertexProjector};
 use crate::object_runtime::{
-    force_field_dome, ribbon_sort_key, DomePoint, ForceFieldDome, ForceFieldDrawError, ObjectArena,
-    ObjectDrawCallbackBoundary, ObjectDrawContext, ObjectDrawServiceError, ObjectId,
-    FORCE_FIELD_BAND_SPRITE, FORCE_FIELD_BOTTOM_SPRITE, FORCE_FIELD_DECAL_SPRITE,
-    FORCE_FIELD_LIGHT_GREY, FORCE_FIELD_MODE,
+    force_field_dome, force_field_shell, ribbon_sort_key, DomeFace, DomePoint, ForceFieldDome,
+    ForceFieldDrawError, ObjectArena, ObjectDrawCallbackBoundary, ObjectDrawContext,
+    ObjectDrawServiceError, ObjectId, FORCE_FIELD_BAND_SPRITE, FORCE_FIELD_BOTTOM_SPRITE,
+    FORCE_FIELD_DECAL_SPRITE, FORCE_FIELD_FADE, FORCE_FIELD_LIGHT_GREY, FORCE_FIELD_MODE,
 };
+use crate::render_resources::RenderResource;
+use crate::scene_feed::{SceneSurface, SceneVertex};
 use crate::terrain_runtime::{TerrainRuntime, TerrainWaterSurfaceRequest};
 
 fn stopped<E>(reason: impl ToString) -> ObjectDrawServiceError<E> {
@@ -101,25 +103,30 @@ impl SoftwareScene<'_, '_> {
             fog_factor: environment.fog_factor,
         };
         let sine = *self.sine_table();
+        // 004776AA..004776F5: the higher of the ground and its water at
+        // clock 0.
+        let ground = |x: u16, z: u16| -> Result<i16, String> {
+            let terrain = world.terrain.height_at([x, z]);
+            let water = world.terrain.water_surface_height(
+                TerrainWaterSurfaceRequest {
+                    xz: [x, z],
+                    wave_clock: 0,
+                    world_flags: world.world_flags,
+                    terrain_height: terrain,
+                },
+                &sine,
+            );
+            Ok(terrain.max(water))
+        };
+        let failed = |error: ForceFieldDrawError<String>| match error {
+            ForceFieldDrawError::Host(error) => stopped(error),
+            other => stopped(other),
+        };
         let mut quads = Vec::new();
-        force_field_dome::<String>(
+        force_field_dome(
             &dome,
             &sine,
-            |x, z| {
-                // 004776AA..004776F5: the higher of the ground and its water
-                // at clock 0.
-                let terrain = world.terrain.height_at([x, z]);
-                let water = world.terrain.water_surface_height(
-                    TerrainWaterSurfaceRequest {
-                        xz: [x, z],
-                        wave_clock: 0,
-                        world_flags: world.world_flags,
-                        terrain_height: terrain,
-                    },
-                    &sine,
-                );
-                Ok(terrain.max(water))
-            },
+            ground,
             |local| {
                 let mut output = ModelVertexProjection::default();
                 let depth = match projector.project(ModelVertexInput::Local(local), &mut output) {
@@ -140,22 +147,34 @@ impl SoftwareScene<'_, '_> {
                 Ok(())
             },
         )
-        .map_err(|error| match error {
-            ForceFieldDrawError::Host(error) => stopped(error),
-            other => stopped(other),
-        })?;
+        .map_err(failed)?;
+        let texture_of = |sprite: i32| match sprite {
+            FORCE_FIELD_DECAL_SPRITE => decal,
+            FORCE_FIELD_BOTTOM_SPRITE => bottom,
+            _ => band,
+        };
+        // Port option, the path tracer's: the whole dome, in 3D, so its
+        // reflections need not be in view; the quads the raster draws then
+        // give no mirrored discs of their own.
+        let mut fed_sprites = [false; 3];
+        if let Some(builder) = self.scene_feed.as_mut() {
+            let mut faces = Vec::new();
+            force_field_shell(&dome, &sine, ground, |face| {
+                faces.push(face);
+                Ok(())
+            })
+            .map_err(failed)?;
+            fed_sprites = feed_force_field_shell(builder, &dome, &faces, texture_of);
+        }
         for quad in quads {
-            let texture = match quad.sprite {
-                FORCE_FIELD_DECAL_SPRITE => decal,
-                FORCE_FIELD_BOTTOM_SPRITE => bottom,
-                _ => band,
-            };
+            let texture = texture_of(quad.sprite);
             let sorting = self.material_sorting();
             let sort = ribbon_sort_key(quad.depth, FORCE_FIELD_MODE, texture, sorting, |texture| {
                 self.texture_identities.resolve(texture)
             })
             .map_err(stopped)?;
-            let command = quad.command(sort, texture, light, context.far_color);
+            let mut command = quad.command(sort, texture, light, context.far_color);
+            command.glow_fed = fed_sprites[shell_sprite(quad.sprite)];
             self.queue
                 .submit(DrawSubmission {
                     depth: command.depth,
@@ -167,4 +186,96 @@ impl SoftwareScene<'_, '_> {
         }
         Ok(())
     }
+}
+
+/// The dome's three sprites' places in [`feed_force_field_shell`]'s list.
+fn shell_sprite(sprite: i32) -> usize {
+    match sprite {
+        FORCE_FIELD_DECAL_SPRITE => 0,
+        FORCE_FIELD_BOTTOM_SPRITE => 1,
+        _ => 2,
+    }
+}
+
+/// Port option, the path tracer's: the whole dome's `faces` as the tracer's
+/// glows ([`SceneSurface::Glow`]), which its reflections see in or out of
+/// view, in each sprite that adds light (`texture_of` gives a sprite's
+/// resource), and the dome itself ([`crate::scene_feed::SceneDome`]),
+/// whose surface lights what is near it. Both take the hue of the light
+/// 00477370 sets, at its full brightness as the raster's discs of it
+/// mirrored (2026-12-08: the user's choice, over the quads' own shade at
+/// their depth, which the metal mirrored too faintly to see), faded in and
+/// out with the field (+160). A face wholly past the view's far distance,
+/// which retail's fog takes whole, is left out. Gives which of the sprites
+/// (by [`shell_sprite`]) it fed.
+fn feed_force_field_shell<'r>(
+    builder: &mut crate::scene_feed::SceneFeedBuilder<'r>,
+    dome: &ForceFieldDome,
+    faces: &[DomeFace],
+    texture_of: impl Fn(i32) -> Option<RenderResource<'r>>,
+) -> [bool; 3] {
+    let light = dome.light.to_le_bytes();
+    let peak = light[..3].iter().copied().max().unwrap_or(0).max(1);
+    let hue: [f32; 3] = std::array::from_fn(|channel| f32::from(light[channel]) / f32::from(peak));
+    let shown = (dome.fade as f32 / FORCE_FIELD_FADE as f32).clamp(0.0, 1.0);
+    if shown <= 0.0 {
+        return [false; 3];
+    }
+    let mode = crate::d3d_textured::sprite_mode(FORCE_FIELD_MODE);
+    let sprites = [
+        FORCE_FIELD_DECAL_SPRITE,
+        FORCE_FIELD_BOTTOM_SPRITE,
+        FORCE_FIELD_BAND_SPRITE,
+    ]
+    .map(|sprite| {
+        texture_of(sprite)
+            .filter(|resource| crate::scene_capture::adds_light(resource, FORCE_FIELD_MODE))
+            .map(|resource| builder.sprite(sprite as i16, resource, mode))
+    });
+    let camera = builder.feed.camera;
+    let eye = camera.eye.map(|axis| axis as i32);
+    let centre = dome.position.map(|word| i32::from(word as i16));
+    let relative = |point: [i32; 3]| -> [f32; 3] {
+        std::array::from_fn(|axis| f32::from(point[axis].wrapping_sub(eye[axis]) as i16))
+    };
+    let [r, g, b] = hue.map(|channel| (channel * shown * 255.0).round() as u8);
+    builder.feed.domes.push(crate::scene_feed::SceneDome {
+        centre: relative(centre),
+        radius: dome.radius as f32,
+        height: dome.height as f32,
+        hue: hue.map(|channel| channel * shown),
+        texture: sprites[shell_sprite(FORCE_FIELD_BAND_SPRITE)],
+    });
+    // Corner k's sprite coordinates, P[j] (0, 0) round to P[j+1] (0, 1).
+    let uvs = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+    for face in faces {
+        let Some(texture) = sprites[shell_sprite(face.sprite)] else {
+            continue;
+        };
+        let positions: [[f32; 3]; 4] = face.corners.map(|local| {
+            relative(std::array::from_fn(|axis| centre[axis].wrapping_add(local[axis])))
+        });
+        if positions.iter().all(|position| {
+            position.iter().map(|axis| axis * axis).sum::<f32>().sqrt() > camera.far
+        }) {
+            continue;
+        }
+        // From corner 1, as the D6 quad splits it in mode 4 (prepare_d6's
+        // k), so the diagonal is the raster's.
+        let vertices = [1, 2, 3, 0].map(|corner| SceneVertex {
+            position: positions[corner],
+            uv: uvs[corner],
+            color: [r, g, b, 255],
+            ..SceneVertex::default()
+        });
+        builder.face(
+            &vertices,
+            Some(texture),
+            SceneSurface::Glow,
+            None,
+            None,
+            false,
+        );
+    }
+    sprites.map(|sprite| sprite.is_some())
 }

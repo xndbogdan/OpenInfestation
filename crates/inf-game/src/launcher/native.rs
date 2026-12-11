@@ -191,6 +191,7 @@ const ID_MUSIC: usize = 206;
 const ID_SKIP: usize = 207;
 const ID_CONTROLLER: usize = 208;
 const ID_CONTROLLER_HINTS: usize = 229;
+const ID_CONTROLS_HINT: usize = 230;
 const ID_CAMERA: usize = 228;
 const ID_FILTERING: usize = 209;
 const ID_RAY_TRACING: usize = 220;
@@ -223,7 +224,7 @@ const COLUMN_BOTTOM: i32 = 532;
 const FIX_LIST_OFFSET: i32 = 18;
 const FIX_LIST_MARGIN: i32 = 8;
 const GROUP_GAP: i32 = 8;
-const CHEATS_BOX_HEIGHT: i32 = 100;
+const CHEATS_BOX_HEIGHT: i32 = 117;
 const SKIP_TOP: i32 = COLUMN_BOTTOM + 8;
 const SKIP_NOTE_TOP: i32 = SKIP_TOP + 20;
 const CRASH_REPORTS_TOP: i32 = SKIP_NOTE_TOP + 20;
@@ -265,6 +266,7 @@ struct OptionControls {
     headphones: Handle,
     controller: Handle,
     controller_hints: Handle,
+    controls_hint: Handle,
     camera: Handle,
     /// The fix rows: the bug fixes' list, then the Cheats and extras'.
     fixes: [Handle; 2],
@@ -1727,6 +1729,15 @@ impl WindowState {
             462,
             240,
         );
+        let controls_hint = self.checkbox(
+            window,
+            CONTROLS_HINT_LABEL,
+            ID_CONTROLS_HINT,
+            390,
+            461,
+            150,
+            settings.controls_hint(),
+        );
         // The sound the port adds, on Vulkan only.
         let ambience_label = self.label(window, "Am&bience:", 390, 432, 64, 20);
         let ambience = self.slider(
@@ -1888,6 +1899,7 @@ impl WindowState {
             headphones,
             controller,
             controller_hints,
+            controls_hint,
             camera,
             fixes,
             fixes_group,
@@ -2069,6 +2081,7 @@ impl WindowState {
                 [combo_selection(controls.controller_hints).min(CONTROLLER_HINTS.len() - 1)]
             .0,
         );
+        settings.set_controls_hint(checked(controls.controls_hint));
         let words = settings.words_mut();
         words[0] = slider_position(controls.effects).min(15);
         words[1] = slider_position(controls.music).min(15);
@@ -2162,6 +2175,7 @@ unsafe fn layout_modern_rows(controls: &OptionControls, window: Handle, scale: f
         (controls.controller, 136, 428),
         (controls.controller_hints_label, 24, 466),
         (controls.controller_hints, 136, 462),
+        (controls.controls_hint, 390, 461),
         (controls.camera_label, 24, 496),
         (controls.camera, 136, 492),
         (controls.skip, 16, SKIP_TOP),
@@ -2586,7 +2600,8 @@ mod layout_tests {
             // The Fixes list shows at least ten rows' height of 17 px.
             assert!(fixes - FIX_LIST_OFFSET - FIX_LIST_MARGIN >= 10 * 17);
         }
-        assert!(CHEATS_BOX_HEIGHT - FIX_LIST_OFFSET - FIX_LIST_MARGIN >= 4 * 17);
+        // The Cheats list shows all its rows.
+        assert!(CHEATS_BOX_HEIGHT - FIX_LIST_OFFSET - FIX_LIST_MARGIN >= (FIXES - BUG_FIX_ROWS) as i32 * 17);
         assert_eq!(SKIP_TOP, COLUMN_BOTTOM + 8);
         // The window holds the buttons with the designed margin.
         assert_eq!(OPTIONS_SIZE[1], BUTTON_TOP + 32 + 8);

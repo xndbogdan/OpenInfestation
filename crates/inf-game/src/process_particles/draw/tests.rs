@@ -12,6 +12,7 @@ use crate::{
 use serde::Deserialize;
 
 mod emitter;
+mod keep;
 mod projectile;
 mod shadow;
 mod terrain_flash;
@@ -291,6 +292,7 @@ fn request<'a>(case: &Case) -> ParticleDrawRequest<'a> {
             far_color: case.far_color,
         },
         terrain: None,
+        keep_within: None,
     }
 }
 

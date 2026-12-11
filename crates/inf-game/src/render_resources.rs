@@ -260,6 +260,22 @@ impl<'a> RenderResources<'a> {
             .expect("typed render handler")
     }
 
+    /// The name of H8 model `slot`, if resident and named.
+    pub fn model_name(self, slot: u16) -> Option<String> {
+        let resource = self
+            .resolve(RenderResourceRequest {
+                kind: RenderResourceKind::Model,
+                argument: i32::from(slot),
+            })
+            .ok()?;
+        let RenderResourceData::Model(model) = resource.data else {
+            return None;
+        };
+        let name = model.name.as_ref()?;
+        let bytes = resource.source.bytes.get(name.bytes.start..name.bytes.end)?;
+        Some(String::from_utf8_lossy(bytes).into_owned())
+    }
+
     /// Finds a resource.
     pub fn resolve(
         self,

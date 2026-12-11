@@ -137,8 +137,8 @@ pub use force_field::{
 };
 mod force_field_draw;
 pub use force_field_draw::{
-    force_field_dome, DomePoint, DomeQuad, ForceFieldDome, ForceFieldDrawError,
-    FORCE_FIELD_BAND_SPRITE, FORCE_FIELD_BOTTOM_SPRITE, FORCE_FIELD_DECAL_SPRITE,
+    force_field_dome, force_field_shell, DomeFace, DomePoint, DomeQuad,
+    ForceFieldDome, ForceFieldDrawError, FORCE_FIELD_BAND_SPRITE, FORCE_FIELD_BOTTOM_SPRITE, FORCE_FIELD_DECAL_SPRITE,
     FORCE_FIELD_LIGHT_GREY, FORCE_FIELD_MODE,
 };
 mod falling_rock;

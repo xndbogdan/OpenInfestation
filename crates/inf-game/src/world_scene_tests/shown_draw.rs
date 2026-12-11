@@ -323,6 +323,7 @@ fn the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it() {
         network_team_flag: 0,
         infrared: false,
         game: crate::presentation::GameView::Retail,
+        traced_particles: false,
         game_far: None,
     };
     let mut animation = AnimationClock::default();

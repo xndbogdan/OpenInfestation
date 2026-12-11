@@ -131,7 +131,12 @@ pub(crate) fn project(camera: &SceneCamera, point: Point) -> Option<[f32; 3]> {
 
 /// A raster corner at native `x`, `y` and view depth `depth`, in `colour`
 /// (0 to 1, added to what lies behind).
-fn corner(camera: &SceneCamera, [x, y]: [f32; 2], depth: f32, colour: [f32; 3]) -> D3dTlVertex {
+pub(crate) fn corner(
+    camera: &SceneCamera,
+    [x, y]: [f32; 2],
+    depth: f32,
+    colour: [f32; 3],
+) -> D3dTlVertex {
     let [r, g, b] = colour.map(|channel| (channel.clamp(0.0, 1.0) * 255.0).round() as u8);
     D3dTlVertex {
         x,

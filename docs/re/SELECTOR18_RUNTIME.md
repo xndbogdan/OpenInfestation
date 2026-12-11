@@ -212,6 +212,62 @@ key its translucent half or its descriptor's opaque key, as the ribbon's
 do. A depth of -4000 makes the colour's divisor zero; retail's frame
 `00511C90` catches the fault and ends the dome, the port stops it there.
 
+**Path tracing (port option, Vulkan only).** The raster still draws
+`004777A0`'s quads, unchanged. A traced frame also hands its tracer the
+whole dome (`force_field_shell`), so the metal and the water mirror the
+parts of it the clip table drops, and a field behind the eye. The walk is
+`004777A0`'s: the same meridians, ground samples in order and sprites,
+but every segment is kept and none is projected. A segment wholly past the
+view's far distance is left out, as retail's fog takes it whole. The
+sprites that add light become glow faces (`SceneSurface::Glow`), which the
+tracer's reflections trace. The raster's quads then give no mirrored discs
+of their own (`glow_fed`). With its centre behind the eye, the field is
+one of [the tracer's models outside the view](PRESENTATION_POLICY.md#the-tracers-models-outside-the-view),
+and its dome goes in the same way.
+
+Two looks are the remaster's own (2026-12-08, the user's choices), not
+retail's, and are tuned under `materials.force_fields`:
+
+- **The mirror's brightness.** The faces take the hue of the light
+  `00477370` sets at full brightness, faded with `+160`, and mirror at
+  `mirror` times that (material bit `FIELD_GLOW`). Before, the raster's
+  quads were mirrored as discs at their full colour, several overlapping:
+  that is the green the metal showed facing a field. The quads' own shade
+  over their depth, as retail colours them, mirrored about a third as
+  bright, too faint to see in the metal; `mirror` 4 gave back the
+  discs' green, measured on Pillier Stren's field from 600 outside its
+  rim. Inside a dome, though, every ray up from a model's top met the dome
+  at that brightness, and the craft, bunkers and pipes under world 3's
+  field turned bright green (2026-12-08; renders with the dome's light off
+  and with `mirror` 1 showed the mirror was the cause,
+  `.tmp/silo/inside-sheet.png`). The user, after playing 4's 5%: 10%,
+  `mirror` 0.4, one setting inside and out, the metal's reflection of a
+  field outside it dimmer with it.
+- **The dome's light.** Its surface lights what is within `light`'s reach
+  of it (2,000), in its band sprite's mean colour times that hue times
+  `light`'s strength (0.125; 0.5 until 2026-12-08, when the user found it
+  "a little too powerful" and picked 25% from renders at 100, 60 and 35%,
+  `.tmp/shield/glow-sheet.png`), taken whole where the world's light (the
+  tracer's sun and ambient, their channels' mean, times the world's
+  `sky.daylight`) reaches `daylight` (2.1, sunlit Pillier Stren's) and that
+  share of it below (world 3's 1.2 takes about 0.56, where 0.5 whole
+  flooded its dark ground green), as a glow does (a light of kind 3 in the
+  tracer's list, shadowed softly, sampled by the bounces). Seen from a
+  point, the light comes from the dome toward the point lifted half its
+  distance to the dome (`dome_point`): a wall of light stands over what
+  lies by it. Aimed level with the point, the shadow ray grazed the
+  ground and every bump cut it off, leaving a hard straight band. So the
+  back of a craft facing away from a field turns green, as its front does.
+  Its highlight on metal is as wide as its wall is high (the light's
+  `size`; a glow's is its gathered faces' spread): taken as a 40-unit
+  point, as every local light once was, a near-mirror hull by it caught a
+  pinpoint and stayed dark.
+
+Retail's own draw is unchanged. `the_whole_dome_is_retails` checks the
+walk against `force_field_dome` corner for corner, and
+`the_tracer_takes_the_whole_dome_in_and_out_of_view` checks Tabuchi's
+dome in the feed from in front and from behind.
+
 ## Destruction
 
 `004768D0` switches the field off, gives its bit back and unbinds its

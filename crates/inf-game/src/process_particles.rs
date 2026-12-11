@@ -30,6 +30,12 @@ pub mod update;
 
 /// The number of particles the pool holds.
 pub const PARTICLE_POOL_SIZE: usize = 400;
+/// Port option, the traced remaster's (Vulkan path tracing, single player):
+/// the pool's cells, four times retail's, for the particles its sphere keeps
+/// alive behind and beside the eye ([`draw::ParticleDrawRequest::keep_within`])
+/// besides those of busy scenes, which already fill retail's 400
+/// (2026-12-08, the user's choice).
+pub const TRACED_PARTICLE_POOL_SIZE: usize = 1600;
 /// The number of particle lists.
 pub const PARTICLE_LIST_COUNT: usize = 6;
 const PARTICLE_BYTES: usize = 64;
@@ -243,7 +249,7 @@ pub struct ParticleConstruction {
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ParticleError {
     /// The pool index is not valid.
-    #[error("particle pool index {0} is outside 400 cells")]
+    #[error("particle pool index {0} is outside the pool's cells")]
     PoolIndex(u16),
     /// The category is not valid.
     #[error("particle category {0} is outside six native lists")]
@@ -283,12 +289,12 @@ pub enum ParticleError {
 pub struct ProcessParticleRuntime {
     records: Vec<ParticleRecord>,
     scratch: ParticleRecord,
-    occupants: [Option<ParticleId>; PARTICLE_POOL_SIZE],
+    occupants: Vec<Option<ParticleId>>,
     free: Vec<u16>,
     allocation_marker: Option<u16>,
     active: [VecDeque<ParticleId>; PARTICLE_LIST_COUNT],
     pending: [VecDeque<ParticleId>; PARTICLE_LIST_COUNT],
-    stopped: [Option<ParticleStopPhase>; PARTICLE_POOL_SIZE],
+    stopped: Vec<Option<ParticleStopPhase>>,
     scratch_stopped: Option<ParticleStopPhase>,
     /// 0054EC5C increments as a DWORD; lookup alone uses modulo 100.
     pub vector_cursor: u32,
@@ -331,7 +337,7 @@ impl Default for ProcessParticleRuntime {
                 .collect(),
             // 0054EC60 is virtual zero-fill in the original .data section.
             scratch: ParticleRecord::bss(),
-            occupants: [None; PARTICLE_POOL_SIZE],
+            occupants: vec![None; PARTICLE_POOL_SIZE],
             // 00464A60 pushes cells 0..399 through 00464E30, hence 399 first,
             // while it is the current manager 0054ECB4 (set by 00464B10,
             // cleared by 00464B20, later held from 00487180); the port passes
@@ -340,7 +346,7 @@ impl Default for ProcessParticleRuntime {
             allocation_marker: None,
             active: std::array::from_fn(|_| VecDeque::new()),
             pending: std::array::from_fn(|_| VecDeque::new()),
-            stopped: [None; PARTICLE_POOL_SIZE],
+            stopped: vec![None; PARTICLE_POOL_SIZE],
             scratch_stopped: None,
             vector_cursor: 0,
             emitter_velocity_54ecb8: ParticleVectorBytes::from_words([0; 3]),
@@ -374,6 +380,33 @@ impl ProcessParticleRuntime {
             }
         }
         runtime
+    }
+
+    /// The pool's cells: retail's 400, or the traced remaster's
+    /// [`TRACED_PARTICLE_POOL_SIZE`] once it has grown.
+    pub fn capacity(&self) -> usize {
+        self.records.len()
+    }
+
+    /// Port option, the traced remaster's: the pool grown to `cells` (never
+    /// shrunk). The new cells sit under retail's free ones, so births take
+    /// cells in retail's order until retail's pool would have been full,
+    /// and only then the new ones.
+    pub fn grow_to(&mut self, cells: usize) {
+        let cells = cells.min(usize::from(u16::MAX));
+        let old = self.records.len();
+        if cells <= old {
+            return;
+        }
+        self.records
+            .extend((old..cells).map(|_| ParticleRecord::heap()));
+        self.occupants.resize(cells, None);
+        self.stopped.resize(cells, None);
+        // The free stack pops from its end: the new cells go under it,
+        // the highest deepest, as 00464A60 stacks its own.
+        let mut free: Vec<u16> = (old as u16..cells as u16).collect();
+        free.append(&mut self.free);
+        self.free = free;
     }
 
     /// The phase a particle stopped in, if it stopped.
@@ -672,7 +705,7 @@ impl ProcessParticleRuntime {
     /// It does not call class destructors or overwrite the payload vtable.
     /// The physical header is returned even if its occupant is scratch.
     pub fn clear(&mut self) -> Result<(), ParticleError> {
-        for slot in 0..PARTICLE_POOL_SIZE {
+        for slot in 0..self.capacity() {
             if let Some(id) = self.occupants[slot] {
                 self.unlink(id)?;
                 self.clear_particle_stop(id);

@@ -339,6 +339,7 @@ fn the_wheels_run_their_treads_alike() {
         centre: [0.0; 3],
         radius: None,
         along: None,
+        dents: None,
     };
     for model_slot in 133..=136 {
         let binding = crate::object_runtime::resident_model_resource(&residency, model_slot)
@@ -536,4 +537,96 @@ fn a_face_off_its_sphere_stays_as_it_is() {
     assert_eq!(split_sphere([0.0; 3], &off, 2.0, 0.5, 16), None);
     let on = [[100.0, 0.0, 0.0], [0.0, 100.0, 0.0], [0.0, 0.0, 100.0]];
     assert_eq!(split_sphere([0.0; 3], &on, 0.004, 0.5, 16), None);
+}
+
+/// A silo's barrel: its axis up, radius 111, two neighbouring sides of its
+/// eight (45 degrees each), from 109 to 306 high, split as the tracer splits
+/// them; the dents' tuning as shipped.
+fn silo_sides() -> (PartFrame, [SplitFace; 2], Dents) {
+    let frame = PartFrame::new([0.0; 3], [0.0, 1.0, 0.0]).unwrap();
+    let side = |from: f32| {
+        let positions = [
+            ring(&frame, 109.0, 111.0, from),
+            ring(&frame, 109.0, 111.0, from + 45.0),
+            ring(&frame, 306.0, 111.0, from + 45.0),
+            ring(&frame, 306.0, 111.0, from),
+        ];
+        let normals = positions.map(|p| unit([p[0], 0.0, p[2]]).unwrap());
+        split_face(&frame, &positions, &normals, &|turn, _| pieces(turn, 256.0, 0.5, 16), None)
+            .unwrap()
+    };
+    let dents = Dents {
+        depth: 2.5,
+        size: 70.0,
+        along: [109.0, 306.0],
+        fade: 30.0,
+        seed: [12345.0, -200.0, 23456.0],
+    };
+    (frame, [side(0.0), side(45.0)], dents)
+}
+
+/// Two sides of a dented silo meet without a crack: cut finer, the points
+/// each lays on the edge they share are the same, and dented, still the
+/// same; every new point lies on the barrel before its dent.
+#[test]
+fn dented_sides_meet_without_a_crack() {
+    let (frame, sides, dents) = silo_sides();
+    let edge_points = |face: &SplitFace| {
+        let positions: Vec<[f32; 3]> = face.corners.iter().map(|c| c.position).collect();
+        let cut = subdivide(&frame, &positions, &face.triangles, dents.size * 0.5);
+        for point in &cut.positions[positions.len()..] {
+            let [height, distance, _] = frame.cylindrical(*point);
+            assert!((distance - 111.0).abs() < 0.01, "{point:?}");
+            assert!((109.0 - 1.0e-3..=306.0 + 1.0e-3).contains(&height), "{point:?}");
+        }
+        assert!(cut.triangles.len() > face.triangles.len() * 8);
+        let mut shared: Vec<[u32; 3]> = cut
+            .positions
+            .iter()
+            .filter(|point| {
+                let angle = frame.cylindrical(**point)[2].to_degrees();
+                (angle - 45.0).abs() < 1.0e-3
+            })
+            .map(|&point| dent(&frame, &dents, point, [1.0, 0.0, 0.0]).0.map(f32::to_bits))
+            .collect();
+        shared.sort_unstable();
+        shared.dedup();
+        shared
+    };
+    let [a, b] = [edge_points(&sides[0]), edge_points(&sides[1])];
+    assert!(a.len() > 4, "{a:?}");
+    assert_eq!(a, b);
+}
+
+/// The dents push the barrel in and out by up to their depth, and leave its
+/// ends where retail's tapers and feet meet it, and a point on the axis,
+/// where they were; another silo dents its own way.
+#[test]
+fn dents_stay_within_their_depth_and_their_heights() {
+    let (frame, _, dents) = silo_sides();
+    let mut most: f32 = 0.0;
+    let mut differ = false;
+    let other = Dents {
+        seed: [3000.0, -200.0, 40000.0],
+        ..dents
+    };
+    for step in 0..200 {
+        let angle = step as f32 * 7.3;
+        let height = 109.0 + (step as f32 * 0.987) % 197.0;
+        let point = ring(&frame, height, 111.0, angle);
+        let (moved, normal) = dent(&frame, &dents, point, [1.0, 0.0, 0.0]);
+        let push = frame.cylindrical(moved)[1] - 111.0;
+        assert!(push.abs() <= dents.depth + 1.0e-3, "{height} {angle}: {push}");
+        assert!((normal.iter().map(|c| c * c).sum::<f32>() - 1.0).abs() < 1.0e-3);
+        most = most.max(push.abs());
+        differ |= dent(&frame, &other, point, [1.0, 0.0, 0.0]).0 != moved;
+    }
+    assert!(most > dents.depth * 0.3, "{most}");
+    assert!(differ);
+    for height in [109.0, 306.0, 60.0, 340.0] {
+        let point = ring(&frame, height, 111.0, 10.0);
+        assert_eq!(dent(&frame, &dents, point, [1.0, 0.0, 0.0]).0, point, "{height}");
+    }
+    let axis = [0.0, 200.0, 0.0];
+    assert_eq!(dent(&frame, &dents, axis, [0.0, 1.0, 0.0]).0, axis);
 }

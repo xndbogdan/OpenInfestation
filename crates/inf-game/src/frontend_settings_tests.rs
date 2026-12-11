@@ -1341,7 +1341,9 @@ fn port_fixes_default_on_and_older_sidecars_load_with_them_on() {
             "prototype_world": true,
             "pelagia_rework": true,
             "lamps_cycle": true,
-            "edge_wide_spans": true
+            "traced_particles": true,
+            "edge_wide_spans": true,
+            "hud_laser_top": true
         })
     );
     // A sidecar saved before the gun mount fix keeps the carry it chose.
@@ -1364,6 +1366,8 @@ fn port_fixes_default_on_and_older_sidecars_load_with_them_on() {
             && fixes.factory_dock_releases_pad
             && fixes.prototype_world
             && fixes.pelagia_rework
+            && fixes.traced_particles
+            && fixes.hud_laser_top
     );
     let mut legacy = fixture.json();
     legacy["schema"] = 6.into();
@@ -1394,7 +1398,9 @@ fn a_fix_switched_off_persists_and_selects_the_retail_step() {
         prototype_world: false,
         pelagia_rework: false,
         lamps_cycle: false,
+        traced_particles: false,
         edge_wide_spans: false,
+        hud_laser_top: false,
     });
     settings.persist().unwrap();
     let reloaded = fixture.load().unwrap();
@@ -1439,7 +1445,9 @@ fn a_fix_switched_off_persists_and_selects_the_retail_step() {
             "prototype_world": false,
             "pelagia_rework": false,
             "lamps_cycle": false,
-            "edge_wide_spans": false
+            "traced_particles": false,
+            "edge_wide_spans": false,
+            "hud_laser_top": false
         })
     );
     let mut unknown = fixture.json();
@@ -1497,6 +1505,43 @@ fn the_controller_hints_persist_and_older_sidecars_load_retail() {
         fixture.load().unwrap().controller_hints(),
         ControllerHints::Retail
     );
+}
+
+#[test]
+fn the_controls_hint_defaults_on_persists_and_older_sidecars_load_it_on() {
+    let fixture = Fixture::new();
+    let mut settings = fixture.load().unwrap();
+    assert!(settings.controls_hint());
+    settings.set_controls_hint(false);
+    settings.persist().unwrap();
+    assert_eq!(fixture.json()["controls_hint"], false);
+    assert!(!fixture.load().unwrap().controls_hint());
+    let mut older = fixture.json();
+    older["schema"] = 12.into();
+    older.as_object_mut().unwrap().remove("controls_hint");
+    fixture.write_json(&older);
+    assert!(fixture.load().unwrap().controls_hint());
+}
+
+#[test]
+fn opening_the_list_saves_the_hint_off_alone_and_the_launcher_brings_it_back() {
+    let fixture = Fixture::new();
+    let mut settings = fixture.load().unwrap();
+    settings.persist().unwrap();
+    // A live edit not yet saved stays unsaved.
+    let edited = settings.words()[0] ^ 1;
+    settings.words_mut()[0] = edited;
+    settings.persist_controls_hint(false).unwrap();
+    assert!(!settings.controls_hint());
+    let saved = fixture.json();
+    assert_eq!(saved["controls_hint"], false);
+    assert_ne!(saved["native_words"][0], edited);
+    let mut reloaded = fixture.load().unwrap();
+    assert!(!reloaded.controls_hint());
+    // The launcher's tick saves it on again.
+    reloaded.set_controls_hint(true);
+    reloaded.persist().unwrap();
+    assert!(fixture.load().unwrap().controls_hint());
 }
 
 #[test]

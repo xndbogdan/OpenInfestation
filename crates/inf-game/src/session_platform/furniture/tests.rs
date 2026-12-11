@@ -639,6 +639,7 @@ fn draw_actual_trail(session: &mut PortSession<Recording>) {
                 far_color: 0,
             },
             terrain: Some(&session.world.as_ref().unwrap().terrain),
+            keep_within: None,
         },
         executable,
         &mut Lighting,

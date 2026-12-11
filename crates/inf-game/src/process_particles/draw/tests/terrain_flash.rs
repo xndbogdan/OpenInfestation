@@ -201,6 +201,7 @@ fn light_request(terrain: Option<&TerrainRuntime>) -> ParticleDrawRequest<'_> {
             far_color: 0,
         },
         terrain,
+        keep_within: None,
     }
 }
 

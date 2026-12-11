@@ -612,7 +612,8 @@ emissive material, not a light record.
 | ACAM turbo / boost | None | New: a flame-like exhaust effect that glows, on `turbo`, `turbospin`, `thruster`; colour tuned by eye (first idea: faint blue). The VTOL's jets (`vtol2`, `jettail`) and the skimmer's (`jetmode2`) light the ground from their own sprites (done 2026-10-22); the VTOL's two jets each their own light, together about as bright as the turbo (done 2026-10-24). Thrusting leaves a faint trail behind each exhaust, smoke behind the turbo and vapour behind the jets and fans, carried by the mist (done 2026-10-24). Retail draws the buggy's and truck's turbo as blue flames at the exhausts (the additive parts of `wheelmode1a`/`2a`, only while boosting), which now light the ground behind them blue (done 2026-10-22) |
 | ECM Unit | Three-phase colour-cycling pulse around its holder | Keep |
 | Placed terrain lights (selectors 19, 54) | Authored colour and radius | Keep |
-| Candidates by model name | — | napalm, stun, `lazegate`, `elecgate`, `vaporisebeam`, `emibeam`, `rembeam`, `orbitaray`, `rhinoeyelight`, `deyelight`, `mantlight`, `lites`, `talllite`, `spinlite`, `onlight`, maybe faint crystal glow |
+| Candidates by model name | — | napalm, stun, `lazegate`, `elecgate`, `vaporisebeam`, `emibeam`, `rembeam`, `orbitaray`, `rhinoeyelight`, `deyelight`, `mantlight`, `talllite`, `spinlite`, `onlight`, maybe faint crystal glow |
+| Lamps (furniture and lamp objects) | Some by a light object beside them, most none | Every placed lamp a survey of worlds 0 to 18 found glowing lights by its glow (`"lamp"` glows: `marker`, `towergun`, `lites`, `runway`, `alliedpost`, the barricades, `petrotfact2`, `smhanger`, `puls`, `emitarm`, `f03silo*`, `minetower1`, `furn01`, the wrecks' `fire`), one light a lamp: retail's beside it shines from the glow in its stead; and from behind the eye (`materials.outside`) (done 2026-12-08). Fences, arrows, bunker doors and crystals' glows wait |
 
 In retail these lights only tint the terrain grid; in modern mode they light
 models too, and metal reflects them.
@@ -687,7 +688,10 @@ red cross's red had been
 - **Heights.** Each light's pool stays centred where it was deposited, a
   little above the ground. It shines from its emitter: the hull for the
   vehicle's lamps, the particle (at least a little above the ground) for a
-  particle's; the other actors' lights from their pool's centre.
+  particle's; the other actors' lights from their pool's centre. Since
+  2026-12-08 an object's light shines from its glowing parts, or the lamp
+  beside it, or its model's tuned height
+  ([notes](re/PIXEL_RUNTIME.md#modern-mode-the-traced-world)).
 - **Where the grid stays.** Models keep the grid's light, which retail's
   shade already holds.
 - **Its scale** on the ground was twice retail's until 2026-10-22: retail

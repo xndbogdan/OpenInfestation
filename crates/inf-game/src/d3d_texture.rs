@@ -81,6 +81,28 @@ impl CpuTexture {
         sum.map(|total| (total / brightest) as f32)
     }
 
+    /// The colour a painted lamp shines in from this texture: the plain
+    /// mean of its drawn texels whose brightest channel is at least
+    /// `bright` (0 to 1), brightest channel one; none for no such texel.
+    pub fn bright_colour(&self, bright: f32) -> Option<[f32; 3]> {
+        let [width, height] = self.dimensions.map(u32::from);
+        let floor = (bright.clamp(0.0, 1.0) * 255.0).ceil() as u8;
+        let mut sum = [0.0_f64; 3];
+        for y in 1..=height {
+            for x in 1..=width {
+                if let Some([r, g, b, a]) = self.texel(x, y) {
+                    if a > 0 && r.max(g).max(b) >= floor {
+                        for (total, value) in sum.iter_mut().zip([r, g, b]) {
+                            *total += f64::from(value);
+                        }
+                    }
+                }
+            }
+        }
+        let brightest = sum.iter().copied().fold(0.0, f64::max);
+        (brightest > 0.0).then(|| sum.map(|total| (total / brightest) as f32))
+    }
+
     /// Surface pixels outside the uploaded one-pixel border are uninitialized
     /// in the native allocation, so consumers must not sample them as black.
     pub fn texel(&self, x: u32, y: u32) -> Option<[u8; 4]> {

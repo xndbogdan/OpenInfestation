@@ -93,13 +93,16 @@ fn a_newer_builds_field_and_schema_are_repaired_and_the_rest_kept() {
     let saved = Saved::new();
     saved.edit(|value| {
         value["camera"] = json!("remastered");
-        value["schema"] = json!(13);
+        value["schema"] = json!(SCHEMA_VERSION + 1);
     });
     let SettingsHealth::Repairable { problems } = saved.diagnose() else {
         panic!("{:?}", saved.diagnose());
     };
     assert!(mentions(&problems, "Removed `camera`"), "{problems:?}");
-    assert!(mentions(&problems, "Schema 13"), "{problems:?}");
+    assert!(
+        mentions(&problems, &format!("Schema {}", SCHEMA_VERSION + 1)),
+        "{problems:?}"
+    );
     let (settings, repaired) = saved.repaired();
     assert_eq!(repaired, problems);
     assert_eq!(settings.words()[0], 7);

@@ -135,6 +135,29 @@ that wording is the PlayStation release's, so it applies under the Console
 layout only, and never in a network game. Retail, the default, keeps the PC
 keyboard wording. Retail never reads the mouse.
 
+**Controls overlay.** H during play opens a list of the controls that work
+right now on the right of the screen, and H again closes it. It lists the
+current vehicle form's controls and only the forms, weapons and lights you
+own, with the bindings from the key configuration, so a rebound key shows
+its new name; the weapon keys share one line (Guns F1-F7) and the form keys
+another (Modes 1-5). After the pad was used last it names the pad's buttons
+and sticks under the chosen Controller layout instead. The game keeps
+running underneath: H is no game key, so it never reaches the game, and a
+replay plays the same with the overlay open or closed. If you bind a game
+action to H, H does that action and the overlay and its hint are off. A pad
+has no free button, so the overlay opens from the keyboard only. The list
+sits on a see-through dark panel, with the action names in yellow and their
+keys in green under a "Controls" title, and ends with "Hide this list H".
+It stays above the radar and the turbo gauge; when it does not fit, the text
+shrinks step by step down to 70% of its size, and only a list that no size
+fits in one column splits into two even columns. Every list fits 800x600 and
+above, and 640x480 too except the PlayStation-layout pad's list in French,
+Italian, Spanish and Dutch while a message shows or in an online game; a
+list that does not fit even at 70% does not show. When play
+starts, a hint says "H for controls" and counts down from five. Opening the
+list yourself turns the hint off for later games; the launcher's **Show
+controller hint** option brings it back.
+
 **Fixes for the original's bugs**
 
 The game runs retail's own rules. Where retail breaks, mostly at high frame
@@ -156,6 +179,7 @@ retail:
 | Water splashes take at most 12 of the 24 sound voices | `--splash-voice-cap` |
 | A rescue (Pillier Stren's) completes when its last scientist boards | `--mission-completion` |
 | A factory's dock or a new world releases the pad's controls | `--factory-dock-releases-pad` |
+| The laser mine's HUD icon shows its grey top, not a black patch | `--hud-laser-top` |
 
 The Cheats and extras group adds:
 
@@ -179,7 +203,8 @@ with `--renderer`:
   as they would in front. At 4:3 with the Normal camera the game is
   retail's exactly ([widescreen](docs/re/PRESENTATION_POLICY.md#widescreen)).
 - **Vulkan** is the remaster. With a ray-tracing GPU it path traces the
-  world; on any Vulkan GPU it adds a modern sky and clouds, new water,
+  world, and the power transformers' plasma flows, swells and shimmers;
+  on any Vulkan GPU it adds a modern sky and clouds, new water,
   rain with puddles and wet ground, and reflections on water and metal. It
   offers SMAA, FXAA, TAA and SSAA, and the upscalers your GPU supports:
   NVIDIA DLSS and DLSS Ray Reconstruction (RTX), Intel XeSS and AMD FSR 3.1.

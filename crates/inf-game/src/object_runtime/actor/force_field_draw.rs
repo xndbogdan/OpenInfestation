@@ -183,21 +183,21 @@ fn pulse(table: &[u16; 4096], fade: i32, angle: u32) -> i32 {
 }
 
 /// 004774E0: the meridian at `theta`, from the equator (entry 0) to the top
-/// (entry `segments`).
-fn meridian<E>(
+/// (entry `segments`), each point as `project` gives it.
+fn meridian<P: Copy, E>(
     dome: &ForceFieldDome,
     table: &[u16; 4096],
     theta: u32,
     ground: &mut impl FnMut(u16, u16) -> Result<i16, E>,
-    project: &mut impl FnMut([i32; 3]) -> Result<DomePoint, E>,
-) -> Result<Vec<DomePoint>, ForceFieldDrawError<E>> {
+    project: &mut impl FnMut([i32; 3]) -> Result<P, E>,
+) -> Result<Vec<P>, ForceFieldDrawError<E>> {
     let segments = dome.segments;
     let step = 0x4000 / segments;
     let radius = dome.radius as i32;
     let across = i32::from((radius.wrapping_mul(sine(table, theta)) >> 15) as i16);
     let along =
         i32::from((radius.wrapping_mul(sine(table, theta.wrapping_add(0x4000))) >> 15) as i16);
-    let mut out: Vec<Option<DomePoint>> = vec![None; segments as usize + 1];
+    let mut out: Vec<Option<P>> = vec![None; segments as usize + 1];
     let mut phi: u32 = 0x8000;
     let mut count = segments;
     let (mut x, mut z, mut floor);
@@ -254,6 +254,19 @@ fn shade<E>(light: u32, pulse: i32, depth: u32) -> Result<[u8; 3], ForceFieldDra
     }))
 }
 
+/// The sprite of segment `j` in a pass's `first` strip or its second:
+/// the bottom band's, the decal on the last pass's (`decal`) first strip's
+/// middle segment, else the band's.
+fn segment_sprite(dome: &ForceFieldDome, j: usize, first: bool, decal: bool) -> i32 {
+    if first && j as i32 == dome.segments / 2 && decal {
+        FORCE_FIELD_DECAL_SPRITE
+    } else if j == 0 {
+        FORCE_FIELD_BOTTOM_SPRITE
+    } else {
+        FORCE_FIELD_BAND_SPRITE
+    }
+}
+
 /// One strip between meridians P and Q: 00477A10..00478056 (`first`) and
 /// 00478140..0047878B.
 #[allow(clippy::too_many_arguments)]
@@ -273,14 +286,7 @@ fn strip<E>(
         if !CLIP_GATE.contains(&clip) {
             continue;
         }
-        let mut sprite = if j == 0 {
-            FORCE_FIELD_BOTTOM_SPRITE
-        } else {
-            FORCE_FIELD_BAND_SPRITE
-        };
-        if first && j as i32 == dome.segments / 2 && decal {
-            sprite = FORCE_FIELD_DECAL_SPRITE;
-        }
+        let sprite = segment_sprite(dome, j, first, decal);
         let mut fog = [0; 4];
         for (fog, corner) in fog.iter_mut().zip(&corners) {
             *fog = corner.fog.ok_or(ForceFieldDrawError::UnwrittenFog)?;
@@ -319,9 +325,30 @@ fn strip<E>(
 pub fn force_field_dome<E>(
     dome: &ForceFieldDome,
     table: &[u16; 4096],
-    mut ground: impl FnMut(u16, u16) -> Result<i16, E>,
-    mut project: impl FnMut([i32; 3]) -> Result<DomePoint, E>,
+    ground: impl FnMut(u16, u16) -> Result<i16, E>,
+    project: impl FnMut([i32; 3]) -> Result<DomePoint, E>,
     mut emit: impl FnMut(DomeQuad) -> Result<(), E>,
+) -> Result<(), ForceFieldDrawError<E>> {
+    walk_dome(
+        dome,
+        table,
+        ground,
+        project,
+        |p, q, pulse_p, pulse_q, first, decal| {
+            strip(dome, p, q, pulse_p, pulse_q, first, decal, &mut emit)
+        },
+    )
+}
+
+/// 004777A0's walk: the meridians in pairs from angle 0x10000 down, each
+/// pass's two strips handed to `strip` (P, Q, their pulses, whether it is
+/// the pass's first, and whether that first is the last pass's).
+fn walk_dome<P: Copy, E>(
+    dome: &ForceFieldDome,
+    table: &[u16; 4096],
+    mut ground: impl FnMut(u16, u16) -> Result<i16, E>,
+    mut project: impl FnMut([i32; 3]) -> Result<P, E>,
+    mut strip: impl FnMut(&[P], &[P], i32, i32, bool, bool) -> Result<(), ForceFieldDrawError<E>>,
 ) -> Result<(), ForceFieldDrawError<E>> {
     if dome.segments <= 0 || dome.meridians <= 0 {
         return Err(ForceFieldDrawError::Rings(dome.segments, dome.meridians));
@@ -338,16 +365,55 @@ pub fn force_field_dome<E>(
     loop {
         let q = meridian(dome, table, b as u32, &mut ground, &mut project)?;
         let pulse_q = pulse(table, dome.fade, base.wrapping_add(a as u32));
-        strip(dome, &p, &q, pulse_p, pulse_q, true, a < step, &mut emit)?;
+        strip(&p, &q, pulse_p, pulse_q, true, a < step)?;
         p = meridian(dome, table, a as u32, &mut ground, &mut project)?;
         pulse_p = pulse(table, dome.fade, base.wrapping_add(a as u32));
-        strip(dome, &p, &q, pulse_p, pulse_q, false, false, &mut emit)?;
+        strip(&p, &q, pulse_p, pulse_q, false, false)?;
         a -= 2 * step;
         b -= 2 * step;
         if a < 0 {
             return Ok(());
         }
     }
+}
+
+/// One segment of the whole dome ([`force_field_shell`]): its corners
+/// P[j], Q[j], Q[j+1], P[j+1] as offsets from the field's centre, and its
+/// sprite.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DomeFace {
+    pub corners: [[i32; 3]; 4],
+    pub sprite: i32,
+}
+
+/// Port option, the path tracer's, not retail: the dome 004777A0 lays,
+/// whole, before any projection, so the tracer's reflections see the parts
+/// of it the view does not (retail's draw keeps only the quads the clip
+/// table `00528BD0` admits, so a field behind the eye mirrors nothing). The
+/// same meridians, ground samples and sprites as [`force_field_dome`],
+/// every segment kept, unfogged and uncoloured.
+pub fn force_field_shell<E>(
+    dome: &ForceFieldDome,
+    table: &[u16; 4096],
+    ground: impl FnMut(u16, u16) -> Result<i16, E>,
+    mut emit: impl FnMut(DomeFace) -> Result<(), E>,
+) -> Result<(), ForceFieldDrawError<E>> {
+    walk_dome(
+        dome,
+        table,
+        ground,
+        Ok,
+        |p: &[[i32; 3]], q, _, _, first, decal| {
+            for j in 0..dome.segments as usize {
+                emit(DomeFace {
+                    corners: [p[j], q[j], q[j + 1], p[j + 1]],
+                    sprite: segment_sprite(dome, j, first, decal),
+                })
+                .map_err(ForceFieldDrawError::Host)?;
+            }
+            Ok(())
+        },
+    )
 }
 
 #[cfg(test)]

@@ -153,7 +153,7 @@ pub use actor::{
 };
 pub use actor::{
     barrier_beam_width, barrier_beams, barrier_draw, force_field_dome, force_field_normal,
-    laser_draw, AcamVehicleState, ActorAngularAxis, ActorAngularMotionRequest,
+    force_field_shell, laser_draw, AcamVehicleState, ActorAngularAxis, ActorAngularMotionRequest,
     ActorAngularMotionTable, ActorAngularResponseRequest, ActorBehaviorGroup,
     ActorBehaviorPositionError, ActorBehaviorPositionRequest, ActorBehaviorState,
     ActorBehaviorTable, ActorBehaviorTickError, ActorCommandContext, ActorCommandError,
@@ -186,7 +186,7 @@ pub use actor::{
     CannonShotError, CannonShotHost, CinematicHelperByte, CinematicHelperError,
     CinematicHelperMotionMode, CinematicHelperState, CinematicHelperTickRequest,
     CinematicHelperWord, DerivedActorClass, DerivedActorConstructionRequest, DerivedActorError,
-    DerivedActorState, DomePoint, DomeQuad, EcmUnitState, EyeState, FallingRockDeathHost,
+    DerivedActorState, DomeFace, DomePoint, DomeQuad, EcmUnitState, EyeState, FallingRockDeathHost,
     FallingRockError, FallingRockHost, FallingRockState, FamilyAttackError, FamilyAttackHost,
     FamilyAvoidanceError, FamilyAvoidanceHost, FamilyBehaviorDescriptor,
     FamilyBehaviorDispatchRequest, FamilyBehaviorError, FamilyBehaviorHost, FamilyBehaviorProfile,

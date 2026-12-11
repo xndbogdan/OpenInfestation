@@ -14,6 +14,14 @@ segments rather than discs, a laser is one line light, additive model faces
 are traced in the glow structure, puddles share the water's mirror and
 glints, and Remaster mirrors effects too.
 
+Revised 2026-12-08 (a force field behind the eye mirrors nothing): the
+Force Field's dome is traced whole in the glow structure, in or out of
+view, at the discs' old brightness, and its raster quads give no discs;
+the dome also lights what is near it; the glows of the models outside
+the view stay for mirrors alone
+([SELECTOR18_RUNTIME](../re/SELECTOR18_RUNTIME.md#draw)). Every other
+effect is still mirrored only from what the raster drew in view.
+
 ## What was reported
 
 In the water only one central beam of plasma reflects, though the shots

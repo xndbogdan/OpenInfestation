@@ -818,6 +818,7 @@ impl SoftwareLinkedFrame<'_, '_, '_> {
                             .settings
                             .game_view()
                             .for_frame(session.factory_process.network_flag),
+                        traced_particles: parts.settings.fixes().traced_particles,
                         game_far: parts.settings.game_far(world.mission.current_world_a0),
                     };
                     // Non-native: the remaster's thermal camera adds the

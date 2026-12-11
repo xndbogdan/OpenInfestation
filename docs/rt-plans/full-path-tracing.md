@@ -1183,7 +1183,10 @@ copies of all they could write, for the tracer alone (stage 8;
      and so which of two coincident faces a ray meets, explaining the test
      it moved as well; with no placeholders the question is gone. A culled
      face never wins over the view's copy of the same corners
-     (`settle_faces`); their sunk glows are left out; the refraction and
+     (`settle_faces`); their sunk glows are left out (since 2026-12-08
+     their glows stay for mirrors alone, under the material bit
+     `OUTSIDE_GLOW`, which `sunk_glow` skips: a Force Field behind the eye
+     mirrors in the craft's metal); the refraction and
      sunk-glow rays from the eye, and its view up through the surface from
      under the water (`water_from_below`), take the view's solids only
      (`MASK_VIEW_SOLID`), as the eye's own rays do.

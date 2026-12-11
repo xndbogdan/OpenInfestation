@@ -159,6 +159,14 @@ pub struct FrontendAppRequest {
     /// ([`crate::frontend_settings::PortFixes`]). None retains the saved
     /// setting, which is on by default.
     pub lamps_cycle: Option<bool>,
+    /// Path traced particles kept alive off screen
+    /// ([`crate::frontend_settings::PortFixes::traced_particles`]). None
+    /// retains the saved setting, which is on by default.
+    pub traced_particles: Option<bool>,
+    /// The laser mine HUD icon's grey top
+    /// ([`crate::frontend_settings::PortFixes::hud_laser_top`]). None
+    /// retains the saved setting, which is on by default.
+    pub hud_laser_top: Option<bool>,
     /// Port-only renderer: OpenGL, falling back to the CPU raster, or one
     /// of them explicitly. Software keeps frames deterministic. None retains
     /// the saved renderer, Auto by default.
@@ -488,8 +496,22 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
         fixes.lamps_cycle = on;
         settings.set_fixes(fixes);
     }
+    if let Some(on) = request.traced_particles {
+        let mut fixes = settings.fixes();
+        fixes.traced_particles = on;
+        settings.set_fixes(fixes);
+    }
+    if let Some(on) = request.hud_laser_top {
+        let mut fixes = settings.fixes();
+        fixes.hud_laser_top = on;
+        settings.set_fixes(fixes);
+    }
     crate::model_primitives::edge::EDGE_WIDE_SPANS.store(
         settings.fixes().edge_wide_spans,
+        std::sync::atomic::Ordering::Relaxed,
+    );
+    crate::model_primitives::HUD_LASER_TOP.store(
+        settings.fixes().hud_laser_top,
         std::sync::atomic::Ordering::Relaxed,
     );
     // Port option: with Pelagia on, a game saved there loads into it.
@@ -545,6 +567,7 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
     let mut visual_notice = (!request.hidden)
         .then(crate::pad_notice::visual_check_request)
         .flatten();
+    let mut controls_overlay = crate::controls_overlay::ControlsOverlay::default();
     let mut platform = SdlPlatform {
         frontend: FrontendPlatform::new(
             {
@@ -1048,6 +1071,35 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                 clock.record_inputs(&notifications[polled..]);
                 let now_micros = clock.sample();
                 frame_micros = now_micros;
+                // Port-only: the controls overlay's key, recorded above, is
+                // taken out here, so the session sees the same input with the
+                // overlay open or closed. Only the player's own keys (not a
+                // replay's, a script's or a hidden probe's) save the hint off.
+                let player_keys_end =
+                    if clock.replay.is_some() || request.hidden || !request.input_replay.is_empty()
+                    {
+                        polled
+                    } else {
+                        scripted
+                    };
+                let settings = &session.platform().frontend.settings;
+                let hint = (
+                    settings.controls_hint(),
+                    crate::controls_overlay::key_free(settings.key_bindings()),
+                );
+                if controls_overlay.take_input(
+                    &mut notifications,
+                    (polled, player_keys_end),
+                    crate::controls_overlay::play_state(&session),
+                    hint,
+                    now_micros,
+                ) && hint.0
+                {
+                    let settings = &mut session.platform_mut().frontend.settings;
+                    if let Err(error) = settings.persist_controls_hint(false) {
+                        eprintln!("Infestation: saving the controls hint off failed: {error}");
+                    }
+                }
                 if let Some((kind, name)) = visual_notice.take() {
                     pad_notice.show(kind, &name, now_micros);
                 }
@@ -1091,6 +1143,7 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                                 staged: &mut staged,
                                 notifications: &mut notifications,
                                 pad_notice: &mut pad_notice,
+                                controls_overlay: &mut controls_overlay,
                                 now_micros,
                                 clock: &mut clock,
                                 loading_stats: &mut loading_stats,
@@ -1165,6 +1218,7 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                     staged: &mut staged,
                     notifications: &mut notifications,
                     pad_notice: &mut pad_notice,
+                    controls_overlay: &mut controls_overlay,
                     now_micros: frame_micros,
                     clock: &mut clock,
                     loading_stats: &mut loading_stats,
@@ -2054,6 +2108,8 @@ mod tests {
             prototype_world: None,
             pelagia_rework: None,
             lamps_cycle: None,
+            traced_particles: None,
+            hud_laser_top: None,
             renderer: Some(RendererChoice::Software),
             controller_layout: None,
             controller_hints: None,

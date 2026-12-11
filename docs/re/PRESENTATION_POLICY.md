@@ -272,6 +272,32 @@ Style Normal; on 2026-11-01 Terra Nova, a Pelagia drive and a lava world
 (1,200 frames on the software raster) wrote the same event logs and frames
 there as the retail-view game the port then kept for widescreen.
 
+**The traced remaster's sphere** (2026-12-08, the user's choice; Vulkan
+path tracing in single player only, `GameView::Remaster { traced: true }`,
+which a network frame never plays). The game's view also takes a sphere of
+2,048 units round the eye (`world_scene::TRACER_SPHERE`): a particle the
+view's cone culls inside it is not flagged `0x40`, so it lives on. Its
+light still goes to the grid, and its sprite goes to the tracer's
+reflections as a disc (`ParticleDrawRequest::keep_within`,
+`ParticleDrawHost::tracer_sprite`); nothing of it goes to the raster. Fires
+and sparks behind and beside the camera then still light the craft and
+show in its metal and the water. Retail's pool of 400 cells grows to 1,600
+under this game (`TRACED_PARTICLE_POOL_SIZE`), the new cells under
+retail's free ones, so births take retail's cells in retail's order until
+retail's pool would have been full.
+
+This game is not retail's: a kept particle updates on, so its trails,
+debris and splashes draw the shared RNG, birth more particles and play
+their sounds, and the rest of the game parts from retail's from that
+frame. A kept fire also shows again when the view turns back to it, where
+retail had deleted it. Software, OpenGL, Vulkan without tracing and every
+network game keep retail's cull and 400 cells. So does the traced game with
+the Cheats and extras row "Path tracing: particles behind the camera still
+light and reflect" off (`PortFixes::traced_particles`, `--traced-particles
+false`; on by default, the user's choice of 2026-12-08), for players who
+want retail's game under the tracer: the rest of the sphere (the domes,
+glows and silos) is drawing only, and plays retail's game either way.
+
 Which game a session plays (`presentation::GameView`) is fixed when its
 window opens and its replay records it, with what that game reads of the
 machine (`presentation::SessionGame`, the replay's `g` line, as
@@ -493,11 +519,29 @@ draws no hull in first person.
   black), as the craft does in first person. Where one of their faces
   lies on the view's copy of the same corners (an actor that fired, its
   late model drawn in view), the view's stays
-  (`SceneFeedBuilder::settle_faces`). Their sunk glows are left out.
+  (`SceneFeedBuilder::settle_faces`). Their glows (their additive faces,
+  and a Force Field's whole dome) join the view's in the glow structure
+  with the material bit `OUTSIDE_GLOW`: mirrors see them, and the view
+  through the water, which sums the sunk ones, leaves them out
+  (`pt_trace.comp`'s `sunk_glow`), so a field behind the eye shows in the
+  craft's metal and in the water while the view shows what retail's draw
+  admits.
 - **What it holds back.** No particles, sounds or late model of theirs.
   Terrain furniture outside the view (the terrain draw's strips,
-  `0044AA10`: the fuel silos and the rest of the scenery) is not the object
-  pass's, is not drawn and stays out of the tracer.
+  `0044AA10`) is not the object pass's, and stays out of the tracer, but
+  for the models the tuning names in `materials.outside` (2026-12-08, the
+  user's choice): the breakable silos (H8 163 `platform`) and the glowing
+  lamps, whose light the tracer takes from their drawn glow. Those within
+  2,048 units of the eye (`world_scene::TRACER_SPHERE`)
+  whose draws laid nothing in the view are drawn in the same pass, on the
+  same copies (`world_scene::outside_furniture`, `draw_furniture_hits`).
+  Each is selected as `0044CD00` selects records (a coarse ground's odd
+  rows and, at coarse spacing, odd X never), so a damaged silo's green core
+  lights the craft from behind. Their draw is the view's
+  (`draw_furniture_item`). A silo dissolving after its wreck, whose fade
+  `004359A0` sets from its depth along the view, can drop out early behind
+  the eye, where that depth is negative. A round part behind the eye
+  (`round_draw`) keeps retail's facets.
 
 [`the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it`](../../crates/inf-game/src/world_scene_tests/shown_draw.rs)
 draws Tabuchi twice, both collecting their feed as a traced frame does,

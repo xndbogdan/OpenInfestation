@@ -78,7 +78,7 @@ pub const DETAIL_CELL: usize = 0x70 / 4;
 /// keeps whatever detail it holds, Low included.
 pub const DETAIL_DEFAULT: u32 = 1;
 const DEFAULTS_ADDRESS: u32 = 0x0053_8cd0;
-const SCHEMA_VERSION: u32 = 12;
+const SCHEMA_VERSION: u32 = 13;
 
 /// The settings words whose consumers bound them, and each one's highest
 /// value: the two volumes, the display tier, Filtering (`+3C`, to Vulkan's
@@ -217,6 +217,10 @@ struct SettingsFile {
     /// Schema 12: hint wording. Older sidecars load retail's PC wording.
     #[serde(default)]
     controller_hints: crate::platform_pad::ControllerHints,
+    /// Schema 13: the controls overlay's start hint. Older sidecars load it
+    /// on.
+    #[serde(default = "fix_enabled")]
+    controls_hint: bool,
 }
 
 impl SettingsFile {
@@ -407,6 +411,17 @@ pub struct PortFixes {
     /// infrared alone (`00417922`) and the headlights stay unreachable.
     #[serde(default = "fix_enabled")]
     pub lamps_cycle: bool,
+    /// Path traced only: keep the particles behind and beside the eye,
+    /// within the tracer's sphere, alive so they still light and reflect,
+    /// in a pool grown from retail's 400 cells to
+    /// [`crate::process_particles::TRACED_PARTICLE_POOL_SIZE`]. Retail
+    /// frees a particle its draw culls, so this changes how long sparks,
+    /// smoke and glows live, and what they light, off screen. Off, the
+    /// traced game's particles are retail's. Other renderers and network
+    /// games always play retail's. See
+    /// [`crate::process_particles::draw::ParticleDrawRequest::keep_within`].
+    #[serde(default = "fix_enabled")]
+    pub traced_particles: bool,
     /// Expand an edge (opcode 07, `00495CA0` near, `004961A0` far) between
     /// vertices more than 32,767 pixels apart with 32-bit differences. Retail
     /// subtracts the endpoints as 16-bit words (`00495CE1..00495CF8`,
@@ -415,6 +430,17 @@ pub struct PortFixes {
     /// launcher row yet.
     #[serde(default = "fix_enabled")]
     pub edge_wide_spans: bool,
+    /// Show the laser mine's HUD icon (`hudlaser`) with its grey top. Its
+    /// program lays an opaque black face (sprite 233) on the top's four
+    /// corners under the grey panel (260) and the green strip (590). The
+    /// HUD's batch sorts opaque faces by texture, not by depth or program
+    /// order, and the black one sorts last, so the top draws black: a black
+    /// line as the icon turns edge-on. On, that black face is left out, so
+    /// the grey panel and the strip show, as the model viewer draws it. Off
+    /// is retail's black top. See
+    /// [`crate::model_primitives::hud_laser_black_top`].
+    #[serde(default = "fix_enabled")]
+    pub hud_laser_top: bool,
 }
 
 /// Settings +84's bit for the campaign's completion bonus: while it is set,
@@ -467,7 +493,9 @@ impl Default for PortFixes {
             prototype_world: true,
             pelagia_rework: true,
             lamps_cycle: true,
+            traced_particles: true,
             edge_wide_spans: true,
+            hud_laser_top: true,
         }
     }
 }
@@ -637,6 +665,7 @@ pub struct FrontendSettings {
     renderer: RendererChoice,
     controller_layout: crate::platform_pad::ControllerLayout,
     controller_hints: crate::platform_pad::ControllerHints,
+    controls_hint: bool,
     modern: crate::modern_settings::ModernSettings,
     /// The desktop of the display's monitor, which Borderless covers. The
     /// display host sets it whenever it reads the monitor; never saved.
@@ -736,6 +765,7 @@ impl FrontendSettings {
             renderer: RendererChoice::default(),
             controller_layout: Default::default(),
             controller_hints: Default::default(),
+            controls_hint: true,
             modern: Default::default(),
             desktop: None,
             filtering_most: crate::frontend_video::FILTERING_RETAIL_MOST,
@@ -783,6 +813,7 @@ impl FrontendSettings {
         self.renderer = saved.renderer;
         self.controller_layout = saved.controller_layout;
         self.controller_hints = saved.controller_hints;
+        self.controls_hint = saved.controls_hint;
         self.modern = saved.modern;
         // The retail tier word follows the exact resolution.
         self.words[0x0c / 4] = tier_for([self.display.width, self.display.height]);
@@ -1095,6 +1126,17 @@ impl FrontendSettings {
         self.controller_hints = hints;
     }
 
+    /// Whether play starting shows the controls overlay's start hint
+    /// ([`crate::controls_overlay`]); the overlay itself always opens.
+    pub fn controls_hint(&self) -> bool {
+        self.controls_hint
+    }
+
+    /// Sets whether the controls overlay's start hint shows.
+    pub fn set_controls_hint(&mut self, show: bool) {
+        self.controls_hint = show;
+    }
+
     /// The camera the Camera Style row (`+6C`) draws: retail's, or the
     /// remastered one ([`crate::camera_clearance`]).
     pub fn camera_style(&self) -> crate::camera_clearance::CameraStyle {
@@ -1240,6 +1282,17 @@ impl FrontendSettings {
         saved.current_display = Some(up_to_nul(name).to_vec());
         self.write_file(&saved)?;
         self.current_display = saved.current_display;
+        Ok(())
+    }
+
+    /// Save the controls overlay's start hint at once, alone: the player's
+    /// first opening of the list turns it off. Other live settings keep
+    /// their last persisted values, as [`Self::persist_current_display`]'s.
+    pub fn persist_controls_hint(&mut self, show: bool) -> Result<(), FrontendSettingsError> {
+        let mut saved = self.persisted_checkpoint()?;
+        saved.controls_hint = show;
+        self.write_file(&saved)?;
+        self.controls_hint = show;
         Ok(())
     }
 
@@ -1394,6 +1447,7 @@ impl FrontendSettings {
             controller_layout: self.controller_layout,
             modern: self.modern,
             controller_hints: self.controller_hints,
+            controls_hint: self.controls_hint,
         };
         self.write_file(&saved)
     }
@@ -1423,6 +1477,7 @@ impl FrontendSettings {
             controller_layout: Default::default(),
             modern: Default::default(),
             controller_hints: Default::default(),
+            controls_hint: true,
         }
     }
 

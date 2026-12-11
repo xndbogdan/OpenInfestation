@@ -198,7 +198,8 @@ impl ObjectArena {
                 Ok(Some(lights)) => {
                     for packet in lights {
                         let policy = request.policy_source.terrain_light_policy();
-                        let light = request.grid.add(packet, policy)?;
+                        let light =
+                            self.deposit_from_object(request.grid, packet, policy, node.object)?;
                         outcome.deposits += 1;
                         outcome.light.samples += light.samples;
                         outcome.light.cell_writes += light.cell_writes;
@@ -224,7 +225,8 @@ impl ObjectArena {
                 if let Some(lights) = lights {
                     for packet in lights {
                         let policy = request.policy_source.terrain_light_policy();
-                        let light = request.grid.add(packet, policy)?;
+                        let light =
+                            self.deposit_from_object(request.grid, packet, policy, node.object)?;
                         outcome.deposits += 1;
                         outcome.light.samples += light.samples;
                         outcome.light.cell_writes += light.cell_writes;
@@ -309,7 +311,7 @@ impl ObjectArena {
                 // 19/30 have already consumed all callback fields. 45B1A0
                 // samples settings again even if this deposit is disabled.
                 let policy = request.policy_source.terrain_light_policy();
-                let light = request.grid.add(packet, policy)?;
+                let light = self.deposit_from_object(request.grid, packet, policy, node.object)?;
                 outcome.deposits += 1;
                 outcome.light.samples += light.samples;
                 outcome.light.cell_writes += light.cell_writes;
@@ -317,6 +319,36 @@ impl ObjectArena {
         }
         self.swap_flag0_lists(); // 0047955C..565; never on a hard/strict stop.
         Ok(outcome)
+    }
+
+    /// `0045B1A0` for `object`'s light, the grid's cells as retail writes
+    /// them; port option, the tracer's: the light is `object`'s, and shines
+    /// from its glowing parts as the tracer finds them, else from its own
+    /// X/Z at the object's height, where the grid, which knows no height,
+    /// left it on the ground. A lamp, a factory's chimney, a generator lit
+    /// the models round them from their feet (2026-12-08). An object whose
+    /// place is unknown leaves it there.
+    fn deposit_from_object(
+        &self,
+        grid: &mut WorldLightGrid,
+        packet: TerrainLightRequest,
+        policy: TerrainLightPolicy,
+        object: ObjectId,
+    ) -> Result<TerrainLightOutcome, Flag0LightPassError> {
+        let place = self.object(object)?.base.position_words;
+        Ok(match place {
+            Some([_, y, _]) => {
+                let [x, z] = packet.world_xz;
+                grid.add_from_object(
+                    packet,
+                    policy,
+                    [x, i32::from(y as i16), z],
+                    object,
+                    self.model_slot_of(object),
+                )?
+            }
+            None => grid.add(packet, policy)?,
+        })
     }
 
     /// `0043B8A0`, a course target's or generator's +28, which keeps flag

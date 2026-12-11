@@ -678,6 +678,257 @@ impl Sphere {
     }
 }
 
+/// A round part's dented metal as one draw takes it (the tuning's
+/// [`crate::modern_tuning::DentTuning`]), with `seed`, the part's own place
+/// in the world, which sets its dents apart from every other's.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Dents {
+    pub depth: f32,
+    pub size: f32,
+    pub along: [f32; 2],
+    pub fade: f32,
+    pub seed: [f32; 3],
+}
+
+/// The most halvings a dented face's triangle takes: past them it stays as
+/// it is, so no shape cuts without end.
+const DENT_HALVINGS: u32 = 6;
+/// How much nearer the axis than its partner a point lies to take its
+/// partner's angle when their edge is halved.
+const AXIS_SHARE: f32 = 0.125;
+
+/// A split face's triangles cut finer for its dents: every corner's place
+/// (the face's own first), the two corners each new one halves (in order
+/// after the face's own), and the triangles, wound as before.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Subdivided {
+    pub positions: Vec<[f32; 3]>,
+    pub halves: Vec<(u32, u32)>,
+    pub triangles: Vec<[u32; 3]>,
+}
+
+/// `triangles` over `positions` (a split face of `frame`'s part) with every
+/// edge longer than `longest` halved, again and again, each new point on the
+/// part's round surface between its ends (their mean height, distance and
+/// angle round the axis). An edge is cut by its own length alone, and its
+/// halves placed from its ends alone, so two faces on an edge cut it alike
+/// and no crack opens between them.
+pub(crate) fn subdivide(
+    frame: &PartFrame,
+    positions: &[[f32; 3]],
+    triangles: &[[u32; 3]],
+    longest: f32,
+) -> Subdivided {
+    let mut cutter = Cutter {
+        frame,
+        longest: longest.max(1.0),
+        out: Subdivided {
+            positions: positions.to_vec(),
+            ..Subdivided::default()
+        },
+        halves: Default::default(),
+    };
+    for &triangle in triangles {
+        cutter.triangle(triangle);
+    }
+    cutter.out
+}
+
+struct Cutter<'a> {
+    frame: &'a PartFrame,
+    longest: f32,
+    out: Subdivided,
+    halves: crate::fast_hash::FastMap<(u32, u32), u32>,
+}
+
+impl Cutter<'_> {
+    fn cut(&self, a: u32, b: u32) -> bool {
+        let [p, q] = [a, b].map(|corner| self.out.positions[corner as usize]);
+        let length = (0..3).map(|c| (p[c] - q[c]).powi(2)).sum::<f32>().sqrt();
+        length > self.longest
+    }
+
+    /// The point halving the edge from `a` to `b`, on the round surface.
+    fn half(&mut self, a: u32, b: u32) -> u32 {
+        let key = (a.min(b), a.max(b));
+        if let Some(&half) = self.halves.get(&key) {
+            return half;
+        }
+        let [p, q] = [a, b].map(|corner| self.out.positions[corner as usize]);
+        // From the lesser end by its bits, as edges are cut elsewhere.
+        let (first, last) = if p.map(f32::to_bits) <= q.map(f32::to_bits) {
+            (p, q)
+        } else {
+            (q, p)
+        };
+        let [s, t] = [first, last].map(|point| self.frame.cylindrical(point));
+        // A point on the axis, or much nearer it than its partner (a cone's
+        // apex a unit or two off the part's axis), has no angle worth
+        // keeping: its partner's. Kept, an apex's edge to a rim corner far
+        // round halved to a point far round the cone from the edge, and the
+        // cuts never closed.
+        let near = |own: f32, other: f32| own <= OFF_AXIS || own < AXIS_SHARE * other;
+        let [sa, ta] = match (near(s[1], t[1]), near(t[1], s[1])) {
+            (false, true) => [s[2], s[2]],
+            (true, false) => [t[2], t[2]],
+            _ => [s[2], t[2]],
+        };
+        let mut turn = ta - sa;
+        if turn > std::f32::consts::PI {
+            turn -= std::f32::consts::TAU;
+        } else if turn < -std::f32::consts::PI {
+            turn += std::f32::consts::TAU;
+        }
+        let middle = self.frame.point([
+            (s[0] + t[0]) * 0.5,
+            (s[1] + t[1]) * 0.5,
+            sa + turn * 0.5,
+        ]);
+        let half = self.out.positions.len() as u32;
+        self.out.positions.push(middle);
+        self.out.halves.push(key);
+        self.halves.insert(key, half);
+        half
+    }
+
+    /// Triangle `a`, `b`, `c`, cut where its edges need it, each piece wound
+    /// as it was ([`Sphere::triangle`]'s cuts).
+    fn triangle(&mut self, [a, b, c]: [u32; 3]) {
+        self.cut_triangle([a, b, c], 0);
+    }
+
+    /// [`Self::triangle`] met `depth` halvings in: at [`DENT_HALVINGS`] it
+    /// stays whole.
+    fn cut_triangle(&mut self, [a, b, c]: [u32; 3], depth: u32) {
+        if depth >= DENT_HALVINGS {
+            self.out.triangles.push([a, b, c]);
+            return;
+        }
+        let next = depth + 1;
+        match [self.cut(a, b), self.cut(b, c), self.cut(c, a)] {
+            [false, false, false] => self.out.triangles.push([a, b, c]),
+            [true, true, true] => {
+                let [ab, bc, ca] = [self.half(a, b), self.half(b, c), self.half(c, a)];
+                for piece in [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]] {
+                    self.cut_triangle(piece, next);
+                }
+            }
+            [true, false, false] => {
+                let ab = self.half(a, b);
+                self.cut_triangle([a, ab, c], next);
+                self.cut_triangle([ab, b, c], next);
+            }
+            [false, true, false] => {
+                let bc = self.half(b, c);
+                self.cut_triangle([a, b, bc], next);
+                self.cut_triangle([a, bc, c], next);
+            }
+            [false, false, true] => {
+                let ca = self.half(c, a);
+                self.cut_triangle([a, b, ca], next);
+                self.cut_triangle([ca, b, c], next);
+            }
+            [true, true, false] => {
+                let [ab, bc] = [self.half(a, b), self.half(b, c)];
+                for piece in [[ab, b, bc], [a, ab, bc], [a, bc, c]] {
+                    self.cut_triangle(piece, next);
+                }
+            }
+            [false, true, true] => {
+                let [bc, ca] = [self.half(b, c), self.half(c, a)];
+                for piece in [[bc, c, ca], [a, b, bc], [a, bc, ca]] {
+                    self.cut_triangle(piece, next);
+                }
+            }
+            [true, false, true] => {
+                let [ab, ca] = [self.half(a, b), self.half(c, a)];
+                for piece in [[a, ab, ca], [ab, b, c], [ab, c, ca]] {
+                    self.cut_triangle(piece, next);
+                }
+            }
+        }
+    }
+}
+
+/// A point of `frame`'s part at `position`, facing `normal` (unit), dented
+/// as `dents` says: pushed out from the axis (or in) by the dents' smooth
+/// noise at its place on the part, and its normal tilted by the noise's
+/// slope; unchanged on the axis and outside the dents' heights. A function
+/// of the point alone, so every face through it dents it alike.
+pub(crate) fn dent(
+    frame: &PartFrame,
+    dents: &Dents,
+    position: [f32; 3],
+    normal: [f32; 3],
+) -> ([f32; 3], [f32; 3]) {
+    let [height, distance, angle] = frame.cylindrical(position);
+    if distance <= OFF_AXIS || dents.depth <= 0.0 || dents.size <= 0.0 {
+        return (position, normal);
+    }
+    let push = |height: f32, angle: f32| -> f32 {
+        let ramp = |inside: f32| {
+            if dents.fade <= 0.0 {
+                f32::from(u8::from(inside >= 0.0))
+            } else {
+                let t = (inside / dents.fade).clamp(0.0, 1.0);
+                t * t * (3.0 - 2.0 * t)
+            }
+        };
+        let window = ramp(height - dents.along[0]) * ramp(dents.along[1] - height);
+        if window <= 0.0 {
+            return 0.0;
+        }
+        let (sin, cos) = angle.sin_cos();
+        let local = [height, distance * cos, distance * sin];
+        let at: [f32; 3] =
+            std::array::from_fn(|c| (local[c] + dents.seed[c] * 0.37) / dents.size);
+        let bumps = value_noise(at) * 0.7 + value_noise(at.map(|v| v * 2.1 + 17.3)) * 0.3;
+        dents.depth * window * bumps
+    };
+    let here = push(height, angle);
+    let step = dents.size * 0.05;
+    let turn = step / distance;
+    let slope_along = (push(height + step, angle) - push(height - step, angle)) / (2.0 * step);
+    let slope_round = (push(height, angle + turn) - push(height, angle - turn)) / (2.0 * step);
+    let out = frame.outward(angle);
+    let round = frame.outward(angle + std::f32::consts::FRAC_PI_2);
+    let moved = std::array::from_fn(|c| position[c] + out[c] * here);
+    let tilted = unit(std::array::from_fn(|c| {
+        normal[c] - frame.axis[c] * slope_along - round[c] * slope_round
+    }))
+    .unwrap_or(normal);
+    (moved, tilted)
+}
+
+/// Smooth value noise in -1..1 over `point`: random values at the integer
+/// lattice, eased between.
+fn value_noise(point: [f32; 3]) -> f32 {
+    let cell = point.map(f32::floor);
+    let t = std::array::from_fn::<f32, 3, _>(|c| {
+        let f = point[c] - cell[c];
+        f * f * (3.0 - 2.0 * f)
+    });
+    let corner = |dx: i32, dy: i32, dz: i32| {
+        let mut hash = (cell[0] as i32).wrapping_add(dx) as u32;
+        hash = hash.wrapping_mul(0x8da6_b343)
+            ^ ((cell[1] as i32).wrapping_add(dy) as u32).wrapping_mul(0xd816_3841)
+            ^ ((cell[2] as i32).wrapping_add(dz) as u32).wrapping_mul(0xcb1a_b31f);
+        hash ^= hash >> 15;
+        hash = hash.wrapping_mul(0x2c1b_3c6d);
+        hash ^= hash >> 12;
+        (hash & 0xffff) as f32 / 32767.5 - 1.0
+    };
+    let mix = |a: f32, b: f32, t: f32| a + (b - a) * t;
+    let plane = |dz: i32| {
+        mix(
+            mix(corner(0, 0, dz), corner(1, 0, dz), t[0]),
+            mix(corner(0, 1, dz), corner(1, 1, dz), t[0]),
+            t[1],
+        )
+    };
+    mix(plane(0), plane(1), t[2])
+}
+
 /// A model the tuning names round, as a frame's draws take it: its part,
 /// the vertex slots its tread faces use (sorted; a mirrored face's twins
 /// included) and the first tread sprite they show.

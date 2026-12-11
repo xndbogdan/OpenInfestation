@@ -203,3 +203,46 @@ fn late_sorting_queries_preserve_depth_pointer_signedness_and_mode_selectors() {
     assert_eq!(flat_sort_depth(100, 0, &mut host).unwrap(), 0x4000_0000);
     assert_eq!(flat_sort_depth(100, 2, &mut host).unwrap(), 0xc000_0032);
 }
+
+/// The laser mine HUD icon's fix leaves out one face in the whole game:
+/// `hudlaser`'s opaque black top, with the grey panel later in its program
+/// on the same four corners. Every other model, the in-world laser mine
+/// (`laser`, which shares the layout) included, keeps all its faces.
+#[test]
+fn the_hud_laser_fix_takes_only_the_icons_black_top() {
+    // A world's resources: the HUD's weapon icons load with a mission.
+    let mut runtime = ResidentRuntime::new(Installation::open(&root()).unwrap()).unwrap();
+    runtime.apply(ResidencyRequest::Boot).unwrap();
+    runtime
+        .apply(ResidencyRequest::Activate { level: 32 })
+        .unwrap();
+    let resources = RenderResources::new(&runtime);
+    let mut matched = Vec::new();
+    for argument in 0..=resources.pool_capacity(RenderResourceKind::Model) as i32 {
+        let Ok(resource) = resources.resolve(RenderResourceRequest {
+            kind: RenderResourceKind::Model,
+            argument,
+        }) else {
+            continue;
+        };
+        let RenderResourceData::Model(model) = resource.data else {
+            continue;
+        };
+        let index = model.identity.global_index;
+        for (at, instruction) in model.program.instructions.iter().enumerate() {
+            if hud_laser_black_top(index, instruction) {
+                matched.push((index, at));
+                // The grey panel covers the same corners, later in the program.
+                assert!(model.program.instructions[at + 1..].iter().any(|later| matches!(
+                    &later.kind,
+                    inf_formats::ModelInstructionKind::Quad(quad)
+                        if quad.material.global_id == 260
+                            && quad.vertices.map(|slot| slot.raw()) == [21, 18, 22, 24]
+                )));
+            }
+        }
+    }
+    matched.sort_unstable();
+    matched.dedup();
+    assert_eq!(matched, [(184, 4)]);
+}
