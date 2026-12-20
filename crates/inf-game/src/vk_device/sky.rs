@@ -285,6 +285,12 @@ impl Sky {
         device.destroy_shader_module(self.clouds_module, None);
     }
 
+    /// The next march takes no history: the last frame's clouds were
+    /// another view's.
+    pub(super) fn forget(&mut self) {
+        self.marched = None;
+    }
+
     /// This frame's passes on `command`, after the frame block `frame` is
     /// written and before the trace: the view's clouds where the world shows
     /// the `modern` sky at `display` size, the shadow map where it has

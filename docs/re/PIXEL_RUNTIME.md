@@ -1656,10 +1656,57 @@ any of it would change the game.
     draw's does. The composite fills only the pane's clip rectangle
     (`SceneFeed::clip`, a scissor), and the static, the text and the
     panel's frame draw over it.
+  - **Its grade** (2026-12-20). The lighting preset's grade (Eye candy and
+    Eye candy Extreme) keeps to the same rectangle. It had redrawn the
+    whole frame, so the briefing's background, map and model preview,
+    drawn before the pane, turned darker and less blue (about a fifth less
+    red, a half less blue at 4K) for as long as the camera showed the world.
+  - **Its glints** (2026-12-20). What the tracer reads off the raster's
+    commands (a gate's flare, the sky and sunk billboards, additive
+    emitters) is in the canvas's pixels, which the raster moves by the
+    canvas origin only as it draws. The feed adds that origin
+    (`SceneFeedBuilder::raster_origin`); without it a warp gate's white
+    flares stood a canvas margin left of the gate (480 pixels at 4K), out
+    over the briefing's map. The light fans drawn on top of the trace
+    (plasma, the gates' bolts, lamp glare) are cut to the pane's clip
+    (`software_scene::pane_fans`, the viewport's clipper), as its
+    composite is.
   - **Its fog.** Retail's circular view there is its fog: the camera looks
     down, and nothing is drawn past the fog's end. The pane has no far
     terrain ring (`SceneFog::far_ring`), so the haze completes at the fog's
     end, in the fog's colour.
+  - **Its sky** (2026-12-20). The pane's fog takes retail's pane colour
+    (material 0x74), and a modern sky without a tuned horizon had taken
+    its horizon from that fog: Command Centre's (world 18) olive turned
+    the pane's sky a murky olive-grey. The pane keeps its world's far
+    colour for that horizon (`SceneFeed::sky_horizon`, set only by the
+    pane; a tuned horizon still comes first). And the pane's mist, 2 to 3
+    times as thick as a world view's in its short fog (Command Centre's
+    about 3), lays none over
+    the sky (`frame_block` gives a clipped feed no mist sky share), as
+    retail draws the pane's backdrop unfogged (its fade overridden to
+    `INT_MAX`; [BRIEFING_RUNTIME](BRIEFING_RUNTIME.md)). The pane's fog colour, circle
+    and mountains are unchanged.
+  - **Its weather** (2026-12-20). The pane takes the visit's weather
+    (`BriefingWorld::weather`, the session's `world.weather`), which the
+    world's load rolls on entering the briefing (phase 3) and which does
+    not change before play: its tick callback is idle. It had taken
+    `WorldWeather::constant()`, a storm at full fall, whatever the
+    mission would start in.
+  - **Its handover** (2026-12-20). The tracer keeps its histories from
+    frame to frame: the smoothing (TAA, the upscalers, the denoiser and
+    the mist, through `Tracer::previous`), the modern sky's clouds
+    (`Sky::marched`) and the radiance cache. The pane's last frames had
+    run into the mission's first, which opened over a smear of the pane's
+    view for 50 to 100 frames (an olive one, then a blue one under the
+    pane's sky above). A switch between a pane and a full view now
+    forgets all three, and thermal vision's gain range too
+    (`Tracer::pane_ran`): at 3840x2160 the mission's
+    first frame after Command Centre's briefing differs from a start with
+    no briefing by a mean 0.70 levels (2.99 before; 0.37 to 0.46 is the
+    two starts' own difference later on). Play with no pane traced is pixel
+    for pixel unchanged, and later play differs by the GPU's run-to-run
+    noise only.
   - **Checked.** At 3840x2160 the traced pane matches the raster's circle,
     with the figures' shadows on the ground and the hills shaped by the
     sun, and runs clean under validation. A traced gameplay frame is

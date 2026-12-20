@@ -74,6 +74,7 @@ fn with_batch_fixture<T>(
                 .unwrap(),
             world_flags: placements.world().flags,
             network_active: false,
+            weather: crate::world_weather::WorldWeather::constant(),
         },
         effects: effects.inputs(),
         dynamic_lighting: true,

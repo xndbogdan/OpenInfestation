@@ -1853,7 +1853,9 @@ pub(crate) fn capture_emitter<'a>(
     if flags & ADDITIVE_SPRITE_FLAG == 0 {
         return;
     }
-    let corners = vertices.map(|vertex| [vertex.x, vertex.y, vertex.depth as f32]);
+    // In the camera's frame (a pane on the briefing's 4:3 canvas).
+    let [x, y] = builder.raster_origin.map(|axis| axis as f32);
+    let corners = vertices.map(|vertex| [vertex.x + x, vertex.y + y, vertex.depth as f32]);
     let Some((position, span, radius)) =
         quad_emitter_shape(corners, &builder.feed.camera, allow_segment)
     else {

@@ -139,6 +139,7 @@ fn authored_annotation_labels_and_radii_contribute_clipped_pixels_at_both_presen
                         .unwrap(),
                         world_flags: placements.world().flags,
                         network_active: false,
+                        weather: crate::world_weather::WorldWeather::constant(),
                     },
                     effects: effects.inputs(),
                     dynamic_lighting: true,

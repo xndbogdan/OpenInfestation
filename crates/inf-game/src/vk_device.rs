@@ -306,8 +306,9 @@ struct State {
     /// The lighting preset's grade, made on first use.
     grade: Option<Box<grade::Grade>>,
     /// The grade this frame's traced world waits for, once its last draw
-    /// is in.
-    graded: Option<crate::modern_tuning::LightingTuning>,
+    /// is in, and the target pixels it covers: a pane's (the briefing's
+    /// camera) alone, else the whole frame.
+    graded: Option<(crate::modern_tuning::LightingTuning, Option<vk::Rect2D>)>,
     /// This frame's traced world has a distance fog, which the raster's
     /// late draws over it take until its last draw is in.
     traced_fog: bool,
@@ -3761,7 +3762,7 @@ impl VkFrame {
         if graded {
             // SAFETY: the grade records on the device's own buffer.
             self.with_state(|state, core, target| unsafe {
-                state.graded = Some(lighting);
+                state.graded = Some((lighting, None));
                 state.finish_grade(core, target)
             });
         }

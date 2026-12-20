@@ -747,6 +747,34 @@ fn feed_untraced() -> bool {
     false
 }
 
+/// Light fans over a traced view kept to a pane's native pixels `clip`
+/// (inclusive; none: the whole frame), each fan's triangles cut apart by the
+/// viewport's clipper, their depth along it from the camera's `near`.
+fn pane_fans(
+    fans: Vec<Vec<crate::d3d_viewport::D3dTlVertex>>,
+    clip: Option<[i16; 4]>,
+    near: f32,
+) -> Vec<Vec<crate::d3d_viewport::D3dTlVertex>> {
+    let Some(bounds) = clip else {
+        return fans;
+    };
+    let state = crate::d3d_viewport::D3dViewportState {
+        bounds,
+        near_depth: near.max(1.0) as u32,
+        mode: 0,
+    };
+    fans.iter()
+        .filter_map(|fan| fan.split_first())
+        .flat_map(|(&first, rest)| {
+            rest.windows(2).filter_map(move |edge| {
+                crate::d3d_viewport::clip_polygon(&[first, edge[0], edge[1]], state)
+                    .ok()
+                    .filter(|polygon| polygon.len() >= 3)
+            })
+        })
+        .collect()
+}
+
 impl<'f, 'r> SoftwareScene<'f, 'r> {
     /// Begin the world's scene feed when the frame's device traces rays
     /// (always, under `infrared` vision, where it can): true when it does,
@@ -979,6 +1007,8 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             }
         }
         if self.pixels.frame.trace_world(&builder.feed, &textures) {
+            // A pane's lights stay in its view, as its composite does.
+            let kept = |fans| pane_fans(fans, builder.feed.clip, builder.feed.camera.near);
             // The transformers' cores, flowing as plasma in their sprites'
             // texels.
             let plasma = crate::scene_plasma::fans(
@@ -994,7 +1024,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
                         .map_or([0.0; 3], |texture| crate::scene_plasma::strip_texel(texture, at))
                 },
             );
-            self.pixels.frame.add_light_fans(&plasma);
+            self.pixels.frame.add_light_fans(&kept(plasma));
             for (look, gate) in gates.iter().enumerate() {
                 let own_bolts: Vec<_> = bolts
                     .iter()
@@ -1013,14 +1043,14 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
                     gate,
                     builder.feed.clock_micros,
                 );
-                self.pixels.frame.add_light_fans(&fans);
+                self.pixels.frame.add_light_fans(&kept(fans));
             }
             let glare = crate::world_scene::lamp_glare(
                 &builder.feed.camera,
                 &builder.feed.lamps,
                 tuning.headlight(),
             );
-            self.pixels.frame.add_light_fans(&glare);
+            self.pixels.frame.add_light_fans(&kept(glare));
         }
     }
 

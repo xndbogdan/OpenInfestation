@@ -1216,3 +1216,40 @@ fn a_refused_shade_read_omits_its_model_and_keeps_custody() {
     assert!(custody.is_model_scratch_fault());
     assert!(custody.is_renderer_custody_fault());
 }
+
+#[test]
+fn a_panes_light_fans_stay_inside_it() {
+    use crate::d3d_viewport::D3dTlVertex;
+    let at = |x: f32, y: f32| D3dTlVertex {
+        x,
+        y,
+        depth: 0.5,
+        rhw: 1.0 / 128.0,
+        diffuse: [255; 4],
+        specular: 0xff00_0000,
+        uv: [0.0, 0.0],
+    };
+    // A fan of two triangles over the pane's right edge, and one wholly past it.
+    let over = vec![
+        at(50.0, 50.0),
+        at(150.0, 50.0),
+        at(150.0, 80.0),
+        at(50.0, 80.0),
+    ];
+    let past = vec![at(200.0, 10.0), at(260.0, 10.0), at(230.0, 40.0)];
+    let fans = vec![over.clone(), past];
+    let kept = pane_fans(fans.clone(), Some([0, 0, 99, 99]), 64.0);
+    assert_eq!(
+        kept.len(),
+        2,
+        "the fan's two triangles, the far one dropped"
+    );
+    for polygon in &kept {
+        assert!(polygon.len() >= 3);
+        assert!(polygon
+            .iter()
+            .all(|vertex| vertex.x <= 99.0 && vertex.x >= 50.0));
+    }
+    // A whole frame keeps its fans as they are.
+    assert_eq!(pane_fans(fans.clone(), None, 64.0), fans);
+}

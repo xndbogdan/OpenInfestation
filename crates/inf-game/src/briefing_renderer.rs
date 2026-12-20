@@ -133,6 +133,8 @@ pub struct BriefingWorld<'a> {
     /// Retained H14 entry +4 flags, independently of terrain sampling policy.
     pub world_flags: u32,
     pub network_active: bool,
+    /// The visit's weather ([`crate::world_weather`]), for the traced pane.
+    pub weather: crate::world_weather::WorldWeather,
 }
 
 /// Process allocations outlive the briefing screen and world replacement.
@@ -547,7 +549,8 @@ impl SoftwareBriefingFrame<'_, '_, '_> {
                 darkened: 0.0,
                 // Retail's camera, which never goes under the water.
                 eye_under: false,
-                weather: crate::world_weather::WorldWeather::constant(),
+                // The visit's own, as its first gameplay frame finds it.
+                weather: self.world.weather,
                 sparks: Vec::new(),
                 clock: frame.animation.value(),
                 clock_micros: frame.animation.accumulated_micros(),
@@ -562,6 +565,11 @@ impl SoftwareBriefingFrame<'_, '_, '_> {
         let shifts = self.scene.pixels.renderer.material_shifts;
         if let Some(builder) = self.scene.scene_feed_mut() {
             builder.feed.clip = Some(clip);
+            // The pane's raster draws lie on the canvas, as the camera's
+            // centre above: what the tracer reads of them moves with it.
+            builder.raster_origin = origin.map(i32::from);
+            // The modern sky keeps its world's horizon, not the pane's fog.
+            builder.feed.sky_horizon = Some(builder.feed.fog.far_color);
             // Retail draws no far terrain beyond the pane's fog: its haze
             // completes there, in the pane's own colour. A world's tuned fog
             // (Level 1's open blue) vanished into its water and sky.

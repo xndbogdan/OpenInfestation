@@ -154,6 +154,7 @@ impl<P> PortSession<P> {
                     presentation: &mut world.presentation,
                     world_flags: world.world_flags,
                     network_active,
+                    weather: world.weather,
                 },
                 effects: crate::briefing_renderer::BriefingProcessEffects {
                     firing: Some(crate::briefing_renderer::BriefingWeaponFiringOwners {

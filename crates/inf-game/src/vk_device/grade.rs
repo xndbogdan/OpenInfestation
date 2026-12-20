@@ -2,7 +2,9 @@
 //! (the plan).
 //! After the world's last draw, traced or the raster's, and before the HUD,
 //! the frame is copied aside and drawn back with the preset's exposure,
-//! saturation and tone curve. Remaster's look takes none.
+//! saturation and tone curve. Remaster's look takes none. A pane's traced
+//! view (the briefing's camera) is graded over its own pixels only: the
+//! briefing's 2D drawn before it keeps retail's colours.
 
 use super::*;
 use crate::modern_tuning::LightingTuning;
@@ -113,14 +115,14 @@ impl State {
         core: &Core,
         target: &Target,
     ) -> Result<(), VkDeviceError> {
-        let Some(look) = self.graded.take() else {
+        let Some((look, area)) = self.graded.take() else {
             return Ok(());
         };
         let mut grade = match self.grade.take() {
             Some(grade) => grade,
             None => Box::new(Grade::new(core)?),
         };
-        let result = self.finish_grade_with(core, &mut grade, target, &look);
+        let result = self.finish_grade_with(core, &mut grade, target, &look, area);
         self.grade = Some(grade);
         result
     }
@@ -131,6 +133,7 @@ impl State {
         grade: &mut Grade,
         target: &Target,
         look: &LightingTuning,
+        area: Option<vk::Rect2D>,
     ) -> Result<(), VkDeviceError> {
         let command = self.begin(core)?;
         self.end_rendering(core);
@@ -223,7 +226,9 @@ impl State {
             look.saturation.max(0.0),
             look.curve.clamp(0.0, 1.0),
         ];
-        // The copy back over the frame, graded; every pixel is drawn.
+        // The copy back over the frame, graded: every pixel of `area` is
+        // drawn, and those outside it are left as they are.
+        let area = area.unwrap_or_else(|| rect([0, 0], size));
         let color = [vk::RenderingAttachmentInfo::default()
             .image_view(target.color.view)
             .image_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL)
@@ -232,11 +237,12 @@ impl State {
         core.device.cmd_begin_rendering(
             command,
             &vk::RenderingInfo::default()
-                .render_area(rect([0, 0], size))
+                .render_area(area)
                 .layer_count(1)
                 .color_attachments(&color),
         );
         set_viewport(core, command, [0, 0], size, size);
+        core.device.cmd_set_scissor(command, 0, &[area]);
         core.device
             .cmd_bind_pipeline(command, vk::PipelineBindPoint::GRAPHICS, grade.pipeline);
         core.device.cmd_bind_descriptor_sets(
@@ -255,6 +261,8 @@ impl State {
             bytes_of(&push),
         );
         core.device.cmd_draw(command, 4, 1, 0, 0);
+        // Later draws take the whole frame again, as after a pane's composite.
+        set_viewport(core, command, [0, 0], size, size);
         core.device.cmd_end_rendering(command);
         Ok(())
     }

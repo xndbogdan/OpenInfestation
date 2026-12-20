@@ -590,6 +590,8 @@ pub(super) struct Tracer {
     gain_range: Option<Grown>,
     /// The last frame ran thermal vision, so its range can be followed.
     thermal_ran: bool,
+    /// The last frame traced a pane (the briefing's camera).
+    pane_ran: bool,
     /// The heat the warming lights left on the ground, for thermal vision.
     heat_memory: super::heat_memory::HeatMemory,
     /// Each model name's look, under the tuning it was taken from.
@@ -842,6 +844,7 @@ impl Tracer {
             heat: None,
             gain_range: None,
             thermal_ran: false,
+            pane_ran: false,
             heat_memory: Default::default(),
             model_heat: HashMap::new(),
             object_heat: Default::default(),
@@ -1966,6 +1969,31 @@ fn dome_toward(centre: [f32; 3], radius: f32, height: f32, point: [f32; 3]) -> [
     ]
 }
 
+/// The target pixels (of `display`) that `clip`, a pane's native pixels
+/// (left, top, right, bottom, inclusive, of `native`), covers: native pixel
+/// x covers target pixels x k to (x + 1) k.
+fn pane_rect(
+    [left, top, right, bottom]: [i16; 4],
+    native: [u32; 2],
+    display: [u32; 2],
+) -> vk::Rect2D {
+    let scale = [0, 1].map(|axis| display[axis] as f32 / native[axis].max(1) as f32);
+    let edge = |native: i16, axis: usize, after: bool| {
+        let at = (f32::from(native.max(0)) + f32::from(u8::from(after))) * scale[axis];
+        let at = if after { at.ceil() } else { at.floor() };
+        (at as u32).min(display[axis])
+    };
+    let start = [edge(left, 0, false), edge(top, 1, false)];
+    let end = [
+        edge(right, 0, true).max(start[0]),
+        edge(bottom, 1, true).max(start[1]),
+    ];
+    rect(
+        [start[0] as i32, start[1] as i32],
+        [end[0] - start[0], end[1] - start[1]],
+    )
+}
+
 /// What the frame block takes beside the feed: the view's sizes and jitter,
 /// the frame's index and last view, and the geometry the trace uploaded
 /// (its counts and offsets; none for the raster's own passes).
@@ -1996,9 +2024,9 @@ pub(super) struct FrameShape<'a> {
     pub water_texture: f32,
     pub water_hue: [f32; 3],
     pub grid: Option<&'a crate::scene_feed::SceneLightGrid>,
-    /// A world's view, which the modern sky's clouds hang over (not the
-    /// briefing's pane): the tracer's has its ground, the raster's sky is
-    /// always one.
+    /// A view of a world's ground, which the modern sky's clouds hang over:
+    /// the tracer's where it has its ground (a world's view and the
+    /// briefing's pane alike), the raster's sky always.
     pub world_view: bool,
     /// The water shows its memory this frame (`wave_field.rs`).
     pub waves: bool,
@@ -2190,7 +2218,13 @@ pub(super) fn frame_block(
         fog.anisotropy.clamp(-0.95, 0.95),
         (fog.sun * lighting.shafts.max(0.0)).clamp(0.0, 1.0),
         fog.glow.max(0.0) * lighting.glows.max(0.0),
-        fog.sky.clamp(0.0, 1.0),
+        // A pane's (the briefing's camera) mist, thick in its short fog,
+        // lays none over the sky: retail draws that sky unfogged.
+        if feed.clip.is_some() {
+            0.0
+        } else {
+            fog.sky.clamp(0.0, 1.0)
+        },
     ]);
     put(&volume.map(|cells| cells as f32));
     put(&[volume_far, then.volume_far.max(camera.near * 2.0)]);
@@ -2254,7 +2288,9 @@ pub(super) fn frame_block(
     let zenith = brighter(followed(sky.zenith.unwrap_or(feed.sky)));
     put(&zenith);
     put(&brighter(followed(
-        sky.horizon.unwrap_or(feed.fog.far_color),
+        sky.horizon
+            .or(feed.sky_horizon)
+            .unwrap_or(feed.fog.far_color),
     )));
     put(&[
         sky.curve.max(0.1),
@@ -4733,10 +4769,16 @@ impl State {
             .and_then(|index| slots.get(index as usize).copied())
             .filter(|slot| *slot != NO_TEXTURE)
             .map_or(-1.0, |slot| slot as f32);
+        // The briefing's camera pane and the view after it (the mission, as
+        // the briefing closes) share no history: a switch between them
+        // starts afresh, the smoothing, the clouds, the radiance cache and
+        // thermal vision's range forgotten, so the mission opens as with no
+        // briefing traced.
+        let switched = tracer.pane_ran != feed.clip.is_some();
         let previous = tracer
             .previous
             .filter(|previous| previous.extent == extent && previous.native == camera.native)
-            .filter(|_| tracer.thermal_ran == feed.infrared);
+            .filter(|_| tracer.thermal_ran == feed.infrared && !switched);
         let ray_reconstruction = matches!(choice, UpscalerChoice::DlssRr(_));
         let FrameBlock {
             block,
@@ -4789,9 +4831,15 @@ impl State {
             MemoryLocation::CpuToGpu,
         )?;
         Self::write(&mut tracer.frame[slot], bytes_of(&block))?;
+        // The target pixels a pane's view (the briefing's camera) fills: the
+        // composite and the grade keep to them.
+        let pane = feed
+            .clip
+            .map(|clip| pane_rect(clip, camera.native, display));
         // The preset's grade waits for the world's last draw (the raster's
-        // effects over the traced world), before the HUD.
-        self.graded = (!feed.infrared && lighting.grades()).then_some(lighting);
+        // effects over the traced world), before the HUD; a pane's only
+        // over its own pixels, not the briefing's 2D drawn before it.
+        self.graded = (!feed.infrared && lighting.grades()).then_some((lighting, pane));
         // The raster's late draws over this world take its distance fog.
         self.traced_fog = distance_fog;
         // And its clouds: a crystal's blended faces showed crisp through a
@@ -4805,6 +4853,9 @@ impl State {
             Some(sky) => sky,
             None => Box::new(super::sky::Sky::new(core)?),
         };
+        if switched {
+            sky.forget();
+        }
         let sky_views = sky.record(
             self,
             core,
@@ -4881,7 +4932,8 @@ impl State {
         }
         // The radiance cache, empty when made and when the world changes: its
         // cells sit on the world's grid, and another world's would light
-        // this one.
+        // this one. Emptied too on a switch to or from a pane (the
+        // briefing's camera), as the histories above.
         let made_cache = tracer.radiance_cache.is_none();
         self.grown(
             core,
@@ -4890,7 +4942,7 @@ impl State {
             vk::BufferUsageFlags::STORAGE_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
             MemoryLocation::GpuOnly,
         )?;
-        if made_cache || tracer.cache_world != Some(feed.world) {
+        if made_cache || switched || tracer.cache_world != Some(feed.world) {
             let cache = &tracer.radiance_cache.as_ref().expect("grown above").buffer;
             core.device
                 .cmd_fill_buffer(command, cache.buffer, 0, vk::WHOLE_SIZE, 0);
@@ -4907,6 +4959,7 @@ impl State {
             );
             tracer.cache_world = Some(feed.world);
         }
+        tracer.pane_ran = feed.clip.is_some();
         if smaller {
             self.traced_image(core, &mut tracer.display_depth, TRACED_DEPTH, display)?;
         }
@@ -5427,7 +5480,8 @@ impl State {
         stamp(4);
         if feed.infrared {
             run(tracer.gain, tracer.gain_layout, gain_set);
-            let fresh = i32::from(!tracer.thermal_ran);
+            // A pane's range (the briefing's camera) is another view's too.
+            let fresh = i32::from(!tracer.thermal_ran || switched);
             let [low, high] = thermal.gain;
             let mut push = [0_u8; 12];
             push[0..4].copy_from_slice(&fresh.to_le_bytes());
@@ -5578,24 +5632,7 @@ impl State {
         // The composite into the target, behind the raster's later draws:
         // a pane's view into its own pixels only.
         self.render_to(core, target)?;
-        let clip = feed.clip.map(|[left, top, right, bottom]| {
-            // Native pixel x covers target pixels x k to (x + 1) k.
-            let scale = [0, 1].map(|axis| display[axis] as f32 / camera.native[axis].max(1) as f32);
-            let edge = |native: i16, axis: usize, after: bool| {
-                let at = (f32::from(native.max(0)) + f32::from(u8::from(after))) * scale[axis];
-                let at = if after { at.ceil() } else { at.floor() };
-                (at as u32).min(display[axis])
-            };
-            let start = [edge(left, 0, false), edge(top, 1, false)];
-            let end = [
-                edge(right, 0, true).max(start[0]),
-                edge(bottom, 1, true).max(start[1]),
-            ];
-            rect(
-                [start[0] as i32, start[1] as i32],
-                [end[0] - start[0], end[1] - start[1]],
-            )
-        });
+        let clip = pane;
         if let Some(clip) = clip {
             core.device.cmd_set_scissor(command, 0, &[clip]);
         }
@@ -6126,6 +6163,79 @@ mod tests {
     fn the_frame_block_has_as_many_floats_as_the_shaders_read() {
         let source = include_str!("../../shaders/pt_frame.glsl");
         assert_eq!(glsl_floats(source, "uniform Frame {"), FRAME_FLOATS);
+    }
+
+    /// The briefing's pane, whose fog takes retail's pane colour, keeps its
+    /// world's horizon and lays no mist over its sky; a world's view (no
+    /// pane) is written as before, and a tuned horizon outranks both.
+    #[test]
+    fn a_panes_sky_keeps_its_worlds_horizon_without_mist() {
+        use crate::scene_feed::{SceneCamera, SceneFeed};
+        let block = |feed: &SceneFeed| {
+            let shape = super::FrameShape {
+                cloud_shots: &[],
+                display: [64, 48],
+                extent: [64, 48],
+                upscaled: false,
+                ray_reconstruction: false,
+                jitter: [0.0; 2],
+                view: super::PreviousView::of(&feed.camera, [64, 48]),
+                previous: None,
+                frame_index: 0,
+                water_count: 0,
+                sky_count: 0,
+                cutout_first: 0,
+                glow_first: 0,
+                source_count: 0,
+                splash_count: 0,
+                spray_sources: 0,
+                emitter_count: 0,
+                emissive_groups: 0,
+                effect_mirrors: 0.0,
+                water_texture: -1.0,
+                water_hue: [0.0; 3],
+                grid: None,
+                world_view: true,
+                waves: false,
+            };
+            super::frame_block(feed, &shape, Default::default())
+                .block
+                .map(f32::to_bits)
+        };
+        let (olive, blue) = ([0.32, 0.32, 0.13], [0.4, 0.56, 0.8]);
+        let mut view = SceneFeed::default();
+        view.begin(SceneCamera {
+            basis: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            focal: [64.0; 2],
+            centre: [32.0, 24.0],
+            native: [64, 48],
+            near: 100.0,
+            far: 20_000.0,
+            ..SceneCamera::default()
+        });
+        view.fog.end = 5788.0;
+        view.fog.far_color = olive;
+        // Command Centre: a modern sky with no tuned horizon.
+        view.world = 18;
+        let mut pane = view.clone();
+        pane.sky_horizon = Some(blue);
+        pane.clip = Some([0, 0, 63, 47]);
+        let (before, after) = (block(&view), block(&pane));
+        let changed: Vec<usize> = (0..before.len())
+            .filter(|&i| before[i] != after[i])
+            .collect();
+        // The mist's share over the sky, then the horizon's three floats.
+        let (mist, horizon) = (changed[0], changed[1]);
+        assert_eq!(changed, [mist, horizon, horizon + 1, horizon + 2]);
+        assert!(f32::from_bits(before[mist]) > 0.0);
+        assert_eq!(f32::from_bits(after[mist]), 0.0);
+        assert_eq!(before[horizon..horizon + 3], olive.map(f32::to_bits));
+        assert_eq!(after[horizon..horizon + 3], blue.map(f32::to_bits));
+        // Pelagia's (world 1) tuned horizon outranks the pane's.
+        view.world = 1;
+        let mut tuned = view.clone();
+        tuned.sky_horizon = Some(blue);
+        assert!(block(&view) == block(&tuned));
     }
 
     #[test]

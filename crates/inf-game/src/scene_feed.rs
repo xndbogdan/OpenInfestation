@@ -644,6 +644,10 @@ pub struct SceneFeed {
     pub fog: SceneFog,
     /// The frame's clear colour, the sky retail shows.
     pub sky: [f32; 3],
+    /// The modern sky's horizon where the fog's far colour is not its
+    /// world's: the briefing's camera pane, whose fog takes retail's pane
+    /// colour, keeps its world's here; none takes the fog's far colour.
+    pub sky_horizon: Option<[f32; 3]>,
     /// The ground ([`crate::scene_terrain`]): the same mesh until the
     /// terrain changes, in world units rather than relative to the eye.
     pub terrain: Option<std::sync::Arc<TerrainMesh>>,
@@ -974,6 +978,7 @@ impl SceneFeed {
         self.thrust_glows.clear();
         self.engine_loads.clear();
         self.clip = None;
+        self.sky_horizon = None;
     }
 
     /// The feed index of a texture, added on first use.
@@ -1045,6 +1050,11 @@ pub struct SceneFeedBuilder<'r> {
     /// A gate's flare, captured and waiting for its command's corners: its
     /// sprite index and its gate's look.
     pub gate_glint: Option<(u32, usize)>,
+    /// Where the raster's native screen points lie in the camera's frame: a
+    /// pane drawn on the 4:3 canvas in a wider frame (the briefing's camera)
+    /// takes the canvas origin, which the raster adds only as it draws; else
+    /// none. The tracer's own projections are the frame's already.
+    pub raster_origin: [i32; 2],
     /// A transformer's core, captured last in [`SceneFeed::cores`] and
     /// waiting for its command's colour ([`Self::tint_core`]), with its
     /// emitter's place in [`SceneFeed::emitters`].
@@ -1214,6 +1224,7 @@ impl<'r> SceneFeedBuilder<'r> {
             sky_billboard: None,
             sunk_billboard: None,
             gate_glint: None,
+            raster_origin: [0; 2],
             core_tint: None,
             glow_fed: false,
             terrain_sprites: Vec::new(),
@@ -1620,12 +1631,20 @@ impl<'r> SceneFeedBuilder<'r> {
         });
     }
 
+    /// A raster command's corners in the camera's frame
+    /// ([`Self::raster_origin`]).
+    fn framed(&self, corners: [([i32; 2], i32); 4]) -> [([i32; 2], i32); 4] {
+        let [x, y] = self.raster_origin;
+        corners.map(|([cx, cy], depth)| ([cx + x, cy + y], depth))
+    }
+
     /// The waiting gate flare ([`Self::gate_glint`]) at the corners its
     /// command drew: native screen points and their view depths.
     pub fn place_gate_glint(&mut self, corners: [([i32; 2], i32); 4]) {
         let Some((sprite, look)) = self.gate_glint.take() else {
             return;
         };
+        let corners = self.framed(corners);
         let centre =
             [0, 1].map(|axis| corners.iter().map(|(xy, _)| xy[axis] as f32).sum::<f32>() / 4.0);
         let size = corners
@@ -1649,6 +1668,7 @@ impl<'r> SceneFeedBuilder<'r> {
         let Some((sprite, model, masked)) = self.sky_billboard.take() else {
             return;
         };
+        let corners = self.framed(corners);
         let camera = self.feed.camera;
         let [right, up, forward] = camera.basis;
         let uvs = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
@@ -1696,6 +1716,7 @@ impl<'r> SceneFeedBuilder<'r> {
         if corners.iter().any(|(_, depth)| *depth <= 0) {
             return false;
         }
+        let corners = self.framed(corners);
         let camera = self.feed.camera;
         let [right, up, forward] = camera.basis;
         let uvs = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
