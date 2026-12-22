@@ -61,6 +61,8 @@ pub(super) const FIXES: usize = 20;
 /// Options' row for the controls overlay's start hint
 /// ([`inf_game::controls_overlay`]).
 pub(super) const CONTROLS_HINT_LABEL: &str = "Show controller hint";
+/// Options' row for the Discord presence ([`inf_game::discord_presence`]).
+pub(super) const DISCORD_LABEL: &str = "Show my level on Discord";
 /// Options' crash reports row ([`inf_game::crash_reports`]).
 pub(super) const CRASH_REPORTS_LABEL: &str = "Send crash reports";
 /// Its tooltip: what a report carries.

@@ -58,6 +58,7 @@ pub mod d3d_textured_uv;
 pub mod d3d_viewport;
 pub mod disc_image;
 pub mod disc_install;
+pub mod discord_presence;
 pub mod display_selection;
 pub mod draw_queue;
 mod error;

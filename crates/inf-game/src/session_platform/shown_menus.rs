@@ -203,25 +203,36 @@ impl<P: PortPlatform> PortSession<P> {
         self.dispatch_shown_menu_actions(state);
     }
 
+    /// The loaded world's name, in the game's language: H0 `0xE0 + world`,
+    /// or Pelagia's.
+    pub fn world_name(&self) -> Option<String> {
+        use crate::menu_text::MenuTextResources;
+        let world = self.world()?.mission.current_world_a0;
+        let resources = crate::render_resources::RenderResources::new(&self.residency);
+        let bytes = match crate::pelagia::world_name(world, self.platform.prototype_world()) {
+            Some(name) => name,
+            None => resources.string(0xe0 + world as i32).ok()?,
+        };
+        let name = bytes.split(|&byte| byte == 0).next()?;
+        // The game's text is Latin-1.
+        Some(name.iter().copied().map(char::from).collect())
+    }
+
     /// The game as the next crash log describes it: the phase, the world
     /// (its name once per world, H0 `0xE0 + world`), the mission's elapsed
     /// seconds and the first player's unit.
     pub(super) fn note_crash_state(&mut self, state: &SessionState) {
+        let Some(current) = self.world().map(|world| world.mission.current_world_a0) else {
+            return;
+        };
+        if !crate::crash_log::world_name_noted(current) {
+            if let Some(name) = self.world_name() {
+                crate::crash_log::note_world_name(current, name);
+            }
+        }
         let Some(world) = self.world.as_mut() else {
             return;
         };
-        let current = world.mission.current_world_a0;
-        if !crate::crash_log::world_name_noted(current) {
-            use crate::menu_text::MenuTextResources;
-            let resources = crate::render_resources::RenderResources::new(&self.residency);
-            if let Ok(bytes) = resources.string(0xe0 + current as i32) {
-                let name = bytes.split(|&byte| byte == 0).next().unwrap_or(&[]);
-                crate::crash_log::note_world_name(
-                    current,
-                    String::from_utf8_lossy(name).into_owned(),
-                );
-            }
-        }
         let arena = &mut world.arena;
         let unit = arena
             .first_player()

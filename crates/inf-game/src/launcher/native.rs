@@ -202,6 +202,7 @@ const ID_LIGHTING: usize = 224;
 const ID_AMBIENCE: usize = 226;
 const ID_HEADPHONES: usize = 227;
 const ID_CRASH_REPORTS: usize = 240;
+const ID_DISCORD: usize = 241;
 const ID_FIXES: usize = 210;
 const WORKER_TIMER: usize = 1;
 /// The banner's flipbook: one baked frame a 20 ms frontend clock tick.
@@ -228,6 +229,9 @@ const CHEATS_BOX_HEIGHT: i32 = 117;
 const SKIP_TOP: i32 = COLUMN_BOTTOM + 8;
 const SKIP_NOTE_TOP: i32 = SKIP_TOP + 20;
 const CRASH_REPORTS_TOP: i32 = SKIP_NOTE_TOP + 20;
+/// The crash reports row's left half; the Discord row has the right one.
+const CRASH_REPORTS_WIDTH: i32 = 260;
+const DISCORD_X: i32 = 290;
 const PROGRESS_TOP: i32 = CRASH_REPORTS_TOP + 24;
 const BUTTON_TOP: i32 = PROGRESS_TOP + 24;
 
@@ -274,6 +278,7 @@ struct OptionControls {
     cheats_group: Handle,
     skip: Handle,
     crash_reports: Handle,
+    discord: Handle,
     /// The crash reports row's tooltip over its place, while this build
     /// cannot send them; none while it can (the row holds its own).
     crash_tip: Handle,
@@ -1843,8 +1848,17 @@ impl WindowState {
             ID_CRASH_REPORTS,
             16,
             CRASH_REPORTS_TOP,
-            528,
+            CRASH_REPORTS_WIDTH,
             reporting && self.request.preferences.send_crash_reports,
+        );
+        let discord = self.checkbox(
+            window,
+            DISCORD_LABEL,
+            ID_DISCORD,
+            DISCORD_X,
+            CRASH_REPORTS_TOP,
+            254,
+            settings.discord_presence(),
         );
         let crash_tip = if reporting {
             self.tooltip(window, crash_reports, CRASH_REPORTS_DETAIL);
@@ -1906,6 +1920,7 @@ impl WindowState {
             cheats_group,
             skip,
             crash_reports,
+            discord,
             crash_tip,
             progress,
             verify,
@@ -2082,6 +2097,7 @@ impl WindowState {
             .0,
         );
         settings.set_controls_hint(checked(controls.controls_hint));
+        settings.set_discord_presence(checked(controls.discord));
         let words = settings.words_mut();
         words[0] = slider_position(controls.effects).min(15);
         words[1] = slider_position(controls.music).min(15);
@@ -2181,6 +2197,7 @@ unsafe fn layout_modern_rows(controls: &OptionControls, window: Handle, scale: f
         (controls.skip, 16, SKIP_TOP),
         (controls.skip_note, 34, SKIP_NOTE_TOP),
         (controls.crash_reports, 16, CRASH_REPORTS_TOP),
+        (controls.discord, DISCORD_X, CRASH_REPORTS_TOP),
         (controls.progress, 16, PROGRESS_TOP),
         (controls.verify, 12, BUTTON_TOP),
         (controls.extract, 180, BUTTON_TOP),
@@ -2232,7 +2249,7 @@ unsafe fn layout_modern_rows(controls: &OptionControls, window: Handle, scale: f
     let row = Rect {
         left: pixel(scale, 16),
         top: pixel(scale, CRASH_REPORTS_TOP - lift),
-        right: pixel(scale, 16 + 528),
+        right: pixel(scale, 16 + CRASH_REPORTS_WIDTH),
         bottom: pixel(scale, CRASH_REPORTS_TOP + 23 - lift),
     };
     place_tip(controls.crash_tip, window, row);

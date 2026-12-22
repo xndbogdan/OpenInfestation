@@ -342,6 +342,13 @@ ignored `extracted/` folder ([asset coverage](docs/re/ASSET_COVERAGE.md));
 `inf-original-inspect` reads a running retail `Infest.exe`'s memory without
 writing to it.
 
+### Discord
+
+While Discord runs on the same computer, your profile shows the level you are
+in, how long your campaign has run and the time since you started the game.
+The launcher's **Show my level on Discord** option, on by default, turns it
+off.
+
 ### Bug reports
 
 Start the game with `--session-log` to write `<data-root>/logs/run-<time>.log`

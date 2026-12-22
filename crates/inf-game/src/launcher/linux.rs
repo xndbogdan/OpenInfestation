@@ -137,6 +137,7 @@ struct Pending {
     controller: usize,
     controller_hints: usize,
     controls_hint: bool,
+    discord: bool,
     camera: usize,
     fixes: [bool; FIXES],
     skip: bool,
@@ -528,6 +529,7 @@ impl Launcher {
                     .position(|&(h, _)| h == settings.controller_hints()),
             ),
             controls_hint: settings.controls_hint(),
+            discord: settings.discord_presence(),
             camera: (words[inf_game::camera_clearance::CAMERA_STYLE_CELL] as usize)
                 .min(CAMERA_STYLES.len() - 1),
             fixes: fix_values(settings.fixes()),
@@ -572,6 +574,7 @@ impl Launcher {
         settings.set_controller_layout(CONTROLLER_LAYOUTS[pending.controller].0);
         settings.set_controller_hints(CONTROLLER_HINTS[pending.controller_hints].0);
         settings.set_controls_hint(pending.controls_hint);
+        settings.set_discord_presence(pending.discord);
         let words = settings.words_mut();
         words[0] = pending.effects;
         words[1] = pending.music;
@@ -873,6 +876,7 @@ impl Launcher {
             )
             .on_hover_text(CRASH_REPORTS_DETAIL)
             .on_disabled_hover_text(CRASH_REPORTS_UNAVAILABLE);
+            ui.checkbox(&mut p.discord, DISCORD_LABEL);
             ui.label(&progress);
         });
     }

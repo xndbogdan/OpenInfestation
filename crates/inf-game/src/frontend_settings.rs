@@ -78,7 +78,7 @@ pub const DETAIL_CELL: usize = 0x70 / 4;
 /// keeps whatever detail it holds, Low included.
 pub const DETAIL_DEFAULT: u32 = 1;
 const DEFAULTS_ADDRESS: u32 = 0x0053_8cd0;
-const SCHEMA_VERSION: u32 = 13;
+const SCHEMA_VERSION: u32 = 14;
 
 /// The settings words whose consumers bound them, and each one's highest
 /// value: the two volumes, the display tier, Filtering (`+3C`, to Vulkan's
@@ -221,6 +221,9 @@ struct SettingsFile {
     /// on.
     #[serde(default = "fix_enabled")]
     controls_hint: bool,
+    /// Schema 14: the Discord presence. Older sidecars load it on.
+    #[serde(default = "fix_enabled")]
+    discord_presence: bool,
 }
 
 impl SettingsFile {
@@ -666,6 +669,7 @@ pub struct FrontendSettings {
     controller_layout: crate::platform_pad::ControllerLayout,
     controller_hints: crate::platform_pad::ControllerHints,
     controls_hint: bool,
+    discord_presence: bool,
     modern: crate::modern_settings::ModernSettings,
     /// The desktop of the display's monitor, which Borderless covers. The
     /// display host sets it whenever it reads the monitor; never saved.
@@ -766,6 +770,7 @@ impl FrontendSettings {
             controller_layout: Default::default(),
             controller_hints: Default::default(),
             controls_hint: true,
+            discord_presence: true,
             modern: Default::default(),
             desktop: None,
             filtering_most: crate::frontend_video::FILTERING_RETAIL_MOST,
@@ -814,6 +819,7 @@ impl FrontendSettings {
         self.controller_layout = saved.controller_layout;
         self.controller_hints = saved.controller_hints;
         self.controls_hint = saved.controls_hint;
+        self.discord_presence = saved.discord_presence;
         self.modern = saved.modern;
         // The retail tier word follows the exact resolution.
         self.words[0x0c / 4] = tier_for([self.display.width, self.display.height]);
@@ -1137,6 +1143,17 @@ impl FrontendSettings {
         self.controls_hint = show;
     }
 
+    /// Whether the player's Discord profile shows the game
+    /// ([`crate::discord_presence`]).
+    pub fn discord_presence(&self) -> bool {
+        self.discord_presence
+    }
+
+    /// Sets whether the player's Discord profile shows the game.
+    pub fn set_discord_presence(&mut self, show: bool) {
+        self.discord_presence = show;
+    }
+
     /// The camera the Camera Style row (`+6C`) draws: retail's, or the
     /// remastered one ([`crate::camera_clearance`]).
     pub fn camera_style(&self) -> crate::camera_clearance::CameraStyle {
@@ -1448,6 +1465,7 @@ impl FrontendSettings {
             modern: self.modern,
             controller_hints: self.controller_hints,
             controls_hint: self.controls_hint,
+            discord_presence: self.discord_presence,
         };
         self.write_file(&saved)
     }
@@ -1478,6 +1496,7 @@ impl FrontendSettings {
             modern: Default::default(),
             controller_hints: Default::default(),
             controls_hint: true,
+            discord_presence: true,
         }
     }
 

@@ -813,6 +813,15 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
         seconds: 0.0,
         wall: Instant::now(),
     });
+    // A player's own game only: no probe, replay, script or timed run.
+    let mut discord = (session.platform().frontend.settings.discord_presence()
+        && !request.hidden
+        && request.clock == FrontendAppClock::Realtime
+        && request.max_frames.is_none()
+        && request.input_replay.is_empty()
+        && request.session_replay.is_none())
+    .then(crate::discord_presence::DiscordPresence::start)
+    .flatten();
     // 004944D0 samples the clock when the session is constructed.
     let mut driver = SessionDriver::new(clock.sample());
     // Factory 00404A10 over the initial Title state: with the video absent
@@ -1377,6 +1386,9 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                     eprintln!("The audio render stopped: {error}");
                     audio_out = None;
                 }
+            }
+            if let Some(discord) = &mut discord {
+                discord.update(&session, driver.state().current_phase());
             }
             // Options changed while playing take effect at once (user,
             // 2026-10-22), as the frontend's display reset applies them.

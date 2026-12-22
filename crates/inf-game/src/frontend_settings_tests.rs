@@ -1524,6 +1524,21 @@ fn the_controls_hint_defaults_on_persists_and_older_sidecars_load_it_on() {
 }
 
 #[test]
+fn the_discord_presence_defaults_on_persists_and_older_sidecars_load_it_on() {
+    let fixture = Fixture::new();
+    let mut settings = fixture.load().unwrap();
+    assert!(settings.discord_presence());
+    settings.set_discord_presence(false);
+    settings.persist().unwrap();
+    assert!(!fixture.load().unwrap().discord_presence());
+    let mut older = fixture.json();
+    older["schema"] = 13.into();
+    older.as_object_mut().unwrap().remove("discord_presence");
+    fixture.write_json(&older);
+    assert!(fixture.load().unwrap().discord_presence());
+}
+
+#[test]
 fn opening_the_list_saves_the_hint_off_alone_and_the_launcher_brings_it_back() {
     let fixture = Fixture::new();
     let mut settings = fixture.load().unwrap();
