@@ -167,7 +167,7 @@ fn packet_consumes_only_three_effect_bytes_and_signed_vertex_fields() {
     assert_eq!(quad.effect_rgb, [32, 64, 128]);
     assert_eq!(
         quad.vertices.map(|v| v.depth),
-        [64, i32::MIN, i32::MAX, -12345]
+        [64, i32::MIN, i32::MAX, -12345].map(f64::from)
     );
     assert_eq!(quad.vertices[1].x, 32767.);
     assert_eq!(quad.vertices[1].y, -32768.);
@@ -319,7 +319,7 @@ fn unknown_mode_settles_only_where_every_word_draws_the_quad_alike() {
     for depths in [[0x40, 0x40, 0x41, 0x40], [0; 4], [-0x40; 4]] {
         let mut changed = quad;
         for (vertex, depth) in changed.vertices.iter_mut().zip(depths) {
-            vertex.depth = depth;
+            vertex.depth = f64::from(depth);
         }
         assert_eq!(settle_effect_mode(&changed, &white, bounds), unknown);
     }
@@ -585,7 +585,7 @@ fn verify_native_cases(cases: &[NativeCase]) {
             vertices: std::array::from_fn(|i| FlatVertex {
                 x: f32::from(case.coords[i][0]),
                 y: f32::from(case.coords[i][1]),
-                depth: case.depths[i],
+                depth: case.depths[i].into(),
             }),
             mode: Some(case.mode),
             sprite_mode: sprite_mode(case.mode),

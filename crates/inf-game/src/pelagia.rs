@@ -17,6 +17,7 @@ use inf_formats::{
 };
 
 mod ground;
+pub(crate) use ground::sculpt;
 
 use crate::{
     object_runtime::{
@@ -476,6 +477,7 @@ pub(crate) fn spawn(
     (on && rework && world == WORLD).then_some(crate::harness_start::HarnessSpawn {
         position: Some(SPAWN),
         heading: Some(SPAWN_HEADING),
+        no_acam: false,
     })
 }
 

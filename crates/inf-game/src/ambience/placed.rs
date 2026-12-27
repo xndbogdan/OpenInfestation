@@ -2,8 +2,8 @@
 //! [the plan](../../../../docs/rt-plans/atmosphere.md)): the machines the
 //! tuning names (generators, power transformers, Foldrak Noir's lightning
 //! spheres, steam vents), the force fields' domes and the barriers' lines,
-//! and the shores of a world's water, red liquid or lava, each heard from
-//! where it is.
+//! the arcs along an open warpgate's ring, and the shores of a world's
+//! water, red liquid or lava, each heard from where it is.
 //!
 //! Each frame the survey, on the game thread after the world's draw, lists
 //! what is near the camera: the arena's actors and the terrain's furniture
@@ -58,6 +58,9 @@ const ENCLOSURE_REACH: f32 = 800.0;
 pub(crate) enum Place {
     Actor(ObjectId),
     Furniture(usize),
+    /// The arcs along an open warpgate's ring, by its place among the
+    /// world's gates.
+    Gate(usize),
     /// The nearest shore in a quarter around the camera.
     Shore(u8),
 }
@@ -160,6 +163,22 @@ impl Surveyor {
                 .position(|source| source.kind.as_deref() == Some(name))
         };
         let (field, barrier) = (kind("force_field"), kind("barrier"));
+        if let Some(source) = kind("warpgate") {
+            // Known where Vulkan draws them.
+            for (index, gate) in world.gate_effects.heard.iter().enumerate() {
+                if gate.open >= 1.0 {
+                    // Louder where they strike into the ground as well.
+                    let strength = 1.0 + 0.4 * gate.earthed;
+                    push(
+                        Place::Gate(index),
+                        source,
+                        gate.at,
+                        length(gate.at),
+                        strength,
+                    );
+                }
+            }
+        }
         let arena = &world.arena;
         for &id in arena.actor_list() {
             let Some(position) = arena
@@ -612,6 +631,10 @@ impl Placed {
             audio.filter_ambience(id, cut);
             audio.send_ambience(id, frame.send);
             audio.aim_ambience(id, aim);
+            if matches!(candidate.place, Place::Gate(_)) {
+                // At the Sound volume, as the gate's other sounds.
+                audio.effect_ambience(id);
+            }
             let label = candidate
                 .source
                 .and_then(|index| atmosphere.sources.get(index))
@@ -702,6 +725,9 @@ impl Placed {
                 audio.filter_ambience(shot, cut);
                 audio.send_ambience(shot, frame.send);
                 audio.aim_ambience(shot, voice.aim);
+                if matches!(place, Place::Gate(_)) {
+                    audio.effect_ambience(shot);
+                }
                 let seconds =
                     sound.frames() as f32 / crate::platform_audio::OUTPUT_RATE as f32 / pitch;
                 self.sounding.push((

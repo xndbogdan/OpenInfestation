@@ -145,8 +145,8 @@ layout(set = 0, binding = 15, rgba8) uniform writeonly image2D fog_out;
 layout(set = 0, binding = 16, rgba16f) uniform image2D geometry_out;
 // Thermal vision's heat (one pixel without it).
 layout(set = 0, binding = 17, r32f) uniform writeonly image2D heat_out;
-// The lights retail deposited into its grid this frame, a little above the
-// ground under each (eye-relative), the nearest first.
+// A light the frame is lit by, eye-relative (one retail deposited into its
+// grid this frame: a little above the ground under it).
 struct LightSource {
     vec3 position;
     float radius;
@@ -155,7 +155,9 @@ struct LightSource {
     // an actor's (share_shadowed). 2 for a glowing model's (glow_light). 3
     // for a Force Field's dome (glow_light too): `position` its centre,
     // `radius` its radius. 4 for a glowing tube (a glow too: the
-    // transformer's core), lit from a point along it at random (is_tube).
+    // transformer's core), lit from a point along it at random (is_tube). 5
+    // for one of a barrier's beams or an electric fence's bars, its line
+    // whole (beams_light).
     float particle;
     // Where it shines from: the actor carrying it (the headlamp lights the
     // ground far ahead of its hull) or the particle shedding it; a glow's
@@ -172,8 +174,48 @@ struct LightSource {
     // other light.
     float swell;
     float ripple;
+    // 1 for a light water mirrors as it does its model (SceneGlow::mounted,
+    // water_surface_glints), 0 for any other.
+    float mounted;
 };
-layout(set = 0, binding = 19, scalar) readonly buffer LightSources { LightSource sources[]; };
+// The frame's lights (frame.light_count of them) kind by kind, each kind's
+// nearest first: retail's deposited lights, from glows_from the glows (kinds
+// 2 to 4), from lines_from the lines that light together (kind 5). Then
+// which of them reach each cell of a grid over the ground, LIGHT_CELLS a side
+// from its corner (eye-relative X and Z), a bit each by their place in
+// `sources`, cell_words words a cell (trace.rs's light_cells).
+const int LIGHT_CELLS = 64;
+const int LIGHT_PLACES = 320;
+layout(set = 0, binding = 19, scalar) readonly buffer LightSources {
+    float glows_from;
+    float lines_from;
+    vec2 cells_from;
+    float cell_size;
+    float cell_words;
+    LightSource sources[LIGHT_PLACES];
+    uint cells[];
+};
+
+// The first word of the cell an eye-relative point lies in; none (-1) past
+// the grid, where no light reaches.
+int light_cell(vec3 position) {
+    ivec2 at = ivec2(floor((position.xz - cells_from) / cell_size));
+    return any(lessThan(at, ivec2(0))) || any(greaterThanEqual(at, ivec2(LIGHT_CELLS)))
+        ? -1
+        : (at.y * LIGHT_CELLS + at.x) * int(cell_words);
+}
+
+// The first light from number `from` on and before `to` that reaches `cell`
+// (light_cell's), `to` where there is none; `from` itself from `to` on.
+int next_light(int cell, int from, int to) {
+    for (int at = from; at < to && cell >= 0; at = (at | 31) + 1) {
+        uint bits = cells[cell + (at >> 5)] >> uint(at & 31);
+        if (bits != 0u) {
+            return min(at + findLSB(bits), to);
+        }
+    }
+    return max(from, to);
+}
 
 // A Force Field's dome (kind 3).
 bool is_dome(LightSource source) {
@@ -184,7 +226,12 @@ bool is_dome(LightSource source) {
 // look at it takes one at random (the transformer's core, whose foot stands
 // inside its housing: its nearest point lit nothing round it).
 bool is_tube(LightSource source) {
-    return source.particle > 3.5;
+    return abs(source.particle - 4.0) < 0.5;
+}
+
+// One of a barrier's beams or an electric fence's bars (kind 5).
+bool is_beam(LightSource source) {
+    return source.particle > 4.5;
 }
 
 // How brightly a light burns at its eye-relative `point`: a tube's plasma
@@ -203,8 +250,9 @@ float plasma(LightSource source, vec3 point) {
 }
 // A primary hit's sun before its shadow (the world's, or the light its
 // model was shaded with), which the resolve takes times the visibility the
-// denoiser filters (`bounce_out`'s alpha): soft shadows.
-layout(set = 0, binding = 21, rgba16f) uniform writeonly image2D sun_out;
+// denoiser filters (`bounce_out`'s alpha): soft shadows. Its alpha: how far
+// the hit is lava painted on the ground (lava_part), for the path pass.
+layout(set = 0, binding = 21, rgba16f) uniform image2D sun_out;
 // Each primary hit's own motion: where its model's point was in the last
 // frame, less where it is.
 layout(set = 0, binding = 25, rgba16f) uniform writeonly image2D motion_out;
@@ -246,7 +294,8 @@ struct Emitter {
     vec3 color;
     float texture;
     vec3 span;
-    float pad;
+    // 1: a shaft of light (a barrier's beam).
+    float shaft;
 };
 layout(set = 0, binding = 26, scalar) readonly buffer Emitters { Emitter emitters[]; };
 
@@ -350,6 +399,8 @@ struct Surface {
     bool bare;
     // One of the scenery crystals (CRYSTAL), which a spark runs over.
     bool crystal;
+    // Part of a flat wall (FLAT_WALL), which nothing rounds.
+    bool flat_wall;
     // The ground's detail patch (scene_ground_detail.rs): how far the hit
     // lies carved below the ground (under a puddle's water), and the
     // uncarved ground's normal there; 0 and the normal elsewhere.
@@ -442,6 +493,30 @@ vec3 cosine_direction(vec3 normal, vec2 xi) {
     float radius = sqrt(xi.y);
     return normalize(tangent * (radius * cos(phi)) + bitangent * (radius * sin(phi))
                      + normal * sqrt(max(0.0, 1.0 - xi.y)));
+}
+
+// What the rays that look for light from `from` meet: the world, less the hull
+// of a building open to the eye where that stands over the place, along `up`.
+// The camera has backed into the building, whose room shows in the light it
+// would have in the open: an approximation. By the place, not by the walls:
+// which of them the eye misses changes as it turns, and the light jumped
+// with it; and retail gave many of them one side, and some gaps.
+uint light_mask(vec3 from, vec3 up) {
+    return occluded_by(from, up, 1.0e6, MASK_HULL) ? MASK_WORLD & ~MASK_HULL : MASK_WORLD;
+}
+
+// light_mask's `up` for a sample of the light, tilted at random by up to 45
+// degrees: the light in there ends softly at the walls' feet and under a hole
+// in the roof. The caller's `seed` stays as it is.
+vec3 tilted_up(uint seed) {
+    seed = hash(seed ^ 0x9e3779b9u);
+    vec3 up = vec3(0.0, 1.0, 0.0);
+    return normalize(cosine_direction(up, vec2(random(seed), random(seed))) + up);
+}
+
+// light_mask for a mirror, which shows the walls the eye sees in there, too.
+uint mirror_mask(vec3 from) {
+    return light_mask(from, vec3(0.0, 1.0, 0.0)) | MASK_VIEW_SOLID;
 }
 
 #include "pt_glossy.glsl"
@@ -538,23 +613,34 @@ vec3 terminator_lift(vec3 a, vec3 b, vec3 c, vec3 na, vec3 nb, vec3 nc, vec3 wei
     return dot(lift, face) > 0.0 ? lift : vec3(0.0);
 }
 
-// The face normal of a, b, c and the interpolated `normal`, both turned to
-// face against `direction`; a zero normal takes the face's.
-void orient(inout Surface surface, vec3 a, vec3 b, vec3 c, vec3 normal, vec3 direction) {
+// The face normal of a, b, c turned to face against `direction`, and the
+// normal at `weights` between their corners' (na, nb, nc) on its side. The
+// corners turn with the face all together, and stay as they are where they
+// lie along the face itself: taken point by point, the rounding of a turning
+// view decided it there, and their light jumped on and off. A flat wall's
+// (`flat_wall`, known by now) are mirrored in it instead: seen from behind,
+// it is as light at its top as in front. A corner without a normal takes the
+// face's.
+void orient(inout Surface surface, vec3 a, vec3 b, vec3 c, vec3 na, vec3 nb, vec3 nc,
+            vec3 weights, vec3 direction) {
     vec3 face = normalize(cross(b - a, c - a));
     if (dot(face, direction) > 0.0) {
         face = -face;
     }
-    if (dot(normal, normal) < 0.25) {
-        normal = face;
-    } else {
-        normal = normalize(normal);
-        if (dot(normal, face) < 0.0) {
-            normal = -normal;
-        }
-    }
+    float side = dot(na + nb + nc, face) < -0.3 ? -1.0 : 1.0;
+    vec3 own = surface.flat_wall ? side * face : face;
+    side = surface.flat_wall ? 1.0 : side;
+    vec3 normal = (dot(na, na) < 0.25 ? own : side * na) * weights.x
+        + (dot(nb, nb) < 0.25 ? own : side * nb) * weights.y
+        + (dot(nc, nc) < 0.25 ? own : side * nc) * weights.z;
+    // One still leaning behind the face, as its corners' differ, mirrored.
+    normal -= 2.0 * min(dot(normal, face), 0.0) * face;
+    // Corners far apart blend to a short one between them, which says little:
+    // the shorter, the more of the face's own.
+    float size = length(normal);
+    normal = mix(face, normal / max(size, 1.0e-3), smoothstep(0.2, 0.5, size));
     surface.face = face;
-    surface.normal = normal;
+    surface.normal = normalize(normal);
 }
 
 Surface model_surface(int primitive, vec3 weights, Ray ray) {
@@ -606,11 +692,16 @@ Surface model_surface(int primitive, vec3 weights, Ray ray) {
     surface.shade = (unpack(a.shade) * weights.x + unpack(b.shade) * weights.y
                      + unpack(c.shade) * weights.z) * vec4(vec3(255.0 / 128.0), 1.0);
     surface.fog = unpack(a.fog) * weights.x + unpack(b.fog) * weights.y + unpack(c.fog) * weights.z;
+    surface.flat_wall = (triangle.material & FLAT_WALL) != 0u;
     // The model's own normals where the game lit along them.
-    orient(surface, a.position, b.position, c.position,
-           a.normal * weights.x + b.normal * weights.y + c.normal * weights.z, ray.direction);
-    surface.lift = terminator_lift(a.position, b.position, c.position, a.normal, b.normal,
-                                   c.normal, weights, surface.face);
+    orient(surface, a.position, b.position, c.position, a.normal, b.normal, c.normal, weights,
+           ray.direction);
+    // No curve to rise to over a flat wall: raised, the sun would reach it
+    // in hard-edged pieces.
+    surface.lift = surface.flat_wall
+        ? vec3(0.0)
+        : terminator_lift(a.position, b.position, c.position, a.normal, b.normal, c.normal,
+                          weights, surface.face);
     surface.own_fog = (triangle.material & OWN_FOG) != 0u;
     surface.bare = (triangle.material & BARE) != 0u;
     surface.crystal = (triangle.material & CRYSTAL) != 0u;
@@ -648,8 +739,9 @@ Surface ground_surface(int primitive, vec3 weights, Ray ray) {
     surface.light = NO_LIGHT;
     surface.shade = vec4(0.0);
     surface.fog = vec4(0.0);
-    orient(surface, a.position, b.position, c.position,
-           a.normal * weights.x + b.normal * weights.y + c.normal * weights.z, ray.direction);
+    surface.flat_wall = false;
+    orient(surface, a.position, b.position, c.position, a.normal, b.normal, c.normal, weights,
+           ray.direction);
     surface.lift = terminator_lift(a.position, b.position, c.position, a.normal, b.normal,
                                    c.normal, weights, surface.face);
     surface.own_fog = false;
@@ -691,8 +783,9 @@ Surface detail_surface(int primitive, vec3 weights, Ray ray) {
     surface.light = NO_LIGHT;
     surface.shade = vec4(0.0);
     surface.fog = vec4(0.0);
-    orient(surface, a.position, b.position, c.position,
-           a.normal * weights.x + b.normal * weights.y + c.normal * weights.z, ray.direction);
+    surface.flat_wall = false;
+    orient(surface, a.position, b.position, c.position, a.normal, b.normal, c.normal, weights,
+           ray.direction);
     surface.lift = terminator_lift(a.position, b.position, c.position, a.normal, b.normal,
                                    c.normal, weights, surface.face);
     surface.own_fog = false;
@@ -708,7 +801,8 @@ Surface detail_surface(int primitive, vec3 weights, Ray ray) {
 // The surface a committed hit of `query` names.
 Surface hit_surface(rayQueryEXT query, Ray ray) {
     // A ground tile's triangles start at its record offset in the ground's,
-    // the models outside the view past the view's of their kind.
+    // the models' that go apart (trace.rs's PARTS) past the others of their
+    // kind.
     int primitive = rayQueryGetIntersectionPrimitiveIndexEXT(query, true)
         + int(rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT(query, true));
     vec2 bary = rayQueryGetIntersectionBarycentricsEXT(query, true);
@@ -732,8 +826,8 @@ uint hit_emitter(rayQueryEXT query) {
     if (kind != INSTANCE_MODELS && kind != INSTANCE_CUTOUT) {
         return NO_LIGHT;
     }
-    // Those outside the view start past the view's, at their instance's
-    // record offset.
+    // Those that go apart (trace.rs's PARTS) start past the others, at their
+    // instance's record offset.
     int first = kind == INSTANCE_CUTOUT ? int(frame.cutout_first) : int(frame.model_first);
     return triangle_emitters[rayQueryGetIntersectionPrimitiveIndexEXT(query, true) + first
         + int(rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT(query, true))];
@@ -898,11 +992,13 @@ float ground_smooth_height(vec2 world) {
 }
 
 // The ground's smooth-surface march for the local lights' shadow rays: the
-// first step and how fast the steps grow with distance, and how wide the
-// shadow's soft edge is at the start and per unit of distance (a lamp's
-// penumbra widens away from what casts it).
+// first step and how fast the steps grow with distance (the lamps', and the
+// glows', whose steps still find any hill of the coarse ground), and how
+// wide the shadow's soft edge is at the start and per unit of distance (a
+// lamp's penumbra widens away from what casts it).
 const float GROUND_MARCH_FIRST = 12.0;
-const float GROUND_MARCH_GROWTH = 0.12;
+const float LAMP_MARCH_GROWTH = 0.12;
+const float GLOW_MARCH_GROWTH = 0.25;
 const int GROUND_MARCH_STEPS = 40;
 const float GROUND_SOFT_BASE = 2.0;
 const float GROUND_SOFT_GROWTH = 0.015;
@@ -911,9 +1007,10 @@ const float GROUND_SOFT_GROWTH = 0.015;
 // `distance` the ground lets through: marched against its smooth surface
 // (ground_smooth_height), never its flat facets, so the shadows of a low
 // lamp grazing the coarse ground follow its hills and not its triangles
-// (2026-10-26: the light looked blocky). A ray
-// leaving the ground leaves from that surface, which a facet may lie under.
-float ground_through(vec3 from, vec3 direction, float distance) {
+// (2026-10-26: the light looked blocky), each step `growth` of the way so
+// far. A ray leaving the ground leaves from that surface, which a facet may
+// lie under.
+float ground_through(vec3 from, vec3 direction, float distance, float growth) {
     if (frame.ground_points < 1.5) {
         return occluded_by(from, direction, distance, MASK_GROUND) ? 0.0 : 1.0;
     }
@@ -936,25 +1033,9 @@ float ground_through(vec3 from, vec3 direction, float distance) {
                 return 0.0;
             }
         }
-        t += max(GROUND_MARCH_FIRST, t * GROUND_MARCH_GROWTH);
+        t += max(GROUND_MARCH_FIRST, t * growth);
     }
     return seen;
-}
-
-// How much of a local light's ray from `from` along `direction` within
-// `distance` gets through: none past a model, else, for a light low over
-// the ground (`grazing`: the headlamps), what the ground's smooth surface
-// lets by (ground_through); the other lights (glows, shots, particles) sit
-// above the ground they light and take its mesh as it is, which costs one
-// ray.
-float light_through(vec3 from, vec3 direction, float distance, bool grazing) {
-    if (!grazing) {
-        return occluded_by(from, direction, distance, MASK_SOLID) ? 0.0 : 1.0;
-    }
-    if (occluded_by(from, direction, distance, MASK_MODEL)) {
-        return 0.0;
-    }
-    return ground_through(from, direction, distance);
 }
 
 // The share of a light `reach` along `toward` from `from` that gets past
@@ -965,8 +1046,10 @@ float light_through(vec3 from, vec3 direction, float distance, bool grazing) {
 // point of it under that surface's plane counts from as far above: a light
 // hugging the ground (the VTOL's jets at rest) lit only a hard disc round
 // it, its rays toward its points under the ground stopped by the ground.
+// `mask` is what stops them: all that is solid, or the models alone, where
+// the caller asks ground_through about the ground.
 float light_visibility(vec3 from, vec3 toward, float reach, float stop, int rays, float size,
-                       vec3 surface, bool grazing, inout uint seed) {
+                       vec3 surface, uint mask, inout uint seed) {
     vec3 tangent = normalize(abs(toward.y) < 0.99 ? cross(toward, vec3(0.0, 1.0, 0.0))
                                                   : cross(toward, vec3(1.0, 0.0, 0.0)));
     vec3 bitangent = cross(toward, tangent);
@@ -980,7 +1063,7 @@ float light_visibility(vec3 from, vec3 toward, float reach, float stop, int rays
         vec3 target = toward * reach + (tangent * cos(angle) + bitangent * sin(angle)) * out_by;
         target -= 2.0 * min(dot(target, mirror), 0.0) * mirror;
         float distance = length(target);
-        seen += light_through(from, target / distance, max(distance - stop, 0.0), grazing);
+        seen += occluded_by(from, target / distance, max(distance - stop, 0.0), mask) ? 0.0 : 1.0;
     }
     return seen / float(rays);
 }
@@ -1001,9 +1084,9 @@ float share_visibility(LightSource source, vec3 light, vec3 position, vec3 face,
     vec3 from = position + face * 0.5;
     if (soft) {
         return light_visibility(from, toward, reach, LIGHT_CLEARANCE, 2, LIGHT_SIZE, vec3(0.0),
-                                false, seed);
+                                MASK_SOLID, seed);
     }
-    return light_through(from, toward, reach - LIGHT_CLEARANCE, false);
+    return occluded(from, toward, reach - LIGHT_CLEARANCE) ? 0.0 : 1.0;
 }
 
 // A primary model hit's highlight from the local lights (retail's deposited
@@ -1035,7 +1118,9 @@ void add_highlight(vec3 normal, vec3 toward, float reach, float size, vec3 light
 // shadowed.
 vec3 traced_sources(vec3 position, vec3 normal, vec3 face, bool model, inout uint seed) {
     vec3 sum = vec3(0.0);
-    for (int i = 0; i < int(frame.light_count); i++) {
+    int cell = light_cell(position);
+    int end = int(glows_from);
+    for (int i = next_light(cell, 0, end); i < end; i = next_light(cell, i + 1, end)) {
         vec3 toward;
         float reach;
         vec3 light = source_share(sources[i], position, normal, model, toward, reach);
@@ -1055,6 +1140,13 @@ vec3 traced_sources(vec3 position, vec3 normal, vec3 face, bool model, inout uin
 const float GLOW_CLEARANCE = 48.0;
 // How many points along a glowing tube light a primary hit (glow_light).
 const int TUBE_POINTS = 4;
+// How many shadow rays a lit point casts toward the barriers' beams, how
+// near one its light is half its most (before its reach's own fade), and how
+// far off the ground starts to shadow it: a coarse facet's side, or half the
+// way to a nearer beam (beams_light).
+const int BEAM_RAYS = 8;
+const float BEAM_NEAR = 300.0;
+const float BEAM_HOP = 256.0;
 
 // The point of a Force Field's dome (a kind-3 source) toward eye-relative
 // `position` from its centre: on the half ellipsoid above the centre, its
@@ -1084,9 +1176,9 @@ vec3 dome_point(LightSource source, vec3 position) {
     return dome_toward(source, position + vec3(0.0, 0.5 * near, 0.0));
 }
 
-// Where a glow (kind 2, 3 or 4) shines on eye-relative `position` from: a
-// point glow's place, a line glow's nearest point, a tube's point at random
-// along it, a dome's point toward it.
+// Where a glow (kind 2 to 5) shines on eye-relative `position` from: a point
+// glow's place, a line glow's or a beam's nearest point, a tube's point at
+// random along it, a dome's point toward it.
 vec3 glow_point(LightSource source, vec3 position, inout uint seed) {
     if (is_dome(source)) {
         return dome_point(source, position);
@@ -1144,18 +1236,115 @@ bool glow_share_from(LightSource source, vec3 emitter, vec3 position, vec3 norma
     direction = toward / max(reach, 1.0e-3);
     float fade = 1.0 - d2 / r2;
     float facing = 0.5 + 0.5 * dot(normal, direction);
-    light = light_of(source.color * (fade * fade)) * (facing * facing);
+    // A beam falls off as a line of light does; the glows in retail's tones.
+    light = (is_beam(source)
+                 ? light_of(source.color) * (fade * fade * BEAM_NEAR / (BEAM_NEAR + reach))
+                 : light_of(source.color * (fade * fade)))
+        * (facing * facing);
     return true;
+}
+
+// The light of the barriers' beams and the electric fences' bars at an
+// eye-relative point facing `normal`, all of them together: a few rays, each
+// toward a point of a beam picked by
+// its share of their light, say how much of it gets through. Four rays to
+// each of a barrier's twenty beams cost 5 ms a frame beside it. Only a
+// `primary` hit's rays differ from pixel to pixel and frame to frame: what a
+// mirror or the water shows is not denoised.
+vec3 beams_light(vec3 position, vec3 normal, vec3 face, bool primary, inout uint seed) {
+    // Fewer where Ray Reconstruction cleans up what grain they leave.
+    int rays = frame.guides > 0.5 ? BEAM_RAYS / 2 : BEAM_RAYS;
+    vec3 others = local_highlight;
+    local_highlight = vec3(0.0);
+    vec3 sum = vec3(0.0);
+    float total = 0.0;
+    // Each ray's beam, and its own number, spread evenly over their light: a
+    // beam joining the sum takes the ray at its share's odds.
+    int picked[BEAM_RAYS];
+    float at[BEAM_RAYS];
+    vec2 even = primary ? even_numbers(ivec2(gl_GlobalInvocationID.xy), 11u) : vec2(0.5);
+    for (int k = 0; k < rays; k++) {
+        picked[k] = 0;
+        at[k] = (float(k) + even.x) / float(rays);
+    }
+    int cell = light_cell(position);
+    int end = int(frame.light_count);
+    for (int i = next_light(cell, int(lines_from), end); i < end;
+         i = next_light(cell, i + 1, end)) {
+        vec3 light;
+        vec3 direction;
+        float reach;
+        if (!glow_share(sources[i], position, normal, light, direction, reach, seed)) {
+            continue;
+        }
+        sum += light;
+        float wrap = 0.5 + 0.5 * dot(normal, direction);
+        add_highlight(normal, direction, reach, LIGHT_SIZE, light / max(wrap * wrap, 1.0e-4));
+        float weight = light.r + light.g + light.b;
+        total += weight;
+        float odds = weight / max(total, 1.0e-9);
+        for (int k = 0; k < rays; k++) {
+            if (at[k] < odds) {
+                picked[k] = i;
+                at[k] /= odds;
+            } else {
+                at[k] = (at[k] - odds) / max(1.0 - odds, 1.0e-6);
+            }
+        }
+    }
+    if (total <= 0.0) {
+        local_highlight = others;
+        return sum;
+    }
+    float seen = 0.0;
+    vec3 from = position + face * 0.5 + normal * frame.shadow_lift;
+    for (int k = 0; k < rays; k++) {
+        LightSource beam = sources[picked[k]];
+        // Even over the angle the beam spans from here: all of it shines, so
+        // its shadows soften with their distance.
+        vec3 span = beam.emitter - beam.position;
+        float size = max(length(span), 1.0e-3);
+        vec3 along = span / size;
+        float foot = dot(position - beam.position, along);
+        float apart = max(length(position - beam.position - along * foot), 1.0);
+        float point = foot + apart * tan(mix(atan(-foot, apart), atan(size - foot, apart),
+                                             fract(even.y + 0.618034 * float(k))));
+        vec3 toward = beam.position + along * clamp(point, 0.0, size) - position;
+        float reach = max(length(toward), 1.0e-3);
+        toward /= reach;
+        reach = max(reach - GLOW_CLEARANCE, 0.0);
+        // The ground shadows it from a hop off: the beams graze it, and the
+        // facet a point lies on, turned from them, stood dark whole.
+        float hop = min(BEAM_HOP, 0.5 * reach);
+        vec3 start = from + toward * hop;
+        bool open = frame.eye.y + start.y > ground_height(frame.eye.xz + start.xz)
+            && !occluded_by(from, toward, reach, MASK_MODEL)
+            && !occluded_by(start, toward, reach - hop, MASK_GROUND);
+        seen += open ? 1.0 : 0.0;
+    }
+    seen /= float(rays);
+    local_highlight = others + local_highlight * seen;
+    return sum * seen;
 }
 
 // The glowing models' light at an eye-relative point facing `normal` (the
 // tuning's glows: the crystals, the shots), each fading to nothing at its
 // reach and softly on surfaces turned from it, shadowed softly by what
-// stands between.
-vec3 glow_light(vec3 position, vec3 normal, vec3 face, inout uint seed) {
+// stands between: on the ground, the ground itself by its smooth surface
+// (ground_through). By its mesh, a facet turned from a wall's low lamp
+// stood black among lit ones.
+vec3 glow_light(vec3 position, vec3 normal, vec3 face, bool ground, bool primary, inout uint seed) {
     vec3 sum = vec3(0.0);
-    for (int i = 0; i < int(frame.light_count); i++) {
-        vec3 light;
+    vec3 from = position + face * 0.5 + normal * frame.shadow_lift;
+    vec3 surface = ground ? normal : face;
+    uint mask = ground ? MASK_MODEL : MASK_SOLID;
+    // Fewer where Ray Reconstruction cleans up what grain they leave.
+    int rays = primary && frame.guides > 0.5 ? 2 : 4;
+    int cell = light_cell(position);
+    int end = int(lines_from);
+    for (int i = next_light(cell, int(glows_from), end); i < end;
+         i = next_light(cell, i + 1, end)) {
+        vec3 lit = vec3(0.0);
         vec3 direction;
         float reach;
         if (is_tube(sources[i])) {
@@ -1165,41 +1354,50 @@ vec3 glow_light(vec3 position, vec3 normal, vec3 face, inout uint seed) {
             LightSource tube = sources[i];
             vec3 span = tube.emitter - tube.position;
             for (int k = 0; k < TUBE_POINTS; k++) {
+                vec3 light;
                 vec3 at = tube.position + span * ((float(k) + 0.5) / float(TUBE_POINTS));
                 if (!glow_share_from(tube, at, position, normal, light, direction, reach)) {
                     continue;
                 }
                 light *= plasma(tube, at) / float(TUBE_POINTS);
                 if (reach > GLOW_CLEARANCE) {
-                    light *= light_visibility(position + face * 0.5 + normal * frame.shadow_lift,
-                                              direction, reach, GLOW_CLEARANCE, 1, LIGHT_SIZE,
-                                              face, false, seed);
+                    light *= light_visibility(from, direction, reach, GLOW_CLEARANCE, 1,
+                                              LIGHT_SIZE, surface, mask, seed);
                 }
-                sum += light;
+                lit += light;
                 float wrap = 0.5 + 0.5 * dot(normal, direction);
                 add_highlight(normal, direction, reach, max(LIGHT_SIZE, tube.size),
                               light / max(wrap * wrap, 1.0e-4));
             }
-            continue;
+            // The ground hides it as it does its middle.
+            direction = tube.position + 0.5 * span - position;
+            reach = max(length(direction), 1.0e-3);
+            direction /= reach;
+        } else {
+            if (!glow_share(sources[i], position, normal, lit, direction, reach, seed)) {
+                continue;
+            }
+            if (reach > GLOW_CLEARANCE) {
+                lit *= light_visibility(from, direction, reach, GLOW_CLEARANCE, rays, LIGHT_SIZE,
+                                        surface, mask, seed);
+            }
+            // Its strength without glow_share's wrapped facing: where that
+            // is near nothing the surface faces away and has no highlight
+            // either. At its own size: a silo's core, a field's wall,
+            // mirrored as a 40-unit point, left the metal by it dark
+            // (2026-12-08).
+            float wrap = 0.5 + 0.5 * dot(normal, direction);
+            add_highlight(normal, direction, reach, max(LIGHT_SIZE, sources[i].size),
+                          lit / max(wrap * wrap, 1.0e-4));
         }
-        if (!glow_share(sources[i], position, normal, light, direction, reach, seed)) {
-            continue;
+        if (ground && reach > GLOW_CLEARANCE && lit != vec3(0.0)) {
+            lit *= ground_through(from, direction, reach - GLOW_CLEARANCE, GLOW_MARCH_GROWTH);
         }
-        if (reach > GLOW_CLEARANCE) {
-            light *= light_visibility(position + face * 0.5 + normal * frame.shadow_lift,
-                                      direction, reach, GLOW_CLEARANCE, 4, LIGHT_SIZE, face,
-                                      false, seed);
-        }
-        sum += light;
-        // Its strength without glow_share's wrapped facing: where that is
-        // near nothing the surface faces away and has no highlight either.
-        // At its own size: a silo's core, a field's wall, mirrored as a
-        // 40-unit point, left the metal by it dark (2026-12-08).
-        float wrap = 0.5 + 0.5 * dot(normal, direction);
-        add_highlight(normal, direction, reach, max(LIGHT_SIZE, sources[i].size),
-                      light / max(wrap * wrap, 1.0e-4));
+        sum += lit;
     }
-    return sum;
+    return lines_from < frame.light_count
+        ? sum + beams_light(position, normal, face, primary, seed)
+        : sum;
 }
 
 // How far short of a lamp its shadow ray stops: a rear lamp's just short; a
@@ -1219,12 +1417,13 @@ const float LAMP_LIFT = 4.0;
 float lamp_visibility(Lamp lamp, vec3 from, vec3 toward, float distance, bool point) {
     float stop = lamp.look < 0.5 ? HEADLAMP_CLEARANCE : LAMP_CLEARANCE;
     float size = point ? 0.0 : frame.lamp_looks[int(lamp.look)].size;
-    if (size <= 0.0) {
-        return light_through(from, toward, max(distance - stop, 0.0), true);
-    }
+    float free = max(distance - stop, 0.0);
     uint seed = hash(floatBitsToUint(from.x) ^ hash(floatBitsToUint(from.z)
                                                     ^ hash(uint(frame.frame_index))));
-    return light_visibility(from, toward, distance, stop, 2, size, vec3(0.0), true, seed);
+    float seen = size > 0.0
+        ? light_visibility(from, toward, distance, stop, 2, size, vec3(0.0), MASK_MODEL, seed)
+        : occluded_by(from, toward, free, MASK_MODEL) ? 0.0 : 1.0;
+    return seen > 0.0 ? seen * ground_through(from, toward, free, LAMP_MARCH_GROWTH) : 0.0;
 }
 
 // The headlamps' light at a hit facing `normal` (`face` its flat face): each
@@ -1301,48 +1500,56 @@ vec3 sampled_light(vec3 position, vec3 normal, vec3 face, bool model, bool groun
                    inout uint seed) {
     int count = int(frame.light_count) + int(frame.lamp_count);
     float total = 0.0;
-    for (int i = 0; i < count; i++) {
-        vec3 toward;
-        float reach;
-        int kind;
-        vec3 light = bounce_candidate(i, position, normal, model, ground, records, toward, reach,
-                                      kind);
-        total += light.r + light.g + light.b;
-    }
-    if (total <= 0.0) {
-        return vec3(0.0);
-    }
-    float pick = random(seed) * total;
-    for (int i = 0; i < count; i++) {
-        vec3 toward;
-        float reach;
-        int kind;
-        vec3 light = bounce_candidate(i, position, normal, model, ground, records, toward, reach,
-                                      kind);
-        float weight = light.r + light.g + light.b;
+    // The one picked so far: a light joining the total takes its place at its
+    // share's odds, the number that said so spread over again for the next.
+    float pick = random(seed);
+    int index = -1;
+    int kind = 0;
+    float reach = 0.0;
+    vec3 light = vec3(0.0);
+    vec3 toward = vec3(0.0);
+    int cell = light_cell(position);
+    int end = int(frame.light_count);
+    // The lamps' numbers follow the last light's.
+    for (int i = next_light(cell, 0, end); i < count; i = next_light(cell, i + 1, end)) {
+        vec3 way;
+        float far;
+        int what;
+        vec3 share = bounce_candidate(i, position, normal, model, ground, records, way, far, what);
+        float weight = share.r + share.g + share.b;
         if (weight <= 0.0) {
             continue;
         }
-        pick -= weight;
-        if (pick >= 0.0 && i < count - 1) {
-            continue;
-        }
-        float seen = 1.0;
-        if (kind == 0) {
-            seen = share_visibility(sources[i], light, position, face, toward, reach, false,
-                                    seed);
-        } else if (kind == 1) {
-            seen = reach > GLOW_CLEARANCE
-                ? light_through(position + face * 0.5, toward, reach - GLOW_CLEARANCE, false)
-                : 1.0;
+        total += weight;
+        float odds = weight / total;
+        if (pick < odds) {
+            pick /= odds;
+            index = i;
+            kind = what;
+            reach = far;
+            light = share;
+            toward = way;
         } else {
-            vec3 from = position + face * 0.5 + (ground ? normal * LAMP_LIFT : vec3(0.0));
-            seen = lamp_visibility(frame.lamps[i - int(frame.light_count)], from, toward, reach,
-                                   true);
+            pick = (pick - odds) / (1.0 - odds);
         }
-        return seen > 0.5 ? light * (total / weight) : vec3(0.0);
     }
-    return vec3(0.0);
+    if (index < 0) {
+        return vec3(0.0);
+    }
+    float seen = 1.0;
+    if (kind == 0) {
+        seen = share_visibility(sources[index], light, position, face, toward, reach, false, seed);
+    } else if (kind == 1) {
+        seen = reach > GLOW_CLEARANCE
+                && occluded(position + face * 0.5, toward, reach - GLOW_CLEARANCE)
+            ? 0.0
+            : 1.0;
+    } else {
+        vec3 from = position + face * 0.5 + (ground ? normal * LAMP_LIFT : vec3(0.0));
+        seen = lamp_visibility(frame.lamps[index - int(frame.light_count)], from, toward, reach,
+                               true);
+    }
+    return seen > 0.5 ? light * (total / (light.r + light.g + light.b)) : vec3(0.0);
 }
 
 // A surface's light (in light_of's units) from the sun, the glows, the
@@ -1352,10 +1559,10 @@ vec3 sampled_light(vec3 position, vec3 normal, vec3 face, bool model, bool groun
 // share of it, direct_light); every model and the ground take the world's
 // sun. A primary hit leaves the sun out: `sun` is what it adds unshadowed,
 // toward `sun_toward`, which its caller shadows softly. A bounce ray's hit
-// (`sampled`) takes one glow, one lamp and one deposited light, each picked
-// by its share and shadowed with one ray, and the sun shadowed with one ray
-// toward its middle; a mirror's hit (neither) takes every light, as a
-// primary hit does, so the mirror stays free of noise.
+// (`sampled`) takes one light of them all, picked by its share and shadowed
+// with one ray, and the sun shadowed with one ray toward its middle; a
+// mirror's hit (neither) takes every light, as a primary hit does, so the
+// mirror stays free of noise.
 vec3 traced_light(Surface surface, vec3 position, bool primary, bool sampled, bool lamps,
                   inout uint seed, out float bounce, out vec3 sun, out vec3 sun_toward) {
     // Shadow rays leave from the smooth surface (terminator_lift).
@@ -1381,7 +1588,7 @@ vec3 traced_light(Surface surface, vec3 position, bool primary, bool sampled, bo
         light = sampled_light(position, normal, surface.face, model, surface.ground, records,
                               seed);
     } else {
-        light = glow_light(position, normal, surface.face, seed);
+        light = glow_light(position, normal, surface.face, surface.ground, primary, seed);
         if (lamps) {
             light += lamp_light(position, normal, surface.face, surface.ground);
         }
@@ -1516,6 +1723,27 @@ vec3 lava_glow(vec3 position, uint texture_slot);
 bool met_lava;
 // How brightly the lava lights what its bounce rays reach, over its colour.
 const float LAVA_LIGHT = 5.0;
+// The light the last shade_ray's hit gives of its own where it is lava
+// painted on the ground (frame.ground_glow: Sanrel-Dek), which a diffuse
+// bounce adds whole. The ground shows as it is, and so do its reflections.
+vec3 met_glow;
+
+// How far `surface` is lava painted on the ground (none where the ground
+// gives no light): where its texture is far more red than green or blue, as
+// most of its lava is (by 0.3 to 0.8 of linear light) and its rock is not
+// (0.02).
+float lava_part(Surface surface) {
+    if (!surface.ground || frame.ground_glow <= 0.0) {
+        return 0.0;
+    }
+    vec3 texel = surface.albedo.rgb / max(ground_reflectance(), 1.0e-3);
+    return smoothstep(0.08, 0.4, texel.r - max(texel.g, texel.b));
+}
+
+vec3 ground_lava(Surface surface) {
+    return surface.albedo.rgb
+        * (frame.ground_glow * lava_part(surface) / max(ground_reflectance(), 1.0e-3));
+}
 
 // What a ray from `origin` sees, lit (at `lod`): `miss` where it meets
 // nothing within `reach` (retail's painted sky first, where `painted`),
@@ -1534,6 +1762,9 @@ bool last_hit;
 vec3 last_position;
 vec3 last_normal;
 vec3 last_face;
+// How far that hit is lava painted on the ground, which takes no such
+// lava's light (lava_part).
+float last_lava;
 // The last shade_ray's hit's face in the emissive light list, where it met
 // one (NO_LIGHT otherwise), whose light the path pass weighs against the
 // list's own sampling of it.
@@ -1542,6 +1773,7 @@ uint met_emitter;
 vec3 shade_ray(vec3 origin, vec3 direction, float reach, vec3 miss, float lod, uint mask,
                bool painted, bool sampled, bool lamps, inout uint seed, out float t) {
     met_lava = false;
+    met_glow = vec3(0.0);
     last_hit = false;
     met_emitter = NO_LIGHT;
     rayQueryEXT query;
@@ -1587,66 +1819,150 @@ vec3 shade_ray(vec3 origin, vec3 direction, float reach, vec3 miss, float lod, u
     last_position = position;
     last_normal = surface.normal;
     last_face = surface.face;
+    last_lava = lava_part(surface);
+    met_glow = ground_lava(surface);
     return surface.albedo.rgb * light;
+}
+
+#include "gate_glimpse.glsl"
+#include "pt_shaft.glsl"
+
+// The open gates' surfaces a mirrored ray from `origin` passes before `t`
+// (scene_warpgate.rs): each world's colours through a still film. The warp
+// pass (vk_warp.frag) shows that world itself in the view, but only one a
+// frame: a second gate's to another is dark there, and in its colours here.
+vec3 mirrored_gates(vec3 origin, vec3 direction, float t) {
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < int(frame.gate_count); i++) {
+        vec4 middle = frame.gates[GATE_VECS * i];
+        vec4 across = frame.gates[GATE_VECS * i + 1];
+        vec4 up = frame.gates[GATE_VECS * i + 2];
+        if (middle.w <= 0.0) {
+            continue;
+        }
+        float radius = length(across.xyz);
+        vec3 normal = normalize(cross(across.xyz, up.xyz));
+        float facing = dot(direction, normal);
+        if (abs(facing) < 1.0e-6) {
+            continue;
+        }
+        float along = dot(middle.xyz - origin, normal) / facing;
+        if (along <= 0.0 || along >= t) {
+            continue;
+        }
+        vec3 hit = origin + direction * along - middle.xyz;
+        vec2 disc = vec2(dot(hit, across.xyz), dot(hit, up.xyz)) / (radius * radius);
+        vec4 zenith = frame.gates[GATE_VECS * i + 3];
+        vec4 horizon = frame.gates[GATE_VECS * i + 4];
+        vec4 ground = frame.gates[GATE_VECS * i + 5];
+        // The far world from its colours alone (its own sky and land are
+        // the warp pass's), where the mirrored ray goes on through. The film
+        // comes and goes from the middle, its strands too fine to mirror.
+        float inside = gate_rim(disc, frame.gates[GATE_VECS * i + 6].x > 0.5).z;
+        float off = middle.w < 1.0 ? min(1.2 * middle.w - length(disc), inside) : inside;
+        vec3 far = ground.w > 0.5
+            ? gate_far(vec3(direction.x, dot(direction, up.xyz) / radius, direction.z), zenith.rgb,
+                       horizon.rgb, ground.rgb)
+            : vec3(0.004, 0.008, 0.016);
+        far = gate_welling(far, gate_glow(ground.w > 0.5 ? horizon.rgb : GATE_COLD), disc, 0.0, zenith.w);
+        far = gate_burning(far, off, gate_hot(middle.w, up.w));
+        vec4 surface = gate_surface(far, disc, off, 0.0, vec3(0.0), gate_lip(disc, inside, zenith.w),
+                                    abs(facing), min(horizon.w, 1.5), zenith.w);
+        // Clear to the eye, clear in its mirrors.
+        sum += surface.rgb * (surface.a * (1.0 - frame.gates[GATE_VECS * i + 6].y));
+    }
+    return sum;
+}
+
+// How much of a beam segment, as thick as it is wide, lies under the water's
+// plane at its `point`.
+float beam_sunk(Emitter emitter, vec3 point) {
+    float depth = frame.water_level - frame.eye.y - point.y;
+    return frame.water_reach > 0.0 ? smoothstep(-emitter.radius, emitter.radius, depth) : 0.0;
+}
+
+// How much of a beam segment, as thick as it is wide, a ray passes through
+// between its start and `t`, which passes its middle at `along`.
+float beam_between(Emitter emitter, float along, float t) {
+    return max(smoothstep(-emitter.radius, emitter.radius, along)
+                   + smoothstep(-emitter.radius, emitter.radius, t - along) - 1.0, 0.0);
+}
+
+// A beam segment where the ray from `origin` passes it, a ribbon facing the
+// ray: its colour there, black where the ray misses it, the segment's
+// `point` nearest the ray and how far `along` the ray that lies.
+vec3 beam_across(Emitter emitter, vec3 origin, vec3 direction, out vec3 point, out float along) {
+    point = vec3(0.0);
+    along = 0.0;
+    vec3 span_perp = emitter.span - direction * dot(emitter.span, direction);
+    float perp_len2 = dot(span_perp, span_perp);
+    if (perp_len2 <= 1.0e-6) {
+        return vec3(0.0);
+    }
+    float u = dot(origin - emitter.position, span_perp) / perp_len2;
+    if (u < 0.0 || u >= 1.0) {
+        return vec3(0.0);
+    }
+    point = emitter.position + emitter.span * u;
+    along = dot(point - origin, direction);
+    vec3 across = direction * along - (point - origin);
+    float off = length(across) / emitter.radius;
+    if (off >= 1.0) {
+        return vec3(0.0);
+    }
+    float side = dot(across, normalize(cross(emitter.span, direction)));
+    vec2 uv = vec2(side / (2.0 * emitter.radius) + 0.5, u);
+    vec3 light = textureLod(textures[nonuniformEXT(uint(emitter.texture))], uv, 1.0).rgb
+        * emitter.color;
+    return (emitter.shaft > 0.5 ? shaft_light(light) : light) * (1.0 - smoothstep(0.6, 1.0, off));
 }
 
 // The blended sprites, beam segments and 3D additive model faces a mirrored
 // ray from `origin` passes before `t`, as water, puddles and metal show them
 // (frame.effect_mirrors): each billboard a disc facing the ray, each beam a
 // ray-facing ribbon along `span`, and each 3D additive face (flamethrower
-// cones, jet flames, blast waves, crystal shells) traced in `MASK_GLOW`.
+// cones, jet flames, blast waves, crystal shells) traced in `MASK_GLOW`;
+// and the open gates' surfaces whatever that share. The shafts of light are
+// screened over each other, as they are drawn (shaft_light), but not over
+// what lies behind them: a mirror dims them before they near full light.
 vec3 mirrored_effects(vec3 origin, vec3 direction, float t) {
+    vec3 gates = mirrored_gates(origin, direction, t);
     vec3 sum = vec3(0.0);
+    vec3 shafts = vec3(0.0);
     if (frame.effect_mirrors <= 0.0) {
-        return sum;
+        return gates;
     }
     vec3 side = cross(direction, vec3(0.0, 1.0, 0.0));
     side = dot(side, side) > 1.0e-4 ? normalize(side) : vec3(1.0, 0.0, 0.0);
     vec3 top = cross(side, direction);
     for (int i = 0; i < int(frame.emitter_count); i++) {
         Emitter emitter = emitters[i];
-        float len2 = dot(emitter.span, emitter.span);
-        float r2 = emitter.radius * emitter.radius;
-        vec2 uv;
-        float d2;
-        if (len2 > 1.0e-4) {
-            vec3 span_perp = emitter.span - direction * dot(emitter.span, direction);
-            float perp_len2 = dot(span_perp, span_perp);
-            if (perp_len2 <= 1.0e-6) {
-                continue;
+        if (dot(emitter.span, emitter.span) > 1.0e-4) {
+            vec3 point;
+            float along;
+            vec3 beam = beam_across(emitter, origin, direction, point, along);
+            if (emitter.shaft > 0.5) {
+                // Its part under the water shows through it (sunk_shafts).
+                float over = frame.eye_under > 0.5 ? 1.0 : 1.0 - beam_sunk(emitter, point);
+                shafts += beam * (beam_between(emitter, along, t) * over) * (1.0 - shafts);
+            } else if (along > 0.0 && along < t) {
+                sum += beam;
             }
-            float u = dot(origin - emitter.position, span_perp) / perp_len2;
-            if (u < 0.0 || u >= 1.0) {
-                continue;
-            }
-            vec3 point = emitter.position + emitter.span * u;
-            vec3 toward = point - origin;
-            float along = dot(toward, direction);
-            if (along <= 0.0 || along >= t) {
-                continue;
-            }
-            vec3 across = direction * along - toward;
-            d2 = dot(across, across);
-            if (d2 >= r2) {
-                continue;
-            }
-            vec3 beam_side = cross(emitter.span, direction);
-            beam_side = dot(beam_side, beam_side) > 1.0e-6 ? normalize(beam_side) : side;
-            uv = vec2(dot(across, beam_side) / (2.0 * emitter.radius) + 0.5, u);
-        } else {
-            vec3 toward = emitter.position - origin;
-            float along = dot(toward, direction);
-            if (along <= 0.0 || along >= t) {
-                continue;
-            }
-            // Where the ray crosses the disc, from its middle.
-            vec3 across = direction * along - toward;
-            d2 = dot(across, across);
-            if (d2 >= r2) {
-                continue;
-            }
-            uv = vec2(dot(across, side), -dot(across, top)) / (2.0 * emitter.radius) + 0.5;
+            continue;
         }
+        float r2 = emitter.radius * emitter.radius;
+        vec3 toward = emitter.position - origin;
+        float along = dot(toward, direction);
+        if (along <= 0.0 || along >= t) {
+            continue;
+        }
+        // Where the ray crosses the disc, from its middle.
+        vec3 across = direction * along - toward;
+        float d2 = dot(across, across);
+        if (d2 >= r2) {
+            continue;
+        }
+        vec2 uv = vec2(dot(across, side), -dot(across, top)) / (2.0 * emitter.radius) + 0.5;
         vec3 texel = textureLod(textures[nonuniformEXT(uint(emitter.texture))], uv, 1.0).rgb;
         float rim = 1.0 - smoothstep(0.6, 1.0, sqrt(d2 / r2));
         sum += texel * emitter.color * rim;
@@ -1681,7 +1997,7 @@ vec3 mirrored_effects(vec3 origin, vec3 direction, float t) {
         float gain = (triangle.material & FIELD_GLOW) != 0u ? frame.field_mirrors : 1.0;
         sum += textureLod(textures[nonuniformEXT(triangle.texture)], uv, 1.0).rgb * color * gain;
     }
-    return sum * frame.effect_mirrors;
+    return (sum + shafts) * frame.effect_mirrors + gates;
 }
 
 // The light `light` arriving at eye-relative `origin` along `direction`
@@ -1734,7 +2050,8 @@ vec3 bounce_scattered;
 vec3 bounce_light(vec3 origin, vec3 direction, bool glossy, inout uint seed, out float t) {
     vec3 light = shade_ray(origin, direction, BOUNCE_REACH,
                            glossy ? to_linear(sky_along(direction)) : sky_light(direction),
-                           BOUNCE_LOD, MASK_WORLD, glossy, true, false, seed, t);
+                           BOUNCE_LOD, light_mask(origin, tilted_up(seed)), glossy, true, false,
+                           seed, t);
     if (met_lava) {
         return light * LAVA_LIGHT;
     }
@@ -2336,6 +2653,29 @@ vec3 sunk_glow(vec3 start, vec3 direction, vec3 body) {
     return glow * frame.sunk_pickups;
 }
 
+// The shafts of light standing in the water (a barrier's beams) under its
+// surface, along the view from `start` just over it down to the bed, `bed`
+// along it: faded as sunk_glow's sprites, screened over each other.
+vec3 sunk_shafts(vec3 start, vec3 direction, vec3 body, float bed) {
+    vec3 hue = body / max(max(body.r, max(body.g, body.b)), 1.0e-3);
+    vec3 shafts = vec3(0.0);
+    for (int i = 0; i < int(frame.emitter_count); i++) {
+        Emitter emitter = emitters[i];
+        if (emitter.shaft < 0.5) {
+            continue;
+        }
+        vec3 point;
+        float along;
+        vec3 beam = beam_across(emitter, start, direction, point, along);
+        float depth = max(frame.water_level - frame.eye.y - point.y, 0.0);
+        float through = exp(-depth / (frame.water_clarity * SUNK_REACH));
+        shafts += beam * mix(hue, vec3(1.0), sqrt(through))
+            * (through * beam_sunk(emitter, point) * beam_between(emitter, along, bed))
+            * (1.0 - shafts);
+    }
+    return shafts;
+}
+
 #include "pt_ground.glsl"
 
 // A struck crystal's spark at `distance` from where the bolt struck, `age`
@@ -2412,9 +2752,10 @@ float damp_ground(vec3 position) {
 // What glints on standing water from above (open water and puddles alike):
 // the rain's flecks, the sun's highlight, retail's dynamic lights and glows
 // (point lights and continuous laser beams alike), and the headlamps'
-// specular lobe.
+// specular lobe. In retail's tones, as a lake mixes in what it mirrors; a
+// puddle mirrors light and decodes them (`decoded`).
 vec3 water_surface_glints(vec3 position, vec3 direction, vec3 normal, vec3 face,
-                          float least, float cover, float edge) {
+                          float least, float cover, float edge, bool decoded) {
     vec3 color = vec3(0.0);
     float fleck = rain_flecks(position) * edge;
     if (fleck > 0.0) {
@@ -2432,10 +2773,18 @@ vec3 water_surface_glints(vec3 position, vec3 direction, vec3 normal, vec3 face,
         color += frame.sun_color * glint * cloud_light(position);
     }
     vec3 mirrored = reflect(direction, normal);
+    // What the water mirrors at this angle.
+    float share = least + (1.0 - least) * pow(1.0 - max(dot(-direction, normal), 0.0), 5.0);
     // Retail's dynamic lights and glows glint in it as the sun does, within
     // each one's reach: an explosion, bolt or laser beam by the water
-    // sparkles in its ripples.
-    for (int i = 0; i < int(frame.light_count); i++) {
+    // sparkles in its ripples. A barrier's beams mirror in it as they are
+    // drawn (mirrored_effects). A model's own (`mounted`) shines in it no more
+    // than the model does, and not through a hull: whole, a hovercraft's lamps
+    // laid pink blots on a pale lake, and a missile a streak that outshone its
+    // flame.
+    int cell = light_cell(position);
+    int end = int(lines_from);
+    for (int i = next_light(cell, 0, end); i < end; i = next_light(cell, i + 1, end)) {
         LightSource source = sources[i];
         bool dome = is_dome(source);
         vec3 span = source.particle > 1.5 && !dome ? source.emitter - source.position : vec3(0.0);
@@ -2460,13 +2809,19 @@ vec3 water_surface_glints(vec3 position, vec3 direction, vec3 normal, vec3 face,
             vec3 from = normalize(emitter - position);
             float shine = pow(max(dot(normal, normalize(from - direction)), 0.0),
                               120.0 * frame.water_glint_sharpness);
+            if (source.mounted > 0.5) {
+                shine *= decoded ? to_srgb(vec3(share)).x : share;
+                float way = length(emitter - position) - GLOW_CLEARANCE;
+                if (shine > 0.001 && way > 0.0 && occluded(position + face * 0.5, from, way)) {
+                    continue;
+                }
+            }
             color += max(source.color, 0.0) * plasma(source, point) * (1.0 - d2 / r2) * shine
                 * 2.0 * frame.water_glint_gain * (1.0 - cover) * edge;
         }
     }
     float roughness = max(frame.lamp_water_gloss, 0.02);
     float a2 = roughness * roughness * roughness * roughness;
-    float shine = least + (1.0 - least) * pow(1.0 - max(dot(-direction, normal), 0.0), 5.0);
     for (int i = 0; i < int(frame.lamp_count); i++) {
         vec3 toward;
         float distance;
@@ -2479,9 +2834,30 @@ vec3 water_surface_glints(vec3 position, vec3 direction, vec3 normal, vec3 face,
         float nh = max(dot(normal, normalize(toward - direction)), 0.0);
         float d = nh * nh * (a2 - 1.0) + 1.0;
         float lobe = a2 / (3.14159265 * d * d);
-        color += beam * min(lobe * shine * 0.25, 4.0) * (1.0 - cover) * edge;
+        color += beam * min(lobe * share * 0.25, 4.0) * (1.0 - cover) * edge;
     }
     return color;
+}
+
+// A barrier's beams' light on the water at an eye-relative point of its
+// surface, which its murk scatters and its foam shows. Not shadowed: the
+// murk would blur a shadow's edge.
+vec3 beams_on_water(vec3 position) {
+    vec3 sum = vec3(0.0);
+    uint unused = 0u;
+    int cell = light_cell(position);
+    int end = int(frame.light_count);
+    for (int i = next_light(cell, int(lines_from), end); i < end;
+         i = next_light(cell, i + 1, end)) {
+        vec3 light;
+        vec3 direction;
+        float reach;
+        if (glow_share(sources[i], position, vec3(0.0, 1.0, 0.0), light, direction, reach,
+                       unused)) {
+            sum += light;
+        }
+    }
+    return sum;
 }
 
 // The modern water: what it mirrors and what lies below it, mixed by the
@@ -2495,6 +2871,7 @@ vec3 water_color(Surface surface, vec3 position, vec3 direction) {
     float foam;
     vec3 rippled_normal = splashed(rippled(surface.normal, position), position, foam);
     vec3 body = churned(water_body(surface.texture_slot), position);
+    vec3 beams = from_above ? beams_on_water(position) : vec3(0.0);
     // The light the water's body scatters is the sun's where the sun
     // reaches its surface (retail's flat shade lit it everywhere, a cliff's
     // shadow and all), and in shade the sky's, retail's ambient share of it.
@@ -2503,7 +2880,8 @@ vec3 water_color(Surface surface, vec3 position, vec3 direction) {
                 && !occluded(position + vec3(0.0, 0.5, 0.0), frame.sun_direction, 1.0e6)
             ? cloud_light(position)
             : 0.0;
-        body *= mix(WATER_SHADED, 1.0, sunlit);
+        vec3 shafts = to_linear(body) * beams;
+        body = to_srgb(to_linear(body * mix(WATER_SHADED, 1.0, sunlit)) + shafts);
     }
     // Its Fresnel term, at least the world's share (the preset's on top):
     // murky water shines.
@@ -2558,6 +2936,7 @@ vec3 water_color(Surface surface, vec3 position, vec3 direction) {
             // Screened in, so it brightens without passing full light.
             vec3 glow = under_glow(start, bent, min(t, UNDERWATER_REACH), body);
             below = 1.0 - (1.0 - min(below, 1.0)) * (1.0 - glow);
+            below += sunk_shafts(start, bent, body, t) * (1.0 - below);
         }
     }
     // At the shore the water adds nothing at its edge: no ripples, no
@@ -2577,7 +2956,8 @@ vec3 water_color(Surface surface, vec3 position, vec3 direction) {
     vec3 mirrored = reflect(direction, normal);
     vec3 reflected = to_srgb(shade_ray(position + surface.face * 0.5, mirrored, REFLECTION_REACH,
                                        to_linear(from_above ? sky_along(mirrored) : body), 0.0,
-                                       MASK_WORLD, from_above, false, true, unsampled, t));
+                                       mirror_mask(position + surface.face * 0.5), from_above,
+                                       false, true, unsampled, t));
     reflected += mirrored_effects(position + surface.face * 0.5, mirrored, t);
     vec4 far_fog = mirror_fog(length(position), t, t < REFLECTION_REACH);
     reflected = mix(reflected, far_fog.rgb, far_fog.a);
@@ -2588,7 +2968,7 @@ vec3 water_color(Surface surface, vec3 position, vec3 direction) {
         float cover = foam_cover(position, max(frame.splash_foam * foam,
                                                 shore_line(position, depth)));
         color += water_surface_glints(position, direction, normal, surface.face, least, cover,
-                                      edge);
+                                      edge, false);
         vec3 hue = body / max(max(body.r, max(body.g, body.b)), 1.0e-3);
         // The headlamps: their light entering
         // the water scatters off what floats in it and comes back in the
@@ -2625,6 +3005,7 @@ vec3 water_color(Surface surface, vec3 position, vec3 direction) {
             if (frame.grid_mode > 0.5) {
                 light += max(grid_light(position), 0.0);
             }
+            light = to_srgb(to_linear(light) + beams);
             vec3 white = 0.85 * mix(vec3(1.0), hue, FOAM_TINT);
             color = mix(color, white * light, cover);
         }
@@ -2663,8 +3044,8 @@ vec3 water_from_below(Surface surface, vec3 position, vec3 direction) {
                                      * max(frame.reflect_gain, 1.0), 1.0);
     vec3 mirrored = reflect(direction, normal);
     vec3 from = position + surface.face * 0.5;
-    vec3 back = shade_ray(from, mirrored, REFLECTION_REACH, to_linear(body), 0.0, MASK_WORLD, false,
-                          false, true, unsampled, t);
+    vec3 back = shade_ray(from, mirrored, REFLECTION_REACH, to_linear(body), 0.0, mirror_mask(from),
+                          false, false, true, unsampled, t);
     vec3 reflected = to_srgb(in_water(from, mirrored, t, back)) + mirrored_effects(from, mirrored, t);
     return mix(below, reflected, fresnel);
 }
@@ -2680,7 +3061,9 @@ float surface_heat(Surface surface, vec3 position) {
     }
     float heat = surface.heat;
     float lit = 0.0;
-    for (int i = 0; i < int(frame.light_count); i++) {
+    int cell = light_cell(position);
+    int end = int(frame.light_count);
+    for (int i = next_light(cell, 0, end); i < end; i = next_light(cell, i + 1, end)) {
         LightSource source = sources[i];
         if (source.heat > 0.0) {
             vec3 span = source.particle > 1.5 ? source.emitter - source.position : vec3(0.0);
@@ -2901,9 +3284,10 @@ float emissive_density(uint face, vec3 position, vec3 normal, float total, float
 // `normal`, its group picked by emissive_weight (summing to `total`), its
 // face by power and the point even over the face (`xi`): the light it sends
 // there as a bounce ray meeting it would take it (its colour at the
-// bounce's mip, times its gain), if nothing stands between, weighed against
-// that bounce ray.
-vec3 emissive_sample(vec3 position, vec3 normal, float total, vec2 xi, inout uint seed) {
+// bounce's mip, times its gain), if nothing of `mask` stands between, weighed
+// against that bounce ray.
+vec3 emissive_sample(vec3 position, vec3 normal, float total, vec2 xi, uint mask,
+                     inout uint seed) {
     float pick = random(seed) * total;
     int chosen = -1;
     float weight = 0.0;
@@ -2964,7 +3348,7 @@ vec3 emissive_sample(vec3 position, vec3 normal, float total, vec2 xi, inout uin
         }
         colour *= textureLod(textures[nonuniformEXT(triangle.texture)], uv, BOUNCE_LOD);
     }
-    if (occluded_by(position, toward, max(d - EMITTER_CLEARANCE, 0.0), MASK_WORLD)) {
+    if (occluded_by(position, toward, max(d - EMITTER_CLEARANCE, 0.0), mask)) {
         return vec3(0.0);
     }
     float density = weight / total * (entry.power / group.power) / entry.area * d2 / cosine;
@@ -3020,10 +3404,10 @@ float lava_density(vec3 origin, vec3 normal, vec3 toward) {
 
 // The light the lava sends back along `toward` to `origin` as a bounce ray
 // meeting it takes it (lava_glow at LAVA_LIGHT), or none where the ray
-// meets something else first or nothing within the bounce's reach.
-vec3 lava_seen(vec3 origin, vec3 toward) {
+// meets something else of `mask` first or nothing within the bounce's reach.
+vec3 lava_seen(vec3 origin, vec3 toward, uint mask) {
     rayQueryEXT query;
-    rayQueryInitializeEXT(query, scene, gl_RayFlagsNoneEXT, MASK_WORLD, origin, 0.0, toward,
+    rayQueryInitializeEXT(query, scene, gl_RayFlagsNoneEXT, mask, origin, 0.0, toward,
                           BOUNCE_REACH);
     PROCEED_THROUGH_CUTOUTS(query);
     if (rayQueryGetIntersectionTypeEXT(query, true) == gl_RayQueryCommittedIntersectionNoneEXT
@@ -3149,6 +3533,11 @@ void main() {
     bounce_scattered = vec3(0.0);
     vec3 bounce = weight > 0.0 ? bounce_light(origin, toward, glossy, seed, t) * weight
                                : vec3(0.0);
+    // Lava painted on the ground lights what stands by it, not itself: it
+    // shows as retail painted it.
+    if (!glossy && frame.ground_glow > 0.0) {
+        bounce += met_glow * (1.0 - imageLoad(sun_out, pixel).a);
+    }
     // A metal's reflection of its surroundings, at the preset's weight: its
     // albedo alone leaves the mirror too dark to read (Eye candy Extreme's
     // reflections are brighter).
@@ -3185,19 +3574,21 @@ void main() {
         vec3 from = last_position;
         vec3 facing = last_normal;
         vec3 face_there = last_face;
+        float lava_there = last_lava;
         vec3 onward = cosine_direction(facing, vec2(random(seed), random(seed)));
         float t;
         skipped = MASK_OUTSIDE;
         vec3 arriving = shade_ray(from + face_there * 0.5, onward, BOUNCE_REACH,
-                                  sky_light(onward), BOUNCE_LOD, MASK_WORLD, false, true, false,
-                                  seed, t);
+                                  sky_light(onward), BOUNCE_LOD,
+                                  light_mask(from + face_there * 0.5, tilted_up(seed)), false, true,
+                                  false, seed, t);
         skipped = 0u;
         if (met_lava) {
             arriving *= LAVA_LIGHT;
         }
         // As the bounce light takes it (bounce.colour).
         arriving = mix(vec3(dot(arriving, vec3(0.2126, 0.7152, 0.0722))), arriving,
-                       frame.bounce_colour);
+                       frame.bounce_colour) + met_glow * (1.0 - lava_there);
         // What the bounce met under the water takes the water on its way.
         if (sunk_depth(from) > 0.0) {
             arriving = in_water(from + face_there * 0.5, onward, t, arriving);
@@ -3233,11 +3624,12 @@ void main() {
         + from_octahedral(material.xy) * 0.5;
     vec3 normal = geometry.xyz;
     seed = hash(seed ^ 0x3c6ef372u);
+    uint mask = light_mask(origin, tilted_up(seed));
     vec3 light = vec3(0.0);
     float emissive = emissive_total(origin, normal);
     if (emissive > 0.0) {
         vec3 lit = emissive_sample(origin, normal, emissive,
-                                   even_numbers(ivec2(gl_GlobalInvocationID.xy), 3u), seed);
+                                   even_numbers(ivec2(gl_GlobalInvocationID.xy), 3u), mask, seed);
         // As the bounce light takes it (bounce.colour).
         light += mix(vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), lit, frame.bounce_colour);
     }
@@ -3248,7 +3640,8 @@ void main() {
         float density = facing > 0.0 ? lava_density(origin, normal, down) : 0.0;
         if (density > 0.0) {
             float bsdf = facing / PI;
-            light += lava_seen(origin, down) * (bsdf / density) * power_heuristic(density, bsdf);
+            light += lava_seen(origin, down, mask)
+                * (bsdf / density) * power_heuristic(density, bsdf);
         }
     }
     if (light != vec3(0.0)) {
@@ -3327,7 +3720,7 @@ void main() {
         Surface plane = Surface(vec4(0.0), down, down, false, false, true,
                                 frame.water_texture < 0.0 ? NO_TEXTURE : uint(frame.water_texture),
                                 0.0, 0.0, 1.0, NO_LIGHT, vec4(0.0), vec4(0.0), vec3(0.0), false,
-                                false, false, 0.0, down);
+                                false, false, false, 0.0, down);
         vec3 position = direction * plane_t;
         store_water(pixel, plane, position, direction, plane_t,
                     raster_depth(dot(position, frame.forward)));
@@ -3457,6 +3850,7 @@ void main() {
     // How soaked bare rubber is, which darkens it as the rain does the
     // ground.
     float soaked = 0.0;
+    float model_wet = 0.0;
     // Under the water (an eye under it sees nothing else) no weather wets
     // anything: no puddle, sheen or coat.
     if (!under && surface.ground && frame.puddles > 0.0) {
@@ -3501,10 +3895,10 @@ void main() {
         }
     } else if (!under && !surface.ground && !surface.emissive) {
         // The rain's wet, or the water's on the craft.
-        float wet = max(frame.wet_models, craft_wetness(position));
-        if (wet > 0.0) {
-            wet_model(wet, surface.normal.y, surface.bare, surface.metal, surface.rough, soaked,
-                      coat);
+        model_wet = max(frame.wet_models, craft_wetness(position));
+        if (model_wet > 0.0) {
+            wet_model(model_wet, surface.normal.y, surface.bare, surface.metal, surface.rough,
+                      soaked, coat);
         }
     }
 
@@ -3583,7 +3977,10 @@ void main() {
         vec3 toward = cone_direction(sun_toward, frame.shadow_cone, even_numbers(pixel, 2u));
         vec3 from = position + surface.lift + surface.face * 0.5
             + surface.normal * frame.shadow_lift;
-        seen = occluded(from, toward, 1.0e6) ? 0.0 : cloud_light(position);
+        // A flat wall turned from the sun lies in its own shadow up to its
+        // edges, past which a ray that starts off it would slip.
+        bool turned = surface.flat_wall && dot(surface.face, toward) < 0.0;
+        seen = turned || occluded(from, toward, 1.0e6) ? 0.0 : cloud_light(position);
     }
     if (bounce_scale > 0.0) {
         // The bounce light comes from the path pass (PATHS_PASS), which
@@ -3601,10 +3998,15 @@ void main() {
     // mix's multiply and add not always, as pt_resolve's fill).
     float shine = 1.0 + (frame.metal_shine - 1.0) * surface.metal;
     if (highlighted && max(sun.r, max(sun.g, sun.b)) > 0.0) {
-        vec3 f0 = mix(vec3(0.04), albedo, surface.metal);
+        // A flat wall has the soft sheen whatever its metal: as smooth as its
+        // reflections, it caught the sun's image whole, one panel of a silo
+        // white beside dark ones. It fades as the metal gets wet, dark then
+        // but for what it mirrors.
+        float rough = surface.flat_wall ? MODEL_SHEEN : min(surface.rough, MODEL_SHEEN);
+        float metal = surface.flat_wall ? surface.metal * (1.0 - model_wet) : surface.metal;
+        vec3 f0 = mix(vec3(0.04), albedo, metal);
         specular = sun_light() * frame.direct_gain
-            * sun_specular(surface.normal, direction, sun_toward,
-                           min(surface.rough, MODEL_SHEEN), f0) * shine;
+            * sun_specular(surface.normal, direction, sun_toward, rough, f0) * shine;
         if (sunk > 0.0) {
             vec3 unused_up;
             specular *= sun_under_water(position, sunk, unused_up);
@@ -3652,7 +4054,8 @@ void main() {
         float reflect_t;
         vec3 mirrored = reflect(direction, puddle_normal);
         vec3 reflected = shade_ray(puddle_surface + surface.face * 0.5, mirrored, REFLECTION_REACH,
-                                   to_linear(sky_along(mirrored)), 0.0, MASK_WORLD,
+                                   to_linear(sky_along(mirrored)), 0.0,
+                                   mirror_mask(puddle_surface + surface.face * 0.5),
                                    true, false, true, unsampled, reflect_t);
         // The effects and glints are worked out in retail's tones.
         reflected += to_linear(mirrored_effects(puddle_surface + surface.face * 0.5, mirrored,
@@ -3660,7 +4063,7 @@ void main() {
         vec4 far_fog = mirror_fog(length(puddle_surface), reflect_t, reflect_t < REFLECTION_REACH);
         reflected = to_linear(mix(to_srgb(reflected), far_fog.rgb, far_fog.a));
         vec3 glints = water_surface_glints(puddle_surface, direction, puddle_normal, surface.face,
-                                           puddle_least, 0.0, puddle_edge);
+                                           puddle_least, 0.0, puddle_edge, true);
         if (flash.w > 0.0) {
             float mirror = max(dot(mirrored, flash_toward(flash)), 0.0);
             glints += frame.lightning_color * (flash.w * 1.5 * pow(mirror, 48.0)) * puddle_edge;
@@ -3689,7 +4092,7 @@ void main() {
     // takes from the light image.
     imageStore(direct_out, pixel, surface.emissive ? vec4(albedo, 0.0) : vec4(direct, bounce_scale));
     imageStore(bounce_out, pixel, vec4(bounce, seen));
-    imageStore(sun_out, pixel, vec4(sun, 0.0));
+    imageStore(sun_out, pixel, vec4(sun, lava_part(surface)));
     imageStore(specular_out, pixel, vec4(specular + wet_sheen, 0.0));
     imageStore(fog_out, pixel, fog);
     imageStore(geometry_out, pixel, vec4(surface.normal, distance));

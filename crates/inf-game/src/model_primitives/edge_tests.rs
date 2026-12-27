@@ -206,6 +206,7 @@ struct Host<'a> {
     sprite: Option<&'a SpriteEntry>,
     sprite_argument: i32,
     sorting: bool,
+    exact_depths: bool,
     registration: &'a ResidentRegistration,
 }
 
@@ -236,6 +237,7 @@ impl Setup {
             sprite: Some(&self.sprite),
             sprite_argument: argument,
             sorting,
+            exact_depths: true,
             registration: &self.registration,
         }
     }
@@ -290,6 +292,10 @@ impl<'a> PrimitiveHost<'a> for Host<'a> {
         self.events.push("submit".into());
         self.commands.push(command);
         Ok(())
+    }
+
+    fn exact_depths(&mut self) -> bool {
+        self.exact_depths
     }
 }
 
@@ -890,4 +896,259 @@ fn a_span_past_a_word_wraps_only_in_retails_arithmetic() {
         edge_direction(300, -400, false),
         edge_direction(300, -400, true)
     );
+}
+
+/// Vulkan's vertices: each slot's exact view point beside retail's words.
+struct Exact {
+    points: Vec<[f64; 3]>,
+    cursor: usize,
+}
+
+impl ModelVertexProjector for Exact {
+    type Error = std::convert::Infallible;
+
+    fn project(
+        &mut self,
+        _: ModelVertexInput,
+        output: &mut ModelVertexProjection,
+    ) -> Result<u32, Self::Error> {
+        let [x, y, depth] = self.points[self.cursor];
+        self.cursor += 1;
+        let clip = if depth < 64.0 { 0x40 } else { 0 };
+        let [x, y] = [512.0 + 512.0 * x / depth, 384.0 - 512.0 * y / depth];
+        *output = point(x as i16, y as i16, depth as i32 as u32, clip, Some(0));
+        Ok(depth as i32 as u32)
+    }
+
+    fn exact_view_point(&mut self, _: ModelVertexInput, _: [f64; 3]) -> Option<[f64; 3]> {
+        Some(self.points[self.cursor - 1])
+    }
+}
+
+/// The commands of a glowing wire, 6 units to each side, between two view
+/// points, as Vulkan draws it (`exact`) or as retail does.
+fn wire(ends: [[f64; 3]; 2], exact: bool) -> (PrimitiveOutcome, Vec<PrimitiveCommand<'static>>) {
+    wire_among(ends, exact, true, 0)
+}
+
+/// The same among faces at their `exact_depths` or their whole ones, its
+/// second end laid `bias` before the ground.
+fn wire_among(
+    ends: [[f64; 3]; 2],
+    exact: bool,
+    exact_depths: bool,
+    bias: u32,
+) -> (PrimitiveOutcome, Vec<PrimitiveCommand<'static>>) {
+    let mut fixture = Fixture::new(&[0x07, 5, 6, 0, 1, 0], vec![point(0, 0, 0, 0, None); 2]);
+    fixture.vertices = ModelVertices::new_invocation(2);
+    if exact {
+        fixture.vertices.keep_exact([0.0; 3]);
+    }
+    let mut projector = Exact {
+        points: ends.to_vec(),
+        cursor: 0,
+    };
+    fixture
+        .vertices
+        .initialize(&fixture.model, &fixture.context, &mut projector)
+        .unwrap();
+    if bias != 0 {
+        fixture.vertices.seed_depth_bias(1, bias);
+    }
+    // The commands borrow their sprite: a test's may stay for the run.
+    let setup: &'static mut Setup = Box::leak(Box::new(Setup::new(64, 8)));
+    setup.sprite.variants[0].flags = SpriteFlags::new(0x10);
+    let mut host = setup.host(5, false);
+    host.exact_depths = exact_depths;
+    let mut state = state();
+    state.projection = ModelProjection {
+        focal: [512, 512],
+        viewport: [1024, 768],
+        center: [512, 384],
+        fade: [4000, 8000],
+    };
+    let request = fixture.request(ModelDispatch::Far);
+    let outcome = prepare_edge(&request, state, &tables(), &mut host).unwrap();
+    (outcome, host.commands)
+}
+
+/// Corner `index` of `command` where it draws, and its fog.
+fn drawn(command: &PrimitiveCommand<'_>, index: usize) -> ([f64; 3], u8) {
+    let word = |offset| command.read_u32(index * 8 + offset).unwrap();
+    let at = command.corner(word(0), word(4));
+    (
+        [f64::from(at.x), f64::from(at.y), at.depth],
+        command.payload[0x30 + index].unwrap(),
+    )
+}
+
+/// In view, Vulkan draws a wire where retail does, but for the pixel each of
+/// retail's roundings (point, reach past it, half-width) loses: one quad,
+/// over the whole of its sprite.
+#[test]
+fn a_wire_in_view_draws_where_retails_does() {
+    let ends = [[-300.0, 40.0, 1000.0], [200.0, -20.0, 1040.0]];
+    let (_, retail) = wire(ends, false);
+    let (outcome, exact) = wire(ends, true);
+    assert_eq!((outcome.commands, outcome.rejected), (1, 0));
+    assert_eq!(exact[0].part, Some([[0.0, 1.0]; 2]));
+    assert_eq!(exact[0].read_u32(0x20), retail[0].read_u32(0x20));
+    for corner in 0..4 {
+        let [(retail, _), (exact, fog)] =
+            [&retail[0], &exact[0]].map(|command| drawn(command, corner));
+        for axis in 0..2 {
+            assert!(
+                (retail[axis] - exact[axis]).abs() < 4.0,
+                "{corner}: {retail:?} {exact:?}"
+            );
+        }
+        assert_eq!(fog, 0);
+    }
+    // One that runs off from the eye has a quad more, where its farther tip
+    // ends with it.
+    let (outcome, parts) = wire([[-150.0, 30.0, 900.0], [-60.0, 30.0, 200.0]], true);
+    assert_eq!((outcome.commands, outcome.rejected), (2, 0));
+    assert_eq!(
+        [0, 1].map(|part: usize| parts[part].part.unwrap()[0]),
+        [[0.0, 0.0625], [0.0625, 1.0]]
+    );
+}
+
+/// A wire with an end behind the eye, or past the picture's side, still draws
+/// what lies in view, fading out to where the eye passes it; retail drew
+/// none of it. One that ends beside the eye (a flame) stays solid.
+#[test]
+fn a_wire_that_leaves_the_view_keeps_what_is_in_it() {
+    let start = [-150.0, 30.0, 400.0];
+    let passing = [start, [-150.0, 30.0, -100.0]];
+    assert_eq!(wire(passing, false).0.commands, 0);
+    let (outcome, parts) = wire(passing, true);
+    assert_eq!((outcome.commands, outcome.rejected), (3, 0));
+    // The dark end of its sprite past the post (half its height of 64
+    // texels), then the line to where it fades, then to where it is cut.
+    let along: Vec<_> = parts
+        .iter()
+        .map(|command| command.part.unwrap()[0])
+        .collect();
+    let share = |depth: f32| 4.0 / 64.0 + (400.0 - depth) / 500.0 * 56.0 / 64.0;
+    for (at, expected) in along.concat().into_iter().zip([
+        0.0,
+        share(400.0),
+        share(400.0),
+        share(192.0),
+        share(192.0),
+        share(64.0),
+    ]) {
+        assert!((at - expected).abs() < 1.0e-6, "{along:?}");
+    }
+    for (index, depth, fog) in [(0, 400.0, 0), (1, 192.0, 0), (2, 64.0, 255)] {
+        let (at, dark) = drawn(&parts[index], 1);
+        assert!(
+            (at[2] - depth).abs() < 1.0e-9 && dark == fog,
+            "{index}: {at:?} {dark}"
+        );
+    }
+    // That dark end reaches as far as the wire prolonged would (half of 8 of
+    // its 56 texels between the posts), not that share of the thousand pixels
+    // to where it is cut: a glowing one's shone far past its post.
+    let [upper, lower] = [0, 3].map(|corner| drawn(&parts[0], corner).0);
+    let depth = 400.0 + 500.0 / 14.0;
+    for (axis, tip) in [512.0 - 512.0 * 150.0 / depth, 384.0 - 512.0 * 30.0 / depth]
+        .into_iter()
+        .enumerate()
+    {
+        assert!(
+            (0.5 * (upper[axis] + lower[axis]) - tip).abs() < 1.0e-3,
+            "{upper:?} {lower:?} {tip}"
+        );
+    }
+    let (_, beside) = wire([start, [-150.0, 30.0, 150.0]], true);
+    let fog: Vec<_> = beside
+        .iter()
+        .flat_map(|part| [0, 1].map(|end| drawn(part, end).1))
+        .collect();
+    assert!(!fog.is_empty() && fog.iter().all(|&fog| fog < 4), "{fog:?}");
+
+    let aside = [[300.0, 0.0, 400.0], [900.0, 0.0, 420.0]];
+    assert_eq!(wire(aside, false).0.commands, 0);
+    assert!(wire(aside, true).0.commands > 0);
+    // Wholly past the side, or behind the eye, there is nothing to draw.
+    for gone in [
+        [[600.0, 0.0, 400.0], [900.0, 0.0, 420.0]],
+        [[0.0, 0.0, 60.0], [0.0, 0.0, -90.0]],
+    ] {
+        let (outcome, commands) = wire(gone, true);
+        assert_eq!(
+            (outcome.commands, outcome.rejected, commands.len()),
+            (0, 1, 0)
+        );
+    }
+}
+
+/// An edge draws as near as what it belongs to: over a traced picture at its
+/// ends' exact depths, among faces at their whole ones at its slots' own, and
+/// a walker's leg shadow as far before the ground as opcode 2C laid it. At
+/// other depths the face or the ground hid part of it.
+#[test]
+fn an_edge_draws_at_the_depth_of_what_it_lies_on() {
+    let ends = [[-300.0, 40.0, 1000.7], [200.0, -20.0, 1001.6]];
+    for (exact_depths, bias, depths) in [
+        (true, 0, [1000.7, 1001.6]),
+        (false, 0, [1000.0, 1001.0]),
+        (true, 20, [1000.7, 981.0]),
+        (false, 20, [1000.0, 981.0]),
+    ] {
+        let (_, parts) = wire_among(ends, true, exact_depths, bias);
+        let ([first, second], last) = (
+            [0, 3].map(|corner| drawn(&parts[0], corner).0[2]),
+            &parts[parts.len() - 1],
+        );
+        let drawn = [first, second, drawn(last, 1).0[2], drawn(last, 2).0[2]];
+        for (at, expected) in drawn
+            .into_iter()
+            .zip([depths[0], depths[0], depths[1], depths[1]])
+        {
+            assert!(
+                (at - expected).abs() < 1.0e-6,
+                "{exact_depths} {bias}: {drawn:?}"
+            );
+        }
+    }
+    // As wide as retail draws it, by the depths it is laid at.
+    let ends = [[-30.0, 4.0, 200.0], [20.0, -2.0, 240.0]];
+    let [retail, exact] = [false, true].map(|exact| {
+        let (_, parts) = wire_among(ends, exact, true, 100);
+        let [upper, lower] = [0, 3].map(|corner| drawn(&parts[0], corner).0);
+        (upper[0] - lower[0]).hypot(upper[1] - lower[1])
+    });
+    assert!((retail - exact).abs() < 2.0, "{retail} {exact}");
+}
+
+/// A walker paints its legs' shadows as darkening lines (sprite 572) that
+/// opcode 2C lays on the ground. The tracer casts the legs' own, so it takes
+/// those and nobody draws them; one off the ground stays the raster's.
+#[test]
+fn a_painted_leg_shadow_is_nobodys_under_the_tracer() {
+    let (resident, _, _) = crate::test_worlds::offline_world_retained(
+        18,
+        crate::terrain_runtime::TerrainSpacing::Units256,
+    );
+    let mut fixture = Fixture::new(&[0x07, 572, 6, 0, 1, 0], vec![point(0, 0, 400, 0, None); 2]);
+    let taken = |fixture: &Fixture| {
+        crate::scene_capture::capture_primitive(
+            &mut crate::scene_feed::SceneFeedBuilder::new(Default::default(), [6, 1, 3]),
+            &crate::render_resources::RenderResources::new(&resident),
+            &fixture.request(ModelDispatch::Far),
+            crate::scene_capture::CaptureState {
+                mode: 0,
+                far_color: 0,
+                effect_color: 0,
+                fade: [100, 200],
+                gate: false,
+            },
+        )
+    };
+    assert!(!taken(&fixture));
+    fixture.vertices.seed_depth_bias(1, 20);
+    assert!(taken(&fixture));
 }

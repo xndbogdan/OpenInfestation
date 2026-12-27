@@ -55,28 +55,6 @@ vec3 texel_direction(ivec2 texel) {
     return native_direction((vec2(texel) + 0.5) / pass.size * frame.native - 0.5);
 }
 
-// How much of the sky along `direction` the distance fog hides, as the
-// tracer's grid holds it (pt_fog_inject.comp's fog_density_at): its optical
-// depth out to the grid's end, 1.05 times the fog's end, thinning above its
-// top, which follows a high eye half its band below it, so the haze rises
-// a little over the horizon and fades into the sky.
-float sky_veil(vec3 direction) {
-    float near = max(frame.fog_near, 0.0);
-    float far = 1.05 * frame.fog_end;
-    float span = max(frame.fog_end - near, 1.0);
-    float step_length = (far - near) / 16.0;
-    float depth = 0.0;
-    for (int i = 0; i < 16; i++) {
-        float z = near + (float(i) + 0.5) * step_length;
-        float x = max((z - near) / span, 1.0e-4);
-        float rate = frame.fog_depth * frame.fog_curve * pow(x, frame.fog_curve - 1.0) / span;
-        float y = frame.eye.y + direction.y * z;
-        depth += rate * mix(1.0, frame.fog_above,
-                            smoothstep(frame.fog_top, frame.fog_top + frame.fog_band, y));
-    }
-    return 1.0 - exp(-depth * step_length);
-}
-
 // The view distance along the ray through display texel `texel` to what
 // the world shows there (1e9 for the sky), and its direction.
 float shown_along(ivec2 texel, out vec3 direction) {

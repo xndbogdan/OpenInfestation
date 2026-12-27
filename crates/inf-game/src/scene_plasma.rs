@@ -67,7 +67,7 @@ pub const MOST_HEAT: usize = 4;
 /// The air over `cores` that shimmers (`pt_composite.frag`'s
 /// `heat_shimmer`), the nearest [`MOST_HEAT`] first: each core's ends
 /// (eye-relative), the first with the core's half-width after it, the
-/// second its phase. A core retail's raster drew no command for has none.
+/// second its phase. A core past the fog's end has none.
 pub fn heat(camera: &SceneCamera, cores: &[SceneCore]) -> Vec<[f32; 8]> {
     let mut heat: Vec<(f32, [f32; 8])> = cores
         .iter()
@@ -177,7 +177,7 @@ pub fn fans(
     texel: impl Fn(u32, [f32; 2]) -> [f32; 3],
 ) -> Vec<Vec<D3dTlVertex>> {
     let mut fans = Vec::new();
-    // A core retail's raster drew no command for draws none.
+    // A core past the fog's end draws none.
     for core in cores.iter().filter(|core| core.tint != [[0.0; 3]; 2]) {
         let [start, end] = core.ends;
         let at = |along: f32| -> [f32; 3] {

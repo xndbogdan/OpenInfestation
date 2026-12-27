@@ -72,6 +72,7 @@ mod attract;
 mod camera;
 mod cheats;
 mod countdown;
+mod directed;
 mod draw;
 mod furniture;
 mod intro;
@@ -1365,8 +1366,11 @@ impl<P> PortSession<P> {
     /// world tick was skipped neither draws nor presents, so the draw's own
     /// steps (the flash's sequence, the view focal's easing, the draw's
     /// random draws) run once per world tick, as retail's did at 60 fps.
+    /// The director's frozen frames are drawn whatever the last pass did.
     pub fn holds_gameplay_frame(&self, state: &SessionState) -> bool {
-        self.world_tick_skipped && state.tick_callback() == TickCallback::Gameplay
+        self.world_tick_skipped
+            && state.tick_callback() == TickCallback::Gameplay
+            && !crate::director::view().frozen
     }
 
     /// Commit a prepared display (00437DF0): the linked context's projection
@@ -1820,6 +1824,8 @@ enum HarnessStage {
     Idle,
     Pending,
     Loading,
+    /// The briefing is over, and play begins with the next frame.
+    Starting,
     Done,
 }
 
@@ -1841,7 +1847,17 @@ impl<P: PortPlatform> PortSession<P> {
         }
         match (self.harness_stage, state.current_phase()) {
             // The title's own request for the frontend, as a key makes it.
-            (HarnessStage::Pending, SessionPhase::Title) => {
+            // Or a level's, which the director leaves for another.
+            (
+                HarnessStage::Pending,
+                SessionPhase::Title
+                | SessionPhase::Phase3
+                | SessionPhase::Gameplay
+                | SessionPhase::Phase5
+                | SessionPhase::Phase6
+                | SessionPhase::Phase7
+                | SessionPhase::Phase8,
+            ) => {
                 state.request_phase(SessionPhase::Frontend);
             }
             (HarnessStage::Pending, SessionPhase::Frontend) => {
@@ -1876,15 +1892,15 @@ impl<P: PortPlatform> PortSession<P> {
                     // The briefing's Start Mission 0040D510 resets the
                     // animation clock (0048E7F0 -> 00439530) after it.
                     self.process.reset_animation();
-                    self.harness_stage = HarnessStage::Done;
+                    self.harness_stage = HarnessStage::Starting;
                     if let Some(world) = self.world.as_mut() {
                         world.world_start.harness_spawn = None;
                     }
                 }
             }
-            // The briefing finished by itself (`briefing_keys`); its finish
-            // reset the animation clock already.
-            (HarnessStage::Loading, SessionPhase::Gameplay) => {
+            // Or the briefing finished by itself (`briefing_keys`); its
+            // finish reset the animation clock already.
+            (HarnessStage::Loading | HarnessStage::Starting, SessionPhase::Gameplay) => {
                 self.harness_stage = HarnessStage::Done;
                 if let Some(world) = self.world.as_mut() {
                     world.world_start.harness_spawn = None;

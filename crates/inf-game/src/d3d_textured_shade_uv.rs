@@ -120,17 +120,13 @@ pub fn read_shade_uv_quad<'a>(
     let mut vertices = [FlatVertex {
         x: 0.,
         y: 0.,
-        depth: 0,
+        depth: 0.,
     }; 4];
     let mut shades = [[0; 3]; 4];
     let mut uv = [[0; 2]; 4];
     for i in 0..4 {
         let xy = read(i * 8, "projected XY")?;
-        vertices[i] = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: read(i * 8 + 4, "signed depth")? as i32,
-        };
+        vertices[i] = command.corner(xy, read(i * 8 + 4, "signed depth")?);
         for (channel, value) in shades[i].iter_mut().enumerate() {
             let offset = 0x28 + i * 4 + channel;
             *value = command.payload[offset].ok_or(TexturedShadeUvPixelError::Unknown {
@@ -185,7 +181,7 @@ pub fn prepare_shade_uv_quad(
     let primary = D3dTexturedSubmission {
         vertices: std::array::from_fn(|i| {
             let vertex = quad.vertices[i];
-            let rhw = (1.0 / f64::from(vertex.depth)) as f32;
+            let rhw = (1.0 / vertex.depth) as f32;
             let (rgb, specular) = match quad.shading {
                 TexturedQuadShading::Far { fog, .. } if flags & 0x30 != 0 => (
                     scaled_shade(

@@ -46,8 +46,8 @@
 
 use crate::frontend_camera::{AnimationClock, AnimationClockSource};
 use crate::frontend_scene::{
-    FrontendSceneHost, ModelCallbackPolicy, SceneCommand, SceneModelSubmission, SceneProjection,
-    SceneSetup, SceneView,
+    FrontendSceneHost, ModelCallbackPolicy, SceneCommand, SceneFade, SceneModelSubmission,
+    SceneProjection, SceneSetup, SceneView,
 };
 use crate::render_resources::{
     RenderResourceData, RenderResourceError, RenderResourceKind, RenderResourceRequest,
@@ -159,6 +159,14 @@ pub struct WorldFrameInputs {
     /// ([`crate::frontend_settings::PortFixes::traced_particles`]); it
     /// does nothing in any other game.
     pub traced_particles: bool,
+    /// Port option, not a retail setting: under Vulkan a warpgate
+    /// opening, crossed or closing jolts the picture
+    /// ([`crate::frontend_settings::PortFixes::gate_bend`]).
+    pub gate_bend: bool,
+    /// Port option, not a retail setting: Pelagia stands in its rework
+    /// ([`crate::frontend_settings::PortFixes::pelagia_rework`]), which a
+    /// gate to it shows.
+    pub pelagia_rework: bool,
     /// The fog's `far` and `past` the traced remaster's game sees this
     /// world by, as its session keeps them; none: the build's tuning.
     pub game_far: Option<[f32; 2]>,
@@ -286,12 +294,15 @@ pub struct WorldDrawOutcome {
     pub sound_omissions: usize,
     /// The draw arena filled outside the terrain's strips (native 0x301).
     pub arena_overflow: bool,
+    /// Port option, under Vulkan: the objects drawn late into the view,
+    /// which they reach though retail's draw left them out ([`left_out`]).
+    pub late: usize,
     /// Port option: the objects drawn for the tracer alone, outside its
     /// view or round its first-person eye (their near callbacks).
     pub outside: usize,
-    /// Port option: the silos drawn for the tracer alone, within its sphere
-    /// outside the view ([`outside_furniture`]).
-    pub outside_furniture: usize,
+    /// Port option, under Vulkan: the scenery drawn late, into the view or
+    /// for the tracer alone ([`left_out`]).
+    pub late_furniture: usize,
     pub focals: [i32; 2],
     pub depth: (u32, u32),
 }
@@ -858,11 +869,13 @@ pub fn draw_world_frame<'r>(
 /// runtime allocations, which refuse writes meanwhile, and a copy of a
 /// network menu never closes the session): the world's RNG, arena, tint,
 /// mission save and statistics, world start, creation listeners, flash,
-/// light delta and the ground's furniture and plane; the object process
-/// state, particles (the copy making none), light grid and furniture bases
-/// lent, and the sounds, weapon tables and map jitter where lent; the
-/// scene's process globals and model scratch.
-struct GameAsDrawn<'r> {
+/// focals, fade, light delta and the ground's furniture and plane; the
+/// object process state, particles (the copy making none), light grid and
+/// furniture bases lent, and the sounds, weapon tables and map jitter where
+/// lent. The scene's process globals and model scratch are saved beside it.
+/// The director's frozen frames ([`crate::director`]) are drawn so whole, but
+/// for the scratch and that refusal.
+pub(crate) struct GameAsDrawn {
     rng: u32,
     tint: u32,
     light_delta: u32,
@@ -872,6 +885,8 @@ struct GameAsDrawn<'r> {
     world_start: crate::world_start::WorldStartState,
     listeners: crate::object_runtime::CreationListeners,
     flash: crate::world_flash::WorldFlashState,
+    focals: [i32; 2],
+    fade: crate::world_fade::WorldFadeState,
     terrain: (Vec<inf_formats::TerrainBucket>, i32),
     process: crate::object_runtime::ObjectDrawProcessState,
     particles: crate::process_particles::ProcessParticleRuntime,
@@ -880,8 +895,6 @@ struct GameAsDrawn<'r> {
     sounds: Option<crate::process_sound::ProcessSoundRuntime>,
     tables: Option<crate::object_runtime::ProcessActorBehaviorTables>,
     map: Option<crate::world_map::WorldMapState>,
-    globals: crate::software_scene::SceneGlobals<'r>,
-    scratch: crate::model_scratch::ModelScratchSave,
 }
 
 /// `live` as it is, a copy left in its place.
@@ -891,25 +904,19 @@ fn set_aside<T: Clone>(live: &mut T) -> T {
 }
 
 /// The owners of the game a world draw lends that [`GameAsDrawn`] copies.
-struct GameOwners<'a> {
-    world: &'a mut WorldSession,
-    process: &'a mut crate::object_runtime::ObjectDrawProcessState,
-    particles: &'a mut crate::process_particles::ProcessParticleRuntime,
-    light_grid: &'a mut crate::world_lighting::WorldLightGrid,
-    furniture: &'a mut crate::terrain_furniture::draw::FurnitureDrawState,
-    sounds: Option<&'a mut crate::process_sound::ProcessSoundRuntime>,
-    tables: Option<&'a mut crate::object_runtime::ProcessActorBehaviorTables>,
-    map: Option<&'a mut crate::world_map::WorldMapState>,
+pub(crate) struct GameOwners<'a> {
+    pub(crate) world: &'a mut WorldSession,
+    pub(crate) process: &'a mut crate::object_runtime::ObjectDrawProcessState,
+    pub(crate) particles: &'a mut crate::process_particles::ProcessParticleRuntime,
+    pub(crate) light_grid: &'a mut crate::world_lighting::WorldLightGrid,
+    pub(crate) furniture: &'a mut crate::terrain_furniture::draw::FurnitureDrawState,
+    pub(crate) sounds: Option<&'a mut crate::process_sound::ProcessSoundRuntime>,
+    pub(crate) tables: Option<&'a mut crate::object_runtime::ProcessActorBehaviorTables>,
+    pub(crate) map: Option<&'a mut crate::world_map::WorldMapState>,
 }
 
-impl<'r> GameAsDrawn<'r> {
-    fn set_aside(
-        owners: &mut GameOwners<'_>,
-        scene: &mut SoftwareScene<'_, 'r>,
-    ) -> Result<Self, SoftwareSceneError> {
-        // The fallible steps first: a failed one leaves the game as it was.
-        let globals = scene.save_globals()?;
-        let scratch = scene.scratch.save()?;
+impl GameAsDrawn {
+    pub(crate) fn set_aside(owners: &mut GameOwners<'_>) -> Self {
         let world = &mut *owners.world;
         let kept = Self {
             rng: world.rng,
@@ -921,6 +928,8 @@ impl<'r> GameAsDrawn<'r> {
             world_start: set_aside(&mut world.world_start),
             listeners: set_aside(&mut world.listeners),
             flash: set_aside(&mut world.flash),
+            focals: world.view_focals,
+            fade: set_aside(&mut world.fade),
             terrain: world.terrain.drawn(),
             process: set_aside(owners.process),
             particles: set_aside(owners.particles),
@@ -929,18 +938,12 @@ impl<'r> GameAsDrawn<'r> {
             sounds: owners.sounds.as_deref_mut().map(set_aside),
             tables: owners.tables.as_deref_mut().map(set_aside),
             map: owners.map.as_deref().copied(),
-            globals,
-            scratch,
         };
         owners.particles.refusing_births = true;
-        Ok(kept)
+        kept
     }
 
-    fn put_back(
-        self,
-        owners: &mut GameOwners<'_>,
-        scene: &mut SoftwareScene<'_, 'r>,
-    ) -> Result<(), SoftwareSceneError> {
+    pub(crate) fn put_back(self, owners: &mut GameOwners<'_>) {
         let world = &mut *owners.world;
         world.rng = self.rng;
         world.presentation.tint_word = self.tint;
@@ -951,6 +954,8 @@ impl<'r> GameAsDrawn<'r> {
         world.world_start = self.world_start;
         world.listeners = self.listeners;
         world.flash = self.flash;
+        world.view_focals = self.focals;
+        world.fade = self.fade;
         world.terrain.put_back_drawn(self.terrain);
         *owners.process = self.process;
         *owners.particles = self.particles;
@@ -965,10 +970,6 @@ impl<'r> GameAsDrawn<'r> {
         if let (Some(live), Some(map)) = (owners.map.as_deref_mut(), self.map) {
             *live = map;
         }
-        // The fallible steps last, each tried.
-        let scratch = scene.scratch.restore(self.scratch);
-        scene.restore_globals(self.globals)?;
-        Ok(scratch?)
     }
 }
 
@@ -1074,14 +1075,25 @@ fn world_view<'r>(
     let camera = acquired
         .ok_or(WorldDrawError::RequiredRetainedWorldView)
         .map_err(coloured)?;
+    let directed = crate::director::view().camera(&world.arena);
+    if let Some((eye, forward)) = directed {
+        world
+            .arena
+            .place_camera(camera, eye, forward)
+            .map_err(|error| {
+                coloured(crate::object_runtime::CameraPoseError::from(error).into())
+            })?;
+    }
     let native_camera = world
         .arena
         .camera_draw_request(camera)
         .map_err(|error| coloured(error.into()))?;
     let mut shown_camera = native_camera;
-    let remastered = request.camera_clearance.is_some();
+    let remastered = request.camera_clearance.is_some() || directed.is_some();
     let sine: [u16; 4096] = *host.backend.sine_table();
-    if let Some(loan) = request.camera_clearance.take() {
+    if directed.is_some() {
+        // The director's stands as it was placed.
+    } else if let Some(loan) = request.camera_clearance.take() {
         shown_camera = crate::camera_clearance::view(
             loan,
             crate::camera_clearance::CameraClearanceWorld {
@@ -1297,6 +1309,35 @@ fn draw_world_pass<'r>(
             f32::from(i32::from(words[axis]).wrapping_sub(view.eye[axis]) as i16)
         })
     });
+    // Port option, Vulkan's remaster: the warpgates near the eye, a
+    // picture only (crate::scene_warpgate). Traced or not, it draws its own
+    // lightning for retail's at every gate whose ring the tuning knows.
+    let gate_tuning = crate::modern_tuning::current();
+    let gate_look = Some(&gate_tuning.materials().gates).filter(|gates| {
+        !gates.rings.is_empty() && (tracing || raster) && host.backend.pixels.frame.is_vulkan()
+    });
+    let (gates, gate_far) = match gate_look {
+        Some(look) => {
+            let water = host.backend.primitive_tables().water.shoreline[15].sprite_slot;
+            scene_gates(
+                world,
+                host.resources,
+                view.eye,
+                craft,
+                look,
+                water,
+                frame,
+                tracing,
+                micros,
+            )
+        }
+        None => {
+            // Retail's gates are drawn, and heard.
+            world.gate_effects.heard.clear();
+            (Vec::new(), None)
+        }
+    };
+    host.backend.set_own_gates(gate_look.is_some());
     let inputs = WorldFeedInputs {
         terrain: &world.terrain,
         presentation: &world.presentation,
@@ -1411,6 +1452,7 @@ fn draw_world_pass<'r>(
         let mut light = raster_sky_feed(host.backend, &host.resources, &inputs, camera, wets);
         light.spray_rings = spray_rings.clone();
         light.craft_wet = craft_wet;
+        light.far_sky = gate_far.clone();
         let sky = backdrop.is_none()
             && tuning.sky(inputs.world).style == crate::modern_tuning::SkyStyle::Modern;
         host.backend
@@ -1423,6 +1465,8 @@ fn draw_world_pass<'r>(
         if let Some(builder) = host.backend.scene_feed_mut() {
             builder.feed.spray_rings = spray_rings;
             builder.feed.craft_wet = craft_wet;
+            builder.feed.gates = gates.clone();
+            builder.feed.far_sky = gate_far.clone();
         }
     }
 
@@ -1446,7 +1490,8 @@ fn draw_world_pass<'r>(
         sound_omissions: 0,
         arena_overflow: false,
         outside: 0,
-        outside_furniture: 0,
+        late: 0,
+        late_furniture: 0,
         focals: spec.focals,
         depth,
     };
@@ -1474,6 +1519,40 @@ fn draw_world_pass<'r>(
     // painting, before the world.
     host.backend.draw_raster_sky();
 
+    // The gates' surfaces, bends and jolts, which the world's finish draws
+    // over it, traced or not, and over each its lightning, sparks and
+    // dust; the thermal camera sees only the lightning, the sparks and the
+    // dust. Known before the world's draws, for what stands before a gate.
+    if let Some(look) = gate_look {
+        let mut fans = [const { Vec::new() }; crate::scene_warpgate::MOST_GATES + 1];
+        for (fans, gate) in fans.iter_mut().zip(&gates) {
+            fans.extend(crate::scene_gate::bolts(&camera, gate, look.brightness));
+        }
+        let views = ringed_gates(&world.arena, look);
+        for (key, centre, particles) in world.gate_effects.particles(&views, view.eye) {
+            // Lit by their own gate, and hidden by its film.
+            let shown = gates.iter().position(|gate| gate.key == key);
+            let gate = shown.map(|index| &gates[index]);
+            let light = gate.map_or([0.0; 3], crate::scene_warpgate::SceneGate::light);
+            let film = gate.filter(|_| !frame.infrared);
+            let beyond = crate::scene_warpgate::MOST_GATES;
+            fans[shown.unwrap_or(beyond)].extend(crate::scene_gate::motes(
+                &camera, centre, particles, light, film,
+            ));
+        }
+        world.gate_effects.listener = Some([camera.basis[0], camera.basis[2]]);
+        let warp = crate::scene_warpgate::GateWarp {
+            camera,
+            gates: if frame.infrared { Vec::new() } else { gates },
+            fans,
+            rim: look.rim,
+            jolts: frame.gate_bend,
+            light: raster.then_some(look.light),
+            far: gate_far,
+        };
+        host.backend.pixels.frame.set_gate_warp(Some(warp));
+    }
+
     let light_policy = crate::world_lighting::TerrainLightPolicy {
         enabled: frame.dynamic_lighting,
         spacing: world.terrain.sampling().spacing,
@@ -1482,6 +1561,7 @@ fn draw_world_pass<'r>(
     //00488020 clears the process grid before publishing its current anchor;
     // infrared vision's player light lands under the retained one.
     light_grid.clear();
+    light_grid.covering = host.backend.draws_exact();
     if frame.infrared {
         infrared_player_light(&mut world.arena, light_grid, light_policy);
     }
@@ -1510,6 +1590,7 @@ fn draw_world_pass<'r>(
         context: particle_context,
         terrain: Some(&world.terrain),
         keep_within: keep_particles,
+        whole: host.backend.draws_exact(),
     };
     let mut object_context = crate::object_runtime::ObjectDrawContext {
         view,
@@ -1746,6 +1827,7 @@ fn draw_world_pass<'r>(
                 },
                 terrain: Some(&world.terrain),
                 keep_within: keep_particles,
+                whole: host.backend.draws_exact(),
             },
             executable,
             &mut WorldParticleLighting {
@@ -1784,7 +1866,11 @@ fn draw_world_pass<'r>(
         //00480110/004800E0 follow particle transfer and precede terrain44AA10.
         // Actual process0055F0F4 remains its constructor-zero value until a writer
         // is owned; no phase number stands in for that independent policy.
-        if let Some(sound) = sound.as_mut() {
+        // The director's frozen frames leave the voices as they are: the
+        // queue goes back after them, and a voice they stopped or started
+        // would be lost to it.
+        let frozen = crate::director::view().frozen;
+        if let Some(sound) = sound.as_mut().filter(|_| !frozen) {
             if let Some(sink) = sound.sink.as_deref_mut() {
                 // A world without water holds its plane at -4096 or below.
                 let plane = world.terrain.plane_base() >> world.terrain.plane_shift();
@@ -1863,8 +1949,8 @@ fn draw_world_pass<'r>(
             tables: host.backend.primitive_tables(),
         };
         let terrain_scope = crate::cpu_profile::scope("world: terrain and furniture");
-        // The furniture records whose draws laid faces in the traced view.
-        let mut furniture_fed = Vec::new();
+        // The furniture records the view's walk met.
+        let mut furniture_met = Vec::new();
         let terrain_before = host.backend.stats.terrain_commands;
         let water_before = host.backend.stats.water_commands;
         match host
@@ -1889,7 +1975,7 @@ fn draw_world_pass<'r>(
                 outcome.terrain_omissions = result.traversal.omitted_features;
                 outcome.furniture_models = result.furniture.submitted_models;
                 outcome.furniture_omissions = result.furniture.omissions.len();
-                furniture_fed = result.furniture.fed;
+                furniture_met = result.furniture.met;
                 outcome.terrain_completed_strip_rejections = result.traversal.rejected;
                 for omission in result.omissions {
                     let line = format!(
@@ -1914,52 +2000,37 @@ fn draw_world_pass<'r>(
         outcome.terrain_commands = host.backend.stats.terrain_commands - terrain_before;
         outcome.water_commands = host.backend.stats.water_commands - water_before;
         outcome.skipped_terrain = outcome.terrain_commands == 0;
-        // Port option: last of all, what lies outside the traced view and
-        // reaches it, and the craft round a first-person eye, drawn for the
-        // tracer alone on copies of the game, as the view shown is drawn
-        // apart from it ([`GameAsDrawn`]).
+        // Port option, under Vulkan: last of all, what the view's draws left
+        // out though it reaches the picture, drawn on copies of the game, as
+        // the view shown is drawn apart from it ([`GameAsDrawn`]): into the
+        // view what reaches into it, and for the tracer alone what lights,
+        // shadows or mirrors into it, and the craft round a first-person eye.
         let furniture_mask = world.terrain.sampling().spacing.units() - 1;
-        let (mut outside, near_furniture) = match host.backend.scene_feed_mut() {
-            Some(builder) if !frame.infrared => {
-                let eye = view.eye;
-                let ground = |at: [f32; 3]| {
-                    let x = (eye[0] + at[0] as i32) as u16;
-                    let z = (eye[2] + at[2] as i32) as u16;
-                    f32::from(world.terrain.height_at([x, z])) - eye[1] as f32
-                };
-                let mut outside = if OUTSIDE_VIEW_MODELS {
-                    reaching_view(
-                        &culled,
-                        &builder.feed.camera,
-                        builder.feed.sun.direction,
-                        builder.water_plane,
-                        ground,
-                    )
-                } else {
-                    Vec::new()
-                };
-                outside.extend(world.arena.first_person_craft());
-                let near = outside_furniture(
-                    &world.terrain,
-                    host.resources,
-                    eye,
-                    furniture_mask,
-                    &furniture_fed,
-                );
-                #[cfg(test)]
-                let near = if NOTHING_OUTSIDE.get() {
-                    outside.clear();
-                    Vec::new()
-                } else {
-                    near
-                };
-                (outside, near)
-            }
-            _ => (Vec::new(), Vec::new()),
+        #[cfg_attr(not(test), allow(unused_mut))]
+        let mut late = if host.backend.draws_exact() {
+            left_out(
+                world,
+                host.resources,
+                object_draw_process,
+                &camera,
+                host.backend
+                    .scene_feed_mut()
+                    .filter(|_| !frame.infrared)
+                    .map(|builder| (builder.feed.sun.direction, builder.water_plane)),
+                &culled,
+                (&furniture_met, furniture_mask),
+            )
+        } else {
+            Default::default()
         };
-        if (!outside.is_empty() || !near_furniture.is_empty()) && !host.backend.stopped() {
-            let _outside_scope = crate::cpu_profile::scope("world: outside the view");
-            let drawn = crate::event_log::silenced(|| {
+        #[cfg(test)]
+        if NOTHING_OUTSIDE.get() {
+            late = Default::default();
+        }
+        let (shown, traced) = late;
+        if !(shown.is_empty() && traced.is_empty()) && !host.backend.stopped() {
+            let _late_scope = crate::cpu_profile::scope("world: outside the view");
+            let said = crate::event_log::silenced(|| {
                 crate::object_runtime::refusing_writes(|| -> Result<_, SoftwareSceneError> {
                     let mut owners = GameOwners {
                         world: &mut *world,
@@ -1971,141 +2042,137 @@ fn draw_world_pass<'r>(
                         tables: weapon_tables.as_deref_mut(),
                         map: map.as_deref_mut(),
                     };
-                    // A failed set-aside leaves the game as it was.
-                    let kept = match GameAsDrawn::set_aside(&mut owners, host.backend) {
-                        Ok(kept) => kept,
-                        Err(error) => {
-                            return Ok((
-                                Err(error.to_string()),
-                                crate::software_scene::FurnitureSceneReport::default(),
-                                None,
-                            ))
-                        }
+                    // The fallible step first: a failed one leaves the game
+                    // as it was.
+                    let globals = match host.backend.save_globals() {
+                        Ok(globals) => globals,
+                        Err(error) => return Ok(vec![format!("stopped: {error}")]),
                     };
+                    let kept = GameAsDrawn::set_aside(&mut owners);
                     // The craft drawn whole: its first-person mode cleared
                     // on the copy.
-                    if let Some(craft) = owners.world.arena.show_first_person_hull() {
-                        outside.retain(|&object| object != craft);
-                        outside.push(craft);
+                    if !traced.objects.is_empty() {
+                        owners.world.arena.show_first_person_hull();
                     }
-                    let mut context = object_context;
-                    let mut request = WorldObjectDrawRequest {
-                        pickup_text_data,
-                        weapon_tables: owners.tables.as_deref_mut(),
-                        particles: &mut *owners.particles,
-                        sounds: owners.sounds.as_deref_mut(),
-                        birth_inputs: furniture.birth_inputs,
-                        context: &mut context,
-                        process: &mut *owners.process,
-                        residency: terrain_residency,
-                        light_grid: &*owners.light_grid,
-                        executable,
-                        network_flag: &furniture.birth_inputs.process.network_flag,
-                        animation,
-                        attract_demo,
-                        camera_settings: frame.camera_settings,
-                        settings_7c: frame.settings_7c,
-                        settings_70: frame.settings_70,
-                        network_initials: &frame.network_initials,
-                        network_team_flag: frame.network_team_flag,
-                        map: owners.map.as_deref_mut(),
-                    };
-                    let drawn = host.backend.feed_only(|scene| {
-                        submit_world_object_models(
-                            &mut *owners.world,
-                            scene,
-                            &mut request,
-                            ObjectPass::Listed(&outside),
-                        )
-                    });
-                    drop(request);
-                    // The silos within the sphere the view did not draw.
-                    let mut furniture_report = crate::software_scene::FurnitureSceneReport::default();
-                    let mut furniture_stop = None;
-                    if !near_furniture.is_empty() {
-                        let world = &mut *owners.world;
-                        let tint = world.presentation.tint_word.to_le_bytes();
-                        let mut inputs = crate::software_scene::SoftwareFurnitureInputs {
-                            state: &mut *owners.furniture,
-                            pending: furniture.pending,
-                            light_grid: &*owners.light_grid,
-                            particles: &mut *owners.particles,
-                            executable,
-                            birth_inputs: furniture.birth_inputs,
-                            load_factor: world.fade.performance.particle_load_factor as i32,
-                            crystal_flares: Some(&world.crystal_flares),
-                        };
-                        let furniture_drawn = host.backend.feed_only(|scene| {
-                            crate::software_scene::draw_furniture_hits(
-                                scene,
-                                crate::software_scene::FurnitureHits {
-                                    terrain: &mut world.terrain,
-                                    hits: Ok(near_furniture.clone()),
-                                    mask: furniture_mask,
-                                    context: crate::terrain_furniture::draw::FurnitureDrawContext {
-                                        view,
-                                        fade: [object_context.near, object_context.far],
-                                        far_color: object_context.far_color,
+                    let mut said = Vec::new();
+                    // The terrain left its far edge's fade: these take the
+                    // view's, as the objects before it did.
+                    let fade = SceneFade::new([object_context.near, object_context.far]);
+                    if let Err(error) = host.submit(SceneCommand::PublishFade(fade)) {
+                        said.push(format!("stopped: {error}"));
+                    }
+                    // The view's last: one that fills the arena stops what
+                    // comes after it.
+                    for (late, shown) in [(&traced, false), (&shown, true)] {
+                        if !late.objects.is_empty() {
+                            let mut context = object_context;
+                            let mut request = WorldObjectDrawRequest {
+                                pickup_text_data,
+                                weapon_tables: owners.tables.as_deref_mut(),
+                                particles: &mut *owners.particles,
+                                sounds: owners.sounds.as_deref_mut(),
+                                birth_inputs: furniture.birth_inputs,
+                                context: &mut context,
+                                process: &mut *owners.process,
+                                residency: terrain_residency,
+                                light_grid: &*owners.light_grid,
+                                executable,
+                                network_flag: &furniture.birth_inputs.process.network_flag,
+                                animation,
+                                attract_demo,
+                                camera_settings: frame.camera_settings,
+                                settings_7c: frame.settings_7c,
+                                settings_70: frame.settings_70,
+                                network_initials: &frame.network_initials,
+                                network_team_flag: frame.network_team_flag,
+                                map: owners.map.as_deref_mut(),
+                            };
+                            let drawn = host.backend.late(shown, |scene| {
+                                submit_world_object_models(
+                                    &mut *owners.world,
+                                    scene,
+                                    &mut request,
+                                    ObjectPass::Listed(&late.objects),
+                                )
+                            });
+                            match drawn {
+                                Some(Ok(drawn)) => {
+                                    if shown {
+                                        outcome.late = drawn.near_callbacks;
+                                    } else {
+                                        outcome.outside = drawn.near_callbacks;
+                                    }
+                                    said.extend(drawn.omissions.into_iter().map(|omission| {
+                                        format!(
+                                            "{:?} omitted: {:?}",
+                                            omission.object, omission.reason
+                                        )
+                                    }));
+                                }
+                                Some(Err(error)) => said.push(format!("stopped: {error}")),
+                                None => {}
+                            }
+                        }
+                        if !late.furniture.is_empty() {
+                            let world = &mut *owners.world;
+                            // From the world's light, as the view's furniture
+                            // starts, not from the last object's.
+                            if let Err(error) = publish_world_light(world, animation_clock, host) {
+                                said.push(format!("furniture stopped: {error}"));
+                            }
+                            let tint = world.presentation.tint_word.to_le_bytes();
+                            let mut inputs = crate::software_scene::SoftwareFurnitureInputs {
+                                state: &mut *owners.furniture,
+                                pending: furniture.pending,
+                                light_grid: &*owners.light_grid,
+                                particles: &mut *owners.particles,
+                                executable,
+                                birth_inputs: furniture.birth_inputs,
+                                load_factor: world.fade.performance.particle_load_factor as i32,
+                                crystal_flares: Some(&world.crystal_flares),
+                            };
+                            let mut report = crate::software_scene::FurnitureSceneReport::default();
+                            let drawn = host.backend.late(shown, |scene| {
+                                crate::software_scene::draw_furniture_hits(
+                                    scene,
+                                    crate::software_scene::FurnitureHits {
+                                        terrain: &mut world.terrain,
+                                        hits: Ok(late.furniture.clone()),
+                                        mask: furniture_mask,
+                                        context:
+                                            crate::terrain_furniture::draw::FurnitureDrawContext {
+                                                view,
+                                                fade: [object_context.near, object_context.far],
+                                                far_color: object_context.far_color,
+                                            },
+                                        tint: [tint[0], tint[1], tint[2]],
+                                        clock: animation_clock,
+                                        outside: true,
                                     },
-                                    tint: [tint[0], tint[1], tint[2]],
-                                    clock: animation_clock,
-                                    outside: true,
-                                },
-                                &mut inputs,
-                                &mut furniture_report,
-                            )
-                        });
-                        if let Some(Err(error)) = furniture_drawn {
-                            furniture_stop = Some(error.to_string());
+                                    &mut inputs,
+                                    &mut report,
+                                )
+                            });
+                            outcome.late_furniture += report.submitted_models;
+                            said.extend(report.omissions.into_iter().map(|omission| {
+                                format!(
+                                    "furniture {:?} omitted: {}",
+                                    omission.record, omission.reason
+                                )
+                            }));
+                            if let Some(Err(error)) = drawn {
+                                said.push(format!("furniture stopped: {error}"));
+                            }
                         }
                     }
-                    kept.put_back(&mut owners, host.backend)?;
-                    Ok((
-                        match drawn {
-                            Some(Ok(drawn)) => Ok(drawn),
-                            Some(Err(error)) => Err(error.to_string()),
-                            None => Ok(Default::default()),
-                        },
-                        furniture_report,
-                        furniture_stop,
-                    ))
+                    kept.put_back(&mut owners);
+                    // The fallible step last.
+                    host.backend.restore_globals(globals)?;
+                    Ok(said)
                 })
             })?;
-            let (drawn, furniture_report, furniture_stop) = drawn;
-            outcome.outside_furniture = furniture_report.submitted_models;
-            let furniture_said = furniture_report
-                .omissions
-                .into_iter()
-                .map(|omission| {
-                    format!(
-                        "World outside the view furniture {:?} omitted, its writes put back: {}",
-                        omission.record, omission.reason
-                    )
-                })
-                .chain(furniture_stop.map(|error| {
-                    format!("World outside the view furniture stopped, its writes put back: {error}")
-                }));
-            let said: Vec<_> = match drawn {
-                Ok(drawn) => {
-                    outcome.outside = drawn.near_callbacks;
-                    drawn
-                        .omissions
-                        .into_iter()
-                        .map(|omission| {
-                            format!(
-                                "World outside the view {:?} omitted, its writes put back: {:?}",
-                                omission.object, omission.reason
-                            )
-                        })
-                        .collect()
-                }
-                Err(error) => {
-                    vec![format!(
-                        "World outside the view stopped, its writes put back: {error}"
-                    )]
-                }
-            };
-            for line in said.into_iter().chain(furniture_said) {
+            for line in said {
+                let line = format!("World outside the view, its writes put back: {line}");
                 if world.draw_omissions_logged.insert(line.clone()) {
                     eprintln!("{line}");
                 }
@@ -2342,12 +2409,17 @@ pub(crate) fn feed_world<'r>(
         // light, the plasma weapon and its bolts for example),
         // each in its sprite's colour and each its own light: gathered, the
         // twin guns' side-by-side bolts lit and glinted from their middle.
-        // The cannon's sparks light a little too, less than the bolts.
+        // The cannon's sparks light a little too, less than the bolts, and the
+        // fire shots and a power grenade's red balls as fire.
         let tuning = crate::modern_tuning::current();
         let materials = tuning.materials();
         for ((strength, reach), bolts) in [
             (materials.shots, inputs.particles.bolts(inputs.executable)),
             (materials.sparks, inputs.particles.sparks(inputs.executable)),
+            (
+                materials.fireballs,
+                inputs.particles.fireballs(inputs.executable),
+            ),
         ] {
             // Where they were born this tick, their gun is: thermal vision
             // warms it.
@@ -2455,6 +2527,365 @@ fn feed_splashes(feed: &mut crate::scene_feed::SceneFeed, inputs: &WorldFeedInpu
             f32::from(terrain.height_at(at))
         })
     });
+}
+
+/// Port option, Vulkan's remaster: the warpgates' effects stepped to the
+/// animation clock `micros` and the gates near the eye as its picture
+/// shows them ([`crate::scene_warpgate`]), with the place the nearest leads
+/// to. The places every gate here leads to are read on the world's first
+/// frame, and again as the ground's detail or the renderer changes, each
+/// world's own data once ([`far_worlds`]); not under infrared vision, which
+/// shows none. Reads the world; writes only the port's own effect state.
+#[allow(clippy::too_many_arguments)]
+fn scene_gates(
+    world: &mut WorldSession,
+    resources: crate::render_resources::RenderResources<'_>,
+    eye: [i32; 3],
+    craft: Option<[f32; 3]>,
+    look: &crate::modern_tuning::GateTuning,
+    water: i16,
+    frame: WorldFrameInputs,
+    traced: bool,
+    micros: u64,
+) -> (
+    Vec<crate::scene_warpgate::SceneGate>,
+    Option<std::sync::Arc<crate::scene_warpgate::FarWorld>>,
+) {
+    let fine = frame.settings_70 != 0;
+    let views = ringed_gates(&world.arena, look);
+    let mut unread = std::collections::BTreeMap::<u32, Vec<_>>::new();
+    for (view, ring) in &views {
+        let Some(exit) = view.exit else {
+            continue;
+        };
+        if frame.infrared || world.gate_places.contains_key(&(exit, fine, traced)) {
+            continue;
+        }
+        let far = match exit {
+            crate::object_runtime::GateExit::World { world, .. } => world,
+            crate::object_runtime::GateExit::Gate { .. } => world.mission.current_world_a0,
+        };
+        unread.entry(far).or_default().push((exit, ring.opening));
+    }
+    for (far, exits) in unread {
+        let look = FarLook {
+            fine,
+            traced,
+            rework: frame.pelagia_rework,
+        };
+        let read = far_worlds(resources, far, look, water, &exits)
+            .unwrap_or_else(|error| vec![Err(error); exits.len()]);
+        for ((exit, _), read) in exits.into_iter().zip(read) {
+            if let Err(error) = &read {
+                let line = format!(
+                    "Warpgate to {exit:?}: that world would not load ({error}); its surface shows none of it"
+                );
+                if world.draw_omissions_logged.insert(line.clone()) {
+                    eprintln!("{line}");
+                }
+            }
+            world
+                .gate_places
+                .insert((exit, fine, traced), read.ok().map(std::sync::Arc::new));
+        }
+    }
+    let terrain = &world.terrain;
+    // The ground, or the water over it (a world without water holds its
+    // plane below all ground), under a point from a gate's scan point, from
+    // that point's own height.
+    let plane = terrain.plane_base() >> terrain.plane_shift();
+    let ground = |centre: [u16; 3], [x, z]: [f32; 2]| {
+        let at = [
+            centre[0].wrapping_add(x.round() as i32 as u16),
+            centre[2].wrapping_add(z.round() as i32 as u16),
+        ];
+        let height = i32::from(terrain.height_at(at)).max(plane);
+        f32::from((height as u16).wrapping_sub(centre[1]) as i16)
+    };
+    world.gate_effects.step(&views, micros, eye, craft, ground);
+    let places = &world.gate_places;
+    let place = |exit| places.get(&(exit, fine, traced)).cloned().flatten();
+    let gates = world
+        .gate_effects
+        .scene(&views, eye, |exit| place(exit).map(|far| far.colours));
+    let far = gates.first().and_then(|gate| place(gate.far?));
+    (gates, far)
+}
+
+/// The world's warpgates the effect knows the rings of, with them.
+fn ringed_gates(
+    arena: &crate::object_runtime::ObjectArena,
+    look: &crate::modern_tuning::GateTuning,
+) -> Vec<crate::scene_warpgate::RingedGate> {
+    let turned = |model| look.ring(model).is_some_and(|ring| ring.turned);
+    let views = arena.warpgate_views(turned).into_iter();
+    views
+        .filter_map(|view| Some((view, look.ring(view.model)?)))
+        .collect()
+}
+
+/// How a world beyond a gate is to be seen: at the fine ground detail or the
+/// coarse, traced or in the raster's fog, and with Pelagia in its rework or
+/// not.
+struct FarLook {
+    fine: bool,
+    traced: bool,
+    rework: bool,
+}
+
+/// `world` as the gates to its places `exits` show it
+/// ([`crate::scene_warpgate::FarWorld`]), read from its own data: its
+/// colours as Vulkan's sky draws it (overhead its tuned zenith, else its H7
+/// 0x72, or a painted sky's mean; at the horizon its tuned horizon or fog,
+/// else 0x73, or that mean; and its fog's 0x74), its light (H6 0x37 along
+/// its terrain's light direction, as [`world_light`] takes them), and its
+/// ground with the textures its tiles and its water (sprite `water_slot`)
+/// take. Each opening, its height over the ground and its radius beside its
+/// exit, stands over the start a craft takes there (H1's pair of slots, or
+/// Pelagia's own), or in the linked gate.
+fn far_worlds(
+    resources: crate::render_resources::RenderResources<'_>,
+    world: u32,
+    look: FarLook,
+    water_slot: i16,
+    exits: &[(crate::object_runtime::GateExit, [f32; 2])],
+) -> Result<Vec<Result<crate::scene_warpgate::FarWorld, String>>, String> {
+    use crate::object_runtime::GateExit;
+    let installation = resources.resident_runtime().installation();
+    // Its overlay leaf, as the world loader activates it.
+    let leaf = (world < crate::world_mission::ARENA_WORLDS.end)
+        .then(|| (world + 10) as u8)
+        .ok_or_else(|| format!("no world {world}"))?;
+    let mut runtime =
+        crate::ResidentRuntime::new(installation.clone()).map_err(|error| error.to_string())?;
+    for request in [
+        crate::ResidencyRequest::Boot,
+        crate::ResidencyRequest::Activate { level: 48 },
+        crate::ResidencyRequest::Activate { level: leaf },
+    ] {
+        runtime.apply(request).map_err(|error| error.to_string())?;
+    }
+    let resources = crate::render_resources::RenderResources::new(&runtime);
+    let colour = |slot: i32| {
+        crate::frontend_display::resident_material_word(resources, slot)
+            .map(|word| {
+                let [r, g, b, _] = crate::frontend_display::presentation_word_rgba(word);
+                [r, g, b].map(|channel| f32::from(channel) / 255.0)
+            })
+            .map_err(|error| error.to_string())
+    };
+    let tuning = crate::modern_tuning::current();
+    let sky = tuning.sky(world);
+    let (retail_sky, far_terrain, fog) = (colour(0x72)?, colour(0x73)?, colour(0x74)?);
+    let spacing = if look.fine {
+        crate::terrain_runtime::TerrainSpacing::Units128
+    } else {
+        crate::terrain_runtime::TerrainSpacing::Units256
+    };
+    let mut placements = crate::world_placement::WorldPlacements::new(&runtime, spacing)
+        .map_err(|error| error.to_string())?;
+    if look.rework && world == crate::pelagia::WORLD {
+        // Its lagoon, which the rework also carves, is out of sight of its
+        // start.
+        crate::pelagia::sculpt(placements.terrain_mut());
+    }
+    let presentation = crate::world_backend::load_world_presentation(&runtime, &placements)
+        .map_err(|error| error.to_string())?;
+    let terrain = placements.terrain();
+    let [r, g, b, _] = presentation.tint_word.to_le_bytes();
+    let shade = |rgb: [u8; 3]| rgb.map(|channel| f32::from(channel) / 128.0);
+    let word = |slot: u16| {
+        crate::word_resources::resolve_h1_word(&runtime, slot).map_err(|error| format!("{error:?}"))
+    };
+    // The ground, or the water over it, in the world's 16-bit heights.
+    let plane = terrain.plane_base() >> terrain.plane_shift();
+    let water = (plane > -4096).then(|| f32::from(plane as i16));
+    let height = |[x, z]: [f32; 2]| {
+        let at = [x.round() as i32 as u16, z.round() as i32 as u16];
+        let ground = f32::from(terrain.height_at(at));
+        water.map_or(ground, |water| ground.max(water))
+    };
+    // Where an opening's middle stands, and which way a craft comes out.
+    let place = |exit, [lift, radius]: [f32; 2]| {
+        Ok::<_, String>(match exit {
+            // As high as the linked gate's own opening.
+            GateExit::Gate {
+                at: [x, y, z],
+                heading,
+            } => (
+                [f32::from(x), f32::from(y as i16) + lift, f32::from(z)],
+                f32::from(heading) / 65536.0 * std::f32::consts::TAU,
+            ),
+            // Over the start, raised where the ground beside it would stand
+            // in the opening.
+            GateExit::World { pair, .. } => {
+                let own = crate::pelagia::spawn(world, look.rework, look.rework);
+                let slot = pair.wrapping_shl(1);
+                let at = match own.and_then(|spawn| spawn.position) {
+                    Some(at) => at,
+                    None => {
+                        let start = word(slot)?;
+                        [start as u16, (start >> 16) as u16]
+                    }
+                };
+                let degrees = match own.and_then(|spawn| spawn.heading) {
+                    Some(degrees) => degrees,
+                    None => word(slot.wrapping_add(1))? as u16 as i16,
+                };
+                let (at, heading) = (at.map(f32::from), f32::from(degrees).to_radians());
+                let stand = (-8..=8).map(|step| {
+                    let out = step as f32 / 8.0;
+                    let beside = [
+                        at[0] + out * radius * heading.cos(),
+                        at[1] - out * radius * heading.sin(),
+                    ];
+                    height(beside) + radius * (1.0 - out * out).sqrt() + 8.0
+                });
+                let stand = stand.fold(height(at) + lift, f32::max);
+                ([at[0], stand, at[1]], heading)
+            }
+        })
+    };
+    let clouds = tuning.materials().gates.clouds.get(&world);
+    let clouds = clouds.map_or(0..0, |&first| first..first + 10);
+    let painted = !clouds.is_empty();
+    let mut textures = crate::d3d_texture::CpuTextureStore::new();
+    let blends: Vec<_> = (0..inf_formats::TERRAIN_BLEND_COUNT as u16)
+        .map(|rank| (inf_formats::TERRAIN_BLEND_TEXTURE_RESOURCE_BASE + rank) as i16)
+        .chain([water_slot])
+        .chain(clouds.map(|sprite| sprite as i16))
+        .map(|slot| {
+            let resource = resources
+                .resolve(RenderResourceRequest {
+                    kind: RenderResourceKind::Sprite,
+                    argument: i32::from(slot),
+                })
+                .ok()?;
+            let texture = textures
+                .resolve(
+                    resource,
+                    inf_formats::SpriteRenderMode::Mode0,
+                    crate::d3d_texture::NativeTextureUploadState {
+                        source_rgb_shifts: [10, 5, 0],
+                        global_policy: 8,
+                    },
+                )
+                .ok()??;
+            let [width, height] = texture.dimensions.map(u32::from);
+            let texels = (0..width * height)
+                .map(|at| texture.texel(at % width + 1, at / width + 1))
+                .collect::<Option<Vec<_>>>()?;
+            Some((width as usize, height as usize, texels))
+        })
+        .collect();
+    let mut ground = crate::scene_terrain::ground_tiles(terrain);
+    let rise = (1 << terrain.height_shift()) as f32;
+    let top = ground
+        .1
+        .iter()
+        .step_by(4)
+        .map(|&height| (f32::from(height) - 128.0) * rise)
+        .fold(f32::MIN, f32::max);
+    let liquid = tuning.water(world);
+    // Its fog, at retail's whole draw distance: 0048E6BF's most, and
+    // 00488380's start for the header's distance.
+    const FARTHEST: i32 = 0x3100;
+    let header = (placements.world().header_words_00_to_34[2] as i32).min(FARTHEST * 3 / 4) as f32;
+    let distance = tuning.fog(world);
+    let light = presentation.terrain_light_direction;
+    let (fade, fog_on_ground, mist, levels, dusk);
+    if look.traced {
+        // As the tracer lays it (`frame_block`), from a view that draws
+        // `past` beyond the fog's end.
+        let end = (FARTHEST as f32 * distance.far.max(0.1)).min(25_088.0);
+        fade = [(end - header / distance.past.max(1.0)) / 4.0, end];
+        let start = fade[0] * distance.start.max(0.0);
+        let depth = -(1.0 - distance.opacity.clamp(0.0, 0.9999)).ln();
+        fog_on_ground = [start, end.max(start + 1.0), depth, distance.curve];
+        let mesh = crate::scene_terrain::TerrainMesh::build(terrain, light);
+        levels = Some([mesh.low, mesh.high]);
+        mist = [
+            distance.density.max(0.0) * 1000.0 / end,
+            distance.height.max(1.0),
+            mesh.low + distance.base,
+            distance.floor.clamp(0.0, 1.0),
+        ];
+        // Its ground in the tracer's light instead of the baked.
+        let sun = (f32::from(r.max(g).max(b)) / 128.0).max(1.0);
+        let points = ground.0 + 1;
+        for (at, shade) in mesh.traced_shades(sun, sky.light.max(0.0)).enumerate() {
+            let (i, j) = (at / points, at % points);
+            if i < ground.0 && j < ground.0 {
+                ground.1[4 * (j * ground.0 + i) + 1] = (shade.min(1.0) * 255.0) as u8;
+            }
+        }
+        dusk = sky.daylight.clamp(0.0, 1.0).powf(1.0 / 2.2);
+    } else {
+        // As retail lays it: the textured ground gone between these shares of
+        // that distance ([`crate::terrain_draw`]'s near fade).
+        fade = [(FARTHEST as f32 - header) / 4.0, FARTHEST as f32];
+        fog_on_ground = [0.30, 0.55, 0.0, 0.0].map(|share: f32| share * FARTHEST as f32);
+        (mist, levels, dusk) = ([0.0, 1.0, 0.0, 0.0], None, 1.0);
+    }
+    let tuned_fog = tuning.fog(world).color;
+    // What a painted sky's clouds come to, overhead and at the horizon.
+    let clouds = painted.then(|| {
+        let texels = || {
+            blends[inf_formats::TERRAIN_BLEND_COUNT + 1..]
+                .iter()
+                .flatten()
+        };
+        let count = texels()
+            .map(|(_, _, texels)| texels.len())
+            .sum::<usize>()
+            .max(1) as f32;
+        [0, 1, 2].map(|channel| {
+            let sum = |texels: &[[u8; 4]]| {
+                texels
+                    .iter()
+                    .map(|texel| f32::from(texel[channel]))
+                    .sum::<f32>()
+            };
+            texels().map(|(_, _, texels)| sum(texels)).sum::<f32>() / count / 255.0
+        })
+    });
+    let blends = crate::scene_warpgate::BlendAtlas::new(&blends);
+    let seen = |&(exit, opening)| {
+        let (eye, heading) = place(exit, opening)?;
+        Ok(crate::scene_warpgate::FarWorld {
+            exit,
+            world,
+            colours: [
+                sky.zenith.or(clouds).unwrap_or(retail_sky),
+                sky.horizon.or(tuned_fog).or(clouds).unwrap_or(far_terrain),
+                fog,
+            ],
+            sky: retail_sky,
+            far_color: tuned_fog.unwrap_or(far_terrain),
+            fog_color: tuned_fog.unwrap_or(fog),
+            sun: crate::scene_feed::SceneSun {
+                direction: light,
+                color: shade([r, g, b]),
+                ambient: shade([r >> 2, g >> 2, b >> 2]),
+            },
+            light_base: shade([r, g, b]),
+            nightfall: nightfall([r, g, b]),
+            light: shade([r, g, b]).map(|channel| channel * dusk),
+            eye,
+            heading,
+            ground: ground.clone(),
+            rise,
+            top,
+            fade,
+            levels,
+            fog: fog_on_ground,
+            mist,
+            // Lava mirrors nothing.
+            water: water.map(|plane| (plane, liquid.reflect * f32::from(liquid.glow <= 0.0))),
+            blends: blends.clone(),
+        })
+    };
+    Ok(exits.iter().map(seen).collect())
 }
 
 /// Retail's colours a world's light and fog are made from: its sky's (H7
@@ -3302,9 +3733,8 @@ pub(crate) fn feed_light_grid(
 /// behind the eye retail's light grid reaches). The traced remaster's game
 /// keeps the particles the view culls within it alive, drawn for the tracer
 /// alone ([`crate::process_particles::draw::ParticleDrawRequest::keep_within`]);
-/// and under any traced view, the furniture the tuning names
-/// (`materials.outside`) within it the view did not draw is drawn for the
-/// tracer alone ([`outside_furniture`]).
+/// and the scenery within it that the view did not draw is looked through
+/// for what reaches the picture ([`left_out`]).
 const TRACER_SPHERE: u32 = 2048;
 const KEEP_PARTICLES_WITHIN: u32 = TRACER_SPHERE;
 
@@ -3313,73 +3743,12 @@ const KEEP_PARTICLES_WITHIN: u32 = TRACER_SPHERE;
 /// posts they light for (Command Centre's 37 beside `alliedpost`).
 const LAMP_NEAR: u16 = 200;
 
-/// Port option: the furniture the tuning keeps outside the view
-/// (`materials.outside`: the breakable silos, whose damaged core lights what
-/// is near it, and the lamps) within [`TRACER_SPHERE`] of `eye` (in 3D, at
-/// the ground under their cell) whose draws laid nothing in the traced view
-/// (`fed`, the view's), as 0044CD00 selects records at spacing `mask`
-/// ([`crate::terrain_furniture::furniture_near`]): drawn for the tracer
-/// alone, they light and shadow it and show in its reflections from behind
-/// and beside the eye.
-fn outside_furniture(
-    terrain: &crate::terrain_runtime::TerrainRuntime,
-    resources: crate::render_resources::RenderResources<'_>,
-    eye: [i32; 3],
-    mask: u16,
-    fed: &[crate::terrain_runtime::TerrainSparseRecordId],
-) -> Vec<crate::terrain_furniture::FurnitureHit> {
-    let Ok(table) =
-        crate::world_furniture_effect::resident::resident_placement_table(resources.resident_runtime())
-    else {
-        return Vec::new();
-    };
-    let reach = i64::from(TRACER_SPHERE);
-    let tuning = crate::modern_tuning::current();
-    let materials = tuning.materials();
-    if materials.outside.is_empty() {
-        return Vec::new();
-    }
-    // Each model's answer, once a frame.
-    let mut kept = crate::fast_hash::FastMap::<u16, bool>::default();
-    crate::terrain_furniture::furniture_near(
-        terrain.buckets(),
-        [eye[0] as u16, eye[2] as u16],
-        TRACER_SPHERE as u16,
-        mask,
-    )
-    .into_iter()
-    .filter(|hit| {
-        let id = crate::terrain_runtime::TerrainSparseRecordId {
-            bucket: hit.bucket as u16,
-            index: hit.index,
-        };
-        let listed = table
-            .slots
-            .get(usize::from(hit.record.resource_lookup.raw()))
-            .is_some_and(|slot| {
-                *kept.entry(slot.resource_word).or_insert_with(|| {
-                    resources
-                        .model_name(slot.resource_word)
-                        .is_some_and(|name| materials.kept_outside(&name))
-                })
-            });
-        let at = [hit.record.x << 7, hit.z];
-        let offset = [
-            i64::from(at[0].wrapping_sub(eye[0] as u16) as i16),
-            i64::from(terrain.height_at(at)) - i64::from(eye[1]),
-            i64::from(at[1].wrapping_sub(eye[2] as u16) as i16),
-        ];
-        listed && !fed.contains(&id) && offset.iter().map(|axis| axis * axis).sum::<i64>() <= reach * reach
-    })
-    .collect()
-}
-
-/// Port option, the full path tracing plan's stage 8: the tracer takes the
-/// models outside its view that reach it ([`reaching_view`]). Off holds
-/// them (the first-person hull is traced either way).
+/// Port option, the full path tracing plan's stage 8: the tracer takes what
+/// is outside its view that reaches it ([`ViewReach`]). Off holds it (the
+/// first-person hull is traced either way).
 const OUTSIDE_VIEW_MODELS: bool = true;
 
-/// How near the eye (world units, past its own extent) a model outside the
+/// How near the eye (world units, past its own reach) a model outside the
 /// view stays in the traced scene whatever the sun: the bounce light, the
 /// metal's reflections and the lamps' shadows it gives the view fall off
 /// with its distance.
@@ -3390,68 +3759,197 @@ const SHADOW_STEP: f32 = 256.0;
 
 #[cfg(test)]
 thread_local! {
-    /// Tests: the traced draw takes nothing from outside its view.
+    /// Tests: nothing the view's draws left out is drawn after them.
     static NOTHING_OUTSIDE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Of `culled` (the object pass's), the objects outside the view that can
-/// reach it, in its order: within [`OUTSIDE_VIEW_NEAR`] of the eye, mirrored
-/// into the view by the water's plane `water` (eye-relative), or casting
-/// their shadow into it: their bounds (a sphere their extent round) swept
-/// along the sun's light (`sun`, toward the sun) until wholly under the
-/// `ground` (its height under an eye-relative point, eye-relative), against
-/// the view's frustum. The sweep ends at the ground under its own line, so
-/// a shadow thrown down past a cliff's foot well beyond its extent is
-/// missed.
-fn reaching_view(
-    culled: &[crate::object_runtime::CulledObject],
+/// Objects and scenery the view's draws left out ([`left_out`]).
+#[derive(Default)]
+struct Late {
+    objects: Vec<crate::object_runtime::ObjectId>,
+    furniture: Vec<crate::terrain_furniture::FurnitureHit>,
+}
+
+impl Late {
+    fn is_empty(&self) -> bool {
+        self.objects.is_empty() && self.furniture.is_empty()
+    }
+}
+
+/// Port option, under Vulkan: of what the view's draws left out, the objects
+/// their cone turned away (`culled`) and the scenery near the eye its walk
+/// did not meet (`met`, at record spacing `mask`), what reaches the picture
+/// all the same: first what reaches into the view, to be drawn into it; then,
+/// where the view is traced (`tracer`: toward the sun, and the water's
+/// plane), what lights it, shadows it or shows in its mirrors from outside
+/// ([`ViewReach`]), with the scenery the tuning keeps round the eye
+/// (`materials.outside`) and the craft round a first-person eye.
+///
+/// Retail tests an object by the extent it records, along the view's axis:
+/// a gun's barrel, a gate control's mast, a beam, reach farther, and what
+/// stands beside the eye can reach into the picture from behind it. An
+/// object whose own box holds the eye stays out, as in retail: its walls
+/// would stand round the eye (lava's factory dock).
+fn left_out(
+    world: &mut WorldSession,
+    resources: crate::render_resources::RenderResources<'_>,
+    process: &crate::object_runtime::ObjectDrawProcessState,
     camera: &crate::scene_feed::SceneCamera,
-    sun: [f32; 3],
-    water: Option<f32>,
-    ground: impl Fn([f32; 3]) -> f32,
-) -> Vec<crate::object_runtime::ObjectId> {
+    tracer: Option<([f32; 3], Option<f32>)>,
+    culled: &[crate::object_runtime::CulledObject],
+    (met, mask): (&[crate::terrain_runtime::TerrainSparseRecordId], u16),
+) -> (Late, Late) {
+    let (mut shown, mut traced) = (Late::default(), Late::default());
+    let WorldSession {
+        arena,
+        terrain,
+        model_reaches,
+        ..
+    } = world;
+    let eye = camera.eye.map(|axis| axis as i32);
+    let ground = |at: [f32; 3]| {
+        let x = (eye[0] + at[0] as i32) as u16;
+        let z = (eye[2] + at[2] as i32) as u16;
+        f32::from(terrain.height_at([x, z])) - eye[1] as f32
+    };
     let frustum = ViewFrustum::of(camera);
-    let reaches = |object: &crate::object_runtime::CulledObject| {
-        let centre = object.offset.map(|axis| axis as f32);
-        let radius = object.extent.max(0) as f32;
-        if centre.iter().map(|axis| axis * axis).sum::<f32>().sqrt() - radius < OUTSIDE_VIEW_NEAR {
+    let outside = tracer
+        .filter(|_| OUTSIDE_VIEW_MODELS)
+        .map(|(sun, water)| ViewReach {
+            frustum: &frustum,
+            far: camera.far,
+            sun,
+            water,
+            ground,
+        });
+    // The craft round a first-person eye, whose hull retail does not draw.
+    let craft = arena.first_person_craft();
+    for object in culled.iter().filter(|object| Some(object.id) != craft) {
+        let at = object.offset.map(|axis| axis as f32);
+        let model = arena
+            .model_slot_of(object.id)
+            .map(|slot| model_reaches.of(resources, slot))
+            .unwrap_or_default();
+        let beam = arena.laser_beam::<()>(object.id).map_or(0.0, |beam| {
+            let aim = beam.aim.map(f32::from);
+            aim.iter().map(|axis| axis * axis).sum::<f32>().sqrt()
+        });
+        let reach = (object.extent.max(0) as f32).max(model.farthest).max(beam);
+        let holds_eye = || {
+            let drawn = arena.drawn_model(object.id, process);
+            drawn.is_some_and(|drawn| crate::model_reach::holds_eye(model.own, at, &drawn.basis))
+        };
+        if frustum.meets(at, at, reach) && !holds_eye() {
+            shown.objects.push(object.id);
+        } else if outside
+            .as_ref()
+            .is_some_and(|outside| outside.admits(at, reach, model.light))
+        {
+            traced.objects.push(object.id);
+        }
+    }
+    if tracer.is_some() {
+        traced.objects.extend(craft);
+    }
+    let Ok(table) = crate::world_furniture_effect::resident::resident_placement_table(
+        resources.resident_runtime(),
+    ) else {
+        return (shown, traced);
+    };
+    let met: crate::fast_hash::FastSet<_> = met.iter().map(|id| (id.bucket, id.index)).collect();
+    let sphere = TRACER_SPHERE as f32;
+    for hit in crate::terrain_furniture::furniture_near(
+        terrain.buckets(),
+        [eye[0] as u16, eye[2] as u16],
+        TRACER_SPHERE as u16,
+        mask,
+    ) {
+        let slot = table
+            .slots
+            .get(usize::from(hit.record.resource_lookup.raw()));
+        let Some(slot) = slot.filter(|_| !met.contains(&(hit.bucket as u16, hit.index))) else {
+            continue;
+        };
+        let model = model_reaches.of(resources, slot.resource_word);
+        let [x, z] = [hit.record.x << 7, hit.z];
+        let at = [
+            f32::from(x.wrapping_sub(eye[0] as u16) as i16),
+            f32::from(terrain.height_at([x, z])) - eye[1] as f32,
+            f32::from(z.wrapping_sub(eye[2] as u16) as i16),
+        ];
+        if frustum.meets(at, at, model.farthest) {
+            shown.furniture.push(hit);
+        } else if outside.as_ref().is_some_and(|outside| {
+            let kept = model.kept_outside
+                && at.iter().map(|axis| axis * axis).sum::<f32>() <= sphere * sphere;
+            kept || outside.admits(at, model.farthest, model.light)
+        }) {
+            traced.furniture.push(hit);
+        }
+    }
+    (shown, traced)
+}
+
+/// How what stands outside a traced view can reach its picture
+/// ([`Self::admits`]).
+struct ViewReach<'a, G> {
+    frustum: &'a ViewFrustum,
+    /// How far the view sees.
+    far: f32,
+    /// Toward the sun.
+    sun: [f32; 3],
+    /// The water's plane, eye-relative.
+    water: Option<f32>,
+    /// The ground's height under an eye-relative point, eye-relative.
+    ground: G,
+}
+
+impl<G: Fn([f32; 3]) -> f32> ViewReach<'_, G> {
+    /// Whether what stands at `at` (eye-relative), reaching `reach` round
+    /// it, its light `light` past that (0: it gives none), reaches the view
+    /// from outside: within [`OUTSIDE_VIEW_NEAR`] of the eye, lighting it,
+    /// mirrored into it by the water, or casting its shadow into it: its
+    /// ball swept along the sun's light until wholly under the ground,
+    /// against the view's frustum. The sweep ends at the ground under its
+    /// own line, so a shadow thrown down past a cliff's foot well beyond its
+    /// reach is missed.
+    fn admits(&self, at: [f32; 3], reach: f32, light: f32) -> bool {
+        if at.iter().map(|axis| axis * axis).sum::<f32>().sqrt() - reach < OUTSIDE_VIEW_NEAR {
             return true;
         }
-        if let Some(plane) = water.filter(|&plane| centre[1] > plane) {
-            let mirrored = [centre[0], 2.0 * plane - centre[1], centre[2]];
-            if frustum.meets(mirrored, mirrored, radius) {
+        if light > 0.0 && self.frustum.meets(at, at, reach + light) {
+            return true;
+        }
+        if let Some(plane) = self.water.filter(|&plane| at[1] > plane) {
+            let mirrored = [at[0], 2.0 * plane - at[1], at[2]];
+            if self.frustum.meets(mirrored, mirrored, reach) {
                 return true;
             }
         }
-        if sun[1] <= 0.0 {
+        if self.sun[1] <= 0.0 {
             return false;
         }
-        let step = sun.map(|axis| -axis * radius.max(SHADOW_STEP));
-        let mut end = centre;
+        let step = self.sun.map(|axis| -axis * reach.max(SHADOW_STEP));
+        let mut end = at;
         let mut travelled = 0.0;
-        while travelled < camera.far && end[1] + radius > ground(end) {
+        while travelled < self.far && end[1] + reach > (self.ground)(end) {
             end = std::array::from_fn(|axis| end[axis] + step[axis]);
-            travelled += radius.max(SHADOW_STEP);
+            travelled += reach.max(SHADOW_STEP);
         }
-        frustum.meets(centre, end, radius)
-    };
-    culled
-        .iter()
-        .filter(|object| reaches(object))
-        .map(|object| object.id)
-        .collect()
+        self.frustum.meets(at, end, reach)
+    }
 }
 
 /// A view's frustum: the planes through the eye at its four edges (unit
 /// outward normals, eye-relative) and its depths along `forward`.
-struct ViewFrustum {
+pub(crate) struct ViewFrustum {
     sides: [[f32; 3]; 4],
     forward: [f32; 3],
     depth: [f32; 2],
 }
 
 impl ViewFrustum {
-    fn of(camera: &crate::scene_feed::SceneCamera) -> Self {
+    pub(crate) fn of(camera: &crate::scene_feed::SceneCamera) -> Self {
         let [right, up, forward] = camera.basis;
         let [width, height] = camera.native.map(|size| size as f32);
         let [cx, cy] = camera.centre;
@@ -3479,7 +3977,7 @@ impl ViewFrustum {
 
     /// Whether the capsule from `a` to `b`, `radius` round (eye-relative),
     /// may meet the frustum: no plane has both its ends wholly outside.
-    fn meets(&self, a: [f32; 3], b: [f32; 3], radius: f32) -> bool {
+    pub(crate) fn meets(&self, a: [f32; 3], b: [f32; 3], radius: f32) -> bool {
         let dot = |normal: &[f32; 3], point: [f32; 3]| {
             normal[0] * point[0] + normal[1] * point[1] + normal[2] * point[2]
         };
@@ -3508,6 +4006,7 @@ pub(crate) fn scene_camera(
         native: setup.viewport.map(|value| value.max(1) as u32),
         near: 64.0,
         far: setup.fade[1].max(64) as f32,
+        cut: crate::director::view().cut,
     }
 }
 

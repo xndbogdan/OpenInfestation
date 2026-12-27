@@ -613,14 +613,41 @@ raw vertices, 21/23/24/25/26/27/28/29, 2A's copies (from the parent too),
 across), 22's jitter (whole, on the source's twin); a child's origin is
 its parent slot's twin. Each projection keeps the exact view point (the
 model's published rows over the exact origin's view point) and its exact
-native screen point, by the whole-pixel XY it rounds to. The tracer draws
-from the views; a raster corner whose payload XY a twin rounds to takes
-the exact screen point ([`PrimitiveCommand::corner`]), so a pod's blended
-charge panels stay on the traced pod. A writer with no twin (2D's
-callbacks, the late table's world stream, the auxiliary owners) leaves
-whole units, as does a corner the clipper makes. The slots, the behaviour
-groups the bolts start from, every native byte, OpenGL and the software
-renderer stay retail's (OpenGL's frames and the event log bit for bit).
+native screen point and depth, by the whole-pixel XY and the depth the
+payload gets; a slot copied from the parent brings that pair along. The
+tracer draws from the views; a raster corner whose payload holds such a
+pair takes the exact screen point ([`PrimitiveCommand::corner`]), so a
+pod's blended charge panels stay on the traced pod. Over a traced
+picture it takes the exact depth too. The traced depth gives a coplanar
+face 0.1% of the distance, 0.2 to 0.3 units beside the camera, and whole
+units err by up to two and a half (measured at the Command Centre): the
+light strips of its blue posts lost corners to the wall they lie on,
+others in each frame of a drive. Untraced, both faces keep retail's
+whole units and agree. An edge draws from its slots' exact points
+(`prepare_line`), at the depths the faces round it have: exact over a
+traced picture, untraced its slots' whole ones, there as far before the
+ground as 2C laid them (20 units: at the ground's own depth it hid up to
+half the width of the walkers' leg shadows, which the tracer, casting its
+own, leaves out). A billboard corner, set off from its slot, keeps whole
+pixels and depth. A writer with no twin (2D's callbacks, the late table's
+world stream, the auxiliary owners) leaves whole units, as does a corner
+the clipper makes: a glow the near plane cuts can still lose a corner
+there. The tracer cuts a quad along the raster's diagonal (mode bit 14
+clear: from the second corner to the fourth). Until 2026-12-24 it cut
+along the other: the sprite of a quad
+wider at one end lay skewed (the sign on a hangar's roof), and a quad
+that isn't flat stood in front of what the raster blends over it: part
+of the soot on a damaged silo (model part 167) and most of the glow on
+one wall of a bridge's end (549). A quad with corners nearer than the
+raster's near plane is the exception: `00497250` leaves a polygon that
+starts on the edge from the fourth corner to the first, cut again from
+there, so the tracer takes the diagonal that more of those pieces lie on
+(`scene_capture::traced_cut`). With the fourth corner alone behind it is
+the other one, and a warpgate's foot panel kept to the raster's lost its
+glow as the eye passed the post. The slots, the
+behaviour groups the bolts start from, every native byte, OpenGL and the
+software renderer stay retail's (OpenGL's frames and the event log bit
+for bit).
 
 ### CustomVertexStackResidueApproximation
 

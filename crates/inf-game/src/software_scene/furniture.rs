@@ -63,8 +63,8 @@ pub struct FurnitureSceneReport {
     pub submitted_models: usize,
     pub no_draw: usize,
     pub omissions: Vec<FurnitureSceneOmission>,
-    /// With a scene feed: the records whose draws laid faces in it.
-    pub fed: Vec<TerrainSparseRecordId>,
+    /// The records the walk met, in its order.
+    pub met: Vec<TerrainSparseRecordId>,
 }
 
 pub(super) struct FurnitureModelCallbacks<'a> {
@@ -107,6 +107,7 @@ impl FurnitureModelCallbacks<'_> {
         vertices: &mut ModelVertices,
         output: &mut Option<[i32; 3]>,
         rng: Option<&mut u32>,
+        apart: bool,
     ) -> Result<(), ModelCustomVertexError<SoftwareSceneServiceError>> {
         compute_furniture_custom_vertex(
             request,
@@ -115,6 +116,7 @@ impl FurnitureModelCallbacks<'_> {
             &mut FurnitureVertexServices {
                 callbacks: self,
                 rng,
+                apart,
             },
         )
     }
@@ -123,6 +125,8 @@ impl FurnitureModelCallbacks<'_> {
 struct FurnitureVertexServices<'s, 'a> {
     callbacks: &'s mut FurnitureModelCallbacks<'a>,
     rng: Option<&'s mut u32>,
+    /// Drawn apart from the game, which bears no particle of it.
+    apart: bool,
 }
 
 impl FurnitureCustomVertexHost for FurnitureVertexServices<'_, '_> {
@@ -139,6 +143,9 @@ impl FurnitureCustomVertexHost for FurnitureVertexServices<'_, '_> {
         Ok(crate::name_entry::name_entry_rng_next(rng))
     }
     fn birth_trail(&mut self, request: FurnitureCustomTrail) -> Result<(), Self::Error> {
+        if self.apart {
+            return Ok(());
+        }
         let rng = self
             .rng
             .as_deref_mut()
@@ -540,15 +547,14 @@ pub(crate) struct FurnitureHits<'t> {
     pub context: FurnitureDrawContext,
     pub tint: [u8; 3],
     pub clock: u32,
-    /// Port option: drawn for the tracer alone, outside the view
-    /// ([`super::SoftwareScene::feed_only`]): a record left out is said by
-    /// the caller, not here.
+    /// Port option: past what the view's walk met
+    /// ([`super::SoftwareScene::late`]): a record left out is said by the
+    /// caller, not here.
     pub outside: bool,
 }
 
 /// 0044CD00's per-record draws over `furniture.hits`: each record set up
-/// (0044CEF0) and drawn (004359A0). With a scene feed, the records whose
-/// draws laid faces in it are reported (`fed`).
+/// (0044CEF0) and drawn (004359A0).
 pub(crate) fn draw_furniture_hits(
     scene: &mut SoftwareScene<'_, '_>,
     furniture: FurnitureHits<'_>,
@@ -584,10 +590,7 @@ pub(crate) fn draw_furniture_hits(
                 index: hit.index,
             };
             report.visited += 1;
-            let laid = scene
-                .scene_feed
-                .as_ref()
-                .map(|builder| builder.feed.triangles.len());
+            report.met.push(record);
             let item_result = (|| {
                 let setup = setup_furniture_item(
                     hit.record,
@@ -721,13 +724,6 @@ pub(crate) fn draw_furniture_hits(
                 scene.primitive_state.effect_color = effect;
             }
             scene.draw_tint = None;
-            let now = scene
-                .scene_feed
-                .as_ref()
-                .map(|builder| builder.feed.triangles.len());
-            if now > laid {
-                report.fed.push(record);
-            }
             match item_result {
                 Ok(FurnitureDrawOutcome::Drawn(FurnitureModelOutcome::Submitted)) => {
                     report.submitted_models += 1

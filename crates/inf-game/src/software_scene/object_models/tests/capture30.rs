@@ -123,6 +123,8 @@ fn original62_child63_first_full8_capture_uses_same_source_in_both_roots() {
                         tint: None,
                         sky: None,
                         metal: None,
+                        gate: false,
+                        apart: None,
                     },
                     values: Vec::new(),
                     customs: Vec::new(),
@@ -279,6 +281,8 @@ fn original63_full8_capture_and_eye_rebase_survive_later_projector_error() {
             tint: None,
             sky: None,
             metal: None,
+            gate: false,
+            apart: None,
         };
         let result = vertices.execute_custom_2d(
             instruction,

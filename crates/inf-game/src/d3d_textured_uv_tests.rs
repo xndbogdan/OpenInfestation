@@ -147,7 +147,7 @@ fn callback_extent_relocation_and_every_consumed_byte_are_required() {
         assert_eq!(vertices.len(), count);
         for i in 0..count {
             assert_eq!([vertices[i].x, vertices[i].y], [32767., -32768.]);
-            assert_eq!(vertices[i].depth, i32::MIN + i as i32);
+            assert_eq!(vertices[i].depth, f64::from(i32::MIN + i as i32));
             assert_eq!(uv[i], [-1, 65535]);
         }
         let used_end = count * 16 + 8;

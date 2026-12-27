@@ -259,6 +259,56 @@ fn warpgate_update_matches_native_gate_scan_light_and_sound() {
     assert_eq!(cases.len(), 42);
 }
 
+/// Where a gate leads, for the Vulkan picture: into a world at the start one
+/// under +160 or, linked, out of the other gate against its Z, which its
+/// placement finds while the link is still to be named.
+#[test]
+fn the_view_says_where_a_gate_leads() {
+    let mut arena = arena();
+    let gate = arena
+        .allocate_warpgate_actor(request(Some([1000, 0, 1000])))
+        .unwrap();
+    let linked = arena
+        .allocate_warpgate_actor(request(Some([5000, 0, 6000])))
+        .unwrap();
+    // The linked gate's Z along the world's X.
+    let turned = [0.0_f32, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0];
+    for object in [gate, linked] {
+        let words = &mut arena.actor_mut(object).unwrap().rotating.basis.words;
+        words[1..].copy_from_slice(&turned.map(f32::to_bits));
+        arena.owned_mut(object).unwrap().state.base.placement_word = 3;
+    }
+    let exit = |arena: &ObjectArena| {
+        let views = arena.warpgate_views(|_| false);
+        views
+            .iter()
+            .find(|view| view.centre[2] == 1000)
+            .unwrap()
+            .exit
+    };
+    let state = arena.warpgate_mut(gate).unwrap();
+    (state.word_15c, state.word_160) = (4, 2);
+    assert_eq!(exit(&arena), Some(GateExit::World { world: 4, pair: 1 }));
+    let handle = arena.actor(linked).unwrap().handle;
+    let state = arena.warpgate_mut(gate).unwrap();
+    (state.word_180, state.handle_184) = (17, handle);
+    let out = Some(GateExit::Gate {
+        at: [5000, 0, 6000],
+        heading: 49152,
+    });
+    assert_eq!(exit(&arena), out);
+    let null = arena.actor_handles().unwrap().null_handle();
+    arena.warpgate_mut(gate).unwrap().handle_184 = null;
+    assert_eq!(exit(&arena), None);
+    arena.owned_mut(linked).unwrap().state.base.placement_word = 16;
+    assert_eq!(exit(&arena), out);
+    // The way through a ring built a quarter turn round is the gate's X.
+    let axes = |round: bool| arena.warpgate_views(|_| round)[0].axes;
+    let [x, y, z] = axes(false);
+    assert_eq!([x, z], [[0.0, 0.0, -1.0], [1.0, 0.0, 0.0]]);
+    assert_eq!(axes(true), [z.map(|part| -part), y, x]);
+}
+
 /// Records the gate's notices and passes on the real world.
 struct GateHost<'a> {
     sounds: &'a mut ProcessSoundRuntime,

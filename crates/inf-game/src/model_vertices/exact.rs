@@ -26,10 +26,17 @@ pub(crate) struct ExactTwins {
     pub views: Vec<Option<[f64; 3]>>,
     /// The origin's view-space point, from its first local projection.
     pub view_origin: Option<[f64; 3]>,
-    /// The exact native screen point of each projection, by the packed
-    /// whole-pixel XY it rounds to: what the raster's corners take.
-    pub screens: Rc<FastMap<u32, [f32; 2]>>,
+    /// How far the eye is past the model's box
+    /// ([`super::ModelVertices::eye_past`]).
+    pub eye_past: f32,
+    /// The exact native screen point and view depth of each projection, by
+    /// the packed whole-pixel XY and the whole depth it rounds to: what the
+    /// raster's corners take.
+    pub screens: Rc<ExactScreens>,
 }
+
+/// [`ExactTwins::screens`].
+pub(crate) type ExactScreens = FastMap<[u32; 2], [f64; 3]>;
 
 impl ExactTwins {
     /// Makes exact slots from an origin and a slot count.
@@ -39,6 +46,7 @@ impl ExactTwins {
             worlds: vec![None; slots],
             views: vec![None; slots],
             view_origin: None,
+            eye_past: f32::INFINITY,
             screens: Rc::default(),
         }
     }

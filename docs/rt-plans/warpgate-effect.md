@@ -1,6 +1,139 @@
 # The warpgate's energy effect: plan
 
-Status: steps 1 and 2 of option (b) built. Step 1 (2026-10-23): the field
+Status (2026-12-10): replaced by the rework below. The bolts, glints and
+hub light of option (b) are gone; the sections after the rework are its
+history.
+
+## The refinement (2026-12-23, a trial)
+
+The rebuild was shelved as good but not polished enough. Looked at again
+beside its frames, what gave it away: a far world bent round the rim reads
+as a marble, not a place; its land was flat colour; an even bright line ran
+round the rim; the surface opened and closed as a clean circle; and
+ripples from the middle drew a target. The stages, their times and the
+sounds stay. What changed is what the surface is: a window with a film of
+liquid across it.
+
+- *The view through it is not bent.* The look goes straight on into the far
+  world from where a craft comes out (its start there, or the linked
+  gate), over that world's own ground and water, textured, lit and
+  fogged as the game lays them.
+- *It has that world's air and light.* Each renderer lays its own fog, haze,
+  mist and ground light over the far world, so the view in the gate is the
+  one a craft finds on coming out.
+- *The two grounds run into each other* (the user: the bottom looked bad,
+  the one ground joined to the other along a ruled line). This world's soil
+  goes on in through the middle and the far one's comes out along the feet,
+  broken up by the far soil's grain; where the far ground lies far below,
+  this world's runs on through as a ledge and crumbles away.
+- *The film is what moves.* Wind-water waves bend the view and gather its
+  light, short ripples run ahead of long ones from what touches it, and it
+  curls up unevenly where it clings to the ring and round its tears.
+- *It comes and goes as liquid does.* In the breach it splashes out from
+  where the bolts meet, burning cold and white, and cools into the window;
+  in the closing holes open in it until it hangs by strands, which part.
+  It swells toward what comes to cross it, which shows a little way in.
+- *What comes through is that world's light*, on the ground, the craft and
+  the dust. The flash's own is cold and white. The shocks only bend the air.
+- *The scenery behind is drawn in* round the ring by a quarter of the
+  opening's radius, fading to nothing 3.2 radii out, so it has no edge.
+- *Its lightning belongs to the ring.* Seeing the trial, the user asked for
+  arcs round the gate without a pause, with the transformer's sound, and
+  for the strikes outside it rarer and at random, with the sound they had.
+  Each arc has a stretch of the ring to itself and is a line with mitred
+  joints, no string of dots; a bolt lights the ground where it lands and
+  lands where the eye can see it.
+- *The round gates have it too*, in their own shape: Sanrel-Dek's to
+  Tabuchi, which the first version had put the wrong ring over, and the
+  Alien Brain's, which lead out under that place's painted clouds. While
+  Sanrel-Dek's ridge stands in its gate the lightning leaps into it and
+  strikes oftener (the user's idea); once it has fallen the window is
+  whole.
+- *What is before a gate stays before it.* An explosion in front of the
+  window was drawn over by it.
+- *It hits as hard as the first version, and harder* (having played the
+  trial, the user missed its force). The breach's, the crossing's and the
+  snap's light on the world and their sparks had come out weaker than its;
+  they are above it now, with more dust and a harder jolt. The arcs light
+  the ring. The far world's light wells up in the film, the more the darker
+  and greyer that world (Level 1's gate, to Terra Nova's night, had stood a
+  dull green disc beside the first version's), and the gate lights the
+  ground, its ring and the craft in that colour.
+- *It is no wall on the way out* (the user: a craft that comes out has its
+  back to the gate, whose window hid it). From behind, and with the craft
+  beyond it, the film is a thin shimmer of light over this world, and the
+  light it throws is softer. The user's other idea, a higher camera there,
+  would have had to look almost straight down to clear a ring 700 units tall
+  from 400 to 500 behind.
+
+## The rebuild (2026-12-10)
+
+The first rework of this day (a glimpse, an approach bend, three calm arcs)
+was rejected: it did not distort what was around it or pull anything in,
+it appeared at once, its lightning turned round the ring instead of
+sparking, and its sound did not match. It was rebuilt to an approved
+sketch in six stages: asleep, waking, breach, open, crossing, closing. How
+it works is in [`PIXEL_RUNTIME.md`](../re/PIXEL_RUNTIME.md) ("The
+warpgate").
+
+**Per renderer.**
+
+| Part | Path traced | Plain Vulkan | OpenGL, software |
+|---|---|---|---|
+| Stages, bolts, arcs, sparks, dust, ground strikes | yes | yes | retail |
+| The strikes' light on the ground | yes, traced | yes, from depth | retail |
+| The far world's sky, clouds, sun, fog, textured ground and water through a film of liquid | yes, in the tracer's light and fog | yes, in the raster's | retail |
+| The two worlds' grounds run into each other at the gate's foot | yes | yes | retail |
+| Scenery behind the gate drawn in round the ring, unevenly and streaming | yes | yes | retail |
+| Breach, crossing and snap: flash, shocks, jolt | yes | yes | retail |
+| Light on the ground and the craft | yes, traced lights | yes, on the ground, from depth in the surface pass | retail |
+| Gate in water, puddles, metal | yes, the far world's colours only (`mirrored_gates`) | no: the screen-space mirror runs before the surface pass | retail |
+| Stage sounds | yes | yes | retail |
+
+**Left out, and why.**
+
+- The far world's buildings, trees and other objects in the opening: that
+  needs its models placed and drawn each frame. Its ground, water and sky
+  are its own, with the black the buildings bake into the ground filled in.
+  Its weather is left out too, and the lean of a linked gate on the Alien
+  Brain's level. Traced, its ground casts no shadows and bounces no light.
+- The film moving for a scientist: they pass from anywhere near their gate,
+  not through its ring.
+- The near world in the film: it catches the ring's light, but mirrors
+  nothing of what stands before it.
+- The far sky's painted moons, star domes and skyline. Where the far world
+  has no modern sky, and in plain Vulkan while this frame draws none of its
+  own, it is a gradient of its colours (the Alien Brain's painted clouds
+  are drawn).
+- More than one far world a frame: the nearest gate's is shown.
+- The rim sparks' sound: every candidate cut so far was rejected.
+- Plain Vulkan's water mirror of the gate, as in the table.
+- Named sound sources: the sounds are chosen from the game's set by
+  spectrum (noise all through, no ringing partial), since only the gate's
+  hum and the spark's crack are tied to a use in code. The first round's
+  hits were cut from the crack and rang like struck metal; they are gone.
+
+**Tuning.** `modern_tuning.json`'s `materials.gates`: `brightness` (the
+bolts), `light` (0.8 over 2.46 radii), `rim` (0.25, the bend at rest, in
+radii; up to twice that for a moment), `rings` (each gate model's opening,
+depth and emitters; none, and every gate keeps retail's look) and `clouds`
+(the painted sky of a world that keeps one). The arcs' sound is
+`atmosphere.sources`' `warpgate`. The stages' times, the arcs' and strikes'
+spans and the particles' speeds are constants in `scene_warpgate.rs`, scaled
+from the sketch (its opening is 84 pixels across the radius).
+
+**Checks** (hidden, silent, fixed 16 ms steps, one run at a time; world 5,
+the Altair Prime gate, a buggy from 1400 away).
+
+- Frame sequences in path tracing and plain Vulkan at 1024x768, and at
+  1920x1080: the buggy rolls into range and stops (asleep, waking, breach,
+  open), then backs out (closing, snap); it sits by the open gate (arcs,
+  ground strikes, dust, light); it drives through (crossing).
+- The replay proof and the retail renderers' byte-identical frames, as in
+  `PIXEL_RUNTIME.md`.
+- Cost: in `PIXEL_RUNTIME.md`.
+
+Status before the rework: steps 1 and 2 of option (b) built. Step 1 (2026-10-23): the field
 and the arc lights off. Step 2 (2026-10-24, `scene_gate.rs`): the bolts,
 glints and hub light. The bolts are drawn by the raster right after the
 traced world, as untextured additive strips depth-tested against it, not in
@@ -469,6 +602,9 @@ idle GPU when building. SSAA 4x at a 4K output traced 7680x4320 pixels:
    `gatering` (H8/480), probably the course gates, the hoops on Artoria,
    Foldrak Noir, Kankutan and others; we have not checked which actor
    draws it. Redraw theirs the same way later, so everything looks alike?
+   (2026-12-23: a warpgate draws it, Sanrel-Dek's to Tabuchi and eleven on
+   the Alien Brain's level, and they have the effect. The barriers that
+   name it draw beams instead.)
 
 ## Evidence
 

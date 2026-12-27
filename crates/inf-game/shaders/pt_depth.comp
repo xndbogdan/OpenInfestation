@@ -1,8 +1,8 @@
 #version 460
 // The traced world's depth at the display's size, unjittered, when the
-// tracer renders smaller and an upscaler brings its colour up: the
-// raster's later draws and the sky behind the world meet it at the
-// display's own edges. One primary ray a pixel, nothing shaded.
+// tracer renders smaller or jittered (an upscaler, TAA): the raster's
+// later draws and the sky behind the world meet it at the display's own
+// edges. One primary ray a pixel, nothing shaded.
 #extension GL_EXT_ray_query : require
 #extension GL_EXT_nonuniform_qualifier : require
 #extension GL_EXT_scalar_block_layout : require

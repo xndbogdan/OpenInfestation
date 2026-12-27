@@ -16,6 +16,10 @@
 // faces showed crisp through a thick bank, the user, 2026-12-02); a world
 // with clouds and no distance fog comes here for them alone and keeps
 // retail's vertex fog.
+// A shaft of light (a barrier's beam) is as thick as it is wide: it fades
+// over that depth into the ground, the water or whatever else it meets. As
+// the flat picture it is, it ended there along one hard line, plainest where
+// a barrier stands in water (the user, 2026-12-24).
 #extension GL_EXT_scalar_block_layout : require
 #extension GL_GOOGLE_include_directive : require
 
@@ -23,14 +27,18 @@
 #define FRAME_BINDING 3
 #include "pt_frame.glsl"
 #include "pt_sky.glsl"
+#include "pt_shaft.glsl"
 
 layout(push_constant) uniform Push {
     vec2 scale;
     float depth_test;
-    // 1: into the fog's colour; 2: fades to nothing.
+    // 1: into the fog's colour; 2: fades to nothing; 3: a shaft of light,
+    // which does too.
     float fog_mode;
 } push;
 layout(set = 0, binding = 0) uniform sampler2D u_texture;
+// The traced world's depth, at the display's size.
+layout(set = 1, binding = 1) uniform sampler2D depth_image;
 layout(set = 1, binding = 2) uniform sampler2D mist;
 // The view's clouds and where they lie (pt_composite.frag's).
 layout(set = 1, binding = 4) uniform sampler2D sky_clouds;
@@ -43,10 +51,19 @@ layout(location = 4) in vec2 v_native;
 // The light where the draw stands, against full light (vk_primitive_lit.vert).
 layout(location = 5) in float v_light;
 layout(location = 0) out vec4 o_color;
+
+// Half a shaft's thickness: retail draws a barrier's beam (00411570) 50 to
+// either side, and never more than 50 of its pixels.
+const float SHAFT = 50.0;
+
 void main() {
     if (push.depth_test > 0.5 && v_depth > 1.0) discard;
     vec4 color = texture(u_texture, v_texture.xy / v_texture.z) * v_diffuse;
     color.rgb *= v_light;
+    bool shaft = push.fog_mode > 2.5;
+    if (shaft) {
+        color.rgb = shaft_light(color.rgb);
+    }
     // The TL depth is 1 - near / z.
     float z = frame.near / max(1.0 - v_depth, 1.0e-7);
     float slice = depth_slice(z, frame.volume_far);
@@ -98,6 +115,15 @@ void main() {
             color.rgb = color.rgb * before.a + to_srgb(tonemap(to_linear(max(light, vec3(0.0)))));
         }
     }
-    gl_FragDepth = clamp(v_depth, 0.0, 1.0);
+    float depth = v_depth;
+    if (shaft) {
+        // Half of it lies before its middle, over what stands no further
+        // before that than half its thickness.
+        float thick = SHAFT * min(z / frame.focal.x, 1.0);
+        float behind = depth_distance(texture(depth_image, uv).r) - z;
+        color.rgb *= smoothstep(-thick, thick, behind);
+        depth = 1.0 - frame.near / max(z - thick, frame.near);
+    }
+    gl_FragDepth = clamp(depth, 0.0, 1.0);
     o_color = color;
 }

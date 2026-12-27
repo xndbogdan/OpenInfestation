@@ -262,7 +262,7 @@ fn material_at(at: [f32; 2], height: f32, slope: f32, paved: bool, original: u8)
 }
 
 /// Raise the crater isle and the sandbar. Returns how many cells changed.
-pub(super) fn sculpt(terrain: &mut TerrainRuntime) -> usize {
+pub(crate) fn sculpt(terrain: &mut TerrainRuntime) -> usize {
     let plane = i32::from((terrain.plane_base() >> terrain.plane_shift()) as i16);
     let road = road_line();
     let sandbar: Vec<[f32; 3]> = SANDBAR.iter().map(|&[x, z]| [x, z, 0.0]).collect();

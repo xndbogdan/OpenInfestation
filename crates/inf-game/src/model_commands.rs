@@ -47,6 +47,11 @@ pub trait ModelCommandServices<'a>: ModelValueCallback {
     fn process_rng(&mut self) -> Option<&mut u32> {
         None
     }
+    /// Non-native: until [`Self::end_apart`] the model runs apart from the game
+    /// ([`ModelExecutionHost::begin_apart`]).
+    fn begin_apart(&mut self) {}
+    /// Non-native: the game is as [`Self::begin_apart`] found it.
+    fn end_apart(&mut self) {}
     /// How custom vertices are handled.
     fn custom_vertex_policy(&self) -> crate::model_vertices::ModelCustomVertexPolicy {
         crate::model_vertices::ModelCustomVertexPolicy::Unowned
@@ -91,6 +96,12 @@ pub trait ModelCommandServices<'a>: ModelValueCallback {
     /// which takes the painting's place.
     fn raster_sky(&self) -> Option<&crate::modern_tuning::SkyTuning> {
         None
+    }
+    /// Non-native: whether the model drawn is a live warpgate's whose own
+    /// arcs and flares Vulkan leaves out, the device drawing its arcs
+    /// ([`crate::scene_gate`]).
+    fn own_gate(&self) -> bool {
+        false
     }
     /// Non-native: the metal face `request` draws while Vulkan's raster
     /// mirrors the sky in metal ([`crate::raster_metal`]).
@@ -145,8 +156,8 @@ pub struct ModelCommandBackend<'a, 'q, S> {
     outcome: PrimitiveOutcome,
     /// The scene feed took the primitive being prepared.
     scene_fed: bool,
-    /// The scene feed took the primitive's 3D additive glow faces, while the
-    /// raster still draws it for the primary view.
+    /// The scene feed took the primitive's 3D additive glow faces, or it is a
+    /// sign, while the raster still draws it for the primary view.
     glow_fed: bool,
     /// The scene feed's submission of the primitive's blended faces the
     /// raster keeps, from its first command on.
@@ -159,9 +170,15 @@ pub struct ModelCommandBackend<'a, 'q, S> {
     sky: Option<crate::scene_capture::RasterSkyDraw>,
     /// Its metal face, while Vulkan's raster mirrors the sky in metal.
     metal: Option<std::sync::Arc<crate::raster_metal::MetalFace>>,
-    /// The exact screen points of its model's corners, while its frame
-    /// keeps twins.
-    exact_screens: Option<std::rc::Rc<crate::fast_hash::FastMap<u32, [f32; 2]>>>,
+    /// The exact screen points and depths of its model's corners, while its
+    /// frame keeps twins.
+    exact_screens: Option<std::rc::Rc<crate::model_vertices::exact::ExactScreens>>,
+    /// What was published and selected when a model drawn apart from the game
+    /// began.
+    apart: Option<(
+        Option<(ModelContext, ModelTransform)>,
+        Option<ModelDispatch>,
+    )>,
 }
 
 impl<'a, 'q, S: ModelCommandServices<'a>> ModelCommandBackend<'a, 'q, S> {
@@ -191,6 +208,7 @@ impl<'a, 'q, S: ModelCommandServices<'a>> ModelCommandBackend<'a, 'q, S> {
             sky: None,
             metal: None,
             exact_screens: None,
+            apart: None,
         }
     }
     /// True if the run stopped early.
@@ -306,6 +324,9 @@ impl<'a, S: ModelCommandServices<'a>> PrimitiveHost<'a> for ModelCommandBackend<
             .map_err(ModelCommandError::Service);
         self.finish(result)
     }
+    fn exact_depths(&mut self) -> bool {
+        self.services.scene_feed().is_some()
+    }
     fn submit(&mut self, mut command: PrimitiveCommand<'a>) -> Result<(), Self::Error> {
         self.ensure_running()?;
         command.scene_fed = self.scene_fed;
@@ -314,14 +335,30 @@ impl<'a, S: ModelCommandServices<'a>> PrimitiveHost<'a> for ModelCommandBackend<
         command.tint = self.tint;
         command.sky = self.sky;
         command.metal = self.metal.clone();
+        // Over the traced picture a face stands at its exact depth, as the
+        // traced one it lies on does: whole units, up to two and a half off,
+        // hid parts of it near the eye. Untraced, both keep retail's.
+        let traced = self.exact_depths();
         if let Some(screens) = &self.exact_screens {
             for offset in (0..command.payload.len()).step_by(4) {
-                let Some(xy) = command.read_u32(offset) else {
+                let (Some(xy), Some(depth)) =
+                    (command.read_u32(offset), command.read_u32(offset + 4))
+                else {
                     continue;
                 };
-                if let Some(&exact) = screens.get(&xy) {
-                    if !command.exact_corners.iter().any(|(whole, _)| *whole == xy) {
-                        command.exact_corners.push((xy, exact));
+                let whole = [xy, depth];
+                if let Some(&[x, y, exact]) = screens.get(&whole) {
+                    if !command
+                        .exact_corners
+                        .iter()
+                        .any(|(other, _)| *other == whole)
+                    {
+                        let depth = if traced {
+                            exact
+                        } else {
+                            f64::from(depth as i32)
+                        };
+                        command.exact_corners.push((whole, [x, y, depth]));
                     }
                 }
             }
@@ -369,19 +406,10 @@ impl<'a, S: ModelCommandServices<'a>> PrimitiveHost<'a> for ModelCommandBackend<
         if let Some(builder) = self.services.scene_feed() {
             if self.scene_fed {
                 // Where the raster draws the feed's faces, for its ties.
-                // A billboard the modern sky keeps, or a gate's flare, where
-                // its command drew.
-                if (builder.sky_billboard.is_some() || builder.gate_glint.is_some()) && effect_quad
-                {
+                // A billboard the modern sky keeps, where its command drew.
+                if builder.sky_billboard.is_some() && effect_quad {
                     if let Some(corners) = corners(&command) {
                         builder.place_sky_billboard(corners);
-                        builder.place_gate_glint(corners);
-                    }
-                }
-                // A transformer's core, in the colour its command drew.
-                if builder.core_tint.is_some() && effect_quad {
-                    if let Ok(Some(quad)) = crate::d3d_effect::read_effect_quad(&command) {
-                        builder.tint_core(&quad);
                     }
                 }
                 builder.submitted(command.depth);
@@ -440,10 +468,12 @@ impl<'a, S: ModelCommandServices<'a>> ModelExecutionHost for ModelCommandBackend
         }
         // The scene feed's copy comes first and changes nothing the game sees.
         let (mode, far_color) = (self.state.mode, self.state.far_color);
+        let effect_color = self.state.effect_color;
         let fade = self.state.projection.fade;
+        let gate = self.services.own_gate();
         (self.scene_fed, self.glow_fed) = match self.services.scene_feed() {
             Some(builder) => {
-                builder.begin_primitive();
+                builder.begin_primitive(effect_color);
                 let fed = crate::scene_capture::capture_primitive(
                     builder,
                     &self.resources,
@@ -451,7 +481,9 @@ impl<'a, S: ModelCommandServices<'a>> ModelExecutionHost for ModelCommandBackend
                     crate::scene_capture::CaptureState {
                         mode,
                         far_color,
+                        effect_color,
                         fade,
+                        gate,
                     },
                 );
                 (fed, builder.glow_fed)
@@ -466,6 +498,14 @@ impl<'a, S: ModelCommandServices<'a>> ModelExecutionHost for ModelCommandBackend
             .services
             .raster_sky()
             .and_then(|look| crate::scene_capture::raster_sky_draw(&request, look));
+        // A live warpgate's arcs and flares under Vulkan's raster: the
+        // device draws its own arcs, and the program runs on as ever.
+        if self.sky.is_none()
+            && gate
+            && crate::scene_capture::gate_lightning(&self.resources, &request, mode)
+        {
+            self.sky = Some(crate::scene_capture::RasterSkyDraw::Skip);
+        }
         // The sky's models are never metal.
         self.metal = if self.sky.is_none() {
             self.services.raster_metal(&request, &self.resources)
@@ -507,6 +547,21 @@ impl<'a, S: ModelCommandServices<'a>> ModelExecutionHost for ModelCommandBackend
         self.ensure_running()?;
         let result = self.queue.end_group().map_err(ModelCommandError::Queue);
         self.finish(result)
+    }
+    fn begin_apart(&mut self) -> Result<(), Self::Error> {
+        self.ensure_running()?;
+        self.apart = Some((self.publication, self.dispatch));
+        self.services.begin_apart();
+        Ok(())
+    }
+    fn end_apart(&mut self) -> Result<bool, Self::Error> {
+        self.services.end_apart();
+        if let Some((publication, dispatch)) = self.apart.take() {
+            (self.publication, self.dispatch) = (publication, dispatch);
+            // A failure within it stays within it, but for the queue's own.
+            self.stopped = self.queue.state().stopped;
+        }
+        Ok(!self.stopped)
     }
     fn sine_quarter_table(&self) -> Option<&[u16; 4096]> {
         Some(self.tables.sine_table.as_ref())

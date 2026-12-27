@@ -169,6 +169,7 @@ impl<'frame, 'epoch> SoftwareScene<'frame, 'epoch> {
                 water_fog: self.water_fog,
                 raster_sky: None,
                 raster_metals: Default::default(),
+                own_gates: false,
             },
             old_queue: &mut self.queue,
             reset_reached: false,
@@ -221,6 +222,7 @@ impl<'frame, 'epoch> SoftwareScene<'frame, 'epoch> {
             water_fog: _,
             raster_sky: _,
             raster_metals: _,
+            own_gates: _,
         } = loan.scene;
         let SoftwarePixelBackend {
             frame: _,

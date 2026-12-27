@@ -56,8 +56,9 @@ pub(super) const FIX_LABELS: [&str; FIXES] = [
     "Pelagia rework: the lagoon, crystals, return gate and factories reshape world 1",
     "L cycles infrared and headlights",
     "Path tracing: particles behind the camera still light and reflect",
+    "Vulkan: a warpgate opening, crossed or closing jolts the view",
 ];
-pub(super) const FIXES: usize = 20;
+pub(super) const FIXES: usize = 21;
 /// Options' row for the controls overlay's start hint
 /// ([`inf_game::controls_overlay`]).
 pub(super) const CONTROLS_HINT_LABEL: &str = "Show controller hint";
@@ -99,11 +100,12 @@ pub(super) fn fix_values(fixes: PortFixes) -> [bool; FIXES] {
         fixes.pelagia_rework,
         fixes.lamps_cycle,
         fixes.traced_particles,
+        fixes.gate_bend,
     ]
 }
 
 pub(super) fn fixes_from(values: [bool; FIXES]) -> PortFixes {
-    let [vehicle_position_carry, vehicle_gun_mounts, hovercraft_fans, exact_world_ticks, database_models, exact_frontend_ticks, guided_mounts, completion_bonus, paced_actors, paced_doom, splash_voice_cap, mission_completion, factory_dock_releases_pad, edge_wide_spans, hud_laser_top, all_cheats, prototype_world, pelagia_rework, lamps_cycle, traced_particles] =
+    let [vehicle_position_carry, vehicle_gun_mounts, hovercraft_fans, exact_world_ticks, database_models, exact_frontend_ticks, guided_mounts, completion_bonus, paced_actors, paced_doom, splash_voice_cap, mission_completion, factory_dock_releases_pad, edge_wide_spans, hud_laser_top, all_cheats, prototype_world, pelagia_rework, lamps_cycle, traced_particles, gate_bend] =
         values;
     PortFixes {
         vehicle_position_carry,
@@ -126,6 +128,7 @@ pub(super) fn fixes_from(values: [bool; FIXES]) -> PortFixes {
         pelagia_rework,
         lamps_cycle,
         traced_particles,
+        gate_bend,
         ..PortFixes::default()
     }
 }
@@ -228,18 +231,18 @@ mod tests {
             assert_eq!(fix_values(fixes_from(values)), values);
         }
         let fixes = fixes_from([
-            false, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
-            false, true, true, true, true,
+            false, true, true, true, true, true, true, true, true, true, true, true, true, true,
+            true, false, true, true, true, true, true,
         ]);
         assert!(!fixes.vehicle_position_carry && fixes.completion_bonus);
         let fixes = fixes_from([
-            true, true, true, true, true, true, true, false, true, true, true, true, true, true, true,
-            false, true, true, true, true,
+            true, true, true, true, true, true, true, false, true, true, true, true, true, true,
+            true, false, true, true, true, true, true,
         ]);
         assert!(fixes.vehicle_position_carry && !fixes.completion_bonus);
         let fixes = fixes_from([
-            true, true, true, true, true, true, true, true, true, true, false, true, true, true, true,
-            false, true, true, true, true,
+            true, true, true, true, true, true, true, true, true, true, false, true, true, true,
+            true, false, true, true, true, true, true,
         ]);
         assert!(!fixes.splash_voice_cap && fixes.paced_actors && fixes.paced_doom);
         assert!(fixes_from([true; FIXES]).all_cheats);

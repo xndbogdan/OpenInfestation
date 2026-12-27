@@ -14,7 +14,9 @@
 
 use super::upscale::{Guides, UpscaleFrame, Upscaler, UpscalerChoice};
 use super::*;
-use crate::scene_feed::{SceneFeed, SceneSurface};
+use crate::scene_feed::{
+    SceneCamera, SceneFeed, SceneSun, SceneSurface, SceneTriangle, SceneVertex,
+};
 use crate::scene_terrain::TerrainMeshVertex;
 use std::{
     collections::HashMap,
@@ -37,6 +39,9 @@ const TRACE_SHARE: f32 = 0.7;
 /// with the time instead, toward its end without reaching it, four fifths
 /// of the way in 16 s.
 const TRACE_CREEP_SECONDS: f32 = 10.0;
+/// How many times at most the tracer is built until it sees
+/// ([`State::seeing`]).
+const BUILD_TRIES: u32 = 3;
 
 static TRACE: &[u8] = include_bytes!("../../shaders/pt_trace.comp.spv");
 /// The same source built as the path pass (`PATHS_PASS`): the bounce light
@@ -131,7 +136,9 @@ const FRAME_FLOATS: usize = 281
     + 7
     + 1
     + 2
-    + 8 * crate::scene_plasma::MOST_HEAT;
+    + 8 * crate::scene_plasma::MOST_HEAT
+    + 2
+    + crate::scene_warpgate::MIRROR_FLOATS * crate::scene_warpgate::MOST_GATES;
 /// How far from the craft's middle its wet line wets what lies under it
 /// (`pt_wet.glsl`'s `craft_wetness`): past its far side.
 const CRAFT_WET_REACH: f32 = 220.0;
@@ -150,8 +157,17 @@ const FIELDS: usize = 2;
 /// The most splashes the water shows a frame: the eruptions and where their
 /// water falls back, then the nearest of retail's.
 pub(super) const SPLASHES: usize = 128;
-/// The most deposited lights the ground shadows a frame: the nearest.
-const LIGHT_SOURCES: usize = 64;
+/// The most lights a frame is lit by one by one: the nearest. As many as
+/// ever reached the view at once in the 22 levels' places looked round
+/// (Helniazine: 178) and some: of 64, those that found no place went out and
+/// came back as the view turned.
+const LIGHT_SOURCES: usize = 256;
+/// The most lines of light beside them that light together (kind 5: the
+/// barriers' beams, the electric fences' bars): the nearest.
+const LINE_SOURCES: usize = 64;
+/// How many cells a side the grid has that says which of the lights reach
+/// where ([`light_cells`]).
+const LIGHT_CELLS: usize = 64;
 /// The most blended sprites and beam segments the water, puddles and metal
 /// mirror, the nearest first.
 const EMITTERS: usize = 256;
@@ -339,6 +355,23 @@ const MASK_OUTSIDE: u8 = 0x40;
 /// Their custom index's bit beside their kind: the radiance cache leaves
 /// them out (pt_trace.comp's `shade_ray`).
 const INSTANCE_OUTSIDE: u32 = 0x80;
+/// The hull of a building open to the eye, which the rays that look for light
+/// from under its roof leave out (pt_trace.comp's `light_mask`).
+const MASK_HULL: u8 = 0x80;
+/// The triangles of the models, then of their masked sprites, that go apart
+/// ([`parted`]), by custom index and mask: those outside the view, and of a
+/// building open to the eye what glows that it misses, and the hull it misses
+/// and sees.
+const PARTS: [(u32, u8); 8] = [
+    (INSTANCE_MODELS | INSTANCE_OUTSIDE, MASK_OUTSIDE),
+    (INSTANCE_MODELS, MASK_MODEL),
+    (INSTANCE_MODELS, MASK_HULL),
+    (INSTANCE_MODELS, MASK_SOLID | MASK_HULL),
+    (INSTANCE_CUTOUT | INSTANCE_OUTSIDE, MASK_OUTSIDE),
+    (INSTANCE_CUTOUT, MASK_MODEL),
+    (INSTANCE_CUTOUT, MASK_HULL),
+    (INSTANCE_CUTOUT, MASK_SOLID | MASK_HULL),
+];
 /// A sky triangle's material bit: its sprite is masked, an opaque object.
 const SKY_OBJECT_MASKED: u32 = 1 << 16;
 /// A model triangle's material bit: its draw fogs it in a fog of its own
@@ -359,6 +392,9 @@ const OUTSIDE_GLOW: u32 = 1 << 20;
 /// the tuning's own brightness (`materials.force_fields.mirror`,
 /// pt_trace.comp's `mirrored_effects`).
 const FIELD_GLOW: u32 = 1 << 21;
+/// A model triangle's material bit: one of a flat wall, whatever curve its
+/// corners' normals tell of ([`crate::scene_feed::SceneTriangle::flat_wall`]).
+const FLAT_WALL: u32 = 1 << 22;
 /// A lit model triangle's material bits: how bright (in 255ths) its
 /// texels must be to shine unlit as painted lamps, none for 0
 /// (the tuning's glow `"texels"`, pt_trace.comp's `model_surface`).
@@ -449,7 +485,8 @@ pub(super) struct Tracer {
     model_lights: [Option<Grown>; FRAMES_IN_FLIGHT],
     /// Retail's splashes on the water, the nearest first.
     splashes: [Option<Grown>; FRAMES_IN_FLIGHT],
-    /// The frame's deposited lights, the nearest first.
+    /// The lights a frame is lit by ([`nearest_sources`]), after a header:
+    /// where the glows and the lines begin.
     sources: [Option<Grown>; FRAMES_IN_FLIGHT],
     /// The spray: its sources, then their drops ([`crate::scene_spray`]).
     spray: [Option<Grown>; FRAMES_IN_FLIGHT],
@@ -472,10 +509,8 @@ pub(super) struct Tracer {
     /// The sunk additive sprites' triangles, not opaque: the water sums
     /// every one its ray crosses.
     glow_blas: Option<Acceleration>,
-    /// The models outside the view and their masked sprites, which only
-    /// the scene's own rays meet (`MASK_OUTSIDE`).
-    outside_blas: Option<Acceleration>,
-    outside_cutout_blas: Option<Acceleration>,
+    /// The triangles that go apart ([`PARTS`]).
+    part_blas: [Option<Acceleration>; PARTS.len()],
     tlas: Option<Acceleration>,
     ground: Option<Ground>,
     /// Each ground tile's bottom level, X-major (none for an empty tile).
@@ -545,7 +580,8 @@ pub(super) struct Tracer {
     /// The resolved colour and its motion, at the render size.
     color: Option<Image>,
     motion: Option<Image>,
-    /// The depth at the display's size, when the tracer renders smaller.
+    /// The depth at the display's own pixels, when the tracer renders
+    /// smaller or jittered.
     display_depth: Option<Image>,
     /// FSR's context and its output at the display's size.
     upscaler: Option<Upscaler>,
@@ -613,8 +649,9 @@ pub(super) struct Tracer {
 }
 
 impl Tracer {
-    /// Make the tracer, `made` following its pipelines as they compile.
-    pub(super) unsafe fn new(core: &Core, made: &BuildProgress) -> Result<Self, VkDeviceError> {
+    /// Make the tracer, `made` following its pipelines as they compile; `tried`
+    /// counts those made before it that saw nothing ([`State::seeing`]).
+    unsafe fn new(core: &Core, made: &BuildProgress, tried: u32) -> Result<Self, VkDeviceError> {
         let device = &core.device;
         let binding = |index: u32, kind: vk::DescriptorType, count: u32| {
             vk::DescriptorSetLayoutBinding::default()
@@ -790,8 +827,7 @@ impl Tracer {
             sky_blas: None,
             cutout_blas: None,
             glow_blas: None,
-            outside_blas: None,
-            outside_cutout_blas: None,
+            part_blas: Default::default(),
             tlas: None,
             ground: None,
             ground_tiles: Vec::new(),
@@ -861,7 +897,7 @@ impl Tracer {
         // caller destroys it.
         // The watchdog gives a frame waiting on the compile its own time.
         crate::crash_log::compiling(true);
-        let built = tracer.build(core, made);
+        let built = tracer.build(core, made, tried);
         crate::crash_log::compiling(false);
         match built {
             Ok(()) => {
@@ -877,7 +913,12 @@ impl Tracer {
         }
     }
 
-    unsafe fn build(&mut self, core: &Core, made: &BuildProgress) -> Result<(), VkDeviceError> {
+    unsafe fn build(
+        &mut self,
+        core: &Core,
+        made: &BuildProgress,
+        tried: u32,
+    ) -> Result<(), VkDeviceError> {
         let device = &core.device;
         let set_layouts = [self.set_layout];
         self.layout = device
@@ -886,8 +927,12 @@ impl Tracer {
                 None,
             )
             .map_err(call("tracer pipeline layout"))?;
-        let words = ash::util::read_spv(&mut std::io::Cursor::new(TRACE))
+        let mut words = ash::util::read_spv(&mut std::io::Cursor::new(TRACE))
             .expect("embedded SPIR-V is whole words");
+        // The generator's version, which means nothing to a compiler: with
+        // another one the driver compiles anew rather than hand back what it
+        // kept of the last try.
+        words[2] += tried;
         self.trace_module = device
             .create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&words), None)
             .map_err(call("tracer shader"))?;
@@ -1382,12 +1427,11 @@ impl Tracer {
                 self.sky_blas.take(),
                 self.cutout_blas.take(),
                 self.glow_blas.take(),
-                self.outside_blas.take(),
-                self.outside_cutout_blas.take(),
                 self.tlas.take(),
                 self.detail_blas.take(),
             ]
             .into_iter()
+            .chain(std::mem::take(&mut self.part_blas))
             .chain(std::mem::take(&mut self.ground_tiles))
             .flatten()
             {
@@ -1655,6 +1699,7 @@ pub(super) struct TracerBuild {
     thread: std::thread::JoinHandle<Result<Fresh, VkDeviceError>>,
     made: Arc<BuildProgress>,
     started: std::time::Instant,
+    tried: u32,
 }
 
 /// A tracer its build's thread made.
@@ -1681,7 +1726,8 @@ impl Shared {
 }
 
 impl TracerBuild {
-    pub(super) fn start(core: &Core) -> Result<Self, VkDeviceError> {
+    /// The build after `tried` whose tracers saw nothing ([`State::seeing`]).
+    fn start(core: &Core, tried: u32) -> Result<Self, VkDeviceError> {
         let made = Arc::new(BuildProgress::default());
         let shared = Shared(core);
         let counted = Arc::clone(&made);
@@ -1689,13 +1735,14 @@ impl TracerBuild {
             .name("vulkan shaders".into())
             // SAFETY: see `Shared`.
             .spawn(move || {
-                unsafe { Tracer::new(shared.core(), &counted) }.map(|t| Fresh(Box::new(t)))
+                unsafe { Tracer::new(shared.core(), &counted, tried) }.map(|t| Fresh(Box::new(t)))
             })
             .map_err(|error| VkDeviceError::Thread(error.to_string()))?;
         Ok(Self {
             thread,
             made,
             started: std::time::Instant::now(),
+            tried,
         })
     }
 
@@ -2028,6 +2075,10 @@ pub(super) struct FrameShape<'a> {
     /// the tracer's where it has its ground (a world's view and the
     /// briefing's pane alike), the raster's sky always.
     pub world_view: bool,
+    /// The low and high ground ([`crate::scene_terrain::TerrainMesh`]'s) the
+    /// mist and the fog lie by where the feed holds no ground: a warpgate's
+    /// far world under the tracer.
+    pub levels: Option<[f32; 2]>,
     /// The water shows its memory this frame (`wave_field.rs`).
     pub waves: bool,
 }
@@ -2047,6 +2098,68 @@ pub(super) struct FrameBlock {
     /// Rain, snow or a struck crystal's arcs to lay over the frame (the
     /// raster sky's over pass, skipped without them).
     pub over: bool,
+}
+
+/// The frame block of the world a warpgate in `feed`'s frame leads to
+/// (its `far_sky`), as the sky's cube pass reads it: that world's own
+/// colours, sun and tuned sky and clouds, at this frame's clocks, seen from
+/// where a craft arrives in it; none where no gate shows or that world has
+/// no modern sky (its painted one is not made here).
+pub(super) fn far_block(
+    feed: &SceneFeed,
+    display: [u32; 2],
+    modern: crate::modern_settings::ModernSettings,
+) -> Option<(crate::object_runtime::GateExit, [f32; FRAME_FLOATS])> {
+    let far = feed.far_sky.as_deref()?;
+    let mut camera = feed.camera;
+    camera.eye = far.eye.map(f64::from);
+    let far_feed = SceneFeed {
+        camera,
+        world: far.world,
+        sky: far.sky,
+        fog: crate::scene_feed::SceneFog {
+            color: far.fog_color,
+            far_color: far.far_color,
+            start: far.fade[0],
+            end: far.fade[1],
+            ..feed.fog
+        },
+        sun: far.sun,
+        light_base: Some(far.light_base),
+        nightfall: far.nightfall,
+        clock_micros: feed.clock_micros,
+        water_clock: feed.water_clock,
+        ..SceneFeed::default()
+    };
+    let shape = FrameShape {
+        cloud_shots: &[],
+        display,
+        extent: display,
+        upscaled: false,
+        ray_reconstruction: false,
+        jitter: [0.0; 2],
+        view: PreviousView::of(&camera, display),
+        previous: None,
+        frame_index: 0,
+        water_count: 0,
+        sky_count: 0,
+        cutout_first: 0,
+        glow_first: 0,
+        source_count: 0,
+        splash_count: 0,
+        spray_sources: 0,
+        emitter_count: 0,
+        emissive_groups: 0,
+        effect_mirrors: 0.0,
+        water_texture: -1.0,
+        water_hue: [0.3, 0.5, 0.55],
+        grid: None,
+        world_view: true,
+        levels: far.levels,
+        waves: false,
+    };
+    let written = frame_block(&far_feed, &shape, modern);
+    written.modern_sky.then_some((far.exit, written.block))
 }
 
 /// Write the frame block for `feed` as `shape` has it, under the player's
@@ -2071,6 +2184,9 @@ pub(super) fn frame_block(
     let fog = tuning.fog_at(feed.world, feed.darkened);
     let fog_end = feed.fog.end.max(camera.near * 2.0);
     let terrain = feed.terrain.as_deref();
+    let levels = terrain
+        .map(|terrain| [terrain.low, terrain.high])
+        .or(shape.levels);
     let distance_fog = feed.fog.far_ring && !feed.infrared && terrain.is_some();
     let haze_reach = if feed.infrared {
         fog_end + 1.0
@@ -2089,7 +2205,7 @@ pub(super) fn frame_block(
     } else {
         haze_reach
     };
-    let mist_density = match terrain {
+    let mist_density = match levels {
         Some(_) if !feed.infrared => fog.density.max(0.0) * 1000.0 / fog_end,
         _ => 0.0,
     };
@@ -2213,7 +2329,7 @@ pub(super) fn frame_block(
     put(&[
         mist_density,
         fog.height,
-        terrain.map_or(0.0, |terrain| terrain.low) + fog.base,
+        levels.map_or(0.0, |[low, _]| low) + fog.base,
         fog.floor.clamp(0.0, 1.0),
         fog.anisotropy.clamp(-0.95, 0.95),
         (fog.sun * lighting.shafts.max(0.0)).clamp(0.0, 1.0),
@@ -2493,7 +2609,7 @@ pub(super) fn frame_block(
         // without the wall it stood as up to the eye (2026-10-29: the top
         // part of the fog rose a bit too much); the sky below the horizon
         // takes the fog's colour in the composite.
-        (terrain.map_or(0.0, |terrain| terrain.high) + fog.top)
+        (levels.map_or(0.0, |[_, high]| high) + fog.top)
             .max(view.eye[1] - fog.lag.clamp(0.0, 1.0) * fog.band.max(1.0)),
         fog.band.max(1.0),
         fog.above.clamp(0.0, 1.0),
@@ -2737,6 +2853,18 @@ pub(super) fn frame_block(
     ]);
     for slot in 0..crate::scene_plasma::MOST_HEAT {
         put(&heat.get(slot).copied().unwrap_or_default());
+    }
+    put(&[water_look.ground_glow.max(0.0)]);
+    // The open gates' surfaces, which the mirrors show whatever their
+    // share of the blended effects (none under thermal vision).
+    let gates: &[crate::scene_warpgate::SceneGate] = if feed.infrared { &[] } else { &feed.gates };
+    let shown = gates.len().min(crate::scene_warpgate::MOST_GATES);
+    put(&[shown as f32]);
+    for slot in 0..crate::scene_warpgate::MOST_GATES {
+        put(&gates.get(slot).map_or(
+            [0.0; crate::scene_warpgate::MIRROR_FLOATS],
+            crate::scene_warpgate::mirror_floats,
+        ));
     }
     debug_assert_eq!(at, FRAME_FLOATS);
     FrameBlock {
@@ -3015,10 +3143,16 @@ impl State {
             }
             return Ok(());
         }
-        let mut tracer = match (self.tracer.take(), self.tracer_build.take()) {
-            (Some(tracer), _) => tracer,
-            (None, Some(build)) => build.join()?,
-            (None, None) => Box::new(Tracer::new(core, &BuildProgress::default())?),
+        let mut tracer = loop {
+            match (self.tracer.take(), self.tracer_build.take()) {
+                (Some(tracer), _) => break tracer,
+                (None, Some(build)) => {
+                    if let Some(tracer) = self.seeing(core, build)? {
+                        break tracer;
+                    }
+                }
+                (None, None) => self.tracer_build = Some(TracerBuild::start(core, 0)?),
+            }
         };
         let _scope = crate::cpu_profile::scope("trace: record");
         // No wait for the frames in flight: the buffers, descriptor sets and
@@ -3047,11 +3181,14 @@ impl State {
         }
         let mut tracer = match (self.tracer.take(), self.tracer_build.take()) {
             (Some(tracer), _) => tracer,
-            (None, Some(build)) if build.finished() => build.join()?,
+            (None, Some(build)) if build.finished() => match self.seeing(core, build)? {
+                Some(tracer) => tracer,
+                None => return Ok(0.0),
+            },
             (None, build) => {
                 let build = match build {
                     Some(build) => build,
-                    None => TracerBuild::start(core)?,
+                    None => TracerBuild::start(core, 0)?,
                 };
                 let share = build.share();
                 self.tracer_build = Some(build);
@@ -3061,6 +3198,87 @@ impl State {
         let result = self.prepare_upscaler(core, &mut tracer, target);
         self.tracer = Some(tracer);
         result.map(|()| 1.0)
+    }
+
+    /// The tracer `build` made, or none when it sees nothing and the next
+    /// build is on its way. Rarely (3 of some 1,200 fresh compiles on an
+    /// RTX 5080, driver 621.24, 2026-12-26, one in a program that did nothing
+    /// else) the driver compiles the trace's shader, by far the largest, wrong
+    /// and reports no error: the ground stays black. It keeps what it
+    /// compiled, so every later start of that build was black too.
+    unsafe fn seeing(
+        &mut self,
+        core: &Core,
+        build: TracerBuild,
+    ) -> Result<Option<Box<Tracer>>, VkDeviceError> {
+        let tried = build.tried + 1;
+        let mut tracer = build.join()?;
+        match self.sees(core, &mut tracer) {
+            Ok(true) => {}
+            Ok(false) if tried < BUILD_TRIES => {
+                eprintln!(
+                    "Infestation: the driver compiled the path tracer wrong; compiling it again"
+                );
+                tracer.destroy(core, &mut self.allocator);
+                self.tracer_build = Some(TracerBuild::start(core, tried)?);
+                return Ok(None);
+            }
+            Ok(false) => eprintln!("Infestation: the path tracer sees nothing after {tried} tries"),
+            Err(error) => {
+                self.tracer = Some(tracer);
+                return Err(error);
+            }
+        }
+        Ok(Some(tracer))
+    }
+
+    /// Whether `tracer` sees a wall in the sun, traced into a small picture of
+    /// its own. The frames after it start afresh, as after another world's.
+    unsafe fn sees(&mut self, core: &Core, tracer: &mut Tracer) -> Result<bool, VkDeviceError> {
+        const SIZE: [u32; 2] = [64; 2];
+        let mut feed = SceneFeed::default();
+        feed.begin(SceneCamera {
+            basis: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            focal: [32.0; 2],
+            centre: [32.0; 2],
+            native: SIZE,
+            near: 1.0,
+            far: 1000.0,
+            ..Default::default()
+        });
+        feed.sun = SceneSun {
+            direction: [0.0, 0.0, -1.0],
+            color: [1.0; 3],
+            ambient: [0.0; 3],
+        };
+        feed.fog.start = 900.0;
+        feed.fog.end = 1000.0;
+        feed.sky = [0.0; 3];
+        // Off the middle, where the rays of 63 pixels ran along the edge its
+        // two triangles share.
+        let wall = [[-1.0, -1.0], [-1.0, 1.0], [1.0, 1.0], [1.0, -1.0]].map(|[x, y]| SceneVertex {
+            position: [100.0 * x + 3.0, 100.0 * y, 50.0],
+            color: [255; 4],
+            ..Default::default()
+        });
+        feed.polygon(&wall, None, SceneSurface::Opaque, None, None, false);
+        let target = self.target(core, SIZE)?;
+        let modern = std::mem::replace(
+            &mut self.modern,
+            crate::modern_settings::ModernSettings {
+                anti_aliasing: crate::modern_settings::AntiAliasing::Off,
+                ..Default::default()
+            },
+        );
+        let traced = self.trace_with(core, tracer, &target, &feed, &[]);
+        self.modern = modern;
+        let pixels = traced.and_then(|()| self.read_image(core, &target.color));
+        self.targets.push(target);
+        (self.graded, self.traced_fog, self.traced_clouds) = (None, false, false);
+        (tracer.previous, tracer.cache_world, tracer.last_frame) = (None, None, None);
+        (tracer.jitter_index, tracer.parity, tracer.frame_index) = (0, 0, 0);
+        // 243 of 255 all over where it sees.
+        Ok(pixels?.chunks_exact(4).all(|pixel| pixel[0] > 64))
     }
 
     /// [`Self::prepare_trace`]'s upscaler, as [`Self::trace_with`] chooses
@@ -3215,31 +3433,19 @@ impl State {
         let (cutouts, models): (Vec<_>, Vec<_>) = models
             .into_iter()
             .partition(|triangle: &&crate::scene_feed::SceneTriangle| triangle.cutout);
-        // Each kind's models outside the view after the view's own, in a
-        // bottom level of their own the eye's rays leave out; its record
-        // offset is the view's count, so the shaders find their triangles
-        // past the view's (pt_trace.comp's hit_surface).
-        let (outside, models): (Vec<_>, Vec<_>) = models
-            .into_iter()
-            .partition(|triangle: &&crate::scene_feed::SceneTriangle| triangle.culled);
-        let (outside_cutouts, cutouts): (Vec<_>, Vec<_>) = cutouts
-            .into_iter()
-            .partition(|triangle: &&crate::scene_feed::SceneTriangle| triangle.culled);
+        // Those of each kind that go apart (PARTS), in bottom levels of their
+        // own, come after the others.
+        let (models, [triangle_count, model_parts @ ..]) = parted(models);
+        let (cutouts, [cutout_count, cutout_parts @ ..]) = parted(cutouts);
         let water_count = water.len() as u32;
         let sky_count = sky.len() as u32;
-        let triangle_count = models.len() as u32;
-        let outside_count = outside.len() as u32;
-        let cutout_count = cutouts.len() as u32;
-        let outside_cutout_count = outside_cutouts.len() as u32;
         let glow_count = glows.len() as u32;
         let ordered = || {
             water
                 .iter()
                 .chain(&sky)
                 .chain(&models)
-                .chain(&outside)
                 .chain(&cutouts)
-                .chain(&outside_cutouts)
                 .chain(&glows)
                 .copied()
         };
@@ -3420,6 +3626,9 @@ impl State {
                 }
                 if triangle.own_fog {
                     material |= OWN_FOG;
+                }
+                if triangle.flat_wall {
+                    material |= FLAT_WALL;
                 }
                 if look.is_some_and(|look| look.crystal) {
                     material |= CRYSTAL;
@@ -3748,17 +3957,29 @@ impl State {
         // sunk glows' bottom levels, rebuilt each frame over their ranges of
         // the feed's triangles; all opaque but the masked sprites' and the
         // glows'.
-        let outside_first = water_count + sky_count + triangle_count;
-        let cutout_first = outside_first + outside_count;
-        let outside_cutout_first = cutout_first + cutout_count;
-        let glow_first = outside_cutout_first + outside_cutout_count;
+        let model_first = water_count + sky_count;
+        let cutout_first = model_first + models.len() as u32;
+        let glow_first = cutout_first + cutouts.len() as u32;
+        let part_counts = [model_parts, cutout_parts];
+        let part_counts = part_counts.as_flattened();
+        // How many of its kind go before each part: its record offset, so the
+        // shaders find its triangles past them (pt_trace.comp's hit_surface).
+        let part_offsets: [u32; PARTS.len()] = std::array::from_fn(|part| {
+            let kind = part - part % model_parts.len();
+            let others = if kind == 0 {
+                triangle_count
+            } else {
+                cutout_count
+            };
+            others + part_counts[kind..part].iter().sum::<u32>()
+        });
         let vertex_stride = std::mem::size_of::<crate::scene_feed::SceneVertex>() as u64;
         let max_vertex = feed.vertices.len().saturating_sub(1) as u32;
         let model_geometries = [triangle_geometry(
             vertex_address,
             vertex_stride,
             max_vertex,
-            index_address + u64::from(water_count + sky_count) * 12,
+            index_address + u64::from(model_first) * 12,
             true,
         )];
         let sky_geometries = [triangle_geometry(
@@ -3789,20 +4010,17 @@ impl State {
             index_address + u64::from(glow_first) * 12,
             false,
         )];
-        let outside_geometries = [triangle_geometry(
-            vertex_address,
-            vertex_stride,
-            max_vertex,
-            index_address + u64::from(outside_first) * 12,
-            true,
-        )];
-        let outside_cutout_geometries = [triangle_geometry(
-            vertex_address,
-            vertex_stride,
-            max_vertex,
-            index_address + u64::from(outside_cutout_first) * 12,
-            false,
-        )];
+        let part_geometries: [_; PARTS.len()] = std::array::from_fn(|part| {
+            let masked = PARTS[part].0 & !INSTANCE_OUTSIDE == INSTANCE_CUTOUT;
+            let kind_first = if masked { cutout_first } else { model_first };
+            [triangle_geometry(
+                vertex_address,
+                vertex_stride,
+                max_vertex,
+                index_address + u64::from(kind_first + part_offsets[part]) * 12,
+                !masked,
+            )]
+        });
         let fast_build = |geometries| {
             vk::AccelerationStructureBuildGeometryInfoKHR::default()
                 .ty(vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL)
@@ -3818,9 +4036,9 @@ impl State {
         let sky_bottom = (sky_count > 0).then(|| fast_build(&sky_geometries));
         let cutout_bottom = (cutout_count > 0).then(|| fast_build(&cutout_geometries));
         let glow_bottom = (glow_count > 0).then(|| fast_build(&glow_geometries));
-        let outside_bottom = (outside_count > 0).then(|| fast_build(&outside_geometries));
-        let outside_cutout_bottom =
-            (outside_cutout_count > 0).then(|| fast_build(&outside_cutout_geometries));
+        let part_bottoms: [_; PARTS.len()] = std::array::from_fn(|part| {
+            (part_counts[part] > 0).then(|| fast_build(&part_geometries[part]))
+        });
         let mut bottom_sizes = vk::AccelerationStructureBuildSizesInfoKHR::default();
         if let Some(info) = &bottom {
             loader.get_acceleration_structure_build_sizes(
@@ -3896,35 +4114,25 @@ impl State {
                 glow_sizes.acceleration_structure_size,
             )?;
         }
-        let mut outside_sizes = vk::AccelerationStructureBuildSizesInfoKHR::default();
-        if let Some(info) = &outside_bottom {
+        let mut part_scratch = 0;
+        for (part, info) in part_bottoms.iter().enumerate() {
+            let Some(info) = info else {
+                continue;
+            };
+            let mut sizes = vk::AccelerationStructureBuildSizesInfoKHR::default();
             loader.get_acceleration_structure_build_sizes(
                 vk::AccelerationStructureBuildTypeKHR::DEVICE,
                 info,
-                &[outside_count],
-                &mut outside_sizes,
+                &[part_counts[part]],
+                &mut sizes,
             );
             self.acceleration(
                 core,
-                &mut tracer.outside_blas,
+                &mut tracer.part_blas[part],
                 vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL,
-                outside_sizes.acceleration_structure_size,
+                sizes.acceleration_structure_size,
             )?;
-        }
-        let mut outside_cutout_sizes = vk::AccelerationStructureBuildSizesInfoKHR::default();
-        if let Some(info) = &outside_cutout_bottom {
-            loader.get_acceleration_structure_build_sizes(
-                vk::AccelerationStructureBuildTypeKHR::DEVICE,
-                info,
-                &[outside_cutout_count],
-                &mut outside_cutout_sizes,
-            );
-            self.acceleration(
-                core,
-                &mut tracer.outside_cutout_blas,
-                vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL,
-                outside_cutout_sizes.acceleration_structure_size,
-            )?;
+            part_scratch = part_scratch.max(sizes.build_scratch_size);
         }
 
         // The top level: the models at the eye, and the ground's tiles round
@@ -3968,27 +4176,12 @@ impl State {
             let address = address_of(&tracer.glow_blas).expect("made above");
             instances.push(instance([0.0; 3], INSTANCE_GLOW, MASK_GLOW, address));
         }
-        // The models outside the view go by their kind's custom index, marked
-        // outside, their first triangle past the view's in the record offset.
-        for (built, slot, kind, first) in [
-            (
-                outside_bottom.is_some(),
-                &tracer.outside_blas,
-                INSTANCE_MODELS,
-                triangle_count,
-            ),
-            (
-                outside_cutout_bottom.is_some(),
-                &tracer.outside_cutout_blas,
-                INSTANCE_CUTOUT,
-                cutout_count,
-            ),
-        ] {
-            if built {
-                let address = address_of(slot).expect("made above");
-                let mut placed = instance([0.0; 3], kind | INSTANCE_OUTSIDE, MASK_OUTSIDE, address);
+        for (part, (custom_index, mask)) in PARTS.into_iter().enumerate() {
+            if part_bottoms[part].is_some() {
+                let address = address_of(&tracer.part_blas[part]).expect("made above");
+                let mut placed = instance([0.0; 3], custom_index, mask, address);
                 placed.instance_shader_binding_table_record_offset_and_flags = vk::Packed24_8::new(
-                    first,
+                    part_offsets[part],
                     vk::GeometryInstanceFlagsKHR::TRIANGLE_FACING_CULL_DISABLE.as_raw() as u8,
                 );
                 instances.push(placed);
@@ -4089,8 +4282,7 @@ impl State {
             .max(sky_sizes.build_scratch_size)
             .max(cutout_sizes.build_scratch_size)
             .max(glow_sizes.build_scratch_size)
-            .max(outside_sizes.build_scratch_size)
-            .max(outside_cutout_sizes.build_scratch_size)
+            .max(part_scratch)
             .max(top_sizes.build_scratch_size)
             + alignment;
         self.grown(
@@ -4197,23 +4389,11 @@ impl State {
                 glow_count,
             );
         }
-        if let Some(info) = outside_bottom {
-            build(
-                info,
-                tracer.outside_blas.as_ref().expect("made above").handle,
-                outside_count,
-            );
-        }
-        if let Some(info) = outside_cutout_bottom {
-            build(
-                info,
-                tracer
-                    .outside_cutout_blas
-                    .as_ref()
-                    .expect("made above")
-                    .handle,
-                outside_cutout_count,
-            );
+        for (part, info) in part_bottoms.into_iter().enumerate() {
+            if let Some(info) = info {
+                let target = tracer.part_blas[part].as_ref().expect("made above");
+                build(info, target.handle, part_counts[part]);
+            }
         }
         build(top, tlas, instance_count);
         stamp(2);
@@ -4409,13 +4589,13 @@ impl State {
         )?;
         Self::write(&mut tracer.splashes[slot], splash_bytes)?;
 
-        // The frame's deposited lights, the nearest first, for the ground's
-        // shadowed light.
+        // The lights the frame is lit by one by one.
         // Each light: where, its reach, its colour, its kind, where it shines
         // from (or a glow's other end, or a dome's height and reach), its
-        // heat, how far across it is (0: a point), and a tube's plasma now
-        // (crate::scene_plasma::flow; 1 and 0 for any other light).
-        let mut sources: Vec<[f32; 15]> = grid.map_or_else(Vec::new, |grid| {
+        // heat, how far across it is (0: a point), a tube's plasma now
+        // (crate::scene_plasma::flow; 1 and 0 for any other light), and
+        // whether water mirrors it as it does its model (SceneGlow::mounted).
+        let mut sources: Vec<[f32; 16]> = grid.map_or_else(Vec::new, |grid| {
             grid.sources
                 .iter()
                 .map(|source| {
@@ -4439,6 +4619,7 @@ impl State {
                         // A point: the shaders' LIGHT_SIZE.
                         0.0,
                         1.0,
+                        0.0,
                         0.0,
                     ]
                 })
@@ -4497,9 +4678,10 @@ impl State {
             };
             let energy = if faces > 0.0 { held / faces } else { 1.0 };
             // A glow shines as much as its sprites hold light against a
-            // crystal's (GLOW_ENERGY); the shots' and the tinted ones keep
-            // the tuning's strength.
-            let shine = if faces > 0.0 && glow.model != crate::world_scene::SHOT_GLOWS {
+            // crystal's (GLOW_ENERGY); the shots', the barriers' and the
+            // tinted ones keep the tuning's strength.
+            let gathered = !glow.shaft && glow.model != crate::world_scene::SHOT_GLOWS;
+            let shine = if faces > 0.0 && gathered {
                 energy / GLOW_ENERGY
             } else {
                 1.0
@@ -4523,20 +4705,28 @@ impl State {
             }
             // A line glow the tuning makes (`"line"`: the transformer's
             // core) a tube, lit from a point along it at random (kind 4); a
-            // laser's beam stays lit from its nearest point.
+            // laser's beam stays lit from its nearest point, and a barrier's
+            // beams light together (kind 5).
             let tube = glow.line.is_some() && glow.end.is_some();
-            let kind = if tube { 4.0 } else { 2.0 };
+            let kind = if tube {
+                4.0
+            } else if glow.shaft {
+                5.0
+            } else {
+                2.0
+            };
             // A tube burns as plasma, in the phase of where it stands.
             let [swell, ripple] = if tube {
                 let [eye_x, _, eye_z] = feed.camera.eye;
-                let phase =
-                    crate::scene_plasma::phase(eye_x + f64::from(x), eye_z + f64::from(z));
+                let phase = crate::scene_plasma::phase(eye_x + f64::from(x), eye_z + f64::from(z));
                 crate::scene_plasma::flow(feed.clock_micros, phase)
             } else {
                 [1.0, 0.0]
             };
+            let mounted = f32::from(u8::from(glow.mounted));
             sources.push([
                 x, y, z, glow.reach, r, g, b, kind, ex, ey, ez, heat, glow.size, swell, ripple,
+                mounted,
             ]);
         }
         // The Force Fields' domes (kind 3): their surface lights what is
@@ -4554,7 +4744,10 @@ impl State {
             * if feed.infrared {
                 1.0
             } else {
-                crate::modern_tuning::current().sky(feed.world).daylight.clamp(0.0, 1.0)
+                crate::modern_tuning::current()
+                    .sky(feed.world)
+                    .daylight
+                    .clamp(0.0, 1.0)
             };
         let daylight = materials.force_fields.daylight;
         let strength = if daylight > 0.0 {
@@ -4600,35 +4793,28 @@ impl State {
                     dome.height,
                     1.0,
                     0.0,
+                    0.0,
                 ]);
             }
         }
-        let source_dist2 = |s: &[f32; 15]| {
-            if (s[7] - 3.0).abs() < 0.5 {
-                // A dome: its surface's nearest the eye, less its reach.
-                let point = dome_point([s[0], s[1], s[2]], s[3], s[8], [0.0; 3]);
-                let distance =
-                    (point.iter().map(|axis| axis * axis).sum::<f32>().sqrt() - s[9]).max(0.0);
-                return distance * distance;
-            }
-            let [dx, dz] = [s[8] - s[0], s[10] - s[2]];
-            let len2 = dx * dx + dz * dz;
-            let t = if len2 > 0.0 && s[7] > 1.5 {
-                (-(s[0] * dx + s[2] * dz) / len2).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            let [px, pz] = [s[0] + dx * t, s[2] + dz * t];
-            px * px + pz * pz
-        };
-        sources.sort_by(|a, b| source_dist2(a).total_cmp(&source_dist2(b)));
-        sources.truncate(LIGHT_SOURCES);
+        let kinds_from = nearest_sources(&mut sources, &feed.camera);
         let source_count = sources.len();
-        let source_bytes = bytes_of(&sources);
+        let (corner, words, cells) = light_cells(&sources);
+        let head = kinds_from.map(|from| from as f32);
+        sources.resize(LIGHT_SOURCES + LINE_SOURCES, [0.0; 16]);
+        let listed: Vec<u32> = head
+            .into_iter()
+            .chain(corner)
+            .chain([words as f32])
+            .chain(sources.into_iter().flatten())
+            .map(f32::to_bits)
+            .chain(cells)
+            .collect();
+        let source_bytes = bytes_of(&listed);
         self.grown(
             core,
             &mut tracer.sources[slot],
-            source_bytes.len().max(4) as u64,
+            source_bytes.len() as u64,
             vk::BufferUsageFlags::STORAGE_BUFFER,
             MemoryLocation::CpuToGpu,
         )?;
@@ -4661,7 +4847,9 @@ impl State {
         let mut emitters: Vec<[f32; 12]> = if effect_mirrors > 0.0 {
             feed.emitters
                 .iter()
-                .filter(|emitter| !under_water(emitter))
+                // A shaft of light can stand in the water: the shader mirrors
+                // the part over it and shows the rest through it.
+                .filter(|emitter| emitter.shaft || !under_water(emitter))
                 .filter_map(|emitter| {
                     let slot = emitter
                         .texture
@@ -4682,7 +4870,7 @@ impl State {
                         sx,
                         sy,
                         sz,
-                        0.0,
+                        if emitter.shaft { 1.0 } else { 0.0 },
                     ])
                 })
                 .collect()
@@ -4778,7 +4966,7 @@ impl State {
         let previous = tracer
             .previous
             .filter(|previous| previous.extent == extent && previous.native == camera.native)
-            .filter(|_| tracer.thermal_ran == feed.infrared && !switched);
+            .filter(|_| tracer.thermal_ran == feed.infrared && !switched && !camera.cut);
         let ray_reconstruction = matches!(choice, UpscalerChoice::DlssRr(_));
         let FrameBlock {
             block,
@@ -4819,6 +5007,7 @@ impl State {
                     .map_or([0.3, 0.5, 0.55], |texture| texture.mean_colour()),
                 grid,
                 world_view: feed.terrain.is_some(),
+                levels: None,
                 waves,
             },
             self.modern,
@@ -4870,8 +5059,17 @@ impl State {
             clouded,
             true,
         );
+        // The sky of the world the nearest warpgate leads to, for its
+        // surface.
+        let far_made = match (&sky_views, far_block(feed, display, self.modern)) {
+            (Ok(_), Some((exit, block))) => {
+                sky.record_far(self, core, command, exit, bytes_of(&block), true)
+            }
+            _ => Ok(()),
+        };
         self.sky = Some(sky);
         let sky_views = sky_views?;
+        far_made?;
         stamp(3);
         // The images, at the target's size, all kept in the general layout.
         self.traced_image(core, &mut tracer.albedo, COLOR_IMAGE, extent)?;
@@ -4960,7 +5158,7 @@ impl State {
             tracer.cache_world = Some(feed.world);
         }
         tracer.pane_ran = feed.clip.is_some();
-        if smaller {
+        if jittered {
             self.traced_image(core, &mut tracer.display_depth, TRACED_DEPTH, display)?;
         }
         // The upscaler for this choice and these sizes, and its output.
@@ -5046,7 +5244,7 @@ impl State {
         let object_motion = made(&tracer.object_motion);
         let color = made(&tracer.color);
         let motion = made(&tracer.motion);
-        let display_depth = smaller.then(|| made(&tracer.display_depth));
+        let display_depth = jittered.then(|| made(&tracer.display_depth));
         let upscaled = upscaling.then(|| made(&tracer.upscaled));
         let guides = tracer.guides.each_ref().map(made);
         let aa_history = [
@@ -5557,12 +5755,12 @@ impl State {
         tracer.mist_ran = mist;
         tracer.mist_under = feed.eye_under;
         stamp(6);
-        // The colour and its motion at the render size, then the display's
-        // depth when the tracer renders smaller.
+        // The colour and its motion at the render size, then the depth at the
+        // display's own pixels when the tracer renders smaller or jittered.
         run(tracer.resolve, tracer.resolve_layout, resolve_set);
         core.device.cmd_dispatch(command, groups[0], groups[1], 1);
         pass_barrier(core, command);
-        if smaller {
+        if jittered {
             run(tracer.depth_pass, tracer.layout, set);
             core.device
                 .cmd_dispatch(command, display[0].div_ceil(8), display[1].div_ceil(8), 1);
@@ -5911,6 +6109,22 @@ impl State {
     }
 }
 
+/// The triangles of one kind with those that go apart ([`PARTS`]) after the
+/// others, and how many there are of the others and of each part.
+fn parted(kind: Vec<&SceneTriangle>) -> (Vec<&SceneTriangle>, [u32; 1 + PARTS.len() / 2]) {
+    let mut parts: [Vec<_>; 1 + PARTS.len() / 2] = Default::default();
+    for triangle in kind {
+        let part = match (triangle.open, triangle.hull) {
+            (true, false) => 2,
+            (true, true) => 3,
+            (false, true) => 4,
+            (false, false) => usize::from(triangle.culled),
+        };
+        parts[part].push(triangle);
+    }
+    (parts.concat(), parts.map(|part| part.len() as u32))
+}
+
 /// Triangle geometry for a bottom level: positions at the start of each
 /// `stride`-byte vertex, 32-bit indices, opaque.
 fn triangle_geometry<'a>(
@@ -6043,10 +6257,187 @@ fn view_to_clip(camera: &crate::scene_feed::SceneCamera) -> [f32; 16] {
     ]
 }
 
+/// Leaves the [`LIGHT_SOURCES`] of `sources` nearest the eye, the nearest
+/// first, and the [`LINE_SOURCES`] nearest of the lines that light together:
+/// counted with the others, a fence's thirty bars put the lamps past them
+/// out. Past that many, those that can't reach into the view give way first.
+/// Then the kinds stand apart, retail's deposited lights, the glows, the
+/// lines, and where the glows and the lines begin is returned, so that
+/// `pt_trace.comp`'s loops can leave out the kinds they have no use for.
+fn nearest_sources(
+    sources: &mut Vec<[f32; 16]>,
+    camera: &crate::scene_feed::SceneCamera,
+) -> [usize; 2] {
+    let dome = |s: &[f32; 16]| (s[7] - 3.0).abs() < 0.5;
+    let dist2 = |s: &[f32; 16]| {
+        if dome(s) {
+            // Its surface's nearest the eye, less its reach.
+            let point = dome_point([s[0], s[1], s[2]], s[3], s[8], [0.0; 3]);
+            let distance =
+                (point.iter().map(|axis| axis * axis).sum::<f32>().sqrt() - s[9]).max(0.0);
+            return distance * distance;
+        }
+        let [dx, dz] = [s[8] - s[0], s[10] - s[2]];
+        let len2 = dx * dx + dz * dz;
+        let t = if len2 > 0.0 && s[7] > 1.5 {
+            (-(s[0] * dx + s[2] * dz) / len2).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let [px, pz] = [s[0] + dx * t, s[2] + dz * t];
+        px * px + pz * pz
+    };
+    sources.sort_by(|a, b| dist2(a).total_cmp(&dist2(b)));
+    let line = |s: &[f32; 16]| s[7] > 4.5;
+    let lines = sources.iter().filter(|s| line(s)).count();
+    if lines > LINE_SOURCES || sources.len() - lines > LIGHT_SOURCES {
+        let view = crate::world_scene::ViewFrustum::of(camera);
+        // Stable: the nearest stay first among each.
+        sources.sort_by_key(|s| {
+            let at = [s[0], s[1], s[2]];
+            let (end, reach) = if dome(s) {
+                (at, s[3].max(s[8]) + s[9])
+            } else if s[7] > 1.5 {
+                ([s[8], s[9], s[10]], s[3])
+            } else {
+                (at, s[3])
+            };
+            !view.meets(at, end, reach)
+        });
+        let mut kept = [0; 2];
+        sources.retain(|s| {
+            let kind = usize::from(line(s));
+            kept[kind] += 1;
+            kept[kind] <= [LIGHT_SOURCES, LINE_SOURCES][kind]
+        });
+    }
+    let glow = |s: &[f32; 16]| s[7] > 1.5;
+    sources.sort_by_key(|s| (glow(s), line(s)));
+    [
+        sources.partition_point(|s| !glow(s)),
+        sources.partition_point(|s| !line(s)),
+    ]
+}
+
+/// Which of `sources` reach each cell of a grid laid over the ground round
+/// all they reach, [`LIGHT_CELLS`] a side: the grid's corner (eye-relative X
+/// and Z) and its cells' size, how many words a cell takes, and the cells, a
+/// bit for each light by its place in the list. A lit point then looks only
+/// at its own cell's (`pt_trace.comp`'s `next_light`), which leave none out
+/// that reaches it.
+fn light_cells(sources: &[[f32; 16]]) -> ([f32; 3], usize, Vec<u32>) {
+    // Each light's two ends across the ground, and how far it reaches from
+    // the line between them.
+    let spans: Vec<([f32; 2], [f32; 2], f32)> = sources
+        .iter()
+        .map(|s| {
+            let at = [s[0], s[2]];
+            if (s[7] - 3.0).abs() < 0.5 {
+                // A dome's from its surface.
+                (at, at, s[3] + s[9])
+            } else if s[7] > 1.5 {
+                (at, [s[8], s[10]], s[3])
+            } else {
+                (at, at, s[3])
+            }
+        })
+        .collect();
+    let edge = |axis: usize, sign: f32| {
+        let most = |(at, end, reach): &([f32; 2], [f32; 2], f32)| {
+            (at[axis] * sign).max(end[axis] * sign) + reach
+        };
+        // Compared, not f32::max: a running one here crashes rustc 1.95 (its
+        // LLVM's loop vectorizer) in the release's counting build.
+        let larger = |a: f32, b: f32| if b > a { b } else { a };
+        spans.iter().map(most).fold(f32::MIN, larger) * sign
+    };
+    let words = sources.len().div_ceil(32);
+    if words == 0 {
+        return ([0.0, 0.0, 1.0], 0, Vec::new());
+    }
+    let from = [edge(0, -1.0), edge(1, -1.0)];
+    // A little over, so the far edge falls into the last cell.
+    let size = (edge(0, 1.0) - from[0])
+        .max(edge(1, 1.0) - from[1])
+        .max(1.0)
+        * 1.001
+        / LIGHT_CELLS as f32;
+    // From a cell's middle to its corner, and some for the rounding.
+    let corner = size * 0.71 + 1.0;
+    let mut cells = vec![0_u32; LIGHT_CELLS * LIGHT_CELLS * words];
+    for (index, (at, end, reach)) in spans.iter().enumerate() {
+        let cell =
+            |place: f32, axis: usize| (((place - from[axis]) / size) as usize).min(LIGHT_CELLS - 1);
+        let across = |axis: usize| {
+            cell(at[axis].min(end[axis]) - reach, axis)
+                ..=cell(at[axis].max(end[axis]) + reach, axis)
+        };
+        let way = [end[0] - at[0], end[1] - at[1]];
+        let len2 = way[0] * way[0] + way[1] * way[1];
+        for z in across(1) {
+            for x in across(0) {
+                let off = [
+                    from[0] + (x as f32 + 0.5) * size - at[0],
+                    from[1] + (z as f32 + 0.5) * size - at[1],
+                ];
+                let along = if len2 > 0.0 {
+                    ((off[0] * way[0] + off[1] * way[1]) / len2).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                let apart = (off[0] - way[0] * along).hypot(off[1] - way[1] * along);
+                if apart < reach + corner {
+                    cells[(z * LIGHT_CELLS + x) * words + index / 32] |= 1 << (index % 32);
+                }
+            }
+        }
+    }
+    ([from[0], from[1], size], words, cells)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{dome_point, preparation_share, sprite_energy, FRAME_FLOATS, TRACER_PASSES};
+    use super::{
+        dome_point, light_cells, nearest_sources, preparation_share, sprite_energy, Fresh,
+        TracerBuild, FRAME_FLOATS, LIGHT_CELLS, LIGHT_SOURCES, LINE_SOURCES, TRACER_PASSES,
+    };
     use crate::d3d_texture::test_texture;
+
+    /// A tracer whose trace leaves the world black, as the driver's wrong
+    /// compile of it did, is built again; one that sees is kept.
+    #[test]
+    #[ignore = "opens a Vulkan device; run explicitly"]
+    fn vulkan_a_tracer_that_sees_nothing_is_built_again() {
+        let sdl = sdl2::init().unwrap();
+        let video = sdl.video().unwrap();
+        let mut window = video.window("Tracer check", 64, 64);
+        let window = window.hidden().vulkan().build().unwrap();
+        let device = super::VkDevice::new(&window, true).unwrap();
+        if !device.ray_tracing() {
+            return;
+        }
+        let mut state = device.state.borrow_mut();
+        // SAFETY: the device is alive, and its state this test's alone.
+        unsafe {
+            let build = TracerBuild::start(&device.core, 0).unwrap();
+            let made = std::sync::Arc::clone(&build.made);
+            let mut tracer = build.join().unwrap();
+            // The depth's pass, which shares the trace's inputs, lights nothing.
+            std::mem::swap(&mut tracer.pipeline, &mut tracer.depth_pass);
+            let tracer = Fresh(tracer);
+            let blind = TracerBuild {
+                thread: std::thread::spawn(|| Ok(tracer)),
+                made,
+                started: std::time::Instant::now(),
+                tried: 0,
+            };
+            assert!(state.seeing(&device.core, blind).unwrap().is_none());
+            let next = state.tracer_build.take().expect("the next build");
+            assert_eq!(next.tried, 1);
+            state.tracer = state.seeing(&device.core, next).unwrap();
+            assert!(state.tracer.is_some() && state.tracer_build.is_none());
+        }
+    }
 
     /// A dome's light comes from its surface above what lies by it: from a
     /// point on the ground 600 outside a dome's wall, the point lit from lies
@@ -6076,10 +6467,61 @@ mod tests {
             let point = dome_point(centre, radius, height, [0.0, y, 5600.0]);
             assert!(on_dome(point), "{y}: {point:?}");
             assert!(point[1] > y, "{y}: {point:?}");
-            let moved = (0..3).map(|axis| (point[axis] - last[axis]).powi(2)).sum::<f32>();
+            let moved = (0..3)
+                .map(|axis| (point[axis] - last[axis]).powi(2))
+                .sum::<f32>();
             assert!(moved.sqrt() < 5.0, "{y}: {last:?} to {point:?}");
             last = point;
         }
+    }
+
+    /// More lights than the list holds: one far off in the view keeps its
+    /// place before nearer ones that cannot reach into it.
+    #[test]
+    fn lights_that_cannot_reach_the_view_give_way_first() {
+        let camera = crate::scene_feed::SceneCamera {
+            basis: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            focal: [480.0; 2],
+            centre: [640.0, 360.0],
+            native: [1280, 720],
+            near: 1.0,
+            far: 20000.0,
+            ..Default::default()
+        };
+        // A glow `depth` before the eye, 1,000 units its reach.
+        let glow = |depth: f32| {
+            let mut source = [0.0; 16];
+            (source[2], source[10]) = (depth, depth);
+            (source[3], source[7]) = (1000.0, 2.0);
+            source
+        };
+        let behind = |count: usize| (0..count).map(|k| glow(-2000.0 - k as f32));
+        let mut sources: Vec<_> = behind(LIGHT_SOURCES).chain([glow(9000.0)]).collect();
+        nearest_sources(&mut sources, &camera);
+        assert_eq!(sources.len(), LIGHT_SOURCES);
+        assert_eq!([sources[0][2], sources[1][2]], [9000.0, -2000.0]);
+        // With room for all of them, the nearest first wherever they lie.
+        let mut sources: Vec<_> = behind(1).chain([glow(9000.0)]).collect();
+        nearest_sources(&mut sources, &camera);
+        assert_eq!([sources[0][2], sources[1][2]], [-2000.0, 9000.0]);
+        // A fence's bars, however many and near, take no lamp's place, and
+        // the kinds stand apart: retail's deposited lights, glows, bars.
+        let of_kind = |kind: f32, depth: f32| {
+            let mut source = glow(depth);
+            source[7] = kind;
+            source
+        };
+        let ahead = |k: usize| 2000.0 + k as f32;
+        let mut sources: Vec<_> = (0..LINE_SOURCES + 6)
+            .map(|k| of_kind(5.0, ahead(k)))
+            .chain((1..LIGHT_SOURCES).map(|k| glow(5000.0 + ahead(k))))
+            .chain([of_kind(1.0, 9000.0)])
+            .collect();
+        assert_eq!(nearest_sources(&mut sources, &camera), [1, LIGHT_SOURCES]);
+        assert_eq!(sources[0][7], 1.0);
+        assert!(sources[1..LIGHT_SOURCES].iter().all(|s| s[7] == 2.0));
+        let bars: Vec<_> = sources[LIGHT_SOURCES..].iter().map(|s| s[2]).collect();
+        assert_eq!(bars, (0..LINE_SOURCES).map(ahead).collect::<Vec<_>>());
     }
 
     /// The preparation's share climbs with the passes made, then with the
@@ -6094,6 +6536,71 @@ mod tests {
         assert!((0.75..0.85).contains(&late), "{late}");
         assert!(preparation_share(TRACER_PASSES, false, 1000.0) <= 0.95 + 1e-6);
         assert!((preparation_share(TRACER_PASSES, true, 0.0) - 0.95).abs() < 1e-6);
+    }
+
+    /// Every light that reaches a point is named by the point's cell, and a
+    /// point the grid does not cover is reached by none; the shader counts
+    /// the same cells and places.
+    #[test]
+    fn a_points_cell_names_every_light_that_reaches_it() {
+        let shader = include_str!("../../shaders/pt_trace.comp");
+        for (name, count) in [
+            ("LIGHT_CELLS", LIGHT_CELLS),
+            ("LIGHT_PLACES", LIGHT_SOURCES + LINE_SOURCES),
+        ] {
+            assert!(
+                shader.contains(&format!("const int {name} = {count};")),
+                "{name}"
+            );
+        }
+        // Points, lines and a dome, strewn by a small generator.
+        let mut state = 7_u32;
+        let mut number = |most: f32| {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (state >> 8) as f32 / (1 << 24) as f32 * most
+        };
+        let mut sources: Vec<[f32; 16]> = (0..90)
+            .map(|index| {
+                let mut s = [0.0; 16];
+                [s[0], s[2]] = [number(9000.0) - 4000.0, number(9000.0) - 5000.0];
+                [s[3], s[7]] = [100.0 + number(1500.0), [0.0, 2.0, 5.0][index % 3]];
+                [s[8], s[10]] = [s[0] + number(900.0) - 450.0, s[2] + number(900.0) - 450.0];
+                s
+            })
+            .collect();
+        sources[40] = [
+            500.0, 0.0, -900.0, 2000.0, 1.0, 1.0, 1.0, 3.0, 800.0, 300.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+            0.0,
+        ];
+        let (grid, words, cells) = light_cells(&sources);
+        assert_eq!((words, cells.len()), (3, LIGHT_CELLS * LIGHT_CELLS * 3));
+        let mut named = 0;
+        for _ in 0..4000 {
+            let point = [number(14000.0) - 7000.0, number(14000.0) - 7000.0];
+            let at = [0, 1].map(|axis| ((point[axis] - grid[axis]) / grid[2]).floor());
+            let covered = at
+                .iter()
+                .all(|cell| (0.0..LIGHT_CELLS as f32).contains(cell));
+            for (index, s) in sources.iter().enumerate() {
+                let (end, reach) = match s[7] as u32 {
+                    0 => ([s[0], s[2]], s[3]),
+                    3 => ([s[0], s[2]], s[3] + s[9]),
+                    _ => ([s[8], s[10]], s[3]),
+                };
+                let reaches = (0..=64).any(|step| {
+                    let t = step as f32 / 64.0;
+                    let on = [s[0] + (end[0] - s[0]) * t, s[2] + (end[1] - s[2]) * t];
+                    (point[0] - on[0]).hypot(point[1] - on[1]) < reach
+                });
+                let cell = (at[1].max(0.0) as usize * LIGHT_CELLS + at[0].max(0.0) as usize) * 3;
+                let bit = covered && cells[cell + index / 32] >> (index % 32) & 1 == 1;
+                assert!(bit || !reaches, "{index} at {point:?}");
+                named += usize::from(bit);
+            }
+        }
+        // Far from all of them all the time.
+        assert!(named < 4000 * 90 / 5, "{named}");
+        assert_eq!(light_cells(&[]).1, 0);
     }
 
     /// The floats `pt_frame.glsl` declares for one member type, its structs
@@ -6196,6 +6703,7 @@ mod tests {
                 water_hue: [0.0; 3],
                 grid: None,
                 world_view: true,
+                levels: None,
                 waves: false,
             };
             super::frame_block(feed, &shape, Default::default())

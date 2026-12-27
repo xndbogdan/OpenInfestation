@@ -127,6 +127,7 @@ fn the_sphere_keeps_what_lies_behind_the_eye_for_the_tracer() {
             },
             terrain: None,
             keep_within,
+            whole: false,
         };
         let report = pool.draw_particles(request, exe, &mut host);
         assert!(report.omissions.is_empty(), "{:?}", report.omissions.len());
@@ -147,6 +148,78 @@ fn the_sphere_keeps_what_lies_behind_the_eye_for_the_tracer() {
     assert!(kept_host.lights >= retail_host.lights);
 }
 
+/// Port option, under Vulkan: a flame (table `0053D4E0`), which stands on its
+/// place, shows until all of it has sunk past the view's lower edge, where
+/// retail drops it half as far down; and its record is then as retail's draw
+/// leaves it.
+#[test]
+fn a_standing_sprite_shows_until_its_top_has_left_the_view() {
+    let (runtime, assets) = setup();
+    let exe = FrontendExecutable::parse(assets.executable_bytes()).unwrap();
+    let resource = RenderResources::new(&runtime)
+        .resolve(RenderResourceRequest {
+            kind: RenderResourceKind::Sprite,
+            argument: 1805,
+        })
+        .unwrap();
+    // The record a flame `down` under the eye, 500 ahead, is left with, and
+    // whether it drew.
+    let draw = |down: i16, whole: bool| {
+        let mut pool = ProcessParticleRuntime::default();
+        let id = spark(&mut pool, [0, -down as u16, 500]);
+        pool.record_mut(id)
+            .unwrap()
+            .write_dword(0x28, 0x53d4e0)
+            .unwrap();
+        pool.transfer_pending();
+        let mut host = Keeper {
+            resource,
+            packets: 0,
+            lights: 0,
+            sprites: Vec::new(),
+        };
+        let request = ParticleDrawRequest {
+            bank: ParticleDrawBank::Active,
+            context: ParticleDrawContext {
+                position: [0; 3],
+                basis: MenuBasis::INITIAL,
+                view: SceneView {
+                    eye: [0; 3],
+                    basis: MenuBasis::INITIAL,
+                },
+                projection: ModelProjection {
+                    focal: [512, 512],
+                    viewport: [1024, 768],
+                    center: [512, 384],
+                    fade: [4000, 8000],
+                },
+                coordinate_shift: 0,
+                fog_factor: 0,
+                projection_dispatch: ModelDispatch::Far,
+                far_color: 0,
+            },
+            terrain: None,
+            keep_within: None,
+            whole,
+        };
+        let report = pool.draw_particles(request, exe, &mut host);
+        assert!(report.omissions.is_empty(), "{:?}", report.omissions.len());
+        let bytes: Vec<_> = (0..0x34)
+            .map(|at| pool.record(id).unwrap().read_byte(at).ok())
+            .collect();
+        (bytes, host.packets > 0)
+    };
+    // The view's lower edge lies 375 down at that depth.
+    let lowest = |whole| (375..750).rev().find(|&down| draw(down, whole).1).unwrap() - 375;
+    let (retail, vulkan) = (lowest(false), lowest(true));
+    assert!(
+        retail > 5 && (vulkan - 2 * retail).abs() <= 3,
+        "{retail} {vulkan}"
+    );
+    let between = 375 + (retail + vulkan) / 2;
+    assert_eq!(draw(between, true).0, draw(between, false).0);
+}
+
 /// The traced remaster's pool grows to its cells under retail's: births
 /// take retail's cells in retail's order first, then the new ones.
 #[test]
@@ -154,7 +227,10 @@ fn the_grown_pool_takes_retails_cells_first() {
     let mut retail = ProcessParticleRuntime::default();
     let mut grown = ProcessParticleRuntime::default();
     grown.grow_to(crate::process_particles::TRACED_PARTICLE_POOL_SIZE);
-    assert_eq!(grown.capacity(), crate::process_particles::TRACED_PARTICLE_POOL_SIZE);
+    assert_eq!(
+        grown.capacity(),
+        crate::process_particles::TRACED_PARTICLE_POOL_SIZE
+    );
     let birth = |pool: &mut ProcessParticleRuntime| {
         pool.allocate(ParticleAllocationRequest {
             payload_bytes: 0x34,

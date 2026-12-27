@@ -18,6 +18,7 @@ use crate::model_projection::ModelProjectionBackend;
 use crate::model_vertices::{ModelVertexInput, ModelVertexProjection, ModelVertexProjector};
 use crate::object_runtime::{ObjectArena, ObjectError, ObjectId};
 use crate::render_resources::{RenderResource, RenderResourceData, RenderResourceError};
+use crate::screen_line::{line_parts, near_fade, WHOLE};
 
 #[cfg(test)]
 mod tests;
@@ -30,7 +31,7 @@ pub struct RibbonCorner {
 }
 
 /// One quad of an engine trail ribbon, with the choice of near or far draw routine.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct RibbonQuad {
     /// 0044EA70 when either end carries fog, else 0040EF30.
     pub far: bool,
@@ -43,6 +44,9 @@ pub struct RibbonQuad {
     pub levels: [u8; 4],
     /// +3C..+3F of a far quad: previous, current, current, previous.
     pub fog: [u8; 4],
+    /// Port option: how far along its segment it starts and ends, where the
+    /// segment is cut ([`RibbonDrawInput::whole`]).
+    pub along: Option<[f32; 2]>,
 }
 
 /// The ways ribbon draw can fail.
@@ -96,6 +100,7 @@ impl RibbonQuad {
                 command.write_byte(0x3c + index, *fog);
             }
         }
+        command.part = self.along.map(|along| [along, [0.0, 1.0]]);
         command
     }
 }
@@ -181,6 +186,10 @@ pub struct RibbonDrawInput {
     pub origin: [u16; 3],
     /// Context+38, the horizontal focal length that scales the width.
     pub focal_x: i32,
+    /// Port option, under Vulkan: a segment that comes near the eye goes on up
+    /// to it and fades out there ([`line_parts`]), where retail leaves it out
+    /// whole once an end is nearer than 64.
+    pub whole: bool,
 }
 
 struct Projected {
@@ -188,6 +197,8 @@ struct Projected {
     depth: i32,
     clip: u8,
     fog: Option<u8>,
+    /// Its exact view point, under [`RibbonDrawInput::whole`].
+    view: Option<[f64; 3]>,
 }
 
 impl ObjectArena {
@@ -213,6 +224,8 @@ impl ObjectArena {
             return Ok(Vec::new());
         }
         let total = state.dword_54 as i32;
+        let projector = input.projector;
+        let projection = projector.projection;
         let mut project = |point: [u16; 3]| -> Result<Projected, RibbonDrawError> {
             let local = std::array::from_fn(|axis| {
                 i32::from(point[axis].wrapping_sub(input.origin[axis]) as i16)
@@ -232,6 +245,14 @@ impl ObjectArena {
                 depth,
                 clip: output.bytes[8].ok_or(RibbonDrawError::UnwrittenProjection(ribbon, 8))?,
                 fog: output.bytes[9],
+                view: if input.whole {
+                    let exact = point.map(f64::from);
+                    input
+                        .projector
+                        .exact_view_point(ModelVertexInput::World([0; 3]), exact)
+                } else {
+                    None
+                },
             })
         };
         let mut previous = project(nodes[0].point)?;
@@ -239,6 +260,7 @@ impl ObjectArena {
         // iteration adds it again before it advances.
         let mut walked = i32::from(nodes[0].length);
         let mut previous_level = 0x80;
+        let mut previous_factor = 0;
         let mut offset = [0_u16; 2];
         let mut quads = Vec::new();
         for index in 0..nodes.len() - 1 {
@@ -277,10 +299,58 @@ impl ObjectArena {
                     (i32::from(along).wrapping_mul(half) / length) as u16,
                 ];
             }
+            let near = previous
+                .view
+                .zip(current.view)
+                .filter(|(one, other)| one[2].min(other[2]) < WHOLE);
             let drawn = (previous.clip | current.clip) != 0
                 && previous.depth > 0x40
                 && current.depth > 0x40;
-            if drawn {
+            if let Some((one, other)) = near {
+                let run =
+                    |from: i32, to: i32, share: f64| f64::from(from) + share * f64::from(to - from);
+                let mut before = previous_offset.map(|axis| f64::from(axis as i16));
+                offset = [0; 2];
+                for [(from, start), (to, end)] in line_parts([one, other], &projection) {
+                    let [across, along] = [start[1] - end[1], end[0] - start[0]];
+                    let length = across.hypot(along).max(f64::MIN_POSITIVE);
+                    let side = |share: f64, depth: f64| {
+                        let wide = run(previous_factor, factor, share);
+                        let half = (f64::from(input.focal_x) * wide / depth + 1.0).min(200.0);
+                        [across, along].map(|axis| axis * half / length)
+                    };
+                    if from != 0.0 {
+                        before = side(from, start[2]);
+                    }
+                    let after = side(to, end[2]);
+                    let corner = |[x, y, depth]: [f64; 3], [across, along]: [f64; 2], sign: f64| {
+                        let whole = |axis: f64| axis.round().clamp(-32766.0, 32766.0) as i32 as u16;
+                        RibbonCorner {
+                            xy: u32::from(whole(x + sign * across))
+                                | (u32::from(whole(y + sign * along)) << 16),
+                            depth: depth.round() as i32,
+                        }
+                    };
+                    let fog = [start, end]
+                        .map(|point| projector.fog(point[2] as i32).max(near_fade(point[2])));
+                    let levels = [from, to].map(|share| run(previous_level, level, share) as u8);
+                    quads.push(RibbonQuad {
+                        far: true,
+                        depth: (0.5 * (start[2] + end[2])) as u32,
+                        corners: [
+                            corner(start, before, -1.0),
+                            corner(end, after, -1.0),
+                            corner(end, after, 1.0),
+                            corner(start, before, 1.0),
+                        ],
+                        levels: [levels[0], levels[1], levels[1], levels[0]],
+                        fog: [fog[0], fog[1], fog[1], fog[0]],
+                        along: Some([from as f32, to as f32]),
+                    });
+                    before = after;
+                    offset = after.map(|axis| axis.round() as i32 as u16);
+                }
+            } else if drawn {
                 let fog = [previous.fog, current.fog];
                 let [Some(previous_fog), Some(current_fog)] = fog else {
                     return Err(RibbonDrawError::UnwrittenProjection(ribbon, 9));
@@ -315,10 +385,12 @@ impl ObjectArena {
                         previous_level as u8,
                     ],
                     fog: [previous_fog, current_fog, current_fog, previous_fog],
+                    along: None,
                 });
             }
             previous = current;
             previous_level = level;
+            previous_factor = factor;
         }
         Ok(quads)
     }

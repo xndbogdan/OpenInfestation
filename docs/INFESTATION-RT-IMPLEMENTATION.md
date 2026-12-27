@@ -603,6 +603,7 @@ emissive material, not a light record.
 | Source | Retail (RE notes) | Modern mode |
 |---|---|---|
 | Plasma, laser | No light: the bolts' animation frames hold none, and the laser's beam is drawn in screen space | Each bolt and beam lights what it passes, in its sprite's colour (done 2026-10-22) |
+| Barrier (selector 69) | Two dim pulses on the ground under its posts; its beams light nothing | Its beams light what stands round them, water too, in the colour they are drawn in, and fade into what they meet; they stay whole past the edge of the view (done 2026-12-24) |
 | Cannons | Machine guns; not in the light table | Brief warm muzzle flash |
 | Detonator / charge (selector 27) | Small grey-white light | Keep |
 | Missiles / rockets (selectors 25, 28) | Red ground glow within 1500 of the terrain (`OBJECT_LIGHTING.md`) | Glow like retail to start; tuned by eye |
@@ -613,7 +614,7 @@ emissive material, not a light record.
 | ECM Unit | Three-phase colour-cycling pulse around its holder | Keep |
 | Placed terrain lights (selectors 19, 54) | Authored colour and radius | Keep |
 | Candidates by model name | — | napalm, stun, `lazegate`, `elecgate`, `vaporisebeam`, `emibeam`, `rembeam`, `orbitaray`, `rhinoeyelight`, `deyelight`, `mantlight`, `talllite`, `spinlite`, `onlight`, maybe faint crystal glow |
-| Lamps (furniture and lamp objects) | Some by a light object beside them, most none | Every placed lamp a survey of worlds 0 to 18 found glowing lights by its glow (`"lamp"` glows: `marker`, `towergun`, `lites`, `runway`, `alliedpost`, the barricades, `petrotfact2`, `smhanger`, `puls`, `emitarm`, `f03silo*`, `minetower1`, `furn01`, the wrecks' `fire`), one light a lamp: retail's beside it shines from the glow in its stead; and from behind the eye (`materials.outside`) (done 2026-12-08). Fences, arrows, bunker doors and crystals' glows wait |
+| Lamps (furniture and lamp objects) | Some by a light object beside them, most none | Every placed lamp a survey of worlds 0 to 18 found glowing lights by its glow (`"lamp"` glows: `marker`, `towergun`, `lites`, `runway`, `alliedpost`, the barricades, `petrotfact2`, `smhanger`, `puls`, `emitarm`, `f03silo*`, `minetower1`, `furn01`), one light a lamp: retail's beside it shines from the glow in its stead, or the glow keeps its own light where retail's fill was weaker (`"keep"`, all lamps but `runway` and `f03silo*` after the audit of 2026-12-26); and from behind the eye (`materials.outside`) (done 2026-12-08). Electric fences, red posts and outposts, the wrecks' flames, pursuit ships' engines, warp power hoops and Sanrel-Dek's lava light too ([notes](re/PIXEL_RUNTIME.md#modern-mode-the-traced-world), done 2026-12-24). So does the rest of what glows, big buildings, enemies, machines, shots and the big blast, each as softly as its size and kind would in real life; signs for the player (arrows, the bulb) light nothing (done 2026-12-25) |
 
 In retail these lights only tint the terrain grid; in modern mode they light
 models too, and metal reflects them.
@@ -631,10 +632,16 @@ field, with its strength and colour. Since 2026-10-23 both are off by
 default. The gate looked worse than retail's, and the field was
 why: it veiled the opening and pumped. The gate kept retail's look until
 the redraw ([the warpgate plan](rt-plans/warpgate-effect.md)), and the
-trace ran about 1 ms faster near a gate. Since 2026-10-24 its lightning is
-redrawn (`materials.gates`): crisp jagged bolts between retail's ends, a
-new shape each tick, glints in the flares' colours, and one steady light
-at the opening while the spokes show, all drawn after the upscaler.
+trace ran about 1 ms faster near a gate. From 2026-10-24 its lightning was
+redrawn (`materials.gates`): crisp jagged bolts between retail's ends,
+glints and one steady light. Since 2026-12-10 a gate under Vulkan
+runs in six stages (asleep, waking, breach, open, crossing, closing):
+sparks and bolts that meet, a breach with a flash and shock rings, a
+window on the world it leads to behind a film of liquid (since
+2026-12-23), the scenery behind it drawn in round the ring, arcs along
+that, ground strikes, dust, its light on the
+ground (path traced, also seen in water, puddles and metal) and a sound
+for each stage cut from the game's own ([notes](re/PIXEL_RUNTIME.md#modern-mode-the-traced-world)).
 
 **Weapons as lights, done 2026-10-22** (some guns should emit light, for
 example the plasma weapon and its bolts, as the flamethrower and the

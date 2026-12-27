@@ -86,17 +86,13 @@ pub fn read_textured_triangle<'a>(
     let mut vertices = [FlatVertex {
         x: 0.,
         y: 0.,
-        depth: 0,
+        depth: 0.,
     }; 3];
     let mut shades = [[0; 3]; 3];
     let mut uv = [[0; 2]; 3];
     for i in 0..3 {
         let xy = read(i * 8, "projected XY")?;
-        vertices[i] = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: read(i * 8 + 4, "signed depth")? as i32,
-        };
+        vertices[i] = command.corner(xy, read(i * 8 + 4, "signed depth")?);
         for channel in 0..3 {
             let offset = 0x20 + i * 4 + channel;
             shades[i][channel] = command.payload[offset].ok_or(TexturedPixelError::Unknown {
@@ -190,15 +186,11 @@ pub fn read_de_triangle<'a>(
     let mut vertices = [FlatVertex {
         x: 0.,
         y: 0.,
-        depth: 0,
+        depth: 0.,
     }; 3];
     for (index, vertex) in vertices.iter_mut().enumerate() {
         let xy = read(index * 8, "projected XY")?;
-        *vertex = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: read(index * 8 + 4, "signed depth")? as i32,
-        };
+        *vertex = command.corner(xy, read(index * 8 + 4, "signed depth")?);
     }
     let mut shared_rgb = [0; 3];
     for (channel, value) in shared_rgb.iter_mut().enumerate() {
@@ -256,7 +248,7 @@ pub fn prepare_de_triangle(
     Ok(D3dTexturedSubmission {
         vertices: std::array::from_fn(|index| {
             let vertex = triangle.vertices[index];
-            let rhw = (1.0 / f64::from(vertex.depth)) as f32;
+            let rhw = (1.0 / vertex.depth) as f32;
             let (rgb, specular) = match triangle.shading {
                 TexturedTriangleShading::Far { fog, .. } if flags & 0x30 != 0 => (
                     scaled_shade(
@@ -348,7 +340,7 @@ pub fn prepare_textured_triangle(
     let primary = D3dTexturedSubmission {
         vertices: std::array::from_fn(|i| {
             let vertex = triangle.vertices[i];
-            let rhw = (1.0 / f64::from(vertex.depth)) as f32;
+            let rhw = (1.0 / vertex.depth) as f32;
             let (rgb, specular) = match triangle.shading {
                 TexturedTriangleShading::Far { fog, .. } if flags & 0x30 != 0 => (
                     scaled_shade(

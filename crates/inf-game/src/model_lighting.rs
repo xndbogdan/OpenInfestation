@@ -127,6 +127,10 @@ pub struct ModelShades {
     /// Non-native, for the scene feed: the light those normals were shaded
     /// with, the model's own (`004901B0`'s inputs).
     lighting: Option<ModelLighting>,
+    /// Non-native, for the scene feed: how the model itself stood then (not
+    /// a part nested in it, which lights its own), which its program may turn
+    /// from before it draws.
+    basis: Option<MenuBasis>,
 }
 
 #[derive(Clone, Debug)]
@@ -165,6 +169,7 @@ impl ModelShades {
         Ok(Self {
             normals: vec![None; slots.len()],
             lighting: None,
+            basis: None,
             slots,
             storage: ShadeStorage::IsolatedFixture,
             stopped: false,
@@ -183,6 +188,7 @@ impl ModelShades {
             stopped: false,
             normals: vec![None; words.len()],
             lighting: None,
+            basis: None,
         }
     }
 
@@ -218,6 +224,7 @@ impl ModelShades {
         Ok(Self {
             normals: vec![None; slots.len()],
             lighting: None,
+            basis: None,
             slots,
             storage: ShadeStorage::ProcessView {
                 scratch: scratch.clone(),
@@ -297,6 +304,12 @@ impl ModelShades {
         self.lighting
     }
 
+    /// Non-native, for the scene feed: the world normal of `normal` in the
+    /// model's frame, as this invocation turned those it lit along.
+    pub(crate) fn turned(&self, normal: [i16; 3]) -> Option<[i32; 3]> {
+        Some(transform_normal(normal, self.basis.as_ref()?))
+    }
+
     /// 004EBD30 reads raw normals at normal_pool - 6 + (slot/2)*6.
     /// In particular slot zero reads the six bytes BEFORE the normal pool;
     /// silently starting at normals[0] shifts every shade by one pair.
@@ -367,6 +380,7 @@ impl ModelShades {
         {
             return Err(ModelLightingError::Ranges(ranges));
         }
+        self.basis = Some(*basis);
         self.initialize_ranges_inner(model, source, basis, lighting, ranges)
     }
 

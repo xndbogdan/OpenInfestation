@@ -57,6 +57,7 @@ impl SoftwareScene<'_, '_> {
             },
             origin,
             focal_x: environment.projection.focal[0],
+            whole: self.draws_exact(),
         };
         let quads = arena
             .engine_trail_draw_quads(ribbon, &mut input)

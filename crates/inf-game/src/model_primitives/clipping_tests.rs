@@ -240,3 +240,67 @@ fn q31_division_saturates_native_zero_zero_and_signed_limits() {
     assert_eq!(divide_q31(i32::MIN, i32::MAX), -i32::MAX);
     assert_eq!(divide_q31(i32::MIN, i32::MIN), i32::MAX);
 }
+
+/// The tracer folds a quad the near plane cuts along the diagonal that more
+/// of the raster's pieces lie on: 00497250's polygon starts on the edge from
+/// the fourth corner to the first, so its cuts are other than the quad's.
+#[test]
+fn the_tracer_folds_a_clipped_quad_as_the_raster_does() {
+    let corners = [[300, 220], [340, 220], [340, 260], [300, 260]];
+    let tables = tables();
+    for (mode, set) in [0, 0x4000]
+        .into_iter()
+        .flat_map(|mode| (0..15).map(move |set| (mode, set)))
+    {
+        let near: [bool; 4] = std::array::from_fn(|corner| set >> corner & 1 != 0);
+        let vertices = std::array::from_fn(|corner| {
+            let [x, y] = corners[corner];
+            if near[corner] {
+                behind(x - 320, 240 - y)
+            } else {
+                front(x, y)
+            }
+        });
+        let clipped = clip_quad::<()>(vertices, [[0; 3]; 4], projection(), &tables).unwrap();
+        // The packets, then the triangles the raster cuts them into.
+        let own = usize::from(mode & 0x4000 == 0);
+        let quad = |at: [usize; 4]| {
+            [[0, 1, 2], [0, 2, 3]].map(|cut| cut.map(|corner| clipped[at[(corner + own) % 4]].uv))
+        };
+        let pieces = match clipped.len() {
+            3 => vec![[0, 1, 2].map(|corner| clipped[corner].uv)],
+            4 => quad([0, 1, 2, 3]).to_vec(),
+            5 => [
+                &quad([0, 1, 2, 3])[..],
+                &[[0, 3, 4].map(|corner| clipped[corner].uv)],
+            ]
+            .concat(),
+            // Two opposite corners near: the raster draws none of it.
+            6 => Vec::new(),
+            count => panic!("{count} corners"),
+        };
+        // How much of them lies wholly on one side of each diagonal.
+        let held = |side: fn([i64; 2]) -> i64| -> i64 {
+            let lies = |piece: &&[[i32; 2]; 3]| {
+                let sides = piece.map(|uv| side(uv.map(i64::from)));
+                sides.iter().all(|side| *side >= -2) || sides.iter().all(|side| *side <= 2)
+            };
+            let area = |[a, b, c]: &[[i32; 2]; 3]| {
+                let [b, c] = [b, c].map(|p| [0, 1].map(|axis| i64::from(p[axis] - a[axis])));
+                (b[0] * c[1] - b[1] * c[0]).abs()
+            };
+            pieces.iter().filter(lies).map(area).sum()
+        };
+        let [first, second] = [held(|[u, v]| u - v), held(|[u, v]| u + v - 65535)];
+        let expected = match first.cmp(&second) {
+            std::cmp::Ordering::Greater => 0,
+            std::cmp::Ordering::Less => 1,
+            std::cmp::Ordering::Equal => own,
+        };
+        let cut = crate::scene_capture::traced_cut(mode, near);
+        assert_eq!(
+            cut, expected,
+            "mode {mode:#x}, near {near:?}: {first} or {second}"
+        );
+    }
+}

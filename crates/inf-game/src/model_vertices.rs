@@ -570,6 +570,15 @@ impl ModelVertices {
         self.slots[index].world = Some(world);
     }
 
+    /// Lays one projected slot `bias` before the ground, as opcode 2C does,
+    /// in an isolated fixture.
+    #[cfg(test)]
+    pub(crate) fn seed_depth_bias(&mut self, index: usize, bias: u32) {
+        let depth = self.slots[index].projection.read_u32(4).unwrap();
+        self.write_projection_depth(index, depth - bias).unwrap();
+        self.biased.insert(index);
+    }
+
     /// The vertex slots.
     pub fn slots(&self) -> &[ModelVertexSlot] {
         &self.slots
@@ -617,6 +626,25 @@ impl ModelVertices {
         self.exact = Some(Box::new(exact::ExactTwins::new(origin, self.slots.len())));
     }
 
+    /// The eye is `past` the model's box, while twins are kept.
+    pub(crate) fn set_eye_past(&mut self, past: f32) {
+        if let Some(exact) = self.exact.as_deref_mut() {
+            exact.eye_past = past;
+        }
+    }
+
+    /// Port option, under Vulkan: how far the eye is past the box of this
+    /// model, or of one that carries it: 0 in it, infinite without twins.
+    /// The game's camera backs into the buildings behind the craft, whose
+    /// walls open as retail's do or they would hide it: the raster leaves
+    /// out what passes the eye (`model_primitives/fan.rs`), and the tracer
+    /// that and what the eye sees from behind
+    /// ([`crate::scene_feed::SceneFeedBuilder::end_model`]).
+    pub(crate) fn eye_past(&self) -> f32 {
+        let exact = self.exact.as_deref();
+        exact.map_or(f32::INFINITY, |exact| exact.eye_past)
+    }
+
     /// Non-native: the slot's exact world point, where an exact writer set
     /// one.
     pub fn exact_world(&self, index: i16) -> Option<[f64; 3]> {
@@ -645,11 +673,10 @@ impl ModelVertices {
         self.exact.as_deref()?.view_origin
     }
 
-    /// Non-native: the exact screen points of the projections so far, by
-    /// the whole-pixel XY each rounds to, while twins are kept.
-    pub(crate) fn exact_screens(
-        &self,
-    ) -> Option<std::rc::Rc<crate::fast_hash::FastMap<u32, [f32; 2]>>> {
+    /// Non-native: the exact screen points and depths of the projections so
+    /// far, by the whole-pixel XY and depth each rounds to, while twins are
+    /// kept.
+    pub(crate) fn exact_screens(&self) -> Option<std::rc::Rc<exact::ExactScreens>> {
         self.exact
             .as_deref()
             .map(|exact| std::rc::Rc::clone(&exact.screens))
@@ -1355,8 +1382,15 @@ impl ModelVertices {
             }
             exact.views[index] = projector.exact_view_point(input, from);
             let screen = exact.views[index].and_then(|view| projector.exact_screen_point(view));
-            if let (Some([x, y]), Some(xy)) = (screen, self.slots[index].projection.read_u32(0)) {
-                std::rc::Rc::make_mut(&mut exact.screens).insert(xy, [x as f32, y as f32]);
+            if let (Some([x, y]), Some([_, _, depth]), Some(xy)) = (
+                screen,
+                exact.views[index],
+                self.slots[index].projection.read_u32(0),
+            ) {
+                std::rc::Rc::make_mut(&mut exact.screens).insert(
+                    [xy, value.wrapping_sub(bias)],
+                    [x, y, depth - f64::from(bias)],
+                );
             }
         }
         self.grounded.remove(&index);
@@ -1535,6 +1569,14 @@ impl ModelVertices {
             let parent = parent.exact.as_deref();
             exact.worlds[to] = parent.and_then(|parent| parent.worlds.get(from).copied().flatten());
             exact.views[to] = parent.and_then(|parent| parent.views.get(from).copied().flatten());
+            // The child's faces look their corners up in its own screens.
+            let projection = &self.slots[to].projection;
+            if let (Some(xy), Some(depth)) = (projection.read_u32(0), projection.read_u32(4)) {
+                let whole = [xy, depth];
+                if let Some(&twin) = parent.and_then(|parent| parent.screens.get(&whole)) {
+                    std::rc::Rc::make_mut(&mut exact.screens).insert(whole, twin);
+                }
+            }
         }
         for (set, parent_set) in [
             (&mut self.residue_tail, &parent.residue_tail),

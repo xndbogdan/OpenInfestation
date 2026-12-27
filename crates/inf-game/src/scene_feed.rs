@@ -12,7 +12,10 @@
 use inf_formats::SpriteRenderMode;
 
 use crate::{
-    model_lighting::ModelLighting, render_resources::RenderResource, scene_terrain::TerrainMesh,
+    crystal_flares::{cross, dot},
+    model_lighting::ModelLighting,
+    render_resources::RenderResource,
+    scene_terrain::TerrainMesh,
 };
 
 /// One vertex of the feed: eye-relative position, the world normal it is
@@ -33,6 +36,32 @@ pub struct SceneVertex {
     /// in world units: a moving model's own motion, which the upscalers and
     /// the anti-aliasing follow. Zero for what keeps still.
     pub motion: [f32; 3],
+}
+
+impl SceneVertex {
+    /// The point `share` of the way to `other`, all it carries blended; a
+    /// shade only where both have one.
+    pub(crate) fn toward(&self, other: &Self, share: f32) -> Self {
+        fn blend<const N: usize>(a: [f32; N], b: [f32; N], share: f32) -> [f32; N] {
+            std::array::from_fn(|i| a[i] * (1.0 - share) + b[i] * share)
+        }
+        let bytes = |a: [u8; 4], b: [u8; 4]| {
+            blend(a.map(f32::from), b.map(f32::from), share).map(|c| (c + 0.5) as u8)
+        };
+        Self {
+            position: blend(self.position, other.position, share),
+            normal: blend(self.normal, other.normal, share),
+            uv: blend(self.uv, other.uv, share),
+            color: bytes(self.color, other.color),
+            shade: if self.shade[3] == 255 && other.shade[3] == 255 {
+                bytes(self.shade, other.shade)
+            } else {
+                [0; 4]
+            },
+            fog: bytes(self.fog, other.fog),
+            motion: blend(self.motion, other.motion, share),
+        }
+    }
 }
 
 /// Where each drawn object's model vertices were in the last traced frame,
@@ -219,14 +248,26 @@ pub struct SceneTriangle {
     /// actor flash, `0047DEA0`: a hit vehicle's red): the distance fog
     /// leaves it its vertex fog.
     pub own_fog: bool,
+    /// One of a flat wall, whatever curve its corners' normals tell of
+    /// ([`crate::corner_directions`]): the tracer's shadow rays leave the
+    /// wall itself.
+    pub flat_wall: bool,
     /// The object whose draw made it: an index into
     /// [`SceneFeed::objects`], or none outside an object's draw.
     pub object: Option<u32>,
     /// Its object lies outside the view (or is the craft round a
-    /// first-person eye), drawn for the tracer alone
+    /// first-person eye), or it is an underside seen from above
     /// ([`SceneFeedBuilder::culled`]): the scene's own rays meet it
     /// (shadows, reflections, bounces), the eye's do not.
     pub culled: bool,
+    /// The eye misses it in a building open to it
+    /// ([`SceneFeedBuilder::end_model`]); other rays meet it, except that
+    /// those looking for light leave a hull out ([`Self::hull`]).
+    pub open: bool,
+    /// Part of a building open to the eye, seen or missed. For what stands
+    /// under its roof the rays that look for light leave it out; every other
+    /// ray meets it.
+    pub hull: bool,
 }
 
 /// An object drawn this frame, for thermal vision's heat by object: which
@@ -283,6 +324,9 @@ pub struct SceneCamera {
     /// Near plane distance and the depth mapping's far distance.
     pub near: f32,
     pub far: f32,
+    /// The camera jumped here ([`crate::director`]): the last frame's
+    /// picture tells this one nothing.
+    pub cut: bool,
 }
 
 /// The world's directional light, in the tracer's linear units.
@@ -318,6 +362,13 @@ pub struct SceneGlow {
     pub reach: f32,
     pub gather: f32,
     pub model: u16,
+    /// Which draw of a model, with all it nests, laid it
+    /// ([`SceneFeedBuilder::begin_model`]). None (0): a light that gathers
+    /// nothing.
+    pub root: u32,
+    /// Where the blast that laid it stands (world units) and its H8 slot,
+    /// if one did ([`SceneFeedBuilder::blast`]).
+    pub blast: Option<([i32; 3], i16)>,
     /// How far across its gathered faces reach (world units; 0: a point;
     /// twice its farthest face from its middle as gathered, that face's
     /// size added),
@@ -332,6 +383,10 @@ pub struct SceneGlow {
     /// A lamp's that keeps its own light (the tuning's `"keep"`): the light
     /// of retail's beside it gives none instead.
     pub keep: bool,
+    /// The light of a model the tuning marks `"drawn"` (a machine's lamps, a
+    /// missile, a flame, a blast's dome): water mirrors it as it does the
+    /// model, faintly from above, and not through what stands between.
+    pub mounted: bool,
     /// Shines from a line along its gathered parts' longest side, over that
     /// share of it from its least end (the tuning's `"line"`,
     /// [`SceneFeed::stretch_line_glows`]).
@@ -343,9 +398,23 @@ pub struct SceneGlow {
     /// first four), so it shines in all of theirs whichever is drawn
     /// first.
     pub sprites: [(u32, u16); 4],
+    /// A barrier's beam ([`SceneEmitter::shaft`]), no model's, or a glowing
+    /// bar of a model's ([`SceneFeedBuilder::bar_glow`]): such lines light
+    /// together.
+    pub shaft: bool,
     /// A painted lamp's (the tuning's `"texels"`): it shines in the mean of
     /// its sprites' texels at least this bright, as they do, not of them all.
     pub texels: Option<f32>,
+}
+
+/// `rgb` at full brightness: its hue (white for black).
+pub(crate) fn hue(rgb: [u8; 3]) -> [u8; 3] {
+    match rgb.into_iter().max().unwrap_or(0) {
+        0 => [255; 3],
+        peak => rgb.map(|channel| {
+            ((u32::from(channel) * 255 + u32::from(peak) / 2) / u32::from(peak)) as u8
+        }),
+    }
 }
 
 impl SceneGlow {
@@ -411,8 +480,9 @@ pub struct SceneThrustGlow {
 /// a bolt's streak, a beam segment, a model's effect billboard), for
 /// mirrored effects: where it starts or sits (eye-relative), its span to its
 /// other end (`[0.0; 3]` for a round billboard), its world half-size, its
-/// sprite (an index into [`SceneFeed::textures`] once traced) and the colour
-/// it is drawn in.
+/// sprite (an index into [`SceneFeed::textures`] once traced), the colour
+/// it is drawn in, and whether it is a shaft of light
+/// ([`crate::model_primitives::PrimitiveCommand::shaft`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SceneEmitter {
     pub position: [f32; 3],
@@ -420,6 +490,7 @@ pub struct SceneEmitter {
     pub radius: f32,
     pub texture: Option<u32>,
     pub color: [u8; 3],
+    pub shaft: bool,
 }
 
 /// A place the player's craft stirs a puddle from: eye-relative, and how
@@ -480,42 +551,18 @@ pub struct SceneLamp {
     pub rear: bool,
 }
 
-/// An arc of a gate the trace's frame redraws ([`crate::scene_gate`]): its
-/// ends (eye-relative), retail's half-width for it, its sprite (an index
-/// into the builder's sprites, whose colour it takes) and its gate's look
-/// (an index into the tuning's `materials.gates`).
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct SceneBolt {
-    pub ends: [[f32; 3]; 2],
-    pub half_width: f32,
-    pub sprite: u32,
-    pub look: usize,
-}
-
 /// A power transformer's core the trace's frame redraws as flowing plasma
 /// ([`crate::scene_plasma`]): its ends (eye-relative, retail's points, which
 /// the middle of its sprite spans), retail's half-width for it, its sprite
 /// (an index into the builder's sprites, whose texels it takes) and the
-/// colour retail's raster draws them in at each end (0 to 1,
-/// [`SceneFeedBuilder::tint_core`]; none where retail drew none).
+/// colour the raster would draw them in at each end (0 to 1; none past the
+/// fog's end).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SceneCore {
     pub ends: [[f32; 3]; 2],
     pub half_width: f32,
     pub sprite: u32,
     pub tint: [[f32; 3]; 2],
-}
-
-/// A flare of such a gate, where retail's quad drew it: its middle in
-/// native pixels, its view depth and its half-diagonal in native pixels,
-/// with its sprite and its gate's look as a bolt's.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct SceneGlint {
-    pub centre: [f32; 2],
-    pub depth: f32,
-    pub size: f32,
-    pub sprite: u32,
-    pub look: usize,
 }
 
 /// An explosion's fireball ([`crate::process_particles::splashes`]): where
@@ -727,9 +774,12 @@ pub struct SceneFeed {
     pub domes: Vec<SceneDome>,
     /// The arcs that span fields of energy.
     pub arcs: Vec<SceneArc>,
-    /// The gates' arcs and flares the trace's frame redraws.
-    pub bolts: Vec<SceneBolt>,
-    pub glints: Vec<SceneGlint>,
+    /// The live warpgates near the eye the frame redraws
+    /// ([`crate::scene_warpgate`]): their light, arcs and openings.
+    pub gates: Vec<crate::scene_warpgate::SceneGate>,
+    /// The world the nearest of them leads to, whose sky the device makes
+    /// for their surfaces.
+    pub far_sky: Option<std::sync::Arc<crate::scene_warpgate::FarWorld>>,
     /// The transformers' cores the trace's frame redraws.
     pub cores: Vec<SceneCore>,
     /// The vehicles' headlamps, which light in place of retail's pool.
@@ -808,7 +858,10 @@ impl SceneFeed {
         > = Default::default();
         let mut furniture: Vec<([f64; 3], f64)> = Vec::new();
         for triangle in &self.triangles {
-            if !matches!(triangle.surface, SceneSurface::Emissive | SceneSurface::Glow) {
+            if !matches!(
+                triangle.surface,
+                SceneSurface::Emissive | SceneSurface::Glow
+            ) {
                 continue;
             }
             let object = triangle
@@ -817,7 +870,8 @@ impl SceneFeed {
             let [a, b, c] = triangle
                 .vertices
                 .map(|vertex| self.vertices[vertex as usize].position.map(f64::from));
-            let [u, v] = [b, c].map(|corner| std::array::from_fn::<f64, 3, _>(|k| corner[k] - a[k]));
+            let [u, v] =
+                [b, c].map(|corner| std::array::from_fn::<f64, 3, _>(|k| corner[k] - a[k]));
             let cross = [
                 u[1] * v[2] - u[2] * v[1],
                 u[2] * v[0] - u[0] * v[2],
@@ -922,9 +976,13 @@ impl SceneFeed {
                 continue;
             };
             let [least, most] = glow.span;
-            let (axis, length) = (0..3)
-                .map(|axis| (axis, most[axis] - least[axis]))
-                .fold((0, 0.0), |best, next| if next.1 > best.1 { next } else { best });
+            let (axis, length) =
+                (0..3)
+                    .map(|axis| (axis, most[axis] - least[axis]))
+                    .fold(
+                        (0, 0.0),
+                        |best, next| if next.1 > best.1 { next } else { best },
+                    );
             if length < 1.0 {
                 continue;
             }
@@ -969,8 +1027,7 @@ impl SceneFeed {
         self.emitters.clear();
         self.domes.clear();
         self.arcs.clear();
-        self.bolts.clear();
-        self.glints.clear();
+        self.gates.clear();
         self.cores.clear();
         self.lamps.clear();
         self.exhausts.clear();
@@ -993,6 +1050,62 @@ impl SceneFeed {
                 self.textures.push((content_key, -1));
                 (self.textures.len() - 1) as u32
             }
+        }
+    }
+
+    /// Cut triangle `at` at the near clip, as retail's raster draws it: the
+    /// part nearer than that is open to the eye.
+    fn cut_near(&mut self, at: usize) {
+        let triangle = self.triangles[at];
+        let corners = triangle
+            .vertices
+            .map(|vertex| self.vertices[vertex as usize]);
+        let past =
+            corners.map(|corner| dot(corner.position, self.camera.basis[2]) - self.camera.near);
+        let near = past.map(|past| past < 0.0);
+        // The corner alone on its side of the clip, if one is.
+        let alone = |&corner: &usize| {
+            [1, 2]
+                .iter()
+                .all(|on| near[corner] != near[(corner + on) % 3])
+        };
+        let Some(lone) = (0..3).find(alone) else {
+            self.triangles[at].open |= near[0];
+            return;
+        };
+        let cuts = [1, 2].map(|on| {
+            // From the nearer end, whichever is alone, so that two triangles
+            // meet on the edge they share.
+            let other = (lone + on) % 3;
+            let [from, to] = if near[lone] {
+                [lone, other]
+            } else {
+                [other, lone]
+            };
+            let share = past[from] / (past[from] - past[to]);
+            self.vertices
+                .push(corners[from].toward(&corners[to], share));
+            self.vertices.len() as u32 - 1
+        });
+        let [tip, next, last] = [0, 1, 2].map(|on| triangle.vertices[(lone + on) % 3]);
+        let piece = |vertices, open| SceneTriangle {
+            vertices,
+            open,
+            ..triangle
+        };
+        let added = self.triangles.len();
+        self.triangles[at] = piece([tip, cuts[0], cuts[1]], near[lone]);
+        self.triangles
+            .push(piece([cuts[0], next, last], !near[lone]));
+        self.triangles
+            .push(piece([cuts[0], last, cuts[1]], !near[lone]));
+        // All of a thruster's light glows.
+        let mut glows = self.thrust_glows.iter();
+        if let Some(glow) = glows.find(|glow| glow.triangles.contains(&at)).cloned() {
+            self.thrust_glows.push(SceneThrustGlow {
+                triangles: added..added + 2,
+                ..glow
+            });
         }
     }
 
@@ -1020,8 +1133,11 @@ impl SceneFeed {
                 light,
                 cutout,
                 own_fog: false,
+                flat_wall: false,
                 object: None,
                 culled: false,
+                open: false,
+                hull: false,
             });
         }
     }
@@ -1047,20 +1163,16 @@ pub struct SceneFeedBuilder<'r> {
     /// [`SceneSurface::Glow`] so the water shows it (its sprite index and
     /// its model); the raster leaves the command it places.
     pub sunk_billboard: Option<(u32, u16)>,
-    /// A gate's flare, captured and waiting for its command's corners: its
-    /// sprite index and its gate's look.
-    pub gate_glint: Option<(u32, usize)>,
+    /// The hue the primitive being prepared draws its blended parts in.
+    pub drawn_hue: [u8; 3],
     /// Where the raster's native screen points lie in the camera's frame: a
     /// pane drawn on the 4:3 canvas in a wider frame (the briefing's camera)
     /// takes the canvas origin, which the raster adds only as it draws; else
     /// none. The tracer's own projections are the frame's already.
     pub raster_origin: [i32; 2],
-    /// A transformer's core, captured last in [`SceneFeed::cores`] and
-    /// waiting for its command's colour ([`Self::tint_core`]), with its
-    /// emitter's place in [`SceneFeed::emitters`].
-    pub core_tint: Option<usize>,
-    /// The primitive being prepared was added to [`SceneSurface::Glow`] in 3D,
-    /// while the raster still draws it for the primary view.
+    /// The primitive being prepared was added to [`SceneSurface::Glow`] in 3D
+    /// or is a sign for the player, which nothing mirrors, while the raster
+    /// still draws it for the primary view.
     pub glow_fed: bool,
     /// Each terrain blend rank's sprite index, until the trace resolves
     /// them into [`SceneFeed::terrain_textures`].
@@ -1113,8 +1225,19 @@ pub struct SceneFeedBuilder<'r> {
     /// The motion key of the last model and transform looked up: a draw's
     /// vertices come one after another.
     motion_key: Option<(u16, crate::model_context::ModelTransform, Option<MotionKey>)>,
+    /// How many models, each with all it nests, have been drawn
+    /// ([`Self::begin_model`]).
+    root: u32,
+    /// The height the model being drawn stands at, eye-relative, if it
+    /// stands on the ground ([`Self::begin_model`]).
+    pub(crate) foot: Option<f32>,
     /// That object's index in [`SceneFeed::objects`].
     object: Option<u32>,
+    /// The blast drawing now (`fading_visual.rs`), none while anything else
+    /// draws: how much of its life it has left, from 1 down to 0, which its
+    /// light goes down with, and where it stands (world units) with its H8
+    /// slot.
+    pub blast: Option<(f32, ([i32; 3], i16))>,
     /// The height of the picture the trace is shown at, in pixels, which
     /// round parts are split for (0: the camera's native frame).
     pub target_height: f32,
@@ -1122,6 +1245,12 @@ pub struct SceneFeedBuilder<'r> {
     /// any ([`crate::round_parts`]).
     pub(crate) round_parts:
         crate::fast_hash::FastMap<u16, Option<std::rc::Rc<crate::round_parts::RoundModel>>>,
+    /// Each model this frame by its global index: the directions the tracer
+    /// lights its corners along where the stored ones tear its walls.
+    pub(crate) corner_directions: crate::fast_hash::FastMap<
+        u16,
+        Option<std::rc::Rc<crate::corner_directions::CornerDirections>>,
+    >,
     /// Each tread sprite this frame: its brightness column by column, from
     /// its darkest (0) to its brightest (1), for the treads' lugs.
     pub(crate) tread_profiles: crate::fast_hash::FastMap<i16, Option<std::rc::Rc<[f32]>>>,
@@ -1131,12 +1260,45 @@ pub struct SceneFeedBuilder<'r> {
     /// Each model this frame by its global index: whether the tuning gives
     /// it faces that glow with its thrust (`scene_capture`'s `thrust_glow`).
     pub(crate) thrust_models: crate::fast_hash::FastMap<u16, bool>,
+    /// Each model this frame by its global index: whether the tuning has any
+    /// of its parts glow (`scene_capture`'s `model_glow`).
+    pub(crate) glow_models: crate::fast_hash::FastMap<u16, bool>,
     /// A round part's split corners, kept from draw to draw.
     pub(crate) split_corners: Vec<SceneVertex>,
     /// The models drawing now are for the tracer alone, outside the view
-    /// ([`crate::software_scene::SoftwareScene::feed_only`]): their faces
-    /// are [`SceneTriangle::culled`].
+    /// ([`crate::software_scene::SoftwareScene::feed_only`]), or a face is
+    /// one the eye never sees (`scene_capture`'s `hidden_underside`): their
+    /// faces are [`SceneTriangle::culled`].
     pub culled: bool,
+    /// Retail drops the face being fed seen from behind; true where its
+    /// corners run the other way round.
+    pub(crate) one_sided: Option<bool>,
+    /// The face being fed is a triangle fan, and whether retail shows or
+    /// drops each of its triangles by itself ([`Self::end_model`]).
+    pub(crate) fan: Option<bool>,
+    /// Where the faces of the model being drawn, with all it nests, begin.
+    first_face: usize,
+    /// The view starts in or near one of its models ([`Self::pass_eye`]).
+    near_eye: bool,
+}
+
+/// How far ahead of the picture's near window its models open
+/// ([`SceneFeedBuilder::end_model`]), as a share of its distance: before the
+/// window cuts a hole into them, which showed their insides.
+const VIEW_LEAD: f32 = 1.25;
+
+/// The solid angle of a triangle seen from `at`: above zero from behind it,
+/// below from its front, which its corners run round as retail's do. Those of
+/// a closed body add up to 4 pi from inside it, and to 0 from outside.
+fn behind(corners: &[[f32; 3]; 3], at: [f32; 3]) -> f32 {
+    let [a, b, c] = corners.map(|corner| offset(at, corner));
+    let [far_a, far_b, far_c] = [a, b, c].map(|corner| dot(corner, corner).sqrt());
+    let spread = far_a * far_b * far_c + dot(a, b) * far_c + dot(b, c) * far_a + dot(c, a) * far_b;
+    2.0 * dot(a, cross(b, c)).atan2(spread)
+}
+
+fn offset(from: [f32; 3], to: [f32; 3]) -> [f32; 3] {
+    std::array::from_fn(|axis| to[axis] - from[axis])
 }
 
 /// A model face's key: its exact corners, in any order.
@@ -1184,11 +1346,17 @@ struct FeedFace {
     drawn: Option<(i32, u32)>,
     /// The next face over the same corners, if any.
     next: Option<usize>,
-    /// Drawn for the tracer alone ([`SceneFeedBuilder::culled`]).
+    /// As [`SceneFeedBuilder::one_sided`] and [`SceneFeedBuilder::fan`].
+    one_sided: Option<bool>,
+    fan: Option<bool>,
+    /// The eye sees nothing of it: drawn for the tracer alone
+    /// ([`SceneFeedBuilder::culled`]), or open ([`SceneTriangle::open`]).
     culled: bool,
     /// A blended face the raster keeps, with no triangles of its own
     /// ([`SceneFeedBuilder::raster_face`]).
     raster_only: bool,
+    /// Its model opened to the eye ([`SceneFeedBuilder::end_model`]).
+    opened: bool,
 }
 
 impl FeedFace {
@@ -1223,9 +1391,8 @@ impl<'r> SceneFeedBuilder<'r> {
             band_cuts: Vec::new(),
             sky_billboard: None,
             sunk_billboard: None,
-            gate_glint: None,
+            drawn_hue: [255; 3],
             raster_origin: [0; 2],
-            core_tint: None,
             glow_fed: false,
             terrain_sprites: Vec::new(),
             water_sprite: None,
@@ -1244,14 +1411,23 @@ impl<'r> SceneFeedBuilder<'r> {
             motion: MotionHistory::default(),
             drawing: ObjectDraws::default(),
             motion_key: None,
+            root: 0,
+            foot: None,
             object: None,
+            blast: None,
             target_height: 0.0,
             round_parts: Default::default(),
+            corner_directions: Default::default(),
             exhaust_models: Default::default(),
             thrust_models: Default::default(),
+            glow_models: Default::default(),
             split_corners: Vec::new(),
             tread_profiles: Default::default(),
             culled: false,
+            one_sided: None,
+            fan: None,
+            first_face: 0,
+            near_eye: false,
         }
     }
 
@@ -1313,6 +1489,7 @@ impl<'r> SceneFeedBuilder<'r> {
         self.drawing.end();
         self.motion_key = None;
         self.object = None;
+        self.blast = None;
     }
 
     /// The motion of vertex slot `slot` of model `model`, drawn in
@@ -1391,8 +1568,11 @@ impl<'r> SceneFeedBuilder<'r> {
                 light,
                 cutout,
                 own_fog: false,
+                flat_wall: false,
                 object: None,
                 culled: false,
+                open: false,
+                hull: false,
             });
         }
         self.remember(face_key(corners), first, surface);
@@ -1405,6 +1585,7 @@ impl<'r> SceneFeedBuilder<'r> {
         for triangle in &mut self.feed.triangles[first..] {
             triangle.own_fog = self.own_fog;
             triangle.object = self.object;
+            triangle.culled = self.culled;
         }
         if surface == SceneSurface::Glow {
             return;
@@ -1414,8 +1595,11 @@ impl<'r> SceneFeedBuilder<'r> {
             triangles: first..self.feed.triangles.len(),
             drawn: None,
             next: None,
+            one_sided: self.one_sided,
+            fan: self.fan,
             culled: self.culled,
             raster_only: false,
+            opened: false,
         });
         self.chain(key, place);
     }
@@ -1435,8 +1619,11 @@ impl<'r> SceneFeedBuilder<'r> {
             triangles: end..end,
             drawn: None,
             next: None,
+            one_sided: None,
+            fan: None,
             culled: false,
             raster_only: true,
+            opened: false,
         });
         self.chain(position_key(corners.iter().copied()), place);
     }
@@ -1528,10 +1715,131 @@ impl<'r> SceneFeedBuilder<'r> {
         }
     }
 
+    /// A model starts drawing, with all it nests: a tower, a tree, a craft.
+    /// One on the ground stands `foot` high.
+    pub fn begin_model(&mut self, foot: Option<i32>) {
+        self.root += 1;
+        self.foot = foot.map(|y| (f64::from(y) - self.feed.camera.eye[1]) as f32);
+        self.first_face = self.face_list.len();
+        self.near_eye = false;
+    }
+
+    /// The eye is `past` the box of a model being drawn.
+    pub(crate) fn pass_eye(&mut self, past: f32) {
+        self.near_eye |= past <= VIEW_LEAD * self.feed.camera.near;
+    }
+
+    /// The model begun has drawn. If the eye is within its walls, or its
+    /// view starts there, they open to the eye, which misses what retail's
+    /// raster drops there: a wall seen from behind that it shows from its
+    /// front alone, told for all of it by its first triangle (but for the
+    /// fans that go by each), and a fan's triangle that reaches nearer than
+    /// the near clip (`model_primitives/fan.rs`). What is left starts at that
+    /// clip ([`Self::settle_faces`]). The game's camera backs into the
+    /// buildings behind the craft, and their dark insides hid it.
+    /// From anywhere else the eye sees a wall from both its sides, as every
+    /// other ray does: some have no back.
+    pub(crate) fn end_model(&mut self) {
+        /// The view round a point in a building is shut in past this share:
+        /// most have no floor, which leaves less than half of it open, and a
+        /// lone wall never shuts in more. Beside a building it is 0.28 at
+        /// most.
+        const SHUT_IN: f32 = 0.5;
+        /// The fronts of inner walls count against that and leave less than
+        /// half in the factory's room and behind the enemy spawner's shut
+        /// door, whose back hid the craft before it. There the backs alone
+        /// shut in more than the first of these, and less the fronts still
+        /// more than the second.
+        const BACKS: [f32; 2] = [0.7, 0.1];
+        if !self.near_eye || self.culled {
+            return;
+        }
+        // Its walls, their corners running round as those of the one side
+        // retail shows do, or of the one the corners' normals point to.
+        let mut walls = Vec::new();
+        for face in &self.face_list[self.first_face..] {
+            for triangle in &self.feed.triangles[face.triangles.clone()] {
+                let corners = triangle
+                    .vertices
+                    .map(|vertex| self.feed.vertices[vertex as usize]);
+                let mut wall = corners.map(|corner| corner.position);
+                let reversed = face.one_sided.or_else(|| {
+                    let out = cross(offset(wall[0], wall[1]), offset(wall[0], wall[2]));
+                    let lean: f32 = corners.iter().map(|corner| dot(out, corner.normal)).sum();
+                    (lean != 0.0).then_some(lean < 0.0)
+                });
+                let Some(reversed) = reversed else {
+                    continue;
+                };
+                if reversed {
+                    wall.swap(1, 2);
+                }
+                walls.push(wall);
+            }
+        }
+        let within = |at: &[f32; 3]| {
+            let (mut whole, mut backs) = (0.0, 0.0);
+            for wall in &walls {
+                let share = behind(wall, *at) / (4.0 * std::f32::consts::PI);
+                whole += share;
+                backs += share.max(0.0);
+            }
+            whole > SHUT_IN || backs > BACKS[0] && whole > BACKS[1]
+        };
+        if !within(&[0.0; 3]) && !self.view_starts().iter().any(within) {
+            return;
+        }
+        let (ahead, near) = (self.feed.camera.basis[2], self.feed.camera.near);
+        for face in &mut self.face_list[self.first_face..] {
+            let triangles = &mut self.feed.triangles[face.triangles.clone()];
+            let mut first = None;
+            for triangle in triangles.iter_mut() {
+                let wall = triangle
+                    .vertices
+                    .map(|vertex| self.feed.vertices[vertex as usize].position);
+                let from_behind = |reversed| (behind(&wall, [0.0; 3]) > 0.0) != reversed;
+                let mut unseen = face.one_sided.is_some_and(from_behind);
+                if face.fan != Some(true) {
+                    unseen = *first.get_or_insert(unseen);
+                }
+                triangle.open = triangle.culled
+                    || unseen
+                    || face.fan.is_some() && wall.iter().any(|corner| dot(*corner, ahead) < near);
+                // What glows is met still, for its own light.
+                triangle.hull = triangle.surface == SceneSurface::Opaque;
+            }
+            face.culled |= !face.raster_only && triangles.iter().all(|triangle| triangle.open);
+            face.opened = true;
+        }
+    }
+
+    /// Where the picture's rays start (eye-relative): nine points of its
+    /// near window, moved ahead of it by [`VIEW_LEAD`].
+    fn view_starts(&self) -> [[f32; 3]; 9] {
+        let camera = &self.feed.camera;
+        std::array::from_fn(|point| {
+            let [x, y] = [(point % 3, 0), (point / 3, 1)].map(|(third, axis)| {
+                let pixel = camera.native[axis] as f32 * third as f32 / 2.0;
+                (pixel - camera.centre[axis]) / camera.focal[axis]
+            });
+            let far = VIEW_LEAD * camera.near / (x * x + y * y + 1.0).sqrt();
+            self.world([x * far, -y * far, far])
+        })
+    }
+
     /// Gather a glowing model's face centred at `centre` into its light: the
-    /// model's nearest within its gather (a quarter of its reach unless the
-    /// tuning says), else a new one.
+    /// model's first within its gather (a quarter of its reach unless the
+    /// tuning says), else a new one. Faces of another strength (a wreck's dim
+    /// flames beside its bright ones) are a light of their own, and so are
+    /// another draw's unless they stand on one spot (the lamps where a landing
+    /// pad's four parts meet): two towers near one another shared one light
+    /// between them, outside both, and which two did changed with the order
+    /// the view drew them in, so their light jumped as it turned. A blast is
+    /// one light, however far its wave has spread, with any other of its kind
+    /// on its spot (a dying tank makes four).
     pub fn glow(&mut self, centre: [f32; 3], light: SceneGlow) {
+        /// How near one another two draws' lamps count as one.
+        const ONE_SPOT: f32 = 64.0;
         let gather = if light.gather > 0.0 {
             light.gather
         } else {
@@ -1539,7 +1847,15 @@ impl<'r> SceneFeedBuilder<'r> {
         };
         let near = |glow: &&mut SceneGlow| {
             let apart: f32 = (0..3).map(|i| (glow.position[i] - centre[i]).powi(2)).sum();
-            glow.model == light.model && apart < gather.powi(2)
+            let gather = match glow.root {
+                root if root == self.root => gather,
+                0 => 0.0,
+                _ => gather.min(ONE_SPOT),
+            };
+            !glow.shaft
+                && glow.strength == light.strength
+                && glow.blast == light.blast
+                && (light.blast.is_some() || glow.model == light.model && apart < gather.powi(2))
         };
         match self.feed.glows.iter_mut().find(near) {
             Some(glow) => {
@@ -1561,7 +1877,10 @@ impl<'r> SceneFeedBuilder<'r> {
                     .sqrt();
                 glow.size = glow.size.max(2.0 * apart + light.size);
             }
-            None => self.lone_glow(centre, light),
+            None => {
+                let root = self.root;
+                self.lone_glow(centre, SceneGlow { root, ..light });
+            }
         }
     }
 
@@ -1590,45 +1909,43 @@ impl<'r> SceneFeedBuilder<'r> {
         self.feed.glows.push(glow);
     }
 
-    /// A new primitive is being captured: the last one's faces wait no more.
-    pub fn begin_primitive(&mut self) {
+    /// A glowing bar between `ends`: a line of light, which lights together
+    /// with the barriers' beams, and which the bars of its model right above
+    /// or below it (a fence's three) share, at their mean height.
+    pub fn bar_glow(&mut self, ends: [[f32; 3]; 2], light: SceneGlow) {
+        let level = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[2] - b[2]) < 1.0;
+        let same = |glow: &&mut SceneGlow| {
+            glow.shaft
+                && glow.model == light.model
+                && level(glow.position, ends[0])
+                && glow.end.is_some_and(|end| level(end, ends[1]))
+        };
+        let Some(glow) = self.feed.glows.iter_mut().find(same) else {
+            let bar = SceneGlow {
+                end: Some(ends[1]),
+                shaft: true,
+                ..light
+            };
+            return self.lone_glow(ends[0], bar);
+        };
+        glow.faces += 1;
+        glow.add_sprite(light.texture);
+        let share = 1.0 / glow.faces as f32;
+        glow.position[1] += (ends[0][1] - glow.position[1]) * share;
+        if let Some(end) = glow.end.as_mut() {
+            end[1] += (ends[1][1] - end[1]) * share;
+        }
+    }
+
+    /// A new primitive is being captured, whose blended edges retail draws in
+    /// `effect_color` (0055F268): the last one's faces wait no more.
+    pub fn begin_primitive(&mut self, effect_color: u32) {
+        let [r, g, b, _] = effect_color.to_le_bytes();
+        self.drawn_hue = hue([r, g, b]);
         self.pending.clear();
         self.sky_billboard = None;
         self.sunk_billboard = None;
-        self.gate_glint = None;
-        self.core_tint = None;
         self.glow_fed = false;
-    }
-
-    /// The waiting core ([`Self::core_tint`]) in the colour of `quad`, the
-    /// command retail's raster drew it with: its effect colour at each end,
-    /// faded there by the far fog as an additive far quad is (004D9A65);
-    /// its emitter in that colour's hue, as [`crate::scene_capture`]'s
-    /// `capture_emitter` takes an effect quad's.
-    pub fn tint_core(&mut self, quad: &crate::d3d_effect::EffectQuad<'_>) {
-        let Some(emitter) = self.core_tint.take() else {
-            return;
-        };
-        let peak = quad.effect_rgb.into_iter().max().unwrap_or(0);
-        if let (Some(emitter), true) = (self.feed.emitters.get_mut(emitter), peak > 0) {
-            emitter.color = quad.effect_rgb.map(|channel| {
-                ((u32::from(channel) * 255 + u32::from(peak) / 2) / u32::from(peak)) as u8
-            });
-        }
-        let Some(core) = self.feed.cores.last_mut() else {
-            return;
-        };
-        // The command's corners 0 and 1 stand at the edge's start and end.
-        core.tint = [0, 1].map(|corner| {
-            let scale = match quad.shading {
-                crate::d3d_effect::EffectQuadShading::Far { fog, .. } if quad.flags & 0x30 != 0 => {
-                    f64::from(256 - u16::from(fog[corner]) - u16::from(fog[corner] >> 7)) / 128.0
-                }
-                _ => 255.0 / 128.0,
-            };
-            crate::d3d_effect::scaled_effect_rgb(quad.effect_rgb, scale)
-                .map(|channel| f32::from(channel) / 255.0)
-        });
     }
 
     /// A raster command's corners in the camera's frame
@@ -1636,29 +1953,6 @@ impl<'r> SceneFeedBuilder<'r> {
     fn framed(&self, corners: [([i32; 2], i32); 4]) -> [([i32; 2], i32); 4] {
         let [x, y] = self.raster_origin;
         corners.map(|([cx, cy], depth)| ([cx + x, cy + y], depth))
-    }
-
-    /// The waiting gate flare ([`Self::gate_glint`]) at the corners its
-    /// command drew: native screen points and their view depths.
-    pub fn place_gate_glint(&mut self, corners: [([i32; 2], i32); 4]) {
-        let Some((sprite, look)) = self.gate_glint.take() else {
-            return;
-        };
-        let corners = self.framed(corners);
-        let centre =
-            [0, 1].map(|axis| corners.iter().map(|(xy, _)| xy[axis] as f32).sum::<f32>() / 4.0);
-        let size = corners
-            .iter()
-            .map(|(xy, _)| (xy[0] as f32 - centre[0]).hypot(xy[1] as f32 - centre[1]))
-            .fold(0.0, f32::max);
-        let depth = corners.iter().map(|&(_, depth)| depth as f32).sum::<f32>() / 4.0;
-        self.feed.glints.push(SceneGlint {
-            centre,
-            depth,
-            size,
-            sprite,
-            look,
-        });
     }
 
     /// The waiting sky billboard ([`Self::sky_billboard`]) at the corners
@@ -1770,7 +2064,10 @@ impl<'r> SceneFeedBuilder<'r> {
     }
 
     /// Of the faces drawn over the same corners, keep the one the raster
-    /// drew last; the others' triangles shrink to nothing.
+    /// drew last; the others' triangles shrink to nothing. Then cut what the
+    /// eye still sees of the models open to it at the near clip: the rays
+    /// start round the eye, nearer than that toward the picture's edges,
+    /// where walls retail never shows stood in the picture.
     pub fn settle_faces(&mut self) {
         self.pending.clear();
         let list = &self.face_list;
@@ -1850,6 +2147,13 @@ impl<'r> SceneFeedBuilder<'r> {
                 }
             }
         }
+        for face in list.iter().filter(|face| face.opened && !face.culled) {
+            for at in face.triangles.clone() {
+                if !self.feed.triangles[at].open {
+                    self.feed.cut_near(at);
+                }
+            }
+        }
         self.faces.clear();
         self.face_list.clear();
     }
@@ -1920,6 +2224,212 @@ pub(crate) fn material_rgb(material: u32, shifts: [u32; 3]) -> [u8; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The walls (left, right, near, far) and the roof of a house 400 wide
+    /// and long and 300 high, their corners round each as retail runs them,
+    /// drawn for an eye at `eye` over its floor's middle that looks level
+    /// along Z; those of `both` show from both sides, and are fans where
+    /// `fan`. Their `uv` tells where they stand. Its floor (7) is kept for the
+    /// shadows alone.
+    fn house(
+        eye: [f32; 3],
+        sides: &[usize],
+        both: &[usize],
+        fan: bool,
+    ) -> SceneFeedBuilder<'static> {
+        let camera = SceneCamera {
+            // Level, ahead along Z: 90 degrees wide.
+            basis: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            focal: [320.0; 2],
+            centre: [320.0, 240.0],
+            native: [640, 480],
+            near: 64.0,
+            ..Default::default()
+        };
+        let house = [
+            [[-1, 0, 1], [-1, 1, 1], [-1, 1, -1], [-1, 0, -1]],
+            [[1, 0, -1], [1, 1, -1], [1, 1, 1], [1, 0, 1]],
+            [[-1, 0, -1], [-1, 1, -1], [1, 1, -1], [1, 0, -1]],
+            [[1, 0, 1], [1, 1, 1], [-1, 1, 1], [-1, 0, 1]],
+            [[-1, 1, -1], [-1, 1, 1], [1, 1, 1], [1, 1, -1]],
+            // The roof with a corner bent up, and the far wall's lining.
+            [[-1, 1, -1], [-1, 1, 1], [1, 1, 1], [1, 3, -1]],
+            [[-1, 0, 1], [-1, 1, 1], [1, 1, 1], [1, 0, 1]],
+            [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]],
+        ];
+        let out = [
+            [-1, 0, 0],
+            [1, 0, 0],
+            [0, 0, -1],
+            [0, 0, 1],
+            [0, 1, 0],
+            [0, 1, 0],
+            [0, 0, -1],
+            [0, -1, 0],
+        ];
+        let mut builder = SceneFeedBuilder::new(camera, [0; 3]);
+        builder.begin_model(None);
+        builder.pass_eye(0.0);
+        for (place, &side) in sides.iter().enumerate() {
+            let mut corners = house[side].map(|[x, y, z]: [i8; 3]| {
+                let position = [
+                    f32::from(x) * 200.0 - eye[0],
+                    f32::from(y) * 300.0 - eye[1],
+                    f32::from(z) * 200.0 - eye[2],
+                ];
+                SceneVertex {
+                    position,
+                    normal: out[side].map(|axis: i8| f32::from(axis)),
+                    uv: [position[0] + position[1], position[2]],
+                    ..Default::default()
+                }
+            });
+            // Every other one the other way round, and marked so.
+            let reversed = place % 2 == 1;
+            if reversed {
+                corners.reverse();
+            }
+            builder.one_sided = (!both.contains(&side)).then_some(reversed);
+            builder.fan = (fan && both.contains(&side)).then_some(false);
+            builder.culled = side == 7;
+            builder.face(&corners, None, SceneSurface::Opaque, None, None, false);
+        }
+        builder.culled = false;
+        builder
+    }
+
+    /// A house without a floor opens to a view that starts in it: its walls,
+    /// all seen from behind, are left to the other rays. The view of one
+    /// that skims its roof starts in it too, and sees the roof still. From
+    /// outside it stands whole, and a wall without a back does to an eye
+    /// close behind it. Walls that show from both sides stay, though they shut
+    /// the view in as the others do, but for a fan's that reach nearer than the
+    /// near clip. A bent wall opens whole by its first triangle, and one with a
+    /// lining over the same corners leaves that to the eye.
+    #[test]
+    fn a_house_opens_to_a_view_that_starts_in_it() {
+        let open = |eye: [f32; 3], sides: &[usize], both: &[usize], fan: bool| -> Vec<bool> {
+            let mut builder = house(eye, sides, both, fan);
+            builder.end_model();
+            let walls = builder.feed.triangles.chunks(2).map(|wall| {
+                assert_eq!(wall[0].open, wall[1].open);
+                wall[0].open
+            });
+            let walls = walls.collect();
+            builder.settle_faces();
+            let feed = &builder.feed;
+            let shows = |t: &SceneTriangle| t.open || t.vertices[0] != t.vertices[1];
+            assert!(feed.triangles.iter().all(shows), "no one to see it");
+            walls
+        };
+        let all = [0, 1, 2, 3, 4];
+        let whole = |eye, sides| open(eye, sides, &[], false);
+        assert_eq!(whole([0.0, 150.0, 0.0], &all), [true; 5], "inside");
+        assert_eq!(whole([150.0, 40.0, 100.0], &all), [true; 5], "in a corner");
+        assert_eq!(whole([0.0, 150.0, 155.0], &all), [true; 5], "at its end");
+        let skims = whole([0.0, 330.0, -100.0], &all);
+        assert_eq!(skims, [true, true, true, true, false], "over the roof");
+        assert_eq!(whole([0.0, 150.0, -500.0], &all), [false; 5], "before it");
+        assert_eq!(whole([260.0, 150.0, 0.0], &all), [false; 5], "beside it");
+        assert_eq!(whole([0.0, 150.0, 100.0], &[3]), [false], "a lone wall");
+        let floored = whole([0.0, 150.0, 0.0], &[0, 1, 2, 3, 4, 7]);
+        assert_eq!(floored, [true; 6], "with a floor for the shadows");
+        let both = [0, 1, 2, 3, 4];
+        let shows = open([0.0, 150.0, 0.0], &all, &both, false);
+        assert_eq!(shows, [false; 5], "from both sides");
+        let back = open([0.0, 150.0, 0.0], &all, &[0, 1, 2, 4], false);
+        assert_eq!(back, [false, false, false, true, false], "its back alone");
+        // The far wall alone stands before the eye whole.
+        let fans = open([0.0, 150.0, 0.0], &all, &both, true);
+        assert_eq!(fans, [true, true, true, false, true], "fans");
+        assert_eq!(open([0.0, 150.0, -500.0], &all, &both, true), [false; 5]);
+        assert_eq!(open([0.0, 150.0, 150.0], &all, &both, true), [true; 5]);
+        let bent = whole([-150.0, 290.0, 150.0], &[0, 1, 2, 3, 5]);
+        assert_eq!(bent, [true; 5], "under a bent roof");
+        let lined = whole([0.0, 150.0, -100.0], &[0, 1, 2, 6, 4, 3]);
+        assert_eq!(lined, [true, true, true, false, true, true], "lined");
+        // Close to the lining its front outweighs what the others shut in.
+        let close = whole([0.0, 100.0, 100.0], &[0, 1, 2, 6, 4, 3]);
+        assert_eq!(close, lined, "close to its lining");
+    }
+
+    /// All that is opaque of an opened house is its hull, whichever of its walls
+    /// the eye sees from where it looks, and what it misses of them for the near
+    /// clip; what glows is not, nor is anything of a house that stays shut.
+    #[test]
+    fn an_opened_house_is_hull_whatever_the_eye_sees_of_it() {
+        let sides = [0, 1, 2, 6, 4, 3, 7];
+        for (eye, opens) in [
+            ([0.0, 150.0, 0.0], true),
+            ([150.0, 40.0, 100.0], true),
+            ([0.0, 330.0, -100.0], true),
+            ([0.0, 150.0, -500.0], false),
+        ] {
+            for (both, fan) in [(&[][..], false), (&sides, false), (&sides, true)] {
+                let mut builder = house(eye, &sides, both, fan);
+                builder.feed.triangles[0].surface = SceneSurface::Emissive;
+                builder.end_model();
+                builder.settle_faces();
+                for triangle in &builder.feed.triangles {
+                    let opaque = triangle.surface == SceneSurface::Opaque;
+                    assert_eq!(triangle.hull, opens && opaque, "{eye:?} {triangle:?}");
+                }
+            }
+        }
+    }
+
+    /// Of the walls an opened house still shows, those beside the eye start at
+    /// the near clip, as retail draws them; the other rays meet all of them,
+    /// and what glows with a thrust does so whole. Beside a house that stays
+    /// shut nothing is cut.
+    #[test]
+    fn what_an_opened_house_shows_starts_at_the_near_clip() {
+        let all = [0, 1, 2, 3, 4];
+        for (eye, opens) in [([0.0, 150.0, 0.0], true), ([260.0, 150.0, 0.0], false)] {
+            let mut builder = house(eye, &all, &all, false);
+            let area = |feed: &SceneFeed| -> f32 {
+                let areas = feed.triangles.iter().map(|triangle| {
+                    let [a, b, c] = triangle
+                        .vertices
+                        .map(|vertex| feed.vertices[vertex as usize].position);
+                    let across = cross(offset(a, b), offset(a, c));
+                    0.5 * dot(across, across).sqrt()
+                });
+                areas.sum()
+            };
+            let whole = area(&builder.feed);
+            builder.feed.thrust_glows.push(SceneThrustGlow {
+                triangles: 0..builder.feed.triangles.len(),
+                ..Default::default()
+            });
+            builder.end_model();
+            builder.settle_faces();
+            let feed = &builder.feed;
+            assert!((area(feed) - whole).abs() < 1.0, "{} {whole}", area(feed));
+            let glows = feed.thrust_glows.iter();
+            let glowing: usize = glows.map(|glow| glow.triangles.len()).sum();
+            assert_eq!(glowing, feed.triangles.len());
+            for vertex in &feed.vertices {
+                let [x, y, z] = vertex.position;
+                let apart = (vertex.uv[0] - x - y).abs() + (vertex.uv[1] - z).abs();
+                assert!(apart < 0.01, "{vertex:?}");
+            }
+            let depths = |open: bool| {
+                let kept = feed.triangles.iter().filter(move |t| t.open == open);
+                kept.flat_map(|t| t.vertices)
+                    .map(|vertex| feed.vertices[vertex as usize].position[2])
+            };
+            let nearest = depths(false).fold(f32::MAX, f32::min);
+            let farthest = depths(true).fold(f32::MIN, f32::max);
+            if opens {
+                assert!((nearest - 64.0).abs() < 0.01, "{nearest}");
+                assert!((farthest - 64.0).abs() < 0.01, "{farthest}");
+            } else {
+                assert_eq!((nearest, farthest), (-200.0, f32::MIN));
+                assert_eq!(feed.triangles.len(), 10);
+            }
+        }
+    }
 
     #[test]
     fn a_polygon_becomes_a_fan_and_textures_are_shared() {
@@ -2002,7 +2512,7 @@ mod tests {
             (60.0, 13, Some(100)),
         ];
         for (x, texture, key) in faces {
-            builder.begin_primitive();
+            builder.begin_primitive(0);
             builder.culled = texture == 13;
             let corners = quad(x);
             // The same corners in another order are the same face.
@@ -2051,6 +2561,12 @@ mod tests {
             .map(|t| t.cutout)
             .collect();
         assert_eq!(masked, [true, true]);
+        // A face laid for the tracer alone is marked so, and no other.
+        assert!(builder
+            .feed
+            .triangles
+            .iter()
+            .all(|t| t.culled == (t.texture == Some(13))));
     }
 
     /// A blended face the raster keeps is covered by a traced face drawn
@@ -2077,10 +2593,10 @@ mod tests {
         // 10: a wall at 300, a blend over it after at key 100.
         let mut orders = Vec::new();
         for (x, blend_key, wall_key) in [(0.0, 300, 100), (10.0, 100, 300)] {
-            builder.begin_primitive();
+            builder.begin_primitive(0);
             builder.raster_face(&quad(x));
             orders.push(builder.submitted(blend_key));
-            builder.begin_primitive();
+            builder.begin_primitive(0);
             builder.face(
                 &vertices(x),
                 Some(1),
@@ -2159,6 +2675,28 @@ mod tests {
         assert_eq!(builder.feed.triangles.len(), 4);
     }
 
+    /// A fence's three bars share one line of light at their mean height;
+    /// the next span's have their own.
+    #[test]
+    fn bars_above_one_another_share_a_line_of_light() {
+        let mut builder = SceneFeedBuilder::new(SceneCamera::default(), [6, 1, 3]);
+        let light = SceneGlow {
+            model: 574,
+            ..SceneGlow::default()
+        };
+        for (from, to) in [(0.0, 256.0), (256.0, 512.0)] {
+            for height in [96.0, 32.0, 64.0] {
+                builder.bar_glow([[from, height, 9.0], [to, height, 9.0]], light);
+            }
+        }
+        let bars = |glow: &SceneGlow| (glow.shaft, glow.faces, glow.position, glow.end);
+        let expected = |from, to| (true, 3, [from, 64.0, 9.0], Some([to, 64.0, 9.0]));
+        assert_eq!(
+            builder.feed.glows.iter().map(bars).collect::<Vec<_>>(),
+            [expected(0.0, 256.0), expected(256.0, 512.0)]
+        );
+    }
+
     /// A glowing model's faces gather into one light per cluster, at their
     /// mean; another model's, or faces past a quarter of its reach, make
     /// their own.
@@ -2201,6 +2739,31 @@ mod tests {
         builder.glow([65.0, 0.0, 65.0], jets);
         assert_eq!(builder.feed.glows.len(), 5);
         assert_eq!(builder.feed.glows[4].faces, 2);
+        // So does one of another strength, however near.
+        let dim = SceneGlow {
+            strength: 4.0,
+            ..light
+        };
+        builder.glow([0.0, 0.0, 0.0], dim);
+        assert_eq!(builder.feed.glows.len(), 6);
+        assert_eq!(builder.feed.glows[5].strength, 4.0);
+        // And those of another draw of the model (a tower right beside),
+        // but for a lamp on the very spot (two parts of a landing pad).
+        builder.begin_model(None);
+        builder.glow([-60.0, 0.0, 0.0], light);
+        builder.glow([-62.0, 0.0, 0.0], light);
+        assert_eq!(builder.feed.glows.len(), 7);
+        assert_eq!(
+            (
+                builder.feed.glows[6].position[0],
+                builder.feed.glows[6].faces
+            ),
+            (-61.0, 2)
+        );
+        builder.begin_model(None);
+        builder.glow([-58.0, 0.0, 0.0], light);
+        assert_eq!(builder.feed.glows.len(), 7);
+        assert_eq!(builder.feed.glows[6].position[0], -60.0);
     }
 
     /// A vertex of an object's model reports where it was in the last
@@ -2306,14 +2869,29 @@ mod tests {
         builder.begin_object(gate, [0; 3], None, None);
         // The gate's portal 300 up, a glowing ring at its foot (three
         // times the portal's area at 40 up), and a far light 900 away.
-        square(&mut builder, [0.0, 300.0, 0.0], 100.0, SceneSurface::Emissive);
+        square(
+            &mut builder,
+            [0.0, 300.0, 0.0],
+            100.0,
+            SceneSurface::Emissive,
+        );
         square(&mut builder, [0.0, 40.0, 50.0], 173.2, SceneSurface::Glow);
-        square(&mut builder, [900.0, 500.0, 0.0], 100.0, SceneSurface::Emissive);
+        square(
+            &mut builder,
+            [900.0, 500.0, 0.0],
+            100.0,
+            SceneSurface::Emissive,
+        );
         // An opaque face, which is no glow.
         square(&mut builder, [0.0, 600.0, 0.0], 400.0, SceneSurface::Opaque);
         builder.end_object();
         // A lamp post's head (furniture: no object) beside the post light.
-        square(&mut builder, [2000.0, 450.0, 0.0], 40.0, SceneSurface::Emissive);
+        square(
+            &mut builder,
+            [2000.0, 450.0, 0.0],
+            40.0,
+            SceneSurface::Emissive,
+        );
         let light = |at: [f32; 3], object: Option<ObjectId>, particle: bool| SceneLightSource {
             position: at,
             radius: 500.0,
@@ -2353,7 +2931,12 @@ mod tests {
         let sources = &builder.feed.light_grid.as_ref().unwrap().sources;
         let [gate_light, post_light, marker_light, spark, bare_light] =
             [0, 1, 2, 3, 4].map(|index| sources[index].emitter);
-        let glows: Vec<_> = builder.feed.glows.iter().map(|glow| glow.position).collect();
+        let glows: Vec<_> = builder
+            .feed
+            .glows
+            .iter()
+            .map(|glow| glow.position)
+            .collect();
         assert_eq!(glows, [[9000.0, 150.0, 0.0], [2100.0, 50.0, 30.0]]);
         // The portal's and the ring's middle by their areas: (300 + 3 * 40) / 4.
         assert!((gate_light[1] - 105.0).abs() < 1.0, "{gate_light:?}");
@@ -2397,9 +2980,17 @@ mod tests {
             keep,
             ..SceneGlow::default()
         };
-        builder.feed.glows = vec![glow([0.0, 195.0, 0.0], true), glow([3000.0, 150.0, 0.0], false)];
+        builder.feed.glows = vec![
+            glow([0.0, 195.0, 0.0], true),
+            glow([3000.0, 150.0, 0.0], false),
+        ];
         builder.feed.place_object_lights();
-        let glows: Vec<_> = builder.feed.glows.iter().map(|glow| glow.position).collect();
+        let glows: Vec<_> = builder
+            .feed
+            .glows
+            .iter()
+            .map(|glow| glow.position)
+            .collect();
         assert_eq!(glows, [[0.0, 195.0, 0.0]]);
         let grid = builder.feed.light_grid.as_ref().unwrap();
         let sources: Vec<_> = grid.sources.iter().map(|source| source.emitter).collect();
@@ -2424,9 +3015,18 @@ mod tests {
         // Two upright edges of one core, 108 to 195 and 195 to 282 up, which
         // shines from a quarter of the way up to its top.
         let core = Some([0.25, 1.0]);
-        builder.glow([100.0, 151.5, 0.0], part([[100.0, 108.0, -4.0], [100.0, 195.0, 4.0]], 1, core));
-        builder.glow([100.0, 238.5, 0.0], part([[100.0, 195.0, -4.0], [100.0, 282.0, 4.0]], 1, core));
-        builder.glow([500.0, 50.0, 0.0], part([[490.0, 40.0, 0.0], [510.0, 60.0, 0.0]], 2, None));
+        builder.glow(
+            [100.0, 151.5, 0.0],
+            part([[100.0, 108.0, -4.0], [100.0, 195.0, 4.0]], 1, core),
+        );
+        builder.glow(
+            [100.0, 238.5, 0.0],
+            part([[100.0, 195.0, -4.0], [100.0, 282.0, 4.0]], 1, core),
+        );
+        builder.glow(
+            [500.0, 50.0, 0.0],
+            part([[490.0, 40.0, 0.0], [510.0, 60.0, 0.0]], 2, None),
+        );
         builder.feed.stretch_line_glows();
         let glows = &builder.feed.glows;
         assert_eq!(glows.len(), 2);

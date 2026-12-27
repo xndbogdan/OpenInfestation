@@ -12,10 +12,14 @@
 //! at +0x2C and per-vertex fog byte pairs at +0x30..0x33 on far
 //! packets only. The near raster backend is already owned, so near
 //! edges reach real pixels; far packets await the far pixel path.
+//!
+//! Under Vulkan an edge draws as the line it stands for (`prepare_line`).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use inf_formats::{native_basis::isqrt_48efc0, ModelInstructionKind, ModelSlotRef};
+use inf_formats::{
+    native_basis::isqrt_48efc0, ModelEdge, ModelInstructionKind, ModelSlotRef, SpriteVariant,
+};
 
 use super::{
     clip_or_skip, textured_sort_depth, vertex_depth, vertex_xy, PrimitiveCallback,
@@ -26,7 +30,8 @@ use crate::{
     model_context::ModelDispatch,
     model_execution::ModelPrimitiveRequest,
     model_vertices::ModelVertexFault,
-    render_resources::{RenderResourceData, RenderResourceError},
+    render_resources::{RenderResource, RenderResourceData, RenderResourceError},
+    screen_line::{line_parts, near_fade, placed, LineQuad, NEAREST},
 };
 
 /// Writes the 07 record's packet with the shared quad backend matching
@@ -51,6 +56,12 @@ pub fn prepare_edge<'a, H: PrimitiveHost<'a>>(
         usize::try_from(i32::from(slot.raw() as i16)).map_err(|_| PrimitiveError::Record(record))
     };
     let (v0, v1) = (index(edge.vertices[0])?, index(edge.vertices[1])?);
+    if let [Some(start), Some(end)] = edge
+        .vertices
+        .map(|slot| request.vertices.exact_view(slot.raw() as i16))
+    {
+        return prepare_line(request, state, edge, [v0, v1], [start, end], host);
+    }
     // Clip-40 (and, on far, double-FF fog) skips precede every host
     // lookup. Unprojected dynamic slots skip the edge the same way.
     let (Some(clip0), Some(clip1)) = (clip_or_skip(request, v0)?, clip_or_skip(request, v1)?)
@@ -103,34 +114,7 @@ pub fn prepare_edge<'a, H: PrimitiveHost<'a>>(
         y1.wrapping_sub(y0),
         EDGE_WIDE_SPANS.load(Ordering::Relaxed),
     );
-    // A negative or over-count material id faults retail (null deref);
-    // a null entry would fault or take an unowned lazy callback.
-    let material_id = i32::from(edge.edge_type as i16);
-    if material_id < 0 {
-        return Err(PrimitiveError::Unsupported {
-            opcode: 0x07,
-            reason: "negative edge material faults retail",
-        });
-    }
-    let texture = host.texture(material_id).map_err(PrimitiveError::Host)?;
-    let Some(texture) = texture else {
-        return Err(PrimitiveError::Unsupported {
-            opcode: 0x07,
-            reason: "null edge material faults retail",
-        });
-    };
-    let RenderResourceData::Sprite(entry) = texture.data else {
-        return Err(RenderResourceError::Registration {
-            request: texture.request,
-        }
-        .into());
-    };
-    let variant = entry
-        .variants
-        .first()
-        .ok_or(RenderResourceError::SpriteDimensions {
-            slot: texture.request.slot(),
-        })?;
+    let (texture, variant) = edge_sprite(edge, host)?;
     // The width pair is variant 0's dimensions; a zero divisor faults
     // retail, and MIN/-1 only differs inside C undefined behavior.
     let width_scale = unit
@@ -277,6 +261,214 @@ pub fn prepare_edge<'a, H: PrimitiveHost<'a>>(
     Ok(PrimitiveOutcome {
         commands: 1,
         rejected: 0,
+    })
+}
+
+/// The sprite an edge is drawn in, and its variant 0, whose size sets how far
+/// past its points the edge reaches.
+fn edge_sprite<'a, H: PrimitiveHost<'a>>(
+    edge: &ModelEdge,
+    host: &mut H,
+) -> Result<(RenderResource<'a>, &'a SpriteVariant), PrimitiveError<H::Error>> {
+    // A negative or over-count material id faults retail (null deref);
+    // a null entry would fault or take an unowned lazy callback.
+    let material_id = i32::from(edge.edge_type as i16);
+    if material_id < 0 {
+        return Err(PrimitiveError::Unsupported {
+            opcode: 0x07,
+            reason: "negative edge material faults retail",
+        });
+    }
+    let texture = host.texture(material_id).map_err(PrimitiveError::Host)?;
+    let Some(texture) = texture else {
+        return Err(PrimitiveError::Unsupported {
+            opcode: 0x07,
+            reason: "null edge material faults retail",
+        });
+    };
+    let RenderResourceData::Sprite(entry) = texture.data else {
+        return Err(RenderResourceError::Registration {
+            request: texture.request,
+        }
+        .into());
+    };
+    let variant = entry
+        .variants
+        .first()
+        .ok_or(RenderResourceError::SpriteDimensions {
+            slot: texture.request.slot(),
+        })?;
+    Ok((texture, variant))
+}
+
+/// Port option, under Vulkan: the edge as the line between `ends` (its
+/// `slots`' exact view points) that it stands for, all of it that lies before
+/// the eye. Retail leaves an edge out whole once one end comes nearer than 64
+/// or a corner passes its window: a fence's wires went out beside the craft
+/// while they still crossed the view. In view it lies where retail lays it,
+/// as wide, to the fraction of a pixel, but for a glowing one's farther tip.
+fn prepare_line<'a, H: PrimitiveHost<'a>>(
+    request: &ModelPrimitiveRequest<'_>,
+    state: PrimitiveState,
+    edge: &ModelEdge,
+    slots: [usize; 2],
+    ends: [[f64; 3]; 2],
+    host: &mut H,
+) -> Result<PrimitiveOutcome, PrimitiveError<H::Error>> {
+    const NOTHING: PrimitiveOutcome = PrimitiveOutcome {
+        commands: 0,
+        rejected: 1,
+    };
+    let (texture, shape) = edge_sprite(edge, host)?;
+    let [width, height] = [shape.width, shape.height].map(f64::from);
+    if width == height {
+        return Err(PrimitiveError::Unsupported {
+            opcode: 0x07,
+            reason: "zero edge width divisor faults retail",
+        });
+    }
+    let parts: Vec<_> = line_parts(ends, &state.projection).collect();
+    let (Some(&[(first, start), _]), Some(&[_, (last, end)])) = (parts.first(), parts.last())
+    else {
+        return Ok(NOTHING);
+    };
+    let run = [end[0] - start[0], end[1] - start[1]];
+    let light = crate::scene_capture::adds_light(&texture, state.mode);
+    // The sprite's middle, (width - height) of its width, lies between the
+    // points, and its ends, half its height each, past them.
+    let cap = 0.5 * height / width;
+    let reach = 0.5 * height / (width - height);
+    let mut past = [(start, -reach), (end, reach)]
+        .map(|([x, y, depth], out)| [x + out * run[0], y + out * run[1], depth]);
+    // A glowing one can be lit to its tips (a laser gate's). Its farther one
+    // reaches no farther than the edge would, prolonged: the point beside the
+    // eye it is measured from can lie thousands of pixels off.
+    let farther = usize::from(ends[0][2] < ends[1][2]);
+    let mut shortened = false;
+    if light && reach > 0.0 {
+        let [near, far] = [ends[1 - farther], ends[farther]];
+        let tip = std::array::from_fn(|axis| far[axis] + reach * (far[axis] - near[axis]));
+        let (_, [x, y, _]) = placed(tip, &state.projection, 0);
+        shortened = (past[farther][0] - x).hypot(past[farther][1] - y) > 1.0;
+        if shortened {
+            past[farther] = [x, y, past[farther][2]];
+        }
+    }
+    let along = |share: f64| cap + share * (1.0 - 2.0 * cap);
+    // Where along its sprite and on the screen its quads meet: the whole edge
+    // is one, laid evenly along the screen, as retail lays it, but for a
+    // shortened tip.
+    let mut stops = Vec::with_capacity(parts.len() + 3);
+    if first == 0.0 {
+        stops.push((0.0, 0.0, past[0]));
+    }
+    if parts.len() > 1 || first != 0.0 || last != 1.0 {
+        stops.extend(
+            parts
+                .iter()
+                .map(|&[(share, point), _]| (share, along(share), point)),
+        );
+        stops.push((last, along(last), end));
+    } else if shortened {
+        let share = farther as f64;
+        stops.push((share, along(share), [start, end][farther]));
+    }
+    if last == 1.0 {
+        stops.push((1.0, 1.0, past[1]));
+    }
+    // How much nearer than its exact depth each end draws: a shadow's by what
+    // opcode 2C laid it before the ground, and where faces keep their whole
+    // depths, at its slot's own, as the face it lies on does.
+    let whole = !host.exact_depths();
+    let depths: [f64; 2] = [
+        vertex_depth(request, slots[0])?,
+        vertex_depth(request, slots[1])?,
+    ]
+    .map(|depth| f64::from(depth as i32));
+    let nearer = |end: usize, whole: bool| {
+        if whole || request.vertices.depth_biased(slots[end] as i16) {
+            ends[end][2] - depths[end]
+        } else {
+            0.0
+        }
+    };
+    // Its half-width at its points' mean depth, a shadow's as near as it is
+    // laid, a pixel at the least.
+    let near = |end: usize| (ends[end][2] - nearer(end, false)).max(NEAREST);
+    let mean = 0.5 * (near(0) + near(1));
+    let nearer = [0, 1].map(|end| nearer(end, whole));
+    let half = state
+        .projection
+        .focal
+        .map(|focal| f64::from(focal) * f64::from(edge.parameter as i16) / mean)
+        .map(|half| if half.abs() < 1.0 { 1.0 } else { half });
+    let length = run[0].hypot(run[1]).max(f64::MIN_POSITIVE);
+    let side = [-half[0] * run[1] / length, half[1] * run[0] / length];
+    let [fade_from, fade_to] = state.projection.fade.map(f64::from);
+    let far = request.dispatch == ModelDispatch::Far;
+    // One that ends before the cut (a flame beside the eye) fades only as its
+    // nearer end comes near it.
+    let passes = (f64::from(near_fade(ends[0][2].min(ends[1][2]))) / 255.0).powi(3);
+    let fog = |depth: f64| {
+        let fog = 255.0 * (depth - fade_from) / (fade_to - fade_from);
+        let fog = if far { fog as u8 } else { 0 };
+        fog.max(if light {
+            (passes * f64::from(near_fade(depth))) as u8
+        } else {
+            0
+        })
+    };
+    let picture = state.projection.viewport.map(f64::from);
+    let mut key = None;
+    let mut commands = 0;
+    for stops in stops.windows(2) {
+        let [(start_share, from, start), (end_share, to, end)] = [stops[0], stops[1]];
+        let corner = |[x, y, depth]: [f64; 3], share: f64, out: f64| {
+            let depth = depth - nearer[0] - share * (nearer[1] - nearer[0]);
+            [x + out * side[0], y + out * side[1], depth]
+        };
+        let corners = [
+            corner(start, start_share, 1.0),
+            corner(end, end_share, 1.0),
+            corner(end, end_share, -1.0),
+            corner(start, start_share, -1.0),
+        ];
+        let fog = [start, end].map(|point| fog(point[2]));
+        let beyond = (0..2).any(|axis| {
+            corners.iter().all(|corner| corner[axis] < 0.0)
+                || corners.iter().all(|corner| corner[axis] > picture[axis])
+        });
+        if beyond || fog == [255; 2] {
+            continue;
+        }
+        let key = match key {
+            Some(key) => key,
+            None => {
+                let depth = depths[0].max(NEAREST) as u32;
+                *key.insert(textured_sort_depth(depth, state.mode, Some(texture), host)?)
+            }
+        };
+        let quad = LineQuad {
+            corners,
+            along: [from, to],
+            across: [0.0, 1.0],
+        };
+        let command = quad.command(
+            key,
+            state.mode | 0x100,
+            texture,
+            state.effect_color,
+            (far || fog != [0; 2]).then_some((state.far_color, fog)),
+        );
+        host.submit(command).map_err(PrimitiveError::Host)?;
+        commands += 1;
+    }
+    Ok(match commands {
+        0 => NOTHING,
+        _ => PrimitiveOutcome {
+            commands,
+            rejected: 0,
+        },
     })
 }
 

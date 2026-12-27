@@ -58,16 +58,12 @@ pub fn read_colored_terrain(
     let mut vertices = [FlatVertex {
         x: 0.,
         y: 0.,
-        depth: 0,
+        depth: 0.,
     }; 4];
     let mut shades = [[0; 3]; 4];
     for index in 0..4 {
         let xy = read(index * 8, "projected XY")?;
-        vertices[index] = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: read(index * 8 + 4, "signed depth")? as i32,
-        };
+        vertices[index] = command.corner(xy, read(index * 8 + 4, "signed depth")?);
         for channel in 0..3 {
             shades[index][channel] = byte(0x28 + index * 4 + channel, "shade RGB")?;
         }
@@ -145,7 +141,7 @@ pub fn prepare_colored_terrain(
             };
             let [r, g, b] = rgb.map(|channel| channel.round_ties_even() as u8);
             let vertex = quad.vertices[index];
-            let rhw = (1.0 / f64::from(vertex.depth)) as f32;
+            let rhw = (1.0 / vertex.depth) as f32;
             D3dTlVertex {
                 x: vertex.x,
                 y: vertex.y,

@@ -10,7 +10,15 @@
 //! tests lay overrides over the built-in values
 //! ([`ModernTuning::read`]), objects merging key by key.
 
-use std::{collections::BTreeMap, rc::Rc};
+use std::{
+    cell::RefCell,
+    collections::BTreeMap,
+    rc::Rc,
+    sync::{
+        atomic::{AtomicU32, Ordering},
+        Mutex, PoisonError,
+    },
+};
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -905,6 +913,11 @@ pub struct WaterTuning {
     /// water). Lava neither mirrors nor shows what lies under it.
     #[serde(default)]
     pub glow: f32,
+    /// How brightly the lava painted on the ground lights what stands by it
+    /// (0: none), for the worlds whose lava is no water. The ground itself
+    /// looks as it did.
+    #[serde(default)]
+    pub ground_glow: f32,
     /// How steeply the water's waves tilt its surface, the splashes' rings
     /// and the craft's wake among them (1: as their heights make them; 0:
     /// flat; [`crate::scene_waves`]).
@@ -999,16 +1012,25 @@ pub struct MaterialTuning {
     /// as much as plasmas, but a little).
     #[serde(default)]
     pub sparks: (f32, f32),
+    /// The fire shots of mutants and scientists and the red balls a power
+    /// grenade throws, which retail lets light nothing either: each one's
+    /// light as for the shots, its reach times the ball's size (half for the
+    /// fire shots, twice for the red balls).
+    #[serde(default)]
+    pub fireballs: (f32, f32),
+    /// The barriers' beams, which light nothing in retail either (only the
+    /// posts' own two faint lights do): each bolt's light as for the shots,
+    /// for a beam 1000 long, and its reach.
+    #[serde(default)]
+    pub barriers: (f32, f32),
     /// Model names whose blended edges, while drawn, span a field of energy
     /// between them (`scene_field`: the active warpgate's lightning), each
     /// with how strongly it shows and its colour.
     #[serde(default)]
     pub fields: Vec<(String, f32, [f32; 3])>,
-    /// Model names whose blended edges and flares the trace's frame
-    /// redraws as crisp lightning ([`crate::scene_gate`]: the active
-    /// warpgate's arcs), each with its look.
+    /// The warpgates' look ([`crate::scene_warpgate`]).
     #[serde(default)]
-    pub gates: Vec<GateTuning>,
+    pub gates: GateTuning,
     /// Model names whose faces retail drew unlit glow brighter than it drew
     /// them under the tracer (lights, signs, the logo), each with how many
     /// times (`*` as in `names`; 1: as retail). They light what is near them
@@ -1045,13 +1067,19 @@ pub struct MaterialTuning {
     #[serde(default)]
     pub light_heights: Vec<(String, f32)>,
     /// Furniture model names (`*` as in `names`, the record's own model, not
-    /// its parts') drawn for the tracer alone where the view did not draw
-    /// them, within its sphere round the eye
-    /// (`world_scene::outside_furniture`): the scenery whose glow lights
-    /// and shows in reflections from behind and beside the eye (the
-    /// breakable silos, the lamps).
+    /// its parts') the tracer keeps all round the eye, as far as its sphere,
+    /// whether or not they reach the view (`world_scene::left_out`): the
+    /// scenery whose glow lights and shows in reflections from behind and
+    /// beside the eye (the breakable silos, the lamps).
     #[serde(default)]
     pub outside: Vec<String>,
+    /// Additive sprites that tell the player something and are no things of
+    /// the game's world: the arrows that show the way, the glow of the bulb
+    /// over a colonist with something to tell. The raster draws them as ever;
+    /// the tracer never has them, so nothing mirrors them (2026-12-24, the
+    /// user's rule: only what is real in the game is path traced).
+    #[serde(default)]
+    pub signs: Vec<i16>,
 }
 
 impl MaterialTuning {
@@ -1109,22 +1137,31 @@ pub struct ThrustGlow {
     pub color: [f32; 3],
 }
 
-/// A gate's redrawn lightning: its model's name (`*` as in `names`), the
-/// bolts' core and halo half-widths as shares of retail's edges', how far a
-/// bolt strays from its line (its first step, a share of its length), how
-/// bright its colours add, the glints' size as a share of retail's flares',
-/// and the steady light at the opening's middle while the spokes show, its
-/// strength and reach (0: none).
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+/// The warpgates' look under Vulkan ([`crate::scene_warpgate`]): how bright
+/// their lightning, sparks and dust add; their light (path tracing traces
+/// it; Vulkan's raster lays it over what it drew), its strength with a gate
+/// open and its reach in the opening's radii; how far the scenery behind is
+/// pulled in at the rim, a share of that radius; and the ring of each gate
+/// model. A gate of a model with none here keeps retail's look: the wrecks
+/// (286), and the one with no model at all. `clouds` names, for each world a
+/// gate leads to that keeps its painted sky, the first of the ten sprites of
+/// that painting's clouds.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct GateTuning {
-    pub name: String,
-    pub core: f32,
-    pub halo: f32,
-    pub jag: f32,
     pub brightness: f32,
-    pub glint: f32,
     pub light: (f32, f32),
+    pub rim: f32,
+    pub rings: Vec<crate::scene_warpgate::GateRing>,
+    #[serde(default)]
+    pub clouds: BTreeMap<u32, u16>,
+}
+
+impl GateTuning {
+    /// The ring of the gate model `model`, if the effect knows it.
+    pub fn ring(&self, model: u16) -> Option<crate::scene_warpgate::GateRing> {
+        self.rings.iter().copied().find(|ring| ring.model == model)
+    }
 }
 
 /// A model that glows: `[name, strength, reach]`, its light its sprite's
@@ -1145,7 +1182,14 @@ pub struct GateTuning {
 /// shines from a line along its gathered parts' longest side, over that
 /// share of it from its least end (the transformer's tall core above its
 /// foot, which stands in its housing), not from their middle
-/// ([`crate::scene_feed::SceneFeed::stretch_line_glows`]).
+/// ([`crate::scene_feed::SceneFeed::stretch_line_glows`]). With `"bars":
+/// true` its glowing edges shine as the lines they are, those above one
+/// another as one (a fence's three), together with the barriers' beams
+/// ([`crate::scene_feed::SceneFeedBuilder::bar_glow`]). With `"drawn": true`
+/// its light takes the hue its parts are drawn in, not their sprites' alone:
+/// for glowing edges and the billboards of opcode 1B, which retail draws in
+/// 0055F268 (its glowing faces keep their sprites' own colour); and water
+/// mirrors it as it does its model ([`crate::scene_feed::SceneGlow::mounted`]).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(untagged)]
 pub enum GlowEntry {
@@ -1174,6 +1218,10 @@ pub enum GlowEntry {
         keep: bool,
         #[serde(default)]
         line: Option<[f32; 2]>,
+        #[serde(default)]
+        bars: bool,
+        #[serde(default)]
+        drawn: bool,
         /// Lit faces in its sprites whose texels at least this bright (0
         /// to 1) are painted lamps: they shine unlit, and the face lights
         /// in their colour.
@@ -1190,7 +1238,7 @@ pub enum GlowEntry {
 /// and its colour, if not its sprite's; how far apart its parts give
 /// lights of their own, if not a quarter of its reach; and whether its
 /// unlit faces light as well as its additive parts.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Glow {
     pub strength: f32,
     pub reach: f32,
@@ -1204,6 +1252,10 @@ pub struct Glow {
     pub keep: bool,
     /// A line along that share of its parts, not a point ([`GlowEntry`]).
     pub line: Option<[f32; 2]>,
+    /// Its edges shine as the lines they are ([`GlowEntry`]).
+    pub bars: bool,
+    /// In the hue its parts are drawn in ([`GlowEntry`]).
+    pub drawn: bool,
     /// A painted lamp's: its lit faces' texels at least this bright shine
     /// ([`GlowEntry`]).
     pub texels: Option<f32>,
@@ -1251,27 +1303,48 @@ impl MaterialTuning {
         })
     }
 
+    /// How far the light of the model named `name` shines at most, from
+    /// whichever of its parts glow: 0 if none do.
+    pub fn glow_reach_of(&self, name: &str) -> f32 {
+        self.glows
+            .iter()
+            .filter_map(|entry| {
+                let (GlowEntry::Tinted(pattern, _, reach, _)
+                | GlowEntry::Sprite(pattern, _, reach)
+                | GlowEntry::Sprites {
+                    name: pattern,
+                    reach,
+                    ..
+                }) = entry;
+                glob(pattern.as_bytes(), name.as_bytes()).then_some(*reach)
+            })
+            .fold(0.0, f32::max)
+    }
+
     /// The light the model named `name` gives from its parts in sprite
     /// `sprite`, if they glow.
     pub fn glow_of(&self, name: &str, sprite: i16) -> Option<Glow> {
         self.glows.iter().find_map(|entry| {
-            let (pattern, strength, reach, color, sprites, gather, unlit, lamp, keep, line, texels) = match entry {
+            let (pattern, sprites, glow) = match entry {
                 GlowEntry::Tinted(pattern, strength, reach, color) => (
                     pattern,
-                    *strength,
-                    *reach,
-                    Some(color.map(|c| c.clamp(0.0, 1.0))),
                     None,
-                    None,
-                    false,
-                    false,
-                    false,
-                    None,
-                    None,
+                    Glow {
+                        strength: *strength,
+                        reach: *reach,
+                        color: Some(*color),
+                        ..Glow::default()
+                    },
                 ),
-                GlowEntry::Sprite(pattern, strength, reach) => {
-                    (pattern, *strength, *reach, None, None, None, false, false, false, None, None)
-                }
+                GlowEntry::Sprite(pattern, strength, reach) => (
+                    pattern,
+                    None,
+                    Glow {
+                        strength: *strength,
+                        reach: *reach,
+                        ..Glow::default()
+                    },
+                ),
                 GlowEntry::Sprites {
                     name,
                     strength,
@@ -1283,37 +1356,41 @@ impl MaterialTuning {
                     lamp,
                     keep,
                     line,
+                    bars,
+                    drawn,
                     texels,
                     ..
                 } => (
                     name,
-                    *strength,
-                    *reach,
-                    color.map(|color| color.map(|c| c.clamp(0.0, 1.0))),
                     (!sprites.is_empty()).then_some(sprites),
-                    *gather,
-                    *unlit,
-                    *lamp,
-                    *keep,
-                    line.map(|[from, to]| {
-                        let from = from.clamp(0.0, 1.0);
-                        [from, to.clamp(from, 1.0)]
-                    }),
-                    texels.map(|bright| bright.clamp(0.0, 1.0)),
+                    Glow {
+                        strength: *strength,
+                        reach: *reach,
+                        color: *color,
+                        gather: *gather,
+                        unlit: *unlit,
+                        lamp: *lamp,
+                        keep: *keep,
+                        line: *line,
+                        bars: *bars,
+                        drawn: *drawn,
+                        texels: *texels,
+                    },
                 ),
             };
             (glob(pattern.as_bytes(), name.as_bytes())
                 && sprites.is_none_or(|sprites| sprites.contains(&sprite)))
-            .then_some(Glow {
-                strength: strength.max(0.0),
-                reach: reach.max(1.0),
-                color,
-                gather: gather.map(|apart| apart.max(0.0)),
-                unlit,
-                lamp,
-                keep,
-                line,
-                texels,
+            .then(|| Glow {
+                strength: glow.strength.max(0.0),
+                reach: glow.reach.max(1.0),
+                color: glow.color.map(|color| color.map(|c| c.clamp(0.0, 1.0))),
+                gather: glow.gather.map(|apart| apart.max(0.0)),
+                line: glow.line.map(|[from, to]| {
+                    let from = from.clamp(0.0, 1.0);
+                    [from, to.clamp(from, 1.0)]
+                }),
+                texels: glow.texels.map(|bright| bright.clamp(0.0, 1.0)),
+                ..glow
             })
         })
     }
@@ -1322,9 +1399,11 @@ impl MaterialTuning {
     /// retail's painted light its traced glow replaces ([`GlowEntry`]).
     pub fn baked(&self, name: &str, sprite: i16) -> bool {
         self.glows.iter().any(|entry| match entry {
-            GlowEntry::Sprites { name: pattern, baked, .. } => {
-                glob(pattern.as_bytes(), name.as_bytes()) && baked.contains(&sprite)
-            }
+            GlowEntry::Sprites {
+                name: pattern,
+                baked,
+                ..
+            } => glob(pattern.as_bytes(), name.as_bytes()) && baked.contains(&sprite),
             _ => false,
         })
     }
@@ -1338,15 +1417,6 @@ impl MaterialTuning {
             .map(|(_, strength, color)| {
                 (strength.clamp(0.0, 1.0), color.map(|c| c.clamp(0.0, 1.0)))
             })
-    }
-
-    /// The redrawn lightning of the model named `name`, if any, with its
-    /// index in `gates`.
-    pub fn gate_of(&self, name: &str) -> Option<(usize, &GateTuning)> {
-        self.gates
-            .iter()
-            .enumerate()
-            .find(|(_, gate)| glob(gate.name.as_bytes(), name.as_bytes()))
     }
 
     /// How many times brighter than retail the unlit faces of the model
@@ -1573,8 +1643,8 @@ impl ReverbTuning {
 }
 
 /// A placed sound's things: the actors and furniture of `models` (by name),
-/// or every actor of `kind` (`force_field`, `barrier`), each playing
-/// `place`.
+/// or every actor of `kind` (`force_field`, `barrier`, or `warpgate`: each
+/// open one the effect draws), each playing `place`.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SourceTuning {
@@ -1934,7 +2004,7 @@ impl ModernTuning {
 }
 
 /// `over` merged into `value`: objects key by key, anything else replaced.
-fn merge(value: &mut Value, over: Value) {
+pub(crate) fn merge(value: &mut Value, over: Value) {
     match (value, over) {
         (Value::Object(fields), Value::Object(over)) => {
             for (key, item) in over {
@@ -1945,14 +2015,45 @@ fn merge(value: &mut Value, over: Value) {
     }
 }
 
+/// What the director laid over the built-in values ([`lay_over`]) and how
+/// many times it did: each thread, the game's and the Vulkan device's, takes
+/// its own copy when that changes.
+static LAID: Mutex<Option<ModernTuning>> = Mutex::new(None);
+static TIMES_LAID: AtomicU32 = AtomicU32::new(0);
+
 thread_local! {
-    static TUNING: Rc<ModernTuning> = Rc::new(ModernTuning::defaults());
+    static TUNING: RefCell<(u32, Rc<ModernTuning>)> =
+        RefCell::new((0, Rc::new(ModernTuning::defaults())));
 }
 
-/// The tuning in force: the built-in values.
+/// The tuning in force: the built-in values, or what the director
+/// ([`crate::director`]) laid over them.
 pub fn current() -> Rc<ModernTuning> {
-    TUNING.with(Rc::clone)
+    TUNING.with_borrow_mut(|(taken, tuning)| {
+        let times = TIMES_LAID.load(Ordering::Acquire);
+        if *taken != times {
+            let laid = LAID.lock().unwrap_or_else(PoisonError::into_inner);
+            *tuning = Rc::new(laid.clone().unwrap_or_else(ModernTuning::defaults));
+            *taken = times;
+        }
+        Rc::clone(tuning)
+    })
 }
+
+/// How often values have been laid over the built-in ones: another count,
+/// another tuning.
+pub(crate) fn times_laid() -> u32 {
+    TIMES_LAID.load(Ordering::Acquire)
+}
+
+/// The built-in values with `overrides` over them, in force from now on.
+pub(crate) fn lay_over(overrides: &Value) -> Result<(), String> {
+    let tuning = ModernTuning::read(Some(&overrides.to_string()))?;
+    *LAID.lock().unwrap_or_else(PoisonError::into_inner) = Some(tuning);
+    TIMES_LAID.fetch_add(1, Ordering::Release);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2022,8 +2123,11 @@ mod tests {
         assert!(altair.clarity > shaktahh.clarity);
         assert!(altair.reflect > tabuchi.reflect);
         assert_eq!(defaults.water(16), defaults.water(99));
-        // Shak'tahh's water tile is lava: it glows.
+        // Shak'tahh's water tile is lava: it glows. Sanrel-Dek's lava is
+        // ground.
         assert!(defaults.water(17).glow > 0.0 && altair.glow == 0.0);
+        let glowing = |world: &u32| defaults.water(*world).ground_glow > 0.0;
+        assert_eq!((0..32).filter(glowing).collect::<Vec<_>>(), [7]);
         let tuned = ModernTuning::read(Some(r#"{"worlds": {"5": {"water": {"clarity": 500.0}}}}"#))
             .unwrap();
         assert_eq!(tuned.water(5).clarity, 500.0);
@@ -2089,6 +2193,33 @@ mod tests {
             Some((clamped(1.0, 0.02), Some((1.0, clamped(0.0, 0.5)))))
         );
         assert_eq!(tuned.materials().of_sprite(195), None);
+    }
+
+    /// Retail's three rings, the scientists' the one built a quarter turn
+    /// round; its wrecked gates have none, nor any gate where a file lists
+    /// none. The Alien Brain's painted clouds are named.
+    #[test]
+    fn gate_models_have_their_rings() {
+        let defaults = ModernTuning::defaults();
+        let gates = &defaults.materials().gates;
+        let ring = |model: u16| gates.ring(model).unwrap();
+        assert_eq!(
+            [62, 480, 548].map(|model| ring(model).closed()),
+            [false, true, false]
+        );
+        assert_eq!(
+            [62, 480, 548].map(|model| ring(model).turned),
+            [false, false, true]
+        );
+        assert_eq!(gates.ring(286), None);
+        // Its level is world 0 too, on the Teleport cheat's list.
+        assert_eq!(
+            [0, 19].map(|world| gates.clouds.get(&world)),
+            [Some(&1690); 2]
+        );
+        let off = ModernTuning::read(Some(r#"{"materials": {"gates": {"rings": []}}}"#)).unwrap();
+        assert_eq!(off.materials().gates.ring(62), None);
+        assert_eq!(off.materials().gates.rim, gates.rim);
     }
 
     /// Vehicles and machines take a metal, creatures and rock none, and a
@@ -2185,19 +2316,16 @@ mod tests {
         .unwrap();
         assert!(fielded.materials().field_of("gatebod").is_some());
         assert_eq!(fielded.materials().field_of("gate"), None);
-        // Its lightning is redrawn (the plan's second step), not the outer
-        // model's (`gate` only draws `gatebod`); an empty list keeps
-        // retail's arcs.
-        assert_eq!(
-            defaults
-                .materials()
-                .gate_of("gatebod")
-                .map(|(look, _)| look),
-            Some(0)
-        );
-        assert_eq!(defaults.materials().gate_of("gate"), None);
-        let plain = ModernTuning::read(Some(r#"{"materials": {"gates": []}}"#)).unwrap();
-        assert_eq!(plain.materials().gate_of("gatebod"), None);
+        // The effect knows the three gates' rings, the round one whole and
+        // the others open at the foot, not a wreck; an empty list keeps
+        // retail's gates.
+        let gates = &defaults.materials().gates;
+        let closed = [62, 480, 548].map(|model| gates.ring(model).unwrap().closed());
+        assert_eq!(closed, [false, true, false]);
+        assert_eq!(gates.ring(286), None);
+        let plain = ModernTuning::read(Some(r#"{"materials": {"gates": {"rings": []}}}"#)).unwrap();
+        assert_eq!(plain.materials().gates.ring(62), None);
+        assert_eq!(plain.materials().gates.rim, gates.rim);
         let tinted = ModernTuning::read(Some(
             r#"{"materials": {"glows": [["lamp*", 0.5, 300.0, [1.0, 0.5, 2.0]]]}}"#,
         ))
@@ -2213,6 +2341,8 @@ mod tests {
                 lamp: false,
                 keep: false,
                 line: None,
+                bars: false,
+                drawn: false,
                 texels: None,
             })
         );
@@ -2260,6 +2390,43 @@ mod tests {
             assert!(glow.lamp && glow.keep);
             assert_eq!(glow.line, Some([0.25, 1.0]));
             assert_eq!((glow.strength, glow.reach), (1.0, 800.0));
+        }
+    }
+
+    /// Every tuned lamp but the runway and the silos keeps its own glow when
+    /// retail's light beside it is weaker: the audit of 2026-12-26 found
+    /// retail's fills taking the marker posts of worlds 3 and 4 (and their
+    /// dim red light leaving Exxodus dark), the street lamps `lites`, Command
+    /// Centre's `alliedpost`s and the furnaces' lamps. The runway's one
+    /// retail-lit strip and the silos' Force Field light are stronger and
+    /// stay (`keep` false).
+    #[test]
+    fn every_lamp_keeps_its_glow_where_retails_fill_is_weaker() {
+        let tuning = ModernTuning::defaults();
+        let lamps = [
+            ("util04", 0),
+            ("marker", 282),
+            ("towergun", 282),
+            ("lites", 282),
+            ("alliedpost", 287),
+            ("baracadecorner1", 282),
+            ("petrotfact2", 257),
+            ("smhanger", 282),
+            ("puls", 282),
+            ("emitarm", 595),
+            ("minetower1", 351),
+            ("furn01", 282),
+            ("fspin01", 282),
+            ("nmepost", 236),
+            ("redoutpost", 349),
+        ];
+        for (name, sprite) in lamps {
+            let glow = tuning.materials().glow_of(name, sprite).unwrap();
+            assert!(glow.lamp && glow.keep, "{name}");
+        }
+        for (name, sprite) in [("runway", 282), ("f03silo1", 342), ("f03silo2", 342)] {
+            let glow = tuning.materials().glow_of(name, sprite).unwrap();
+            assert!(glow.lamp && !glow.keep, "{name}");
         }
     }
 

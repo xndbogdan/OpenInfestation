@@ -9,6 +9,7 @@
 
 use super::trace::{compute_pipeline, pass_barrier, shader_module};
 use super::*;
+use crate::object_runtime::GateExit;
 
 static NOISE: &[u8] = include_bytes!("../../shaders/pt_sky_noise.comp.spv");
 static CLOUDS: &[u8] = include_bytes!("../../shaders/pt_sky_clouds.comp.spv");
@@ -22,6 +23,9 @@ const CUBE_SIDE: u32 = 128;
 /// sky's light read its coarse levels (the full path tracing plan).
 const CUBE_LEVELS: u32 = CUBE_SIDE.ilog2() + 1;
 const SHADOW_SIDE: u32 = 512;
+/// The face of the cube a warpgate's surface shows its far world's sky
+/// from, in texels: the gate's disc can fill the screen.
+const FAR_SIDE: u32 = 512;
 /// The view's clouds are marched at this fraction of the display's width
 /// and height: twice as many rows as columns, as a cloud near the horizon
 /// is flattened to a sliver a quarter-height row broke into blocks (Exxodus
@@ -100,6 +104,15 @@ pub(super) struct Sky {
     marched: Option<[u32; 2]>,
     /// This frame's set, which a cube made later in the frame takes.
     set: Option<vk::DescriptorSet>,
+    /// The frame `set` was made in.
+    recorded: Option<u64>,
+    /// A warpgate's far world's sky ([`Self::record_far`]): its cube, each
+    /// frame in flight's frame block, the place the cube is seen from with
+    /// the face made last, and the frame it was last made in.
+    far: Option<Image>,
+    far_frame: [Option<Buffer>; FRAMES_IN_FLIGHT],
+    far_held: Option<(GateExit, u32)>,
+    far_made: Option<u64>,
 }
 
 impl Sky {
@@ -127,6 +140,11 @@ impl Sky {
             parity: 0,
             marched: None,
             set: None,
+            recorded: None,
+            far: None,
+            far_frame: std::array::from_fn(|_| None),
+            far_held: None,
+            far_made: None,
         };
         match sky.build(core) {
             Ok(()) => Ok(sky),
@@ -196,9 +214,9 @@ impl Sky {
         self.clouds_module = shader_module(core, CLOUDS, "sky clouds shader")?;
         self.clouds = compute_pipeline(core, self.layout, self.clouds_module)?;
         let sizes = [
-            (vk::DescriptorType::UNIFORM_BUFFER, 1),
-            (sampled, 4),
-            (storage, 6),
+            (vk::DescriptorType::UNIFORM_BUFFER, 2),
+            (sampled, 8),
+            (storage, 10),
         ]
         .map(|(ty, descriptor_count)| vk::DescriptorPoolSize {
             ty,
@@ -210,7 +228,7 @@ impl Sky {
             *pool = device
                 .create_descriptor_pool(
                     &vk::DescriptorPoolCreateInfo::default()
-                        .max_sets(2)
+                        .max_sets(3)
                         .pool_sizes(&sizes),
                     None,
                 )
@@ -254,6 +272,7 @@ impl Sky {
             self.shape.take(),
             self.detail.take(),
             self.cube.take(),
+            self.far.take(),
             self.shadow.take(),
             first,
             second,
@@ -266,6 +285,12 @@ impl Sky {
             device.destroy_image_view(image.view, None);
             device.destroy_image(image.image, None);
             if let (Some(allocation), Some(allocator)) = (image.allocation, allocator.as_mut()) {
+                let _ = allocator.free(allocation);
+            }
+        }
+        for buffer in self.far_frame.iter_mut().filter_map(Option::take) {
+            device.destroy_buffer(buffer.buffer, None);
+            if let (Some(allocation), Some(allocator)) = (buffer.allocation, allocator.as_mut()) {
                 let _ = allocator.free(allocation);
             }
         }
@@ -535,6 +560,7 @@ impl Sky {
             );
         }
         self.set = Some(set);
+        self.recorded = Some(state.presents);
         if modern && traced {
             self.cube_pass(core, command, set);
         }
@@ -562,6 +588,152 @@ impl Sky {
         super::trace::frame_barrier(core, command);
         self.cube_pass(core, command, set);
         Some((self.cube_levels, self.levels))
+    }
+
+    /// The sky of the place a warpgate leads to (`exit`), from `block`,
+    /// that world's frame block, into a cube of its own for the gate's
+    /// surface ([`Self::far_sky`]): the same pass that makes this world's
+    /// cube, at [`FAR_SIDE`], in the tracer's haze or the raster's. All six
+    /// faces when the place is new to it, then a face a frame in turn (its
+    /// clouds drift slowly). Only in a frame whose own sky was recorded,
+    /// after it.
+    pub(super) unsafe fn record_far(
+        &mut self,
+        state: &mut State,
+        core: &Core,
+        command: vk::CommandBuffer,
+        exit: GateExit,
+        block: &[u8],
+        traced: bool,
+    ) -> Result<(), VkDeviceError> {
+        let Some(set) = self.set.filter(|_| self.recorded == Some(state.presents)) else {
+            return Ok(());
+        };
+        if self.far.is_none() {
+            let cube = sky_image(state, core, Shape::Cube(FAR_SIDE), LIGHT_FORMAT)?;
+            // Every level into the general layout, where it stays; only
+            // the first is written and read.
+            let barrier = vk::ImageMemoryBarrier2::default()
+                .src_stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS)
+                .dst_stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS)
+                .dst_access_mask(vk::AccessFlags2::MEMORY_READ | vk::AccessFlags2::MEMORY_WRITE)
+                .old_layout(vk::ImageLayout::UNDEFINED)
+                .new_layout(vk::ImageLayout::GENERAL)
+                .image(cube.image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    level_count: vk::REMAINING_MIP_LEVELS,
+                    ..range(vk::ImageAspectFlags::COLOR)
+                });
+            core.device.cmd_pipeline_barrier2(
+                command,
+                &vk::DependencyInfo::default()
+                    .image_memory_barriers(std::slice::from_ref(&barrier)),
+            );
+            cube.layout.set(vk::ImageLayout::GENERAL);
+            self.far = Some(cube);
+            self.far_held = None;
+        }
+        let slot = state.slot;
+        if self.far_frame[slot].is_none() {
+            self.far_frame[slot] = Some(state.buffer(
+                core,
+                block.len() as u64,
+                vk::BufferUsageFlags::UNIFORM_BUFFER,
+                MemoryLocation::CpuToGpu,
+            )?);
+        }
+        let frame = self.far_frame[slot].as_mut().expect("made above");
+        frame
+            .allocation
+            .as_mut()
+            .and_then(|allocation| allocation.mapped_slice_mut())
+            .ok_or_else(|| VkDeviceError::Memory("far sky memory is not mapped".into()))?
+            [..block.len()]
+            .copy_from_slice(block);
+        let frame = frame.buffer;
+        let layouts = [self.set_layout];
+        let far_set = core
+            .device
+            .allocate_descriptor_sets(
+                &vk::DescriptorSetAllocateInfo::default()
+                    .descriptor_pool(self.pool[slot])
+                    .set_layouts(&layouts),
+            )
+            .map_err(call("far sky descriptor set"))?[0];
+        // This frame's set, but for the frame block and the cube.
+        let copies = [1, 2, 3, 4, 6, 7, 8].map(|binding| {
+            vk::CopyDescriptorSet::default()
+                .src_set(set)
+                .src_binding(binding)
+                .dst_set(far_set)
+                .dst_binding(binding)
+                .descriptor_count(1)
+        });
+        let frame_info = [vk::DescriptorBufferInfo::default()
+            .buffer(frame)
+            .range(vk::WHOLE_SIZE)];
+        let cube_info = [vk::DescriptorImageInfo::default()
+            .image_view(self.far.as_ref().expect("made above").view)
+            .image_layout(vk::ImageLayout::GENERAL)];
+        core.device.update_descriptor_sets(
+            &[
+                vk::WriteDescriptorSet::default()
+                    .dst_set(far_set)
+                    .dst_binding(0)
+                    .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                    .buffer_info(&frame_info),
+                vk::WriteDescriptorSet::default()
+                    .dst_set(far_set)
+                    .dst_binding(5)
+                    .descriptor_type(vk::DescriptorType::STORAGE_IMAGE)
+                    .image_info(&cube_info),
+            ],
+            &copies,
+        );
+        let (first, faces) = match self.far_held {
+            Some((held, last)) if held == exit => ((last + 1) % 6, 1),
+            _ => (0, 6),
+        };
+        self.far_held = Some((exit, first + faces - 1));
+        self.far_made = Some(state.presents);
+        // What the frames before this one read of the cube comes first.
+        super::trace::frame_barrier(core, command);
+        core.device
+            .cmd_bind_pipeline(command, vk::PipelineBindPoint::COMPUTE, self.clouds);
+        core.device.cmd_bind_descriptor_sets(
+            command,
+            vk::PipelineBindPoint::COMPUTE,
+            self.layout,
+            0,
+            &[far_set],
+            &[],
+        );
+        core.device.cmd_push_constants(
+            command,
+            self.layout,
+            vk::ShaderStageFlags::COMPUTE,
+            0,
+            &[
+                CUBE_PASS.to_le_bytes(),
+                // With the sun's disc and the haze (`pt_sky_clouds.comp`).
+                (first | if traced { 24 } else { 8 }).to_le_bytes(),
+                cloud_look().to_le_bytes(),
+            ]
+            .concat(),
+        );
+        let side = FAR_SIDE.div_ceil(8);
+        core.device.cmd_dispatch(command, side, side, faces);
+        pass_barrier(core, command);
+        Ok(())
+    }
+
+    /// The sky over `exit` as a warpgate's surface samples it, where frame
+    /// `presents` made it ([`Self::record_far`]).
+    pub(super) fn far_sky(&self, presents: u64, exit: GateExit) -> Option<vk::ImageView> {
+        let held = self.far_held.is_some_and(|(held, _)| held == exit);
+        (held && self.far_made == Some(presents))
+            .then(|| self.far.as_ref().map(|cube| cube.view))
+            .flatten()
     }
 
     /// The cube map with its mip levels, from the frame block in `set`, on

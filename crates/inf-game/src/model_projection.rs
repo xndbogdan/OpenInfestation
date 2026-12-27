@@ -117,7 +117,8 @@ impl ModelProjectionBackend {
         }
     }
 
-    fn fog(&self, depth: i32) -> u8 {
+    /// The fog byte the far projection writes at `depth`.
+    pub(crate) fn fog(&self, depth: i32) -> u8 {
         if depth < self.projection.fade[0] {
             0
         } else if depth >= self.projection.fade[1] {

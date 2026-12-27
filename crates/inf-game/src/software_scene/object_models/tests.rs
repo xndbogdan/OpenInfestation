@@ -405,6 +405,8 @@ fn original_h8_children_keep_captured_source_distinct_from_component_and_resourc
                 tint: None,
                 sky: None,
                 metal: None,
+                gate: false,
+                apart: None,
             },
             values: Vec::new(),
             customs: Vec::new(),
@@ -668,6 +670,8 @@ fn actual_object_group_containment_preserves_payloads_rng_and_caller_custody() {
                 tint: None,
                 sky: None,
                 metal: None,
+                gate: false,
+                apart: None,
             };
             let mut commands = ModelCommandBackend::new(
                 scene.resources,
@@ -983,6 +987,8 @@ fn actual_service_rebases_caller_eye_and_retains_capture_on_later_projection_err
             tint: None,
             sky: None,
             metal: None,
+            gate: false,
+            apart: None,
         };
         assert_eq!(
             services.custom_vertex_policy(),
@@ -1095,6 +1101,8 @@ fn original_gun_children_use_the_same_actual_source_and_caller_loan_in_both_root
                     tint: None,
                     sky: None,
                     metal: None,
+                    gate: false,
+                    apart: None,
                 },
                 values: Vec::new(),
                 customs: Vec::new(),
@@ -1151,6 +1159,170 @@ fn original_gun_children_use_the_same_actual_source_and_caller_loan_in_both_root
         assert_eq!(group.coordinates_00_0a[3..], observed[0].words.map(Some));
         assert!(!scene.queue.state().stopped);
     }
+}
+
+/// A blast is one light (path tracing) however far its wave spreads, over its
+/// middle, and dies away with it: its tone goes with the root of the life it
+/// has left, its +44. Another of its kind on its spot (a dying tank makes
+/// four) adds none, one of another kind (a turret's) its own. The same waves
+/// round the flamethrower and the splash of leaving the water give none.
+#[test]
+fn a_blast_is_one_light_that_dies_away_with_it() {
+    let (assets, tables, mut resident) = fixture();
+    resident
+        .apply(ResidencyRequest::Activate { level: 32 })
+        .unwrap();
+    let executable = FrontendExecutable::parse(assets.executable_bytes()).unwrap();
+    let mut pixels = SoftwareFrame::new(640, 480, [17, 23, 31, 255]);
+    let config = config(&resident);
+    let mut scene = SoftwareScene::new(SoftwareSceneRequest {
+        model_process: crate::model_process::ModelProcessOwners::supplied_scene_fixture(
+            crate::model_scratch::ProcessModelScratch::isolated_unknown_fixture(),
+            config.environment,
+        ),
+        resources: RenderResources::new(&resident),
+        tables: &tables,
+        frame: &mut pixels,
+        config,
+    })
+    .unwrap();
+    let mut lights = |arena: &mut ObjectArena, blasts: &[(ObjectId, i16)]| {
+        scene.begin_frame().unwrap();
+        crate::software_scene::FEED_UNTRACED.set(true);
+        let camera = crate::scene_feed::SceneCamera {
+            basis: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            ..Default::default()
+        };
+        scene.begin_scene_feed(camera, false);
+        crate::software_scene::FEED_UNTRACED.set(false);
+        for &(source, model_slot) in blasts {
+            scene
+                .draw_object_model(SoftwareObjectModelDrawRequest {
+                    terrain: crate::software_scene::ModelTerrainRead::RendererEpoch,
+                    packet: ObjectModelPacket {
+                        source,
+                        model_slot,
+                        position: [0, 0, 1000],
+                        basis: MenuBasis::INITIAL,
+                    },
+                    root_mode: crate::model_execution::ModelRootMode::CommonVisual,
+                    context: &TEST_CONTEXT,
+                    arena,
+                    animation: &AnimationClock::default(),
+                    executable,
+                })
+                .unwrap();
+        }
+        std::mem::take(&mut scene.scene_feed_mut().unwrap().feed.glows)
+    };
+    use crate::object_runtime::ObjectClassKind::{FadingVisual, Flamethrower, WaterSplash};
+    // H13 resources 0x36 to 0x3A's models.
+    for model in [109, 111, 112, 113, 110] {
+        let mut arena = arena();
+        let blasts = [(); 2].map(|()| (arena.allocate(FadingVisual), model));
+        let mut first: Option<(f32, f32)> = None;
+        // Of the some 80 ticks it lasts.
+        for _ in 0..75 {
+            let life = arena.fading_visual(blasts[0].0).unwrap().fade_44 as f32 / 65535.0;
+            let one = lights(&mut arena, &blasts[..1]);
+            let glow = one.first().unwrap();
+            assert_eq!(one.len(), 1, "{model} at {life}");
+            let [x, _, z] = glow.position;
+            assert!(
+                x.hypot(z - 1000.0) < 1.0,
+                "{model} at {life}: {:?}",
+                glow.position
+            );
+            let (new, from) = *first.get_or_insert((glow.strength, life));
+            assert!(
+                (glow.strength - new * (life / from).sqrt()).abs() < 1.0e-4,
+                "{model}"
+            );
+            let two = lights(&mut arena, &blasts);
+            assert_eq!(
+                (two.len(), two[0].strength),
+                (1, glow.strength),
+                "{model} at {life}"
+            );
+            let other = if model == 109 { 110 } else { 109 };
+            let kinds = lights(&mut arena, &[blasts[0], (blasts[1].0, other)]);
+            assert_eq!((kinds.len(), kinds[0]), (2, one[0]), "{model} at {life}");
+            for (blast, _) in blasts {
+                arena.tick_fading_visual(blast, 16_000).unwrap();
+            }
+        }
+        for kind in [Flamethrower, WaterSplash] {
+            let other = arena.allocate(kind);
+            assert_eq!(
+                lights(&mut arena, &[(other, model)]),
+                [],
+                "{model} {kind:?}"
+            );
+        }
+    }
+}
+
+/// Vulkan's late draws ([`SoftwareScene::late`]) in an arena that fills: what
+/// comes after draws nothing, and the stop keeps its cause, by which the
+/// frame's recovery lifts it. Without, that frame showed no world at all.
+/// A stop in the tracer's, which fill an arena of their own, stays with them.
+#[test]
+fn a_full_arena_in_the_late_draws_is_recovered() {
+    let (assets, tables, mut resident) = fixture();
+    resident
+        .apply(ResidencyRequest::Activate { level: 32 })
+        .unwrap();
+    let executable = FrontendExecutable::parse(assets.executable_bytes()).unwrap();
+    let mut pixels = SoftwareFrame::new(640, 480, [17, 23, 31, 255]);
+    let mut config = config(&resident);
+    config.queue_capacity = 128;
+    let mut scene = SoftwareScene::new(SoftwareSceneRequest {
+        model_process: crate::model_process::ModelProcessOwners::supplied_scene_fixture(
+            crate::model_scratch::ProcessModelScratch::isolated_unknown_fixture(),
+            config.environment,
+        ),
+        resources: RenderResources::new(&resident),
+        tables: &tables,
+        frame: &mut pixels,
+        config,
+    })
+    .unwrap();
+    let mut arena = arena();
+    let source = arena.allocate(crate::object_runtime::ObjectClassKind::FadingVisual);
+    let mut late = |scene: &mut SoftwareScene| {
+        scene.late(true, |scene| {
+            scene
+                .draw_object_model(SoftwareObjectModelDrawRequest {
+                    terrain: crate::software_scene::ModelTerrainRead::RendererEpoch,
+                    packet: ObjectModelPacket {
+                        source,
+                        model_slot: 112,
+                        position: [0, 0, 1000],
+                        basis: MenuBasis::INITIAL,
+                    },
+                    root_mode: crate::model_execution::ModelRootMode::CommonVisual,
+                    context: &TEST_CONTEXT,
+                    arena: &mut arena,
+                    animation: &AnimationClock::default(),
+                    executable,
+                })
+                .is_ok()
+        })
+    };
+    crate::software_scene::FEED_UNTRACED.set(true);
+    scene.begin_scene_feed(Default::default(), false);
+    crate::software_scene::FEED_UNTRACED.set(false);
+    let traced = scene.late(false, |scene| {
+        let scope = scene.scratch.begin_draw().unwrap();
+        let stop = crate::model_scratch::ModelScratchDrawExit::StoppedOnError;
+        scene.scratch.finish_draw(&scope, stop)
+    });
+    assert_eq!(traced, Some(Ok(())));
+    scene.scene_feed = None;
+    assert_eq!(late(&mut scene), Some(false));
+    assert!(scene.stopped() && scene.arena_overflowed());
+    assert_eq!(late(&mut scene), None);
+    assert!(scene.recover_native_301() && !scene.stopped());
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1654,6 +1826,8 @@ fn original_scientist_prefix_reaches_real_height_callback_in_both_roots() {
                         tint: None,
                         sky: None,
                         metal: None,
+                        gate: false,
+                        apart: None,
                     },
                     values: Vec::new(),
                     customs: Vec::new(),
@@ -1801,6 +1975,8 @@ fn original_scientist_custom_retains_height_and_full_eye_output_before_projectio
             tint: None,
             sky: None,
             metal: None,
+            gate: false,
+            apart: None,
         };
         let result = vertices.execute_custom_2d(
             instruction,
@@ -1972,6 +2148,8 @@ fn original497_common_and_late_first_record_capture_same_source_and_caller_origi
                     tint: None,
                     sky: None,
                     metal: None,
+                    gate: false,
+                    apart: None,
                 },
                 values: Vec::new(),
                 customs: Vec::new(),
@@ -2125,6 +2303,8 @@ fn original497_actual_capture_rebase_and_world_store_survive_later_projector_fai
             tint: None,
             sky: None,
             metal: None,
+            gate: false,
+            apart: None,
         };
         let result = vertices.execute_custom_2d(
             instruction,

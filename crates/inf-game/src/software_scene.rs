@@ -434,6 +434,23 @@ enum ModelObjectCallbacks<'s> {
     Object(object_models::ObjectModelServiceLoan<'s>),
 }
 
+impl ModelObjectCallbacks<'_> {
+    /// Whether they are a warpgate's whose ring the effect knows
+    /// ([`crate::scene_warpgate`]); a barrier names the round one too, and
+    /// draws its own beams (00411570).
+    fn ringed_gate(&self) -> bool {
+        let Self::Object(object) = self else {
+            return false;
+        };
+        let tuning = crate::modern_tuning::current();
+        object.arena.warpgate_actor(object.source).is_ok()
+            && object.arena.actor(object.source).is_ok_and(|gate| {
+                let model = gate.rotating.visual.model_word;
+                tuning.materials().gates.ring(model).is_some()
+            })
+    }
+}
+
 /// Where a model gets the ground height from.
 #[derive(Clone, Copy)]
 pub enum ModelTerrainRead<'s> {
@@ -509,6 +526,18 @@ struct ModelServices<'s, 'r> {
     tint: Option<crate::crystal_flares::CrystalSpark>,
     sky: Option<&'s crate::modern_tuning::SkyTuning>,
     metal: Option<&'s mut crate::raster_metal::RasterMetals>,
+    gate: bool,
+    /// While a model runs apart from the game, what it could write of it.
+    apart: Option<Apart>,
+}
+
+/// Port option: what a model retail left out of the view could write of the
+/// game as it runs for Vulkan ([`ModelExecutionHost::begin_apart`]), as it was.
+#[derive(Default)]
+struct Apart {
+    rng: Option<u32>,
+    /// The objects, once a special corner is worked out on a copy of them.
+    arena: Option<crate::object_runtime::ObjectArena>,
 }
 
 impl ModelValueCallback for ModelServices<'_, '_> {
@@ -548,6 +577,27 @@ impl<'a> ModelCommandServices<'a> for ModelServices<'_, 'a> {
         self.process_rng.as_deref_mut()
     }
 
+    fn begin_apart(&mut self) {
+        self.apart = Some(Apart {
+            rng: self.process_rng.as_deref().copied(),
+            arena: None,
+        });
+    }
+
+    fn end_apart(&mut self) {
+        let Some(apart) = self.apart.take() else {
+            return;
+        };
+        if let (Some(live), Some(rng)) = (self.process_rng.as_deref_mut(), apart.rng) {
+            *live = rng;
+        }
+        if let (ModelObjectCallbacks::Object(callbacks), Some(arena)) =
+            (&mut self.callbacks, apart.arena)
+        {
+            *callbacks.arena = arena;
+        }
+    }
+
     fn scene_feed(&mut self) -> Option<&mut crate::scene_feed::SceneFeedBuilder<'a>> {
         self.feed.as_deref_mut()
     }
@@ -566,6 +616,10 @@ impl<'a> ModelCommandServices<'a> for ModelServices<'_, 'a> {
 
     fn raster_sky(&self) -> Option<&crate::modern_tuning::SkyTuning> {
         self.sky
+    }
+
+    fn own_gate(&self) -> bool {
+        self.gate
     }
 
     fn raster_metal(
@@ -604,21 +658,31 @@ impl<'a> ModelCommandServices<'a> for ModelServices<'_, 'a> {
         vertices: &mut crate::model_vertices::ModelVertices,
         output: &mut Option<[i32; 3]>,
     ) -> Result<(), crate::model_vertices::ModelCustomVertexError<Self::Error>> {
-        match &mut self.callbacks {
-            //478950 forwards the actual packet+3C object's virtual+10.
-            ModelObjectCallbacks::Object(callbacks) => callbacks
-                .custom_vertex(request, vertices, output, self.process_rng.as_deref_mut())
-                .map_err(|reason| {
-                    crate::model_vertices::ModelCustomVertexError::Host(
-                        SoftwareSceneServiceError::ObjectCustomVertex {
-                            object: callbacks.source,
-                            selector: request.selector,
-                            reason,
-                        },
-                    )
-                }),
-            _ => Err(crate::model_vertices::ModelVertexFault::UnownedCustomVertex.into()),
-        }
+        let ModelObjectCallbacks::Object(callbacks) = &mut self.callbacks else {
+            return Err(crate::model_vertices::ModelVertexFault::UnownedCustomVertex.into());
+        };
+        //478950 forwards the actual packet+3C object's virtual+10.
+        let rng = self.process_rng.as_deref_mut();
+        let computed = if let Some(apart) = self.apart.as_mut() {
+            if apart.arena.is_none() {
+                let copy = callbacks.arena.clone();
+                apart.arena = Some(std::mem::replace(&mut *callbacks.arena, copy));
+            }
+            crate::object_runtime::refusing_writes(|| {
+                callbacks.custom_vertex(request, vertices, output, rng, true)
+            })
+        } else {
+            callbacks.custom_vertex(request, vertices, output, rng, false)
+        };
+        computed.map_err(|reason| {
+            crate::model_vertices::ModelCustomVertexError::Host(
+                SoftwareSceneServiceError::ObjectCustomVertex {
+                    object: callbacks.source,
+                    selector: request.selector,
+                    reason,
+                },
+            )
+        })
     }
 
     fn furniture_custom_vertex(
@@ -631,7 +695,14 @@ impl<'a> ModelCommandServices<'a> for ModelServices<'_, 'a> {
         let ModelObjectCallbacks::Furniture(callbacks) = &mut self.callbacks else {
             return Err(ModelVertexFault::UnownedCustomVertex.into());
         };
-        callbacks.custom_vertex(request, vertices, output, self.process_rng.as_deref_mut())
+        let apart = self.apart.is_some();
+        callbacks.custom_vertex(
+            request,
+            vertices,
+            output,
+            self.process_rng.as_deref_mut(),
+            apart,
+        )
     }
 }
 
@@ -645,6 +716,7 @@ pub(crate) struct SceneGlobals<'r> {
     graphics: crate::process_model_graphics::ProcessModelGraphicsSave,
     /// The textures' sort ordinals, given in the order the draws meet them.
     texture_identities: TextureIdentities<'r>,
+    scratch: crate::model_scratch::ModelScratchSave,
 }
 
 /// The first failure that stopped a batch.
@@ -719,6 +791,9 @@ pub struct SoftwareScene<'f, 'r> {
     /// The world's modern sky while Vulkan's raster draws it in place of
     /// the painting ([`crate::scene_capture::raster_sky_draw`]).
     raster_sky: Option<crate::modern_tuning::SkyTuning>,
+    /// Vulkan leaves the live warpgates' own arcs and flares out: the device
+    /// draws their arcs ([crate::scene_gate]).
+    own_gates: bool,
     /// The models' materials, read while Vulkan's raster mirrors the sky in
     /// the world's metal ([`crate::raster_metal`]).
     raster_metals: crate::raster_metal::RasterMetals,
@@ -736,8 +811,11 @@ thread_local! {
     pub(crate) static FEED_ENDED: std::cell::RefCell<(Vec<crate::object_runtime::ObjectId>, [usize; 3])> =
         const { std::cell::RefCell::new((Vec::new(), [0; 3])) };
     /// Tests: the last scene feed's glow triangles in the view and outside
-    /// it, and its emitters, as its frame ended.
-    pub(crate) static FEED_GLOWS: std::cell::Cell<[usize; 3]> = const { std::cell::Cell::new([0; 3]) };
+    /// it, its emitters, its barriers' beams' lights, and which of the
+    /// emitters are shafts of light, as its frame ended.
+    pub(crate) static FEED_GLOWS: std::cell::Cell<[usize; 5]> = const { std::cell::Cell::new([0; 5]) };
+    /// Tests: the fade the last late draw ([`SoftwareScene::late`]) took.
+    pub(crate) static LATE_FADE: std::cell::Cell<[i32; 2]> = const { std::cell::Cell::new([0; 2]) };
 }
 
 fn feed_untraced() -> bool {
@@ -859,12 +937,14 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
     /// and trace the world into the frame. The next flush then replays only
     /// what the feed did not take.
     pub fn trace_scene_feed(&mut self) {
+        self.own_gates = false;
         let Some(builder) = self.scene_feed.as_mut() else {
             return;
         };
         // Every additive quad in the deferred queue (particles, model
-        // billboards and edges, barriers, ribbons, race gates, force fields)
-        // that was not already fed in 3D is captured for mirrored effects.
+        // billboards and edges, ribbons, race gates, force fields) that was
+        // not already fed in 3D and is no sign is captured for mirrored
+        // effects.
         for command in self.queue.payloads() {
             crate::scene_capture::capture_emitter(builder, command);
         }
@@ -959,51 +1039,34 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             .iter()
             .filter_map(|allocation| self.pixels.textures.get(*allocation))
             .collect();
-        // The gates' redrawn lightning, each bolt and glint in its sprite's
-        // colour, and a steady light at each opening its spokes show.
+        // The gates' light, traced: flickering while one stands open,
+        // flashing at its breach, a crossing and its snap, hard on the
+        // ground and the craft for a moment and reaching farther, and a
+        // flash on the ground where a bolt or an arc lands.
         let tuning = crate::modern_tuning::current();
-        let gates = &tuning.materials().gates;
-        let colour = |sprite: u32| {
-            resolved
-                .get(sprite as usize)
-                .copied()
-                .flatten()
-                .and_then(|(allocation, _, _)| self.pixels.textures.get(allocation))
-                .map_or([1.0; 3], |texture| texture.mean_colour())
-        };
-        let bolts: Vec<_> = builder
-            .feed
-            .bolts
-            .iter()
-            .map(|bolt| (*bolt, colour(bolt.sprite)))
-            .collect();
-        let glints: Vec<_> = builder
-            .feed
-            .glints
-            .iter()
-            .map(|glint| (*glint, colour(glint.sprite)))
-            .collect();
-        for (look, gate) in gates.iter().enumerate() {
-            let (strength, reach) = gate.light;
-            let own: Vec<_> = bolts.iter().filter(|(bolt, _)| bolt.look == look).collect();
-            if strength <= 0.0 || reach <= 0.0 || own.is_empty() {
-                continue;
-            }
-            let tint = own.iter().fold([0.0; 3], |sum: [f32; 3], (_, colour)| {
-                std::array::from_fn(|channel| sum[channel] + colour[channel] / own.len() as f32)
-            });
-            let [r, g, b] = tint.map(|channel| (channel.clamp(0.0, 1.0) * 255.0) as u8);
-            let spokes: Vec<_> = own.iter().map(|(bolt, _)| *bolt).collect();
-            for centre in crate::scene_gate::openings(&spokes) {
-                builder.lone_glow(
-                    centre,
-                    crate::scene_feed::SceneGlow {
+        if !builder.feed.infrared {
+            let gates = builder.feed.gates.clone();
+            let (strength, reach) = tuning.materials().gates.light;
+            let mut glow = |at: [f32; 3], light: [f32; 3], reach: f32| {
+                let most = light.into_iter().fold(0.0, f32::max);
+                if most > 0.01 {
+                    let [r, g, b] = light.map(|channel| (channel / most * 255.0).round() as u8);
+                    let light = crate::scene_feed::SceneGlow {
                         color: [r, g, b, 255],
-                        strength,
+                        strength: strength * most,
                         reach,
                         ..Default::default()
-                    },
-                );
+                    };
+                    builder.lone_glow(at, light);
+                }
+            };
+            for gate in &gates {
+                let reach = reach * gate.radius();
+                glow(gate.centre, gate.light(), reach * gate.flare());
+                for (at, bright) in gate.feet() {
+                    let light = crate::scene_warpgate::COLD.map(|channel| channel * bright);
+                    glow(at, light, crate::scene_warpgate::FOOT_REACH * reach);
+                }
             }
         }
         if self.pixels.frame.trace_world(&builder.feed, &textures) {
@@ -1021,30 +1084,12 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
                         .copied()
                         .flatten()
                         .and_then(|(allocation, _, _)| self.pixels.textures.get(allocation))
-                        .map_or([0.0; 3], |texture| crate::scene_plasma::strip_texel(texture, at))
+                        .map_or([0.0; 3], |texture| {
+                            crate::scene_plasma::strip_texel(texture, at)
+                        })
                 },
             );
             self.pixels.frame.add_light_fans(&kept(plasma));
-            for (look, gate) in gates.iter().enumerate() {
-                let own_bolts: Vec<_> = bolts
-                    .iter()
-                    .filter(|(bolt, _)| bolt.look == look)
-                    .copied()
-                    .collect();
-                let own_glints: Vec<_> = glints
-                    .iter()
-                    .filter(|(glint, _)| glint.look == look)
-                    .copied()
-                    .collect();
-                let fans = crate::scene_gate::fans(
-                    &builder.feed.camera,
-                    &own_bolts,
-                    &own_glints,
-                    gate,
-                    builder.feed.clock_micros,
-                );
-                self.pixels.frame.add_light_fans(&kept(fans));
-            }
             let glare = crate::world_scene::lamp_glare(
                 &builder.feed.camera,
                 &builder.feed.lamps,
@@ -1098,9 +1143,16 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
         }
     }
 
+    /// Whether Vulkan leaves the live warpgates' own arcs and flares out,
+    /// the device drawing their arcs, for the world's draws to come.
+    pub(crate) fn set_own_gates(&mut self, gates: bool) {
+        self.own_gates = gates;
+    }
+
     /// An untraced world's last draw is in, before the HUD's.
     pub fn finish_raster_world(&mut self) {
         self.exact_corners = false;
+        self.own_gates = false;
         self.raster_sky = None;
         self.raster_metals.end();
         if let Some(mut motion) = self.raster_motion.take() {
@@ -1152,6 +1204,8 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
                     glows.clone().filter(|t| !t.culled).count(),
                     glows.filter(|t| t.culled).count(),
                     builder.feed.emitters.len(),
+                    builder.feed.glows.iter().filter(|glow| glow.shaft).count(),
+                    builder.feed.emitters.iter().filter(|e| e.shaft).count(),
                 ]
             });
             builder.motion.finish_frame();
@@ -1301,6 +1355,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             draw_tint: None,
             water_fog: None,
             raster_sky: None,
+            own_gates: false,
             raster_metals: Default::default(),
         })
     }
@@ -1414,8 +1469,8 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
     /// Port option: the process globals a model draw publishes or steps
     /// (the RNG word, the view, projection, fade and lights, the furniture
     /// roots' registers, the last model's world, the textures' sort
-    /// ordinals), which [`Self::restore_globals`] puts back (the world
-    /// draw's view shown, drawn apart from the game's).
+    /// ordinals) and the models' scratch, which [`Self::restore_globals`]
+    /// puts back (the world draw's view shown, drawn apart from the game's).
     pub(crate) fn save_globals(&self) -> Result<SceneGlobals<'r>, SoftwareSceneError> {
         Ok(SceneGlobals {
             process_rng: self.process_rng,
@@ -1425,6 +1480,8 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             draw_tint: self.draw_tint,
             graphics: self.graphics.save()?,
             texture_identities: self.texture_identities.clone(),
+            // Last: nothing after it fails and leaves it open.
+            scratch: self.scratch.save()?,
         })
     }
 
@@ -1455,6 +1512,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
         &mut self,
         globals: SceneGlobals<'r>,
     ) -> Result<(), SoftwareSceneError> {
+        self.scratch.restore(globals.scratch)?;
         self.graphics.restore(globals.graphics)?;
         self.process_rng = globals.process_rng;
         self.environment = globals.environment;
@@ -1470,16 +1528,13 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
     /// its models pass no frustum gate, the feed marks what they lay, and
     /// what they queue for the raster goes to an arena of its own, dropped
     /// after with any stop it latched, so the raster draws nothing of them.
-    /// Nor does the frame draw anything of theirs over the view: the gates'
-    /// lightning, flares and fields and the transformers' cores they laid
-    /// go too, and the exhausts and
+    /// Nor does the frame draw anything of theirs over the view: the
+    /// fields and the transformers' cores they laid go too, and the exhausts and
     /// wheels (the trails in the mist, the wakes by wheel) that retail's
     /// draw never laid for the hull in first person. None without a feed.
     pub(crate) fn feed_only<T>(&mut self, draw: impl FnOnce(&mut Self) -> T) -> Option<T> {
         let feed = self.scene_feed.as_mut()?;
         let overlays = (
-            feed.feed.bolts.len(),
-            feed.feed.glints.len(),
             feed.feed.arcs.len(),
             feed.feed.exhausts.len(),
             feed.feed.wheels.len(),
@@ -1501,14 +1556,36 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             for triangle in &mut feed.feed.triangles[first..] {
                 triangle.culled = true;
             }
-            feed.feed.bolts.truncate(overlays.0);
-            feed.feed.glints.truncate(overlays.1);
-            feed.feed.arcs.truncate(overlays.2);
-            feed.feed.exhausts.truncate(overlays.3);
-            feed.feed.wheels.truncate(overlays.4);
-            feed.feed.cores.truncate(overlays.5);
+            feed.feed.arcs.truncate(overlays.0);
+            feed.feed.exhausts.truncate(overlays.1);
+            feed.feed.wheels.truncate(overlays.2);
+            feed.feed.cores.truncate(overlays.3);
         }
         Some(drawn)
+    }
+
+    /// Port option, under Vulkan: run `draw`, of what the view's draws left
+    /// out though it reaches the picture: into the view where it is `shown`,
+    /// else for the tracer alone ([`Self::feed_only`]). A stop it latches
+    /// goes with it, but for a full arena's: None after that.
+    pub(crate) fn late<T>(&mut self, shown: bool, draw: impl FnOnce(&mut Self) -> T) -> Option<T> {
+        #[cfg(test)]
+        LATE_FADE.set(self.environment.projection.fade);
+        let drawn = if !shown {
+            self.feed_only(draw)
+        } else if self.stopped {
+            // The frame's recovery needs the cause of a full arena's stop.
+            None
+        } else {
+            let drawn = draw(self);
+            if !self.queue.overflowed() {
+                (self.stopped, self.stop_cause) = (false, None);
+            }
+            Some(drawn)
+        };
+        // One that stopped holds its scratch, in which nothing after draws.
+        let _ = self.recover_stopped_model_scratch();
+        drawn
     }
 
     /// The executable's sine table 0053DF00 the scene's models use.
@@ -1633,6 +1710,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             draw_tint: None,
             water_fog: None,
             raster_sky: None,
+            own_gates: false,
             raster_metals: Default::default(),
         })
     }
@@ -1802,6 +1880,12 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
         }
     }
 
+    /// Whether Vulkan draws the world, and so from the exact twins of what
+    /// retail rounds: the tracer, and the raster's world when untraced.
+    pub(crate) fn draws_exact(&self) -> bool {
+        self.scene_feed.is_some() || self.exact_corners
+    }
+
     fn material_sorting(&self) -> bool {
         self.pixels.renderer.manages_depth && self.pixels.renderer.depth_enable != 0
     }
@@ -1876,10 +1960,17 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             primitive_state.mode = mode;
         }
         let root_was_open = self.queue.has_only_implicit_root();
-        // Vulkan draws the models from their slots' exact twins: the
-        // tracer, and the raster's world when untraced.
-        let exact = self.scene_feed.is_some() || self.exact_corners;
+        let exact = self.draws_exact();
+        if let Some(feed) = self.scene_feed.as_mut() {
+            let [x, y, z] = request.context.position;
+            // A gun on a slope stands up to 46 under the ground's height.
+            let stands = terrain.is_some_and(|terrain| {
+                (y - i32::from(terrain.height_at([x as u16, z as u16]))).abs() < 64
+            });
+            feed.begin_model(stands.then_some(y));
+        }
         let outside_view = self.scene_feed.as_ref().is_some_and(|feed| feed.culled);
+        let gate = self.own_gates && request.callbacks.ringed_gate();
         let services = ModelServices {
             callbacks: request.callbacks,
             sorting: self.material_sorting(),
@@ -1890,6 +1981,8 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             tint: self.draw_tint,
             sky: self.raster_sky.as_ref(),
             metal: self.raster_metals.drawing(),
+            gate,
+            apart: None,
         };
         let mut commands = ModelCommandBackend::new(
             self.resources,
@@ -1914,6 +2007,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
                 inner: &mut commands,
                 process: &self.graphics,
                 table: request.surface_table,
+                apart: None,
             };
             executor.draw(
                 ModelDrawRequest {
@@ -1934,6 +2028,9 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
         }
         self.stats.model_commands += commands.outcome().commands;
         self.stats.rejected_primitives += commands.outcome().rejected;
+        if let Some(feed) = self.scene_feed.as_mut() {
+            feed.end_model();
+        }
         if result
             .as_ref()
             .is_ok_and(|outcome| outcome.stack_register_seeds != 0)

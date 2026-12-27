@@ -159,6 +159,8 @@ fn tabuchi_water_view_fits_the_widescreen_arena_and_overflows_retails() {
                 infrared: false,
                 game,
                 traced_particles: false,
+                gate_bend: false,
+                pelagia_rework: false,
                 game_far: None,
             },
             &mut host,

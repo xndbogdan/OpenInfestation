@@ -19,8 +19,10 @@
 
 use thiserror::Error;
 
+use crate::model_context::ModelProjection;
 use crate::model_primitives::{PrimitiveCallback, PrimitiveCommand};
 use crate::render_resources::RenderResource;
+use crate::screen_line::{before_eye, placed, NEAREST};
 
 /// 004777A0's sprites: the bottom band, the bands above it, and the middle
 /// band's one quad in the last strip.
@@ -75,17 +77,20 @@ impl ForceFieldDome {
 }
 
 /// One point's projection entry: +0 XY, +4 depth, +8 clip, +9 fog.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DomePoint {
     pub xy: u32,
     pub depth: u32,
     pub clip: u8,
     /// Written only by the far dispatch, at a depth of 64 or more.
     pub fog: Option<u8>,
+    /// Port option, under Vulkan: its exact view point, with which a quad
+    /// that passes the eye is kept, to be cut there ([`DomeQuad::passes_eye`]).
+    pub view: Option<[f64; 3]>,
 }
 
 /// One packet's contents before its sort key.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct DomeQuad {
     /// 0044EA70 when a corner carries fog, else 0044EA60.
     pub far: bool,
@@ -101,7 +106,88 @@ pub struct DomeQuad {
     pub fog: [u8; 4],
 }
 
+/// Whether of the quad with these corners a part lies before the near clip
+/// and a part nearer, where the exact view points are kept.
+fn passes_eye(corners: &[DomePoint; 4]) -> bool {
+    let near = |corner: &DomePoint| corner.clip & 0x40 != 0;
+    corners.iter().any(near)
+        && corners.iter().any(|corner| !near(corner))
+        && corners.iter().all(|corner| corner.view.is_some())
+}
+
 impl DomeQuad {
+    /// Port option, under Vulkan: whether it passes the eye, so that retail
+    /// leaves it out whole; [`Self::pieces`] is what shows of it.
+    pub fn passes_eye(&self) -> bool {
+        passes_eye(&self.corners)
+    }
+
+    /// What lies of it before the near clip, in triangles, split as the D6
+    /// quad splits in mode 4 (`prepare_d6`'s `k`).
+    pub fn pieces<'r>(
+        &self,
+        sort: u32,
+        texture: Option<RenderResource<'r>>,
+        far_color: u32,
+        projection: &ModelProjection,
+    ) -> Vec<PrimitiveCommand<'r>> {
+        // The sprite's corners at the quad's, as a triangle's packet has them.
+        const SPRITE: [[f64; 2]; 4] = [[0.0; 2], [65536.0, 0.0], [65536.0; 2], [0.0, 65536.0]];
+        let mut commands = Vec::new();
+        for half in [[1, 2, 3], [1, 3, 0]] {
+            let corners = half.map(|at| {
+                let [r, g, b] = self.colors[at].map(f64::from);
+                let [u, v] = SPRITE[at];
+                let view = self.corners[at].view.unwrap_or_default();
+                (view, [r, g, b, u, v, self.fog[at].into()])
+            });
+            let kept: Vec<_> = before_eye(&corners)
+                .into_iter()
+                .enumerate()
+                .map(|(own, (at, view, runs))| {
+                    // One the cut left draws where its neighbours' does.
+                    let native = at.map(|at| &self.corners[half[at]]);
+                    match native.filter(|corner| corner.clip & 0x40 == 0) {
+                        Some(corner) => ([corner.xy, corner.depth], None, runs),
+                        None => {
+                            let (words, exact) = placed(view, projection, own);
+                            (words, Some(exact), runs)
+                        }
+                    }
+                })
+                .collect();
+            let callback = if self.far {
+                PrimitiveCallback::TexturedTriangleFar
+            } else {
+                PrimitiveCallback::TexturedTriangleNear
+            };
+            for last in 2..kept.len() {
+                let mut command = PrimitiveCommand::new(callback, sort, 5);
+                for (index, at) in [0, last - 1, last].into_iter().enumerate() {
+                    let (words, exact, [r, g, b, u, v, fog]) = kept[at];
+                    command.write_u32(index * 8, words[0]);
+                    command.write_u32(index * 8 + 4, words[1]);
+                    if let Some(exact) = exact {
+                        command.exact_corners.push((words, exact));
+                    }
+                    command.write_rgb(0x20 + index * 4, [r, g, b].map(|c| c.round() as u8));
+                    command.write_u32(0x2c + index * 8, u.round() as u32);
+                    command.write_u32(0x30 + index * 8, v.round() as u32);
+                    if self.far {
+                        command.write_byte(0x48 + index, fog.round() as u8);
+                    }
+                }
+                command.write_u32(0x18, FORCE_FIELD_MODE);
+                command.write_texture(0x1c, texture);
+                if self.far {
+                    command.write_u32(0x44, far_color);
+                }
+                commands.push(command);
+            }
+        }
+        commands
+    }
+
     /// 00477B38..00477D97 (far) and their near twins: four blocks, the
     /// corners, mode 4 at +20, the sprite at +24, the light at +28
     /// (00490360) under the corners' colours, which leave each colour's
@@ -283,28 +369,38 @@ fn strip<E>(
     for j in 0..dome.segments as usize {
         let corners = [p[j], q[j], q[j + 1], p[j + 1]];
         let clip = corners.iter().fold(0, |codes, corner| codes | corner.clip);
-        if !CLIP_GATE.contains(&clip) {
+        let passes = passes_eye(&corners);
+        if !passes && !CLIP_GATE.contains(&clip) {
             continue;
         }
         let sprite = segment_sprite(dome, j, first, decal);
         let mut fog = [0; 4];
         for (fog, corner) in fog.iter_mut().zip(&corners) {
-            *fog = corner.fog.ok_or(ForceFieldDrawError::UnwrittenFog)?;
+            *fog = match corner.fog {
+                Some(fog) => fog,
+                None if passes => 0,
+                None => return Err(ForceFieldDrawError::UnwrittenFog),
+            };
         }
         let far = fog.iter().any(|&fog| fog != 0);
         if far && fog.iter().all(|&fog| fog == 0xff) {
             continue;
         }
-        let depth = if !first && !far {
-            q[j].depth
-        } else {
-            p[j].depth
-        };
+        // Of one that passes the eye, a corner nearer than the cut counts as
+        // on it: its colour would run over past the eye.
+        let depths = corners.map(|corner| {
+            if passes {
+                (corner.depth as i32).max(NEAREST as i32) as u32
+            } else {
+                corner.depth
+            }
+        });
+        let depth = depths[usize::from(!first && !far)];
         let colors = [
-            shade(dome.light, pulse_p, corners[0].depth)?,
-            shade(dome.light, pulse_q, corners[1].depth)?,
-            shade(dome.light, pulse_q, corners[2].depth)?,
-            shade(dome.light, pulse_p, corners[3].depth)?,
+            shade(dome.light, pulse_p, depths[0])?,
+            shade(dome.light, pulse_q, depths[1])?,
+            shade(dome.light, pulse_q, depths[2])?,
+            shade(dome.light, pulse_p, depths[3])?,
         ];
         emit(DomeQuad {
             far,

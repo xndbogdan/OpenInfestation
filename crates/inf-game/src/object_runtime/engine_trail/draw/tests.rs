@@ -75,6 +75,69 @@ fn sorted(case: &Case, depth: u32, slot: i32) -> u32 {
     .unwrap()
 }
 
+/// Port option, under Vulkan: a trail that runs past the eye goes on up to it
+/// and fades out there, where retail ends it a segment short; its other
+/// segments stay retail's. One straight along the view, 30 beside the eye, from
+/// 1,000 before it to 500 behind: retail draws the first of its three segments,
+/// Vulkan the second too, up to 64 before the eye.
+#[test]
+fn a_trail_past_the_eye_goes_on_up_to_it() {
+    let view = SceneView {
+        eye: [0; 3],
+        basis: MenuBasis::INITIAL,
+    };
+    let mut arena = ObjectArena::new();
+    let ribbon = arena.allocate_engine_trail(ActorHandle::from_raw(0));
+    let state = arena.engine_trail_mut(ribbon).unwrap();
+    state.word_44 = 0;
+    state.dword_54 = 1500;
+    state.nodes = [1000, 500, 0, -500]
+        .map(|z: i16| super::super::RibbonNode {
+            point: [30, 0, z as u16],
+            length: 500,
+        })
+        .into();
+    let quads = |whole| {
+        let mut input = RibbonDrawInput {
+            projector: ModelProjectionBackend {
+                transform: ModelContext::new([0; 3], MenuBasis::INITIAL).publish(view, 16),
+                view,
+                projection: ModelProjection {
+                    focal: [512, 512],
+                    viewport: [1024, 768],
+                    center: [512, 384],
+                    fade: [4000, 8000],
+                },
+                dispatch: ModelDispatch::Far,
+                coordinate_shift: 16,
+                fog_factor: 0,
+            },
+            origin: [0; 3],
+            focal_x: 512,
+            whole,
+        };
+        arena.engine_trail_draw_quads(ribbon, &mut input).unwrap()
+    };
+    let retail = quads(false);
+    assert_eq!(retail.len(), 1);
+    let whole = quads(true);
+    assert_eq!(whole[0], retail[0]);
+    let [far, near] = &whole[1..] else {
+        panic!("{whole:?}");
+    };
+    // Each goes on where the one before it ends, the last to the cut.
+    for (before, after) in [(&whole[0], far), (far, near)] {
+        for [end, start] in [[1, 0], [2, 3]] {
+            assert_eq!(before.corners[end].depth, after.corners[start].depth);
+            let x = [before.corners[end], after.corners[start]].map(|corner| corner.xy as i16);
+            assert!((x[0] - x[1]).abs() <= 1, "{x:?}");
+        }
+    }
+    assert_eq!(near.corners.map(|corner| corner.depth), [192, 64, 64, 192]);
+    assert_eq!((far.fog, near.fog), ([0; 4], [0, 255, 255, 0]));
+    assert_eq!(far.along.unwrap()[1], near.along.unwrap()[0]);
+}
+
 /// 00486B30 against the unchanged executable: every packet's kind, sort
 /// key, texture slot and payload byte, over straight, lateral, receding,
 /// behind-the-eye, capped, degenerate and sorted trails.
@@ -133,6 +196,7 @@ fn engine_trail_draw_matches_native_ribbon_packets() {
             },
             origin,
             focal_x: case.focal[0],
+            whole: false,
         };
         let quads = arena.engine_trail_draw_quads(ribbon, &mut input).unwrap();
         let slot = arena.engine_trail_texture_slot(ribbon).unwrap();

@@ -61,9 +61,9 @@ static LOG: Mutex<Option<(File, u64)>> = Mutex::new(None);
 static CLOCK: AtomicU32 = AtomicU32::new(0);
 
 thread_local! {
-    /// Port option: set during the tracer's draw of the models outside the view
-    /// (`world_scene`'s `GameAsDrawn`), whose writes are all put back: its
-    /// events never happen.
+    /// Port option: set while things are drawn apart from the game
+    /// (`world_scene`'s `GameAsDrawn`, `model_execution`'s `apart`), whose
+    /// writes are all put back: their events never happen.
     static SILENT: Cell<bool> = const { Cell::new(false) };
 }
 

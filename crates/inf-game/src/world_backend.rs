@@ -172,9 +172,24 @@ pub struct WorldSession {
     /// The port's own: where the water wet the player's craft, for
     /// Vulkan's picture.
     pub craft_wet: crate::craft_wet::CraftWet,
+    /// The port's own: how far each model reaches, for what Vulkan's
+    /// picture shows past the view's draws ([`crate::model_reach`]).
+    pub model_reaches: crate::model_reach::ModelReaches,
     /// The port's own: the blasts' eruptions Vulkan's raster draws (the
     /// tracer keeps its own), kept from frame to frame.
     pub raster_eruptions: crate::scene_spray::Eruptions,
+    /// The port's own: the places this world's warpgates lead to, each read
+    /// from its world's own data once at a ground detail (fine or coarse)
+    /// and with a fog (traced or the raster's), for Vulkan's picture
+    /// ([`crate::scene_warpgate`]); none where it could not be read.
+    pub gate_places: std::collections::BTreeMap<
+        (crate::object_runtime::GateExit, bool, bool),
+        Option<std::sync::Arc<crate::scene_warpgate::FarWorld>>,
+    >,
+    /// The port's own: the warpgates' effects under Vulkan, stepped as
+    /// the world is drawn ([`crate::scene_warpgate`]); nothing the game
+    /// reads.
+    pub gate_effects: crate::scene_warpgate::GateEffects,
 }
 
 /// Status of the consumed player/message/manager retirement, not a native field.

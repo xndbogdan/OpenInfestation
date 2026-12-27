@@ -43,6 +43,7 @@ use crate::{
     software_scene::{SoftwareRendererId, SoftwareScene, SoftwareSceneError},
     text_entry_screen::TextEntryScreenDraw,
     title_screen::{TitleDrawOutcome, TitleEffects, TitleScreenError},
+    world_scene::GameAsDrawn,
 };
 
 /// Process owners the frontend rows read while drawing.
@@ -508,7 +509,35 @@ impl SoftwareLinkedFrame<'_, '_, '_> {
         if let Some(canvas) = canvas {
             self.scene.enter_canvas(canvas);
         }
-        let outcome = self.draw_screen(screen, session, state);
+        // The director's frozen frames are one instant: all a draw writes of
+        // the game and leaves in the scene's globals goes back after it, and
+        // its events never happen.
+        let kept = if crate::director::view().frozen {
+            let globals = self.scene.save_globals()?;
+            let game = session.drawn_owners().map(|mut owners| {
+                // What the view shown alone writes, no copy's draw.
+                let shown = (owners.world.gate_effects.clone(), owners.world.last_draw);
+                (GameAsDrawn::set_aside(&mut owners), shown)
+            });
+            Some((game, globals))
+        } else {
+            None
+        };
+        let outcome = if kept.is_some() {
+            crate::event_log::silenced(|| self.draw_screen(screen, session, state))
+        } else {
+            self.draw_screen(screen, session, state)
+        };
+        if let Some((game, globals)) = kept {
+            if let (Some((game, (gates, receipt))), Some(mut owners)) =
+                (game, session.drawn_owners())
+            {
+                game.put_back(&mut owners);
+                owners.world.gate_effects = gates;
+                owners.world.last_draw = receipt;
+            }
+            self.scene.restore_globals(globals)?;
+        }
         self.scene.leave_canvas();
         outcome
     }
@@ -790,7 +819,7 @@ impl SoftwareLinkedFrame<'_, '_, '_> {
                         )
                     } else {
                         1.0
-                    };
+                    } * crate::director::view().zoom;
                     let frame = crate::world_scene::WorldFrameInputs {
                         focal_src,
                         focal_kick,
@@ -819,6 +848,9 @@ impl SoftwareLinkedFrame<'_, '_, '_> {
                             .game_view()
                             .for_frame(session.factory_process.network_flag),
                         traced_particles: parts.settings.fixes().traced_particles,
+                        gate_bend: parts.settings.fixes().gate_bend,
+                        pelagia_rework: parts.settings.fixes().prototype_world
+                            && parts.settings.fixes().pelagia_rework,
                         game_far: parts.settings.game_far(world.mission.current_world_a0),
                     };
                     // Non-native: the remaster's thermal camera adds the
@@ -947,6 +979,9 @@ impl SoftwareLinkedFrame<'_, '_, '_> {
                         screen_age_millis,
                     ) {
                         eprintln!("gameplay overlay: {error}; retaining completed submissions");
+                    }
+                    if !crate::director::view().hud {
+                        return Ok(LinkedDrawOutcome::Gameplay);
                     }
                     let hud_inputs = crate::player_hud::PlayerHudInputs {
                         process: &session.process,

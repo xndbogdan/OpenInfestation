@@ -5,18 +5,70 @@
 //! shared command arena like the barrier's, and its jitter draws the
 //! process RNG.
 use super::*;
-use crate::model_context::{ModelContext, ModelDispatch};
-use crate::model_vertices::ModelVertexProjector;
+use crate::model_context::{ModelContext, ModelDispatch, ModelProjection};
+use crate::model_vertices::{ModelVertexInput, ModelVertexProjector};
 use crate::object_runtime::{
-    laser_draw, ribbon_sort_key, BarrierProjected, LaserDrawError, ObjectArena,
-    ObjectDrawCallbackBoundary, ObjectDrawContext, ObjectDrawServiceError, ObjectId, LASER_MODE,
-    LASER_NEGATIVE_TEXTURE_SLOT, LASER_TEXTURE_SLOT,
+    laser_draw, ribbon_sort_key, BarrierProjected, BarrierQuad, LaserDrawError, ObjectArena,
+    ObjectDrawCallbackBoundary, ObjectDrawContext, ObjectDrawServiceError, ObjectId, RibbonCorner,
+    LASER_MODE, LASER_NEGATIVE_TEXTURE_SLOT, LASER_TEXTURE_SLOT,
 };
+use crate::screen_line::{line_parts, near_fade, WHOLE};
 
 fn stopped<E>(reason: impl ToString) -> ObjectDrawServiceError<E> {
     ObjectDrawServiceError::UnownedCallback(ObjectDrawCallbackBoundary::LaserLaserDraw {
         reason: reason.to_string(),
     })
+}
+
+/// Whether a beam's segment comes near the eye, by its ends' whole depths:
+/// [`near_segments`] draws it, else retail's quad.
+fn near(depths: [i32; 2]) -> bool {
+    f64::from(depths[0].min(depths[1])) < WHOLE
+}
+
+/// Port option, under Vulkan: of a beam's strip through `points` (view points
+/// and whole depths), the segments that come [`near`] the eye, up to it and
+/// fading out there ([`line_parts`]), as wide as retail's and to the same
+/// side, each with how far along its segment it starts and ends. Retail leaves
+/// out one with an end nearer than 64, which a beam from a first-person craft
+/// starts with.
+fn near_segments(
+    points: &[([f64; 3], i32)],
+    projection: &ModelProjection,
+) -> Vec<(BarrierQuad, [f32; 2])> {
+    let mut quads = Vec::new();
+    let mut widths = [6.0; 2];
+    for pair in points.windows(2) {
+        let (ends, depths) = ([pair[0].0, pair[1].0], [pair[0].1, pair[1].1]);
+        for [(from, start), (to, end)] in line_parts(ends, projection) {
+            let [run, rise] = [0, 1].map(|axis: usize| (end[axis] - start[axis]).abs());
+            let after = [6.0 * rise / run, 6.0 * run / rise].map(|wide| wide.min(6.0));
+            if near(depths) {
+                let corner = |[x, y, depth]: [f64; 3], [right, down]: [f64; 2]| {
+                    let whole = |axis: f64| axis.round().clamp(-32766.0, 32766.0) as i32 as u16;
+                    RibbonCorner {
+                        xy: u32::from(whole(x + right)) | (u32::from(whole(y + down)) << 16),
+                        depth: depth.round() as i32,
+                    }
+                };
+                let fog = [start, end].map(|point| near_fade(point[2]));
+                let quad = BarrierQuad {
+                    far: true,
+                    depth: start[2] as u32,
+                    corners: [
+                        corner(start, widths),
+                        corner(start, [0.0; 2]),
+                        corner(end, [0.0; 2]),
+                        corner(end, after),
+                    ],
+                    fog: [fog[0], fog[0], fog[1], fog[1]],
+                };
+                quads.push((quad, [from as f32, to as f32]));
+            }
+            widths = after;
+        }
+    }
+    quads
 }
 
 impl SoftwareScene<'_, '_> {
@@ -68,15 +120,12 @@ impl SoftwareScene<'_, '_> {
         };
         let mut points = Vec::with_capacity(34);
         let project = |point: [i32; 3]| -> Result<BarrierProjected, ObjectDrawServiceError<_>> {
-            points.push(point);
             let mut output = crate::model_vertices::ModelVertexProjection::default();
-            let depth = match projector.project(
-                crate::model_vertices::ModelVertexInput::Local(point),
-                &mut output,
-            ) {
+            let depth = match projector.project(ModelVertexInput::Local(point), &mut output) {
                 Ok(depth) => depth as i32,
                 Err(error) => match error {},
             };
+            points.push((point, depth));
             Ok(BarrierProjected {
                 xy: output
                     .read_u32(0)
@@ -88,9 +137,29 @@ impl SoftwareScene<'_, '_> {
             })
         };
         let sorting = self.material_sorting();
+        let whole = self.draws_exact();
         let queue = &mut self.queue;
         let identities = &mut self.texture_identities;
         let effect_color = self.primitive_state.effect_color;
+        let mut submit = |quad: BarrierQuad, along: Option<[f32; 2]>| {
+            let sort = ribbon_sort_key(quad.depth, LASER_MODE, texture, sorting, |texture| {
+                identities.resolve(texture)
+            })
+            .map_err(stopped)?;
+            let mut command =
+                quad.command(sort, LASER_MODE, texture, effect_color, context.far_color);
+            command.glow_fed = true;
+            command.part = along.map(|along| [[0.0, 1.0], along]);
+            queue
+                .submit(DrawSubmission {
+                    depth: command.depth,
+                    payload_blocks: command.payload_blocks,
+                    receiver_offset: 0,
+                    command,
+                })
+                .map(|_| ())
+                .map_err(|error| ObjectDrawServiceError::Backend(error.into()))
+        };
         laser_draw(
             beam,
             &self.tables.sine_table,
@@ -98,28 +167,33 @@ impl SoftwareScene<'_, '_> {
             rng,
             project,
             |quad| {
-                let sort = ribbon_sort_key(quad.depth, LASER_MODE, texture, sorting, |texture| {
-                    identities.resolve(texture)
-                })
-                .map_err(stopped)?;
-                let mut command =
-                    quad.command(sort, LASER_MODE, texture, effect_color, context.far_color);
-                command.glow_fed = true;
-                queue
-                    .submit(DrawSubmission {
-                        depth: command.depth,
-                        payload_blocks: command.payload_blocks,
-                        receiver_offset: 0,
-                        command,
-                    })
-                    .map(|_| ())
-                    .map_err(|error| ObjectDrawServiceError::Backend(error.into()))
+                // Its first corner is of the one end, its third of the other.
+                if whole && near([quad.corners[0].depth, quad.corners[2].depth]) {
+                    return Ok(());
+                }
+                submit(quad, None)
             },
         )
         .map_err(|error| match error {
             LaserDrawError::Host(error) => error,
             other => stopped(other),
         })?;
+        if whole {
+            for strip in points.chunks_exact(17) {
+                let strip: Vec<_> = strip
+                    .iter()
+                    .filter_map(|&(point, depth)| {
+                        let origin = origin.map(f64::from);
+                        let view =
+                            projector.exact_view_point(ModelVertexInput::Local(point), origin)?;
+                        Some((view, depth))
+                    })
+                    .collect();
+                for (quad, along) in near_segments(&strip, &environment.projection) {
+                    submit(quad, Some(along))?;
+                }
+            }
+        }
         // Under the tracer the beam lights and glints as a continuous line
         // along its aim, and its two 16-segment 3D strips enter the mirrored
         // emitters whole (even when the muzzle starts behind the near plane
@@ -167,8 +241,8 @@ impl SoftwareScene<'_, '_> {
             }
             for strip in points.chunks_exact(17) {
                 for pair in strip.windows(2) {
-                    let a = to_eye(pair[0]);
-                    let b = to_eye(pair[1]);
+                    let a = to_eye(pair[0].0);
+                    let b = to_eye(pair[1].0);
                     let mid: [f32; 3] = std::array::from_fn(|axis| 0.5 * (a[axis] + b[axis]));
                     let d2: f32 = mid.iter().map(|axis| axis * axis).sum();
                     if d2 > fog_end * fog_end {
@@ -181,10 +255,55 @@ impl SoftwareScene<'_, '_> {
                         radius,
                         texture: Some(sprite),
                         color: [255; 3],
+                        shaft: false,
                     });
                 }
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A beam from the eye on, 20 beside it: from 64 before the eye, where it
+    /// has faded out, to the end of the segment that reaches 192, each part
+    /// from where the last ends; the next segment is retail's, as is one that
+    /// comes to 192 by its whole depths alone, which retail's quad goes by.
+    #[test]
+    fn a_beam_shows_from_the_near_clip_on() {
+        let projection = ModelProjection {
+            focal: [512, 512],
+            viewport: [1024, 768],
+            center: [512, 384],
+            fade: [4000, 8000],
+        };
+        let points = [
+            (0.0, 0),
+            (100.0, 100),
+            (200.0, 200),
+            (191.6, 192),
+            (300.0, 300),
+        ]
+        .map(|(depth, whole)| ([20.0, -30.0, depth], whole));
+        let parts = near_segments(&points, &projection);
+        let depths: Vec<_> = parts
+            .iter()
+            .map(|(quad, _)| [quad.corners[0].depth, quad.corners[2].depth])
+            .collect();
+        assert_eq!(depths, [[64, 100], [100, 192], [192, 200]]);
+        assert_eq!((parts[0].0.fog[0], parts[2].0.fog), (255, [0; 4]));
+        for pair in parts.windows(2) {
+            let [(one, _), (next, _)] = pair else {
+                unreachable!()
+            };
+            assert_eq!(
+                [one.corners[2], one.corners[3]],
+                [next.corners[1], next.corners[0]]
+            );
+            assert_eq!(one.fog[2], next.fog[0]);
+        }
     }
 }

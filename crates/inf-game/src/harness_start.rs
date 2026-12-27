@@ -17,6 +17,7 @@
 //!   "start": 0,                     // mission +A4, the world's H1 start
 //!   "position": [24000, 31000],     // X/Z instead of the start's; Y is the ground's
 //!   "heading": 90,                  // degrees, as the H1 table stores them
+//!   "acam": false,                  // no vehicle: the level alone (true with one)
 //!   "elapsed_seconds": 600,         // mission +34
 //!   "world_status": {"18": 6},      // mission +3C bits per world
 //!   "upgrades": [50, 155],          // +100: grant IDs owned
@@ -88,6 +89,11 @@
 //! each, with its linked gate, joins the vehicle's team and leaves the
 //! aliens' count, so a start at the Alien Brain can bring its beacons taken.
 //!
+//! `acam` false loads the level without the player's vehicle, by the way the
+//! load gives a network game's spectator: the player takes the camera's
+//! place, which stays where it is (the director, [`crate::director`], moves
+//! it).
+//!
 //! The position replaces only the first spawn: a later respawn (after the
 //! vehicle's death) uses the world's start, as in retail. The world load
 //! zeroes `acams_lost` (`0046A880`), as every visit counts its own losses,
@@ -139,6 +145,7 @@ pub struct HarnessStart {
     pub start: Option<u16>,
     pub position: Option<[u16; 2]>,
     pub heading: Option<i16>,
+    pub acam: Option<bool>,
     pub elapsed_seconds: Option<u32>,
     pub world_status: Option<BTreeMap<u32, u32>>,
     pub upgrades: Option<IdList>,
@@ -171,12 +178,14 @@ pub struct HarnessStart {
 }
 
 /// Where the first spawn lands instead of the world's start.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct HarnessSpawn {
     /// X and Z WORDs; Y is the ground's, as for any start.
     pub position: Option<[u16; 2]>,
     /// Degrees, converted as the H1 table's are (`0048DBC0`).
     pub heading: Option<i16>,
+    /// No vehicle spawns.
+    pub no_acam: bool,
 }
 
 /// Everything that can go wrong while reading the start harness state.
@@ -225,7 +234,7 @@ impl HarnessStart {
         Ok(state)
     }
 
-    fn validate(&self) -> Result<(), HarnessStartError> {
+    pub(crate) fn validate(&self) -> Result<(), HarnessStartError> {
         let world = self.world.unwrap_or(DEFAULT_WORLD);
         if world >= WORLDS {
             return Err(HarnessStartError::World(world));
@@ -380,7 +389,7 @@ impl HarnessStart {
             || self.captured_nodes.is_some()
         {
             return Err(HarnessStartError::Save(
-                "position, heading, rng, clock_us, briefing_frames, briefing_keys, vehicle, camera_cache, world_far, day_clock_ms, tint_running, weather, load_rng, profile and captured_nodes are not part of a saved game"
+                "position, heading, acam, rng, clock_us, briefing_frames, briefing_keys, vehicle, camera_cache, world_far, day_clock_ms, tint_running, weather, load_rng, profile and captured_nodes are not part of a saved game"
                     .into(),
             ));
         }
@@ -396,10 +405,12 @@ impl HarnessStart {
 
     /// The first spawn's position and heading, if either replaces the start's.
     pub fn spawn(&self) -> Option<HarnessSpawn> {
-        (self.position.is_some() || self.heading.is_some()).then_some(HarnessSpawn {
+        let spawn = HarnessSpawn {
             position: self.position,
             heading: self.heading,
-        })
+            no_acam: self.acam == Some(false),
+        };
+        (spawn != HarnessSpawn::default()).then_some(spawn)
     }
 }
 

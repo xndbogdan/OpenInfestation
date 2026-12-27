@@ -88,6 +88,18 @@ direct run (see [README](README.md#pre-game-launcher)).
   exit code.
 - `scripts/world_sweep.py` loads every world headless and summarizes each
   one's notable log lines; `scripts/perf-scenes.ps1` times traced scenes.
+- `scripts/compare_builds.py OLD.exe NEW.exe` drives the same stretch of
+  every world in two builds on all four looks: software and OpenGL must
+  match to the pixel and every event log line for line, and what changed
+  under Vulkan comes as sheets of old, new and difference. Run it before
+  handing off a change to drawing or to the game.
+- To look at something in a level, direct a run rather than drive to it:
+  `scripts/direct.py` starts a level (with or without the ACAM) and gives it
+  orders while it runs, to put the camera anywhere, play or hold the frame,
+  save pictures, list, place and move objects, and try tuning values live
+  ([`director.rs`](crates/inf-game/src/director.rs) lists them).
+- Never kill a Vulkan run: it can take the graphics driver with it. Give
+  every run its end (`--frames`, or a directed run's `quit`).
 
 ## Coding Style & Naming Conventions
 

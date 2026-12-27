@@ -1142,10 +1142,12 @@ copies of all they could write, for the tracer alone (stage 8;
    draw the same way, last of the world draw, into the feed alone:
    - **Which.** The view shown's pass lists the objects in its radius whose
      `+2C` draws and whose centre its cone turns away; the tracer keeps
-     those that can reach the view (`world_scene::reaching_view`): within
+     those that can reach the view (`world_scene::ViewReach`): within
      1,024 units of the eye past their extent, mirrored into the view by
      the water's plane, or whose bounds swept along the sun's light down to
-     the ground under that line meet the view's frustum. On Pelagia's drive
+     the ground under that line meet the view's frustum (since 2026-12-24
+     also those whose light reaches it, and what stands in the picture
+     itself is drawn there). On Pelagia's drive
      that is 1 or 2 of about 55 a frame (`.tmp/fullpt/stage8/`); taking all
      55 changed 115 pixels of a 4K frame by more than 2 levels (scattered
      bounce samples, at most 22) where the kept ones change 3, and on lava

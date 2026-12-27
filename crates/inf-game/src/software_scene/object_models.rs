@@ -62,6 +62,8 @@ struct ObjectCustomEffects<'e, 'a> {
     executable: inf_formats::FrontendExecutable<'a>,
     animation: &'a dyn AnimationClockSource,
     rng: Option<&'e mut u32>,
+    /// Drawn apart from the game, which bears no particle of it.
+    apart: bool,
 }
 
 /// A type-0 wheel particle with flags 0 (00415EE1..00415F72).
@@ -102,6 +104,9 @@ impl crate::object_runtime::ObjectCustomVertexEffects for ObjectCustomEffects<'_
         &mut self,
         trail: crate::model_vertices::FurnitureCustomTrail,
     ) -> Result<(), String> {
+        if self.apart {
+            return Ok(());
+        }
         let rng = self
             .rng
             .as_deref_mut()
@@ -132,6 +137,9 @@ impl crate::object_runtime::ObjectCustomVertexEffects for ObjectCustomEffects<'_
         position: [u16; 3],
         velocity: [u16; 3],
     ) -> Result<(), String> {
+        if self.apart {
+            return Ok(());
+        }
         let request = wheel_particle(
             self.services.factory_process,
             self.services.phase,
@@ -150,6 +158,9 @@ impl crate::object_runtime::ObjectCustomVertexEffects for ObjectCustomEffects<'_
     }
 
     fn birth_impact(&mut self, position: [u16; 3]) -> Result<(), String> {
+        if self.apart {
+            return Ok(());
+        }
         let request = wheel_particle(
             self.services.factory_process,
             self.services.phase,
@@ -259,12 +270,14 @@ impl ObjectModelServiceLoan<'_> {
         vertices: &crate::model_vertices::ModelVertices,
         output: &mut Option<[i32; 3]>,
         rng: Option<&mut u32>,
+        apart: bool,
     ) -> Result<(), crate::object_runtime::ObjectCustomVertexError> {
         let mut effects = self.effects.as_mut().map(|services| ObjectCustomEffects {
             services,
             executable: self.executable,
             animation: self.animation,
             rng,
+            apart,
         });
         self.arena.compute_model_custom_vertex(
             crate::object_runtime::ObjectCustomVertexRequest {
@@ -342,6 +355,10 @@ impl SoftwareScene<'_, '_> {
                     root.map(|(slot, _)| slot),
                     root.and_then(|(_, name)| name),
                 );
+                if let Ok(blast) = request.arena.fading_visual(packet.source) {
+                    let life = blast.fade_44 as f32 / 65535.0;
+                    feed.blast = Some((life, (packet.position, packet.model_slot)));
+                }
             }
         }
         if let Some(motion) = self.raster_motion.as_mut() {
@@ -717,6 +734,10 @@ impl Flag0ObjectDrawHost for SoftwareObjectDrawHost<'_, '_, '_> {
         posts: &[([u16; 3], [u16; 3])],
     ) -> Result<(), ObjectDrawServiceError<Self::Error>> {
         self.scene.draw_gate(arena, gate, context, posts)
+    }
+
+    fn whole_barriers(&self) -> bool {
+        self.scene.draws_exact()
     }
 
     fn draw_barrier(

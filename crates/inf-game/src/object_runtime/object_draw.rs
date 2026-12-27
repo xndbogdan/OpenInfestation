@@ -271,6 +271,12 @@ pub trait Flag0ObjectDrawHost {
             ObjectDrawCallbackBoundary::BarrierBarrier,
         ))
     }
+    /// Port option, not retail: whether a barrier the view turns away is
+    /// drawn all the same, without its sparks: its beams reach into the view
+    /// from out of it.
+    fn whole_barriers(&self) -> bool {
+        false
+    }
     /// 0046FB50 after its 0047AFC0, a race gate's posts, each a top and a
     /// foot in draw order.
     fn draw_gate(
@@ -791,6 +797,8 @@ impl ObjectArena {
                 mark_flag_change(&mut self.owned_mut(source)?.state.base, flags);
                 outcome.near_callbacks += 1;
                 self.draw_near_callback(source, request, outcome)?;
+            } else if request.host.whole_barriers() && self.barrier(source).is_ok() {
+                self.draw_barrier(source, request, false)?;
             } else if self.near_callback_draws(source)? {
                 outcome.culled.push(CulledObject {
                     id: source,
@@ -1002,7 +1010,7 @@ impl ObjectArena {
                     return self.draw_common_visual(source, request, outcome);
                 }
                 if matches!(&actor.extension, ActorExtension::Barrier(_)) {
-                    return self.draw_barrier(source, request);
+                    return self.draw_barrier(source, request, true);
                 }
                 if matches!(&actor.extension, ActorExtension::HelniazineZone(_)) {
                     return self.draw_helniazine_zone(source, request);
@@ -1173,11 +1181,13 @@ impl ObjectArena {
     }
 
     /// `00411570`: the bolts' ground heights read H12/0 at each bolt on the
-    /// ground, then the host births the sparks and draws the beams.
+    /// ground, then the host births the sparks (none unless `sparks`, a port
+    /// option: [`Flag0ObjectDrawHost::whole_barriers`]) and draws the beams.
     fn draw_barrier<T: ActorTerrainHost, H: Flag0ObjectDrawHost>(
         &mut self,
         source: ObjectId,
         request: &mut Flag0ObjectDrawRequest<'_, T, H>,
+        sparks: bool,
     ) -> Result<(), Flag0ObjectDrawError<T::Error, H::Error>> {
         let stopped = |reason: String| {
             unowned(
@@ -1188,7 +1198,7 @@ impl ObjectArena {
         let geometry = self
             .barrier_geometry(source)
             .map_err(|error| stopped(error.to_string()))?;
-        let bolts = geometry
+        let mut bolts = geometry
             .bolts(|xz| {
                 request
                     .terrain
@@ -1200,6 +1210,9 @@ impl ObjectArena {
                 Ok(super::BarrierError::Object(error)) => error.into(),
                 Ok(other) => stopped(other.to_string()),
             })?;
+        for bolt in &mut bolts {
+            bolt.spark &= sparks;
+        }
         request
             .host
             .draw_barrier(self, source, request.context, &bolts)

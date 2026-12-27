@@ -163,7 +163,7 @@ fn exact_packet_fields_preserve_signed_uv_and_ignore_shade_high_and_near_tail() 
         command.write_u32(0x38, u32::MAX);
         let quad = read_shade_uv_quad(&command).unwrap().unwrap();
         assert_eq!([quad.vertices[0].x, quad.vertices[0].y], [32767., -32768.]);
-        assert_eq!(quad.vertices[0].depth, i32::MIN);
+        assert_eq!(quad.vertices[0].depth, f64::from(i32::MIN));
         assert_eq!(quad.uv[0][0], -1);
         assert!(command.payload[0x2b].is_none());
         let mut required = (0..0x24).chain(0x38..0x58).collect::<Vec<_>>();

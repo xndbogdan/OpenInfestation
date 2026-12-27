@@ -122,6 +122,7 @@ impl SoftwareScene<'_, '_> {
             ForceFieldDrawError::Host(error) => stopped(error),
             other => stopped(other),
         };
+        let whole = self.draws_exact();
         let mut quads = Vec::new();
         force_field_dome(
             &dome,
@@ -140,6 +141,14 @@ impl SoftwareScene<'_, '_> {
                     depth,
                     clip: output.bytes[8].ok_or("the projection left byte 8 unwritten")?,
                     fog: output.bytes[9],
+                    // Port option, under Vulkan: a quad that passes the eye
+                    // is cut there, where retail leaves it out.
+                    view: whole
+                        .then(|| {
+                            let centre = position.map(f64::from);
+                            projector.exact_view_point(ModelVertexInput::Local(local), centre)
+                        })
+                        .flatten(),
                 })
             },
             |quad| {
@@ -173,16 +182,22 @@ impl SoftwareScene<'_, '_> {
                 self.texture_identities.resolve(texture)
             })
             .map_err(stopped)?;
-            let mut command = quad.command(sort, texture, light, context.far_color);
-            command.glow_fed = fed_sprites[shell_sprite(quad.sprite)];
-            self.queue
-                .submit(DrawSubmission {
-                    depth: command.depth,
-                    payload_blocks: command.payload_blocks,
-                    receiver_offset: 0,
-                    command,
-                })
-                .map_err(|error| ObjectDrawServiceError::Backend(error.into()))?;
+            let commands = if quad.passes_eye() {
+                quad.pieces(sort, texture, context.far_color, &environment.projection)
+            } else {
+                vec![quad.command(sort, texture, light, context.far_color)]
+            };
+            for mut command in commands {
+                command.glow_fed = fed_sprites[shell_sprite(quad.sprite)];
+                self.queue
+                    .submit(DrawSubmission {
+                        depth: command.depth,
+                        payload_blocks: command.payload_blocks,
+                        receiver_offset: 0,
+                        command,
+                    })
+                    .map_err(|error| ObjectDrawServiceError::Backend(error.into()))?;
+            }
         }
         Ok(())
     }
@@ -253,7 +268,9 @@ fn feed_force_field_shell<'r>(
             continue;
         };
         let positions: [[f32; 3]; 4] = face.corners.map(|local| {
-            relative(std::array::from_fn(|axis| centre[axis].wrapping_add(local[axis])))
+            relative(std::array::from_fn(|axis| {
+                centre[axis].wrapping_add(local[axis])
+            }))
         });
         if positions.iter().all(|position| {
             position.iter().map(|axis| axis * axis).sum::<f32>().sqrt() > camera.far

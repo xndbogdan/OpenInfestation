@@ -52,7 +52,7 @@ pub const BARRIER_MODE_0052F628: u32 = 0x0052_f628;
 pub const BARRIER_AGE_RESIDUE_APPROXIMATION: u32 = 0;
 
 /// `00411570`'s `[EBP-28]`: the beams' widest half width.
-const BEAM_WIDTH: i32 = 0x32;
+pub const BARRIER_BEAM_WIDTH: i32 = 0x32;
 /// `00411343`: the posts stand 250 below the line's ends.
 const POST_DROP: i32 = 0xfa;
 
@@ -703,9 +703,9 @@ impl ObjectArena {
 /// most the widest; zero or less keeps the widest.
 pub fn barrier_beam_width(focal_x: i32, depth: i32) -> i32 {
     if depth < 1 {
-        return BEAM_WIDTH;
+        return BARRIER_BEAM_WIDTH;
     }
-    (focal_x.wrapping_mul(BEAM_WIDTH) / depth + 1).min(BEAM_WIDTH)
+    (focal_x.wrapping_mul(BARRIER_BEAM_WIDTH) / depth + 1).min(BARRIER_BEAM_WIDTH)
 }
 
 /// `0041187F..00411BF5` for one bolt: a beam from each post in turn, drawn

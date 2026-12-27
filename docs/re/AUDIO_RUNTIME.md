@@ -242,7 +242,9 @@ effects: its own voices, never retail's pool or its RNG.
   the tuning's `sources` give (generators, power transformers, Foldrak
   Noir's spheres, steam vents), every force field (selector 18, by its
   fade, heard from its dome's wall and all around inside it) and barrier
-  (selector 69, from the nearest point between its posts), and the nearest
+  (selector 69, from the nearest point between its posts), every open
+  warpgate Vulkan draws (the arcs along its ring, with the transformer's
+  hum and crackle, at the Sound volume), and the nearest
   shore in each quarter around the camera, from a 64-by-64 map made as a
   world loads: a cell is shore where a grid point below the plane (retail's
   wet test) meets a dry one, heard from the middle of those points, made

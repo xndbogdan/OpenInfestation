@@ -202,16 +202,12 @@ fn read_geometry<const N: usize>(
     let mut vertices = [FlatVertex {
         x: 0.,
         y: 0.,
-        depth: 0,
+        depth: 0.,
     }; N];
     let mut uv = [[0; 2]; N];
     for i in 0..N {
         let xy = read(i * 8, "projected XY")?;
-        vertices[i] = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: read(i * 8 + 4, "signed depth")? as i32,
-        };
+        vertices[i] = command.corner(xy, read(i * 8 + 4, "signed depth")?);
         uv[i] = [
             read(uv_offset + i * 8, "signed U")? as i32,
             read(uv_offset + i * 8 + 4, "signed V")? as i32,
@@ -304,7 +300,7 @@ fn prepare_geometry<const N: usize, const T: usize>(
     };
     D3dTexturedSubmission {
         vertices: std::array::from_fn(|i| {
-            let rhw = (1.0 / f64::from(vertices[i].depth)) as f32;
+            let rhw = (1.0 / vertices[i].depth) as f32;
             let (rgb, specular) = match shading {
                 SharedShadeUvShading::Far { fog, .. } if flags & 0x30 != 0 => (
                     scaled_effect_rgb(

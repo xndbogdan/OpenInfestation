@@ -343,7 +343,8 @@ fn empty_vertex_view_still_validates_live_owner_and_layout() {
 
 /// The view shown's keeping: a draw between a save and its restore leaves
 /// no residue, though it allocates further than any draw before it; the
-/// cursor and the residue the draw before left come back.
+/// cursor and the residue the draw before left come back. A save within it
+/// takes back what a part that failed left allocated.
 #[test]
 fn a_restored_save_puts_back_every_byte_the_draws_since_allocated_over() {
     let pool = native_pool();
@@ -361,9 +362,11 @@ fn a_restored_save_puts_back_every_byte_the_draws_since_allocated_over() {
     };
     let before = pool_bytes();
     let save = pool.save().unwrap();
-    assert_eq!(pool.save().err(), Some(ModelScratchError::SaveOpen));
     let band = pool.begin_draw().unwrap();
     let b = pool.allocate(&band, 1, 0).unwrap();
+    let part = pool.save().unwrap();
+    pool.allocate(&band, 3, 3).unwrap();
+    pool.restore(part).unwrap();
     let c = pool.allocate(&band, 2, 4).unwrap();
     pool.write_vertex(&b, 0, 0, [Some(9); 24]).unwrap();
     pool.write_shade(&c, 3, 0, [Some(7); 4]).unwrap();

@@ -444,6 +444,7 @@ fn scoped_custom_service_preserves_full_selector_and_real_trail_publication() {
                 &mut vertices,
                 &mut output,
                 None,
+                false,
             )
             .unwrap();
         assert_eq!(
@@ -461,7 +462,8 @@ fn scoped_custom_service_preserves_full_selector_and_real_trail_publication() {
                 },
                 &mut vertices,
                 &mut output,
-                None
+                None,
+                false
             ),
             Err(ModelCustomVertexError::Host(
                 SoftwareSceneServiceError::FurnitureRng
@@ -484,6 +486,7 @@ fn scoped_custom_service_preserves_full_selector_and_real_trail_publication() {
                 &mut vertices,
                 &mut output,
                 Some(&mut rejected_rng),
+                false,
             )
             .unwrap();
         assert_eq!(rejected_rng, expected_rejected_rng);
@@ -503,6 +506,7 @@ fn scoped_custom_service_preserves_full_selector_and_real_trail_publication() {
                 &mut vertices,
                 &mut output,
                 Some(&mut rng),
+                false,
             )
             .unwrap();
         assert_eq!(output, Some(position.map(|v| i32::from(v as i16))));

@@ -231,8 +231,11 @@ mod tests {
             light: None,
             cutout: false,
             own_fog: false,
+            flat_wall: false,
             object,
             culled: false,
+            open: false,
+            hull: false,
         }
     }
 

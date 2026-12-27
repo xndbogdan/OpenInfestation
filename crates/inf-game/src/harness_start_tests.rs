@@ -89,6 +89,7 @@ fn each_field_writes_its_saved_slot() {
         Some(HarnessSpawn {
             position: Some([24000, 31000]),
             heading: Some(-90),
+            no_acam: false,
         })
     );
 }

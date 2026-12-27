@@ -229,7 +229,7 @@ impl RasterMetals {
         if below.metal <= 0.0 && !bare && above.is_none_or(|(_, above)| above.metal <= 0.0) {
             return None;
         }
-        let face = retail_face(request)?;
+        let face = retail_face(request.instruction)?;
         if face.unlit || face.slots.len() < 3 {
             return None;
         }

@@ -521,6 +521,7 @@ fn vulkan_traces_a_synthetic_scene() {
         native: SIZE,
         near: 1.0,
         far: 1000.0,
+        cut: false,
     });
     feed.sun = SceneSun {
         direction: [0.0, 0.0, -1.0],
@@ -590,6 +591,7 @@ fn vulkan_headlamp_falls_off_with_the_square_of_the_distance() {
             native: SIZE,
             near: 1.0,
             far: 5000.0,
+            cut: false,
         });
         feed.sun = SceneSun {
             direction: [0.0, 1.0, 0.0],
@@ -675,6 +677,7 @@ fn vulkan_water_round_an_eye_under_it() {
             native: SIZE,
             near: 1.0,
             far: 8000.0,
+            cut: false,
         });
         // A sun behind the eye and above, lighting the panel's face.
         feed.sun = SceneSun {
@@ -766,10 +769,28 @@ fn vulkan_water_round_an_eye_under_it() {
 /// shadows the floor under its right half only. A blue panel outside the
 /// view just before the eye leaves the eye its view of the wall. A green
 /// panel outside the view behind the eye, in the sun, throws its colour
-/// onto the shaded wall.
+/// onto the shaded wall, whichever of its sides it turns to it.
 #[test]
 #[ignore = "opens a Vulkan device; run explicitly"]
 fn vulkan_models_outside_the_view_light_it_unseen() {
+    panels_light_the_view([true, false, false], false);
+}
+
+/// So does what the eye misses of a building open to it, in the same panels'
+/// places, and its hull, missed or seen; but where that has a roof over the
+/// wall, the wall's light passes the green panel.
+#[test]
+#[ignore = "opens a Vulkan device; run explicitly"]
+fn vulkan_light_passes_an_open_buildings_hull_under_its_roof() {
+    panels_light_the_view([false, true, false], false);
+    for (open, roof) in [(true, false), (false, false), (true, true), (false, true)] {
+        panels_light_the_view([false, open, true], roof);
+    }
+}
+
+/// The scene of the tests above, its panels `culled`, `open` and `hull`, and a
+/// `roof` over the wall when one is asked for.
+fn panels_light_the_view([culled, open, hull]: [bool; 3], roof: bool) {
     use crate::scene_feed::{SceneCamera, SceneFeed, SceneSun, SceneSurface, SceneVertex};
     let target = vulkan_target();
     let Device::Vulkan(device) = &target.device else {
@@ -785,7 +806,7 @@ fn vulkan_models_outside_the_view_light_it_unseen() {
             [80, 80, 240, 255]
         }
     });
-    let scene = |green: bool| {
+    let scene = |green: Option<bool>| {
         let mut feed = SceneFeed::default();
         feed.begin(SceneCamera {
             eye: [0.0; 3],
@@ -795,12 +816,14 @@ fn vulkan_models_outside_the_view_light_it_unseen() {
             native: SIZE,
             near: 1.0,
             far: 1000.0,
+            cut: false,
         });
         let half = std::f32::consts::FRAC_1_SQRT_2;
         feed.sun = SceneSun {
             direction: [0.0, half, half],
             color: [1.0, 1.0, 1.0],
-            ambient: [0.0; 3],
+            // So the shaded wall reads, not black: as the wall beside it.
+            ambient: [0.03; 3],
         };
         feed.fog.start = 900.0;
         feed.fog.end = 1000.0;
@@ -811,7 +834,7 @@ fn vulkan_models_outside_the_view_light_it_unseen() {
                         color: [u8; 4],
                         texture: Option<u32>,
                         cutout: bool,
-                        outside: bool| {
+                        panel: bool| {
             let first = feed.triangles.len();
             let corners: [SceneVertex; 4] = std::array::from_fn(|corner| SceneVertex {
                 position: corners[corner],
@@ -821,7 +844,8 @@ fn vulkan_models_outside_the_view_light_it_unseen() {
             });
             feed.polygon(&corners, texture, SceneSurface::Opaque, None, None, cutout);
             for triangle in &mut feed.triangles[first..] {
-                triangle.culled = outside;
+                (triangle.culled, triangle.open) = (panel && culled, panel && open);
+                triangle.hull = panel && hull;
             }
         };
         let flat = [[0.0; 2]; 4];
@@ -866,8 +890,9 @@ fn vulkan_models_outside_the_view_light_it_unseen() {
             true,
             false,
         );
-        // Outside the view: the keyed panel over the floor, the blue one
-        // before the eye and the green one behind it.
+        // The panels: the keyed one over the floor, the blue one before the
+        // eye, the green one behind it, its back or its front to the wall, and
+        // the roof, clear of the sun's way to the others.
         quad(
             [
                 [-4.0, -1.0, 6.0],
@@ -889,21 +914,33 @@ fn vulkan_models_outside_the_view_light_it_unseen() {
                 [1.0, -0.5, 2.0],
             ],
             flat,
-            [20, 20, 250, 255],
+            [20, 20, 120, 255],
             None,
             false,
             true,
         );
-        if green {
+        if let Some(back) = green {
+            let mut panel = [
+                [-20.0, -3.0, -4.0],
+                [-20.0, 10.0, -4.0],
+                [20.0, 10.0, -4.0],
+                [20.0, -3.0, -4.0],
+            ];
+            if !back {
+                panel.reverse();
+            }
+            quad(panel, flat, [20, 220, 20, 255], None, false, true);
+        }
+        if roof {
             quad(
                 [
-                    [-20.0, -3.0, -4.0],
-                    [-20.0, 10.0, -4.0],
-                    [20.0, 10.0, -4.0],
-                    [20.0, -3.0, -4.0],
+                    [-60.0, 10.5, 22.0],
+                    [-60.0, 10.5, 40.0],
+                    [60.0, 10.5, 40.0],
+                    [60.0, 10.5, 22.0],
                 ],
                 flat,
-                [20, 220, 20, 255],
+                white,
                 None,
                 false,
                 true,
@@ -924,7 +961,7 @@ fn vulkan_models_outside_the_view_light_it_unseen() {
         std::array::from_fn(|c| (f32::from(pixels[at + c]) / 255.0).powf(2.2))
     };
     let luminance = |rgb: [f32; 3]| (rgb[0] + rgb[1] + rgb[2]) / 3.0;
-    let plain = traced(&scene(false));
+    let plain = traced(&scene(None));
     // The floor at depth 7, two to the left (under the keyed half's shadow
     // the sun's light passes) and two to the right (under its solid half).
     let [lit, shaded] = [22, 41].map(|x| luminance(at(&plain, x, 37)));
@@ -933,17 +970,20 @@ fn vulkan_models_outside_the_view_light_it_unseen() {
         shaded < 0.5 * lit,
         "the solid half's shadow: {shaded} of {lit}"
     );
-    // The view's middle shows the wall, not the blue panel before it.
-    let middle = at(&plain, 32, 22);
-    assert!(
-        middle[2] < middle[0] * 1.5 + 0.01,
-        "the wall, not the panel: {middle:?}"
+    // The view's middle shows the wall as beside it, or the blue panel
+    // before it, dark blue in its own shade.
+    let [middle, beside] = [32, 6].map(|x| luminance(at(&plain, x, 22)));
+    assert_eq!(
+        middle > 0.5 * beside,
+        culled || open,
+        "the wall or the panel ({culled} {open} {hull} roof {roof}): {middle}, {beside} beside it"
     );
-    // The wall's shade, without and with the green panel behind the eye.
+    // The wall's shade beside that, without the green panel, with its back to
+    // the wall and with its front to it.
     let tint = |pixels: &[u8]| {
         let (mut green, mut red) = (0.0, 0.0);
-        for y in 14..21 {
-            for x in 12..52 {
+        for y in 14..26 {
+            for x in (0..14).chain(50..64) {
                 let rgb = at(pixels, x, y);
                 green += rgb[1];
                 red += rgb[0];
@@ -951,11 +991,12 @@ fn vulkan_models_outside_the_view_light_it_unseen() {
         }
         green / red.max(1.0e-6)
     };
-    let greened = traced(&scene(true));
-    let [before, after] = [tint(&plain), tint(&greened)];
-    assert!(
-        after > 1.2 * before,
-        "the wall takes the green panel's light: {before} to {after}"
+    let bare = tint(&plain);
+    let sides = [true, false].map(|back| tint(&traced(&scene(Some(back)))));
+    assert_eq!(
+        sides.map(|side| side > 1.2 * bare),
+        [!roof; 2],
+        "the light from the green panel's back and front: {bare} to {sides:?}"
     );
 }
 
@@ -987,6 +1028,7 @@ fn vulkan_bounce_light_follows_a_change_within_frames() {
         native: SIZE,
         near: 1.0,
         far: 1000.0,
+        cut: false,
     });
     // The sun straight overhead: the wall, facing the eye, takes none.
     feed.sun = SceneSun {
@@ -1092,6 +1134,7 @@ fn vulkan_newly_seen_surface_starts_quiet() {
             native: SIZE,
             near: 1.0,
             far: 1000.0,
+            cut: false,
         });
         feed.sun = SceneSun {
             direction: [0.0, 1.0, 0.0],
@@ -1239,6 +1282,7 @@ fn vulkan_emitter_sampling_settles_a_lit_patch_sooner() {
             native: WIDE,
             near: 1.0,
             far: 1000.0,
+            cut: false,
         });
         // No sun, no sky: the panel alone lights the floor.
         feed.sun = SceneSun {
@@ -1427,6 +1471,7 @@ fn glossy_scene(eye_x: f32, panel_x: f32, panel_motion: f32) -> crate::scene_fee
         native: GLOSSY_SIZE,
         near: 1.0,
         far: 1000.0,
+        cut: false,
     });
     feed.model_names.insert(FLOOR, "turbo".into());
     // No sun, no sky: the panel alone lights the floor.
@@ -1666,6 +1711,7 @@ fn vulkan_anti_aliases_an_untraced_world() {
         native: SIZE,
         near: 1.0,
         far: 1000.0,
+        cut: false,
     };
     let draw = |anti_aliasing: AntiAliasing| {
         device.set_modern(ModernSettings {
@@ -1776,6 +1822,7 @@ fn vulkan_raster_metal_mirrors_the_sky() {
         native: SIZE,
         near: 1.0,
         far: 1000.0,
+        cut: false,
     };
     let mut feed = SceneFeed::default();
     feed.begin(camera);
@@ -1868,6 +1915,7 @@ fn vulkan_raster_water_takes_splashes_and_lamps() {
         native: SIZE,
         near: 1.0,
         far: 8000.0,
+        cut: false,
     };
     // Deep water 100 under the eye on the screen's left, as retail lays it.
     let water = {
@@ -1992,6 +2040,7 @@ fn vulkan_thermal_vision_shows_heat_in_grey() {
             native: SIZE,
             near: 1.0,
             far: 1000.0,
+            cut: false,
         });
         feed.sun = SceneSun {
             direction: [0.0, 0.0, -1.0],

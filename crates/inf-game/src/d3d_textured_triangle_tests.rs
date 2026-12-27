@@ -191,7 +191,7 @@ fn packet_reads_signed_inputs_and_only_significant_color_bytes() {
             [triangle.vertices[i].x, triangle.vertices[i].y],
             [32767., -32768.]
         );
-        assert_eq!(triangle.vertices[i].depth, i32::MIN + i as i32);
+        assert_eq!(triangle.vertices[i].depth, f64::from(i32::MIN + i as i32));
         assert_eq!(triangle.shades[i], [128 + i as u8, 64, 32]);
         assert_eq!(triangle.uv[i], [-1, 65535]);
         assert_eq!(command.payload[0x23 + i * 4], None);
@@ -543,7 +543,7 @@ fn de_shared_shade_uses_native_allocation_corners() {
     );
     assert_eq!(triangle.mode, 0);
     assert_eq!(triangle.vertices[0].x, 32767.0);
-    assert_eq!(triangle.vertices[0].depth, i32::MIN);
+    assert_eq!(triangle.vertices[0].depth, f64::from(i32::MIN));
 }
 
 fn far_de_packet(entry: &SpriteEntry, mode: u32, shade: u32) -> PrimitiveCommand<'_> {

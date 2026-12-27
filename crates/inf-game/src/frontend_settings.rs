@@ -425,6 +425,13 @@ pub struct PortFixes {
     /// [`crate::process_particles::draw::ParticleDrawRequest::keep_within`].
     #[serde(default = "fix_enabled")]
     pub traced_particles: bool,
+    /// Vulkan only: a warpgate tearing open, crossed or snapping shut
+    /// jolts the whole picture (a short yank toward the gate and a shake;
+    /// the HUD stays put). Off, the gate keeps everything else, its shock
+    /// rings and flash among it. A picture only: the game is the same
+    /// either way. See [`crate::scene_warpgate::SceneGate::jolts`].
+    #[serde(default = "fix_enabled")]
+    pub gate_bend: bool,
     /// Expand an edge (opcode 07, `00495CA0` near, `004961A0` far) between
     /// vertices more than 32,767 pixels apart with 32-bit differences. Retail
     /// subtracts the endpoints as 16-bit words (`00495CE1..00495CF8`,
@@ -497,6 +504,7 @@ impl Default for PortFixes {
             pelagia_rework: true,
             lamps_cycle: true,
             traced_particles: true,
+            gate_bend: true,
             edge_wide_spans: true,
             hud_laser_top: true,
         }

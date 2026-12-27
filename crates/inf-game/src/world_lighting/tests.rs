@@ -205,6 +205,39 @@ fn original_writer_receipt_matches_every_cell_and_sample_store_count() {
     }
 }
 
+/// Port option, under Vulkan: a light with both its edges past the grid (the
+/// one round Pillier Stren's silo) still lights it, where retail drops it;
+/// one with an edge in it lights it either way, one past it neither way.
+#[test]
+fn a_light_wider_than_the_grid_covers_it_under_vulkan() {
+    let light = TerrainLightRequest {
+        world_xz: [32_715, -32_759],
+        radius: 6250,
+        rgb: [0, 15, 0],
+    };
+    for covering in [false, true] {
+        for (off, lit) in [
+            ([0, 0], covering),
+            ([400, -400], covering),
+            ([1000, 1000], true),
+            ([12_500, 0], false),
+        ] {
+            let mut grid = WorldLightGrid {
+                covering,
+                ..Default::default()
+            };
+            grid.set_anchor([light.world_xz[0] + off[0], light.world_xz[1] + off[1]]);
+            grid.add(light, policy(TerrainSpacing::Units128)).unwrap();
+            assert_eq!(grid.sources().len(), usize::from(lit), "{covering} {off:?}");
+            assert_eq!(
+                grid.cells().iter().any(|&cell| cell != 0),
+                lit,
+                "{covering} {off:?}"
+            );
+        }
+    }
+}
+
 /// The grid keeps each deposit that reached its cells, for the tracer to
 /// shadow: a particle's marked as such, with where it shines from, a light
 /// too small or off the grid not at all, and a clear forgets them with the

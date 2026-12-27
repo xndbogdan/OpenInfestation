@@ -24,7 +24,7 @@ fn pipeline() -> D3dRasterState {
 }
 fn triangle() -> FlatTriangle {
     FlatTriangle {
-        vertices: [(0., 0., 128), (4., 0., 128), (0., 4., 128)].map(|(x, y, depth)| FlatVertex {
+        vertices: [(0., 0., 128.), (4., 0., 128.), (0., 4., 128.)].map(|(x, y, depth)| FlatVertex {
             x,
             y,
             depth,
@@ -38,9 +38,9 @@ fn triangle() -> FlatTriangle {
 #[test]
 fn gouraud_and_transformed_depth_are_interpolated_at_integer_centers() {
     let mut t = triangle();
-    t.vertices[0].depth = 64;
-    t.vertices[1].depth = 128;
-    t.vertices[2].depth = 256;
+    t.vertices[0].depth = 64.;
+    t.vertices[1].depth = 128.;
+    t.vertices[2].depth = 256.;
     t.rgb = [[128, 0, 0], [0, 128, 0], [0, 0, 128]];
     let mut f = SoftwareFrame::new(8, 8, [0; 4]);
     assert_eq!(
@@ -66,7 +66,7 @@ fn adjacent_additive_triangles_cover_each_pixel_once_in_either_winding() {
             FlatVertex {
                 x: 4.,
                 y: 4.,
-                depth: 128,
+                depth: 128.,
             },
             first.vertices[2],
         ];
@@ -164,14 +164,14 @@ fn clipped_additive_fans_keep_shared_edges_single_covered() {
         first.mode = 2;
         first.material = MaterialValue::from_raw(0x0421);
         first.vertices =
-            [(-2., -2.), (6., -2.), (-2., 6.)].map(|(x, y)| FlatVertex { x, y, depth: 128 });
+            [(-2., -2.), (6., -2.), (-2., 6.)].map(|(x, y)| FlatVertex { x, y, depth: 128. });
         let mut second = first;
         second.vertices = [
             first.vertices[1],
             FlatVertex {
                 x: 6.,
                 y: 6.,
-                depth: 128,
+                depth: 128.,
             },
             first.vertices[2],
         ];
@@ -210,7 +210,7 @@ fn a_clipped_triangle_fan_uses_rounded_intersection_colors() {
     let mut t = triangle();
     t.mode = 0;
     t.material = MaterialValue::from_raw(0x0421);
-    t.vertices = [(-2., 0.), (2., 0.), (2., 4.)].map(|(x, y)| FlatVertex { x, y, depth: 128 });
+    t.vertices = [(-2., 0.), (2., 0.), (2., 4.)].map(|(x, y)| FlatVertex { x, y, depth: 128. });
     // Base channel 8 with shades 16/32 produces TL colors 1/2. Clipping
     // at x=0 rounds the +0.5 delta to zero; rasterizing the original
     // triangle and merely restricting its pixel loop would produce 2.
@@ -226,7 +226,7 @@ fn a_clipped_triangle_fan_uses_rounded_intersection_colors() {
 fn zero_depth_and_unsupported_device_policies_do_not_write_pixels() {
     let mut f = SoftwareFrame::new(8, 8, [3; 4]);
     let mut t = triangle();
-    t.vertices[0].depth = 0;
+    t.vertices[0].depth = 0.;
     assert_eq!(
         f.fill_flat_triangle(&t, renderer(), &mut pipeline()),
         Err(SoftwarePixelError::NonFinite)
@@ -260,12 +260,12 @@ fn zero_depth_and_unsupported_device_policies_do_not_write_pixels() {
 fn headless_shade_and_shared_edge_smoke_artifact() {
     let mut f = SoftwareFrame::new(256, 128, [16, 20, 30, 255]);
     let mut t = triangle();
-    t.vertices = [(8., 8.), (120., 8.), (8., 120.)].map(|(x, y)| FlatVertex { x, y, depth: 128 });
+    t.vertices = [(8., 8.), (120., 8.), (8., 120.)].map(|(x, y)| FlatVertex { x, y, depth: 128. });
     t.rgb = [[128, 0, 0], [0, 128, 0], [0, 0, 128]];
     let mut state = pipeline();
     f.fill_flat_triangle(&t, renderer(), &mut state).unwrap();
     t.vertices =
-        [(136., 8.), (248., 8.), (136., 120.)].map(|(x, y)| FlatVertex { x, y, depth: 128 });
+        [(136., 8.), (248., 8.), (136., 120.)].map(|(x, y)| FlatVertex { x, y, depth: 128. });
     t.mode |= 2;
     t.rgb = [[64; 3]; 3];
     t.material = MaterialValue::from_raw(0x4210);
@@ -275,7 +275,7 @@ fn headless_shade_and_shared_edge_smoke_artifact() {
         FlatVertex {
             x: 248.,
             y: 120.,
-            depth: 128,
+            depth: 128.,
         },
         t.vertices[2],
     ];

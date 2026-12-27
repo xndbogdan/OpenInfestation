@@ -35,6 +35,12 @@ pub struct ParticleBlast {
 /// retail's bolts light nothing.
 pub const BOLT_VTABLE: u32 = 0x0052_6efc;
 
+/// `004665D0`'s class: the fire shots of mutants and scientists (selectors
+/// 11 and 12, table `00539DF8`) and the red balls a power grenade throws
+/// (selector 1, table `00539D78`), as the Alien Brain and the ending do.
+/// Their frames carry no light either.
+const FIREBALL_VTABLE: u32 = 0x0052_6f20;
+
 /// How young a bolt is fresh, in its life's units (1,024 microseconds,
 /// [`ProcessParticleRuntime::splashes`]): two ticks at 60 a second.
 pub const FRESH: u16 = 32;
@@ -98,6 +104,11 @@ impl ProcessParticleRuntime {
     /// The bolts in flight now, those born this frame too.
     pub fn bolts(&self, executable: FrontendExecutable<'_>) -> Vec<ParticleBolt> {
         self.animated(executable, |vtable, _| vtable == BOLT_VTABLE)
+    }
+
+    /// The fireballs in flight now, those born this frame too.
+    pub fn fireballs(&self, executable: FrontendExecutable<'_>) -> Vec<ParticleBolt> {
+        self.animated(executable, |vtable, _| vtable == FIREBALL_VTABLE)
     }
 
     /// The cannon's sparks alive now, those born this frame too.

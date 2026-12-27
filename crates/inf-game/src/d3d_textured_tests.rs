@@ -143,7 +143,7 @@ fn packet_keeps_signed_words_and_depth_without_consuming_shared_shade_or_padding
     );
     assert_eq!(
         quad.vertices.map(|v| v.depth),
-        [64, i32::MIN, i32::MAX, -12345]
+        [64, i32::MIN, i32::MAX, -12345].map(f64::from)
     );
     let original = prepare_textured_quad(&quad, renderer(), 8, false, [0., 0., 1., 1.]).unwrap();
     command.payload[0x28..].fill(Some(0x13));
@@ -308,7 +308,7 @@ fn far_quad_requires_color_and_four_fog_bytes_after_selector() {
     );
     assert_eq!(
         quad.vertices.map(|vertex| vertex.depth),
-        [64, i32::MIN, i32::MAX, -12345]
+        [64, i32::MIN, i32::MAX, -12345].map(f64::from)
     );
     for offset in 0x28..0x30 {
         let mut missing = command.clone();
@@ -575,7 +575,7 @@ fn verify_native_cases(cases: &[NativeCase]) {
             vertices: std::array::from_fn(|i| FlatVertex {
                 x: f32::from(case.coords[i][0]),
                 y: f32::from(case.coords[i][1]),
-                depth: case.depths[i],
+                depth: case.depths[i].into(),
             }),
             mode: case.mode,
             resource: resource(&entry),

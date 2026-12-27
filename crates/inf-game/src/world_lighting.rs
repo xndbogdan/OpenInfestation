@@ -140,6 +140,11 @@ pub struct WorldLightGrid {
     cells: Box<[u8; WORLD_LIGHT_BYTES]>,
     /// The deposits since the last clear that reached the grid.
     sources: Vec<TerrainLightSource>,
+    /// Port option, under Vulkan: a light that reaches past both sides of the
+    /// grid lights it too. Retail takes a light by its edges alone and drops
+    /// one with neither in the grid: the green round Pillier Stren's silo
+    /// (reach 6250) went out and came back as the view turned.
+    pub covering: bool,
 }
 
 impl Default for WorldLightGrid {
@@ -151,6 +156,7 @@ impl Default for WorldLightGrid {
             anchors: [0; 2],
             cells: Box::new([0; WORLD_LIGHT_BYTES]),
             sources: Vec::new(),
+            covering: false,
         }
     }
 }
@@ -257,7 +263,15 @@ impl WorldLightGrid {
         };
         let x_inside = |sign| endpoint(x, anchor_x, sign) & mask & 0xff80 <= 0x2d00;
         let z_inside = |sign| (endpoint(z, anchor_z, sign) >> 7) & (mask >> 7) & 511 <= 90;
-        if !(x_inside(1) || x_inside(-1)) || !(z_inside(1) || z_inside(-1)) || radius < 256 {
+        // The grid's middle lies 0x1680 past its anchor, its sides as far on.
+        let covers = |coordinate: i32, anchor: i32| {
+            let apart = i32::from(coordinate.wrapping_sub(anchor + 0x1680) as i16).abs();
+            self.covering && apart + 0x1680 <= radius
+        };
+        if !(x_inside(1) || x_inside(-1) || covers(x, anchor_x))
+            || !(z_inside(1) || z_inside(-1) || covers(z, anchor_z))
+            || radius < 256
+        {
             return Ok(outcome);
         }
         let rgb = match policy.color {

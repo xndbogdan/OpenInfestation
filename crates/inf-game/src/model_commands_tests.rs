@@ -18,6 +18,7 @@ use crate::{
     model_execution::{ModelDrawRequest, ModelEnvironment, ModelExecutionLimits, ModelExecutor},
     model_lighting::ModelLighting,
     model_primitives::PrimitiveCallback,
+    scene_feed::{SceneCamera, SceneFeedBuilder},
     Installation, ResidencyRequest, ResidentRuntime,
 };
 
@@ -61,13 +62,14 @@ fn submission(model_slot: i16, clock: u32) -> SceneModelSubmission {
     }
 }
 
-struct Services {
+struct Services<'a> {
     submission: SceneModelSubmission,
     prepares: usize,
     selectors: Vec<u32>,
+    feed: Option<SceneFeedBuilder<'a>>,
 }
 
-impl ModelValueCallback for Services {
+impl ModelValueCallback for Services<'_> {
     type Error = &'static str;
     fn packed_value(&mut self, _: &mut ModelValues, selector: u32) -> Result<u16, Self::Error> {
         self.selectors.push(selector);
@@ -77,7 +79,7 @@ impl ModelValueCallback for Services {
     }
 }
 
-impl<'a> ModelCommandServices<'a> for Services {
+impl<'a> ModelCommandServices<'a> for Services<'a> {
     fn prepare_draw(
         &mut self,
         _: &mut DrawQueue<PrimitiveCommand<'a>>,
@@ -92,6 +94,9 @@ impl<'a> ModelCommandServices<'a> for Services {
         _: RenderResource<'a>,
     ) -> Result<crate::model_primitives::TextureSortIdentity, Self::Error> {
         Err("unbatched fixture must not ask for a fabricated texture address")
+    }
+    fn scene_feed(&mut self) -> Option<&mut SceneFeedBuilder<'a>> {
+        self.feed.as_mut()
     }
 }
 
@@ -229,6 +234,7 @@ fn original_thirteen_model_closure_executes_actual_primitives_and_queue_at_four_
                         submission,
                         prepares: 0,
                         selectors: Vec::new(),
+                        feed: None,
                     },
                 );
                 let scratch = crate::model_scratch::ProcessModelScratch::isolated_unknown_fixture();
@@ -445,6 +451,7 @@ impl FrontendSceneHost for SceneFixture<'_> {
                         submission,
                         prepares: 0,
                         selectors: Vec::new(),
+                        feed: None,
                     },
                 );
                 let mut executor = ModelExecutor::new(
@@ -597,6 +604,7 @@ fn close_range_menu_quads_preserve_mapped_unknown_scratch_and_emit_uv_commands()
                 submission,
                 prepares: 0,
                 selectors: Vec::new(),
+                feed: None,
             },
         );
         let mut executor = ModelExecutor::new(
@@ -628,5 +636,219 @@ fn close_range_menu_quads_preserve_mapped_unknown_scratch_and_emit_uv_commands()
             packets,
             "model {model}"
         );
+    }
+}
+
+/// A corner with an exact twin draws at its exact screen point, but at its
+/// exact depth only over the traced world, whose faces stand at theirs.
+#[test]
+fn a_corner_takes_its_exact_depth_over_the_traced_world_alone() {
+    let resident = resident();
+    let assets = assets();
+    let tables = tables(&assets);
+    for (feed, depth) in [
+        (None, 22.0),
+        (
+            Some(SceneFeedBuilder::new(SceneCamera::default(), [6, 1, 3])),
+            22.75,
+        ),
+    ] {
+        let mut queue = DrawQueue::new(CAPACITY).unwrap();
+        let mut backend = ModelCommandBackend::new(
+            RenderResources::new(&resident),
+            &tables,
+            primitive_state(environment(false)),
+            &mut queue,
+            Services {
+                submission: submission(755, 0),
+                prepares: 0,
+                selectors: Vec::new(),
+                feed,
+            },
+        );
+        let (xy, whole) = (0x0002_0001, 22);
+        backend.exact_screens = Some(std::rc::Rc::new(
+            [([xy, whole], [1.25, 2.5, 22.75])].into_iter().collect(),
+        ));
+        let mut command = PrimitiveCommand::new(PrimitiveCallback::TexturedQuadNear, whole, 3);
+        command.write_u32(0, xy);
+        command.write_u32(4, whole);
+        backend.submit(command).unwrap();
+        drop(backend);
+        let drawn = queue
+            .flush(|_, command| {
+                let corner = command.corner(xy, whole);
+                assert_eq!((corner.x, corner.y, corner.depth), (1.25, 2.5, depth));
+                Ok::<_, Infallible>(())
+            })
+            .unwrap();
+        assert_eq!(drawn, 1);
+    }
+}
+
+/// A sign for the player (the arrow, model 77) is drawn by the raster alone:
+/// the tracer gets no face of it, and its reflections none of its commands.
+#[test]
+fn a_sign_never_reaches_the_tracer() {
+    let mut resident = resident();
+    for level in [48, 28] {
+        // Level 1, which has arrows.
+        resident
+            .apply(ResidencyRequest::Activate { level })
+            .unwrap();
+    }
+    let assets = assets();
+    let tables = tables(&assets);
+    let resources = RenderResources::new(&resident);
+    let environment = environment(false);
+    let submission = submission(77, 0);
+    let mut queue = DrawQueue::new(CAPACITY).unwrap();
+    let mut backend = ModelCommandBackend::new(
+        resources,
+        &tables,
+        primitive_state(environment),
+        &mut queue,
+        Services {
+            submission,
+            prepares: 0,
+            selectors: Vec::new(),
+            feed: Some(SceneFeedBuilder::new(SceneCamera::default(), [6, 1, 3])),
+        },
+    );
+    let scratch = crate::model_scratch::ProcessModelScratch::isolated_unknown_fixture();
+    ModelExecutor::new(
+        resources,
+        Arc::clone(&tables.sine_table),
+        ModelExecutionLimits {
+            instructions: 100_000,
+            invocation_depth: 16,
+        },
+    )
+    .draw(
+        ModelDrawRequest {
+            scratch: &scratch,
+            root_mode: crate::model_execution::ModelRootMode::CommonVisual,
+            model_argument: 77,
+            context: ModelContext::new(submission.position, submission.basis),
+            environment,
+            surface: crate::model_vertices::ModelSurfaceBinding::Default,
+        },
+        &mut backend,
+    )
+    .unwrap();
+    let feed = &backend.services.feed.as_ref().unwrap().feed;
+    assert!(feed.triangles.is_empty());
+    drop(backend);
+    let drawn = queue
+        .flush(|_, command| {
+            assert!(command.glow_fed && !command.scene_fed);
+            Ok::<_, Infallible>(())
+        })
+        .unwrap();
+    assert!(drawn > 0);
+}
+
+/// The tracer's two triangles of a quad are the raster's: cut along the
+/// other diagonal, a face that isn't flat hid parts of the glow over it.
+#[test]
+fn the_tracer_cuts_a_quad_where_the_raster_does() {
+    let resident = resident();
+    let assets = assets();
+    let tables = tables(&assets);
+    let resources = RenderResources::new(&resident);
+    let submission = submission(755, 0);
+    let environment = environment(false);
+    for mode in [0, 0x4000] {
+        let mut queue = DrawQueue::new(CAPACITY).unwrap();
+        let camera = SceneCamera {
+            basis: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            ..Default::default()
+        };
+        let mut backend = ModelCommandBackend::new(
+            resources,
+            &tables,
+            PrimitiveState {
+                mode,
+                ..primitive_state(environment)
+            },
+            &mut queue,
+            Services {
+                submission,
+                prepares: 0,
+                selectors: Vec::new(),
+                feed: Some(SceneFeedBuilder::new(camera, [6, 1, 3])),
+            },
+        );
+        let scratch = crate::model_scratch::ProcessModelScratch::isolated_unknown_fixture();
+        ModelExecutor::new(
+            resources,
+            Arc::clone(&tables.sine_table),
+            ModelExecutionLimits {
+                instructions: 100_000,
+                invocation_depth: 16,
+            },
+        )
+        .draw(
+            ModelDrawRequest {
+                scratch: &scratch,
+                root_mode: crate::model_execution::ModelRootMode::CommonVisual,
+                model_argument: i32::from(submission.model_slot),
+                context: ModelContext::new(submission.position, submission.basis),
+                environment,
+                surface: crate::model_vertices::ModelSurfaceBinding::Default,
+            },
+            &mut backend,
+        )
+        .unwrap();
+        // Every traced triangle's corners, as view depths the raster rounds.
+        let feed = &backend.services.feed.as_ref().unwrap().feed;
+        let traced: Vec<[[f32; 2]; 3]> = feed
+            .triangles
+            .iter()
+            .map(|triangle| {
+                triangle.vertices.map(|vertex| {
+                    let [x, y, z] = feed.vertices[vertex as usize].position;
+                    [8192.0 + 4096.0 * x / z, 8192.0 - 4096.0 * y / z]
+                })
+            })
+            .collect();
+        drop(backend);
+        let mut quads = 0;
+        queue
+            .flush(|_, command| {
+                if command.callback != PrimitiveCallback::TexturedQuadNear {
+                    return Ok::<_, Infallible>(());
+                }
+                quads += 1;
+                let quad = crate::d3d_textured::read_textured_quad(command)
+                    .unwrap()
+                    .unwrap();
+                let renderer = crate::d3d_flat::D3dFlatState {
+                    material_shifts: [6, 1, 3],
+                    near_depth: 64,
+                    manages_depth: true,
+                    depth_enable: 1,
+                    depth_write: 1,
+                };
+                let cut =
+                    crate::d3d_textured::prepare_textured_quad(&quad, renderer, 0, false, [0.0; 4])
+                        .unwrap()
+                        .triangles;
+                for triangle in cut {
+                    let raster = triangle.map(|corner| quad.vertices[corner]);
+                    assert!(
+                        traced.iter().any(|traced| {
+                            raster
+                                .iter()
+                                .zip(traced)
+                                .all(|(a, b)| (a.x - b[0]).abs() < 1.0 && (a.y - b[1]).abs() < 1.0)
+                        }),
+                        "mode {mode:#x}: {raster:?} is not among the traced {traced:?}"
+                    );
+                }
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(quads, 4);
     }
 }

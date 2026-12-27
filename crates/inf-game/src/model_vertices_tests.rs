@@ -12,6 +12,7 @@ use crate::{
     frontend_camera::AnimationClock,
     frontend_scene::{ModelCallbackPolicy, SceneModelSubmission},
     menu::MenuBasis,
+    model_primitives::{PrimitiveCallback, PrimitiveCommand},
     terrain_runtime::{TerrainHeightScale, TerrainRuntime, TerrainSampling, TerrainSpacing},
     HandlerResources, Installation, ResidencyRequest, ResidentRuntime,
 };
@@ -352,7 +353,8 @@ fn root_preprocess_uses_distinct_ranges_and_reflects_source_x_before_world_basis
     assert_eq!(output.bytes[8..], [Some(0x31), None, None, None]);
 }
 
-/// Places a local point at its exact origin plus the point itself.
+/// Places a local point at its exact origin plus the point itself. Every
+/// point rounds to pixel (1, 2), at its own z.
 struct OffsetProjection;
 
 impl ModelVertexProjector for OffsetProjection {
@@ -360,10 +362,16 @@ impl ModelVertexProjector for OffsetProjection {
 
     fn project(
         &mut self,
-        _: ModelVertexInput,
-        _: &mut ModelVertexProjection,
+        input: ModelVertexInput,
+        output: &mut ModelVertexProjection,
     ) -> Result<u32, Self::Error> {
-        Ok(0)
+        output.write_u32(0, 0x0002_0001);
+        let (ModelVertexInput::Local(point) | ModelVertexInput::World(point)) = input;
+        Ok(point[2] as u32)
+    }
+
+    fn exact_screen_point(&mut self, [x, y, _]: [f64; 3]) -> Option<[f64; 2]> {
+        Some([x, y])
     }
 
     fn exact_view_point(&mut self, input: ModelVertexInput, exact: [f64; 3]) -> Option<[f64; 3]> {
@@ -393,6 +401,35 @@ fn kept_twins_record_the_origins_exact_view_point() {
         .unwrap();
     assert_eq!(slots.exact_view_origin(), Some([100.25, 200.5, 300.75]));
     assert_eq!(slots.exact_view(0), Some([110.25, 211.5, 312.75]));
+}
+
+#[test]
+fn a_corner_draws_at_the_twin_of_its_own_pixel_and_depth() {
+    let model = source_model(4, [0, 4, 4, 4], &[[10, 11, 12], [20, 21, 22]]);
+    let context = ModelContext::new([100, 200, 300], MenuBasis::INITIAL);
+    let mut slots = ModelVertices::new_invocation(4);
+    slots.keep_exact([100.25, 200.5, 300.75]);
+    slots
+        .initialize(&model, &context, &mut OffsetProjection)
+        .unwrap();
+    let mut command = PrimitiveCommand::new(PrimitiveCallback::DaTriangleNear, 0, 3);
+    command.exact_corners = slots
+        .exact_screens()
+        .unwrap()
+        .iter()
+        .map(|(&whole, &exact)| (whole, exact))
+        .collect();
+    // Two corners share a pixel: the depth tells them apart. The clipper's
+    // corner has no twin.
+    let depths = [12, 22, 64].map(|depth| command.corner(0x0002_0001, depth).depth);
+    assert_eq!(depths, [312.75, 322.75, 64.0]);
+
+    // A slot a child copies brings its twin to the child's own faces.
+    let mut child = ModelVertices::new_invocation(1);
+    child.keep_exact([0.0; 3]);
+    child.copy_parent_slot(0, &slots, 2).unwrap();
+    let screens = child.exact_screens().unwrap();
+    assert_eq!(screens[&[0x0002_0001, 22]][2], 322.75);
 }
 
 #[test]

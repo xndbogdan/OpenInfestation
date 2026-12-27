@@ -37,7 +37,7 @@ layout(location = 5) out float v_light;
 
 // The traced scene's solid instances, what lies outside the view among
 // them (pt_scene.glsl's MASK_SOLID).
-const uint MASK_SOLID = 0x41u;
+const uint MASK_SOLID = 0xe1u;
 
 float luminance(vec3 light) {
     return dot(light, vec3(0.2126, 0.7152, 0.0722));

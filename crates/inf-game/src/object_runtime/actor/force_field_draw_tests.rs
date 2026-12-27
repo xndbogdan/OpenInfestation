@@ -140,6 +140,7 @@ fn force_field_draw_matches_native_dome_packets() {
     .sine_table()
     .values;
     let mut packets = 0;
+    let mut past_the_eye = 0;
     for case in &receipt.cases {
         let [x, y, z] = case.light;
         assert_eq!(
@@ -187,10 +188,13 @@ fn force_field_draw_matches_native_dome_packets() {
             coordinate_shift: case.coordinate_shift,
             fog_factor: case.fog_factor,
         };
-        let mut heights = Vec::new();
-        let mut waters = Vec::new();
-        let mut quads = Vec::new();
-        if case.on {
+        let mut draw = |vulkan: bool| {
+            let mut heights = Vec::new();
+            let mut waters = Vec::new();
+            let mut quads = Vec::new();
+            if !case.on {
+                return (heights, waters, quads);
+            }
             force_field_dome::<std::convert::Infallible>(
                 &dome,
                 &sine,
@@ -222,6 +226,12 @@ fn force_field_draw_matches_native_dome_packets() {
                         depth,
                         clip: output.bytes[8].unwrap(),
                         fog: output.bytes[9],
+                        view: vulkan
+                            .then(|| {
+                                let centre = case.position.map(f64::from);
+                                projector.exact_view_point(ModelVertexInput::Local(local), centre)
+                            })
+                            .flatten(),
                     })
                 },
                 |quad| {
@@ -230,7 +240,19 @@ fn force_field_draw_matches_native_dome_packets() {
                 },
             )
             .unwrap();
+            (heights, waters, quads)
+        };
+        let (heights, waters, quads) = draw(false);
+        // Under Vulkan (port option): the same, and between them the quads
+        // that pass the eye, which retail leaves out.
+        let (_, _, mut vulkan) = draw(true);
+        let all = vulkan.len();
+        vulkan.retain(|quad| !quad.passes_eye());
+        past_the_eye += all - vulkan.len();
+        for corner in vulkan.iter_mut().flat_map(|quad| &mut quad.corners) {
+            corner.view = None;
         }
+        assert_eq!(vulkan, quads, "{} under Vulkan", case.name);
         assert_eq!(heights, case.heights, "{} heights", case.name);
         assert_eq!(waters, case.waters, "{} waters", case.name);
         assert_eq!(quads.len(), case.packets.len(), "{} packets", case.name);
@@ -271,6 +293,64 @@ fn force_field_draw_matches_native_dome_packets() {
         }
     }
     assert_eq!((receipt.cases.len(), packets), (18, 2702));
+    assert!(past_the_eye > 0);
+}
+
+/// Port option, under Vulkan: a quad that passes the eye shows up to the near
+/// clip. Of one with two corners 200 before the eye and two 200 behind it, what
+/// its triangles lay lies no nearer than 64, and is that share of its sprite:
+/// (200 - 64) / 400.
+#[test]
+fn a_quad_past_the_eye_shows_up_to_the_near_clip() {
+    let projection = ModelProjection {
+        focal: [512, 512],
+        viewport: [1024, 768],
+        center: [512, 384],
+        fade: [4000, 8000],
+    };
+    let corner = |x: f64, depth: f64| {
+        let (words, _) = placed([x, -50.0, depth], &projection, 0);
+        DomePoint {
+            xy: words[0],
+            depth: depth as i32 as u32,
+            clip: if depth < NEAREST { 0x40 } else { 0x12 },
+            fog: (depth >= NEAREST).then_some(0),
+            view: Some([x, -50.0, depth]),
+        }
+    };
+    let corners = [
+        corner(-100.0, 200.0),
+        corner(-100.0, -200.0),
+        corner(100.0, -200.0),
+        corner(100.0, 200.0),
+    ];
+    let quad = DomeQuad {
+        far: false,
+        depth: 200,
+        sprite: FORCE_FIELD_BAND_SPRITE,
+        corners,
+        colors: [[90; 3]; 4],
+        fog: [0; 4],
+    };
+    assert!(quad.passes_eye());
+    let mut share = 0.0;
+    for command in quad.pieces(1, None, 0, &projection) {
+        let word = |at: usize| {
+            u32::from_le_bytes(std::array::from_fn(|byte| {
+                command.payload[at + byte].unwrap()
+            }))
+        };
+        let [a, b, c] = [0, 1, 2].map(|index| {
+            assert!(word(index * 8 + 4) >= 64);
+            [0x2c, 0x30].map(|at| f64::from(word(at + index * 8)) / 65536.0)
+        });
+        assert!(command
+            .exact_corners
+            .iter()
+            .all(|(_, exact)| exact[2] >= NEAREST));
+        share += ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])).abs() / 2.0;
+    }
+    assert!((share - 0.34).abs() < 1e-4, "{share}");
 }
 
 /// The tracer's whole dome (port option) is retail's: over sloped ground,
@@ -318,6 +398,7 @@ fn the_whole_dome_is_retails() {
                     depth: 1000,
                     clip: 0x12,
                     fog: Some(0),
+                    view: None,
                 })
             },
             |quad| {
@@ -339,7 +420,11 @@ fn the_whole_dome_is_retails() {
         )
         .unwrap();
         assert_eq!(shell_samples, retail_samples, "detail {detail}");
-        assert_eq!(faces.len(), (segments * meridians) as usize, "detail {detail}");
+        assert_eq!(
+            faces.len(),
+            (segments * meridians) as usize,
+            "detail {detail}"
+        );
         assert_eq!(quads.len(), faces.len(), "detail {detail}");
         for (index, (quad, face)) in quads.iter().zip(&faces).enumerate() {
             let corners = quad.corners.map(|corner| points[corner.xy as usize]);

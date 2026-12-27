@@ -142,6 +142,10 @@ pub(super) fn tick_world_camera(world: &mut WorldSession, context: WorldCameraTi
             orbit_stick(mode, context.network_game, context.right_stick),
             seconds,
         );
+        if let Some((eye, forward)) = crate::director::view().camera(&world.arena) {
+            world.arena.place_camera(camera, eye, forward)?;
+            context.globals.cached_position = Some(eye);
+        }
         pose?;
         Ok(())
     })();

@@ -134,7 +134,7 @@ fn packet_reads_corners_mode_shades_and_texture() {
     assert_eq!(triangle.mode, 0x20);
     assert_eq!(
         triangle.vertices.map(|v| (v.x, v.y, v.depth)),
-        [(-123., 234., 64), (32767., -32768., 256), (1., 2., 512)]
+        [(-123., 234., 64.), (32767., -32768., 256.), (1., 2., 512.)]
     );
     assert_eq!(
         triangle.shades,

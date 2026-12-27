@@ -14,7 +14,8 @@ beds yet; the loops decode whole on a thread as a world starts (about
 50 MB, 100 MB on Artoria), the fallback "Streaming" names, rather than
 streaming. The placed sources: the transformer is `util04`, `gentrans` Foldrak Noir's lightning spheres; Luna Azine's dome is
 a force field (selector 18), the Defence Satellite's laser grid its
-barriers (selector 69); no drill was found, and Sanrel-Dek's lava rivers
+barriers (selector 69); an open warpgate's arcs take the transformer's
+(2026-12-23); no drill was found, and Sanrel-Dek's lava rivers
 stay unmarked. The sound sheets, a minute of each world, wait for listening
 (`.tmp/ambience-sheets/`). The rest follows the order of work below.
 Code references are to `main` at `989fe40f6`.
@@ -43,8 +44,9 @@ either: somewhat of a mix. The water belongs to the same plan.
   flash.
 - **Sounds placed in the world**: shores lapping, the Brain's liquid, lava,
   and the machines retail leaves silent (generators, the power
-  transformer, drills). Retail's own hums (warpgates, factories, engines)
-  stay as they are and are not doubled.
+  transformer, drills). Retail's own hums (factories, engines) stay as
+  they are and are not doubled; a warpgate's, under Vulkan, gives way to
+  its effect's sounds ([the warpgate plan](warpgate-effect.md)).
 - **Rain on the ACAM's hull and on metal near you**, single drops pinging
   on it, and in first person the hull around you.
 - **Placed well**: smooth panning by direction, far sounds quieter and
@@ -535,8 +537,8 @@ Notes on the worlds that need more than a row:
   cautions apply (world 6's waves, world 23's marsh at the plane).
 - **The 16 loudest** candidates play, with a margin so voices do not
   flicker in and out, fading in and out over half a second.
-- **Not doubled**: warpgates, factories, sirens and engines keep retail's
-  sounds.
+- **Not doubled**: factories, sirens and engines keep retail's sounds, as
+  do warpgates but under Vulkan.
 
 ### Placing in 3D
 

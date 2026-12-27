@@ -247,6 +247,14 @@ impl FrameDevice {
         }
     }
 
+    /// The live warpgates the world's finish bends the frame by, where the
+    /// device draws them (Vulkan).
+    pub(crate) fn set_gate_warp(&mut self, warp: Option<crate::scene_warpgate::GateWarp>) {
+        if let Self::Vulkan(frame) = self {
+            frame.set_gate_warp(warp);
+        }
+    }
+
     /// Thermal vision's camera over the world drawn so far, where the
     /// device has one (Vulkan); OpenGL keeps retail's green.
     pub(crate) fn finish_thermal(&mut self, ironbow: bool) {
@@ -366,6 +374,14 @@ impl FrameDevice {
     pub(crate) fn set_draw_covered(&mut self, covered: bool) {
         if let Self::Vulkan(frame) = self {
             frame.set_draw_covered(covered);
+        }
+    }
+
+    /// The next fans are a shaft of light, which fades into what it meets
+    /// over a traced world and lies over the raster's water whole (Vulkan).
+    pub(crate) fn set_draw_shaft(&mut self, shaft: bool) {
+        if let Self::Vulkan(frame) = self {
+            frame.set_draw_shaft(shaft);
         }
     }
 

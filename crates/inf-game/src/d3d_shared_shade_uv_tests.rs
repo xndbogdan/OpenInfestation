@@ -167,7 +167,7 @@ fn each_packet_requires_only_its_native_fields_and_exact_relocation() {
             SharedShadeUvGeometry::Quad { vertices, uv, .. } => (vertices.to_vec(), uv.to_vec()),
         };
         assert_eq!([vertices[0].x, vertices[0].y], [32767., -32768.]);
-        assert_eq!(vertices[0].depth, i32::MIN);
+        assert_eq!(vertices[0].depth, f64::from(i32::MIN));
         assert_eq!(uv[0][0], -1);
         assert_eq!(primitive.rgb, [64, 32, 16]);
         assert!(command.payload[count * 8 + 11].is_none()); // shared DWORD high byte

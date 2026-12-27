@@ -159,15 +159,11 @@ pub fn read_effect_quad<'a>(
     let mut vertices = [FlatVertex {
         x: 0.,
         y: 0.,
-        depth: 0,
+        depth: 0.,
     }; 4];
     for (i, vertex) in vertices.iter_mut().enumerate() {
         let xy = read(i * 8, "projected XY")?;
-        *vertex = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: read(i * 8 + 4, "signed depth")? as i32,
-        };
+        *vertex = command.corner(xy, read(i * 8 + 4, "signed depth")?);
     }
     let mut effect_rgb = [0; 3];
     for (i, channel) in effect_rgb.iter_mut().enumerate() {
@@ -210,7 +206,7 @@ pub fn settle_effect_mode(
     let depth = quad.vertices[0].depth;
     let alike = matches!(quad.shading, EffectQuadShading::Near)
         && texture.single_color()
-        && depth > 0
+        && depth > 0.0
         && quad.vertices.iter().all(|vertex| {
             vertex.depth == depth
                 && (left..=right).contains(&vertex.x)
@@ -277,7 +273,7 @@ pub fn prepare_effect_quad(
     let primary = D3dTexturedSubmission {
         vertices: std::array::from_fn(|i| {
             let vertex = quad.vertices[i];
-            let rhw = (1.0 / f64::from(vertex.depth)) as f32;
+            let rhw = (1.0 / vertex.depth) as f32;
             // 004D9A65 selects the Far flags10/20 branch: RGB fades by
             // (256-fog-(fog>>7))/128, alpha stays FF, device fog is off.
             // 004DA0C4 uses normalized RGB and specular alpha 255-fog for

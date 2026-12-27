@@ -1342,6 +1342,7 @@ fn port_fixes_default_on_and_older_sidecars_load_with_them_on() {
             "pelagia_rework": true,
             "lamps_cycle": true,
             "traced_particles": true,
+            "gate_bend": true,
             "edge_wide_spans": true,
             "hud_laser_top": true
         })
@@ -1367,6 +1368,7 @@ fn port_fixes_default_on_and_older_sidecars_load_with_them_on() {
             && fixes.prototype_world
             && fixes.pelagia_rework
             && fixes.traced_particles
+            && fixes.gate_bend
             && fixes.hud_laser_top
     );
     let mut legacy = fixture.json();
@@ -1399,6 +1401,7 @@ fn a_fix_switched_off_persists_and_selects_the_retail_step() {
         pelagia_rework: false,
         lamps_cycle: false,
         traced_particles: false,
+        gate_bend: false,
         edge_wide_spans: false,
         hud_laser_top: false,
     });
@@ -1446,6 +1449,7 @@ fn a_fix_switched_off_persists_and_selects_the_retail_step() {
             "pelagia_rework": false,
             "lamps_cycle": false,
             "traced_particles": false,
+            "gate_bend": false,
             "edge_wide_spans": false,
             "hud_laser_top": false
         })

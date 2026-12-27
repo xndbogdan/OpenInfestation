@@ -102,8 +102,8 @@ vec4 sky_planet(vec3 direction) {
 
 // The sky along `direction` without its clouds: the zenith's colour
 // overhead giving way to the horizon's, where the haze meets it; a glow
-// round the sun and its disc (`disc`, its share: none in the cube, whose
-// rays the sun's own rays already light), both where the world's light
+// round the sun and its disc (`disc`, its share: none in the mirrors' cube,
+// whose rays the sun's own rays already light), both where the world's light
 // comes from and in its colour; a warm glow low toward the sun for the
 // sunset worlds; and hashed stars where it is dark.
 vec3 sky_gradient(vec3 direction, float disc) {
@@ -137,6 +137,28 @@ vec3 sky_gradient(vec3 direction, float disc) {
         }
     }
     return color;
+}
+
+// How much of the sky along `direction` the distance fog hides, as the
+// tracer's grid holds it (pt_air.glsl's fog_density_at): its optical
+// depth out to the grid's end, 1.05 times the fog's end, thinning above its
+// top, which follows a high eye half its band below it, so the haze rises
+// a little over the horizon and fades into the sky.
+float sky_veil(vec3 direction) {
+    float near = max(frame.fog_near, 0.0);
+    float far = 1.05 * frame.fog_end;
+    float span = max(frame.fog_end - near, 1.0);
+    float step_length = (far - near) / 16.0;
+    float depth = 0.0;
+    for (int i = 0; i < 16; i++) {
+        float z = near + (float(i) + 0.5) * step_length;
+        float x = max((z - near) / span, 1.0e-4);
+        float rate = frame.fog_depth * frame.fog_curve * pow(x, frame.fog_curve - 1.0) / span;
+        float y = frame.eye.y + direction.y * z;
+        depth += rate * mix(1.0, frame.fog_above,
+                            smoothstep(frame.fog_top, frame.fog_top + frame.fog_band, y));
+    }
+    return 1.0 - exp(-depth * step_length);
 }
 
 // The lightning at the game's clock (50 ticks a second): the direction

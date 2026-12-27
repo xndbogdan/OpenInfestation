@@ -452,4 +452,25 @@ fn bolts_read_back_with_their_sprite() {
         .bolts(executable(&raw))
         .iter()
         .any(|bolt| bolt.sprite == 1));
+    // A mutant's fire shot and a power grenade's red ball, which shows that
+    // pink sprite too, are fireballs and no bolts.
+    assert!(pool.fireballs(executable(&raw)).is_empty());
+    for selector in [11, 1] {
+        pool.create_factory_particle(
+            request(ParticleFactoryKind::Factory4665D0, selector),
+            &mut context,
+            &mut sources,
+            &mut host,
+        )
+        .unwrap()
+        .unwrap();
+    }
+    let mut scales: Vec<_> = pool
+        .fireballs(executable(&raw))
+        .iter()
+        .map(|ball| ball.scale)
+        .collect();
+    scales.sort_by(f32::total_cmp);
+    assert_eq!(scales, [0.5, 3.5]);
+    assert_eq!(pool.bolts(executable(&raw)).len(), 2);
 }

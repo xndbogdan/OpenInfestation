@@ -10,7 +10,8 @@ use crate::{
         ModelCustomVertexError, ModelCustomVertexPolicy, ModelCustomVertexRequest, ModelVertices,
     },
     process_model_graphics::{
-        ProcessModelGraphics, ProcessModelGraphicsError, PublishedModelWorld,
+        ProcessModelGraphics, ProcessModelGraphicsError, ProcessModelGraphicsSave,
+        PublishedModelWorld,
     },
 };
 
@@ -20,6 +21,9 @@ pub(crate) struct ModelProcessPublication<'a, H> {
     pub inner: &'a mut H,
     pub process: &'a ProcessModelGraphics,
     pub table: ModelSurfaceTableOrigin,
+    ///Non-native: the publications as a model drawn apart from the game found
+    ///them ([`ModelExecutionHost::begin_apart`]).
+    pub apart: Option<ProcessModelGraphicsSave>,
 }
 impl<H: ModelExecutionHost> ModelValueCallback for ModelProcessPublication<'_, H> {
     type Error = H::Error;
@@ -74,6 +78,16 @@ where
     }
     fn end_depth_group(&mut self) -> Result<(), Self::Error> {
         self.inner.end_depth_group()
+    }
+    fn begin_apart(&mut self) -> Result<(), Self::Error> {
+        self.apart = Some(self.process.save()?);
+        self.inner.begin_apart()
+    }
+    fn end_apart(&mut self) -> Result<bool, Self::Error> {
+        if let Some(found) = self.apart.take() {
+            self.process.restore(found)?;
+        }
+        self.inner.end_apart()
     }
     fn sine_quarter_table(&self) -> Option<&[u16; 4096]> {
         self.inner.sine_quarter_table()

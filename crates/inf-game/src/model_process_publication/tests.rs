@@ -77,6 +77,7 @@ fn forwarding_backend_failure_preserves_real_prefix_before_any_process_store() {
         inner: &mut host,
         process: &process,
         table: crate::frontend_scene::ModelSurfaceTableOrigin::TemplateDefault,
+        apart: None,
     };
     let context = ModelContext::new([1, 2, 3], crate::menu::MenuBasis::INITIAL);
     assert!(matches!(
@@ -117,6 +118,7 @@ fn success_records_current_owner_while_mismatched_snapshot_stops_after_backend_p
         inner: &mut host,
         process: &process,
         table: crate::frontend_scene::ModelSurfaceTableOrigin::TemplateDefault,
+        apart: None,
     };
     let transform = context.publish(process.view().unwrap(), 0);
     adapter.publish_transform(&context, transform).unwrap();

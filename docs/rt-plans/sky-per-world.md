@@ -301,8 +301,8 @@ the painting's silhouette kept as a horizon layer.
   at 100, 70, 50 and 35% from its start and inside its first barricaded
   compound, `.tmp/silo/helni-sheet.png`): `sky.daylight` 0.7 (as Terra
   Nova's, above), stars 0.1. Its 46 barricade lamps light by their glow;
-  its electric fences (`fencev`) glow without light, left so at this
-  level.
+  its electric fences (`fencev`) glowed without light, left so at this
+  level until 2026-12-24.
 
 ### World 7: Sanrel-Dek
 

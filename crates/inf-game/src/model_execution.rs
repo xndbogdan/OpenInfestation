@@ -108,6 +108,19 @@ pub trait ModelExecutionHost: ModelValueCallback {
     fn begin_depth_group(&mut self, depth: i32, sorting: bool) -> Result<(), Self::Error>;
     /// EF -> 004A44A0, closes/sorts/pops the actual group owner.
     fn end_depth_group(&mut self) -> Result<(), Self::Error>;
+    /// Non-native: a model retail's view gate turned away is about to run all
+    /// the same, for Vulkan's picture alone ([`Run::apart`]). Until
+    /// [`Self::end_apart`] the host lets it write nothing of the game that
+    /// lasts.
+    fn begin_apart(&mut self) -> Result<(), Self::Error> {
+        Ok(())
+    }
+    /// Non-native: that model is done, or failed: the host is as it was before
+    /// it, but for what it drew. False if it cannot go on (its draw arena is
+    /// full).
+    fn end_apart(&mut self) -> Result<bool, Self::Error> {
+        Ok(true)
+    }
     /// Original sine table for spacing-sample controls (opcode 0x2C).
     /// Defaults to none, preserving the previous unsupported boundary;
     /// the scene backend overrides it from its primitive tables.
@@ -489,6 +502,8 @@ impl<'a> ModelExecutor<'a> {
             scratch: request.scratch,
             scratch_scope,
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let result = (|| {
             if matches!(request.root_mode, ModelRootMode::ManagerLate) {
@@ -582,6 +597,10 @@ struct Run<'a, 'b, 't> {
     scratch_scope: ModelScratchDrawScope,
     /// The root's registers when its program returned.
     root_exit: Option<ModelRegisterBlock>,
+    /// Non-native: within a model retail left out ([`Self::apart`]).
+    apart: bool,
+    /// The depth groups open now.
+    open_groups: usize,
 }
 
 impl<'a, 't> Run<'a, '_, 't> {
@@ -772,6 +791,70 @@ impl<'a, 't> Run<'a, '_, 't> {
         seed: InvocationSeed<'a, '_>,
         host: &mut H,
     ) -> Result<bool, ModelExecutionError<H::Error>> {
+        if seed.depth > self.executor.limits.invocation_depth {
+            return Err(ModelExecutionError::Limit);
+        }
+        self.outcome.invocations += 1;
+        let mut transform = self.publish(&seed.context, host)?;
+        for _ in 1..seed.publications {
+            transform = self.publish(&seed.context, host)?;
+        }
+        if self.executor.outside_view
+            || self.apart
+            || transform.in_frustum(
+                seed.resource.model.header.visibility_extent,
+                &self.environment.projection,
+            )
+        {
+            return self.run(seed, transform, host);
+        }
+        self.outcome.culled += 1;
+        if self.executor.exact {
+            self.apart(seed, transform, host)?;
+        }
+        Ok(false)
+    }
+
+    /// Port option, under Vulkan: a model whose recorded extent lies past the
+    /// view runs all the same. Many reach farther than their extent says, or
+    /// carry models that do (a mast's foot records none, a beast's head hangs
+    /// on its neck), and went missing at the picture's edge; and the tracer's
+    /// picture shows their light, shadows and reflections. Retail ran nothing
+    /// of it: what it writes of the game, its registers and its scratch go, the
+    /// event log hears nothing of it, and one that fails is left out, as retail
+    /// left it.
+    fn apart<H: ModelExecutionHost>(
+        &mut self,
+        seed: InvocationSeed<'a, '_>,
+        transform: ModelTransform,
+        host: &mut H,
+    ) -> Result<(), ModelExecutionError<H::Error>> {
+        let scratch = self.scratch.save()?;
+        let (groups, root_exit) = (self.open_groups, self.root_exit);
+        host.begin_apart().map_err(ModelExecutionError::Host)?;
+        self.apart = true;
+        let drawn = crate::event_log::silenced(|| self.run(seed, transform, host));
+        self.apart = false;
+        self.root_exit = root_exit;
+        let goes_on = host.end_apart().map_err(ModelExecutionError::Host)?;
+        self.scratch.restore(scratch)?;
+        if !goes_on {
+            drawn?;
+        }
+        while self.open_groups > groups {
+            host.end_depth_group().map_err(ModelExecutionError::Host)?;
+            self.open_groups -= 1;
+        }
+        Ok(())
+    }
+
+    /// The model past its view gate, and whether that selected its table.
+    fn run<H: ModelExecutionHost>(
+        &mut self,
+        seed: InvocationSeed<'a, '_>,
+        transform: ModelTransform,
+        host: &mut H,
+    ) -> Result<bool, ModelExecutionError<H::Error>> {
         let InvocationSeed {
             resource,
             context,
@@ -779,27 +862,13 @@ impl<'a, 't> Run<'a, '_, 't> {
             state_words,
             parent_vertices,
             depth,
-            publications,
+            publications: _,
             exact_origin,
         } = seed;
-        if depth > self.executor.limits.invocation_depth {
-            return Err(ModelExecutionError::Limit);
-        }
-        self.outcome.invocations += 1;
-        let mut transform = self.publish(&context, host)?;
-        for _ in 1..publications {
-            transform = self.publish(&context, host)?;
-        }
         let gated = if self.executor.outside_view {
             transform.at_distance()
-        } else if transform.in_frustum(
-            resource.model.header.visibility_extent,
-            &self.environment.projection,
-        ) {
-            transform
         } else {
-            self.outcome.culled += 1;
-            return Ok(false);
+            transform
         };
         let Some(dispatch) = gated.dispatch(resource.model.header, &self.environment.projection)
         else {
@@ -845,6 +914,10 @@ impl<'a, 't> Run<'a, '_, 't> {
             frame
                 .vertices
                 .keep_exact(exact_origin.unwrap_or(frame.context.position.map(f64::from)));
+            let carrier = frame.parent_vertices.as_ref();
+            let past = carrier.map_or(f32::INFINITY, ModelVertices::eye_past);
+            let own = crate::model_reach::eye_past(resource.model, &transform);
+            frame.vertices.set_eye_past(past.min(own));
         }
         frame
             .vertices
@@ -1106,9 +1179,7 @@ impl<'a, 't> Run<'a, '_, 't> {
                             as i32,
                         None => residue_group_depth(&frame.vertices, slot, instruction)?,
                     };
-                    host.begin_depth_group(depth, false)
-                        .map_err(ModelExecutionError::Host)?;
-                    self.outcome.depth_groups += 1;
+                    self.open_group(depth, false, host)?;
                 }
                 // 0xEA/0x15 (004A0810/004A08F0): begin a depth group on a
                 // vertex slot depth, unsorted/sorted. Same shape as 0xEE
@@ -1120,9 +1191,7 @@ impl<'a, 't> Run<'a, '_, 't> {
                         Some(depth) => depth as i32,
                         None => residue_group_depth(&frame.vertices, slot, instruction)?,
                     };
-                    host.begin_depth_group(depth, opcode == 0x15)
-                        .map_err(ModelExecutionError::Host)?;
-                    self.outcome.depth_groups += 1;
+                    self.open_group(depth, opcode == 0x15, host)?;
                 }
                 // 0xE8/0xE9 (004A0770/004A07C0): an unsorted group at the
                 // farthest (E8) or nearest (E9) slot depth of a 0xFFFF-ended
@@ -1150,9 +1219,7 @@ impl<'a, 't> Run<'a, '_, 't> {
                             depth.min(value)
                         };
                     }
-                    host.begin_depth_group(depth, false)
-                        .map_err(ModelExecutionError::Host)?;
-                    self.outcome.depth_groups += 1;
+                    self.open_group(depth, false, host)?;
                 }
                 // 004A0840/004A0860 open unsorted groups without reading
                 // a vertex. EB uses published origin Z (0055F200); EC uses
@@ -1164,23 +1231,20 @@ impl<'a, 't> Run<'a, '_, 't> {
                     } else {
                         -1
                     };
-                    host.begin_depth_group(depth, false)
-                        .map_err(ModelExecutionError::Host)?;
-                    self.outcome.depth_groups += 1;
+                    self.open_group(depth, false, host)?;
                 }
                 // 004A0920 closes the group (004A44A0).
                 0xef => {
                     arguments::<0, EOf<H>>(instruction)?;
                     host.end_depth_group().map_err(ModelExecutionError::Host)?;
+                    self.open_groups = self.open_groups.saturating_sub(1);
                 }
                 // 004A0880: an unsorted group at the immediate signed
                 // high:low depth.
                 0xed => {
                     let [low, high] = arguments::<2, EOf<H>>(instruction)?;
                     let depth = (i32::from(high as i16) << 16).wrapping_add(i32::from(low));
-                    host.begin_depth_group(depth, false)
-                        .map_err(ModelExecutionError::Host)?;
-                    self.outcome.depth_groups += 1;
+                    self.open_group(depth, false, host)?;
                 }
                 // 004A3880 only steps past its 0xFFFF-ended list.
                 0x06 => {}
@@ -1243,6 +1307,19 @@ impl<'a, 't> Run<'a, '_, 't> {
             }
             cursor += 1;
         }
+        Ok(())
+    }
+
+    fn open_group<H: ModelExecutionHost>(
+        &mut self,
+        depth: i32,
+        sorting: bool,
+        host: &mut H,
+    ) -> Result<(), ModelExecutionError<H::Error>> {
+        host.begin_depth_group(depth, sorting)
+            .map_err(ModelExecutionError::Host)?;
+        self.outcome.depth_groups += 1;
+        self.open_groups += 1;
         Ok(())
     }
 

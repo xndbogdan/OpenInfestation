@@ -267,6 +267,89 @@ fn tile_texture(
     ))
 }
 
+/// The whole ground as a texture of its tiles, `side` of them a side, for a
+/// warpgate's look into the world (`vk_warp.frag`), RGBA8, X along a row and
+/// Z down them: a tile's first corner's height (the signed byte plus 128)
+/// and baked shade, both to be blended between corners, then the tile's
+/// blend rank and, two bits each, the texture place of its corners X0Z0,
+/// X1Z0, X1Z1 and X0Z1. The tiles are the raster's at the terrain's spacing.
+/// The shades are open ground's ([`open_shades`]): no building shows there.
+pub fn ground_tiles(terrain: &TerrainRuntime) -> (usize, Vec<u8>) {
+    let blends = terrain_blend_table();
+    let cells = terrain.cells();
+    let shades = open_shades(cells);
+    let step = usize::from(terrain.sampling().spacing.units() >> 7);
+    let side = TERRAIN_GRID_SIDE / step;
+    let place = |i: usize, j: usize| (i % side) * step * TERRAIN_GRID_SIDE + (j % side) * step;
+    let cell = |i: usize, j: usize| cells[place(i, j)];
+    let mut texels = Vec::with_capacity(side * side * 4);
+    for j in 0..side {
+        for i in 0..side {
+            let (rank, places) =
+                tile_texture(&blends, cell, i, j).map_or((0, 0), |(rank, places, _)| {
+                    let packed = places.iter().enumerate().fold(0, |packed, (k, [u, v])| {
+                        packed | (u / 4 | v / 4 << 1) << (2 * k)
+                    });
+                    (rank, packed as u8)
+                });
+            let at = cell(i, j);
+            texels.extend([
+                at.height_i8().wrapping_add(i8::MIN) as u8,
+                shades[place(i, j)] * 17,
+                rank,
+                places,
+            ]);
+        }
+    }
+    (side, texels)
+}
+
+/// The `pick` of each cell's `values` and its neighbours' up to `reach` off,
+/// along one axis and then the other of the wrapping grid.
+fn spread(mut values: Vec<u8>, reach: usize, pick: impl Fn(u8, u8) -> u8) -> Vec<u8> {
+    for stride in [1, TERRAIN_GRID_SIDE] {
+        let from = values.clone();
+        for by in (1..=reach).flat_map(|by| [by, TERRAIN_GRID_SIDE - by]) {
+            let mut turned = from.clone();
+            for line in turned.chunks_mut(stride * TERRAIN_GRID_SIDE) {
+                line.rotate_left(by * stride);
+            }
+            for (value, turned) in values.iter_mut().zip(turned) {
+                *value = pick(*value, turned);
+            }
+        }
+    }
+    values
+}
+
+/// The baked shades of a terrain's `cells` (0 to 15) without its buildings'.
+/// A building bakes the ground it stands on black (0 or 1, where open ground
+/// has 2 at least) and its shadow into the ground beside it. Level ground has
+/// no relief to shade: a dark patch there, too narrow for the foot of a
+/// mountain, is a building's, and takes the shade round it.
+fn open_shades(cells: &[TerrainCell]) -> Vec<u8> {
+    /// A patch of up to twice this many cells across is filled.
+    const REACH: usize = 4;
+    let baked: Vec<u8> = cells.iter().map(|cell| cell.shade4()).collect();
+    let open = spread(spread(baked.clone(), REACH, u8::max), REACH, u8::min);
+    let heights: Vec<u8> = cells
+        .iter()
+        .map(|cell| cell.height_i8().wrapping_add(i8::MIN) as u8)
+        .collect();
+    let low = spread(heights.clone(), 1, u8::min);
+    let high = spread(heights, 1, u8::max);
+    (0..cells.len())
+        .map(|at| {
+            let level = high[at] - low[at] <= 1;
+            if level || baked[at] < 2 {
+                open[at]
+            } else {
+                baked[at]
+            }
+        })
+        .collect()
+}
+
 static GENERATION: AtomicU64 = AtomicU64::new(1);
 
 thread_local! {
@@ -429,6 +512,23 @@ impl TerrainMesh {
                 cells.into(),
             ),
         }
+    }
+
+    /// The light the tracer gives this ground's points (`pt_trace.comp`), in
+    /// the tones of retail's baked shade: the sun's by their facing and the
+    /// sky's at `sky` of its tuned strength, summed in linear light on the
+    /// ground's reflectance; no shadows. `sun` is the sun's brightest channel,
+    /// 1 at least.
+    pub fn traced_shades(&self, sun: f32, sky: f32) -> impl Iterator<Item = f32> + '_ {
+        let light = self.source.2;
+        let reflects = self.shade_slope.min(1.0 / sun);
+        let sky = sky * sun.powf(1.2) * AMBIENT_SHARE.powf(2.2);
+        self.vertices.iter().map(move |vertex| {
+            let facing = (0..3)
+                .map(|axis| vertex.normal[axis] * light[axis])
+                .sum::<f32>();
+            reflects * (facing.max(0.0) + sky).powf(1.0 / 2.2)
+        })
     }
 
     /// This mesh with the points moved by cells whose heights alone
@@ -660,6 +760,86 @@ mod tests {
         // Flat ground has no slope to fit: its shade as it stands.
         let flat = std::iter::repeat_n((1.0, 0.4), 8);
         assert!((ground_shade_slope(flat) - 0.4).abs() < 1.0e-4);
+    }
+
+    #[test]
+    fn traced_ground_is_lit_as_the_tracer_lights_it() {
+        let cells = (0..TERRAIN_GRID_SIDE * TERRAIN_GRID_SIDE).map(|_| 6 << 12);
+        let terrain = TerrainRuntime::from_raw_cells(sampling(TerrainSpacing::Units256), 0, cells);
+        let shade = |light, sun, sky| {
+            let mesh = TerrainMesh::build(&terrain, light);
+            let shade = mesh.traced_shades(sun, sky).next().unwrap();
+            shade / mesh.shade_slope
+        };
+        let near = |a: f32, b: f32| assert!((a - b).abs() < 1.0e-4, "{a} {b}");
+        // Facing the sun, half facing it, and away from it, where the sky's
+        // light stands for retail's ambient.
+        near(shade([0.0, 1.0, 0.0], 1.0, 0.0), 1.0);
+        near(shade([0.8, 0.5, 0.0], 1.0, 0.0), 0.5_f32.powf(1.0 / 2.2));
+        near(shade([1.0, 0.0, 0.0], 1.0, 1.0), AMBIENT_SHARE);
+        // A sun four times full light lights it no brighter than the light
+        // retail capped it at: a shade of 0.4 stands for 1.6 times that.
+        near(shade([0.0, 1.0, 0.0], 4.0, 0.0), 1.0 / 1.6);
+    }
+
+    /// The warpgate shader's tiles, unpacked as it unpacks them, are the
+    /// ground mesh's at either detail: its corners' heights, and the same
+    /// texture in the same places on every tile.
+    #[test]
+    fn the_ground_tiles_are_the_meshs() {
+        for (spacing, tiles_a_side) in [
+            (TerrainSpacing::Units128, 512),
+            (TerrainSpacing::Units256, 256),
+        ] {
+            let cells = (0..TERRAIN_GRID_SIDE * TERRAIN_GRID_SIDE).map(|index| {
+                let [x, z] = [index / TERRAIN_GRID_SIDE, index % TERRAIN_GRID_SIDE];
+                // Level but for a bank from X 96 to 104.
+                let height = if (96..104).contains(&x) {
+                    3 * (x - 95)
+                } else {
+                    x / 4 % 64
+                };
+                // Black under a building, its edge soft: filled in again. The
+                // bank's own shade at (100, 40) stays.
+                let shade = match x.abs_diff(8).max(z.abs_diff(10)) {
+                    0 => 0,
+                    1 => 1,
+                    2..=3 => 3,
+                    _ if (x, z) == (100, 40) => 3,
+                    _ => 6,
+                };
+                shade << 12 | u16::from((x, z) == (4, 6)) << 8 | height as u16
+            });
+            let terrain = TerrainRuntime::from_raw_cells(sampling(spacing), 0, cells);
+            let mesh = TerrainMesh::build(&terrain, [0.0, 1.0, 0.0]);
+            let (side, tiles) = ground_tiles(&terrain);
+            assert_eq!((side, tiles.len()), (tiles_a_side, side * side * 4));
+            let points = mesh.points as usize;
+            let mut odd = 0;
+            for (tile, pair) in mesh.triangles.chunks_exact(2).enumerate() {
+                let [i, j] = [tile / side, tile % side];
+                let texel = &tiles[(j * side + i) * 4..][..4];
+                let height = mesh.vertices[i * points + j].position[1];
+                assert_eq!((f32::from(texel[0]) - 128.0) * 32.0, height);
+                let cells = TERRAIN_GRID_SIDE / side;
+                let bank = [i * cells, j * cells] == [100, 40];
+                assert_eq!(texel[1], if bank { 3 * 17 } else { 6 * 17 });
+                odd += usize::from(texel[2..] != tiles[2..4]);
+                let corners = [[0, 0], [1, 0], [1, 1], [0, 1]];
+                for (half, word) in pair.iter().enumerate() {
+                    assert_eq!(word & 0xff, u32::from(texel[2]));
+                    for n in 0..3 {
+                        let vertex = mesh.indices[(tile * 2 + half) * 3 + n] as usize;
+                        let corner = [vertex / points - i, vertex % points - j];
+                        let k = corners.iter().position(|&at| at == corner).unwrap();
+                        let place = [0, 1].map(|bit| u32::from(texel[3] >> (2 * k + bit) & 1) * 4);
+                        assert_eq!(word >> (8 + n * 6) & 63, texture_place(place));
+                    }
+                }
+            }
+            // The odd cell is a corner of four tiles.
+            assert_eq!(odd, 4);
+        }
     }
 
     #[test]

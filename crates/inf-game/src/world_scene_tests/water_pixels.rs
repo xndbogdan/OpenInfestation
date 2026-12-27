@@ -131,6 +131,8 @@ fn native_world_draw_includes_authored_ordinary_water_pixels_and_retained_receip
                 infrared: false,
                 game: crate::presentation::GameView::Retail,
                 traced_particles: false,
+                gate_bend: false,
+                pelagia_rework: false,
                 game_far: None,
             },
             &mut host,

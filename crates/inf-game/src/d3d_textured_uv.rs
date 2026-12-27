@@ -172,16 +172,12 @@ fn read_corners<const N: usize>(
     let mut vertices = [FlatVertex {
         x: 0.,
         y: 0.,
-        depth: 0,
+        depth: 0.,
     }; N];
     let mut uv = [[0; 2]; N];
     for i in 0..N {
         let xy = read(i * 8, "projected XY")?;
-        vertices[i] = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: read(i * 8 + 4, "signed depth")? as i32,
-        };
+        vertices[i] = command.corner(xy, read(i * 8 + 4, "signed depth")?);
         uv[i] = [
             read(uv_offset + i * 8, "signed U coordinate")? as i32,
             read(uv_offset + i * 8 + 4, "signed V coordinate")? as i32,
@@ -244,7 +240,7 @@ pub fn prepare_textured_uv(
             TexturedUvShading::Far { fog, .. } => ([255; 3], u32::from(255 - fog[index]) << 24),
             TexturedUvShading::Near => ([255; 3], 0xff00_0000),
         };
-        let rhw = (1.0 / f64::from(vertex.depth)) as f32;
+        let rhw = (1.0 / vertex.depth) as f32;
         D3dTlVertex {
             x: vertex.x,
             y: vertex.y,

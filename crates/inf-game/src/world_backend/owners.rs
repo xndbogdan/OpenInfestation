@@ -222,7 +222,10 @@ impl WorldSession {
             cloud_wake: Default::default(),
             craft_spray: Default::default(),
             craft_wet: Default::default(),
+            model_reaches: Default::default(),
             raster_eruptions: Default::default(),
+            gate_places: Default::default(),
+            gate_effects: Default::default(),
         }
     }
 

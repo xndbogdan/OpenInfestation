@@ -162,6 +162,8 @@ fn intro_and_mission_draws_consume_current_special_view_state() {
                     infrared: false,
                     game: crate::presentation::GameView::Retail,
                     traced_particles: false,
+                    gate_bend: false,
+                    pelagia_rework: false,
                     game_far: None,
                 },
                 &mut host,

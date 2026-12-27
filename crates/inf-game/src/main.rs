@@ -307,6 +307,11 @@ struct Args {
     #[arg(long, value_name = "BOOL", action = clap::ArgAction::Set)]
     traced_particles: Option<bool>,
 
+    /// Port option, on unless saved off: under Vulkan, a warpgate opening,
+    /// crossed or closing jolts the picture. `false` keeps the gate's look
+    /// without the jolt; either value replaces the saved setting.
+    #[arg(long, value_name = "BOOL", action = clap::ArgAction::Set)]
+    gate_bend: Option<bool>,
     /// Port fix, on unless saved off: the laser mine's HUD icon shows its
     /// grey top. `false` is retail's black top; either value replaces the
     /// saved setting.
@@ -382,6 +387,19 @@ struct Args {
     /// The fields are in the harness_start module's documentation.
     #[arg(long, value_name = "STATE", num_args = 0..=1)]
     start: Option<Option<PathBuf>>,
+
+    /// Debug director: the run takes orders from FILE while it plays, JSON
+    /// lines a script or a person appends (put the camera anywhere, play or
+    /// hold the frame, save pictures, list, place and move objects, tune the
+    /// modern look, load another level), and answers each in FILE.out. The
+    /// orders are in the director module's documentation.
+    #[arg(
+        long,
+        value_name = "FILE",
+        requires = "fixed_step_micros",
+        conflicts_with = "input_replay"
+    )]
+    director: Option<PathBuf>,
 
     /// Write the --start state to FILE as a one-profile Infest.sav (profile
     /// "Lab") and exit, for the retail scenario lab
@@ -625,6 +643,9 @@ fn run(args: Args, sessions: SessionRequests) -> Result<(), Box<dyn std::error::
     if args.mode != Mode::Frontend && args.traced_particles.is_some() {
         return Err("--traced-particles requires frontend mode".into());
     }
+    if args.mode != Mode::Frontend && args.gate_bend.is_some() {
+        return Err("--gate-bend requires frontend mode".into());
+    }
     if args.mode != Mode::Frontend && args.hud_laser_top.is_some() {
         return Err("--hud-laser-top requires frontend mode".into());
     }
@@ -721,6 +742,7 @@ fn run(args: Args, sessions: SessionRequests) -> Result<(), Box<dyn std::error::
             pelagia_rework: args.pelagia_rework,
             lamps_cycle: args.lamps_cycle,
             traced_particles: args.traced_particles,
+            gate_bend: args.gate_bend,
             hud_laser_top: args.hud_laser_top,
             renderer: args.renderer,
             controller_layout: args.controller_layout,
@@ -735,6 +757,7 @@ fn run(args: Args, sessions: SessionRequests) -> Result<(), Box<dyn std::error::
             audio_out: args.audio_out,
             mission: args.mission,
             start,
+            director: args.director,
             session_record: sessions.record,
             session_replay: sessions.replay,
             clock: args

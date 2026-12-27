@@ -130,13 +130,16 @@ void main() {
     // after an upscaler, at the display's depth, a skyline's edge took the
     // unfogged far ground and the cloudless sky behind it, and showed a pale
     // rim (2026-12-05). The composite still draws the sky's pixels itself:
-    // the gradient at the display's size, and the art kept here.
+    // the gradient at the display's size, and the art kept here. The painted
+    // sky's take the mist as well: a far model dissolving before it stood
+    // out as a dark shape.
     bool sky = geometry.w <= 0.0;
-    if (frame.eye_under < 0.5 && frame.thermal < 0.5 && (!sky || frame.sky_modern > 0.5)) {
+    bool modern = frame.sky_modern > 0.5;
+    if (frame.eye_under < 0.5 && frame.thermal < 0.5) {
         vec3 direction = pixel_direction(vec2(pixel));
         vec2 uv = (vec2(pixel) + 0.5 + frame.jitter) / frame.target;
         vec3 seen = to_srgb(color);
-        vec3 art = sky ? max(seen - sky_gradient(direction, frame.sky_disc), 0.0) : vec3(0.0);
+        vec3 art = sky && modern ? max(seen - sky_gradient(direction, frame.sky_disc), 0.0) : vec3(0.0);
         bool misted = frame.mist_density > 0.0 || frame.distance_fog > 0.5 || frame.drift_density > 0.0;
         vec4 air = vec4(0.0, 0.0, 0.0, 1.0);
         if (misted) {
@@ -152,7 +155,7 @@ void main() {
             seen = mix(seen, fog_colour(air),
                        smoothstep(frame.fog_end, 1.6 * frame.fog_end, geometry.w));
         }
-        vec4 clouds = textureLod(sky_clouds, uv, 0.0);
+        vec4 clouds = modern ? textureLod(sky_clouds, uv, 0.0) : vec4(0.0, 0.0, 0.0, 1.0);
         if (sky && clouds.a < 1.0) {
             vec4 veil = vec4(0.0, 0.0, 0.0, 1.0);
             if (misted) {
@@ -165,7 +168,7 @@ void main() {
             seen = seen * clouds.a + clouds.rgb * veil.a + veil.rgb * (1.0 - clouds.a);
         }
         color = to_linear(seen);
-        if (frame.sky_modern > 0.5) {
+        if (modern) {
             imageStore(sky_out, pixel, vec4(art, 0.0));
         }
     }

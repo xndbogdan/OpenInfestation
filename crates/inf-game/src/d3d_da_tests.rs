@@ -168,7 +168,7 @@ fn packet_reads_corners_mode_bl_and_texture() {
     assert_eq!(triangle.bl, 5);
     assert_eq!(
         triangle.vertices.map(|v| (v.x, v.y, v.depth)),
-        [(-123., 234., 64), (32767., -32768., 256), (1., 2., 512)]
+        [(-123., 234., 64.), (32767., -32768., 256.), (1., 2., 512.)]
     );
 }
 
@@ -257,7 +257,7 @@ fn two_pass_inputs() -> DaTwoPassInputs {
 fn second_pass_centers_midrange() {
     // X=P, Y=Q zeroes u/v, landing mid-scaled-range.
     assert_eq!(
-        da_second_pass_uv(320., 240., 64, two_pass_inputs()),
+        da_second_pass_uv(320., 240., 64., two_pass_inputs()),
         [0.75, 0.75]
     );
 }
@@ -267,7 +267,7 @@ fn second_pass_exact_power_of_two_step() {
     // su=sv=2^-17: X-P=2^17 hits u=1 exactly (saturate edge,
     // no clamp); Q-Y=2^16 gives v=1/2.
     assert_eq!(
-        da_second_pass_uv(320. + 131072., 240. - 65536., 1, two_pass_inputs()),
+        da_second_pass_uv(320. + 131072., 240. - 65536., 1., two_pass_inputs()),
         [1., 0.625]
     );
 }
@@ -276,10 +276,16 @@ fn second_pass_exact_power_of_two_step() {
 fn second_pass_saturates_both_directions() {
     // Huge offsets clamp: u=+1 -> tu=2*DU+C14; u=-1 -> C14.
     // Note the asymmetric V form: v=-1 -> 2*DV+C18, v=+1 -> C18.
-    assert_eq!(da_second_pass_uv(1e10, 240., 1, two_pass_inputs())[0], 1.);
-    assert_eq!(da_second_pass_uv(-1e10, 240., 1, two_pass_inputs())[0], 0.5);
-    assert_eq!(da_second_pass_uv(320., 1e10, 1, two_pass_inputs())[1], 1.);
-    assert_eq!(da_second_pass_uv(320., -1e10, 1, two_pass_inputs())[1], 0.5);
+    assert_eq!(da_second_pass_uv(1e10, 240., 1., two_pass_inputs())[0], 1.);
+    assert_eq!(
+        da_second_pass_uv(-1e10, 240., 1., two_pass_inputs())[0],
+        0.5
+    );
+    assert_eq!(da_second_pass_uv(320., 1e10, 1., two_pass_inputs())[1], 1.);
+    assert_eq!(
+        da_second_pass_uv(320., -1e10, 1., two_pass_inputs())[1],
+        0.5
+    );
 }
 
 #[test]
@@ -301,9 +307,9 @@ fn second_pass_keeps_first_pass_shape_with_rescaled_uvs() {
     assert_eq!(
         second.vertices.map(|v| v.uv),
         [
-            da_second_pass_uv(-123., 234., 64, two_pass_inputs()),
-            da_second_pass_uv(32767., -32768., 256, two_pass_inputs()),
-            da_second_pass_uv(1., 2., 512, two_pass_inputs()),
+            da_second_pass_uv(-123., 234., 64., two_pass_inputs()),
+            da_second_pass_uv(32767., -32768., 256., two_pass_inputs()),
+            da_second_pass_uv(1., 2., 512., two_pass_inputs()),
         ]
     );
 }
@@ -364,7 +370,7 @@ fn original_da_tl_records_and_state_receipts_match() {
             vertices: std::array::from_fn(|i| FlatVertex {
                 x: coords[i][0].into(),
                 y: coords[i][1].into(),
-                depth: case.depths[i],
+                depth: case.depths[i].into(),
             }),
             mode: case.mode,
             resource: resource(&entry),

@@ -12,9 +12,9 @@
 //! running, each a little higher or lower and louder or softer; the Brain's
 //! pulse beats ahead. A bed can follow the world's light on retail's tint
 //! schedule (Artoria's drone powers down when its generators die) and have
-//! another bed beneath it. Over the beds, the machines, fields, barriers and
-//! shores near the camera are heard from where they are ([`placed`]). The
-//! recordings decode on a thread of their own when a world starts (the
+//! another bed beneath it. Over the beds, the machines, fields, barriers,
+//! open warpgates and shores near the camera are heard from where they are
+//! ([`placed`]). The recordings decode on a thread of their own when a world starts (the
 //! Brain's from its load, ready when its play begins). The beds fade out in
 //! the in-world menu (not the Brain's: they are its music, at the Music
 //! volume and the CD's loudness) and stop outside play. Only a sound: it

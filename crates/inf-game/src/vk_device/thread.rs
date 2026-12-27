@@ -79,6 +79,7 @@ enum FrameCall {
     ClearDepth,
     ReplaceSurface(Vec<u8>),
     FinishTracedWorld,
+    SetGateWarp(Option<Box<crate::scene_warpgate::GateWarp>>),
     FinishThermal(bool),
     BeginRasterWorld(Box<RasterBegin>),
     RasterLamps(Box<SceneFeed>),
@@ -89,6 +90,7 @@ enum FrameCall {
     SetDrawWater(bool),
     SetDrawGround(Option<[u8; 3]>),
     SetDrawCovered(bool),
+    SetDrawShaft(bool),
     SetDrawTint(Option<Box<CrystalSpark>>),
     SetWorldCamera(Option<Box<SceneCamera>>),
     FinishRasterWorld,
@@ -173,6 +175,7 @@ struct DrawState {
     motion: Option<ViewMotion>,
     tint: Option<CrystalSpark>,
     covered: bool,
+    shaft: bool,
     metal: Option<Arc<MetalFace>>,
     water: bool,
     ground: Option<[u8; 3]>,
@@ -520,6 +523,7 @@ fn replay(
         FrameCall::ClearDepth => frame.clear_depth(),
         FrameCall::ReplaceSurface(rgba) => frame.replace_surface(&rgba),
         FrameCall::FinishTracedWorld => frame.finish_traced_world(),
+        FrameCall::SetGateWarp(warp) => frame.set_gate_warp(warp.map(|warp| *warp)),
         FrameCall::FinishThermal(ironbow) => frame.finish_thermal(ironbow),
         FrameCall::BeginRasterWorld(begin) => {
             frame.begin_raster_world(
@@ -538,6 +542,7 @@ fn replay(
         FrameCall::SetDrawWater(water) => frame.set_draw_water(water),
         FrameCall::SetDrawGround(ground) => frame.set_draw_ground(ground),
         FrameCall::SetDrawCovered(covered) => frame.set_draw_covered(covered),
+        FrameCall::SetDrawShaft(shaft) => frame.set_draw_shaft(shaft),
         FrameCall::SetDrawTint(tint) => frame.set_draw_tint(tint.map(|tint| *tint)),
         FrameCall::SetWorldCamera(camera) => frame.set_world_camera(camera.map(|camera| *camera)),
         FrameCall::FinishRasterWorld => frame.finish_raster_world(),
@@ -673,6 +678,10 @@ impl VkFrameHandle {
         self.call(FrameCall::FinishTracedWorld);
     }
 
+    pub(crate) fn set_gate_warp(&mut self, warp: Option<crate::scene_warpgate::GateWarp>) {
+        self.call(FrameCall::SetGateWarp(warp.map(Box::new)));
+    }
+
     pub(crate) fn finish_thermal(&mut self, ironbow: bool) {
         self.call(FrameCall::FinishThermal(ironbow));
     }
@@ -787,6 +796,13 @@ impl VkFrameHandle {
         if self.sent.covered != covered {
             self.sent.covered = covered;
             self.call(FrameCall::SetDrawCovered(covered));
+        }
+    }
+
+    pub(crate) fn set_draw_shaft(&mut self, shaft: bool) {
+        if self.sent.shaft != shaft {
+            self.sent.shaft = shaft;
+            self.call(FrameCall::SetDrawShaft(shaft));
         }
     }
 

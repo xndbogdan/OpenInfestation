@@ -56,6 +56,7 @@ mod thermal;
 mod thread;
 mod trace;
 mod upscale;
+mod warp;
 mod wave_field;
 mod xess;
 
@@ -232,6 +233,8 @@ struct PipelineKey {
     /// what shows and the passes after the world (the water's mirror, the
     /// sky's, the anti-aliasing's motion) have the depth they read.
     depth_always: bool,
+    /// A shaft of light over a traced world ([`VkFrame::draw_shaft`]).
+    shaft: bool,
 }
 
 /// What a submitted recording released: freed once its fence signals.
@@ -305,6 +308,8 @@ struct State {
     waves: Option<Box<wave_field::WaveField>>,
     /// The lighting preset's grade, made on first use.
     grade: Option<Box<grade::Grade>>,
+    /// The live warpgates' pass, made on first use.
+    warp: Option<Box<warp::Warp>>,
     /// The grade this frame's traced world waits for, once its last draw
     /// is in, and the target pixels it covers: a pane's (the briefing's
     /// camera) alone, else the whole frame.
@@ -720,6 +725,7 @@ impl VkDevice {
                 raster_sky: None,
                 waves: None,
                 grade: None,
+                warp: None,
                 graded: None,
                 traced_fog: false,
                 traced_clouds: false,
@@ -1036,6 +1042,9 @@ impl Drop for VkDevice {
             if let Some(grade) = state.grade.take() {
                 grade.destroy(core, &mut allocator);
             }
+            if let Some(warp) = state.warp.take() {
+                warp.destroy(core, &mut allocator);
+            }
             if let Some(ngx) = &core.ngx {
                 ngx.stop(core.device.handle());
             }
@@ -1273,7 +1282,15 @@ unsafe fn graphics_pipeline(
     depth: bool,
     key: Option<PipelineKey>,
 ) -> Result<vk::Pipeline, VkDeviceError> {
-    let factors = key.and_then(|key| blend_factors(key.blend));
+    let factors = match key {
+        // Each layer of light takes its share of what is left to full light:
+        // retail's plain sum burnt a barrier's beams, twenty of them one over
+        // the other, to one flat white on bright ground.
+        Some(key) if key.shaft => {
+            Some((vk::BlendFactor::ONE_MINUS_DST_COLOR, vk::BlendFactor::ONE))
+        }
+        key => key.and_then(|key| blend_factors(key.blend)),
+    };
     graphics_pipeline_with(
         core,
         layout,
@@ -1931,6 +1948,37 @@ impl State {
         Ok(())
     }
 
+    /// A target of `size`, from the pool or made.
+    unsafe fn target(&mut self, core: &Core, size: [u32; 2]) -> Result<Target, VkDeviceError> {
+        let pooled = |pooled: &Target| pooled.color.extent == size;
+        if let Some(index) = self.targets.iter().position(pooled) {
+            return Ok(self.targets.swap_remove(index));
+        }
+        let color = self.image(
+            core,
+            size,
+            COLOR_FORMAT,
+            vk::ImageUsageFlags::COLOR_ATTACHMENT
+                | vk::ImageUsageFlags::SAMPLED
+                | vk::ImageUsageFlags::TRANSFER_SRC
+                | vk::ImageUsageFlags::TRANSFER_DST,
+            true,
+        )?;
+        // The raster's anti-aliasing reads the world's depth.
+        let depth = self.image(
+            core,
+            size,
+            DEPTH_FORMAT,
+            vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT | vk::ImageUsageFlags::SAMPLED,
+            false,
+        )?;
+        Ok(Target {
+            color,
+            depth,
+            surface: None,
+        })
+    }
+
     /// Read `image`'s pixels back, top row first, submitting and waiting for
     /// everything recorded so far.
     unsafe fn read_image(&mut self, core: &Core, image: &Image) -> Result<Vec<u8>, VkDeviceError> {
@@ -2553,6 +2601,10 @@ pub struct VkFrame {
     /// The fans now are a blended face a traced face drawn after it over
     /// the same corners covers but for its keyed texels.
     draw_covered: bool,
+    /// The fans now are a shaft of light, which fades into what it meets in
+    /// a traced world (`vk_textured_fog.frag`) and lies over the raster's
+    /// water whole ([`Self::plane_under`]).
+    draw_shaft: bool,
     /// The metal face the fans now draw.
     draw_metal: Option<std::sync::Arc<crate::raster_metal::MetalFace>>,
     /// This raster world's metal mirrors the sky, wet by the rain as much
@@ -2615,6 +2667,13 @@ pub struct VkFrame {
     /// The raster world whose modern sky the device draws, at the size its
     /// draws are made at.
     sky_world: Option<[u32; 2]>,
+    /// The live warpgates the world's finish bends the frame by.
+    gate_warp: Option<Box<crate::scene_warpgate::GateWarp>>,
+    /// What stands before one of them, blended or without its depth
+    /// (explosions, smoke, exhausts), in order, a list for each: drawn over
+    /// that gate's surface, which goes by the solid world's depth and would
+    /// cover it.
+    before_gates: [Vec<HeldBatch>; crate::scene_warpgate::MOST_GATES],
     /// That world's land, for the sky's mask.
     band_batch: raster_sky::BandBatch,
     /// This frame's world is under infrared vision: traced wherever the
@@ -2671,6 +2730,7 @@ impl VkFrame {
             draw_motion: None,
             draw_tint: None,
             draw_covered: false,
+            draw_shaft: false,
             draw_metal: None,
             metal_world: None,
             metal_batch: Vec::new(),
@@ -2694,6 +2754,8 @@ impl VkFrame {
             sky_begun: false,
             draw_band: false,
             sky_world: None,
+            gate_warp: None,
+            before_gates: Default::default(),
             band_batch: Vec::new(),
             trace_infrared: false,
             raster_depth: false,
@@ -2705,42 +2767,9 @@ impl VkFrame {
 
     /// A target of `size`, from the pool or made.
     fn target_of(device: &Rc<VkDevice>, size: [u32; 2]) -> Result<Target, VkDeviceError> {
-        let core = &device.core;
-        let mut state = device.state.borrow_mut();
-        let pooled = state
-            .targets
-            .iter()
-            .position(|pooled| pooled.color.extent == size);
-        Ok(match pooled {
-            Some(index) => state.targets.swap_remove(index),
-            // SAFETY: the device is alive; the images are owned by the
-            // target, which returns to the pool when the frame drops.
-            None => unsafe {
-                let color = state.image(
-                    core,
-                    size,
-                    COLOR_FORMAT,
-                    vk::ImageUsageFlags::COLOR_ATTACHMENT
-                        | vk::ImageUsageFlags::SAMPLED
-                        | vk::ImageUsageFlags::TRANSFER_SRC
-                        | vk::ImageUsageFlags::TRANSFER_DST,
-                    true,
-                )?;
-                // The raster's anti-aliasing reads the world's depth.
-                let depth = state.image(
-                    core,
-                    size,
-                    DEPTH_FORMAT,
-                    vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT | vk::ImageUsageFlags::SAMPLED,
-                    false,
-                )?;
-                Target {
-                    color,
-                    depth,
-                    surface: None,
-                }
-            },
-        })
+        // SAFETY: the device is alive; the images are owned by the target,
+        // which returns to the pool when the frame drops.
+        unsafe { device.state.borrow_mut().target(&device.core, size) }
     }
 
     /// After a present, draw on at the player's supersampling: when it
@@ -2821,12 +2850,15 @@ impl VkFrame {
             }
         }
         // Over a traced world, its fog in place of retail's vertex fog, and
-        // its clouds over the draw (vk_textured_fog.frag).
+        // its clouds over the draw (vk_textured_fog.frag); a shaft of light
+        // comes there for the world's depth, whatever its fog.
         let (world_fog, world_clouds) = {
             let state = self.device.state.borrow();
             (state.traced_fog, state.traced_clouds)
         };
-        let traced_fog = (world_fog || world_clouds) && draw.texture.is_some() && draw.depth_test;
+        let shaft = self.draw_shaft && self.traces_rays();
+        let traced_fog =
+            (world_fog || world_clouds || shaft) && draw.texture.is_some() && draw.depth_test;
         // The modern raster's world always has its depth.
         let depth_always =
             self.raster_depth && !draw.depth_test && draw.blend == D3dTextureBlend::Copy;
@@ -2868,6 +2900,7 @@ impl VkFrame {
                 depth_write: draw.depth_write,
                 traced_fog,
                 depth_always,
+                shaft: shaft && traced_fog,
             },
             set,
             metal: is_metal,
@@ -3064,7 +3097,7 @@ impl VkFrame {
             key,
             self.murk().is_some(),
             !self.water_batch.is_empty(),
-            self.water_plane.filter(|_| camera.is_some()),
+            self.plane_under(),
             polygon.iter().map(|vertex| {
                 camera
                     .and_then(|camera| raster_aa::view_point(vertex, &camera))
@@ -3079,34 +3112,70 @@ impl VkFrame {
         .then_some(Held::Ground)
     }
 
+    /// The water's plane the draw now is held to: none without the camera to
+    /// place it, nor for a shaft of light, which is drawn in parts and would
+    /// end at the one that dips under.
+    fn plane_under(&self) -> Option<f32> {
+        self.water_plane
+            .filter(|_| self.world_camera.is_some() && !self.draw_shaft)
+    }
+
     /// Which pass `polygon`, keyed `key` (`solid`: with its depth), waits
-    /// for: once the modern sky's backdrop is in, what is blended or
-    /// without its depth waits for the sky's world pass ([`Held::Sky`]),
-    /// but for what the water would lie over (as [`Self::waits_for_water`]
-    /// takes it); else the water's.
+    /// for. What is blended or without its depth waits for the surface of a
+    /// warpgate it stands before ([`Held::Gate`]), or else, once the modern
+    /// sky's backdrop is in, for the sky's world pass ([`Held::Sky`]), but
+    /// for what the water would lie over (as [`Self::waits_for_water`] takes
+    /// it); all else the water's.
     fn holds(&self, key: &PipelineKey, polygon: &[D3dTlVertex], solid: bool) -> Option<Held> {
         let water = self.waits_for_water(key, polygon);
-        if solid || !self.sky_begun || self.sky_world.is_none() || self.murk().is_some() {
+        let murky = self.murk().is_some();
+        let sky = self.sky_begun && self.sky_world.is_some() && !murky;
+        if solid || !(sky || self.gate_warp.is_some()) {
             return water;
         }
         let camera = self.world_camera;
-        let over_water = !self.water_shaded
-            || holds_for_water(
-                key,
-                false,
-                true,
-                self.water_plane.filter(|_| camera.is_some()),
-                polygon.iter().map(|vertex| {
-                    camera
-                        .and_then(|camera| raster_aa::view_point(vertex, &camera))
-                        .map(|point| point[1])
-                }),
-            );
-        if over_water {
-            Some(Held::Sky)
+        let over_water = if murky {
+            water == Some(Held::Water)
         } else {
-            water
+            !self.water_shaded
+                || holds_for_water(
+                    key,
+                    false,
+                    true,
+                    self.plane_under(),
+                    polygon.iter().map(|vertex| {
+                        camera
+                            .and_then(|camera| raster_aa::view_point(vertex, &camera))
+                            .map(|point| point[1])
+                    }),
+                )
+        };
+        if !over_water {
+            return water;
         }
+        match self.before_gate(polygon) {
+            Some(gate) => Some(Held::Gate(gate)),
+            None if sky => Some(Held::Sky),
+            None => water,
+        }
+    }
+
+    /// The nearest warpgate the middle of `polygon` stands before, its place
+    /// among the frame's. All on the eye's side of a gate's plane is nearer
+    /// along every look than all beyond it, so drawn after what is beyond,
+    /// in its own order, it keeps the order they lie in.
+    fn before_gate(&self, polygon: &[D3dTlVertex]) -> Option<usize> {
+        let warp = self.gate_warp.as_ref()?;
+        let mut middle = [0.0; 3];
+        for vertex in polygon {
+            let point = raster_aa::view_point(vertex, &warp.camera)?;
+            for (sum, value) in middle.iter_mut().zip(point) {
+                *sum += value / polygon.len() as f32;
+            }
+        }
+        warp.gates
+            .iter()
+            .position(|gate| gate.shows() && gate.before(middle))
     }
 
     /// With the eye under the water's live surface, the murk the device
@@ -3115,8 +3184,9 @@ impl VkFrame {
         self.mirror_world.as_ref().and_then(|(_, look)| look.murk)
     }
 
-    /// `corners`' fan (`polygon`'s), keyed `key`, held until the water is
-    /// shaded, or the wet ground (`held`); under the water, seen through
+    /// `corners`' fan (`polygon`'s), keyed `key`, held for the pass `held`
+    /// names (the water's, the wet ground's, the sky's or a gate's
+    /// surface); under the water, seen through
     /// the murk over each corner's distance, as the pass lays it over what
     /// the frame holds. A metal face's fan is held as its `metal` corners
     /// (never under the water).
@@ -3147,6 +3217,7 @@ impl VkFrame {
             Held::Water => &mut self.late,
             Held::Ground => &mut self.late_ground,
             Held::Sky => &mut self.over_sky,
+            Held::Gate(gate) => &mut self.before_gates[gate],
         };
         if late.last().is_none_or(|(last, ..)| *last != key) {
             late.push((key, Vec::new(), Vec::new()));
@@ -3212,6 +3283,10 @@ impl VkFrame {
 
     pub(crate) fn set_draw_covered(&mut self, covered: bool) {
         self.draw_covered = covered;
+    }
+
+    pub(crate) fn set_draw_shaft(&mut self, shaft: bool) {
+        self.draw_shaft = shaft;
     }
 
     /// The metal face the next fans draw, or none.
@@ -3308,13 +3383,15 @@ impl VkFrame {
             push[4..8].copy_from_slice(&(2.0 / native[1] as f32).to_le_bytes());
             let depth_test: f32 = if key.pipeline.depth_test { 1.0 } else { 0.0 };
             push[8..12].copy_from_slice(&depth_test.to_le_bytes());
-            // An additive or darkening draw fades to nothing in the fog,
-            // the others into its colour.
-            let fades = matches!(
-                key.pipeline.blend,
-                D3dTextureBlend::Additive | D3dTextureBlend::InverseSourceColor
-            );
-            push[12..16].copy_from_slice(&(if fades { 2.0_f32 } else { 1.0 }).to_le_bytes());
+            // An additive or darkening draw fades to nothing in the fog, a
+            // shaft of light also into what it meets, the others into the
+            // fog's colour.
+            let fog_mode: f32 = match key.pipeline.blend {
+                _ if key.pipeline.shaft => 3.0,
+                D3dTextureBlend::Additive | D3dTextureBlend::InverseSourceColor => 2.0,
+                _ => 1.0,
+            };
+            push[12..16].copy_from_slice(&fog_mode.to_le_bytes());
             // The jitter in NDC: pixels times 2 / the size drawn at.
             let extent = state.raster_viewport.unwrap_or(target.color.extent);
             push[16..20].copy_from_slice(&(2.0 * jitter[0] / extent[0] as f32).to_le_bytes());
@@ -3471,17 +3548,74 @@ impl VkFrame {
     /// The traced world's last draw is in: its lighting preset's grade over
     /// it, before the HUD, which its fog leaves.
     pub(crate) fn finish_traced_world(&mut self) {
+        // The warpgates over the world, its depth the display's (their
+        // lightning and sparks in the world's fog, as its other effects),
+        // then the jolts.
+        let gate_warp = self.gate_warp.take();
+        if let Some(warp) = &gate_warp {
+            self.draw_gates(warp, [1.0; 2], [0.0; 2]);
+        }
         let mut state = self.device.state.borrow_mut();
         state.traced_fog = false;
         state.traced_clouds = false;
         drop(state);
         self.device.state.borrow_mut().thermal_effects = false;
+        if let Some(warp) = &gate_warp {
+            // SAFETY: the pass records on the device's own buffer.
+            self.with_state(|state, core, target| unsafe { state.gate_jolts(core, target, warp) });
+        }
         if self.device.state.borrow().graded.is_none() {
             return;
         }
         self.flush();
         // SAFETY: the grade records on the device's own buffer.
         self.with_state(|state, core, target| unsafe { state.finish_grade(core, target) });
+    }
+
+    /// The warpgates the world's finish draws over the frame
+    /// ([`crate::scene_warpgate`]), set before the world's draws, for those
+    /// that stand before one; none, or nothing of them to show, draws no
+    /// pass.
+    pub(crate) fn set_gate_warp(&mut self, warp: Option<crate::scene_warpgate::GateWarp>) {
+        self.before_gates = Default::default();
+        self.gate_warp = warp
+            .filter(|warp| !warp.gates.is_empty() || warp.fans.iter().any(|fans| !fans.is_empty()))
+            .map(Box::new);
+    }
+
+    /// `warp`'s gates over the world drawn, over `share` of the images and
+    /// moved `jitter` native pixels, the farther first: each one's surface,
+    /// its lightning, sparks and dust, then what stands before it.
+    fn draw_gates(
+        &mut self,
+        warp: &crate::scene_warpgate::GateWarp,
+        share: [f32; 2],
+        jitter: [f32; 2],
+    ) {
+        self.flush();
+        let mut before = std::mem::take(&mut self.before_gates);
+        let mut first = true;
+        let draw = crate::frame_device::DeviceDraw {
+            blend: D3dTextureBlend::Additive,
+            depth_test: true,
+            depth_write: false,
+            texture: None,
+        };
+        for (index, fans) in warp.fans.iter().enumerate().rev() {
+            if let Some(gate) = warp.gates.get(index) {
+                // SAFETY: the pass records on the device's own buffer.
+                self.with_state(|state, core, target| unsafe {
+                    state.gate_surface(core, target, warp, gate, share, jitter, &mut first)
+                });
+            }
+            for fan in fans {
+                self.fan(fan, &draw);
+            }
+            self.flush();
+            if let Some(held) = before.get_mut(index) {
+                self.draw_late(std::mem::take(held));
+            }
+        }
     }
 
     /// Thermal vision's camera over the world drawn so far, before the
@@ -3673,9 +3807,30 @@ impl VkFrame {
             crate::modern_tuning::current().lighting(state.modern.lighting)
         };
         let graded = lighting.grades();
-        if self.raster_world.is_none() && mirror.is_none() && sky.is_none() && !graded {
+        let gate_warp = self.gate_warp.take();
+        if self.raster_world.is_none()
+            && mirror.is_none()
+            && sky.is_none()
+            && !graded
+            && gate_warp.is_none()
+        {
             return;
         }
+        // The share of the images the world's draws fill, for the
+        // warpgates' surfaces.
+        let warp_share = {
+            let display = self
+                .target
+                .as_ref()
+                .map_or([1; 2], |target| target.color.extent);
+            self.device
+                .state
+                .borrow()
+                .raster_viewport
+                .map_or([1.0; 2], |render| {
+                    [0, 1].map(|axis| render[axis] as f32 / display[axis].max(1) as f32)
+                })
+        };
         self.flush();
         let offset = self.raster_world.map_or([0.0; 2], |world| world.offset);
         // The water mirrors the world first, so the anti-aliasing takes it;
@@ -3742,6 +3897,28 @@ impl VkFrame {
             });
         }
         self.draw_late(over_sky);
+        // The warpgates over the world drawn, before the anti-aliasing
+        // takes it.
+        if let Some(warp) = &gate_warp {
+            let jitter = match (
+                self.raster_world,
+                self.device.state.borrow().raster_viewport,
+            ) {
+                (Some(world), render) => {
+                    let display = self
+                        .target
+                        .as_ref()
+                        .map_or([1; 2], |target| target.color.extent);
+                    let render = render.unwrap_or(display);
+                    [0, 1].map(|axis| {
+                        world.offset[axis] * warp.camera.native[axis] as f32
+                            / render[axis].max(1) as f32
+                    })
+                }
+                _ => [0.0; 2],
+            };
+            self.draw_gates(warp, warp_share, jitter);
+        }
         if let Some(world) = self.raster_world.take() {
             let moving = std::mem::take(&mut self.motion_batch);
             // SAFETY: the pass records on the device's own buffer.
@@ -3756,6 +3933,11 @@ impl VkFrame {
             self.with_state(|state, core, target| unsafe {
                 state.finish_raster_sky(core, target, render, raster_sky::OVER_PASS, under_water)
             });
+        }
+        // The warpgates' jolts over it all, as over a traced world.
+        if let Some(warp) = &gate_warp {
+            // SAFETY: the pass records on the device's own buffer.
+            self.with_state(|state, core, target| unsafe { state.gate_jolts(core, target, warp) });
         }
         // The lighting preset's grade over it all, before the HUD, as over
         // a traced world.
@@ -4020,6 +4202,8 @@ enum Held {
     /// The modern sky's world pass: drawn after it, before the
     /// anti-aliasing.
     Sky,
+    /// The surface of the frame's warpgate of this place: drawn over it.
+    Gate(usize),
 }
 
 /// Whether a draw keyed `key`, its corners `heights` up from the eye (none:
@@ -4241,7 +4425,7 @@ mod tests {
             vertices: [crate::software_frame::FlatVertex {
                 x: 0.0,
                 y: 0.0,
-                depth: 128,
+                depth: 128.0,
             }; 4],
             mode: 0x4000,
             material: 0x7fff,
@@ -4325,6 +4509,7 @@ mod tests {
             depth_write,
             traced_fog: false,
             depth_always,
+            shaft: false,
         };
         let smoke = key(D3dTextureBlend::SourceAlpha, false, false);
         let spark = key(D3dTextureBlend::Additive, false, false);

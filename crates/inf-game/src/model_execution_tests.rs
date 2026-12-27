@@ -37,6 +37,8 @@ struct Host {
     commands: Vec<u16>,
     /// The root's 22 registers at the first packed-value callback.
     first_callback_registers: Option<Vec<Option<u16>>>,
+    /// Whether the event log was silent as each primitive drew.
+    silent: Vec<bool>,
 }
 
 impl ModelValueCallback for Host {
@@ -113,6 +115,7 @@ impl ModelExecutionHost for Host {
             ));
         }
         self.commands.push(request.instruction.raw_command);
+        self.silent.push(crate::event_log::silent());
         self.events.push(Event::Primitive(
             request.model.identity.global_index,
             values.register(1).unwrap(),
@@ -203,6 +206,8 @@ fn sibling_model_allocations_reuse_the_restored_parent_scratch_cursor() {
         scratch: &scratch,
         scratch_scope: scratch.begin_draw().unwrap(),
         root_exit: None,
+        apart: false,
+        open_groups: 0,
     };
     run.invoke(
         InvocationSeed {
@@ -341,6 +346,8 @@ fn shared_surface_binding_selects_both_real_callbacks_independently_of_residency
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let context = request(757, &scratch).context;
         let vertex = model.vertices[0];
@@ -447,6 +454,8 @@ fn saved_child_basis_world_origin_and_four_word_inheritance_compose() {
         scratch: &scratch,
         scratch_scope: scratch.begin_draw().unwrap(),
         root_exit: None,
+        apart: false,
+        open_groups: 0,
     };
     let mut host = Host {
         mutate_primitive: true,
@@ -528,6 +537,8 @@ fn invalid_child_fails_before_origin_or_transform_and_failed_child_does_not_rest
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let mut host = Host {
             fail_primitive: fail,
@@ -599,6 +610,8 @@ fn outer_and_inner_child_culls_have_distinct_parent_callback_restoration() {
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let mut host = Host::default();
         run.invoke(
@@ -637,6 +650,81 @@ fn outer_and_inner_child_culls_have_distinct_parent_callback_restoration() {
     }
 }
 
+/// Port option, under Vulkan: a model past the view's edge draws all the same,
+/// and its parent goes on as in retail, where nothing of it runs: not admitted,
+/// the depth group it leaves open closed, its scratch given back, none of it
+/// in the event log, and a failure in it kept to it, also within the late
+/// draws, whose own save is open.
+#[test]
+fn a_model_past_the_view_draws_apart_under_vulkan() {
+    let runtime = resident();
+    // ED opens a group 400 deep; D0 lays a face.
+    let program = [0xed, 400, 0, 0xd0, 0, 0, 1, 2, 0, 1, 2, 0];
+    for (vulkan, fail_primitive, late) in [
+        (false, false, false),
+        (true, false, false),
+        (true, true, false),
+        (true, true, true),
+    ] {
+        let scratch = ProcessModelScratch::isolated_unknown_fixture();
+        let _open = late.then(|| scratch.save().unwrap());
+        let mut executor = executor(&runtime, 10000);
+        executor.set_exact_twins(vulkan);
+        let (mut model, source) = custom_model(&runtime, &program);
+        model.header.visibility_extent = 0;
+        let values = ModelValues::new_invocation(Arc::clone(&executor.sine_table));
+        let mut run = Run {
+            executor: &mut executor,
+            environment: environment(),
+            surface: ModelSurfaceBinding::Default,
+            outcome: ModelExecutionOutcome::default(),
+            scratch: &scratch,
+            scratch_scope: scratch.begin_draw().unwrap(),
+            root_exit: None,
+            apart: false,
+            open_groups: 0,
+        };
+        let mut host = Host {
+            fail_primitive,
+            ..Host::default()
+        };
+        let admitted = run
+            .invoke(
+                InvocationSeed {
+                    resource: ModelResource {
+                        model: &model,
+                        source,
+                    },
+                    context: ModelContext::new([-9000, 0, 500], MenuBasis::INITIAL),
+                    values,
+                    state_words: &[],
+                    parent_vertices: None,
+                    depth: 1,
+                    publications: 1,
+                    exact_origin: None,
+                },
+                &mut host,
+            )
+            .unwrap();
+        assert!(!admitted);
+        assert_eq!((run.outcome.culled, run.open_groups), (1, 0));
+        assert!(!run.apart && run.root_exit.is_none());
+        assert_eq!(scratch.cursor().unwrap(), 0);
+        let of = |wanted: fn(&Event) -> bool| host.events.iter().filter(|&e| wanted(e)).count();
+        let drawn = [
+            of(|event| matches!(event, Event::Begin(400, false))),
+            of(|event| matches!(event, Event::Primitive(..))),
+            of(|event| matches!(event, Event::End)),
+        ];
+        assert_eq!(
+            drawn,
+            [usize::from(vulkan); 3],
+            "Vulkan {vulkan}, failing {fail_primitive}"
+        );
+        assert!(host.silent.iter().all(|&silent| silent) && !crate::event_log::silent());
+    }
+}
+
 /// D0, D4, D8 and E0 take the primitive arm with the other faces; the
 /// arm's catch-all would return `Unsupported` for a face it lacks.
 #[test]
@@ -660,6 +748,8 @@ fn every_retail_face_opcode_reaches_the_primitive_host() {
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let mut host = Host::default();
         run.invoke(
@@ -718,6 +808,8 @@ fn branch_targets_require_decoded_boundaries_and_loops_obey_explicit_budget() {
         scratch: &scratch,
         scratch_scope: scratch.begin_draw().unwrap(),
         root_exit: None,
+        apart: false,
+        open_groups: 0,
     };
     assert!(matches!(
         run.invoke(
@@ -766,6 +858,8 @@ fn identity_save_and_restore_republish_without_reinitializing_or_reselecting() {
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let mut host = Host::default();
         run.invoke(
@@ -840,6 +934,8 @@ fn opcode_1c_rotates_without_copy_or_zero_skip() {
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let mut host = Host::default();
         run.invoke(
@@ -909,6 +1005,8 @@ fn opcode_2a_advances_past_clear_modes_and_projects_the_root_origin() {
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let result = run.invoke(
             InvocationSeed {
@@ -1393,6 +1491,8 @@ fn opcode_2d_advances_nibble0_and_skips_nibble2() {
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let result = run.invoke(
             InvocationSeed {
@@ -1431,6 +1531,8 @@ fn furniture_2d_never_inherits_world_skip_or_an_inert_default_callback() {
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let result = run.invoke(
             InvocationSeed {
@@ -1480,6 +1582,8 @@ fn raw_zero_angle_skips_callback_but_encoded_zero_rotates_saved_basis() {
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let mut host = Host::default();
         run.invoke(
@@ -1555,6 +1659,8 @@ fn ea_and_15_open_depth_groups_on_slot_depth_like_ee_without_bias() {
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let mut host = Host::default();
         run.invoke(
@@ -1618,6 +1724,8 @@ fn eb_and_ec_use_origin_and_literal_depth_without_vertex_reads_in_both_tables() 
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let values = ModelValues::new_invocation(Arc::clone(&run.executor.sine_table));
         let mut host = Host::default();
@@ -1686,6 +1794,8 @@ fn opcodes_06_and_08_step_past_their_words() {
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let values = ModelValues::new_invocation(Arc::clone(&run.executor.sine_table));
         let mut host = Host::default();
@@ -1741,6 +1851,8 @@ fn opcode_13_jumps_on_origin_depth_against_its_literal() {
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let values = ModelValues::new_invocation(Arc::clone(&run.executor.sine_table));
         let mut host = Host::default();
@@ -1792,6 +1904,8 @@ fn eb_after_a_child_uses_restored_parent_publication_and_failure_stops_the_group
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let mut host = Host {
             fail_depth_group,
@@ -1879,6 +1993,8 @@ fn required_object_2d_reaches_callback_before_projection_and_keeps_earlier_primi
             scratch: &scratch,
             scratch_scope: scratch.begin_draw().unwrap(),
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         let mut host = Host {
             custom_policy: Some(crate::model_vertices::ModelCustomVertexPolicy::RequiredObject),

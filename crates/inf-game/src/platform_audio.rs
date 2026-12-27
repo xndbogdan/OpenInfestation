@@ -598,6 +598,10 @@ struct Mixer {
     /// still runs its frames, so the CD's position and end stay retail's.
     hushed_track: Option<u8>,
     music_hush: f32,
+    /// Retail's effect hushed (the warpgate's hum, where the port's gate
+    /// sounds play instead), and how far, 0 to 1: its voices still run.
+    hushed_effect: Option<Arc<[i16]>>,
+    effect_hush: f32,
 }
 
 impl Mixer {
@@ -633,6 +637,15 @@ impl AudioCallback for Mixer {
         let rate = OUTPUT_RATE as f32;
         let under_cut = 1.0 - (-std::f32::consts::TAU * UNDER_WATER_HERTZ / rate).exp();
         let under_step = 1.0 - (-1.0 / (UNDER_WATER_SECONDS * rate)).exp();
+        // The voices playing the hushed effect, found once a call.
+        let hushed = self.hushed_effect.as_ref().map_or(0_u64, |samples| {
+            self.effects
+                .iter()
+                .take(64)
+                .enumerate()
+                .filter(|(_, voice)| voice.samples[..] == samples[..])
+                .fold(0, |mask, (slot, _)| mask | 1 << slot)
+        });
         for frame in output.chunks_exact_mut(2) {
             if let Some(music) = &mut self.music {
                 if music.playing {
@@ -660,7 +673,13 @@ impl AudioCallback for Mixer {
             let mut effects = [0.0_f32; 2];
             let remastered = self.ambience_volume > 0.0;
             let mut retail_send = 0.0;
-            for voice in &mut self.effects {
+            let hush = if self.hushed_effect.is_some() {
+                1.0
+            } else {
+                0.0
+            };
+            self.effect_hush += (hush - self.effect_hush).clamp(-AMBIENCE_RAMP, AMBIENCE_RAMP);
+            for (slot, voice) in self.effects.iter_mut().enumerate() {
                 if !voice.playing {
                     continue;
                 }
@@ -679,7 +698,10 @@ impl AudioCallback for Mixer {
                     &voice.samples[index]
                 }));
                 let mut sample = (a + (b - a) * voice.position.fract()) as f32 / 32768.0;
-                let (volume, [mut left, mut right]) = voice.gains();
+                let (mut volume, [mut left, mut right]) = voice.gains();
+                if slot < 64 && hushed >> slot & 1 == 1 {
+                    volume *= 1.0 - self.effect_hush;
+                }
                 if let (true, Some(placed)) = (remastered, voice.placed) {
                     let shell = self.shell && placed.outside;
                     let cut = if shell {
@@ -1022,6 +1044,39 @@ impl PlatformAudio {
                 voice.target_step = pitch.clamp(0.25, 4.0);
             }
         }
+    }
+
+    /// Retail's sound `slot` as shipped (22,050 Hz, one channel), read
+    /// only: no voice, no record and no random number is touched. None
+    /// where the slot holds no samples of its own.
+    pub fn retail_pcm(resident: &ResidentRuntime, slot: u16) -> Option<Vec<i16>> {
+        let resource = resident.resource(9, slot)?;
+        let overlay = resource.overlay;
+        let Some(HandlerResources::Sounds(bank)) =
+            overlay.handlers().get(resource.registration.region_index)
+        else {
+            return None;
+        };
+        let entry = bank
+            .entries
+            .get(usize::from(resource.registration.local_index))?;
+        let SoundEntryKind::Pcm { data, .. } = entry.kind else {
+            return None;
+        };
+        let bytes = data.get(overlay.bytes())?;
+        Some(
+            bytes
+                .chunks_exact(2)
+                .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
+                .collect(),
+        )
+    }
+
+    /// Port option: hush retail's voices that play `samples` (the
+    /// warpgate's hum, which the port's own gate sounds stand in for),
+    /// ramping; none lets them sound again. The voices run on as ever.
+    pub fn hush_effect(&mut self, samples: Option<Arc<[i16]>>) {
+        self.device.lock().hushed_effect = samples;
     }
 
     /// Fade ambience voice `id` out, or every one for none.

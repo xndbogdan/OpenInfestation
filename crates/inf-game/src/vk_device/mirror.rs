@@ -300,6 +300,7 @@ impl Mirror {
                 depth_write: false,
                 traced_fog: false,
                 depth_always: false,
+                shaft: false,
             }),
             None,
         )?;
@@ -552,6 +553,7 @@ impl State {
                     depth_write: false,
                     traced_fog: false,
                     depth_always: false,
+                    shaft: false,
                 },
             )?;
             strips.push((pipeline, *set, vertices.as_slice()));
@@ -1064,6 +1066,7 @@ mod tests {
             native: [640, 480],
             near: 10.0,
             far: 20_000.0,
+            cut: false,
         };
         let look = WaterMirror {
             least: 0.25,

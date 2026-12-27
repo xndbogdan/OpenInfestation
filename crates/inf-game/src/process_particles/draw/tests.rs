@@ -293,6 +293,7 @@ fn request<'a>(case: &Case) -> ParticleDrawRequest<'a> {
         },
         terrain: None,
         keep_within: None,
+        whole: false,
     }
 }
 

@@ -92,6 +92,20 @@ impl Owners {
         }
     }
 
+    /// These and `world` as a draw set apart from the game takes them.
+    fn game<'a>(&'a mut self, world: &'a mut WorldSession) -> GameOwners<'a> {
+        GameOwners {
+            world,
+            process: &mut self.process,
+            particles: &mut self.particles,
+            light_grid: &mut self.light_grid,
+            furniture: &mut self.furniture.state,
+            sounds: Some(&mut self.sounds),
+            tables: Some(&mut self.tables),
+            map: Some(&mut self.map),
+        }
+    }
+
     /// One world frame from the view `frame` makes.
     fn draw<'r>(
         &mut self,
@@ -225,14 +239,21 @@ impl Owners {
 /// eye, drawn for its feed alone on copies of the game, leave the game and
 /// the picture as they were. Tabuchi twice, both collecting their feed as a
 /// traced frame does ([`crate::software_scene::FEED_UNTRACED`]), one taking
-/// nothing from outside its view, both from an eye 600 ahead of the first
-/// object and looking away from it, so it lies behind the eye and near; on
-/// the fourth frame from 500 behind the first player's craft, the buggy, and
-/// from the fifth with the craft in first person, the eye in it. After every
-/// frame both games and both pictures are the same, though the second drew
-/// outside its view (the craft too in first person): its feed holds their
-/// faces (the object's, then the craft's, more of them than from behind),
-/// and none of their wheels or exhausts.
+/// nothing its view's draws left out, both from an eye just past the reach of
+/// the first object and looking away from it, so it lies behind the eye and
+/// near; on the third frame from 600 ahead of it, where it reaches into the
+/// view, and the second game draws it there; on the fourth from 500 behind the
+/// first player's craft, the buggy, and from the fifth with the craft in first
+/// person, the eye in it. After every frame both games are the same, and both
+/// pictures but the third's, though the second drew outside its view (the
+/// craft too in first person): its feed holds their faces (the object's, then
+/// the craft's, more of them than from behind), and none of their wheels or
+/// exhausts. Between the frames the first alone draws two of the director's
+/// frozen ones ([`crate::director`]), what lies outside the view too: one
+/// picture, and the next frame, the same in both games, finds nothing left of
+/// them. In the last two frames the first game draws as retail does, with no
+/// feed, the object 600 ahead of the eye and in part past the view's edges,
+/// where Vulkan draws its dropped parts too: the games stay the same.
 #[test]
 fn the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it() {
     let load = || {
@@ -265,11 +286,16 @@ fn the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it() {
         .base
         .position_words
         .unwrap();
-    let eye = [0, 1, 2]
-        .map(|axis| (f32::from(behind[axis] as i16) + 600.0 * forward[axis]).round() as i32 as u16);
+    let ahead = |by: f32| {
+        [0, 1, 2]
+            .map(|axis| (f32::from(behind[axis] as i16) + by * forward[axis]).round() as i32 as u16)
+    };
     let frame = crate::presentation::NativeFrame::original([1024, 768]);
     let resources_a = RenderResources::new(&resident_a);
     let resources_b = RenderResources::new(&resident_b);
+    let slot = world_a.arena.model_slot_of(first).unwrap();
+    let reach = world_a.model_reaches.of(resources_a, slot).farthest;
+    assert!(reach > 600.0, "{reach}");
     let startup_a = frontend_startup(&resident_a, frame).unwrap();
     let startup_b = frontend_startup(&resident_b, frame).unwrap();
     let mut pixels_a = SoftwareFrame::new(1024, 768, [17, 23, 31, 255]);
@@ -324,15 +350,16 @@ fn the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it() {
         infrared: false,
         game: crate::presentation::GameView::Retail,
         traced_particles: false,
+        gate_bend: false,
+        pelagia_rework: false,
         game_far: None,
     };
     let mut animation = AnimationClock::default();
     animation.advance(256 * 20_000);
     let mut drawn = Vec::new();
     let mut faces = Vec::new();
-    crate::software_scene::FEED_UNTRACED.set(true);
-    let mut eye = eye;
-    for frame in 0..6 {
+    let mut eye = ahead(reach + 100.0);
+    for frame in 0..8 {
         let craft_at = |world: &WorldSession| {
             let craft = world.arena.first_player_drive().unwrap().0;
             let at = world
@@ -344,6 +371,9 @@ fn the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it() {
                 .unwrap();
             at.map(|word| f32::from(word as i16))
         };
+        if frame == 2 {
+            eye = ahead(600.0);
+        }
         if frame == 3 {
             // The craft as the buggy (a loaded world's craft has no form
             // yet, and draws nothing), the eye 500 behind it.
@@ -364,8 +394,13 @@ fn the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it() {
             // The eye in the craft, as a first-person eye is.
             eye = craft_at(&world_a).map(|v| v as i32 as u16);
         }
+        let retail = frame >= 6;
+        if retail {
+            eye = ahead(-600.0);
+        }
         supply_native_camera(&mut world_a, eye, basis);
         supply_native_camera(&mut world_b, eye, basis);
+        crate::software_scene::FEED_UNTRACED.set(!retail);
         NOTHING_OUTSIDE.set(true);
         let inside = owners_a.draw(
             &mut world_a,
@@ -379,6 +414,7 @@ fn the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it() {
             },
         );
         NOTHING_OUTSIDE.set(false);
+        crate::software_scene::FEED_UNTRACED.set(true);
         let (_, [none, wheels, exhausts]) = crate::software_scene::FEED_ENDED.take();
         assert_eq!(none, 0, "frame {frame}: nothing outside the view");
         let outside = owners_b
@@ -408,18 +444,31 @@ fn the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it() {
             .list(crate::object_runtime::ObjectList::Flag0Primary)[0]
             .object;
         let craft = world_b.arena.first_player_drive().unwrap().0;
+        assert!(frame != 2 || outside.late > 0, "{outside:?}");
+        // Under the view's fade, not the one the terrain left.
+        let view = world_b.last_draw.unwrap().projection.fade;
+        assert_ne!(view, scene_b.environment.projection.fade, "frame {frame}");
+        assert_eq!(
+            crate::software_scene::LATE_FADE.get(),
+            view,
+            "frame {frame}"
+        );
         match frame {
-            0..3 => assert!(objects.contains(&object), "frame {frame}: {objects:?}"),
+            0..2 => assert!(objects.contains(&object), "frame {frame}: {objects:?}"),
+            2 => assert!(!objects.contains(&object), "frame {frame}: {objects:?}"),
             3 => assert!(!objects.contains(&craft), "frame {frame}: {objects:?}"),
-            _ => assert!(objects.contains(&craft), "frame {frame}: {objects:?}"),
+            4..6 => assert!(objects.contains(&craft), "frame {frame}: {objects:?}"),
+            _ => {}
         }
         // The wheels and exhausts the view laid alone (the craft's wakes and
         // trails as retail's draw leaves them, none of the hull's).
-        assert_eq!(
-            [wheels_b, exhausts_b],
-            [wheels, exhausts],
-            "frame {frame}: the wheels and exhausts"
-        );
+        if !retail {
+            assert_eq!(
+                [wheels_b, exhausts_b],
+                [wheels, exhausts],
+                "frame {frame}: the wheels and exhausts"
+            );
+        }
         let [a, b] = [
             owners_a.game_state(&world_a, &scene_a),
             owners_b.game_state(&world_b, &scene_b),
@@ -433,33 +482,57 @@ fn the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it() {
             .collect();
         assert!(changed.is_empty(), "frame {frame} changed: {changed:?}");
         assert!(
-            scene_a.pixels.frame.rgba() == scene_b.pixels.frame.rgba(),
+            retail || frame == 2 || scene_a.pixels.frame.rgba() == scene_b.pixels.frame.rgba(),
             "frame {frame}'s picture"
         );
+        let played = owners_a.audio.calls.len();
+        let frozen = [(); 2].map(|()| {
+            let globals = scene_a.save_globals().unwrap();
+            let kept = GameAsDrawn::set_aside(&mut owners_a.game(&mut world_a));
+            owners_a
+                .draw(
+                    &mut world_a,
+                    &resident_a,
+                    executable,
+                    &animation,
+                    inputs,
+                    &mut ResidentSceneHost {
+                        resources: resources_a,
+                        backend: &mut scene_a,
+                    },
+                )
+                .unwrap();
+            kept.put_back(&mut owners_a.game(&mut world_a));
+            scene_a.restore_globals(globals).unwrap();
+            scene_a.pixels.frame.rgba().to_vec()
+        });
+        assert!(frozen[0] == frozen[1], "frame {frame}'s frozen pictures");
+        owners_a.audio.calls.truncate(played);
+        crate::software_scene::FEED_ENDED.take();
         animation.advance(33_000);
     }
     crate::software_scene::FEED_UNTRACED.set(false);
     // The object behind the eye, and in first person the craft too, drawn
     // and their faces in the feed (a stalled draw lays none): more of them
     // in first person than from behind the craft.
-    assert!(drawn[..3].iter().all(|&count| count > 0), "{drawn:?}");
+    assert!(drawn[..2].iter().all(|&count| count > 0), "{drawn:?}");
     assert!(
-        drawn[4..].iter().all(|&count| count > drawn[3]),
+        drawn[4..6].iter().all(|&count| count > drawn[3]),
         "{drawn:?}"
     );
-    assert!(faces[..3].iter().all(|&count| count > 0), "{faces:?}");
+    assert!(faces[..2].iter().all(|&count| count > 0), "{faces:?}");
     assert!(
-        faces[4..].iter().all(|&count| count > faces[3]),
+        faces[4..6].iter().all(|&count| count > faces[3]),
         "{faces:?}"
     );
 }
 
-/// The models outside the view the tracer keeps ([`reaching_view`]), the
-/// ground 200 under the eye: one near the eye whatever the sun; one behind
-/// it beyond that, only where a low sun behind the eye throws its shadow
-/// ahead into the view; one beside the view, only where a low sun beyond it
-/// throws its shadow in; one above the view, only where the water's mirror
-/// shows it.
+/// What outside the view the tracer keeps ([`ViewReach`]), the ground 200
+/// under the eye: what is near the eye whatever the sun; behind it beyond
+/// that, only where a low sun behind the eye throws its shadow ahead into
+/// the view; beside the view, only where a low sun beyond it throws its
+/// shadow in, or where its light reaches in; above the view, only where the
+/// water's mirror shows it.
 #[test]
 fn the_tracer_keeps_the_models_outside_the_view_that_reach_it() {
     let camera = crate::scene_feed::SceneCamera {
@@ -471,30 +544,32 @@ fn the_tracer_keeps_the_models_outside_the_view_that_reach_it() {
         native: [1024, 768],
         near: 64.0,
         far: 8000.0,
+        cut: false,
     };
-    let mut arena = crate::object_runtime::ObjectArena::default();
-    let kept = |arena: &mut crate::object_runtime::ObjectArena,
-                offset: [i32; 3],
-                sun: [f32; 3],
-                water: Option<f32>| {
-        let object = crate::object_runtime::CulledObject {
-            id: arena.allocate(crate::object_runtime::ObjectClassKind::Base),
-            offset,
-            extent: 100,
-        };
+    let frustum = ViewFrustum::of(&camera);
+    let lit = |at: [f32; 3], sun: [f32; 3], water: Option<f32>, light: f32| {
         let length = sun.iter().map(|axis| axis * axis).sum::<f32>().sqrt();
-        let sun = sun.map(|axis| axis / length);
-        reaching_view(&[object], &camera, sun, water, |_| -200.0) == [object.id]
+        ViewReach {
+            frustum: &frustum,
+            far: camera.far,
+            sun: sun.map(|axis| axis / length),
+            water,
+            ground: |_: [f32; 3]| -200.0,
+        }
+        .admits(at, 100.0, light)
     };
+    let kept = |at, sun, water| lit(at, sun, water, 0.0);
     let night = [0.0, -1.0, 0.0];
-    assert!(kept(&mut arena, [0, 0, -500], night, None));
-    let behind = [0, -150, -1300];
-    assert!(kept(&mut arena, behind, [0.0, 0.1, -1.0], None));
-    assert!(!kept(&mut arena, behind, [0.0, 1.0, 1.0], None));
-    let beside = [2500, -150, 1500];
-    assert!(kept(&mut arena, beside, [1.0, 0.1, 0.0], None));
-    assert!(!kept(&mut arena, beside, [-1.0, 0.1, 0.0], None));
-    let above = [0, 1000, 3000];
-    assert!(kept(&mut arena, above, night, Some(-200.0)));
-    assert!(!kept(&mut arena, above, night, None));
+    assert!(kept([0.0, 0.0, -500.0], night, None));
+    let behind = [0.0, -150.0, -1300.0];
+    assert!(kept(behind, [0.0, 0.1, -1.0], None));
+    assert!(!kept(behind, [0.0, 1.0, 1.0], None));
+    let beside = [2500.0, -150.0, 1500.0];
+    assert!(kept(beside, [1.0, 0.1, 0.0], None));
+    assert!(!kept(beside, [-1.0, 0.1, 0.0], None));
+    assert!(lit(beside, night, None, 700.0));
+    assert!(!lit(beside, night, None, 400.0));
+    let above = [0.0, 1000.0, 3000.0];
+    assert!(kept(above, night, Some(-200.0)));
+    assert!(!kept(above, night, None));
 }

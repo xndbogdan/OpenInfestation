@@ -61,21 +61,27 @@ const uint MASK_OUTSIDE = 0x40u;
 // Their custom index's bit beside their kind: the radiance cache leaves
 // them out (pt_trace.comp's shade_ray).
 const uint INSTANCE_OUTSIDE = 0x80u;
+// The hull of a building open to the eye, walls it sees or misses: every
+// other ray looks for it, but the ones that look for light from under its
+// roof leave it out (pt_trace.comp's light_mask).
+const uint MASK_HULL = 0x80u;
+// The models (and their masked sprites) alone, without the ground: the
+// local lights test the ground against its smooth surface instead
+// (pt_trace.comp's ground_through).
+const uint MASK_MODEL = 0x20u | MASK_OUTSIDE | MASK_HULL;
 // Instance masks: water casts no shadow, so shadow rays and rays already
 // under it look for solid things only.
-const uint MASK_SOLID = 0x01u | MASK_OUTSIDE;
+const uint MASK_SOLID = 0x01u | MASK_MODEL;
 const uint MASK_GROUND = 0x04u;
 const uint MASK_SKY = 0x08u;
 // The sunk additive sprites: no ray but the water's looks for them.
 const uint MASK_GLOW = 0x10u;
-// The models (and their masked sprites) alone, without the ground: the
-// local lights test the ground against its smooth surface instead
-// (pt_trace.comp's ground_through).
-const uint MASK_MODEL = 0x20u | MASK_OUTSIDE;
-// Everything but the painted sky: the world.
-const uint MASK_WORLD = 0x07u | MASK_OUTSIDE;
+// Everything but the painted sky: the world, each thing by a bit it does not
+// share with the hull.
+const uint MASK_WORLD = 0x06u | MASK_MODEL;
 // What the eye's own rays see, its view on through the water among them:
-// the world, and its solid things, without what lies outside the view.
+// the world, and its solid things, without what lies outside the view or is
+// open to it.
 const uint MASK_VIEW = 0x07u;
 const uint MASK_VIEW_SOLID = 0x01u;
 // A sky triangle's material bit: its sprite is masked, an opaque object.
@@ -99,14 +105,18 @@ const uint OUTSIDE_GLOW = 1u << 20;
 // dome, which mirrors at frame.field_mirrors (pt_trace.comp's
 // mirrored_effects).
 const uint FIELD_GLOW = 1u << 21;
+// A model triangle's material bit (trace.rs's FLAT_WALL): one of a flat
+// wall, whatever curve its corners' normals tell of (model_surface).
+const uint FLAT_WALL = 1u << 22;
 // A lit model triangle's material bits (trace.rs's PAINTED_LAMP_SHIFT): how
 // bright (in 255ths) its texels must be to shine unlit as painted lamps;
 // 0: none (model_surface).
 const uint PAINTED_LAMP_SHIFT = 24u;
 
 // A candidate hit, which only a masked sprite's triangle gives: solid where
-// its texel is (the raster keys the rest away, alpha 0). Those outside the
-// view start past the view's, at their instance's record offset.
+// its texel is (the raster keys the rest away, alpha 0). Those that go apart
+// (trace.rs's PARTS) start past the others, at their instance's record
+// offset.
 bool cutout_solid(rayQueryEXT query) {
     int primitive = rayQueryGetIntersectionPrimitiveIndexEXT(query, false) + int(frame.cutout_first)
         + int(rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT(query, false));

@@ -116,6 +116,8 @@ impl ModelScratchAllocation {
 /// allocate over wait in the arena's journal.
 pub struct ModelScratchSave {
     owner: Rc<()>,
+    /// Kept while another was open.
+    inner: bool,
     cursor: usize,
     scope_serial: u64,
     allocation_serial: u64,
@@ -143,9 +145,6 @@ pub enum ModelScratchError {
     /// A range the loader fills with zeros was not proved to be zero.
     #[error("loader-zero proof {start:#x}..{end:#x} does not cover scratch and cursor")]
     LoaderZeroProof { start: u32, end: u32 },
-    /// A save file is open.
-    #[error("model scratch already keeps a save")]
-    SaveOpen,
     /// There is no save.
     #[error("model scratch keeps no save to put back")]
     NoSave,
@@ -258,17 +257,19 @@ impl ProcessModelScratch {
     /// draw state, and from now each byte the draws allocate over, which
     /// [`Self::restore`] puts back, so the draws between leave no residue
     /// for later draws to read (the tracer's draw of the models outside the view,
-    /// on a copy of the game). The one process owner goes on.
+    /// on a copy of the game). The one process owner goes on. A save within
+    /// another keeps all but the bytes, which the outer one puts back.
     pub fn save(&self) -> Result<ModelScratchSave, ModelScratchError> {
         let mut arena = self
             .0
             .try_borrow_mut()
             .map_err(|_| ModelScratchError::BorrowConflict)?;
-        if arena.journal.is_some() {
-            return Err(ModelScratchError::SaveOpen);
+        let inner = arena.journal.is_some();
+        if !inner {
+            arena.journal = Some((arena.cursor, Vec::new()));
         }
-        arena.journal = Some((arena.cursor, Vec::new()));
         Ok(ModelScratchSave {
+            inner,
             owner: Rc::clone(&arena.owner),
             cursor: arena.cursor,
             scope_serial: arena.scope_serial,
@@ -285,12 +286,18 @@ impl ProcessModelScratch {
             .0
             .try_borrow_mut()
             .map_err(|_| ModelScratchError::BorrowConflict)?;
-        let journal = arena.journal.take();
+        let journal = if save.inner {
+            None
+        } else {
+            arena.journal.take()
+        };
         if !Rc::ptr_eq(&arena.owner, &save.owner) {
             return Err(ModelScratchError::ForeignScope);
         }
-        let (from, bytes) = journal.ok_or(ModelScratchError::NoSave)?;
-        arena.bytes[from..from + bytes.len()].copy_from_slice(&bytes);
+        if !save.inner {
+            let (from, bytes) = journal.ok_or(ModelScratchError::NoSave)?;
+            arena.bytes[from..from + bytes.len()].copy_from_slice(&bytes);
+        }
         arena.cursor = save.cursor;
         arena.scope_serial = save.scope_serial;
         arena.allocation_serial = save.allocation_serial;

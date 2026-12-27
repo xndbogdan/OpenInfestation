@@ -91,7 +91,7 @@ pub fn prepare_flat_triangle(triangle: &FlatTriangle, state: D3dFlatState) -> D3
             let vertex = triangle.vertices[index];
             // 004C14D6..004C151A: reciprocal is stored as float first; the
             // following unsigned near-depth multiply consumes that value.
-            let rhw = (1.0 / f64::from(vertex.depth)) as f32;
+            let rhw = (1.0 / vertex.depth) as f32;
             let depth = (1.0 - f64::from(state.near_depth) * f64::from(rhw)) as f32;
             let rgb = modulated_rgb(base, triangle.rgb[index]);
             D3dTlVertex {
@@ -242,7 +242,7 @@ pub fn read_shared_shade_quad(
     let mut vertices = [FlatVertex {
         x: 0.0,
         y: 0.0,
-        depth: 0,
+        depth: 0.0,
     }; 4];
     for (index, vertex) in vertices.iter_mut().enumerate() {
         let xy = command
@@ -251,11 +251,7 @@ pub fn read_shared_shade_quad(
         let depth = command
             .read_u32(index * 8 + 4)
             .ok_or_else(|| unknown("projected depth", index * 8 + 4))?;
-        *vertex = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: depth as i32,
-        };
+        *vertex = command.corner(xy, depth);
     }
     let mode = command
         .read_u32(0x20)
@@ -308,7 +304,7 @@ pub fn prepare_flat_quad(quad: &FlatQuad, state: D3dFlatState) -> D3dFlatSubmiss
     D3dFlatSubmission {
         vertices: std::array::from_fn(|corner| {
             let vertex = quad.vertices[corner];
-            let rhw = (1.0 / f64::from(vertex.depth)) as f32;
+            let rhw = (1.0 / vertex.depth) as f32;
             let depth = (1.0 - f64::from(state.near_depth) * f64::from(rhw)) as f32;
             let (rgb, specular) = match quad.fog {
                 Some(far) => (

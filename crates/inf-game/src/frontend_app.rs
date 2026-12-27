@@ -163,6 +163,10 @@ pub struct FrontendAppRequest {
     /// ([`crate::frontend_settings::PortFixes::traced_particles`]). None
     /// retains the saved setting, which is on by default.
     pub traced_particles: Option<bool>,
+    /// Vulkan's picture jolted by a warpgate opening, crossed or closing
+    /// ([`crate::frontend_settings::PortFixes::gate_bend`]). None retains
+    /// the saved setting, which is on by default.
+    pub gate_bend: Option<bool>,
     /// The laser mine HUD icon's grey top
     /// ([`crate::frontend_settings::PortFixes::hud_laser_top`]). None
     /// retains the saved setting, which is on by default.
@@ -200,6 +204,9 @@ pub struct FrontendAppRequest {
     pub mission: Option<u32>,
     /// The debug start harness's state ([`crate::harness_start`]).
     pub start: Option<crate::harness_start::HarnessStart>,
+    /// The orders' file of a directed run ([`crate::director`]), which takes
+    /// the fixed-step clock.
+    pub director: Option<PathBuf>,
     pub clock: FrontendAppClock,
     /// Port-only `--session-log`: record the session's clock samples and
     /// keys to this `.replay` file, and print status lines (phase changes,
@@ -501,6 +508,11 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
         fixes.traced_particles = on;
         settings.set_fixes(fixes);
     }
+    if let Some(on) = request.gate_bend {
+        let mut fixes = settings.fixes();
+        fixes.gate_bend = on;
+        settings.set_fixes(fixes);
+    }
     if let Some(on) = request.hud_laser_top {
         let mut fixes = settings.fixes();
         fixes.hud_laser_top = on;
@@ -681,9 +693,11 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
         view: game_view,
         frame: Some(native_frame.size),
         support: remaster.then_some(support),
+        // A directed run's follows its tuning.
         far: replayed.and_then(|game| game.far).or_else(|| {
-            (game_view == (crate::presentation::GameView::Remaster { traced: true }))
-                .then(|| crate::modern_tuning::current().traced_far())
+            (game_view == (crate::presentation::GameView::Remaster { traced: true })
+                && request.director.is_none())
+            .then(|| crate::modern_tuning::current().traced_far())
         }),
     };
     frontend.settings.set_game(session_game.clone());
@@ -839,8 +853,25 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
     let mouse = sdl.mouse();
     let mut focused = !request.hidden && output.window().has_input_focus();
     mouse.set_relative_mouse_mode(focused);
-    let mut snapshot = (request.snapshot.is_some() || !request.snapshots_at.is_empty())
-        .then(|| session_host::FrameSnapshot::new(dimensions));
+    let mut director = match (&request.director, request.clock) {
+        (Some(orders), FrontendAppClock::FixedStep { micros }) => Some(
+            crate::director::Director::new(orders, micros).map_err(|source| {
+                FrontendAppError::Snapshot {
+                    path: orders.clone(),
+                    source,
+                }
+            })?,
+        ),
+        (Some(_), _) => {
+            return Err(FrontendAppError::Request(
+                "a directed run takes a fixed step (--fixed-step-micros)",
+            ))
+        }
+        (None, _) => None,
+    };
+    let mut snapshot =
+        (request.snapshot.is_some() || !request.snapshots_at.is_empty() || director.is_some())
+            .then(|| session_host::FrameSnapshot::new(dimensions));
     let mut frontend_state = FrontendRendererState::default();
     let mut name_entry_state = NameEntryRendererState::default();
     let mut loading_stats = LoadingPresentationStats::default();
@@ -855,6 +886,7 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
     // The port's ambience, from the session's state each frame.
     let mut ambience = crate::ambience::Ambience::default();
     ambience.wait = request.audio_out.is_some();
+    let mut gate_sound = crate::gate_sound::GateSound::default();
     // The crystals the guns' bolts strike (item 26), found per world.
     let mut crystal_survey = crate::crystal_flares::CrystalSurvey::default();
     // The mix rendered from the frames: the device's own thread pauses.
@@ -1019,6 +1051,28 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                         _ => None,
                     };
                     notifications.extend(notification);
+                }
+                if let Some(director) = director.as_mut() {
+                    use crate::director::Next;
+                    match director.next(&mut session) {
+                        Next::Frame => {}
+                        Next::Frozen => {
+                            driver.hold();
+                            present_pending = true;
+                            continue;
+                        }
+                        Next::Wait => {
+                            std::thread::sleep(Duration::from_millis(5));
+                            continue;
+                        }
+                        Next::End => break 'frames Stop::Finished,
+                    }
+                    for (key, pressed) in director.take_keys() {
+                        notifications.push(InputNotification::Key {
+                            scancode: Scancode::from_name(&key).expect("an order's key"),
+                            pressed,
+                        });
+                    }
                 }
                 if let Some(pads) = pads.as_mut().filter(|_| focused) {
                     pads.poll(&mut notifications);
@@ -1325,6 +1379,19 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                 .unwrap_or_default();
             let active = playing.is_some() && session.platform().frontend.settings.ambience() > 0;
             ambience.survey(session.world().filter(|_| active), session.residency());
+            // The warpgates' sound, from their effects as drawn (Vulkan's);
+            // quiet in the in-world menu, and retail's own with the
+            // Ambience volume at 0.
+            let gate_ears = session
+                .world()
+                .filter(|_| active && playing == Some(false))
+                .map(|world| world.gate_effects.ears());
+            if gate_ears
+                .as_ref()
+                .is_some_and(|ears| !ears.heard.is_empty())
+            {
+                gate_sound.prepare(session.residency());
+            }
             // Port option: the remastered camera under the water, while the
             // world plays, muffles the game's sound.
             let under_water = playing == Some(false)
@@ -1376,11 +1443,13 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
             };
             ambience.update(inputs, &mut platform.audio);
             ambience.strike(&struck, &flares, &mut platform.audio);
+            gate_sound.update(gate_ears.as_ref(), &mut platform.audio);
             // The frame's share of the mix, rendered here rather than by the
-            // device's thread.
-            if let (Some(out), FrontendAppClock::FixedStep { micros }) =
-                (audio_out.as_mut(), request.clock)
-            {
+            // device's thread; the director's frozen frames take no time.
+            let sounding = audio_out
+                .as_mut()
+                .filter(|_| !crate::director::view().frozen);
+            if let (Some(out), FrontendAppClock::FixedStep { micros }) = (sounding, request.clock) {
                 let audio = &mut session.platform_mut().frontend.audio;
                 if let Err(error) = out.frame(micros, audio) {
                     eprintln!("The audio render stopped: {error}");
@@ -1407,18 +1476,31 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
             crate::crash_log::step(crate::crash_log::Step::AfterFrame);
             drop(after_present);
             crate::cpu_profile::frame_end();
-            for (_, path) in request.snapshots_at.iter().filter(|(at, _)| *at == frames) {
+            // A level's frame without a world tick is not drawn, so not one
+            // of a directed run's.
+            let directed = director
+                .as_mut()
+                .filter(|_| !session.holds_gameplay_frame(driver.state()))
+                .and_then(crate::director::Director::drawn);
+            let mut save = |path: &Path| {
                 let (pixels, size) = snapshot
                     .as_mut()
                     .expect("requested snapshot buffer")
                     .pixels();
                 if presentation.output == dimensions {
-                    save_snapshot(size, pixels, path)?;
-                } else {
-                    let (output_size, output_pixels) = output
-                        .export_scaled(texture.as_mut(), pixels, size, presentation.scaling)
-                        .map_err(FrontendAppError::Sdl)?;
-                    save_snapshot(output_size, &output_pixels, path)?;
+                    return save_snapshot(size, pixels, path);
+                }
+                let (output_size, output_pixels) = output
+                    .export_scaled(texture.as_mut(), pixels, size, presentation.scaling)
+                    .map_err(FrontendAppError::Sdl)?;
+                save_snapshot(output_size, &output_pixels, path)
+            };
+            for (_, path) in request.snapshots_at.iter().filter(|(at, _)| *at == frames) {
+                save(path)?;
+            }
+            if let (Some(director), Some(path)) = (director.as_mut(), directed) {
+                if let Err(error) = save(&path) {
+                    director.unsaved(format!("{}: {error}", path.display()));
                 }
             }
             if let Some(status) = status.as_mut() {
@@ -1860,9 +1942,13 @@ fn validate_request(request: &FrontendAppRequest) -> Result<(), FrontendAppError
             "maximum frame count must be positive",
         ));
     }
-    if request.hidden && request.max_frames.is_none() && request.session_replay.is_none() {
+    if request.hidden
+        && request.max_frames.is_none()
+        && request.session_replay.is_none()
+        && request.director.is_none()
+    {
         return Err(FrontendAppError::Request(
-            "a hidden window requires a finite frame count or a session replay",
+            "a hidden window requires a finite frame count, a session replay or a director",
         ));
     }
     if request.audio_out.is_some() && !matches!(request.clock, FrontendAppClock::FixedStep { .. }) {
@@ -2121,6 +2207,7 @@ mod tests {
             pelagia_rework: None,
             lamps_cycle: None,
             traced_particles: None,
+            gate_bend: None,
             hud_laser_top: None,
             renderer: Some(RendererChoice::Software),
             controller_layout: None,
@@ -2135,6 +2222,7 @@ mod tests {
             audio_out: None,
             mission: None,
             start: None,
+            director: None,
             clock: FrontendAppClock::Realtime,
             session_record: None,
             session_replay: None,

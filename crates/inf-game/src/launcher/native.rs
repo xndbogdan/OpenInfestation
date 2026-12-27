@@ -225,7 +225,7 @@ const COLUMN_BOTTOM: i32 = 532;
 const FIX_LIST_OFFSET: i32 = 18;
 const FIX_LIST_MARGIN: i32 = 8;
 const GROUP_GAP: i32 = 8;
-const CHEATS_BOX_HEIGHT: i32 = 117;
+const CHEATS_BOX_HEIGHT: i32 = 128;
 const SKIP_TOP: i32 = COLUMN_BOTTOM + 8;
 const SKIP_NOTE_TOP: i32 = SKIP_TOP + 20;
 const CRASH_REPORTS_TOP: i32 = SKIP_NOTE_TOP + 20;
@@ -2618,7 +2618,10 @@ mod layout_tests {
             assert!(fixes - FIX_LIST_OFFSET - FIX_LIST_MARGIN >= 10 * 17);
         }
         // The Cheats list shows all its rows.
-        assert!(CHEATS_BOX_HEIGHT - FIX_LIST_OFFSET - FIX_LIST_MARGIN >= (FIXES - BUG_FIX_ROWS) as i32 * 17);
+        assert!(
+            CHEATS_BOX_HEIGHT - FIX_LIST_OFFSET - FIX_LIST_MARGIN
+                >= (FIXES - BUG_FIX_ROWS) as i32 * 17
+        );
         assert_eq!(SKIP_TOP, COLUMN_BOTTOM + 8);
         // The window holds the buttons with the designed margin.
         assert_eq!(OPTIONS_SIZE[1], BUTTON_TOP + 32 + 8);

@@ -171,6 +171,7 @@ impl RasterSky {
                 depth_write: false,
                 traced_fog: false,
                 depth_always: false,
+                shaft: false,
             }),
             Some((vk::BlendFactor::ZERO, vk::BlendFactor::ONE_MINUS_SRC_ALPHA)),
         )?;
@@ -360,6 +361,7 @@ impl State {
             water_hue: feed.water_hue.unwrap_or_default(),
             grid: None,
             world_view: true,
+            levels: None,
             waves,
         };
         let written = frame_block(feed, &shape, self.modern);
@@ -416,8 +418,17 @@ impl State {
             written.clouded,
             wet,
         );
+        // The sky of the world the nearest warpgate leads to, for its
+        // surface.
+        let far_made = match (&views, super::trace::far_block(feed, display, self.modern)) {
+            (Ok(_), Some((exit, block))) => {
+                clouds.record_far(self, core, command, exit, bytes_of(&block), false)
+            }
+            _ => Ok(()),
+        };
         self.sky = Some(clouds);
         let views = views?;
+        far_made?;
         sky.clouds = Some([views.clouds, views.away]);
         sky.shadow = written.clouded.then_some(views.shadow);
         sky.cube = wet.then_some((views.cube, views.cube_sampler));

@@ -81,7 +81,9 @@ impl ObjectArena {
     }
 }
 
-fn visual_parts(state: &mut ObjectState) -> Option<(&mut BaseObject, &mut VisualObject)> {
+pub(super) fn visual_parts(
+    state: &mut ObjectState,
+) -> Option<(&mut BaseObject, &mut VisualObject)> {
     let visual = match &mut state.class {
         ObjectClass::Base
         | ObjectClass::SlowPlayerSpawner(_)

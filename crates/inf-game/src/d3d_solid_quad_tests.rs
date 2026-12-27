@@ -41,7 +41,7 @@ fn verify(cases: &[Case]) {
             vertices: std::array::from_fn(|i| FlatVertex {
                 x: case.coords[i][0].into(),
                 y: case.coords[i][1].into(),
-                depth: case.depths[i],
+                depth: case.depths[i].into(),
             }),
             mode: case.mode,
             color: if let Some(far_color) = case.far_color {
@@ -128,7 +128,7 @@ fn exact_star_packet_ignores_unused_tail_and_preserves_full_signed_depth() {
     command.write_u32(0x20, 0);
     command.write_u32(0x24, 0x7fff);
     let quad = read_solid_quad(&command).unwrap();
-    assert_eq!(quad.vertices.map(|v| v.depth), [i32::MAX; 4]);
+    assert_eq!(quad.vertices.map(|v| v.depth), [f64::from(i32::MAX); 4]);
     let state = D3dFlatState {
         material_shifts: [6, 1, 4],
         near_depth: 64,
@@ -210,7 +210,7 @@ fn original_solid_triangle_tl_records_and_state_receipts_match() {
             vertices: std::array::from_fn(|i| FlatVertex {
                 x: coords[i][0].into(),
                 y: coords[i][1].into(),
-                depth: case.depths[i],
+                depth: case.depths[i].into(),
             }),
             mode: case.mode,
             color: if case.far {
@@ -264,7 +264,7 @@ fn a_solid_triangle_packet_reads_its_short_layout() {
     let triangle = read_solid_triangle(&near).unwrap();
     assert_eq!(triangle.mode, 0x22);
     assert!(matches!(triangle.color, SolidColor::Material(0x7fff)));
-    assert_eq!(triangle.vertices.map(|v| v.depth), [100, 101, 102]);
+    assert_eq!(triangle.vertices.map(|v| v.depth), [100.0, 101.0, 102.0]);
     // Far needs its color and three fog bytes; the block's last byte is
     // padding.
     assert!(read_solid_triangle(&far).is_err());

@@ -496,7 +496,7 @@ fn reset_clears_only_depth_and_keeps_native_renderer_fields() {
         vertices: [[1.0, 1.0], [20.0, 1.0], [1.0, 20.0]].map(|[x, y]| FlatVertex {
             x,
             y,
-            depth: 100,
+            depth: 100.0,
         }),
         mode: 0,
         material: inf_formats::MaterialValue::from_raw(0x7fff),
@@ -627,7 +627,7 @@ fn two_frames_clear_after_presentation_and_preserve_live_scene_state() {
         vertices: [[1.0, 1.0], [20.0, 1.0], [1.0, 20.0]].map(|[x, y]| FlatVertex {
             x,
             y,
-            depth: 100,
+            depth: 100.0,
         }),
         mode: 0,
         material: inf_formats::MaterialValue::from_raw(0x7fff),

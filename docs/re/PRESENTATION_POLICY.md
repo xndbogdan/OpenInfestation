@@ -447,16 +447,102 @@ settings sidecar (schema 9), and `--renderer` replaces it for one run.
   with bars; SDL's 16.16 nearest steps enlarge CPU pixels, and the OpenGL
   frame is copied one to one.
 
+### Whole to the picture's edge
+
+Retail leaves a thing out by quick tests: a triangle or a line with one
+corner behind the near clip whole, a model by one point and the extent its
+file records, an object by its centre. So parts of things that stand in the
+picture go missing at its edges and beside the eye: a fence from its last
+post on, half a dome, a gate control's mast, a pipe's near length. Under
+Vulkan, traced or not, they show as far as they reach into it (2026-12-24).
+The software raster and OpenGL keep retail's tests, and so does the game:
+its own draw runs as before, and what it left out is drawn beside it, with
+nothing written back.
+
+- **Lines** (opcode 07's edges, the fences' bars and the engines' trails,
+  laser beams, the barriers' beams;
+  [`screen_line.rs`](../../crates/inf-game/src/screen_line.rs)). Retail
+  joins a line's two ends on the screen and drops it with an end nearer
+  than the near clip (64). It is cut there now, and one that adds light
+  fades from 192 units to the cut, so that no cut end stands in the view.
+  One that ends before the cut (a flame beside the eye) stays solid until
+  its nearer end is close: the fade goes by the third power of how far that
+  end is into it. A glowing line's sprite reaches a little past its ends, by
+  a share of its length on the screen; from a point beside the eye that is
+  thousands of pixels, and the far tip stood up to twelve times too long
+  past its post. It reaches as far as the line would, prolonged.
+- **Fans and a dome's panes.** Retail cuts a model's quads at the clip, but
+  drops a fan's triangle and a force field's pane whole with one corner
+  nearer than it. They are cut there too now
+  ([`fan.rs`](../../crates/inf-game/src/model_primitives/fan.rs),
+  [`force_field_draw.rs`](../../crates/inf-game/src/object_runtime/actor/force_field_draw.rs)).
+  Not so the walls of a model whose own box holds the eye, or of what such
+  a model carries (`model_reach::stands_round_eye`): the game's camera backs
+  into the buildings behind the craft, whose walls open as they pass the
+  eye, and one kept there hid the craft (seen between Altair Prime's two
+  hangars, `hanger`). A traced view has every wall whole, as the tracer
+  always had, so there such a building does hide the craft.
+- **Nested parts.** A model carried by another (a head on its neck, a
+  turret, a wheel) has a view test of its own by a recorded extent that is
+  often too small or nothing. One it turns away runs all the same, apart
+  from the game (`Run::apart` in
+  [`model_execution.rs`](../../crates/inf-game/src/model_execution.rs)):
+  what it writes of the game, its registers, its scratch and its random
+  numbers go again, the event log hears nothing of it, and one that fails
+  stays out.
+- **Objects and scenery** (`world_scene::left_out`). Of the objects the
+  view's object pass turned away and the scenery the terrain walk did not
+  meet, those that reach into the view's frustum are drawn last, on copies
+  of the game (as the next section's are). How far a model reaches is
+  measured from its corners and those of the models it carries
+  ([`model_reach.rs`](../../crates/inf-game/src/model_reach.rs)), a laser
+  beam's object by its beam; corners farther than twice the recorded extent
+  and 400 units are placeholders a program places first. An object whose own
+  box holds the eye stays out, as in retail. They draw in the view's fog,
+  not in what the terrain's last strip left, and after the tracer's own
+  things: a frame whose arena they fill loses what is left of them, no more
+  (`SoftwareScene::late`).
+- **Standing sprites** (flames, fireballs). Retail tests one as if its
+  middle were at its foot and drops it with its upper half in view; it shows
+  until its top has left the picture. The particle's record stays as retail
+  leaves it.
+- **A light wider than the light grid.** Retail lays the ground's lights on
+  a grid 11520 units a side round the view and takes a light by its edges
+  alone: one that covers the grid with neither edge in it is dropped. One
+  light of the campaign is that wide, the green round Pillier Stren's silo
+  (reach 6250): in its middle the snow, and under the tracer the mist, went
+  from green to white and back as the view turned. It stays now
+  (`covering` in
+  [`world_lighting.rs`](../../crates/inf-game/src/world_lighting.rs)).
+
+Cost, in Pelagia's most crowded place traced: 25 nested parts past the edges
+run in a frame, 0.46 ms of the 18.7 the processor takes for its world, and the
+draws last of all, with those for the tracer alone (the next section), 0.23.
+
+Not covered: the terrain and the water, a billboard whose own point is
+nearer than the clip, and the views no exact points are kept for (thermal
+vision on a card that cannot trace, the briefing's camera untraced, menus).
+
+Tests: `a_wall_that_passes_the_eye_is_cut_for_vulkan`,
+`a_wire_that_leaves_the_view_keeps_what_is_in_it`,
+`an_edge_draws_at_the_depth_of_what_it_lies_on`,
+`a_full_arena_in_the_late_draws_is_recovered`,
+`a_model_past_the_view_draws_apart_under_vulkan`,
+`a_quad_past_the_eye_shows_up_to_the_near_clip`,
+`a_trail_past_the_eye_goes_on_up_to_it`,
+`a_standing_sprite_shows_until_its_top_has_left_the_view`,
+`a_light_wider_than_the_grid_covers_it_under_vulkan` and
+`the_eye_is_in_a_models_box_along_its_own_axes`.
+
 ### The tracer's models outside the view
 
-Under path tracing (Vulkan, any game) the objects the view does not show,
-and in first person the player's own craft, are drawn for the tracer
-alone, so that their shadows, reflections and bounce light reach the view
-(the [full path tracing plan](../rt-plans/full-path-tracing.md)'s
-stage 8).
-No renderer shows them: the software raster, OpenGL, Vulkan's plain raster
-and the tracer's own view draw only what retail's draw admits, and retail
-draws no hull in first person.
+Under path tracing (Vulkan, any game) the objects and the scenery the view
+does not show, and in first person the player's own craft, are drawn for the
+tracer alone, so that their light, shadows, reflections and bounce light
+reach the view (the
+[full path tracing plan](../rt-plans/full-path-tracing.md)'s stage 8).
+No view shows them, but for what reaches into the picture itself (the
+section before this one).
 
 - **Which objects.** The view shown's object pass (the frame's one pass,
   or the view shown apart from the game's) lists those inside its radius
@@ -465,13 +551,15 @@ draws no hull in first person.
   beside the view
   ([`Flag0ObjectDrawOutcome::culled`](../../crates/inf-game/src/object_runtime/object_draw.rs));
   beyond the radius the manager considers nothing, and neither does this.
-  Of those the tracer takes the ones that can reach its view
-  (`world_scene::reaching_view`): within 1,024 units of the eye past their
-  extent (their bounce light, a metal's reflection of them, a lamp's
-  shadow), mirrored into the view by the water's plane, or whose bounds
-  (a sphere of their extent) swept along the sun's light until wholly
-  under the ground under that line meet the view's frustum. A shadow
-  thrown down past a cliff's foot well beyond its extent is missed.
+  Of those that do not reach into the view the tracer takes the ones that
+  can reach it otherwise (`world_scene::ViewReach::admits`): within 1,024
+  units of the eye past their own reach (their bounce light, a metal's
+  reflection of them, a lamp's shadow), with a glowing part whose light
+  reaches the view (since 2026-12-24; before, a lamp's light went out as the
+  view turned from it), mirrored into the view by the water's plane, or
+  whose bounds (a sphere of their reach) swept along the sun's light until
+  wholly under the ground under that line meet the view's frustum. A shadow
+  thrown down past a cliff's foot well beyond its reach is missed.
 - **The craft in first person.** Where the first player's craft's view
   mode `+D0` is above 0, `00420510` draws no hull (its late model and its
   fire only). The tracer takes it too, its mode cleared on the copy, so its
@@ -493,10 +581,10 @@ draws no hull in first person.
   flares and fields they lay are dropped too, so the raster draws nothing
   of them; so are their exhausts and wheels, with which the hull would
   lay the craft's trails in the mist and a wake by wheel in first person,
-  where retail's draw lays neither. A failed set-aside is said once
-  (`World outside the view stopped, its writes put back: ...`), as is each
-  object left out (`World outside the view ... omitted, its writes put
-  back`); neither is a game stop.
+  where retail's draw lays neither. What stops there, and each object left
+  out, is said once (`World outside the view, its writes put back:
+  stopped: ...`, `... omitted: ...`); neither is a game stop, and what
+  comes after either still draws.
 - **In the tracer.** Their faces sit in bottom levels of their own (opaque,
   and masked sprites) under the instance mask `MASK_OUTSIDE`
   ([`vk_device/trace.rs`](../../crates/inf-game/src/vk_device/trace.rs),
@@ -526,22 +614,21 @@ draws no hull in first person.
   (`pt_trace.comp`'s `sunk_glow`), so a field behind the eye shows in the
   craft's metal and in the water while the view shows what retail's draw
   admits.
-- **What it holds back.** No particles, sounds or late model of theirs.
-  Terrain furniture outside the view (the terrain draw's strips,
-  `0044AA10`) is not the object pass's, and stays out of the tracer, but
-  for the models the tuning names in `materials.outside` (2026-12-08, the
-  user's choice): the breakable silos (H8 163 `platform`) and the glowing
-  lamps, whose light the tracer takes from their drawn glow. Those within
-  2,048 units of the eye (`world_scene::TRACER_SPHERE`)
-  whose draws laid nothing in the view are drawn in the same pass, on the
-  same copies (`world_scene::outside_furniture`, `draw_furniture_hits`).
-  Each is selected as `0044CD00` selects records (a coarse ground's odd
-  rows and, at coarse spacing, odd X never), so a damaged silo's green core
-  lights the craft from behind. Their draw is the view's
-  (`draw_furniture_item`). A silo dissolving after its wreck, whose fade
-  `004359A0` sets from its depth along the view, can drop out early behind
-  the eye, where that depth is negative. A round part behind the eye
-  (`round_draw`) keeps retail's facets.
+- **Terrain furniture** outside the view (what the terrain draw's strips,
+  `0044AA10`, did not meet) goes by the same rules as the objects, within
+  2,048 units of the eye (`world_scene::TRACER_SPHERE`), drawn in the same
+  pass on the same copies (`draw_furniture_hits`). The models the tuning
+  names in `materials.outside` (2026-12-08, the user's choice) stay in it
+  all round the eye: the breakable silos (H8 163 `platform`) and the glowing
+  lamps, whose light the tracer takes from their drawn glow. Each record is
+  selected as `0044CD00` selects them (a coarse ground's odd rows and, at
+  coarse spacing, odd X never), so a damaged silo's green core lights the
+  craft from behind. Their draw is the view's (`draw_furniture_item`). A
+  silo dissolving after its wreck, whose fade `004359A0` sets from its depth
+  along the view, can drop out early behind the eye, where that depth is
+  negative.
+- **What it holds back.** No particles, sounds or late model of theirs. A
+  round part behind the eye (`round_draw`) keeps retail's facets.
 
 [`the_tracer_draws_outside_the_view_and_leaves_the_game_as_it_found_it`](../../crates/inf-game/src/world_scene_tests/shown_draw.rs)
 draws Tabuchi twice, both collecting their feed as a traced frame does,

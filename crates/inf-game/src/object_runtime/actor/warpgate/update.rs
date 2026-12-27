@@ -437,6 +437,155 @@ impl ObjectArena {
     }
 }
 
+/// Where a craft that crosses a warpgate comes out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum GateExit {
+    /// A world (`+15C`; Pelagia's for the port's Pelagia gate) at one of its
+    /// starts (`+160` less one, as `0048E820` keeps it).
+    World { world: u32, pair: u16 },
+    /// This world, out of the gate it is linked to (`+180`): where that one
+    /// stands, and the way out of it, in 65536ths of a circle from +Z toward
+    /// +X. A craft goes in along a gate's Z and comes out against the other's
+    /// (`0048BFA1`).
+    Gate { at: [u16; 3], heading: u16 },
+}
+
+/// What the port's Vulkan picture reads of a warpgate
+/// ([`crate::scene_warpgate`]), read only: nothing the game sees changes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WarpgateView {
+    /// Its model (H8 slot), which its ring's shape goes by.
+    pub model: u16,
+    /// The update's scan point (0048B46B), half the gate's size up it, in
+    /// world words.
+    pub centre: [u16; 3],
+    /// The gate's own X, Y and Z axes, its basis's rows: X and Y span the
+    /// ring, Z goes through it (a ring built a quarter turn round has them
+    /// turned with it).
+    pub axes: [[f32; 3]; 3],
+    /// Half the gate's size: the ring the update and the pass test.
+    pub radius: f32,
+    /// `+168`: something eligible is within 1200, and the gate is lit.
+    pub lit: bool,
+    /// `+17C`: how far the nearest eligible thing is, less the radius.
+    pub nearest: u16,
+    /// Where a craft that crosses it comes out; none where its link is
+    /// lost (0048C36A).
+    pub exit: Option<GateExit>,
+    /// How far along the gate's Z from the ring's plane the nearest thing
+    /// eligible inside the ring is, where that is within its radius:
+    /// something crossing.
+    pub crossing: Option<f32>,
+    /// Where in the ring's plane that thing is, along the gate's X and Y
+    /// from the scan point.
+    pub crossing_at: [f32; 2],
+}
+
+impl ObjectArena {
+    /// Every warpgate's [`WarpgateView`], in the actor list's order; a gate
+    /// whose state cannot be read is left out. The eligible things are the
+    /// update's (0048B76B..0048B78D). `turned` tells of a gate's model whether
+    /// its ring faces along its X.
+    pub fn warpgate_views(&self, turned: impl Fn(u16) -> bool) -> Vec<WarpgateView> {
+        let mut views = Vec::new();
+        for &gate in self.actor_list() {
+            let Ok(state) = self.warpgate_actor(gate) else {
+                continue;
+            };
+            let (Ok(object), Ok(actor)) = (self.object(gate), self.actor(gate)) else {
+                continue;
+            };
+            let half = u32::from(object.base.size) >> 1;
+            let Ok(centre) = self.warpgate_scan_point(gate, half) else {
+                continue;
+            };
+            let words = actor.rotating.basis.words;
+            let model = actor.rotating.visual.model_word;
+            let mut axes: [[f32; 3]; 3] = std::array::from_fn(|row| {
+                std::array::from_fn(|axis| f32::from_bits(words[1 + 3 * row + axis]))
+            });
+            if turned(model) {
+                axes = [axes[2].map(|part| -part), axes[1], axes[0]];
+            }
+            let radius = half as f32;
+            let (team, gate_18e) = (actor.team, state.byte_18e);
+            let mut crossing: Option<f32> = None;
+            let mut crossing_at = [0.0; 2];
+            for &candidate in self.actor_list() {
+                let (Ok(other), Ok(unit)) = (self.object(candidate), self.actor(candidate)) else {
+                    continue;
+                };
+                if other.base.flags & 0x888 != 0x800
+                    || (unit.life_state as i32) < 3
+                    || (team == 0x12 && unit.team != 0x12)
+                    || (gate_18e != 0 && self.scientist_actor(candidate).is_err())
+                {
+                    continue;
+                }
+                let Some(position) = other.base.position_words else {
+                    continue;
+                };
+                let delta = word_delta(position, centre).map(f32::from);
+                let [x, y, z] =
+                    axes.map(|axis| axis[0] * delta[0] + axis[1] * delta[1] + axis[2] * delta[2]);
+                if x * x + y * y < radius * radius
+                    && z.abs() < radius
+                    && crossing.is_none_or(|least| z.abs() < least.abs())
+                {
+                    crossing = Some(z);
+                    crossing_at = [x, y];
+                }
+            }
+            views.push(WarpgateView {
+                model,
+                centre,
+                axes,
+                radius,
+                lit: state.word_168 as i32 > 0,
+                nearest: state.word_17c,
+                exit: if state.pelagia {
+                    Some(GateExit::World {
+                        world: crate::pelagia::WORLD,
+                        pair: 0,
+                    })
+                } else if state.word_180 != 0 {
+                    self.linked_exit(state.word_180, state.handle_184)
+                } else {
+                    Some(GateExit::World {
+                        world: state.word_15c,
+                        pair: (state.word_160 as u16).wrapping_sub(1),
+                    })
+                },
+                crossing,
+                crossing_at,
+            });
+        }
+        views
+    }
+
+    /// The way out of the gate linked to one: the actor `handle` names or,
+    /// where online play has yet to name it (0048BF29, at the first
+    /// crossing), the first placed as `reference` says.
+    fn linked_exit(&self, reference: u32, handle: ActorHandle) -> Option<GateExit> {
+        let linked = self.actor_handles()?.peek(handle).or_else(|| {
+            let wanted = (reference as u16).wrapping_sub(1);
+            let placed = |&actor: &ObjectId| {
+                self.object(actor)
+                    .is_ok_and(|object| object.base.placement_word == wanted)
+            };
+            self.actor_list().iter().copied().find(placed)
+        })?;
+        let at = self.object(linked).ok()?.base.position_words?;
+        let words = self.actor(linked).ok()?.rotating.basis.words;
+        let [x, z] = [7, 9].map(|word| -f32::from_bits(words[word]));
+        let heading = x.atan2(z) / std::f32::consts::TAU * 65536.0;
+        Some(GateExit::Gate {
+            at,
+            heading: heading.round() as i32 as u16,
+        })
+    }
+}
+
 fn service<E>(gate: ObjectId, address: u32, error: E) -> WarpgateUpdateError<E> {
     WarpgateUpdateError::Service {
         gate,

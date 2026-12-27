@@ -17,6 +17,7 @@ use crate::{
     model_values::{ModelValueCallback, ModelValueError},
     model_vertices::ModelVertexFault,
     render_resources::{RenderResource, RenderResourceData, RenderResourceError},
+    software_frame::FlatVertex,
     terrain_draw::{TerrainWaterTables, TerrainWaterTile},
 };
 
@@ -61,8 +62,7 @@ mod uv_only_clipping;
 
 /// `PortFixes::hud_laser_top`, set once at startup: on, the laser mine's
 /// HUD icon leaves out its black top face ([`hud_laser_black_top`]).
-pub static HUD_LASER_TOP: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(true);
+pub static HUD_LASER_TOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
 /// The laser mine's HUD icon (`hudlaser`, H8/184).
 const HUD_LASER_MODEL: u16 = 184;
@@ -375,9 +375,9 @@ pub struct PrimitiveCommand<'a> {
     pub scene_fed: bool,
     /// Non-native: the scene feed already has this additive primitive in 3D
     /// (as a [`crate::scene_feed::SceneSurface::Glow`] face, or a laser's
-    /// 3D segments), or it is water spray (`pt_spray.glsl`), so the raster
-    /// still draws it for the primary view while queue emitter capture
-    /// skips it.
+    /// 3D segments), or it is water spray (`pt_spray.glsl`) or a sign for the
+    /// player, which nothing mirrors, so the raster still draws it for the
+    /// primary view while queue emitter capture skips it.
     pub glow_fed: bool,
     /// Non-native: the scene feed's submission of the blended faces this
     /// came from, which a traced face drawn after them may cover
@@ -387,6 +387,13 @@ pub struct PrimitiveCommand<'a> {
     /// blended one over the same corners covers it, so it shows only
     /// through that face's keyed texels.
     pub covered: bool,
+    /// Non-native: a shaft of light (a barrier's beam), as thick as it is
+    /// wide: over a traced world it fades into what it meets, over the
+    /// raster's it lies over the water whole.
+    pub shaft: bool,
+    /// Non-native: how far along its sprite, then across it, an effect quad
+    /// that is only a part of one starts and ends ([`crate::screen_line`]).
+    pub part: Option<[[f32; 2]; 2]>,
     /// Non-native: where the moving model this came from stood in the last
     /// frame, for the Vulkan raster's motion ([`crate::raster_motion`]).
     pub motion: Option<crate::raster_motion::ViewMotion>,
@@ -406,10 +413,11 @@ pub struct PrimitiveCommand<'a> {
     /// mirrors the sky in ([`crate::raster_metal`]).
     pub metal: Option<std::sync::Arc<crate::raster_metal::MetalFace>>,
     /// Non-native, under Vulkan: the exact native screen point of each
-    /// corner, by the packed whole-pixel XY the payload holds
-    /// ([`crate::model_vertices::exact`]). A corner the clipper made keeps
-    /// its whole pixels.
-    pub exact_corners: Vec<(u32, [f32; 2])>,
+    /// corner, and traced its exact depth, by the packed whole-pixel XY and
+    /// the depth the payload holds ([`crate::model_vertices::exact`]), or of
+    /// a line's quad ([`crate::screen_line::LineQuad`]) with the depth it
+    /// draws at. A corner the clipper made keeps its whole pixels and depth.
+    pub exact_corners: Vec<([u32; 2], [f64; 3])>,
 }
 
 impl<'a> PrimitiveCommand<'a> {
@@ -426,6 +434,8 @@ impl<'a> PrimitiveCommand<'a> {
             glow_fed: false,
             feed_order: None,
             covered: false,
+            shaft: false,
+            part: None,
             motion: None,
             water: false,
             ground: false,
@@ -438,15 +448,23 @@ impl<'a> PrimitiveCommand<'a> {
         }
     }
 
-    /// The native screen point a corner whose payload XY is `xy` draws at:
-    /// its exact twin where the command carries one, else its whole pixels.
-    pub fn corner(&self, xy: u32) -> [f32; 2] {
+    /// Where a corner whose payload holds `xy` and `depth` draws: its exact
+    /// twin where the command carries one, else its whole pixels and depth.
+    pub fn corner(&self, xy: u32, depth: u32) -> FlatVertex {
         self.exact_corners
             .iter()
-            .find(|(whole, _)| *whole == xy)
+            .find(|(whole, _)| *whole == [xy, depth])
             .map_or(
-                [f32::from(xy as i16), f32::from((xy >> 16) as i16)],
-                |(_, exact)| *exact,
+                FlatVertex {
+                    x: f32::from(xy as i16),
+                    y: f32::from((xy >> 16) as i16),
+                    depth: f64::from(depth as i32),
+                },
+                |&(_, [x, y, depth])| FlatVertex {
+                    x: x as f32,
+                    y: y as f32,
+                    depth,
+                },
             )
     }
     /// Writes a 32-bit value into the draw command.
@@ -491,7 +509,7 @@ impl<'a> PrimitiveCommand<'a> {
 // corner lists come back here for the next frame's commands, so a primitive
 // costs no heap allocation once the pool has filled.
 const PAYLOAD_POOL_LIMIT: usize = 1 << 16;
-type PayloadPool = (Vec<Vec<Option<u8>>>, Vec<Vec<(u32, [f32; 2])>>);
+type PayloadPool = (Vec<Vec<Option<u8>>>, Vec<Vec<([u32; 2], [f64; 3])>>);
 thread_local! {
     static PAYLOAD_POOL: std::cell::RefCell<PayloadPool> =
         const { std::cell::RefCell::new((Vec::new(), Vec::new())) };
@@ -583,6 +601,11 @@ pub trait PrimitiveHost<'a>: ModelValueCallback {
     ) -> Result<TextureSortIdentity, Self::Error>;
     /// Hands a prepared draw command to the draw queue.
     fn submit(&mut self, command: PrimitiveCommand<'a>) -> Result<(), Self::Error>;
+    /// Whether faces draw at their corners' exact depths (over a traced
+    /// picture), not at their whole ones.
+    fn exact_depths(&mut self) -> bool {
+        true
+    }
 }
 
 /// What preparing one draw instruction produced.

@@ -1,36 +1,44 @@
-//! The active warpgate's lightning, redrawn over the traced world
-//! ([the plan](../../../docs/rt-plans/warpgate-effect.md), option (b)): a
-//! crisp jagged bolt in place of each of retail's arcs and a glint in place
-//! of each of its flares, at retail's own ends and in its sprites' colours,
-//! a new shape each tick. The raster draws them right after the traced
-//! world, added to it and depth-tested against it, so no upscaler smears
-//! them; it skips retail's arcs and flares only while the world is traced.
-//! The gate's program still runs every instruction, its random numbers
-//! included.
+//! A warpgate's lightning, sparks and dust under Vulkan
+//! ([the plan](../../../docs/rt-plans/warpgate-effect.md),
+//! [`crate::scene_warpgate`]): while it wakes, jagged bolts its emitters
+//! throw inward, hair-thin and white-hot in a faint bloom, forking, a new
+//! shape seventeen times a second, lengthening until they meet in the
+//! middle; open, arcs that writhe along the ring without a pause, and leap
+//! to ground that stands in the opening, and, now and then, a bolt to the
+//! ground outside with a glow where it lands; closing,
+//! bolts following the surface in; and the sparks, the dust drawn
+//! in and the puffs of the breach's ring of dust. They are drawn over the
+//! world and the gate's surface, added and depth-tested, after any
+//! upscaler. Retail's own arcs and flares are left out of the picture under
+//! Vulkan; the gate's program still runs every instruction, its random
+//! numbers included.
 
 use crate::d3d_viewport::D3dTlVertex;
-use crate::modern_tuning::GateTuning;
-use crate::scene_feed::{SceneBolt, SceneCamera, SceneGlint};
+use crate::scene_feed::SceneCamera;
+use crate::scene_warpgate::{gate_name, unit, Kind, Particle, SceneGate, Stage, COLD, SHAPES};
 
-/// Segments along a bolt, a power of two: its shape halves its steps.
+/// Segments along an arc, a power of two: its shape halves its steps.
 const SEGMENTS: usize = 32;
-/// Each finer step of a bolt's shape strays this share of the last, so
+/// Each finer step of an arc's shape strays this share of the last, so
 /// the fine kinks of lightning stay.
 const FINER: f32 = 0.7;
 /// Nothing nearer the eye than this many near planes is drawn.
 const NEAREST: f32 = 1.5;
-/// The thinnest core, in native pixels.
+/// How far a fork strays, a share of its length.
+const FORK_JAG: f32 = 0.17;
+/// The thinnest streak or ray, in native pixels.
 const THINNEST: f32 = 0.6;
-/// One spoke in this many throws a fork each tick.
-const FORKS: u64 = 6;
-/// Spokes meeting this close (world units) share a hub.
-const SAME_POINT: f32 = 4.0;
+/// A bolt's white-hot middle; its bloom is [`COLD`].
+const HOT: [f32; 3] = [1.0, 1.0, 1.0];
+/// A bolt's forks: how many, and the shares of its length each runs.
+const FORKS: u64 = 2;
+const FORK_RUNS: [f32; 2] = [0.16, 0.34];
+/// How many shapes a second the arcs along the ring flow through.
+const WRITHES: f64 = 6.0;
+/// The dust's colour.
+const DUST: [f32; 3] = [0.92, 0.8, 0.51];
 
 type Point = [f32; 3];
-
-fn sub(a: Point, b: Point) -> Point {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
 
 fn add(a: Point, b: Point) -> Point {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
@@ -52,46 +60,22 @@ fn cross(a: Point, b: Point) -> Point {
     ]
 }
 
-fn length(a: Point) -> f32 {
-    dot(a, a).sqrt()
-}
-
-/// SplitMix64.
-fn hash(mut x: u64) -> u64 {
-    x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
-    x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-    x ^ (x >> 31)
-}
+use crate::scene_warpgate::hash;
 
 /// A value in -1..1 for `seed`.
 fn signed(seed: u64) -> f32 {
     (hash(seed) >> 40) as f32 / (1u64 << 23) as f32 - 1.0
 }
 
-/// The points from `ends[0]` to `ends[1]` jagged across the line by
-/// midpoint displacement, the first step `jag` of its length at most and
-/// each after it [`FINER`] of the last, pinned at both ends.
-fn jagged(ends: [Point; 2], jag: f32, seed: u64) -> [Point; SEGMENTS + 1] {
-    let along = sub(ends[1], ends[0]);
-    let span = length(along);
-    let mut points = [ends[0]; SEGMENTS + 1];
-    if span <= 0.0 {
-        return points;
-    }
-    let forward = scaled(along, 1.0 / span);
-    // Two directions across the line.
-    let helper = if forward[1].abs() < 0.9 {
-        [0.0, 1.0, 0.0]
-    } else {
-        [1.0, 0.0, 0.0]
-    };
-    let across = cross(forward, helper);
-    let across = scaled(across, 1.0 / length(across));
-    let other = cross(forward, across);
+/// Two offsets across a line at each of its points, in its lengths.
+type Kinks = [[f32; 2]; SEGMENTS + 1];
+
+/// A line's kinks by midpoint displacement: the first step `amplitude` at
+/// most and each after it [`FINER`] of the last, none at either end.
+fn offsets(amplitude: f32, seed: u64) -> Kinks {
     let mut offsets = [[0.0_f32; 2]; SEGMENTS + 1];
     let mut step = SEGMENTS;
-    let mut amplitude = jag * span;
+    let mut amplitude = amplitude;
     while step > 1 {
         let half = step / 2;
         for start in (0..SEGMENTS).step_by(step) {
@@ -104,14 +88,25 @@ fn jagged(ends: [Point; 2], jag: f32, seed: u64) -> [Point; SEGMENTS + 1] {
         amplitude *= FINER;
         step = half;
     }
-    for (index, point) in points.iter_mut().enumerate() {
-        let [a, b] = offsets[index];
-        *point = add(
-            add(ends[0], scaled(along, index as f32 / SEGMENTS as f32)),
-            add(scaled(across, a), scaled(other, b)),
-        );
-    }
-    points
+    offsets
+}
+
+/// An arc's kinks at `clock`, by `seed`: great ones that flow from one
+/// shape into the next, and finer ones over them that jump.
+fn writhing(amplitude: f32, seed: u64, clock: f64) -> Kinks {
+    let beat = clock * WRITHES;
+    let part = beat.fract() as f32;
+    let part = part * part * (3.0 - 2.0 * part);
+    let [now, next] = [0, 1].map(|on| offsets(amplitude, hash(seed ^ (beat as u64 + on))));
+    let fine = offsets(
+        0.4 * amplitude,
+        hash(seed ^ ((clock * SHAPES) as u64) << 20),
+    );
+    std::array::from_fn(|at| {
+        std::array::from_fn(|axis| {
+            now[at][axis] + (next[at][axis] - now[at][axis]) * part + fine[at][axis]
+        })
+    })
 }
 
 /// Where `camera` sees eye-relative `point`: native pixels and view depth,
@@ -159,107 +154,103 @@ struct Strand {
     fades: bool,
 }
 
-/// How many points to each side a strand's direction on screen is taken
-/// over: the jag's finest kinks would swing a wide halo's corners across
-/// each other.
-const STEADY: usize = 3;
+/// How many points of a strand there are to each of its halo's: along the
+/// finest kinks a wide halo would fold over itself.
+const STEADY: usize = 2;
 /// The shares of a strand's length its halo narrows over at each end.
 const TAPER: f32 = 0.15;
+/// The least half-width of a core, in native pixels: under a pixel it breaks
+/// up into dots.
+const HAIR: f32 = 1.0;
 
-/// The fans of a strand along `points`: across it, from nothing at the
-/// halo's edge to the halo's colour at the core's, and the core's colour
-/// along its middle.
-fn strand(camera: &SceneCamera, points: &[Point], look: &Strand, fans: &mut Vec<Vec<D3dTlVertex>>) {
-    let seen: Vec<Option<[f32; 3]>> = points.iter().map(|&point| project(camera, point)).collect();
-    // Its run on screen: a strand seen end on is shorter than its own halo
-    // and folds into slivers, so it is left out; every point's normal turns
-    // the run's way.
-    let (Some(first), Some(last)) = (seen.iter().flatten().next(), seen.iter().flatten().last())
-    else {
-        return;
-    };
-    let run = [last[0] - first[0], last[1] - first[1]];
-    let across_run = [-run[1], run[0]];
-    let middle = 0.5 * (first[2] + last[2]);
-    let widest = (look.halo * camera.focal[0] / middle).max(THINNEST * 3.0);
-    if run[0].hypot(run[1]) < 2.0 * widest {
-        return;
-    }
-    let count = points.len();
-    let across: Vec<Option<[D3dTlVertex; 5]>> = (0..count)
-        .map(|index| {
-            let [x, y, depth] = seen[index]?;
-            let before = seen[index.saturating_sub(STEADY)].unwrap_or([x, y, depth]);
-            let after = seen[(index + STEADY).min(count - 1)].unwrap_or([x, y, depth]);
-            let (dx, dy) = (after[0] - before[0], after[1] - before[1]);
+/// The fans of a line through `points` (native pixels and view depths, none
+/// out of sight), of each one's half-width in native pixels and colour as
+/// `look` has it: the colour along its middle, nothing at its edges. The
+/// edges of two stretches meet, but where it doubles back.
+fn ribbon(
+    camera: &SceneCamera,
+    points: &[Option<[f32; 3]>],
+    look: impl Fn(usize, f32) -> (f32, [f32; 3]),
+    fans: &mut Vec<Vec<D3dTlVertex>>,
+) {
+    let normals: Vec<Option<[f32; 2]>> = points
+        .windows(2)
+        .map(|pair| {
+            let (from, to) = (pair[0]?, pair[1]?);
+            let (dx, dy) = (to[0] - from[0], to[1] - from[1]);
             let length = dx.hypot(dy);
-            if length <= 0.0 {
-                return None;
-            }
-            let mut normal = [-dy / length, dx / length];
-            if normal[0] * across_run[0] + normal[1] * across_run[1] < 0.0 {
-                normal = normal.map(|v| -v);
-            }
-            let along = index as f32 / (count - 1).max(1) as f32;
-            let taper = (along / TAPER).min((1.0 - along) / TAPER).clamp(0.2, 1.0);
-            let fade = if look.fades { 1.0 - along } else { 1.0 };
-            let pixels = camera.focal[0] / depth;
-            let core = (look.core * pixels).max(THINNEST);
-            let halo = (look.halo * pixels * taper).max(core * 3.0);
-            // Each point's five corners across the strand, and their colours.
-            let lanes = [
-                ([0.0; 3], -halo),
-                (look.halo_colour, -core),
-                (look.core_colour, 0.0),
-                (look.halo_colour, core),
-                ([0.0; 3], halo),
-            ];
-            Some(lanes.map(|(colour, out)| {
-                corner(
-                    camera,
-                    [x + normal[0] * out, y + normal[1] * out],
-                    depth,
-                    colour.map(|channel| channel * fade),
-                )
-            }))
+            (length > 1.0e-3).then(|| [-dy / length, dx / length])
         })
         .collect();
-    for pair in across.windows(2) {
-        let (Some(from), Some(to)) = (pair[0], pair[1]) else {
+    for (index, normal) in normals.iter().enumerate() {
+        let (Some(normal), Some(from), Some(to)) = (*normal, points[index], points[index + 1])
+        else {
             continue;
         };
-        for lane in 0..4 {
+        let end = |at: usize, [x, y, depth]: [f32; 3], beside: Option<usize>| {
+            let (half, colour) = look(at, depth);
+            let beside = beside.and_then(|beside| *normals.get(beside)?);
+            let out = beside
+                .map(|other| (other, normal[0] * other[0] + normal[1] * other[1]))
+                .filter(|&(_, same)| same > 0.0)
+                .map_or(normal, |(other, same)| {
+                    [0, 1].map(|axis| (normal[axis] + other[axis]) / (1.0 + same))
+                });
+            [(-half, [0.0; 3]), (0.0, colour), (half, [0.0; 3])].map(|(by, colour)| {
+                corner(camera, [x + out[0] * by, y + out[1] * by], depth, colour)
+            })
+        };
+        let from = end(index, from, index.checked_sub(1));
+        let to = end(index + 1, to, Some(index + 1));
+        for lane in 0..2 {
             fans.push(vec![from[lane], from[lane + 1], to[lane + 1], to[lane]]);
         }
     }
 }
 
-/// A glint where retail drew a flare, `size` its quad's half-diagonal in
-/// native pixels: a soft hot core and four fine rays, turned a new way
-/// each tick.
-fn glint(
+/// The fans of a strand along `points`: its halo, and its core over it.
+fn strand(
     camera: &SceneCamera,
-    glint: &SceneGlint,
-    colour: [f32; 3],
-    look: &GateTuning,
-    seed: u64,
+    points: &[Point; SEGMENTS + 1],
+    look: &Strand,
     fans: &mut Vec<Vec<D3dTlVertex>>,
 ) {
-    let [x, y] = glint.centre;
-    let depth = glint.depth;
-    if depth < camera.near.max(1.0) * NEAREST {
+    let seen = points.map(|point| project(camera, point));
+    let (Some(first), Some(last)) = (seen.iter().flatten().next(), seen.iter().flatten().last())
+    else {
         return;
-    }
-    star(
-        camera,
-        [x, y],
-        depth,
-        glint.size * look.glint,
-        colour,
-        look.brightness,
-        signed(seed) * std::f32::consts::PI,
-        fans,
-    );
+    };
+    let faded = |colour: [f32; 3], along: f32| {
+        colour.map(|channel| channel * if look.fades { 1.0 - along } else { 1.0 })
+    };
+    // A strand seen end on is shorter than its halo is wide: it has none.
+    let run = (last[0] - first[0]).hypot(last[1] - first[1]);
+    let wide = look.halo * camera.focal[0] / (0.5 * (first[2] + last[2]));
+    let halo_colour = look
+        .halo_colour
+        .map(|channel| channel * (run / wide - 1.0).clamp(0.0, 1.0));
+    let steady: Vec<Option<[f32; 3]>> = (0..=SEGMENTS)
+        .step_by(STEADY)
+        .map(|at| {
+            let near = &seen[at.saturating_sub(STEADY / 2)..=(at + STEADY / 2).min(SEGMENTS)];
+            let near: Vec<[f32; 3]> = near.iter().copied().collect::<Option<_>>()?;
+            Some(std::array::from_fn(|axis| {
+                near.iter().map(|at| at[axis]).sum::<f32>() / near.len() as f32
+            }))
+        })
+        .collect();
+    let halo = |at: usize, depth: f32| {
+        let along = (at * STEADY) as f32 / SEGMENTS as f32;
+        let taper = (along / TAPER).min((1.0 - along) / TAPER).clamp(0.2, 1.0);
+        let half = (look.halo * taper * camera.focal[0] / depth).max(3.0 * HAIR);
+        (half, faded(halo_colour, along))
+    };
+    ribbon(camera, &steady, halo, fans);
+    let core = |at: usize, depth: f32| {
+        let half = (look.core * camera.focal[0] / depth).max(HAIR);
+        (half, faded(look.core_colour, at as f32 / SEGMENTS as f32))
+    };
+    ribbon(camera, &seen, core, fans);
 }
 
 /// A star at native `[x, y]` and view depth `depth`, `radius` native pixels
@@ -328,92 +319,347 @@ pub(crate) fn star(
     }
 }
 
-/// The fans that draw `bolts` and `glints` (each with its sprite's colour,
-/// brightest channel one) under `camera` at the tick `clock` names.
-pub fn fans(
+/// A jagged bolt from `from` to `to` (eye-relative), its kinks `jag` of
+/// its length at most and shaped by `seed`, `width` sketch pixels wide
+/// (`pixel` world units each) at `brightness`.
+#[allow(clippy::too_many_arguments)]
+fn bolt(
     camera: &SceneCamera,
-    bolts: &[(SceneBolt, [f32; 3])],
-    glints: &[(SceneGlint, [f32; 3])],
-    look: &GateTuning,
-    clock: u64,
-) -> Vec<Vec<D3dTlVertex>> {
-    let mut fans = Vec::new();
-    let tick = hash(clock);
-    for (index, (bolt, colour)) in bolts.iter().enumerate() {
-        let seed = hash(tick ^ ((index as u64) << 32));
-        let points = jagged(bolt.ends, look.jag, seed);
-        // Each bolt flickers from tick to tick, as retail's arcs do.
-        let flicker = look.brightness * (0.85 + 0.15 * signed(seed ^ 0xe0));
-        let strand_look = Strand {
-            core: bolt.half_width * look.core,
-            halo: bolt.half_width * look.halo,
-            core_colour: colour.map(|channel| (0.45 + 0.55 * channel) * flicker),
-            halo_colour: colour.map(|channel| channel * 0.45 * flicker),
-            fades: false,
-        };
-        strand(camera, &points, &strand_look, &mut fans);
-        // Now and then a short fork off the middle of the bolt.
-        if hash(seed ^ 0xf0) % FORKS == 0 {
-            let from = points[SEGMENTS / 4 + (hash(seed ^ 0xf1) % (SEGMENTS as u64 / 2)) as usize];
-            let along = sub(bolt.ends[1], bolt.ends[0]);
-            let span = length(along);
-            let reach = [0xf2, 0xf3, 0xf4].map(|salt| signed(seed ^ salt) * 0.15 * span);
-            let to = add(add(from, scaled(along, 0.2)), reach);
-            let fork = jagged([from, to], look.jag, seed ^ 0xf5);
-            let fork_look = Strand {
-                core: strand_look.core * 0.6,
-                halo: strand_look.halo * 0.6,
-                core_colour: strand_look.core_colour.map(|channel| channel * 0.8),
-                halo_colour: strand_look.halo_colour.map(|channel| channel * 0.8),
-                fades: true,
-            };
-            strand(camera, &fork, &fork_look, &mut fans);
+    from: Point,
+    to: Point,
+    seed: u64,
+    jag: f32,
+    width: f32,
+    pixel: f32,
+    brightness: f32,
+    fans: &mut Vec<Vec<D3dTlVertex>>,
+) {
+    let kinks = offsets(0.4 * jag, seed);
+    lightning(
+        camera,
+        straight(from, to),
+        &kinks,
+        seed,
+        width,
+        pixel,
+        brightness,
+        fans,
+    );
+}
+
+/// Lightning along `path` ([`jagged`]) with its `kinks`, its forks shaped by
+/// `seed`, `width` sketch pixels wide (`pixel` world units each) at
+/// `brightness`.
+#[allow(clippy::too_many_arguments)]
+fn lightning(
+    camera: &SceneCamera,
+    path: [Point; 3],
+    kinks: &Kinks,
+    seed: u64,
+    width: f32,
+    pixel: f32,
+    brightness: f32,
+    fans: &mut Vec<Vec<D3dTlVertex>>,
+) {
+    let Some((points, length)) = jagged(path, kinks) else {
+        return;
+    };
+    // Hair-thin and white-hot, in a soft faint bloom.
+    let look = |thin: f32, fades: bool| Strand {
+        core: 0.25 * width * pixel * thin,
+        halo: 2.4 * width * pixel * thin,
+        core_colour: HOT.map(|channel| channel * brightness),
+        halo_colour: COLD.map(|channel| channel * 0.2 * brightness),
+        fades,
+    };
+    strand(camera, &points, &look(1.0, false), fans);
+    // Its forks: each leaves it somewhere along it, leaning off its way,
+    // and fades out.
+    for fork in 0..FORKS {
+        let seed = hash(seed ^ (fork + 1) << 20);
+        let at = 5 + (unit(seed) * (SEGMENTS - 12) as f32) as usize;
+        let way = add(points[at + 2], scaled(points[at - 2], -1.0));
+        let way = scaled(way, 1.0 / dot(way, way).sqrt().max(1.0e-6));
+        let lean: Point = std::array::from_fn(|axis| signed(seed ^ (axis as u64 + 7) << 4));
+        let aside = cross(way, lean);
+        let aside = scaled(aside, 1.0 / dot(aside, aside).sqrt().max(1.0e-6));
+        let run = length * (FORK_RUNS[0] + (FORK_RUNS[1] - FORK_RUNS[0]) * unit(seed ^ 0x33));
+        let end = add(
+            points[at],
+            scaled(add(scaled(way, 0.75), scaled(aside, 0.66)), run),
+        );
+        let kinks = offsets(FORK_JAG, seed ^ 0x77);
+        if let Some((points, _)) = jagged(straight(points[at], end), &kinks) {
+            strand(camera, &points, &look(0.7, true), fans);
         }
     }
-    for (index, (spark, colour)) in glints.iter().enumerate() {
-        glint(
+}
+
+/// The straight way from `from` to `to`, as [`jagged`] takes one.
+fn straight(from: Point, to: Point) -> [Point; 3] {
+    [from, scaled(add(from, to), 0.5), to]
+}
+
+/// The points of a line from the first of `path` to its last, bent toward its
+/// middle one, with its `kinks`; and how far apart its ends are. None for no
+/// line.
+fn jagged([from, bow, to]: [Point; 3], kinks: &Kinks) -> Option<([Point; SEGMENTS + 1], f32)> {
+    let along = add(to, scaled(from, -1.0));
+    let length = dot(along, along).sqrt();
+    if length < 1.0 {
+        return None;
+    }
+    let way = scaled(along, 1.0 / length);
+    let lean = if way[1].abs() < 0.9 {
+        [0.0, 1.0, 0.0]
+    } else {
+        [1.0, 0.0, 0.0]
+    };
+    let side = cross(way, lean);
+    let side = scaled(side, 1.0 / dot(side, side).sqrt().max(1.0e-6));
+    let other = cross(way, side);
+    // Off the straight way by twice what its middle one is, at its middle.
+    let bend = add(bow, scaled(add(from, to), -0.5));
+    let points = std::array::from_fn(|index| {
+        let share = index as f32 / SEGMENTS as f32;
+        let [a, b] = kinks[index].map(|kink| kink * length);
+        add(
+            add(
+                from,
+                add(
+                    scaled(along, share),
+                    scaled(bend, 2.0 * share * (1.0 - share)),
+                ),
+            ),
+            add(scaled(side, a), scaled(other, b)),
+        )
+    });
+    Some((points, length))
+}
+
+/// A soft disc at eye-relative `at`, `radius` world units across its
+/// half, facing the eye, `colour` at its middle and nothing at its edge.
+fn glow(
+    camera: &SceneCamera,
+    at: Point,
+    radius: f32,
+    colour: [f32; 3],
+    fans: &mut Vec<Vec<D3dTlVertex>>,
+) {
+    let Some([x, y, depth]) = project(camera, at) else {
+        return;
+    };
+    let reach = radius * camera.focal[0] / depth;
+    if reach < 0.5 {
+        return;
+    }
+    // Its nearest side's depth: at its middle's, the ground before one that
+    // lies on it cut it off along a straight line.
+    let depth = (depth - radius).max(camera.near.max(1.0) * NEAREST);
+    let mut fan = vec![corner(camera, [x, y], depth, colour)];
+    for step in 0..=12 {
+        let angle = step as f32 * std::f32::consts::TAU / 12.0;
+        fan.push(corner(
             camera,
-            spark,
-            *colour,
-            look,
-            hash(tick ^ 0xa0 ^ ((index as u64) << 24)),
+            [x + reach * angle.cos(), y + reach * angle.sin()],
+            depth,
+            [0.0; 3],
+        ));
+    }
+    fans.push(fan);
+}
+
+/// The fans of `gate`'s lightning under `camera`: the waking bolts, the
+/// open ring's arcs, the bolt to the ground, and the closing bolts;
+/// `brightness` the tuning's.
+pub fn bolts(camera: &SceneCamera, gate: &SceneGate, brightness: f32) -> Vec<Vec<D3dTlVertex>> {
+    let mut fans = Vec::new();
+    let radius = gate.radius();
+    let pixel = radius / 84.0;
+    let turn = (gate.clock * SHAPES) as u64;
+    let name = gate_name(gate.key);
+    let roll = |salt: u64| unit(name ^ turn.wrapping_mul(0x1_0001) ^ (salt << 40));
+    let seed = |salt: u64| hash(name ^ turn ^ (salt << 48));
+    // The bolts die away as the film splashes out between them.
+    let (wake, left) = match gate.stage {
+        Stage::Waking(wake) => (wake, 1.0),
+        Stage::Breach(_) => (1.0, 1.0 - gate.open / 0.25),
+        _ => (0.0, 0.0),
+    };
+    match gate.stage {
+        // The emitters' bolts, more of them and longer as the gate wakes,
+        // until they meet in the middle.
+        Stage::Waking(_) | Stage::Breach(_) if wake >= 0.31 && left > 0.0 => {
+            let brightness = brightness * left;
+            let reach = ((wake - 0.32) / 0.5).clamp(0.0, 1.0);
+            let stray = (1.0 - reach) * radius;
+            for (emitter, angle) in gate.emitters() {
+                let salt = emitter as u64;
+                if roll(salt) >= 0.25 + 0.75 * wake {
+                    continue;
+                }
+                let from = gate.ring(angle, 1.0);
+                let inward = scaled(add(gate.centre, scaled(from, -1.0)), reach);
+                let astray = add(
+                    scaled(gate.across, (roll(salt + 16) - 0.5) * stray / radius),
+                    scaled(gate.up, (roll(salt + 32) - 0.5) * stray / radius),
+                );
+                let to = add(add(from, inward), astray);
+                bolt(
+                    camera,
+                    from,
+                    to,
+                    seed(salt),
+                    0.3,
+                    1.1 + wake,
+                    pixel,
+                    brightness,
+                    &mut fans,
+                );
+            }
+        }
+        Stage::Closing(_) => {
+            // To the film's edge, as far in as it has drawn.
+            let edge = 0.9 * (gate.open / 0.6).min(1.0).powf(1.2);
+            for (emitter, angle) in gate.emitters() {
+                let salt = emitter as u64;
+                if roll(salt) >= 0.5 {
+                    continue;
+                }
+                let (from, to) = (gate.ring(angle, 1.0), gate.ring(angle, edge));
+                bolt(
+                    camera,
+                    from,
+                    to,
+                    seed(salt),
+                    0.3,
+                    1.4,
+                    pixel,
+                    brightness,
+                    &mut fans,
+                );
+            }
+        }
+        _ => {}
+    }
+    // The arcs along the ring and into the ground: each flares as it strikes,
+    // flickers and thins out as it breaks, and glows where it stands.
+    for arc in gate.arcs.iter().filter(|arc| arc.lives()) {
+        let brightness = brightness * arc.bright(gate.clock);
+        let [from, to, bow] = [arc.ends[0], arc.ends[1], arc.bow].map(|at| add(gate.centre, at));
+        let kinks = writhing(0.13, arc.seed, gate.clock);
+        let shape = arc.shape(gate.clock);
+        lightning(
+            camera,
+            [from, bow, to],
+            &kinks,
+            shape,
+            1.1,
+            pixel,
+            brightness,
             &mut fans,
         );
+        for (at, wide, bright) in [(from, 13.0, 0.5), (to, 9.0, 0.35)] {
+            let colour = COLD.map(|channel| bright * channel * brightness);
+            glow(camera, at, wide * pixel, colour, &mut fans);
+        }
+    }
+    if let Some(strike) = gate.strike {
+        // The bolt to the ground flickers, a new shape thirty times a
+        // second; the hot point where it lands fades with it.
+        let beat = (gate.clock * 30.0) as u64;
+        let foot = add(gate.centre, strike.ground);
+        if unit(name ^ beat ^ 0x51) < 0.8 {
+            let from = add(gate.centre, strike.from);
+            bolt(
+                camera,
+                from,
+                foot,
+                hash(name ^ beat ^ strike.seed),
+                0.22,
+                2.4,
+                pixel,
+                brightness,
+                &mut fans,
+            );
+        }
+        let colour = HOT.map(|channel| channel * strike.left * brightness);
+        glow(camera, foot, 14.0 * pixel, colour, &mut fans);
     }
     fans
 }
 
-/// The middles of the openings `bolts` span: for each hub three or more
-/// bolts meet at (the gate's spokes), the mean of their far ends, the
-/// ring's corners, which stand still while retail jitters the hub.
-pub fn openings(bolts: &[SceneBolt]) -> Vec<Point> {
-    let mut hubs: Vec<(Point, Vec<Point>)> = Vec::new();
-    for bolt in bolts {
-        for (hub, far) in [(bolt.ends[0], bolt.ends[1]), (bolt.ends[1], bolt.ends[0])] {
-            if let Some((_, corners)) = hubs
-                .iter_mut()
-                .find(|(at, _)| length(sub(*at, hub)) < SAME_POINT)
-            {
-                corners.push(far);
-            } else {
-                hubs.push((hub, vec![far]));
-            }
+/// The fans of a gate's sparks, dust and puffs under `camera`, the gate's
+/// middle at eye-relative `centre`, its light on them `light` (its dust and
+/// puffs show by it); those behind the film of `gate`, where the frame shows
+/// it, are hidden by it.
+pub fn motes(
+    camera: &SceneCamera,
+    centre: Point,
+    particles: &[Particle],
+    light: [f32; 3],
+    gate: Option<&SceneGate>,
+) -> Vec<Vec<D3dTlVertex>> {
+    let mut fans = Vec::new();
+    for particle in particles {
+        let at = add(centre, particle.at);
+        if gate.is_some_and(|gate| gate.hides(at)) {
+            continue;
         }
+        let left = ((1.0 - particle.life / particle.span) * 1.6).clamp(0.0, 1.0);
+        let speed = dot(particle.velocity, particle.velocity).sqrt();
+        // A streak back along its way, or a puff.
+        let (trail, colour, width) = match particle.kind {
+            Kind::Spark => (
+                0.026,
+                [0.62 + 0.38 * left, 0.76 + 0.24 * left, 1.0].map(|channel| channel * left),
+                0.8,
+            ),
+            Kind::Dust => {
+                // It shows as it starts to move, in the gate's light.
+                let shown = (speed / 175.0).min(1.0) * 0.6 * (particle.life * 3.0).min(1.0);
+                let colour: [f32; 3] = std::array::from_fn(|channel| {
+                    DUST[channel] * (0.2 + 0.8 * light[channel].min(1.5)) * shown
+                });
+                (0.035, colour, 1.3)
+            }
+            Kind::Puff => {
+                let radius = 14.0 + particle.life * 60.0;
+                let colour = std::array::from_fn(|channel| {
+                    DUST[channel] * 0.1 * left * (0.3 + 0.7 * light[channel].min(2.5))
+                });
+                glow(camera, at, radius, colour, &mut fans);
+                continue;
+            }
+        };
+        let tail = add(at, scaled(particle.velocity, -trail));
+        let (Some(head), Some(tail)) = (project(camera, at), project(camera, tail)) else {
+            continue;
+        };
+        let (dx, dy) = (head[0] - tail[0], head[1] - tail[1]);
+        let long = dx.hypot(dy);
+        let half = (width * 1.5 * camera.focal[0] / head[2]).max(THINNEST);
+        let (nx, ny) = if long > 1.0e-3 {
+            (-dy / long * half, dx / long * half)
+        } else {
+            (half, 0.0)
+        };
+        let dark = [0.0; 3];
+        // Bright along its middle, nothing at its sides and its tail.
+        fans.push(vec![
+            corner(camera, [head[0], head[1]], head[2], colour),
+            corner(camera, [head[0] + nx, head[1] + ny], head[2], dark),
+            corner(camera, [tail[0], tail[1]], tail[2], dark),
+            corner(camera, [head[0] - nx, head[1] - ny], head[2], dark),
+        ]);
     }
-    hubs.into_iter()
-        .filter(|(_, corners)| corners.len() >= 3)
-        .map(|(_, corners)| {
-            let sum = corners
-                .iter()
-                .fold([0.0; 3], |sum, &corner| add(sum, corner));
-            scaled(sum, 1.0 / corners.len() as f32)
-        })
-        .collect()
+    fans
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::scene_warpgate::{GateRing, RimArc};
 
     fn camera() -> SceneCamera {
         SceneCamera {
@@ -427,70 +673,140 @@ mod tests {
         }
     }
 
-    fn bolt(ends: [Point; 2]) -> SceneBolt {
-        SceneBolt {
-            ends,
-            half_width: 40.0,
-            sprite: 0,
-            look: 0,
+    fn gate(stage: Stage, clock: f64) -> SceneGate {
+        SceneGate {
+            centre: [0.0, 0.0, 1200.0],
+            across: [200.0, 0.0, 0.0],
+            up: [0.0, 200.0, 0.0],
+            stage,
+            open: if stage == Stage::Open { 1.0 } else { 0.0 },
+            clock,
+            shape: GateRing {
+                first: -18.0,
+                sides: 10,
+                corners: 7,
+                ..GateRing::default()
+            },
+            ..SceneGate::default()
         }
     }
 
-    /// A bolt keeps retail's ends, strays from its line within its steps'
-    /// sum (the first `jag` of its length, each finer one [`FINER`] of the
-    /// last), and takes a new shape on the next tick but the same one again
-    /// on the same tick.
-    #[test]
-    fn a_bolt_keeps_its_ends_and_changes_each_tick() {
-        let ends = [[0.0, 0.0, 600.0], [400.0, 0.0, 600.0]];
-        let first = jagged(ends, 0.05, 7);
-        assert_eq!((first[0], first[SEGMENTS]), (ends[0], ends[1]));
-        let strays = first
-            .iter()
-            .map(|point| length(sub(*point, [point[0], 0.0, 600.0])));
-        let most = strays.fold(0.0, f32::max);
-        assert!(most > 2.0 && most < 0.05 * 400.0 / (1.0 - FINER), "{most}");
-        assert_eq!(jagged(ends, 0.05, 7), first);
-        assert_ne!(jagged(ends, 0.05, 8), first);
+    /// Where the fans' brightest corners lie on screen.
+    fn lit(fans: &[Vec<D3dTlVertex>]) -> Vec<[f32; 2]> {
+        fans.iter()
+            .flatten()
+            .filter(|corner| corner.diffuse[2] > 200)
+            .map(|corner| [corner.x, corner.y])
+            .collect()
     }
 
-    /// Bolts in front of the eye give fans; one behind it gives none.
+    /// Asleep there is no lightning; early in the waking none yet; later
+    /// the bolts start on the rim and, fully woken, reach the middle.
     #[test]
-    fn only_what_lies_ahead_is_drawn() {
-        let look = crate::modern_tuning::ModernTuning::defaults()
-            .materials()
-            .gate_of("gatebod")
-            .map(|(_, look)| look.clone())
-            .expect("the gate's tuning");
-        let ahead = [(
-            bolt([[0.0, 0.0, 600.0], [400.0, 0.0, 600.0]]),
-            [0.4, 0.6, 1.0],
-        )];
-        let behind = [(
-            bolt([[0.0, 0.0, -600.0], [400.0, 0.0, -600.0]]),
-            [0.4, 0.6, 1.0],
-        )];
-        assert!(!fans(&camera(), &ahead, &[], &look, 1).is_empty());
-        assert!(fans(&camera(), &behind, &[], &look, 1).is_empty());
+    fn the_waking_bolts_lengthen_to_the_middle() {
+        let camera = camera();
+        assert!(bolts(&camera, &gate(Stage::Asleep, 3.0), 1.0).is_empty());
+        assert!(bolts(&camera, &gate(Stage::Waking(0.2), 3.0), 1.0).is_empty());
+        let nearest = |wake: f32| {
+            (0..40)
+                .flat_map(|turn| {
+                    lit(&bolts(
+                        &camera,
+                        &gate(Stage::Waking(wake), turn as f64 / 17.0),
+                        1.0,
+                    ))
+                })
+                .map(|[x, y]| (x - 960.0).hypot(y - 540.0))
+                .fold(f32::INFINITY, f32::min)
+        };
+        // The ring is 160 pixels out; a young bolt strays, but stays out by
+        // it.
+        assert!(nearest(0.4) > 50.0);
+        assert!(nearest(0.99) < 12.0);
     }
 
-    /// Spokes meeting at one hub give the opening at their far ends'
-    /// middle, wherever the hub is; a chain of arcs alone gives none.
+    /// While it lives an arc runs from one of its ends to the other, bowed
+    /// between them, never the same way for long.
     #[test]
-    fn the_opening_is_the_middle_of_the_spokes_far_ends() {
-        let corners = [
-            [-300.0, 0.0, 0.0],
-            [300.0, 0.0, 0.0],
-            [0.0, 300.0, 0.0],
-            [0.0, -300.0, 0.0],
-        ];
-        let hub = [12.0, -7.0, 0.0];
-        let spokes: Vec<SceneBolt> = corners.iter().map(|&corner| bolt([hub, corner])).collect();
-        assert_eq!(openings(&spokes), vec![[0.0, 0.0, 0.0]]);
-        let chain = [
-            bolt([[0.0, 0.0, 0.0], [100.0, 0.0, 0.0]]),
-            bolt([[100.0, 0.0, 0.0], [200.0, 50.0, 0.0]]),
-        ];
-        assert!(openings(&chain).is_empty());
+    fn an_arc_writhes_between_its_ends() {
+        let camera = camera();
+        let mut arc = RimArc::default();
+        arc.ends = [[200.0, 0.0, 0.0], [0.0, 200.0, 0.0]];
+        arc.bow = [200.0, 200.0, 0.0];
+        arc.span = 1.0;
+        let drawn = |arc: RimArc, clock: f64| {
+            let mut gate = gate(Stage::Open, clock);
+            gate.arcs[0] = arc;
+            lit(&bolts(&camera, &gate, 1.0))
+        };
+        let (now, next) = (drawn(arc, 3.0), drawn(arc, 3.1));
+        // 200 units are 160 pixels there; it bows halfway to its corner.
+        for at in [[1120.0, 540.0], [960.0, 380.0], [1080.0, 420.0]] {
+            let near = |[x, y]: &[f32; 2]| (x - at[0]).hypot(y - at[1]) < 40.0;
+            assert!(now.iter().any(near) && next.iter().any(near), "{at:?}");
+        }
+        assert!(now.contains(&[1120.0, 540.0]) && now.contains(&[960.0, 380.0]));
+        assert_ne!(now, next);
+        arc.life = arc.span;
+        assert!(drawn(arc, 3.0).is_empty());
+    }
+
+    /// The edges of a line's stretches meet at a bend, keep their width where
+    /// it doubles back, and break off where it goes out of sight.
+    #[test]
+    fn a_ribbons_edges_meet() {
+        let camera = camera();
+        let drawn = |points: [Option<[f32; 2]>; 3]| {
+            let points = points.map(|point| point.map(|[x, y]| [x, y, 100.0]));
+            let mut fans = Vec::new();
+            ribbon(&camera, &points, |_, _| (2.0, [1.0; 3]), &mut fans);
+            fans
+        };
+        let at = |corner: &D3dTlVertex| [corner.x, corner.y];
+        let (first, middle) = (Some([100.0, 100.0]), Some([200.0, 100.0]));
+        let bent = drawn([first, middle, Some([300.0, 200.0])]);
+        assert_eq!(bent.len(), 4);
+        assert_eq!(at(&bent[0][3]), at(&bent[2][0]));
+        assert_eq!(at(&bent[1][2]), at(&bent[3][1]));
+        assert!(at(&bent[0][3])[0] > 200.5 && at(&bent[1][2])[0] < 199.5);
+        for fan in drawn([first, middle, Some([100.0, 110.0])]) {
+            for pair in fan.chunks(2) {
+                let wide = (pair[0].x - pair[1].x).hypot(pair[0].y - pair[1].y);
+                assert!((wide - 2.0).abs() < 1.0e-3, "{wide}");
+            }
+        }
+        assert_eq!(drawn([None, middle, first]).len(), 2);
+    }
+
+    /// A spark is a streak along its way, a puff a disc; what lies behind
+    /// the eye or the open film is not drawn.
+    #[test]
+    fn sparks_streak_and_only_ahead() {
+        let camera = camera();
+        let spark = Particle {
+            kind: Kind::Spark,
+            at: [100.0, 0.0, 0.0],
+            velocity: [600.0, 0.0, 0.0],
+            life: 0.1,
+            span: 0.6,
+        };
+        let fans = motes(&camera, [0.0, 0.0, 1200.0], &[spark], [1.0; 3], None);
+        assert_eq!(fans.len(), 1);
+        assert!(fans[0][0].x > fans[0][2].x + 5.0);
+        assert!(motes(&camera, [0.0, 0.0, -1200.0], &[spark], [1.0; 3], None).is_empty());
+        let behind = Particle {
+            at: [100.0, 0.0, 300.0],
+            ..spark
+        };
+        let open = gate(Stage::Open, 0.0);
+        assert!(motes(&camera, open.centre, &[behind], [1.0; 3], Some(&open)).is_empty());
+        let puff = Particle {
+            kind: Kind::Puff,
+            ..spark
+        };
+        assert_eq!(
+            motes(&camera, [0.0, 0.0, 1200.0], &[puff], [1.0; 3], None)[0].len(),
+            14
+        );
     }
 }

@@ -20,17 +20,17 @@ fn triangle(material: u32, rgb: [[u8; 3]; 3]) -> FlatTriangle {
             FlatVertex {
                 x: -4.0,
                 y: 2.0,
-                depth: 64,
+                depth: 64.0,
             },
             FlatVertex {
                 x: 6.0,
                 y: 2.0,
-                depth: 128,
+                depth: 128.0,
             },
             FlatVertex {
                 x: 0.0,
                 y: 8.0,
-                depth: 256,
+                depth: 256.0,
             },
         ],
         mode: 0,
@@ -86,9 +86,9 @@ fn depth_uses_rounded_reciprocal_signed_input_and_unsigned_near_word() {
         [1.0 / 64.0, 1.0 / 128.0, 1.0 / 256.0]
     );
     assert_eq!(result.vertices.map(|v| v.depth), [0.0, 0.5, 0.75]);
-    fixture.vertices[0].depth = -128;
-    fixture.vertices[1].depth = 3;
-    fixture.vertices[2].depth = i32::MAX;
+    fixture.vertices[0].depth = -128.0;
+    fixture.vertices[1].depth = 3.0;
+    fixture.vertices[2].depth = f64::from(i32::MAX);
     let mut renderer = state();
     renderer.near_depth = 0xffff_ffff;
     let result = prepare_flat_triangle(&fixture, renderer);
@@ -170,7 +170,7 @@ fn native_direct3d_vertex_records_match_original_executable() {
         ) {
             vertex.x = xy[0];
             vertex.y = xy[1];
-            vertex.depth = depth;
+            vertex.depth = f64::from(depth);
         }
         let result = prepare_flat_triangle(
             &source,
@@ -198,7 +198,7 @@ fn native_direct3d_vertex_records_match_original_executable() {
 #[test]
 fn zero_depth_keeps_non_finite_native_output() {
     let mut fixture = triangle(0, [[0; 3]; 3]);
-    fixture.vertices[0].depth = 0;
+    fixture.vertices[0].depth = 0.0;
     let output = prepare_flat_triangle(&fixture, state()).vertices[0];
     assert_eq!(output.rhw, f32::INFINITY);
     assert_eq!(output.depth, f32::NEG_INFINITY);
@@ -290,7 +290,7 @@ fn e4_shared_shade_replicates_to_all_corners() {
     assert_eq!(quad.material, MaterialValue::from_raw(0x7fff));
     assert_eq!(quad.rgb, [[128, 64, 32]; 4]);
     assert_eq!(quad.fog, None);
-    assert_eq!(quad.vertices[3].depth, 131);
+    assert_eq!(quad.vertices[3].depth, 131.0);
 }
 
 #[test]
@@ -344,7 +344,7 @@ fn far_flat_triangle_matches_256_original_executions() {
             source.vertices[corner] = FlatVertex {
                 x: [-123.0, 32767.0, 1.0][corner],
                 y: [234.0, -32768.0, 2.0][corner],
-                depth: case["depths"][corner].as_i64().unwrap() as i32,
+                depth: (case["depths"][corner].as_i64().unwrap() as i32).into(),
             };
         }
         let fog = FlatFog {
@@ -425,7 +425,7 @@ fn flat_quads_match_512_original_executions() {
             vertices: std::array::from_fn(|corner| FlatVertex {
                 x: [-123.0, 32767.0, 1.0, -7.0][corner],
                 y: [234.0, -32768.0, 2.0, -9.0][corner],
-                depth: case["depths"][corner].as_i64().unwrap() as i32,
+                depth: (case["depths"][corner].as_i64().unwrap() as i32).into(),
             }),
             mode: word(&case["mode"]),
             material: MaterialValue::from_raw(word(&case["material"])),

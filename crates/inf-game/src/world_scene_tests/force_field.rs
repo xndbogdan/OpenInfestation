@@ -1,13 +1,13 @@
-//! Unit tests for the force field code.
+//! Unit tests for the force fields' and the barriers' draws.
 
 use super::*;
 
-/// What a force field test draws from: Tabuchi (world 9) loaded, with its
-/// field faded in, as after its first half second of updates.
+/// What a force field or barrier test draws from: its world loaded.
 struct FieldWorld {
     assets: FrontendAssets,
     resident: ResidentRuntime,
     world: WorldSession,
+    /// The field, or the barrier.
     field: crate::object_runtime::ObjectId,
     tables: PrimitiveTables,
     camera_inputs: WorldCameraFixture,
@@ -16,10 +16,27 @@ struct FieldWorld {
 }
 
 impl FieldWorld {
+    /// Tabuchi (world 9), with its field faded in, as after its first half
+    /// second of updates.
     fn tabuchi() -> Self {
-        let (assets, resident, mut world, _maps) = load_campaign_world(
+        let mut tabuchi = Self::load(9, |arena, actor| arena.force_field(actor).is_ok());
+        let field = tabuchi.field;
+        let arena = &mut tabuchi.world.arena;
+        assert!(arena.force_field(field).unwrap().on_176);
+        arena
+            .supply_force_field_fade(field, crate::object_runtime::FORCE_FIELD_FADE)
+            .unwrap();
+        tabuchi
+    }
+
+    /// World `mission`, and its first actor that `is` the one to draw.
+    fn load(
+        mission: u32,
+        is: impl Fn(&crate::object_runtime::ObjectArena, crate::object_runtime::ObjectId) -> bool,
+    ) -> Self {
+        let (assets, resident, world, _maps) = load_campaign_world(
             4,
-            9,
+            mission,
             crate::terrain_runtime::TerrainSpacing::Units256,
             crate::world_backend::OfflineWorldLoadPolicy::RetainedManager { text_data: None },
         );
@@ -28,13 +45,8 @@ impl FieldWorld {
             .actor_list()
             .iter()
             .copied()
-            .find(|&actor| world.arena.force_field(actor).is_ok())
-            .expect("Tabuchi's field");
-        assert!(world.arena.force_field(field).unwrap().on_176);
-        world
-            .arena
-            .supply_force_field_fade(field, crate::object_runtime::FORCE_FIELD_FADE)
-            .unwrap();
+            .find(|&actor| is(&world.arena, actor))
+            .expect("the world's field or barrier");
         let tables = PrimitiveTables::from_executable(
             FrontendExecutable::parse(assets.executable_bytes()).unwrap(),
         )
@@ -55,7 +67,7 @@ impl FieldWorld {
         }
     }
 
-    /// The field's centre.
+    /// The field's centre, or the barrier's.
     fn centre(&self) -> [u16; 3] {
         self.world
             .arena
@@ -147,6 +159,8 @@ impl FieldWorld {
                 infrared: false,
                 game: crate::presentation::GameView::Retail,
                 traced_particles: false,
+                gate_bend: false,
+                pelagia_rework: false,
                 game_far: None,
             },
             &mut host,
@@ -201,11 +215,7 @@ fn the_tracer_takes_the_whole_dome_in_and_out_of_view() {
     // Facing it from 4000 short of its centre, as above, and from just
     // past its rim, looking on along +Z, away from it.
     let facing = [x, y.wrapping_add(900), z.wrapping_sub(4000)];
-    let away = [
-        x,
-        y.wrapping_add(300),
-        z.wrapping_add(radius as u16 + 300),
-    ];
+    let away = [x, y.wrapping_add(300), z.wrapping_add(radius as u16 + 300)];
     crate::software_scene::FEED_UNTRACED.set(true);
     let mut glows = Vec::new();
     let mut pixels = Vec::new();
@@ -228,8 +238,33 @@ fn the_tracer_takes_the_whole_dome_in_and_out_of_view() {
     let most = |count: usize| count > whole / 2 && count <= whole;
     assert!(most(facing_on[0] - facing_off[0]), "{glows:?}");
     assert_eq!(facing_on[1], facing_off[1], "{glows:?}");
-    assert_eq!(facing_on[2], facing_off[2], "no discs of the dome: {glows:?}");
+    assert_eq!(
+        facing_on[2], facing_off[2],
+        "no discs of the dome: {glows:?}"
+    );
     assert!(most(away_on[1] - away_off[1]), "{glows:?}");
     assert_eq!(away_on[0], away_off[0], "{glows:?}");
     assert!(pixels[0] > pixels[2], "{pixels:?}");
+}
+
+/// The barriers' beams' light (port option): Level 1's barrier (world 18)
+/// gives the tracer one light a bolt, and both beams of each as shafts of
+/// light for the water to mirror and show, whether it is in the view or
+/// behind the eye.
+#[test]
+fn the_tracer_takes_a_barriers_light_in_and_out_of_view() {
+    let mut barrier = FieldWorld::load(18, |arena, actor| arena.barrier_posts(actor).is_ok());
+    let geometry = barrier.world.arena.barrier_geometry(barrier.field);
+    let bolts = geometry.unwrap().bolts as usize;
+    assert!(bolts > 1);
+    let [x, y, z] = barrier.centre();
+    crate::software_scene::FEED_UNTRACED.set(true);
+    // Looking along +Z, the barrier 1500 ahead, then 1200 behind.
+    let beams = [z.wrapping_sub(1500), z.wrapping_add(1200)].map(|z| {
+        barrier.draw([x, y.wrapping_add(300), z], MenuBasis::INITIAL);
+        let [.., lights, shafts] = crate::software_scene::FEED_GLOWS.take();
+        [lights, shafts]
+    });
+    crate::software_scene::FEED_UNTRACED.set(false);
+    assert_eq!(beams, [[bolts, 2 * bolts]; 2]);
 }

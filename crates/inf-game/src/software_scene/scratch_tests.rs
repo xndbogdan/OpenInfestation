@@ -273,6 +273,8 @@ fn through_original_first_edge(
         tint: None,
         sky: None,
         metal: None,
+        gate: false,
+        apart: None,
     };
     let backend = ModelCommandBackend::new(
         scene.resources,

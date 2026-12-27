@@ -432,17 +432,17 @@ fn flat_packet_reads_exact_geometry_material_and_rgb() {
             FlatVertex {
                 x: 10.0,
                 y: 20.0,
-                depth: 100
+                depth: 100.0
             },
             FlatVertex {
                 x: 30.0,
                 y: 40.0,
-                depth: 200
+                depth: 200.0
             },
             FlatVertex {
                 x: 50.0,
                 y: 60.0,
-                depth: -1
+                depth: -1.0
             },
         ]
     );
@@ -856,7 +856,7 @@ fn far_flat_packet_reads_its_fourth_block_and_rejects_the_near_shape() {
     );
     assert_eq!(triangle.mode, 0x22);
     assert_eq!(triangle.rgb[2], [70, 80, 90]);
-    assert_eq!(triangle.vertices[1].depth, 65);
+    assert_eq!(triangle.vertices[1].depth, 65.0);
     // The near reader keeps rejecting the far callback, and vice versa.
     assert!(matches!(
         read_flat_triangle(&command),

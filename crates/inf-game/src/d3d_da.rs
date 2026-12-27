@@ -118,15 +118,11 @@ pub fn read_da<'a>(command: &PrimitiveCommand<'a>) -> Result<Option<DaTriangle<'
     let mut vertices = [FlatVertex {
         x: 0.,
         y: 0.,
-        depth: 0,
+        depth: 0.,
     }; 3];
     for (i, vertex) in vertices.iter_mut().enumerate() {
         let xy = read(i * 8, "projected XY")?;
-        *vertex = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: read(i * 8 + 4, "signed depth")? as i32,
-        };
+        *vertex = command.corner(xy, read(i * 8 + 4, "signed depth")?);
     }
     // The far color at +0x20 is the device fog color; three fog
     // bytes follow at +0x24. Near packets have no tail.
@@ -228,7 +224,7 @@ pub struct DaTwoPassInputs {
 /// The out-of-block scratch first iteration has no pixel effect
 /// and is dropped. Inputs are finite screen words and depths,
 /// like the backend's own finite-vertex contract.
-pub fn da_second_pass_uv(x: f32, y: f32, depth: i32, inputs: DaTwoPassInputs) -> [f32; 2] {
+pub fn da_second_pass_uv(x: f32, y: f32, depth: f64, inputs: DaTwoPassInputs) -> [f32; 2] {
     let su = (1.0 / inputs.focals[0]) / 256.0;
     let sv = (1.0 / inputs.focals[1]) / 256.0;
     let d = depth as f32;
@@ -282,7 +278,7 @@ fn submit_da(
     Ok(D3dTexturedSubmission {
         vertices: std::array::from_fn(|i| {
             let vertex = triangle.vertices[i];
-            let rhw = (1.0 / f64::from(vertex.depth)) as f32;
+            let rhw = (1.0 / vertex.depth) as f32;
             let (diffuse, specular) = match triangle.fog {
                 Some(fog) if lit => ([255, 255, 255, alpha], da_specular(fog[i])),
                 Some(fog) => {

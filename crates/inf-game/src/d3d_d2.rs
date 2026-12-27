@@ -125,15 +125,11 @@ pub fn read_d2<'a>(command: &PrimitiveCommand<'a>) -> Result<Option<D2Triangle<'
     let mut vertices = [FlatVertex {
         x: 0.,
         y: 0.,
-        depth: 0,
+        depth: 0.,
     }; 3];
     for (i, vertex) in vertices.iter_mut().enumerate() {
         let xy = read(i * 8, "projected XY")?;
-        *vertex = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: read(i * 8 + 4, "signed depth")? as i32,
-        };
+        *vertex = command.corner(xy, read(i * 8 + 4, "signed depth")?);
     }
     let mut shades = [[0; 3]; 3];
     for (corner, shade) in shades.iter_mut().enumerate() {
@@ -193,7 +189,7 @@ pub fn prepare_d2(
     let primary = D3dTexturedSubmission {
         vertices: std::array::from_fn(|i| {
             let vertex = triangle.vertices[i];
-            let rhw = (1.0 / f64::from(vertex.depth)) as f32;
+            let rhw = (1.0 / vertex.depth) as f32;
             let (rgb, specular) = match triangle.shading {
                 TexturedTriangleShading::Far { fog, .. } if flags & 0x30 != 0 => (
                     scaled_shade(

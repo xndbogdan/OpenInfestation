@@ -32,6 +32,7 @@ pub use actor::{
 };
 #[cfg(test)]
 mod class_destructors;
+mod directed;
 mod disposal;
 pub use actor::{
     ActorChildError, ActorChildFactoryCall, ActorChildHost, ActorChildRequest, ActorChildResource,
@@ -198,9 +199,9 @@ pub use actor::{
     FamilyTerrainProbeError, FamilyTerrainProbeMissError, FamilyTerrainProbeMissHost,
     FamilyUpdateClass, FamilyUpdateEffect, FamilyUpdateError, FamilyUpdateHost,
     FamilyUpdateProgress, FamilyUpdateRequest, ForceFieldBits, ForceFieldDome, ForceFieldDrawError,
-    ForceFieldError, ForceFieldHost, ForceFieldState, GateEntry, GateRecord, GrenadeError,
-    GrenadeHost, GrenadeLight, GroundUnitClass, GroundUnitInitializationRequest, GroundUnitState,
-    HeldCameraError, HeldCameraHost, ImplantTakeHost, InstanceCommandAllocation,
+    ForceFieldError, ForceFieldHost, ForceFieldState, GateEntry, GateExit, GateRecord,
+    GrenadeError, GrenadeHost, GrenadeLight, GroundUnitClass, GroundUnitInitializationRequest,
+    GroundUnitState, HeldCameraError, HeldCameraHost, ImplantTakeHost, InstanceCommandAllocation,
     InstanceCommandAllocationError, IntroAdmissionError, IntroAdmissionInputs, IntroCallbackHost,
     IntroStageIntroError, IntroStageIntroScript, IntroStageState, LaserBeam, LaserDrawError,
     LinkedEyeMessage, LinkedEyeState, MiningRigError, MiningRigHost, MiningRigState, MissileError,
@@ -229,16 +230,17 @@ pub use actor::{
     VehicleUpdateHost, VehicleUpdateReport, VehicleUpdateRequest, VehicleUpdateState,
     VehicleWreckPending, WakeParticle, WalkerHelper, WalkerHelperChild, WalkerHelperChildClass,
     WalkerHelperClass, WalkerState, WarpgateError, WarpgatePassError, WarpgatePassHost,
-    WarpgateState, WarpgateTickRequest, WarpgateUpdateError, WarpgateUpdateHost, WorldCameraState,
-    BARRIER_AGE_RESIDUE_APPROXIMATION, BARRIER_MODE_0052F628, BARRIER_TRACE_RESOURCE,
-    CANNON_SHOT_LIFE_MICROS, CAPTURED_STATUS_TEXT, ECM_FLAG, ECM_GLOW_PHASE_APPROXIMATION,
-    FORCE_FIELD_BAND_SPRITE, FORCE_FIELD_BOTTOM_SPRITE, FORCE_FIELD_BOUNCE_CODE,
-    FORCE_FIELD_DECAL_SPRITE, FORCE_FIELD_FADE, FORCE_FIELD_LIGHT_GREY, FORCE_FIELD_LIGHT_RGB,
-    FORCE_FIELD_MODE, FORCE_FIELD_NOT_SECURED_HINT, FORCE_FIELD_NOT_SECURED_TEXT,
-    FORCE_FIELD_SECURED_TEXT, LASER_MODE, LASER_NEGATIVE_TEXTURE_SLOT, LASER_TEXTURE_SLOT,
-    LASER_WIDTH_RESIDUE_APPROXIMATION, MINING_RIG_MINE_CALL, POWERBALL_PARTNER_RESOURCE,
-    POWERBALL_RETIRE_MESSAGE, ROCK_BLASTS, ROCK_GLOW, ROCK_RETIRE_MESSAGE, ROCK_VISUALS,
-    SIREN_SOUND, VEHICLE_COLLISION_PITCH, VEHICLE_COLLISION_SOUND, VEHICLE_HIT_FLASH_RADIUS,
+    WarpgateState, WarpgateTickRequest, WarpgateUpdateError, WarpgateUpdateHost, WarpgateView,
+    WorldCameraState, BARRIER_AGE_RESIDUE_APPROXIMATION, BARRIER_BEAM_WIDTH, BARRIER_MODE_0052F628,
+    BARRIER_TRACE_RESOURCE, CANNON_SHOT_LIFE_MICROS, CAPTURED_STATUS_TEXT, ECM_FLAG,
+    ECM_GLOW_PHASE_APPROXIMATION, FORCE_FIELD_BAND_SPRITE, FORCE_FIELD_BOTTOM_SPRITE,
+    FORCE_FIELD_BOUNCE_CODE, FORCE_FIELD_DECAL_SPRITE, FORCE_FIELD_FADE, FORCE_FIELD_LIGHT_GREY,
+    FORCE_FIELD_LIGHT_RGB, FORCE_FIELD_MODE, FORCE_FIELD_NOT_SECURED_HINT,
+    FORCE_FIELD_NOT_SECURED_TEXT, FORCE_FIELD_SECURED_TEXT, LASER_MODE,
+    LASER_NEGATIVE_TEXTURE_SLOT, LASER_TEXTURE_SLOT, LASER_WIDTH_RESIDUE_APPROXIMATION,
+    MINING_RIG_MINE_CALL, POWERBALL_PARTNER_RESOURCE, POWERBALL_RETIRE_MESSAGE, ROCK_BLASTS,
+    ROCK_GLOW, ROCK_RETIRE_MESSAGE, ROCK_VISUALS, SIREN_SOUND, VEHICLE_COLLISION_PITCH,
+    VEHICLE_COLLISION_SOUND, VEHICLE_HIT_FLASH_RADIUS,
 };
 pub use actor::{
     encode_ball, read_ball_sync, BallError, BallHost, BallState, BallSync, GOAL_WON,

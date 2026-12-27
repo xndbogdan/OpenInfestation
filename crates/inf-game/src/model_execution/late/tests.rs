@@ -129,6 +129,8 @@ fn run<'a, 'b, 't>(
         scratch,
         scratch_scope: scratch_scope.clone(),
         root_exit: None,
+        apart: false,
+        open_groups: 0,
     }
 }
 fn source(runtime: &ResidentRuntime) -> RenderSource<'_> {

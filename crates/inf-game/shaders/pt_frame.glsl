@@ -56,6 +56,10 @@ struct Lamp {
 // The power transformers' cores whose air shimmers (scene_plasma.rs's
 // MOST_HEAT).
 #define HEAT_CORES 4
+// The gates whose surfaces the mirrors show (scene_warpgate.rs's
+// MOST_GATES), and each one's vec4s in frame.gates.
+#define GATES 2
+#define GATE_VECS 7
 
 #ifndef FRAME_SET
 #define FRAME_SET 0
@@ -160,7 +164,7 @@ layout(set = FRAME_SET, binding = FRAME_BINDING, scalar) uniform Frame {
     float thermal_lights;
     float thermal_glowing;
     float thermal_rate;
-    // The frame's deposited lights in the light source buffer.
+    // How many lights the light source buffer holds.
     float light_count;
     // The painted sky's triangles start after the water's; the models'
     // (model_first) after the sky's.
@@ -466,6 +470,17 @@ layout(set = FRAME_SET, binding = FRAME_BINDING, scalar) uniform Frame {
     float heat_count;
     float heat_clock;
     vec4 heat[2 * HEAT_CORES];
+    // How brightly the lava painted on the ground lights what stands by it
+    // (the tuning's water.ground_glow; 0: none).
+    float ground_glow;
+    // The gates' surfaces (scene_warpgate.rs's mirror_floats): how many, and
+    // each one's middle (eye-relative) and how open it is, its across axis
+    // and ripple, its up axis and how far it has closed, the far world's
+    // zenith with the film's seconds, its horizon with the gate's light, its
+    // ground with whether those colours are known, and whether its ring goes
+    // all round with how clear its film is.
+    float gate_count;
+    vec4 gates[GATE_VECS * GATES];
 } frame;
 
 // A lamp's light at eye-relative `position`, before the surface's facing
@@ -538,7 +553,7 @@ vec3 pixel_direction(vec2 pixel) {
 // far plane (the D3D consumers' depth from 1/z), taken a thousandth farther.
 // Retail drew a glow, decal or particle lying on a surface with the same
 // projection as the surface, so its LESSEQUAL test let the later draw win
-// the tie; the traced depth only approximates the raster's rounded one, and
+// the tie; a ray's length and the raster's own depth only come close, and
 // without the slack such overlays flicker as the camera moves.
 float raster_depth(float z) {
     return clamp(1.0 - frame.near / max(z * 1.001, frame.near), 0.0, 1.0);

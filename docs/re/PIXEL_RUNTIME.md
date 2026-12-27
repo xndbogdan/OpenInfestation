@@ -247,21 +247,105 @@ any of it would change the game.
   never reaches.
 - **Normals.** `ModelShades` keeps the world normal each shade slot was lit
   along (`004901B0`'s rotation), so traced models shade smoothly where
-  retail's vertex shading did.
+  retail's vertex shading did. A corner's direction is turned to the side of
+  the face the eye is on, by all the face's corners together: 97 models have
+  corners lit along the face itself (sandbag walls straight up, posts,
+  wings), and turned one by one, rounding picked the side, so a wall flipped
+  between light and dark blocks as the view turned (2026-12-24). A stored
+  direction is often one for all the walls that meet at a corner, and in 92
+  of the 275 models lit that way (the alien base, factories, gun towers,
+  walkers) some point behind one of those walls. Retail only darkens that
+  corner; the tracer lit the walls in rings, halves and hard-edged wedges.
+  *Approximation, traced only*
+  ([`corner_directions`](../../crates/inf-game/src/corner_directions.rs),
+  2026-12-25): such a direction is turned until it stands in front of the
+  wall, the further it leaned behind the nearer to the mean of its walls'
+  own, and for all walls alike that meet there at less than 60 degrees;
+  beyond a harder edge the light breaks anyway, and turned along, the
+  shelters' outer walls lost their light to a small one in the doorway. This
+  is worked out once, from the model's shape at rest, so nothing changes
+  from frame to frame; corners a model moves at run time (the walkers' legs)
+  keep their stored directions. Between corners whose directions blend to a
+  short one, the shader leans to the face's own. The walls that share
+  corners and directions are one surface, all of it flat where two fifths of
+  its area are: walls with a corner lit along them, or one straight out and
+  another far off (sandbag walls, posts, factories, and not rocks or round
+  hulls). Each wall of a flat one is lit closer to straight out of it, along
+  directions turned seven tenths of the way to its own (a factory's wall in
+  the shade, lit like the dome above it, shone blue with the sky, and a
+  sandbag wall the low sun grazed, lit like its top, broke off hard at the
+  next piece). By one share for all, unbent walls that share a direction break
+  no harder in light than in shape; turned by how far off they were, panels
+  nearly flush on the factories' silos did. A wall all of whose directions
+  point behind it is lit like its neighbours in a flat surface (the damaged
+  silos' shells), and from behind in a round one, where it is a thin part's
+  other side (palms' fronds). Seen from behind, a flat wall's directions are
+  mirrored in it, so its top stays its lighter end. Shadow rays leave a model
+  from the curve its corners tell of, but a flat wall from the wall itself
+  (`SceneTriangle::flat_wall`), and one turned from the sun lies in its own
+  shadow up to its edges. The sun's highlight on a flat wall is the soft one of
+  matte paint whatever its metal (roughness 0.75; its reflections keep the
+  metal's): at the factories' 0.35 it lit a silo's panel whole, a hard white
+  triangle beside dark ones. It fades as rain wets the metal, which stays dark
+  but for what it mirrors. Machines' flat panels take it too (the hover bots'
+  wings, the tank bots' guns). A panel whose corners all share one direction
+  (the factories' ramps and roof slopes) is not marked, and keeps the metal's
+  highlight, as does one a factory's shades tell of as round (the top of its
+  left tower).
 - **The tap** ([`scene_capture`](../../crates/inf-game/src/scene_capture.rs))
   runs once per primitive instruction, before preparation, sorting and
   clipping: triangles, quads and fans with their sprite or flat material,
-  backfaces and off-screen parts included. The 1A/1B billboards, blended
-  flats and sprites whose variant blends (flags `0x38`) stay on the
-  raster. Unlit primitives (D8, DA, E0, E2) are
+  backfaces and off-screen parts included. One face is left out: an
+  underside a model stands on, which retail drops seen from behind, seen from
+  above (`hidden_underside`, 2026-12-25). The guns' base plates stuck out of
+  Oolbryte's slopes, wherever the ground falls away under them. A model with
+  lamps of its own keeps its underside for every ray but the eye's: without
+  it an enemy factory's blue light shone out under the walls. A model opens
+  to a view that starts within its walls (`SceneFeedBuilder::end_model`,
+  2026-12-25): the eye misses what retail drops there, the one-sided walls it
+  sees from behind (told by their first triangle, but for some fans) and the
+  fans' triangles that reach nearer than the near clip. What is left starts at
+  that clip (`SceneFeed::cut_near`): the rays start a near distance from the
+  eye, which is nearer than the clip toward the picture's edges, and there the
+  factory's low front wall stood in the picture. The sun's and the lamps' rays
+  meet all of it still (`SceneTriangle::open`), so it keeps its shadow, inside
+  too. For the rays that look for light, bounced or mirrored, it would shut
+  every place in there in: the ground and the inner walls stood in the picture
+  as black blocks, up to 30 % of it in the factory (2026-12-26). So they leave
+  the hull out (`SceneTriangle::hull`: all of the building that is opaque) for
+  what it stands over, which takes the light it would have in the open: an
+  approximation. A ray up from the place tells (`light_mask`), tilted at random
+  by up to 45 degrees, so that this light ends softly at the walls' feet and
+  under a gap in the roof; the strip outside them gets a little of it. A
+  mirror's goes straight up, and the mirror shows the walls the eye sees. The
+  walls themselves cannot tell. Which ones the eye misses changes as it turns:
+  while the light passed those alone, that on a spot in the hangar jumped by up
+  to two thirds of the sky's from one degree to the next (computed). The inner
+  walls, whose fronts face the room, shut it in without them. A wall that glows
+  is met still, for the bounces share its light with its own rays
+  (`emissive_sample`), which leave the same hull out, as the lava's do
+  (`lava_seen`).
+  The game's camera backs into the buildings behind the craft, and their dark
+  insides hid it. Within is where the walls, two-sided ones too, shut in more
+  than half of the view all round, fronts counted against backs. That holds in
+  the buildings the levels place, most of them without floors, and for no lone
+  wall. Where the fronts of inner walls eat it up (the factory's room, behind
+  the enemy spawner's shut door), the backs alone shut in over 0.7 of the view
+  and all together still over 0.1. Of 62,000 computed views of those two and
+  the command base that only such walls hid, 35 stay shut, all by the spawner's
+  half-open door. From anywhere else a wall shows from both sides.
+  The 1A/1B billboards, blended flats and sprites whose variant blends (flags
+  `0x38`) stay on the raster. Unlit primitives (D8, DA, E0, E2) are
   emissive. The sky's backdrop (H8 `0x116`) stays on the raster, which draws
   it before the world; the composite leaves the pixels where the tracer met
   nothing to it, so retail's painted skies stay. The models' built-in
   ground shadows are taken by nobody, since the tracer casts its own. These
   are darkening sprites (H3 flag `0x20`) laid on vertices that opcode 2C (the
   vehicles', with its depth bias) or 2B (round blobs) dropped onto the
-  ground, plus any primitive with a 2C corner. `ModelVertices` remembers
-  which slots 2B projected, as it remembers 2C's biased ones.
+  ground, plus any primitive with a 2C corner (the walkers' leg shadows are
+  lines, opcode 07, and lay beside the traced ones until 2026-12-25).
+  `ModelVertices` remembers which slots 2B projected, as it remembers 2C's
+  biased ones.
 - **Edges** (opcode 07, `model_primitives/edge.rs`) are rods drawn in
   screen space: retail widens the line between two points into a strip of
   its sprite, `parameter` world units to each side at their mean depth,
@@ -549,7 +633,8 @@ any of it would change the game.
   traced water writes its surface's depth, so the raster's sprites below it
   (an explosion under the water) stay hidden, where retail's additive water
   shows them; deep water there hides its bottom too. The pick-ups' additive
-  sprites are the exception (next). From below, the F12
+  sprites (next) and the barriers' beams (below) are the exceptions. From
+  below, the F12
   view under Altair's deep water shows a murky world, as retail's yellow
   fog does.
 - **Sunk pick-ups** (2026-10-25). A token
@@ -824,7 +909,11 @@ any of it would change the game.
     end its fade into the fog's colour, at each pixel's own depth before
     an upscaler blends the pixels: laid after, at the display's depth, a
     skyline's edge took the unfogged far ground behind it and showed a
-    pale rim (2026-12-05). The composite lays it over the sky. By blending
+    pale rim (2026-12-05). The composite lays it over the sky, and the
+    resolve too, for the edges and for a far model's dissolving pixels
+    that show the sky: without it (under the painted sky until 2026-12-24)
+    the Alien Brain's far gates stood before the haze as dark shapes. By
+    blending
     it also covers the raster's painted sky, which takes half of it, since
     retail's skies are mostly lighter than its fog colours.
   - There is no mist under infrared vision. It costs about 0.1 ms a frame
@@ -999,13 +1088,14 @@ any of it would change the game.
   and denoises it with the rest. Shadows then soften with the distance
   from what casts them: palms' fronds blur out from their trunks. Bounce
   and reflection rays keep one ray toward the sun's centre.
-  - **The terminator** (2026-10-23). Every shadow ray leaves from the
-    curved surface the hit triangle's corner normals shade, not its flat
-    facet: the point is projected onto each corner's tangent plane and the
-    three blended by its barycentrics (Hanika's offset), kept only when it
-    lies outward. A slope shaded smooth was shadowed by its own facets in
-    hard dark blocks along the terrain's triangles (Pillier Stren's snow,
-    Oolbryte); a facet whose corners share its normal moves nothing.
+  - **The terminator** (2026-10-23). Every shadow ray but a flat wall's
+    (`SceneTriangle::flat_wall`) leaves from the curved surface the hit
+    triangle's corner normals shade, not its flat facet: the point is
+    projected onto each corner's tangent plane and the three blended by its
+    barycentrics (Hanika's offset), kept only when it lies outward. A slope
+    shaded smooth was shadowed by its own facets in hard dark blocks along
+    the terrain's triangles (Pillier Stren's snow, Oolbryte); a facet whose
+    corners share its normal moves nothing.
   - **The lights' shadows** (2026-10-23). The glows' and the shots' lights
     (kind 2) cast theirs through four rays to points across 40 units, a
     particle's deposited light through two, at a primary hit, the points
@@ -1052,14 +1142,14 @@ any of it would change the game.
   (half-Lambert), shadowed by models and the ground short of the glow.
   A tuning entry may carry a colour of its own, used in place of the
   sprite's, and a glowing model's blended edges light too, at their
-  middles: the warpgate's (`gatebod` H8/63) lightning, its edges with
-  sprites 595 to 597 from the frame's corners to a point in its middle,
-  drawn only while the gate is on, and its flares (1B, sprites 321 to
-  323), light the gate and the ground round it blue-white. The power
-  transformer (`util04` H8/55, terrain furniture of kind 22) lights its
-  pylon and the ground round it orange from its core, one additive edge
-  of sprite 342 from 108 to 282 units up its middle, in the tuning's own
-  colour (2026-10-23).
+  middles. The power transformer (`util04` H8/55, terrain furniture of
+  kind 22) lights its pylon and the ground round it orange from its core,
+  one additive edge of sprite 342 from 108 to 282 units up its middle, in
+  the tuning's own colour (2026-10-23). The warpgate's (`gatebod` H8/63)
+  lightning lit this way until 2026-12-10 (its edges with sprites 595 to
+  597, drawn only while the gate is on, and its flares, 1B with sprites
+  321 to 323, blue-white); its light now comes from its opening, in the
+  colours of the world it leads to (the warpgate below).
 - **The transformer's plasma moves** (2026-12-10, the user: it "looks like
   plasma, so maybe it should behave in a flowy or wavy superheated way").
   Path tracing only; the other renderers draw retail's still core
@@ -1116,11 +1206,11 @@ any of it would change the game.
     the ground in front, 16 units out from its middle, in the plain mean
     of those texels (`CpuTexture::bright_colour`): a light falling off
     round a lamp, in place of the painted wedge.
-  - *The arrows* (`arrow` H8/77): a faint glow in their own lavender
-    (sprite 694, 0.5 over 500 units). It shows on the ground round them
-    in the dark.
-  - *The enemy posts* (`nmepost` H8/397): a faint red glow from their
-    glowing panels and the flare on top (sprites 236 and 282).
+  - *The arrows* (`arrow` H8/77) had a faint glow until 2026-12-24. They
+    are signs for the player and light nothing now (below).
+  - *The enemy posts* (`nmepost` H8/397): a red glow from their glowing
+    panels and the flare on top (sprites 236 and 282), stronger since
+    2026-12-24 (below).
   - *The petrol factory's column* (`petrotfact2` H8/568): the green core
     (sprites 257 and 457) is now a tube up the whole column, the
     transformer's plasma moving up it. It is weak (1.0 over 600 units),
@@ -1173,7 +1263,7 @@ any of it would change the game.
   ([`SELECTOR31_RUNTIME.md`](SELECTOR31_RUNTIME.md#draw)). Under the tracer
   each bolt in flight, read from the pool with the sprite its frame shows,
   becomes a glow light of its own in that sprite's colour, and each laser
-  beam four lights along its aim past the muzzle (the
+  beam one line of light along its aim past the muzzle (the
   gun would shadow a light there), at the tuning's `materials.shots`
   strength and reach. The cannon's shot draws nothing (selector 32); its
   sparks, `0048A0F0`'s class at type 5 (table `0053D2B0`), light a little
@@ -1186,7 +1276,203 @@ any of it would change the game.
   central beam reflected, but the shots come from 2 opposing sides): Dual
   fire plasmas' two bolts fly side by side, 136 apart (the guns at -70 and
   +66), within a quarter of a plasma bolt's 700 reach, so each pair lit and
-  glinted from its middle as one streak.
+  glinted from its middle as one streak. The fire shots of mutants and
+  scientists and the red balls of a power grenade (`004665D0`'s class
+  `00526F20`, tables `00539DF8` and `00539D78`, no light in their frames
+  either) light as the bolts do since 2026-12-24, at `materials.fireballs`.
+- **What glowed without light** (2026-12-24). A survey of all the levels
+  listed what retail draws glowing and the tracer lit nothing with; these
+  light now. Only the tracer's pictures change.
+  - *Electric fences* (`fencev`, `fencebv`, `fenced`, terrain furniture).
+    A span's three bars are additive edges (sprite 342) 32, 64 and 96 units
+    up. They give one line of light at their mean height
+    (`SceneFeedBuilder::bar_glow`), an approximation, which lights and
+    shadows together with the barriers' beams (`beams_light`, below). These
+    lines have 64 places of their own beside the 256 other lights a frame is
+    lit by: Helniazine's 30 spans had put the lamps past them out.
+  - *Red posts* (`nmepost`) and the red outposts' roof sign (`redoutpost`,
+    sprite 349), a lamp each, from behind the eye too.
+  - *Burning wrecks* (`damagelarge` and `damagemedium`; a destroyed turret
+    turns into the second). The tuning had named a model that does not
+    exist (`fire`). The flames run through two sets of sprites, and the
+    second holds about a fifth of the first's light (0.15 against 0.7 of a
+    crystal's), so each set has a strength of its own. Their light was
+    matched by eye, beside a wreck on Altair Prime, to the light retail's
+    burning debris throws there.
+  - *Pursuit ships* (`trilance`): the two engines, a light each.
+  - *Warp power hoops* (`center`), faint at the user's wish.
+  - *The lava painted on Sanrel-Dek's ground*, faint too. It is a texture,
+    so it has no light in the list: a diffuse bounce that meets ground whose
+    texel is far more red than green or blue (its lava by 0.3 to 0.8 of
+    linear light, its rock by 0.02) takes the texel at the tuning's
+    `water.ground_glow` on top (`ground_lava`). The lava itself takes none
+    of it, straight or by way of the radiance cache, or it burnt out at the
+    cliffs' feet: it shows and mirrors as before. Bounces are held to 8
+    times full light, which about half of the lava reaches at the tuned 14,
+    so a higher glow would brighten only the rest.
+  - *Their colour.* Retail draws a model's additive edges (opcode 07) and
+    1B billboards in `0055F268`: the light where an object stands, the
+    world's light for terrain furniture. A fence is orange on Kankutan and
+    red on Helniazine. The lights of the fences, the wrecks and the ships
+    take that hue too (the tuning's `drawn`). Additive faces (E2) keep their
+    sprite's own colour, and so do the lights of the posts and the hoops.
+  - *Cost*, a frame's tracing (an RTX 5080, 1485x928 brought to 2560x1600 by
+    Ray Reconstruction), mean of two runs of each build in turn: beside
+    Kankutan's fences 5.92 to 7.08 ms, Helniazine's 8.94 to 9.23, burning
+    wrecks 5.88 to 6.19, by the lava 6.73 to 6.55. The list of lights goes
+    kind by kind, and a header says where the glows and the lines begin, so
+    a loop can leave out the kinds it has no use for; a bounce weighs and
+    picks its one light in the same walk (`sampled_light`). With every loop
+    over the whole list and two walks a bounce the fences had cost 2.5 ms.
+  - *The rest of the survey* (the user's picks from composite pictures of
+    all of them; the arrows and the bulb stay out). Buildings: the factories'
+    windows (`factory1`), the enemy's factory (`f03base`, `f03charge`), the
+    base on Grach'to (`badihome`), the command buildings (`islebase`), the
+    glass ball with its lightning (`gentrans`), the masts' lightning
+    (`sgenspin`, a line), the pump's jet (`hydromid`, a line), the spawners,
+    the hangars, radars, gate controls, a gate's feet, gun turrets, targets
+    and laser mines. Things that move: hover bots, tank bots, slugs,
+    insects, griffins, rhinos, mantises, crawlers, spiders, the beasts,
+    missiles, trucks, allied ships, the bomb. One plant. And the blast of a
+    big explosion (`exwave*`).
+  - *How strong* (the user's rule: as in real life). A lamp or a power source
+    glows softly on what stands by it, however bright it looks itself; only
+    something huge may flood what is round it, a big explosion. Each strength
+    was picked from pictures of the thing at 100, 50, 25, 10 and 0 per cent of
+    a light, from afar, near by and right under it. The strengths are display
+    tones: a quarter of a light is about half its setting. A lamp shows the
+    more the darker the ground round it: the insect's, faint on Sanrel-Dek,
+    reddened Oolbryte's, and the hovercraft's Stendahl Alpha's, so the walkers'
+    are set by the world where they show most.
+  - *A blast is one flash that dies with it* (`SceneFeedBuilder::blast`).
+    `exwave*`'s pictures keep their colours while the wave thins out; its
+    light follows what it has left (`+44` of the fading visual), so it peaks
+    and is gone with it. It stands in the wave's middle however far that has
+    spread: gathered by distance as a lamp's faces are, it fell apart into up
+    to thirteen full lights just as it died. Blasts of one kind on one spot
+    are one light too: a dying tank sets off four rising cups (`exwave2`) in
+    one tick, a turret up to six and a ring. The same waves round the
+    flamethrower (H13 0x82) and where a craft leaves the water (0x3B) are no
+    blasts and light nothing. By the rule above only the widest dome
+    (`exwave4`, the raised mine's and the alien brain's) floods its valley;
+    the cup, white-hot but not half as wide, had flooded more than it.
+  - *The enemies' lamps depend on which of their parts the game gave them.*
+    On creation it rolls how many are clean and how many overgrown (WORD
+    `+178`, [`ACTOR_RUNTIME.md`](ACTOR_RUNTIME.md#central-derived-actor-and-selector-77)),
+    and each kind of part has its own lamps: the beast's big red one
+    (`deamont4`) stands only on the overgrown body, the lamps of the head and
+    the legs (`ltrhead2`, `bodlegs`) on the clean ones.
+  - *One light gathers the faces of one drawn thing.* Two towers side by side
+    shared a light between them, outside both, and which two did changed with
+    the order the view drew them in, so their light jumped as it turned. Two
+    things' lamps within 64 units of one another are one still: a landing
+    pad's four parts have one each where they meet. The floodlights round a
+    gun tower (four) and a mine tower (eight) are lights of their own: from
+    their middle, inside the tower, one light lit nothing. A mirrored face's
+    twin counts as a face of its own: half the lamps of a factory, of a
+    gate's foot and of the enemy factory's charger were dark.
+  - *How many.* 256 lights have a place (64 until then; Helniazine has 178
+    within reach of one view, and which went without changed with every
+    turn). A lit point does not look at all of them: a grid of 64 by 64 cells
+    over the ground all the lights reach says which touch each cell
+    (`trace.rs`'s `light_cells`, `pt_trace.comp`'s `next_light`), none left
+    out that reaches it.
+  - *Their shadows on the ground.* The coarse ground's own triangles, turned
+    from a wall's low lamp, stood black among lit ones. On the ground a glow
+    asks the smooth surface what it hides (`ground_through`), once a light,
+    as the headlamps do, and its shadow rays test the models alone. Under Ray
+    Reconstruction it casts two of them instead of four, as the beams do.
+  - *Cost of all that*, against the fences' build, a frame's tracing measured
+    as above, in thirteen places: 6.56 to 6.18 ms on average, since the grid
+    and the cheaper shadows save more than the lights cost; the dearest,
+    Helniazine's towers, 8.57 to 7.44. Dearer are Caspadril, 6.38 to 6.65, and
+    the view at an open gate, 6.96 to 7.94, of which the four lamps at its
+    foot take 0.7. The processor takes about as long for a frame's world as
+    2.1.2 does, both built alike: Helniazine 8.1 and now 7.9 ms, Kankutan 6.3
+    and 6.4, Altair Prime 13.2 and 13.5, Pelagia's most crowded place 18.2 and
+    18.7, half a millisecond of it the models past the picture's edges. A face
+    asks the tuning's lamps only where its model has any: asked for every
+    face, the longer list had cost 0.9 ms there.
+  - *Left out:* `powerpad` still (above), and what only the arenas hold (spawn
+    posts, rings, race gates, flag pads, turbo pick-ups, goals).
+  - *Signs* light nothing and nothing mirrors them: the arrows (694) and the
+    glow of the bulb over a colonist with something to say (542). They tell
+    the player something and are no things of the world, so the raster draws
+    them and the tracer never has them (the tuning's `materials.signs`; it
+    would show an arrow under the water, but none of the game's 182 stands
+    there).
+- **The barriers' beams as lights** (2026-12-24). Retail's barrier
+  (`00411090`) lights the ground with two dim pulses under its posts
+  (`00411C50`) and nothing with its beams (`00411570`: sprite 0, additive,
+  in the world's effect colour), which the tracer until now only mirrored in
+  water and metal. Under the tracer each bolt gives a line of light to its
+  farther post in the colour the beam is drawn in, by the beam's length, at
+  the tuning's `materials.barriers` strength (for 1000 units) and reach
+  ([`barrier.rs`](../../crates/inf-game/src/software_scene/barrier.rs)), in
+  the view or out of it. The other beam of each bolt is left out, an
+  approximation: with it the picture beside Level 1's barrier differed by
+  0.65 to 3.27 of 255 on average, nothing that shows, at twice the lights.
+  All of a frame's beams share their shadow rays (`beams_light`): four a lit
+  point, eight without Ray Reconstruction (a water pixel can light two, its
+  bed and what it mirrors), each toward a point of a beam picked by its
+  share of the light. The ground shadows them only from 256 units off, or
+  from half the way to a nearer beam, another approximation: the beams graze
+  it, and a facet turned from them stood dark whole, a hard patch (seen on
+  Oolbryte). The headlamps' march over the smooth ground cured it too, at
+  three times the cost. 500 units from Level 1's barrier a frame's tracing
+  takes 7.3 to 7.5 ms with it, the water below included, and 6.2 to 6.7
+  without (an RTX 5080, 1485x928 brought to 2560x1600 by Ray
+  Reconstruction); over a drive through its lake 8.3 against 6.5. On the
+  other levels it adds 12 to 29 per cent, the most where the beams' reach
+  fills the view (world 13's canyon) or two barriers stand side by side
+  (world 16).
+  - **Where they meet the water and the ground** (the same day). Level 1's
+    barrier stands in its lake, and its beams met the water like a cut. The
+    raster cut the flat ribbons off along one hard line at the water's
+    surface; the tracer left a beam whose middle lies under the water out of
+    what the water mirrors and shows; and retail's plain sum burnt some
+    twenty of them to one white sheet over the sand, blue a step further on
+    over the water. Over a traced world they are drawn as shafts of light
+    now (`PrimitiveCommand::shaft`, `vk_textured_fog.frag`'s `fog_mode` 3):
+    as thick as they are wide (50 units to a side), they fade over that
+    depth into whatever they meet, each screened over what lies behind it,
+    brighter and more saturated to make up for what a screen adds less
+    (`pt_shaft.glsl`). The water mirrors the part of a beam over it and
+    shows the part under it (`sunk_shafts`), each fading in over the same
+    depth and screened over the other beams as the drawn ones are; the
+    mirrored ones are added to the sky and the bank they are mirrored with,
+    since the water dims them all first (screened over those too, the lake
+    lost the beams' light). Its murk and foam take the beams' light without
+    shadows (`beams_on_water`), an approximation: the murk would blur a
+    shadow's edge. OpenGL, the software renderer and Vulkan without path
+    tracing draw the beams' light as retail does, but for thermal vision,
+    which Vulkan traces whatever the setting.
+  - **Whole past the edge of the view** (the same day). Retail joins a
+    beam's two ends on the screen, so it drops the whole beam once its bolt
+    (`00411570`) or its post (`0041187F..00411BF5`) is 64 units or less
+    before the eye. Turning once about a spot 800 units before Level 1's
+    barrier, beams vanished 20 times with part of them still in the
+    picture, the largest over 9% of it. (It also drops the whole barrier
+    outside the view cone, which allows for half its length, `00479570`:
+    Level 1's only from about 1,054 units on, and never with a beam in the
+    picture.) In a level under Vulkan, traced or not, a beam is now the
+    line between its two ends
+    ([`barrier.rs`](../../crates/inf-game/src/software_scene/barrier.rs)'s
+    `beam_parts`): cut 64 units before the eye, fading out from 192, and as
+    wide at each depth as retail draws it there. Each part is two quads side
+    by side, from the light's middle to its edges: across one whole, as wide
+    at both ends though not as deep, the bright middle bent where the raster
+    cuts a quad in two. Untraced, a beam lies over the water's surface
+    whole, as retail's does, or it would end where the part that dips under
+    begins. A barrier out of the view
+    still draws (`whole_barriers`), within retail's distance and without
+    its sparks, which retail makes only in the view. The tracer takes both
+    beams of each bolt from the same ends, so the water mirrors them
+    whichever way the eye looks. A frame between world 16's two barriers
+    takes 10.5 ms with it and without. The briefing's camera view keeps
+    retail's rule untraced (only Vernimab's flies through a barrier, whose
+    last beams go a sixth of a second early), as does thermal vision on a
+    card that cannot trace.
 - **The warpgate's field** ([`scene_field.rs`](../../crates/inf-game/src/scene_field.rs),
   2026-10-22). While a model the tuning's `materials.fields` names draws
   blended edges, the tap keeps their ends. Where most of them meet is the
@@ -1200,31 +1486,284 @@ any of it would change the game.
   lights: it veiled the opening and pumped with the hub's jitter, so the
   gate kept retail's look until the redraw below. The tuning can turn both
   back on.
-- **The warpgate's lightning, redrawn** ([`scene_gate.rs`](../../crates/inf-game/src/scene_gate.rs),
-  2026-10-24, [the warpgate plan](../rt-plans/warpgate-effect.md)'s
-  option b). For a model the tuning's `materials.gates` names (`gatebod`),
-  the tap keeps each blended edge's ends, half-width and sprite (595 to
-  597) as a bolt, and each flare's (1B: 321 to 323) quad, where its command
-  lands, as a glint. Both are fed, so the raster skips retail's arcs and
-  flares, but only while the world is traced; the gate's program still runs
-  every instruction and draws the game's random numbers. Right after the
-  traced world, the raster adds each bolt over it, depth-tested against
-  it, so no upscaler smears them:
-  - a jagged line between retail's ends, new each tick (midpoint
-    displacement over 32 segments from a hash of the clock: the first step
-    `jag` of its length, each finer one 0.7 of the last), flickering a
-    little;
-  - a core and a soft halo across it, untextured additive strips in the
-    sprite's mean colour, the halo narrowing towards the ends, and now and
-    then a short fork fading to its tip;
-  - each glint a disc in its flare's colour (the hub keeps retail's blue,
-    yellow and green), a small hot middle and four fine rays, turned each
-    tick.
-  One steady light stands at the opening's middle while the spokes show:
-  the mean of the far ends of the bolts that meet at one hub (the ring's
-  corners stand still while retail jitters the hub), at `light` (0.5 over
-  600 units, about 0.35 ms of trace at 4K). OpenGL's frames and the game's
-  event log stay the same, byte for byte.
+- **The warpgate**
+  ([`scene_warpgate.rs`](../../crates/inf-game/src/scene_warpgate.rs),
+  [`scene_gate.rs`](../../crates/inf-game/src/scene_gate.rs),
+  [`gate_sound.rs`](../../crates/inf-game/src/gate_sound.rs),
+  `vk_warp.frag`, `gate_glimpse.glsl`, rebuilt 2026-12-10, refined
+  2026-12-23, [the warpgate plan](../rt-plans/warpgate-effect.md)). Vulkan
+  only, traced or not; OpenGL and the software raster draw retail's gate and
+  play retail's sound.
+  - *What it reads.* Each gate's state as its update (0048B3F0) leaves it
+    ([`WarpgateView`](../../crates/inf-game/src/object_runtime/actor/warpgate/update.rs)):
+    its model, lit (`+168`: something eligible within 1200 of the scan
+    point, half the gate's size up it), the nearest thing's distance less
+    its radius (`+17C`; the charge is `(1200 - +17C) / 1200`, as the model
+    callback 0048B330 reads it), where a craft comes out of it (`GateExit`:
+    the world `+15C` at the start `+160` names, or this world out of the
+    gate it is linked to through `+180`, against that one's Z as 0048BFA1
+    turns it), its ring and basis, and how far from its plane and where in
+    the ring the nearest eligible thing is (the pass test's own terms,
+    0048B4EE). Nothing it reads is written.
+  - *The rings.* Three gate models have the effect (the tuning's
+    `gates.rings`: where in the model the opening's middle is and its
+    radius, half the ring's depth, and its inner corners, the emitters):
+    `gate` (H8/62), ten-sided and open at its foot, with seven emitters, 72
+    gates; `gatering` (480), eight-sided and closed all round, Sanrel-Dek's
+    exit to Tabuchi and eleven on the Alien Brain's level; and `gatesmall`
+    (548), Altair Prime's gate for scientists, built a quarter turn round,
+    so its window faces along its X (`turned`). A scientist passes from
+    anywhere within that gate's size, not through the ring, so its film does
+    not move for one. The wrecked gates (286, worlds 23 and 24) and the one
+    with no model (world 20) keep retail's look, as does every gate with
+    `{"materials": {"gates": {"rings": []}}}` in a tuning file. A barrier
+    (selector 69) names model 480 too; only a warpgate's arcs are left out
+    for the effect's, so a barrier's beams stay.
+  - *The stages* (`GateEffects`, kept beside the world, stepped once per
+    drawn frame on the animation clock `00546F30/34`). Asleep: dark, a
+    tick of static on one of its emitters every second or two. Lit, it
+    wakes over 3.5 s (sooner
+    if the charge passes 0.3 to 0.7): the emitters spit sparks, then bolts
+    reach inward, lengthen and meet in the middle, which brightens. The
+    breach, 1.2 s: a flash, the view yanked and shaken, a shock through
+    the air, a ring of dust off the ground and a spray of sparks; as the
+    bolts die the film splashes out from the middle, burning cold and
+    white (`gate_burning`), its strands reaching the ring, thickening and
+    closing up within 0.45 s however fast the craft comes (`gate_hold`),
+    and cools into the window, which heaves and calms.
+    Open: the surface (below); dust streaming in with a swirl; and arcs
+    along the ring without a pause (the user's wish, 2026-12-23), four at
+    once on `gate`'s, seven on `gatering`'s: each leaps from an emitter to
+    the ring beside it, its far end runs on over a stretch no other arc has
+    (0.6 to 1.3 radians) as it stands off the ring and writhes, it breaks
+    after 0.3 to 1.2 s, and within 0.2 s another strikes elsewhere. They
+    shed the sparks that fall off the rim. Now and then, 3 to 13 s after
+    the last and more often sooner, a bolt strikes the ground outside with
+    sparks, a puff and a light there. It leaves the ring's face on the
+    eye's side for ground beside the opening or, where that is steeper than
+    45 degrees or lies more than two radii under the opening's middle, for
+    the first before the gate that is neither, and ends at the first ground
+    in its way. Ground that stands in the opening (from three quarters of
+    the radius under its middle, whole at a fifth; only at `gatering`'s
+    exit on Sanrel-Dek, whose ridge comes up to the middle until its
+    seismic stabiliser is destroyed) draws the gate's lightning: the
+    emitters under it are out, the arcs that have no ring clear of it leap
+    into it instead, 0.12 to 0.45 s each, with sparks and a light where
+    they land, the film is stirred and the line where it meets the ground
+    crackles, and the bolts come 1.8 to 7.8 s apart. The water counts as
+    ground.
+    What comes to cross draws the film to it, touches it where
+    its nose goes in and shows a little way past it, swimming; the
+    crossing (within a quarter radius of the plane, from before it; once
+    until it is half a radius clear) brings a surge of light, a flash, a
+    shock and sparks.
+    Unlit, it closes over 1.5 s: the view in it winds up, holes open in the
+    film, first where it clings to the ring, until it hangs by strands,
+    which part, the bolts follow it in, and it snaps with a flash, a shock
+    and sparks. A gate first seen already lit is shown open. Its sparks and
+    dust are its own (at most 1200), with a random sequence of its own; its
+    film hides those behind it.
+  - *The surface.* A window into the far world behind a film of liquid:
+    each pixel's look goes on through the opening, unbent, as if the two
+    worlds met at the ring, from the start a craft is given there or the
+    gate it comes out of (a craft that starts within 1000 units of a gate
+    is then put 450 before that one, 0048C4F0). The opening stands there as
+    high over the ground as here (raised where the ground beside it would
+    stand in it). In a gate that leans (one on a cliff of Oolbryte's lies
+    nearly on its side) the far world leans with it, upright in its ring.
+    The far world is its own data (`FarWorld`), each world read once as
+    this one starts, and again as the ground's detail or the renderer
+    changes, its overlay leaf activated in a second resident runtime: its
+    tuned zenith and horizon (else H7 words 0x72 and 0x73, or a tuned
+    fog's colour at the horizon), its fog's colour (0x74, which its plain
+    hills keep), its sun (H6 0x37 and the terrain's light direction), its
+    fog, its ground and its water. *Sky:* the game's own sky and cloud pass
+    (`pt_sky_clouds.comp`) fills a second cube (512 a side, in 64 steps
+    where the mirrors' takes 24) for the far world from that place, six
+    faces when the place is new and one a frame after, with its sun's disc;
+    only when the far world has a modern sky and, in plain Vulkan, this
+    frame draws its own, else a gradient of its colours. The Alien Brain's
+    level (worlds 0 and 19) keeps its painted sky, so its ten cloud sprites
+    (`gates.clouds`) stand where retail hangs them, up to 35 degrees;
+    above, where retail's sky is empty, two more bands of the same art
+    close it (made up, an approximation). *Ground:*
+    `ground_walk` runs the look over the far world's height field tile by
+    tile, at the player's ground detail, each tile a sheet between its four
+    corners (`scene_terrain::ground_tiles`), so no ridge is stepped over,
+    and a crest passed closer than a pixel covers its share of it. What it
+    meets takes the tile's texture (`BlendAtlas`, with smaller levels for
+    what is far) in the light the player's renderer would lay it in: its
+    baked shade and the sun's colour in plain Vulkan; traced, the sun by
+    how the ground faces it and the sky's share of its light, as bright as
+    the tracer lets that ground be and dimmed with that world's day
+    (`TerrainMesh::traced_shades`). Its water shows its texture in retail's
+    flat shade of 6 of 15 and mirrors its sky (lava none). *Air:* that
+    world's own, as the player's renderer lays it. Traced: its distance fog
+    and its low mist, over the ground into the haze low over its horizon,
+    which its sun lights, and over its low sky (`air_along`, by the fog
+    grid's own densities, `pt_air.glsl`). Plain Vulkan: retail's, the
+    textured ground fading into plain hills of the fog's colour and those
+    into the horizon's, which veils its low sky too (`sky_veil`). *Left
+    out,* as approximations: its painted moons, star domes and skyline; its
+    buildings, trees and other objects, with the black ground and the
+    shadows they bake under and beside them filled in from the ground round
+    them (`open_shades`); the shadows its ground casts and the light it
+    bounces, which only the tracer of that world has; the lagoon the rework
+    carves in Pelagia; the tilt of a linked gate that leans (the Alien
+    Brain's); and rain and snow. *Film:* `gate_film` sums eight waves over
+    a slow swell, sharp at the crest and in groups as wind-blown water's
+    are, each faded out below a pixel, livelier toward the ring and when
+    stirred, and ripples from up to two touches (a nose going in, a ground
+    strike where it leaves the rim), the short ones ahead of the long as a
+    liquid's skin carries them, dying in 2.6 s. Its slope bends the look,
+    its curve gathers the light into moving lines, and where it gathers, in
+    an uneven lip along the ring and round its tears, it squeezes the view
+    and catches the ring's light in patches; over a dark sky (space, a
+    cave) its waves catch that light all over. The far world's own light
+    wells up in it (`gate_glow`, `gate_welling`): the view stands brighter
+    and fuller of colour, and over it lies light in the hue of that world's
+    horizon at its fullest, in patches that drift, the view open between
+    them, and along the waves' crests; its middle the most, and the more
+    the darker and greyer that horizon, for such a world (Terra Nova's
+    night, behind Level 1's gate) had shown as a dull disc. An exaggeration
+    (the user missed the first version's force).
+    *Where the grounds meet:*
+    between an open ring's feet the film goes down along the ring's own
+    lowest sides into the ground (`gate_rim`), and the two worlds' soils
+    run into each other there (`far_share`) on level ground, from 0.7 radii
+    before its plane to 1.6 past it: this world's goes on in through the
+    middle, the far one's comes out along the feet, in patches that break
+    up by the far soil's own grain, each in its own world's light, so
+    neither the gate's plane nor its rectangle can be seen in the ground,
+    from afar or on the way through. Where the far ground lies more than
+    about a fifth of a radius lower (Sanrel-Dek's ridge, far above Tabuchi's
+    plain), this world's runs on through the film as a ledge and crumbles
+    away beyond it. The film's shine ends at the ground (`foot`: how far
+    down the gate's own axis that is, from the opening's middle or from what
+    is passing). The soil laid before the gate is a colour over the drawn
+    picture, so this world's shadows do not fall on it. One far world is
+    shown per frame, the nearest gate's; a gate to another shows a dark
+    film, as does one whose far world's data does not load, which says so
+    once on stderr.
+  - *The way out* (the user's wish, 2026-12-23: the window hid the craft
+    that had come through it). A gate passes only what comes from before it
+    (0048B86B), so its other side is no way in, and there the film is clear
+    (`GateState::see_through`): this world shows in the ring, neither
+    drawn in nor bent but for a shimmer of a pixel or two, with the far
+    world's light on it, more by the ring and along the crests of the film's
+    waves. It is clear from before the gate too while it stands between the
+    eye and the craft the view follows: at once where a gate already open is
+    first seen so, as at a level's start, else over 0.4 to 0.65 s, so a
+    craft's own way in stays covered. What drives out through a gate from
+    behind sets off no crossing. The scientists' ring has no such side.
+  - *The pull.* `vk_warp.frag`'s surface pass redraws the gate's screen
+    rectangle from a copy: what lies behind the ring's plane (by depth)
+    is drawn toward the gate, unevenly and streaming in. The shift is
+    `rim` (0.25 of the radius) at the ring and nothing at 3.2 radii, so
+    the bend has no edge; more the farther behind the gate a thing stands,
+    whole from about a radius; nothing low down, by the ring's feet; and it
+    swells for a moment at the breach and a crossing and as the gate
+    closes. In the ring, before the breach and in the film's tears, the
+    air swims. A pixel looks no farther than halfway to what stands in
+    front (a pixel and a half clear of its edge) or to the picture's edge,
+    so the shift falls to nothing there; looking right up to either, a run
+    of pixels showed the one place there, a smear.
+    The moved picture is read by a Catmull-Rom curve (`frame_sharp`), so it
+    stays as sharp as it was. The craft and whatever stands in front are
+    left alone. The jolt pass then redraws the whole frame for a breach, a
+    crossing or a snap, and as the waking ends, when the view draws back: a
+    shock only bends the picture as it passes, harder in places, the
+    flash is short (a fifth of a second) and local to the gate, and, with
+    the launcher's "Vulkan: a warpgate opening, crossed or closing jolts
+    the view" (`--gate-bend`, on by default), the view is yanked toward the
+    gate and shaken. The HUD is drawn after both and stays put.
+  - *The light.* Traced, each lit gate is a glow light at the opening in
+    the hue of the far horizon at its fullest, with a little cold light of
+    the gate's own (`spill`; `light`: 0.64 over 3.6 radii, 880 units for
+    `gate`), 2.5 times as strong (`OPEN_LIGHT`) as where its film is clear;
+    a flash adds its own, cold and white and reaching up to half as far
+    again, and each bolt and arc a short one where it meets the ground, or,
+    fainter, stands off the ring (`SceneGate::feet`, 0.31 of that reach),
+    so the ground, the ring, the craft, water, puddles and metal take them,
+    and the dust its gate's.
+    Mirror rays through the opening take the far world's colours and the light
+    that wells up in them through a still film (`mirrored_gates` in
+    `pt_trace.comp`), without its clouds, land, ripples or strands, added to
+    what they meet behind it, and none where the film is clear.
+    Plain Vulkan lights the ground round the gate in the surface pass, from
+    the depth buffer, and where the lightning meets it, then the ring by its
+    arcs, in one before (the feet pass, four lights at most). The colours it
+    lights hold retail's own light of the gate (0048BD40) already, so the
+    open gate adds 0.4 of its own (`RASTER_SHEDS`; whole until 2026-12-25,
+    it washed the ground out and showed its coarse triangles, which face the
+    gate each their own way), its flash all of it. Its screen-space water
+    mirror runs before both, so plain Vulkan's water does not mirror the
+    gate. A second gate in view that leads elsewhere than the nearest shows
+    only that light, cold; plain Vulkan then lights the ground by it cold, and
+    the tracer's light and mirrors have its own world's colours all the same.
+  - *Order.* The frame's gates are set before the world's draws
+    (`set_gate_warp`). What is blended and stands on the eye's side of a
+    gate's plane (an explosion, smoke, a shot) waits (`Held::Gate`) and is
+    drawn over that gate's surface, in its own order, so the window never
+    covers what is before it; of two gates the farther comes first, with its
+    own bolts, sparks and dust (additive depth-tested fans) and what stands
+    before it. Traced: these at the output's size after any upscaler, then
+    the jolt pass, the grade and the HUD. Plain Vulkan: these before the
+    anti-aliasing resolve, the jolt pass after the sky. Retail's arcs and
+    flares are left out of the Vulkan picture (the gate's program still runs
+    every instruction and draws the game's random numbers). Under infrared,
+    which a card that can trace rays always traces, only the bolts, sparks
+    and dust show; on one that cannot, retail's gate.
+  - *The sound* (`gate_sound.rs`; with the Ambience volume above zero,
+    in a playing world). Six sounds are cut from the game's own (H9 slots)
+    the first time a world with such a gate is heard: a rising charge while
+    it wakes (the gate's hum, 0x1A, which 0048BB99 plays, with the impact
+    spark's crack, 0x46, backwards in it), a deep discharge at the breach
+    (the hum alone, twice slowed, with its highs half as fast again, its
+    level evened), a low body while open (the hum, at a steady level, rising
+    in pitch only as the gate shuts), a zap with each ground strike (0x08 at
+    1.76 times its speed, over a soft thump, 0x38), a surge at a crossing
+    (the crack backwards as a swell, with the hum) and an implosion as it
+    shuts (a hiss, 0x42, drawn in, then a puff, 0x41, in three pitched
+    layers that die away slowly). The rim's sparks are silent. The arcs
+    along the ring hum and crackle as the power transformer does (the user's
+    wish, 2026-12-23): one of the ambience's placed sounds (kind `warpgate`)
+    from an open gate the effect draws, within 3000 units, its crackles 0.7
+    to 2.5 s apart, up to 1.4 times as strong with ground in the opening, at
+    the Sound volume as the gate's others are. The hum's fundamental is near
+    58.6 Hz, so slowed to 0.35 to 0.7 of its speed it pulses 20 to 41 times
+    a second, heard as a flutter; the breach made from it has its level
+    evened (`evened`), and nothing follows the picture's flicker or changes
+    pitch at a crossing. The crack itself rings like struck metal (a partial
+    near 1.6 kHz outlasts the rest by 230 ms), so it is never played
+    forwards. Each is placed at the gate, the strike's where the bolt lands.
+    Retail's hum still starts and stops as the game orders; only its level
+    in the mix is held down while these play. Where retail's gate is drawn
+    they stop. They use the ambience's voices, never the game's sound slots.
+  - *Reads only.* Nothing here writes game state, draws a game random
+    number, takes a particle or a sound slot, or reaches the network. A
+    replay through the Altair Prime gate gives the same event log as the
+    build before the effect (`2f54f4d`), 149,124 lines in order with the
+    same random numbers, traced, plain Vulkan, OpenGL and software (the
+    log's source-line tag of one audio call moved; the remastered
+    ambience's lines are set aside, as they vary between two runs of one
+    build). OpenGL's and the software raster's frames along the drive are
+    the same byte for byte. The refinement, replayed the same way against
+    the effect before it (`46ba013`), gives the same again: 149,690 lines
+    traced and 149,124 in each of the others, none different, and the same
+    twelve frames of twelve in OpenGL and software.
+  - *Cost.* GPU time for the whole frame, the open Altair Prime gate
+    filling the view, in hidden fixed-step runs of 400 frames alternated
+    with the effect before the refinement: at 2560x1600 with DLSS ray
+    reconstruction (balanced) 7.5 ms against 7.6; at 3840x2160, path
+    traced, 17.0 against 18.0, and plain Vulkan 3.7 against 4.1. With no
+    gate in sight there is no difference, but for path tracing at
+    3840x2160: 13.8 against 13.4, for a picture the same to the last bit.
+    That is how the driver compiles the longer trace shader, not work it
+    does there: with the mirrored gate taken out of it altogether it took
+    longer still. Each world a gate leads to is read once, on this world's
+    first frame: about 20 ms in plain Vulkan and 50 traced, which lights its
+    ground too (Helniazine's gates lead to five, a quarter of a second).
 - **Shadowed lights** (`TerrainLightSource`). The grid also keeps, as port
   bookkeeping, each deposit since its clear that reached its cells: where,
   how far, and its colour as the cells took it. Particles' deposits
@@ -1245,10 +1784,33 @@ any of it would change the game.
     2. else the lamps' glows within 200 across, its own or a lamp post's
        (the tuning's glows marked `"lamp"`: `marker`'s flare, `lites`,
        `emitarm`, `alliedpost`...), from their middle; those glows then
-       give no light of their own, so a lamp retail lit is lit once (the
-       drawn `marker` lights of worlds 3 and 4, Command Centre's posts),
-       and a lamp retail left unlit (Terra Nova's 20 `marker` posts, the
-       runways' lights, the barricades') lights by its glow;
+       give no light of their own, so a lamp retail lit is lit once, unless
+       the lamp keeps its own light (`"keep"`): then the light beside it
+       gives none instead. Since the audit of 2026-12-26 every tuned lamp
+       but the runway and the enemy silos keeps its light: the marker posts
+       of worlds 3 and 4 were dark (Exxodus's red terrain hid retail's dim
+       red light, 0.078 to 0.39 over 600 to 300, where the glow is 0.62
+       over 800), as were the `lites` street lamps (retail's hidden
+       `tallnone` lights, 0.055 to 0.23 over 400 to 2000, against the
+       glow's 0.49 over 1200), Command Centre's `alliedpost`s (retail's
+       `powerup` lights, 0.039 to 0.33 over 500, against 0.84 times 3.2),
+       the `furn01` furnaces and `fspin01` (retail's fills, 0.23 to 0.62
+       over 500 to 1500), the `emitarm` arms, and the barricades, hangers,
+       posts, miners and pulsers wherever retail's fill could stand by
+       them; their glows now stay and the fills give none, so each emits
+       its tuned light on every world that places it. The runway and the
+       silos do not keep: world 22's one retail-lit runway has a blue light
+       of 0.23 over 2000 (against the glow's 0.31 over 300), and the Force
+       Field's green light (0.12 over 1125 to 2562) is the field's own, so
+       both stay lit by retail's light. A lamp retail left unlit (Terra
+       Nova's 20 `marker` posts, the runways' lights, the barricades')
+       lights by its glow. The power transformer (`util04`) was the first
+       to keep: 8 of the 28 (Luna Azine's row of six, Tabuchi's southern
+       two) stand by a dim fill of retail's (reach 500, colour about 10, 7, 0
+       of 128), and lit by both they were lit twice; from 2026-12-08 that
+       fill took their glow, and up close they lost their orange
+       (2026-12-10, the user: "looks like retail with no orange glow"). The
+       fill now gives none and the glow lights them once.
     3. else the furniture's glowing faces within 200 across (an invisible
        terrain light, model word `powerup`, draws nothing and stands by the
        lamp post it lights for: Command Centre's 37 beside `alliedpost`);
@@ -1263,16 +1825,9 @@ any of it would change the game.
     5. else its object's place, at least 64 above the ground.
     Billboards are the raster's and lay no faces in the feed: a model that
     glows only through them shines from its lamp glow if tuned, else takes
-    its tuned height. The power transformer (`util04`) is a lamp that
-    keeps its own light (`"keep"`): 8 of the 28 (Luna Azine's row of six,
-    Tabuchi's southern two) stand by a dim fill of retail's (reach 500,
-    colour about 10, 7, 0 of 128), and lit by both they were lit twice;
-    from 2026-12-08 that fill took their glow, and up close they lost
-    their orange (2026-12-10, the user: "looks like retail with no orange
-    glow"). The fill now gives none and the glow lights them once. The
-    transformer is also a tube (`"line"`, the user's choice: its light from
-    its tall orange core, not a point): its glow runs along its parts'
-    longest side over the share `"line"` gives
+    its tuned height. The transformer is also a tube (`"line"`, the user's
+    choice: its light from its tall orange core, not a point): its glow
+    runs along its parts' longest side over the share `"line"` gives
     (`SceneFeed::stretch_line_glows`), a light of kind 4 that a primary hit
     takes from 4 points evenly along it, a shadow ray each, and a bounce
     from one at random (`pt_trace.comp`'s `is_tube`). The core is one edge
@@ -1294,7 +1849,9 @@ any of it would change the game.
     colour times `1 - d^2/r^2` in X/Z, the sum within the grid's signed
     bytes), with a shadow ray that stops 160 units short of the source. A
     faint contribution (below 0.08, a debris spark's or a light's far edge)
-    goes without its ray, since explosions shed dozens.
+    goes without its ray, since explosions shed dozens. Of more than 64,
+    those that cannot reach into the view give way first (2026-12-24): a
+    barrier's ten beams behind the eye had put far lights in sight out.
   - **What may shadow.** A particle's light is shadowed by anything, on
     the way to the particle. Nothing shadows an actor's light (a vehicle's
     lamps, a beacon; 2026-10-22). Shadowed by models, the rear glow cast
@@ -1401,7 +1958,13 @@ any of it would change the game.
         headlamps, the facets flashing in the brightest lamp's colour.
         They cost about 0.3 ms more a 4K frame with all four lamps lit.
   - **Glints.** The traced water's glint of a deposited light faces its
-    emitter.
+    emitter. A glow's glints as strongly from every angle: the guns' bolts,
+    the crystals, the craft's own, the transformers'. The light of a model
+    the tuning marks `"drawn"` (a machine's lamps, a missile, a flame, a
+    blast's dome) goes by the water's Fresnel share, and only where the water
+    sees it. Whole, and through its hull, a hovercraft's lay on Caspadril's
+    pale lake as opaque pink blots, 70 of 255 where snow took 9, and a
+    missile's streak on Pelagia's outshone its flame.
   - **On models** (2026-10-22: with path tracing the point
     is to replace retail's lights and trace everything). Retail's
     shade on a model holds the grid under it once in the ambient and once
@@ -1449,10 +2012,18 @@ any of it would change the game.
   picture waited). Made after the title's first frame, they held the Ubi
   Soft video's picture under its running sound: 0.7 s warm, 3.1 s when a
   new build's shaders compile cold (an unchanged build copied to a new
-  path compiled cold too: the driver's cache follows the executable). A
-  depth pass traces unjittered rays
-  at the display's size for the composite, so the raster's later draws still
-  sort against the traced world. FSR 3.1
+  path compiled cold too: the driver's cache follows the executable). Before
+  that line goes, the tracer shows that it sees: it traces a wall in the sun
+  (`State::sees`). NVIDIA's driver 621.24 rarely compiles `pt_trace.comp`, the
+  largest shader by far, into other code than it does otherwise and reports
+  success (3 of some 1,200 fresh compiles on an RTX 5080, 2026-12-26, one of
+  them in a program that did nothing else; no sign of load, memory or hardware
+  in it): the trace then draws nothing, the ground is black, and the driver
+  keeps that code for the later starts. Where the wall comes out black the
+  tracer is compiled again, up to three times, its SPIR-V's generator version
+  counted up, by which the driver takes it for another shader. A depth pass
+  traces unjittered rays at the display's size for the composite, so the
+  raster's later draws still sort against the traced world. FSR 3.1
   ([`vk_device/upscale.rs`](../../crates/inf-game/src/vk_device/upscale.rs);
   chosen by the Upscaler setting) runs through the FidelityFX
   API's library (`amd_fidelityfx_vk.dll`, MIT), loaded from beside the
@@ -1529,11 +2100,12 @@ any of it would change the game.
     candy and Eye candy Extreme). Every additive quad the raster draws
     (particles, the bolts' ten-sprite streaks, models' effect billboards
     and edges) is kept as it is submitted as an emitter, a disc from its
-    native corners (`scene_capture.rs`'s `capture_emitter`), except what
-    lies at the water's level, which mirrors into itself. The nearest 128
-    go to the tracer (binding 26; its texture array is binding 27), which
-    adds those a ray passes, each its sprite facing the ray, to the water's
-    reflection and refraction and to metal's glossy bounce.
+    native corners (`scene_capture.rs`'s `capture_emitter`), except the
+    signs for the player (`materials.signs`) and what lies at the water's
+    level, which mirrors into itself. The nearest 128 go to the tracer
+    (binding 26; its texture array is binding 27), which adds those a ray
+    passes, each its sprite facing the ray, to the water's reflection and
+    refraction and to metal's glossy bounce.
 
   A preset whose exposure, saturation or S-curve differ from 1, 1 and 0
   grades the frame after the world's last draw and before the HUD
@@ -1605,7 +2177,11 @@ any of it would change the game.
   TAA jitters the primary rays as an upscaler would and keeps its own
   history. That history follows each pixel's motion and is clamped to the
   colour's 3x3 neighbourhood (mean and 1.25 spreads in YCoCg), and the new
-  frame takes a tenth. At 4K, FXAA adds 0.14 ms and TAA 0.19 ms.
+  frame takes a tenth. At 4K, FXAA adds 0.14 ms and TAA 0.19 ms. Since
+  2026-12-24 a jittered frame of the display's own size (TAA, or an
+  upscaler at Native AA) also gets the upscalers' unjittered depth pass:
+  against the jittered depth the light strips on slanted walls blinked. At
+  2560x1600 it takes 0.4 ms.
   - **SMAA** runs SMAA.hlsl unmodified through its own language hooks
     (`smaa.glsl`): top-level sampling, as compute shaders need, and its
     edge pass's `discard` as no edge. Its area and search tables upload

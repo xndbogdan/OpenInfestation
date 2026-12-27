@@ -450,6 +450,17 @@ pub fn load_world(
                 sound: state.sound.reborrow(),
             }),
     )?;
+    // Without its vehicle (the start harness's choice) the player loads as a
+    // network game's spectator does.
+    let spectator = state
+        .world_start
+        .harness_spawn
+        .is_some_and(|spawn| spawn.no_acam);
+    let (network, game_mode) = if spectator {
+        (true, 0)
+    } else {
+        (network, game_mode)
+    };
     let respawn = match arena.run_loader_player_setup(network, game_mode, &mut factory)? {
         LoaderPlayerSetup::Respawn(player) => {
             let start = WorldStartContext {

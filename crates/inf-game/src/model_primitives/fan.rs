@@ -5,17 +5,25 @@
 //! Opcode01, near 004966F0 and far 00496C90. These handlers perform fan
 //! rejection and queue original projected triangles; they do not geometrically
 //! clip them. Clipping belongs to the selected renderer callback.
+//!
+//! A triangle with a corner nearer than the near clip (64) is rejected whole,
+//! and its facing is judged from that corner's view coordinates as if they were
+//! screen ones, so a wall beside the eye goes missing. Port option: from
+//! Vulkan's exact view points it is cut at the clip instead ([`cut`]), but for
+//! one of a model the eye is in.
 
 use inf_formats::{ModelFanVertex, ModelFanVertexAttributes, ModelInstructionKind};
 
 use super::{
-    clip_or_skip, flat_sort_depth, projected_vertex, shade_rgb, textured_sort_depth, vertex_depth,
-    vertex_xy, PrimitiveCallback, PrimitiveCommand, PrimitiveError, PrimitiveHost,
+    clip_or_skip,
+    effect::screen_clip,
+    flat_sort_depth, projected_vertex, shade_rgb, textured_sort_depth, vertex_depth, vertex_xy,
+    NativeProjectedVertex, PrimitiveCallback, PrimitiveCommand, PrimitiveError, PrimitiveHost,
     PrimitiveOutcome, PrimitiveState, PrimitiveTables,
 };
 use crate::{
     model_context::ModelDispatch, model_execution::ModelPrimitiveRequest,
-    render_resources::RenderResource,
+    render_resources::RenderResource, screen_line::{before_eye, placed},
 };
 
 /// Material acquisition happens once, before either mirror pass or any culling.
@@ -55,14 +63,18 @@ pub fn prepare_fan<'a, H: PrimitiveHost<'a>>(
             // 004EBDE0 executes for this corner even if culling then rejects it.
             let current = corner(request, record, mirror, textured)?;
             let triangle = [first, previous, current];
+            let passing = passing_eye(request, triangle);
             if remaining_flags & 6 != 0 {
                 remaining_flags &= !2;
-                let xy = [
-                    vertex_xy(request, first.index)?,
-                    vertex_xy(request, previous.index)?,
-                    vertex_xy(request, current.index)?,
-                ];
-                if (u16::from(positive_area(xy)) ^ (remaining_flags & 1)) == mirror {
+                let positive = match passing {
+                    Some(views) => positive_side(views),
+                    None => positive_area([
+                        vertex_xy(request, first.index)?,
+                        vertex_xy(request, previous.index)?,
+                        vertex_xy(request, current.index)?,
+                    ]),
+                };
+                if (u16::from(positive) ^ (remaining_flags & 1)) == mirror {
                     outcome.rejected += 1;
                     if flags & 2 != 0 {
                         break;
@@ -70,6 +82,24 @@ pub fn prepare_fan<'a, H: PrimitiveHost<'a>>(
                     previous = current;
                     continue;
                 }
+            }
+            if let Some(views) = passing {
+                let placed = cut(request, state, triangle, views)?;
+                let commands = outcome.commands;
+                for last in 2..placed.len() {
+                    let part = [placed[0], placed[last - 1], placed[last]];
+                    let clip = part.iter().fold(0, |clip, at| clip | at.vertex.clip);
+                    if tables.clip_acceptance[usize::from(clip)] == 0 {
+                        continue;
+                    }
+                    let key = material.sort_depth(part[0].vertex.depth, state.mode, host)?;
+                    let command = pack(request, state, material, part, key)?;
+                    host.submit(command).map_err(PrimitiveError::Host)?;
+                    outcome.commands += 1;
+                }
+                outcome.rejected += usize::from(outcome.commands == commands);
+                previous = current;
+                continue;
             }
             let (Some(first_clip), Some(previous_clip), Some(current_clip)) = (
                 clip_or_skip(request, first.index)?,
@@ -92,13 +122,13 @@ pub fn prepare_fan<'a, H: PrimitiveHost<'a>>(
             // Native captures mode and first depth before renderer virtual+4.
             // The common helpers query sorting on every accepted triangle,
             // including a texture whose lookup returned the native null value.
-            let key = match material {
-                FanMaterial::Texture(texture) => {
-                    textured_sort_depth(depth, state.mode, texture, host)?
-                }
-                FanMaterial::Flat(_) => flat_sort_depth(depth, state.mode, host)?,
-            };
-            let command = pack(request, state, material, triangle, key)?;
+            let key = material.sort_depth(depth, state.mode, host)?;
+            let placed = [
+                PlacedCorner::native(request, first)?,
+                PlacedCorner::native(request, previous)?,
+                PlacedCorner::native(request, current)?,
+            ];
+            let command = pack(request, state, material, placed, key)?;
             host.submit(command).map_err(PrimitiveError::Host)?;
             outcome.commands += 1;
             previous = current;
@@ -113,11 +143,130 @@ enum FanMaterial<'a> {
     Flat(u32),
 }
 
+impl<'a> FanMaterial<'a> {
+    fn sort_depth<H: PrimitiveHost<'a>>(
+        self,
+        depth: u32,
+        mode: u32,
+        host: &mut H,
+    ) -> Result<u32, PrimitiveError<H::Error>> {
+        match self {
+            FanMaterial::Texture(texture) => textured_sort_depth(depth, mode, texture, host),
+            FanMaterial::Flat(_) => flat_sort_depth(depth, mode, host),
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 struct FanCorner {
     index: usize,
     rgb: [u8; 3],
     uv: Option<[u16; 2]>,
+}
+
+/// A corner where it draws: at its slot's own projection, or where [`cut`]
+/// put it, at a native screen point and depth, unrounded.
+#[derive(Clone, Copy)]
+struct PlacedCorner {
+    corner: FanCorner,
+    vertex: NativeProjectedVertex,
+    exact: Option<[f64; 3]>,
+}
+
+impl PlacedCorner {
+    fn native<E>(
+        request: &ModelPrimitiveRequest<'_>,
+        corner: FanCorner,
+    ) -> Result<Self, PrimitiveError<E>> {
+        Ok(Self {
+            corner,
+            vertex: projected_vertex(request, corner.index)?,
+            exact: None,
+        })
+    }
+}
+
+/// Port option: the exact view points (across, up, depth) of a triangle with a
+/// corner nearer than the near clip, where Vulkan keeps them and the eye is
+/// not in its model.
+fn passing_eye(
+    request: &ModelPrimitiveRequest<'_>,
+    corners: [FanCorner; 3],
+) -> Option<[[f64; 3]; 3]> {
+    if request.vertices.eye_past() <= 0.0 {
+        return None;
+    }
+    let mut near = false;
+    let mut views = [[0.0; 3]; 3];
+    for (view, corner) in views.iter_mut().zip(corners) {
+        near |= request.vertices.slots().get(corner.index)?.projection.bytes[8]? & 0x40 != 0;
+        *view = request
+            .vertices
+            .exact_view(i16::try_from(corner.index).ok()?)?;
+    }
+    near.then_some(views)
+}
+
+/// [`positive_area`] of a triangle however it passes the eye: which side of
+/// its plane the eye is on.
+fn positive_side([a, b, c]: [[f64; 3]; 3]) -> bool {
+    a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
+        + a[2] * (b[0] * c[1] - b[1] * c[0])
+        < 0.0
+}
+
+/// What lies before the near clip of the triangle at `views`, corner after
+/// corner (none, three or four), its texture and shade running on along the
+/// cut edges.
+fn cut<E>(
+    request: &ModelPrimitiveRequest<'_>,
+    state: PrimitiveState,
+    corners: [FanCorner; 3],
+    views: [[f64; 3]; 3],
+) -> Result<Vec<PlacedCorner>, PrimitiveError<E>> {
+    let pieces: [_; 3] = std::array::from_fn(|at| {
+        let FanCorner {
+            rgb: [r, g, b], uv, ..
+        } = corners[at];
+        let [u, v] = uv.unwrap_or_default().map(f64::from);
+        (views[at], [r.into(), g.into(), b.into(), u, v])
+    });
+    before_eye(&pieces)
+        .into_iter()
+        .enumerate()
+        .map(|(own, (at, view, [r, g, b, u, v]))| {
+            if let Some(at) = at {
+                let native = PlacedCorner::native(request, corners[at])?;
+                // One the whole units put before the clip has no screen point.
+                if native.vertex.clip & 0x40 == 0 {
+                    return Ok(native);
+                }
+            }
+            let corner = FanCorner {
+                index: corners[0].index,
+                rgb: [r, g, b].map(|channel| channel.round() as u8),
+                uv: corners[0]
+                    .uv
+                    .map(|_| [u, v].map(|axis| axis.round() as u16)),
+            };
+            Ok(place(state, corner, view, own))
+        })
+        .collect()
+}
+
+/// `corner` at the view point `view`, drawn from the exact point.
+fn place(state: PrimitiveState, corner: FanCorner, view: [f64; 3], own: usize) -> PlacedCorner {
+    let ([xy, depth], exact) = placed(view, &state.projection, own);
+    PlacedCorner {
+        corner,
+        vertex: NativeProjectedVertex {
+            xy,
+            depth,
+            clip: screen_clip(xy, state.projection.viewport),
+            fog: Some(0),
+        },
+        exact: Some(exact),
+    }
 }
 
 fn corner<E>(
@@ -161,7 +310,7 @@ fn pack<'a, E>(
     request: &ModelPrimitiveRequest<'_>,
     state: PrimitiveState,
     material: FanMaterial<'a>,
-    corners: [FanCorner; 3],
+    corners: [PlacedCorner; 3],
     depth: u32,
 ) -> Result<PrimitiveCommand<'a>, PrimitiveError<E>> {
     let textured = matches!(material, FanMaterial::Texture(_));
@@ -173,21 +322,21 @@ fn pack<'a, E>(
         (false, true) => (PrimitiveCallback::FlatTriangleFar, 4),
     };
     let mut command = PrimitiveCommand::new(callback, depth, blocks);
-    let vertices = [
-        projected_vertex(request, corners[0].index)?,
-        projected_vertex(request, corners[1].index)?,
-        projected_vertex(request, corners[2].index)?,
-    ];
-    for (index, vertex) in vertices.iter().enumerate() {
+    for (index, PlacedCorner { vertex, exact, .. }) in corners.iter().enumerate() {
         command.write_u32(index * 8, vertex.xy);
         command.write_u32(index * 8 + 4, vertex.depth);
+        if let Some(exact) = exact {
+            command
+                .exact_corners
+                .push(([vertex.xy, vertex.depth], *exact));
+        }
     }
     command.write_u32(0x18, state.mode);
     match material {
         FanMaterial::Texture(texture) => command.write_texture(0x1c, texture),
         FanMaterial::Flat(word) => command.write_u32(0x1c, word),
     }
-    for (index, corner) in corners.iter().enumerate() {
+    for (index, PlacedCorner { corner, .. }) in corners.iter().enumerate() {
         // Only three bytes were initialized in each temporary color DWORD.
         command.write_rgb(0x20 + index * 4, corner.rgb);
         if let Some([u, v]) = corner.uv {
@@ -198,10 +347,10 @@ fn pack<'a, E>(
     if far {
         let color_offset = if textured { 0x44 } else { 0x2c };
         command.write_u32(color_offset, state.far_color);
-        for (index, vertex) in vertices.iter().enumerate() {
+        for (index, PlacedCorner { corner, vertex, .. }) in corners.iter().enumerate() {
             let fog = vertex.fog.ok_or(PrimitiveError::Unknown {
                 field: "vertex fog byte",
-                index: corners[index].index,
+                index: corner.index,
             })?;
             command.write_byte(color_offset + 4 + index, fog);
         }

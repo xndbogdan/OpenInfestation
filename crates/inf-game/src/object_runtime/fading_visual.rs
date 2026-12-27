@@ -1,4 +1,4 @@
-//! A fading visual (class 22): a visual that fades out, such as the `exwave4`
+//! A fading visual (class 22): a visual that fades out, such as the `exwave2`
 //! shock wave a dying tank makes.
 //!
 //! Class 22: constructor 0042DBE0 over the visual base 0047A030, final

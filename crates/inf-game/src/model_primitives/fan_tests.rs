@@ -827,3 +827,103 @@ fn all_six_retail_fan_models_resolve_textures_and_prepare_actual_triangles() {
         }
     }
 }
+
+/// Slots at view points, projected as retail does, with Vulkan's exact twins.
+struct EyeProjector {
+    points: Vec<[f64; 3]>,
+    cursor: usize,
+}
+
+impl ModelVertexProjector for EyeProjector {
+    type Error = std::convert::Infallible;
+    fn project(
+        &mut self,
+        _: ModelVertexInput,
+        output: &mut ModelVertexProjection,
+    ) -> Result<u32, Self::Error> {
+        let [x, y, depth] = self.points[self.cursor / 2];
+        self.cursor += 1;
+        let (at, clip) = if depth < 64.0 {
+            ([x, y], 0xc0)
+        } else {
+            ([320.0 + 320.0 * x / depth, 240.0 - 240.0 * y / depth], 0x12)
+        };
+        output.write_u32(0, packed(at.map(|axis| axis as i16)));
+        output.bytes[8] = Some(clip);
+        output.bytes[9] = Some(0);
+        Ok(depth as i32 as u32)
+    }
+    fn exact_view_point(&mut self, _: ModelVertexInput, _: [f64; 3]) -> Option<[f64; 3]> {
+        Some(self.points[(self.cursor - 1) / 2])
+    }
+}
+
+/// A wall that runs past the eye on its left, from behind it to far ahead,
+/// drawn as retail does and as Vulkan does: retail's is gone whole, Vulkan's
+/// is cut where the near clip passes it, its texture running on; seen from its
+/// back, neither shows, nor does the wall of a model the eye is in.
+#[test]
+fn a_wall_that_passes_the_eye_is_cut_for_vulkan() {
+    let wall = [
+        [-100.0, -100.0, -400.0],
+        [-100.0, 100.0, -400.0],
+        [-100.0, 100.0, 1600.0],
+        [-100.0, -100.0, 1600.0],
+    ];
+    let draw = |wall: [[f64; 3]; 4], exact: bool, round_eye: bool| {
+        // Flags 2 and 8: culled by its first triangle, textured.
+        let mut fixture = Fixture::new(10, &[[0, 0]; 4]);
+        fixture.vertices = ModelVertices::new_invocation(8);
+        if exact {
+            fixture.vertices.keep_exact([0.0; 3]);
+        }
+        if round_eye {
+            fixture.vertices.set_eye_past(0.0);
+        }
+        let mut projector = EyeProjector {
+            points: wall.to_vec(),
+            cursor: 0,
+        };
+        fixture
+            .vertices
+            .initialize(&fixture.model, &fixture.context, &mut projector)
+            .unwrap();
+        let mut host = Host::fixture();
+        let request = fixture.request(ModelDispatch::Near);
+        let outcome = prepare_fan(&request, state(), &tables(), &mut host).unwrap();
+        (outcome, host.commands)
+    };
+    assert_eq!(draw(wall, false, false).0.commands, 0);
+    assert_eq!(draw(wall, true, true).0.commands, 0);
+    let mut back = wall;
+    back.reverse();
+    assert_eq!(draw(back, true, false).0.commands, 0);
+
+    let (outcome, commands) = draw(wall, true, false);
+    // One triangle keeps a corner before the clip and the other two.
+    assert_eq!((outcome.commands, outcome.rejected), (3, 0));
+    let mut area = 0.0;
+    for command in &commands {
+        let word = |offset| command.read_u32(offset).unwrap();
+        let corners: [_; 3] = std::array::from_fn(|index| {
+            let at = command.corner(word(index * 8), word(index * 8 + 4));
+            (at, word(0x2c + index * 8))
+        });
+        for (at, u) in corners {
+            // On the wall: 100 to the left all along, `u` even along it.
+            assert!(
+                (f64::from(at.x) - (320.0 - 32000.0 / at.depth)).abs() < 1.0,
+                "{at:?}"
+            );
+            assert!(at.depth >= 64.0, "{at:?} {u}");
+        }
+        let [a, b, c] = corners.map(|(at, _)| [f64::from(at.x), f64::from(at.y)]);
+        area += ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2.0;
+    }
+    // The whole trapezoid from the clip (750 high at x -180) to the far end
+    // (30 high at x 300), no gap and nothing twice.
+    assert!(
+        (area - (750.0 + 30.0) / 2.0 * 480.0).abs() < 600.0,
+        "{area}"
+    );
+}

@@ -159,7 +159,7 @@ fn original_resident_frontend_quads_reach_textured_pixels() {
                 let quad = read_textured_quad(command).unwrap().unwrap();
                 assert_eq!(quad.mode, 0);
                 assert_eq!(quad.flags, 0x14); // native additive, no depth writes
-                assert!(quad.vertices.iter().all(|vertex| vertex.depth == 100_000));
+                assert!(quad.vertices.iter().all(|vertex| vertex.depth == 100_000.0));
                 Ok::<(), std::convert::Infallible>(())
             })
             .unwrap(),

@@ -534,6 +534,7 @@ impl State {
             previous.extent == render
                 && previous.camera.native == camera.native
                 && previous.present + 1 == self.presents
+                && !camera.cut
         });
         aa.previous = Some(view);
         let began = std::time::Instant::now();
@@ -1075,6 +1076,7 @@ mod tests {
             native: [640, 480],
             near: 64.0,
             far: 20000.0,
+            cut: false,
         }
     }
 

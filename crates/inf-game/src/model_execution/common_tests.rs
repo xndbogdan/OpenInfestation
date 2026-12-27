@@ -211,6 +211,8 @@ fn inline05_keeps_actual_common_frame_values_views_and_table_in_both_modes() {
             scratch: &scratch,
             scratch_scope: scope,
             root_exit: None,
+            apart: false,
+            open_groups: 0,
         };
         run.program(&mut f, &model.program, 1, &mut host).unwrap();
         assert_eq!(host.callbacks, [1, 2, 3]);
@@ -287,6 +289,8 @@ fn angle_callback_stop_keeps_new_origin_and_value_prefix_without_publication_or_
         scratch: &scratch,
         scratch_scope: scope,
         root_exit: None,
+        apart: false,
+        open_groups: 0,
     };
     assert!(matches!(
         run.program(&mut f, &model.program, 1, &mut host),
@@ -331,6 +335,8 @@ fn inner_primitive_stop_retains_nested_transform_and_completed_phase_prefix() {
         scratch: &scratch,
         scratch_scope: scope,
         root_exit: None,
+        apart: false,
+        open_groups: 0,
     };
     assert!(matches!(
         run.program(&mut f, &model.program, 1, &mut host),
@@ -373,6 +379,8 @@ fn later_invalid_world_range_cannot_erase_completed_raw_projection_prefix() {
         scratch: &scratch,
         scratch_scope: scope,
         root_exit: None,
+        apart: false,
+        open_groups: 0,
     };
     assert!(matches!(
         run.program(&mut f, &model.program, 1, &mut host),
@@ -412,6 +420,8 @@ fn inline_recursion_uses_portable_depth_budget_without_a_new_allocation() {
         scratch: &scratch,
         scratch_scope: scope,
         root_exit: None,
+        apart: false,
+        open_groups: 0,
     };
     assert!(matches!(
         run.program(&mut f, &model.program, 1, &mut host),
@@ -491,6 +501,8 @@ fn independent_normal_range_retains_ambient_and_high_byte_without_header_reseed(
             [2, 2, 4],
         )
         .unwrap();
+    // Nor does it tell how the model itself stood (the brain's eyeball).
+    assert_eq!(shades.turned([1, 2, 3]), None);
     assert_eq!(shades.shade(ModelSlotRef::from_raw(0)).unwrap(), ambient);
     assert_eq!(shades.shade(ModelSlotRef::from_raw(1)).unwrap(), ambient);
     for (slot, normal) in [(2, [1, 2, 3]), (3, [-1, 2, 3])] {
@@ -538,6 +550,8 @@ fn literal_zero_angles_still_run_three_native_rotations_and_normal_restoration()
         scratch: &scratch,
         scratch_scope: scope,
         root_exit: None,
+        apart: false,
+        open_groups: 0,
     };
     run.program(&mut f, &model.program, 1, &mut host).unwrap();
     assert!(host.callbacks.is_empty());

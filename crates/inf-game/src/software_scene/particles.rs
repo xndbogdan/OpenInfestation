@@ -135,6 +135,7 @@ impl<'r, L: ParticleDrawLighting> ParticleDrawHost<'r> for SceneParticleHost<'_,
             radius: sprite.half_size,
             texture: Some(texture),
             color: [255; 3],
+            shaft: false,
         });
         Ok(())
     }

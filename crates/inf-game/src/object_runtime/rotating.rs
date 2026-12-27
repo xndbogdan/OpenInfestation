@@ -116,7 +116,7 @@ impl ObjectArena {
         }
     }
 
-    fn rotating_visual_mut(
+    pub(super) fn rotating_visual_mut(
         &mut self,
         object: ObjectId,
     ) -> Result<&mut RotatingVisual, ObjectError> {

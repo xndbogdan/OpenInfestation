@@ -163,8 +163,11 @@ pub fn add_water(feed: &mut SceneFeed, request: WaterRequest<'_>) -> bool {
                     light: None,
                     cutout: false,
                     own_fog: false,
+                    flat_wall: false,
                     object: None,
                     culled: false,
+                    open: false,
+                    hull: false,
                 });
             }
         }
@@ -329,8 +332,11 @@ mod tests {
                         light: None,
                         cutout: false,
                         own_fog: false,
+                        flat_wall: false,
                         object: None,
                         culled: false,
+                        open: false,
+                        hull: false,
                     });
                 }
             }

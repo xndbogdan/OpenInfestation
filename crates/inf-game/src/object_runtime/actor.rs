@@ -164,8 +164,8 @@ mod barrier;
 pub use barrier::{
     barrier_beam_width, barrier_beams, barrier_draw, BarrierBolt, BarrierDrawError, BarrierError,
     BarrierFit, BarrierGeometry, BarrierHost, BarrierMessage, BarrierProjected, BarrierQuad,
-    BarrierState, BarrierUnwrittenFog, BARRIER_AGE_RESIDUE_APPROXIMATION, BARRIER_MODE_0052F628,
-    BARRIER_TRACE_RESOURCE,
+    BarrierState, BarrierUnwrittenFog, BARRIER_AGE_RESIDUE_APPROXIMATION, BARRIER_BEAM_WIDTH,
+    BARRIER_MODE_0052F628, BARRIER_TRACE_RESOURCE,
 };
 mod dying_effect;
 pub use dying_effect::{DyingEffectError, DyingEffectHost, DyingEffectParticle, DyingEffectState};
@@ -337,8 +337,8 @@ pub use state_change::{
 pub use structure::StructureState;
 pub use terrain::ActorTerrainHost;
 pub use warpgate::{
-    GateEntry, GateRecord, WarpgateError, WarpgatePassError, WarpgatePassHost, WarpgateState,
-    WarpgateTickRequest, WarpgateUpdateError, WarpgateUpdateHost,
+    GateEntry, GateExit, GateRecord, WarpgateError, WarpgatePassError, WarpgatePassHost,
+    WarpgateState, WarpgateTickRequest, WarpgateUpdateError, WarpgateUpdateHost, WarpgateView,
 };
 pub use world_camera::{
     CameraDerivedComponent, CameraDerivedTargetMode, CameraDerivedTargetRequest, CameraDrawRequest,

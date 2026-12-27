@@ -167,6 +167,7 @@ fn the_harness_spawn_replaces_the_starts_position_and_heading() {
     let spawn = crate::harness_start::HarnessSpawn {
         position: Some([31200, 31200]),
         heading: Some(90),
+        no_acam: false,
     };
     let (position, heading) = resolve(Some(spawn));
     assert_eq!([position[0], position[2]], [31200, 31200]);
@@ -181,11 +182,13 @@ fn the_harness_spawn_replaces_the_starts_position_and_heading() {
     let (_, kept) = resolve(Some(crate::harness_start::HarnessSpawn {
         position: Some([31200, 31200]),
         heading: None,
+        no_acam: false,
     }));
     assert_eq!(kept, start_heading);
     let (kept, _) = resolve(Some(crate::harness_start::HarnessSpawn {
         position: None,
         heading: Some(-90),
+        no_acam: false,
     }));
     assert_eq!([kept[0], kept[2]], [1000, 2000]);
 }

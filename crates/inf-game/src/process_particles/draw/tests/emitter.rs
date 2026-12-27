@@ -80,6 +80,7 @@ fn emitter_draw_executes_real_ret_policy_without_reading_unwritten_animation_fie
         },
         terrain: None,
         keep_within: None,
+        whole: false,
     };
     let report = pool.draw_particles(request, executable, &mut NoCalls);
     assert_eq!(report.visited, 1);

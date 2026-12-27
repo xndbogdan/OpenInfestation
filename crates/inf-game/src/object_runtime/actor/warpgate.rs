@@ -520,7 +520,9 @@ fn start_offset(bits: u32) -> u16 {
 mod pass;
 pub use pass::{GateEntry, GateRecord, WarpgatePassError, WarpgatePassHost};
 mod update;
-pub use update::{WarpgateTickRequest, WarpgateUpdateError, WarpgateUpdateHost};
+pub use update::{
+    GateExit, WarpgateTickRequest, WarpgateUpdateError, WarpgateUpdateHost, WarpgateView,
+};
 
 #[cfg(test)]
 #[path = "warpgate_tests.rs"]

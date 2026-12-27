@@ -72,12 +72,13 @@ pub struct FlatTriangle {
     pub rgb: [[u8; 3]; 3],
 }
 
-/// A vertex of a flat polygon: its screen position and depth.
+/// A vertex of a flat polygon: its screen position and depth, retail's whole
+/// signed DWORD or an exact twin's ([`PrimitiveCommand::corner`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FlatVertex {
     pub x: f32,
     pub y: f32,
-    pub depth: i32,
+    pub depth: f64,
 }
 
 /// Everything that can go wrong while drawing a polygon on the CPU.
@@ -206,7 +207,7 @@ pub fn read_dc_triangle(
     let mut vertices = [FlatVertex {
         x: 0.0,
         y: 0.0,
-        depth: 0,
+        depth: 0.0,
     }; 3];
     for (index, vertex) in vertices.iter_mut().enumerate() {
         let xy = command
@@ -215,11 +216,7 @@ pub fn read_dc_triangle(
         let depth = command
             .read_u32(index * 8 + 4)
             .ok_or_else(|| unknown("projected depth", index * 8 + 4))?;
-        *vertex = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: depth as i32,
-        };
+        *vertex = command.corner(xy, depth);
     }
     let mode = command
         .read_u32(0x18)
@@ -284,7 +281,7 @@ fn read_flat_layout(
     let mut vertices = [FlatVertex {
         x: 0.0,
         y: 0.0,
-        depth: 0,
+        depth: 0.0,
     }; 3];
     for (index, vertex) in vertices.iter_mut().enumerate() {
         let xy = command
@@ -293,11 +290,7 @@ fn read_flat_layout(
         let depth = command
             .read_u32(index * 8 + 4)
             .ok_or_else(|| unknown("projected depth", index * 8 + 4))?;
-        *vertex = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: depth as i32,
-        };
+        *vertex = command.corner(xy, depth);
     }
     let mode = command
         .read_u32(0x18)
@@ -606,6 +599,14 @@ impl SoftwareFrame {
     pub fn set_draw_covered(&mut self, covered: bool) {
         if let Some(device) = &mut self.device {
             device.set_draw_covered(covered);
+        }
+    }
+
+    /// The next submissions are a shaft of light, which fades into what it
+    /// meets over a traced world and lies over the raster's water whole.
+    pub fn set_draw_shaft(&mut self, shaft: bool) {
+        if let Some(device) = &mut self.device {
+            device.set_draw_shaft(shaft);
         }
     }
 
@@ -954,6 +955,14 @@ impl SoftwareFrame {
         };
         for fan in fans {
             device.fan(fan, &draw);
+        }
+    }
+
+    /// The warpgates the world's finish draws over the frame
+    /// ([`crate::scene_warpgate`]): Vulkan's only.
+    pub(crate) fn set_gate_warp(&mut self, warp: Option<crate::scene_warpgate::GateWarp>) {
+        if let Some(device) = &mut self.device {
+            device.set_gate_warp(warp);
         }
     }
 
@@ -1513,6 +1522,16 @@ impl<'f, 'r> SoftwarePixelBackend<'f, 'r> {
     }
 }
 
+/// The bounds of `part` of the sprite within `bounds`
+/// ([`PrimitiveCommand::part`]).
+fn sprite_part(mut bounds: [f32; 4], part: Option<[[f32; 2]; 2]>) -> [f32; 4] {
+    for (axis, ends) in part.into_iter().flatten().enumerate() {
+        let [start, end] = [bounds[axis], bounds[axis + 2]];
+        [bounds[axis], bounds[axis + 2]] = ends.map(|share| start + (end - start) * share);
+    }
+    bounds
+}
+
 impl<'r> PixelBackend<'r> for SoftwarePixelBackend<'_, 'r> {
     type Error = SoftwarePixelError;
 
@@ -1541,6 +1560,7 @@ impl<'r> PixelBackend<'r> for SoftwarePixelBackend<'_, 'r> {
         self.frame.set_draw_motion(command.motion);
         self.frame.set_draw_tint(command.tint);
         self.frame.set_draw_covered(command.covered);
+        self.frame.set_draw_shaft(command.shaft);
         // A metal face's, whose metal the device mirrors the sky in.
         let metal = command.metal.is_some();
         if metal {
@@ -1561,6 +1581,7 @@ impl<'r> PixelBackend<'r> for SoftwarePixelBackend<'_, 'r> {
         self.frame.set_draw_motion(None);
         self.frame.set_draw_tint(None);
         self.frame.set_draw_covered(false);
+        self.frame.set_draw_shaft(false);
         if metal {
             self.frame.set_draw_metal(None);
         }
@@ -1813,7 +1834,7 @@ impl<'r> SoftwarePixelBackend<'_, 'r> {
                 self.renderer,
                 self.texture_state.upload.global_policy,
                 self.texture_state.secondary_texture,
-                texture.uv_bounds,
+                sprite_part(texture.uv_bounds, command.part),
             );
             let fragments = self.frame.fill_textured_submission(
                 &submission.primary,
@@ -1962,7 +1983,7 @@ impl<'r> SoftwarePixelBackend<'_, 'r> {
                 self.renderer,
                 self.texture_state.upload.global_policy,
                 self.texture_state.secondary_texture,
-                texture.uv_bounds,
+                sprite_part(texture.uv_bounds, command.part),
             );
             let fragments = self.frame.fill_textured_submission(
                 &submission.primary,

@@ -104,15 +104,11 @@ fn read_solid<const N: usize>(
     let mut vertices = [FlatVertex {
         x: 0.,
         y: 0.,
-        depth: 0,
+        depth: 0.,
     }; N];
     for (i, v) in vertices.iter_mut().enumerate() {
         let xy = read(i * 8, "projected XY")?;
-        *v = FlatVertex {
-            x: command.corner(xy)[0],
-            y: command.corner(xy)[1],
-            depth: read(i * 8 + 4, "signed depth")? as i32,
-        };
+        *v = command.corner(xy, read(i * 8 + 4, "signed depth")?);
     }
     let mode = N * 8;
     Ok(SolidPolygon {
@@ -203,7 +199,7 @@ fn solid_vertices<const N: usize>(
                 (rgb, (255 - fog) << 24)
             }
         };
-        let rhw = (1.0 / f64::from(v.depth)) as f32;
+        let rhw = (1.0 / v.depth) as f32;
         D3dTlVertex {
             x: v.x,
             y: v.y,

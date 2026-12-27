@@ -203,6 +203,14 @@ impl SessionDriver {
         })
     }
 
+    /// Admit the last frame's draw once more without an update before it, as
+    /// the director ([`crate::director`]) holds the game still.
+    pub(crate) fn hold(&mut self) {
+        if self.stage == LinkedStage::Presented {
+            self.stage = LinkedStage::Updated;
+        }
+    }
+
     /// Runs the activity pass of the frame.
     pub fn activity<H: SessionFrameHost>(
         &mut self,

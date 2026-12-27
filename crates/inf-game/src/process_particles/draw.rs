@@ -113,6 +113,11 @@ pub struct ParticleDrawRequest<'a> {
     /// playing their sounds, and holding cells; they show again when the
     /// view turns to them.
     pub keep_within: Option<u32>,
+    /// Port option, under Vulkan: a sprite that stands on its place (a flame)
+    /// shows until all of it has left the view. Retail tests it as if its
+    /// middle were there, and so drops it with its upper half still in view.
+    /// The particle's record stays as retail then leaves it.
+    pub whole: bool,
 }
 
 /// A kept particle's sprite for the tracer
@@ -161,8 +166,7 @@ fn tracer_sprite<'r, H: ParticleDrawHost<'r>>(
     };
     let dimensions = texture.sprite_dimensions()?;
     let factor = i32::from(frame.scale).wrapping_mul(scale);
-    let half =
-        dimensions.map(|size| (i32::from(size).wrapping_mul(factor) >> 8) as f32 / 512.0);
+    let half = dimensions.map(|size| (i32::from(size).wrapping_mul(factor) >> 8) as f32 / 512.0);
     let flags = executable.mapped(table.wrapping_add(0x0e), 1)?.bytes[0];
     let mut position = delta.map(|axis| axis as f32);
     if flags & 4 == 0 {
@@ -523,12 +527,16 @@ impl ProcessParticleRuntime {
         if flags & 1 != 0 {
             half = half.map(|value| value.max(1));
         }
-        if clip & 0x6d != 0
-            && ((x.wrapping_add(half[0]) as u32)
-                >= projection.viewport[0].wrapping_add(half[0].wrapping_mul(2)) as u32
-                || (y.wrapping_add(half[1]) as u32)
-                    >= projection.viewport[1].wrapping_add(half[1].wrapping_mul(2)) as u32)
-        {
+        let outside = |middle: i32| {
+            clip & 0x6d != 0
+                && ((x.wrapping_add(half[0]) as u32)
+                    >= projection.viewport[0].wrapping_add(half[0].wrapping_mul(2)) as u32
+                    || (middle.wrapping_add(half[1]) as u32)
+                        >= projection.viewport[1].wrapping_add(half[1].wrapping_mul(2)) as u32)
+        };
+        let dropped = outside(y);
+        let stands = request.whole && flags & 4 == 0 && !outside(y.wrapping_sub(half[1]));
+        if dropped && !stands {
             // Off the screen, it already lives on and lit: in the traced
             // remaster's sphere, its sprite is the tracer's too.
             if kept {
@@ -537,6 +545,7 @@ impl ProcessParticleRuntime {
             report.culled += 1;
             return Ok(());
         }
+        let as_dropped = dropped.then(|| self.record(id).cloned()).transpose()?;
         self.flag(id, 0x10)?;
         let bytes = executable.mapped(table.wrapping_add(8), 2)?.bytes;
         let vertex_depth = depth.wrapping_add(i32::from(i16::from_le_bytes(
@@ -630,6 +639,9 @@ impl ProcessParticleRuntime {
                 host,
                 report,
             )?;
+        }
+        if let Some(record) = as_dropped {
+            *self.record_mut(id)? = record;
         }
         Ok(())
     }

@@ -189,6 +189,9 @@ The Cheats and extras group adds:
   world 1, with a name, a briefing and a way back.
 - **Pelagia rework** (`--pelagia-rework`, on, needs Pelagia): world 1
   gains its lagoon, crystals, return gate and factory stock.
+- **Warpgate jolt** (`--gate-bend`, on, Vulkan only): a warpgate tearing
+  open, crossed or snapping shut yanks and shakes the picture for a
+  moment; the HUD stays put. Off, the gate keeps the rest of its look.
 
 ## Renderers
 
@@ -205,7 +208,12 @@ with `--renderer`:
 - **Vulkan** is the remaster. With a ray-tracing GPU it path traces the
   world, and the power transformers' plasma flows, swells and shimmers;
   on any Vulkan GPU it adds a modern sky and clouds, new water,
-  rain with puddles and wet ground, and reflections on water and metal. It
+  rain with puddles and wet ground, and reflections on water and metal. A
+  warpgate wakes with sparks and bolts, tears open into a window on the
+  world it leads to behind a film of liquid, draws in the scenery behind
+  it, arcs along its ring, now and then strikes the ground, and tears into
+  strands as it shuts, with a sound for each stage and its light on the
+  ground (path traced, also in water and metal). It
   offers SMAA, FXAA, TAA and SSAA, and the upscalers your GPU supports:
   NVIDIA DLSS and DLSS Ray Reconstruction (RTX), Intel XeSS and AMD FSR 3.1.
   Only what the GPU can run is listed. Vulkan falls back to OpenGL, then
@@ -331,7 +339,10 @@ Direct runs skip the launcher: `--hidden` (silent, no window),
 list of SDL scancode presses by frame) and `--start [STATE.json]`, which
 drops straight into a world with a chosen position, inventory and progress
 ([`harness_start.rs`](crates/inf-game/src/harness_start.rs) maps each field
-to [its save slot](docs/re/SAVE_FORMAT.md)). Use scratch `--settings` and
+to [its save slot](docs/re/SAVE_FORMAT.md)). `--director FILE` takes orders
+while the world runs: a camera anywhere, held frames, pictures, objects
+placed and moved ([`director.rs`](crates/inf-game/src/director.rs) lists
+them, `scripts/direct.py` gives them). Use scratch `--settings` and
 `--profiles` copies for these, since a results screen saves into the real
 `Infest.sav`. `--mode independent` and `--mode resident` print headless
 resource reports for one scene.
