@@ -136,13 +136,13 @@ denominator, each with its reason: dead retail layers and compiler glue
 | dead: the initialise of a module (record 0053A5D0, table 005271F0) that nothing acquires: no thunk, dependency table or boot code names its record | 1 |
 | dead: the leg child's +0C (table 00524E88); every +0C call in the executable is on another kind of object, and the leg helper calls only its children's +04 and +08 | 1 |
 | dead: the mode-4 leg child's +0C (table 00524EB8); every +0C call in the executable is on another kind of object, and the leg helper calls only its children's +04 and +08 | 1 |
-| dead: the renderer's Near and Far tables (00540DC0, 005411C0) reach it only for model command 02 (a line), which no retail model carries (inf-formats tests/retail_census.rs) | 1 |
 | dead: the renderer's Near and Far tables (00540DC0, 005411C0) reach it only for model command 02 (a line, Far), which no retail model carries (inf-formats tests/retail_census.rs) | 1 |
+| dead: the renderer's Near and Far tables (00540DC0, 005411C0) reach it only for model command 02 (a line), which no retail model carries (inf-formats tests/retail_census.rs) | 1 |
 | dead: the renderer's Near and Far tables (00540DC0, 005411C0) reach it only for model command 09 (the two-slot basis sub-object), which no retail model carries (inf-formats tests/retail_census.rs) | 1 |
-| dead: the renderer's Near and Far tables (00540DC0, 005411C0) reach it only for model command 18 (a rotated sprite), which no retail model carries (inf-formats tests/retail_census.rs) | 1 |
 | dead: the renderer's Near and Far tables (00540DC0, 005411C0) reach it only for model command 18 (a rotated sprite, Far), which no retail model carries (inf-formats tests/retail_census.rs) | 1 |
-| dead: the renderer's Near and Far tables (00540DC0, 005411C0) reach it only for model command 19 (a rotated sprite), which no retail model carries (inf-formats tests/retail_census.rs) | 1 |
+| dead: the renderer's Near and Far tables (00540DC0, 005411C0) reach it only for model command 18 (a rotated sprite), which no retail model carries (inf-formats tests/retail_census.rs) | 1 |
 | dead: the renderer's Near and Far tables (00540DC0, 005411C0) reach it only for model command 19 (a rotated sprite, Far), which no retail model carries (inf-formats tests/retail_census.rs) | 1 |
+| dead: the renderer's Near and Far tables (00540DC0, 005411C0) reach it only for model command 19 (a rotated sprite), which no retail model carries (inf-formats tests/retail_census.rs) | 1 |
 | dead: the splash class 005287B4's +10 ground response; a particle's +10 runs only from its own +0C collision, and the splash's +0C is 00402720, which collides with nothing | 1 |
 | dead: the terrain callback table 00537090's +18 (a water plane); its only user 0044EC50 hands the table to the auxiliary interpreter 004F2C50, which calls slots +00 to +10 only | 1 |
 | glue: a jump thunk (its whole body is jmp 00428750) | 1 |
