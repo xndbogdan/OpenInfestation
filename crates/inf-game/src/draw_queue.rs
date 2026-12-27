@@ -13,6 +13,7 @@ use std::convert::Infallible;
 use thiserror::Error;
 
 mod memory;
+pub use memory::NativeDrawBytes;
 
 /// One draw command waiting in the queue, with its depth for sorting.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -123,6 +124,7 @@ enum Command<C> {
     Group(usize),
 }
 
+#[repr(C)]
 #[derive(Debug)]
 struct Node<C> {
     invocation: DrawInvocation,
@@ -150,6 +152,8 @@ pub struct DrawQueue<C> {
     /// Emptied group lists kept from the last reset, so a frame's groups
     /// reuse their capacity.
     spare_entries: Vec<Vec<Entry>>,
+    /// Group traversal stack reused by every flush.
+    traversal: Vec<(usize, usize)>,
 }
 
 impl<C> DrawQueue<C> {
@@ -180,6 +184,7 @@ impl<C> DrawQueue<C> {
             replay_completed: false,
             memory: None,
             spare_entries: Vec::new(),
+            traversal: Vec::new(),
         };
         queue.reset();
         Ok(queue)
@@ -329,14 +334,19 @@ impl<C> DrawQueue<C> {
         }
         // Use an explicit traversal stack; native group callbacks recurse.
         // There is no public queue mutation during an individual command.
-        let mut traversal = vec![(0usize, 0usize)];
+        let mut traversal = std::mem::take(&mut self.traversal);
+        traversal.clear();
+        traversal.push((0usize, 0usize));
+        let groups = &self.groups;
+        let nodes = &mut self.nodes;
+        let mut completed = 0usize;
         while let Some((group, next)) = traversal.last_mut() {
-            let Some(entry) = self.groups[*group].entries.get(*next) else {
+            let Some(entry) = groups[*group].entries.get(*next) else {
                 traversal.pop();
                 continue;
             };
             *next += 1;
-            let node = &mut self.nodes[entry.node];
+            let node = &mut nodes[entry.node];
             match &mut node.command {
                 Command::Group(group) => traversal.push((*group, 0)),
                 Command::Payload(command) => {
@@ -345,17 +355,20 @@ impl<C> DrawQueue<C> {
                     // nothing else writes an allocated command's range
                     // before the batch is reset, so recording it again here
                     // wrote the same bytes.
-                    let result = execute(node.invocation, command);
-                    if let Err(error) = result {
+                    if let Err(error) = execute(node.invocation, command) {
+                        self.traversal = traversal;
+                        self.last_flush_completed = completed;
                         self.stopped = true;
                         return Err(DrawQueueError::Host(error));
                     }
-                    self.last_flush_completed += 1;
+                    completed += 1;
                 }
             }
         }
+        self.traversal = traversal;
+        self.last_flush_completed = completed;
         self.replay_completed = true;
-        Ok(self.last_flush_completed)
+        Ok(completed)
     }
 
     fn allocate(

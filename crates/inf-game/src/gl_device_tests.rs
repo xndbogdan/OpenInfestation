@@ -1,6 +1,7 @@
 //! Tests for the gl device module.
 
 use super::*;
+use crate::frame_device::device_vertex;
 use crate::{d3d_textured::D3dTextureFog, frame_device::DeviceTexturing};
 
 fn tl(x: f32, y: f32, rhw: f32, uv: [f32; 2], specular: u32) -> D3dTlVertex {

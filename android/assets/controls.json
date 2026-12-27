@@ -1,0 +1,190 @@
+{
+  "actions": {
+    "nav_up": {
+      "label": "UP",
+      "color": [120, 170, 225],
+      "icon": "ARROW_UP"
+    },
+    "nav_down": {
+      "label": "DOWN",
+      "color": [120, 170, 225],
+      "icon": "ARROW_DOWN"
+    },
+    "nav_left": {
+      "label": "LEFT",
+      "color": [120, 170, 225],
+      "icon": "ARROW_LEFT"
+    },
+    "nav_right": {
+      "label": "RIGHT",
+      "color": [120, 170, 225],
+      "icon": "ARROW_RIGHT"
+    },
+    "primary_fire": {
+      "label": "FIRE\nPRIMARY",
+      "color": [235, 125, 105]
+    },
+    "primary_change": {
+      "label": "CHANGE",
+      "color": [235, 125, 105]
+    },
+    "secondary_fire": {
+      "label": "FIRE\nSECONDARY",
+      "color": [235, 185, 95]
+    },
+    "secondary_change": {
+      "label": "CHANGE",
+      "color": [235, 185, 95]
+    },
+    "mode": {
+      "label": "MODE",
+      "color": [185, 140, 235]
+    },
+    "turbo": {
+      "label": "TURBO",
+      "color": [90, 200, 225]
+    },
+    "beam_up": {
+      "label": "BEAM+",
+      "color": [115, 210, 155]
+    },
+    "beam_down": {
+      "label": "BEAM-",
+      "color": [115, 210, 155]
+    },
+    "map": {
+      "label": "MAP",
+      "color": [170, 195, 215]
+    },
+    "menu": {
+      "label": "MENU",
+      "color": [215, 200, 165]
+    },
+    "scanner": {
+      "label": "SCAN",
+      "color": [135, 190, 230]
+    },
+    "cpu": {
+      "label": "CPU",
+      "color": [110, 200, 190]
+    },
+    "lights": {
+      "label": "LIGHTS",
+      "color": [240, 210, 115]
+    },
+    "camera": {
+      "label": "CAMERA",
+      "color": [200, 160, 230]
+    },
+    "zoom_in": {
+      "label": "ZOOM+",
+      "color": [135, 190, 230]
+    },
+    "zoom_out": {
+      "label": "ZOOM-",
+      "color": [135, 190, 230]
+    },
+    "accept": {
+      "label": "OK",
+      "color": [120, 210, 145]
+    },
+    "back": {
+      "label": "BACK",
+      "color": [225, 130, 115]
+    },
+    "skip": {
+      "label": "SKIP",
+      "color": [225, 130, 115]
+    },
+    "save": {
+      "label": "SAVE",
+      "color": [120, 170, 225]
+    },
+    "continue": {
+      "label": "CONTINUE",
+      "color": [120, 210, 145]
+    }
+  },
+  "floating_stick": {
+    "size": 0.28,
+    "range_scale": 2.0
+  },
+  "layouts": {
+    "gameplay": {
+      "id": "infestation",
+      "controls": [
+        {"id": "mode", "action": "mode", "label": "MODE", "x": 0.94, "y": 0.37, "size": 0.17},
+        {"id": "turbo", "action": "turbo", "label": "TURBO", "x": 0.94, "y": 0.57, "size": 0.17},
+        {"id": "fire_primary", "action": "primary_fire", "label": "FIRE\nPRIMARY", "x": 0.85, "y": 0.37, "size": 0.17},
+        {"id": "fire_secondary", "action": "secondary_fire", "label": "FIRE\nSECONDARY", "x": 0.85, "y": 0.57, "size": 0.17},
+        {"id": "change_primary", "action": "primary_change", "label": "CHANGE", "x": 0.218, "y": 0.905, "size": 0.09, "shape": "capsule", "aspect": 1.65},
+        {"id": "change_secondary", "action": "secondary_change", "label": "CHANGE", "x": 0.782, "y": 0.905, "size": 0.09, "shape": "capsule", "aspect": 1.65},
+        {"id": "beam_up", "action": "beam_up", "label": "BEAM+", "x": 0.06, "y": 0.085, "size": 0.09, "shape": "capsule", "aspect": 2.0},
+        {"id": "beam_down", "action": "beam_down", "label": "BEAM-", "x": 0.156, "y": 0.085, "size": 0.09, "shape": "capsule", "aspect": 2.0},
+        {"id": "map", "action": "map", "label": "MAP", "x": 0.252, "y": 0.085, "size": 0.09, "shape": "capsule", "aspect": 2.0},
+        {"id": "menu", "action": "menu", "label": "MENU", "x": 0.348, "y": 0.085, "size": 0.09, "shape": "capsule", "aspect": 2.0},
+        {"id": "scanner", "action": "scanner", "label": "SCAN", "x": 0.444, "y": 0.085, "size": 0.09, "shape": "capsule", "aspect": 2.0},
+        {"id": "cpu", "action": "cpu", "label": "CPU", "x": 0.06, "y": 0.205, "size": 0.09, "shape": "capsule", "aspect": 2.0},
+        {"id": "camera", "action": "camera", "label": "CAMERA", "x": 0.156, "y": 0.205, "size": 0.09, "shape": "capsule", "aspect": 2.0},
+        {"id": "lights", "action": "lights", "label": "LIGHTS", "x": 0.252, "y": 0.205, "size": 0.09, "shape": "capsule", "aspect": 2.0}
+      ]
+    },
+    "menu": {
+      "id": "infestation_menu",
+      "controls": [
+        {"id": "up", "action": "nav_up", "label": "UP", "x": 0.145, "y": 0.785, "size": 0.11},
+        {"id": "down", "action": "nav_down", "label": "DOWN", "x": 0.145, "y": 0.905, "size": 0.11},
+        {"id": "left", "action": "nav_left", "label": "LEFT", "x": 0.095, "y": 0.845, "size": 0.11},
+        {"id": "right", "action": "nav_right", "label": "RIGHT", "x": 0.195, "y": 0.845, "size": 0.11},
+        {"id": "accept", "action": "accept", "label": "OK", "x": 0.90, "y": 0.86, "size": 0.14},
+        {"id": "back", "action": "back", "label": "BACK", "x": 0.80, "y": 0.86, "size": 0.14}
+      ]
+    },
+    "map": {
+      "id": "infestation_map",
+      "controls": [
+        {"id": "map_up", "action": "nav_up", "label": "UP", "x": 0.145, "y": 0.785, "size": 0.11},
+        {"id": "map_down", "action": "nav_down", "label": "DOWN", "x": 0.145, "y": 0.905, "size": 0.11},
+        {"id": "map_left", "action": "nav_left", "label": "LEFT", "x": 0.095, "y": 0.845, "size": 0.11},
+        {"id": "map_right", "action": "nav_right", "label": "RIGHT", "x": 0.195, "y": 0.845, "size": 0.11},
+        {"id": "map_zoom_out", "action": "zoom_out", "label": "ZOOM-", "x": 0.715, "y": 0.88, "size": 0.095, "shape": "capsule", "aspect": 1.9},
+        {"id": "map_zoom_in", "action": "zoom_in", "label": "ZOOM+", "x": 0.81, "y": 0.88, "size": 0.095, "shape": "capsule", "aspect": 1.9},
+        {"id": "map_exit", "action": "back", "label": "EXIT", "x": 0.905, "y": 0.88, "size": 0.095, "shape": "capsule", "aspect": 1.9}
+      ]
+    },
+    "shown_menu": {
+      "id": "infestation_shown_menu",
+      "controls": [
+        {"id": "shown_up", "action": "nav_up", "label": "UP", "x": 0.145, "y": 0.785, "size": 0.11},
+        {"id": "shown_down", "action": "nav_down", "label": "DOWN", "x": 0.145, "y": 0.905, "size": 0.11},
+        {"id": "shown_left", "action": "nav_left", "label": "LEFT", "x": 0.095, "y": 0.845, "size": 0.11},
+        {"id": "shown_right", "action": "nav_right", "label": "RIGHT", "x": 0.195, "y": 0.845, "size": 0.11},
+        {"id": "shown_accept", "action": "accept", "label": "OK", "x": 0.90, "y": 0.90, "size": 0.14},
+        {"id": "shown_back", "action": "back", "label": "BACK", "x": 0.80, "y": 0.90, "size": 0.14}
+      ]
+    },
+    "results": {
+      "id": "infestation_results",
+      "controls": [
+        {"id": "results_save", "action": "save", "label": "SAVE", "x": 0.777, "y": 0.94, "size": 0.09, "shape": "capsule", "aspect": 1.8},
+        {"id": "results_continue", "action": "continue", "label": "CONTINUE", "x": 0.89, "y": 0.94, "size": 0.09, "shape": "capsule", "aspect": 2.5}
+      ]
+    },
+    "intro": {
+      "id": "infestation_intro",
+      "controls": [
+        {"id": "intro_skip", "action": "skip", "label": "SKIP", "x": 0.90, "y": 0.94, "size": 0.085, "shape": "capsule", "aspect": 2.0}
+      ]
+    },
+    "ending": {
+      "id": "infestation_ending",
+      "controls": []
+    },
+    "credits": {
+      "id": "infestation_credits",
+      "controls": [
+        {"id": "credits_skip", "action": "skip", "label": "SKIP", "x": 0.90, "y": 0.94, "size": 0.085, "shape": "capsule", "aspect": 2.0}
+      ]
+    }
+  }
+}

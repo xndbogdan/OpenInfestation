@@ -1,9 +1,13 @@
 //! The Options rows both launchers list: their entries, the fix rows and
 //! the upscalers this machine's GPU runs.
 
-use inf_game::frontend_settings::PortFixes;
 use inf_game::platform_pad::{ControllerHints, ControllerLayout};
 use inf_game::presentation::{ClassicScaling, RendererChoice};
+
+pub(super) use inf_game::fix_rows::{
+    fix_values, fixes_from, BUG_FIX_ROWS, FIXES, FIX_LABELS, FIX_PELAGIA_REWORK,
+    FIX_PROTOTYPE_WORLD,
+};
 
 /// The Display row's entries, in [`DisplayMode::ALL`]'s order.
 pub(super) const DISPLAY_LABELS: [&str; 3] = ["Window", "Full Screen", "Borderless"];
@@ -33,32 +37,6 @@ pub(super) const SCALINGS: [(ClassicScaling, &str); 4] = [
     (ClassicScaling::Stretched, "Stretched"),
     (ClassicScaling::Integer, "Integer"),
 ];
-/// The Options' fix rows, in [`PortFixes`]' field order: the retail bug
-/// fixes, then the Cheats and extras group's rows.
-pub(super) const FIX_LABELS: [&str; FIXES] = [
-    "The ACAM keeps to the ground at high frame rates",
-    "No black band crosses the ACAM's roof as the hovercraft morphs",
-    "The hovercraft's rear fans are not drawn inside out (black)",
-    "The world keeps its speed at high frame rates",
-    "The database draws every entry's model",
-    "Name entry and language animations keep their speed",
-    "The guided missiles' launchers fold away between forms",
-    "A finished campaign in the saves gives every game its bonus",
-    "Scientists, alien ships and creatures move as at 30 fps",
-    "A doomed planet's explosions keep their 30 fps rate",
-    "Water splashes take at most 12 of the 24 sounds",
-    "A rescue completes when its last scientist boards",
-    "A factory's dock or a new world releases the pad's controls",
-    "Long edges close to the camera do not wrap into stray streaks",
-    "The laser mine's HUD icon shows its grey top, not a black patch",
-    "The computer's Cheats Menu shows every cheat",
-    "Pelagia: a scientist wakes the Command Centre's dead warpgate",
-    "Pelagia rework: the lagoon, crystals, return gate and factories reshape world 1",
-    "L cycles infrared and headlights",
-    "Path tracing: particles behind the camera still light and reflect",
-    "Vulkan: a warpgate opening, crossed or closing jolts the view",
-];
-pub(super) const FIXES: usize = 21;
 /// Options' row for the controls overlay's start hint
 /// ([`inf_game::controls_overlay`]).
 pub(super) const CONTROLS_HINT_LABEL: &str = "Show controller hint";
@@ -70,69 +48,6 @@ pub(super) const CRASH_REPORTS_LABEL: &str = "Send crash reports";
 pub(super) const CRASH_REPORTS_DETAIL: &str = "When the game crashes or freezes, the next start sends the developers its crash log, with that game's recording, settings and saves, so the crash can be replayed and fixed. Nothing is sent while this is off.";
 /// Its tooltip in a build without a crash report address.
 pub(super) const CRASH_REPORTS_UNAVAILABLE: &str = "Crash reporting is unavailable in this build. Reports go to the project's Sentry service, and this copy of the game was built without its address (the Sentry DSN). Official releases include it.";
-/// The rows of the retail bug fixes' group; the rest are the Cheats and
-/// extras group's.
-pub(super) const BUG_FIX_ROWS: usize = 15;
-/// The Cheats and extras rows for Pelagia and its rework: the rework needs
-/// the gate, so it goes dark and off while the gate is off.
-pub(super) const FIX_PROTOTYPE_WORLD: usize = 16;
-pub(super) const FIX_PELAGIA_REWORK: usize = 17;
-
-pub(super) fn fix_values(fixes: PortFixes) -> [bool; FIXES] {
-    [
-        fixes.vehicle_position_carry,
-        fixes.vehicle_gun_mounts,
-        fixes.hovercraft_fans,
-        fixes.exact_world_ticks,
-        fixes.database_models,
-        fixes.exact_frontend_ticks,
-        fixes.guided_mounts,
-        fixes.completion_bonus,
-        fixes.paced_actors,
-        fixes.paced_doom,
-        fixes.splash_voice_cap,
-        fixes.mission_completion,
-        fixes.factory_dock_releases_pad,
-        fixes.edge_wide_spans,
-        fixes.hud_laser_top,
-        fixes.all_cheats,
-        fixes.prototype_world,
-        fixes.pelagia_rework,
-        fixes.lamps_cycle,
-        fixes.traced_particles,
-        fixes.gate_bend,
-    ]
-}
-
-pub(super) fn fixes_from(values: [bool; FIXES]) -> PortFixes {
-    let [vehicle_position_carry, vehicle_gun_mounts, hovercraft_fans, exact_world_ticks, database_models, exact_frontend_ticks, guided_mounts, completion_bonus, paced_actors, paced_doom, splash_voice_cap, mission_completion, factory_dock_releases_pad, edge_wide_spans, hud_laser_top, all_cheats, prototype_world, pelagia_rework, lamps_cycle, traced_particles, gate_bend] =
-        values;
-    PortFixes {
-        vehicle_position_carry,
-        vehicle_gun_mounts,
-        hovercraft_fans,
-        exact_world_ticks,
-        database_models,
-        exact_frontend_ticks,
-        guided_mounts,
-        completion_bonus,
-        paced_actors,
-        paced_doom,
-        splash_voice_cap,
-        mission_completion,
-        factory_dock_releases_pad,
-        edge_wide_spans,
-        hud_laser_top,
-        all_cheats,
-        prototype_world,
-        pelagia_rework,
-        lamps_cycle,
-        traced_particles,
-        gate_bend,
-        ..PortFixes::default()
-    }
-}
-
 /// The Vulkan group's entries: the upscalers, their quality modes and the
 /// anti-aliasing methods.
 pub(super) const UPSCALERS: [(inf_game::modern_settings::Upscaler, &str); 5] = {
@@ -214,6 +129,7 @@ pub(super) fn shown_upscaler(
 mod tests {
     use super::*;
     use inf_game::display_selection::DisplayMode;
+    use inf_game::frontend_settings::PortFixes;
     use inf_game::modern_settings::ModernSupport;
 
     #[test]
@@ -246,8 +162,12 @@ mod tests {
         ]);
         assert!(!fixes.splash_voice_cap && fixes.paced_actors && fixes.paced_doom);
         assert!(fixes_from([true; FIXES]).all_cheats);
-        assert!(!fixes_from(std::array::from_fn(|index| index != FIX_PELAGIA_REWORK)).pelagia_rework);
-        assert!(fixes_from(std::array::from_fn(|index| index != FIX_PELAGIA_REWORK)).prototype_world);
+        assert!(
+            !fixes_from(std::array::from_fn(|index| index != FIX_PELAGIA_REWORK)).pelagia_rework
+        );
+        assert!(
+            fixes_from(std::array::from_fn(|index| index != FIX_PELAGIA_REWORK)).prototype_world
+        );
         // The rework row sits below the gate row it needs.
         assert!(FIX_PROTOTYPE_WORLD < FIX_PELAGIA_REWORK);
         assert!(FIX_PELAGIA_REWORK < FIXES);

@@ -420,7 +420,7 @@ fn far_submit_appends_far_color_and_fog() {
     assert_eq!(command.payload_blocks, 4);
     assert_eq!(command.read_u32(0x2c), Some(0xa1b2_c3d4));
     for (corner, fog) in [10u8, 20, 30].into_iter().enumerate() {
-        assert_eq!(command.payload[0x30 + corner], Some(fog));
+        assert_eq!(command.payload.byte(0x30 + corner), Some(fog));
     }
 }
 

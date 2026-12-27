@@ -44,7 +44,7 @@ fn consumes_only_rgb_and_rejects_unknown_reached_far_bytes() {
     let quad = read_colored_terrain(&command).unwrap();
     assert_eq!(quad.shades, [[128, 64, 32]; 4]);
     assert_eq!(quad.far, Some((0x1f, [0, 64, 128, 255])));
-    command.payload[0x3d] = None;
+    command.payload.set_byte(0x3d, None);
     assert!(matches!(
         read_colored_terrain(&command),
         Err(SoftwarePixelError::Unknown {

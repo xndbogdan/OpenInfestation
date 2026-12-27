@@ -409,7 +409,7 @@ fn admission_failures_precede_secondary_and_ff_skips_every_other_field() {
         let entry = flagged_sprite([255; 2], &[0x202]);
         let mut command = pixel_packet(&entry, callback, 0x20, 20, [64, 32, 16]);
         for offset in (0..0x18).chain(0x20..command.payload.len()) {
-            command.payload[offset] = None;
+            command.payload.set_byte(offset, None);
         }
         let mut state = texture_state(true);
         state.upload.global_policy = 0;
@@ -471,14 +471,12 @@ fn only_native_consumed_rgb_and_far_tail_bytes_are_required() {
         let mut command = pixel_packet(&entry, callback, 0x20, 20, [64, 32, 16]);
         // High bytes and padding are unknown, not invented shade/initialization.
         for offset in [0x23, 0x27, 0x2b] {
-            command.payload[offset] = None;
+            command.payload.set_byte(offset, None);
         }
         let padding = if callback == CALLBACKS[1] { 0x33 } else { 0x2c };
-        for byte in &mut command.payload[padding..] {
-            *byte = None;
-        }
+        command.payload.fill_range(padding..command.payload.len(), None);
         assert!(read_d2(&command).unwrap().is_some());
-        command.payload[0x25] = None;
+        command.payload.set_byte(0x25, None);
         assert_eq!(
             read_d2(&command).unwrap_err(),
             D2PixelError::Unknown {
@@ -489,7 +487,7 @@ fn only_native_consumed_rgb_and_far_tail_bytes_are_required() {
     }
     let entry = flagged_sprite([0; 2], &[0]);
     let mut command = pixel_packet(&entry, CALLBACKS[1], 0x20, 20, [64; 3]);
-    command.payload[0x31] = None;
+    command.payload.set_byte(0x31, None);
     assert_eq!(
         read_d2(&command).unwrap_err(),
         D2PixelError::Unknown {

@@ -89,6 +89,47 @@ pub fn pad_axis_transform(native_type: u8, sensitivity_54: u32) -> AxisTransform
     }
 }
 
+/// The on-screen move stick's synthetic pad sample for `native_type`, from
+/// its normalized screen offset `x` right and `y` down.
+///
+/// A type-2 (PC joystick) sample carries 16-bit X and Y words centred on
+/// `0x8000`; types 8 and 9 (PlayStation pads) carry byte axes centred on
+/// `0x80`. Both run high to the right and downward, as WinMM and SDL report
+/// sticks, so the screen's upward offset sits below centre and the play
+/// table's negative Y multiplier turns it into positive pitch. Every other
+/// axis rests at its centre (type 2's unused V stays zero, as WinMM's axis
+/// count leaves it). Non-finite offsets count as centre and a component is
+/// clamped to its unit range.
+pub fn touch_stick_sample(native_type: u8, x: f32, y: f32) -> PadSample {
+    let unit = |value: f32| {
+        if value.is_finite() {
+            value.clamp(-1.0, 1.0)
+        } else {
+            0.0
+        }
+    };
+    let (x, y) = (f64::from(unit(x)), f64::from(unit(y)));
+    // Raw sticks fill 0..0xffff around 0x8000 (or 0..0xff around 0x80), so
+    // the full negative deflection reaches one past the centre and the
+    // positive deflection stops at the high end.
+    let (centre, low_span, high_span, rest) = if matches!(native_type, 8 | 9) {
+        (0x80 as f64, 0x80 as f64, 0x7f as f64, 0x80_u32)
+    } else {
+        (0x8000 as f64, 0x8000 as f64, 0x7fff as f64, 0x8000_u32)
+    };
+    let axis = |value: f64| {
+        let span = if value < 0.0 { low_span } else { high_span };
+        (centre + value * span).round() as u32
+    };
+    let mut axes = [rest; 6];
+    axes[0] = axis(x);
+    axes[1] = axis(y);
+    if !matches!(native_type, 8 | 9) {
+        axes[5] = 0;
+    }
+    PadSample::Read { buttons: 0, axes }
+}
+
 /// One successful `joyGetPosEx` read, for the player's input activity: a
 /// button that newly goes down or an axis that newly leaves the dead zone.
 #[derive(Clone, Copy, Debug)]

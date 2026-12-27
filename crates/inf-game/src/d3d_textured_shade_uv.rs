@@ -108,7 +108,7 @@ pub fn read_shade_uv_quad<'a>(
         let mut fog = [0; 4];
         for (i, value) in fog.iter_mut().enumerate() {
             let offset = 0x5c + i;
-            *value = command.payload[offset].ok_or(TexturedShadeUvPixelError::Unknown {
+            *value = command.payload.byte(offset).ok_or(TexturedShadeUvPixelError::Unknown {
                 field: "fog byte",
                 offset,
             })?;
@@ -129,7 +129,7 @@ pub fn read_shade_uv_quad<'a>(
         vertices[i] = command.corner(xy, read(i * 8 + 4, "signed depth")?);
         for (channel, value) in shades[i].iter_mut().enumerate() {
             let offset = 0x28 + i * 4 + channel;
-            *value = command.payload[offset].ok_or(TexturedShadeUvPixelError::Unknown {
+            *value = command.payload.byte(offset).ok_or(TexturedShadeUvPixelError::Unknown {
                 field: "per-corner RGB",
                 offset,
             })?;

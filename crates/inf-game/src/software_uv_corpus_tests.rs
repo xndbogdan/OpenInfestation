@@ -209,7 +209,7 @@ fn close_range_resident_models_reach_uv_pixels_through_actual_queue() {
                             clipped_depths.insert(command.read_u32(i * 8 + 4).unwrap());
                         }
                         // Native near packet has no shade/tail data to invent.
-                        assert!(command.payload[count * 16 + 8..]
+                        assert!(command.payload.range(count * 16 + 8..)
                             .iter()
                             .all(Option::is_none));
                         Some(primitive.flags)

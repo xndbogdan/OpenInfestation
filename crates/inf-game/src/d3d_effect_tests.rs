@@ -162,7 +162,7 @@ fn packet_consumes_only_three_effect_bytes_and_signed_vertex_fields() {
     let entry = sprite([0, 0], 8);
     let mut command = packet(&entry, 0x4020);
     write_inputs(&mut command);
-    assert!(command.payload[0x2b..].iter().all(Option::is_none));
+    assert!(command.payload.range(0x2b..).iter().all(Option::is_none));
     let quad = read_effect_quad(&command).unwrap().unwrap();
     assert_eq!(quad.effect_rgb, [32, 64, 128]);
     assert_eq!(
@@ -176,7 +176,7 @@ fn packet_consumes_only_three_effect_bytes_and_signed_vertex_fields() {
         prepared.vertices.map(|v| v.diffuse),
         [[64, 128, 255, 128]; 4]
     );
-    command.payload[0x2b..].fill(Some(0xff));
+    command.payload.fill_range(0x2b.., Some(0xff));
     assert_eq!(
         prepare_known(
             &read_effect_quad(&command).unwrap().unwrap(),
@@ -197,7 +197,7 @@ fn packet_rejects_unknown_inputs_wrong_family_extent_and_resource() {
     write_inputs(&mut command);
     for offset in (0..0x20).chain(0x28..0x2b) {
         let mut missing = command.clone();
-        missing.payload[offset] = None;
+        missing.payload.set_byte(offset, None);
         assert!(matches!(
             read_effect_quad(&missing),
             Err(EffectPixelError::Unknown { .. })
@@ -254,7 +254,7 @@ fn unknown_mode_reads_only_when_both_selectors_choose_one_descriptor() {
         let entry = sprite(selectors, 0x14);
         let mut command = packet(&entry, 0);
         write_inputs(&mut command);
-        command.payload[0x22] = None;
+        command.payload.set_byte(0x22, None);
         let quad = read_effect_quad(&command).unwrap();
         assert_eq!(quad.is_none(), selectors[0] == 255);
         if let Some(quad) = quad {
@@ -266,7 +266,7 @@ fn unknown_mode_reads_only_when_both_selectors_choose_one_descriptor() {
         let entry = sprite(selectors, 0x14);
         let mut command = packet(&entry, 0);
         write_inputs(&mut command);
-        command.payload[0x20] = None;
+        command.payload.set_byte(0x20, None);
         assert!(matches!(
             read_effect_quad(&command),
             Err(EffectPixelError::Unknown {
@@ -358,8 +358,8 @@ fn far_selector_precedes_tail_and_tail_bytes_are_required_without_padding() {
     let mut command = far_packet(&entry, 0);
     write_inputs(&mut command);
     write_far_tail(&mut command);
-    assert_eq!(command.payload[0x2b], None);
-    assert!(command.payload[0x34..].iter().all(Option::is_none));
+    assert_eq!(command.payload.byte(0x2b), None);
+    assert!(command.payload.range(0x34..).iter().all(Option::is_none));
     let quad = read_effect_quad(&command).unwrap().unwrap();
     assert!(matches!(
         quad.shading,
@@ -370,7 +370,7 @@ fn far_selector_precedes_tail_and_tail_bytes_are_required_without_padding() {
     ));
     for offset in 0x2c..0x34 {
         let mut missing = command.clone();
-        missing.payload[offset] = None;
+        missing.payload.set_byte(offset, None);
         assert!(matches!(
             read_effect_quad(&missing),
             Err(EffectPixelError::Unknown { .. })
@@ -382,7 +382,7 @@ fn far_selector_precedes_tail_and_tail_bytes_are_required_without_padding() {
     };
     let expected = prepare_known(&quad, state, 8, false, [0., 0., 1., 1.]).primary;
     command.write_byte(0x2b, 0xff);
-    command.payload[0x34..].fill(Some(0xff));
+    command.payload.fill_range(0x34.., Some(0xff));
     assert_eq!(
         prepare_known(
             &read_effect_quad(&command).unwrap().unwrap(),

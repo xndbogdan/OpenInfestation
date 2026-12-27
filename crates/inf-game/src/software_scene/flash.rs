@@ -1,26 +1,33 @@
 //! Deferred world flash quads share the existing command arena and pixels.
 use super::*;
 use crate::d3d_effect::{read_effect_quad, EffectPixelError};
+use crate::draw_queue::NativeDrawBytes;
 use crate::software_frame::SoftwarePixelError;
 use crate::world_flash::{WorldFlashDrawHost, WorldFlashError, WorldFlashState};
 
 ///All admitted PrimitiveCommand producers share this recorder. Known stores
 ///overwrite the same allocation bytes; untouched bytes survive a rewind.
 ///Relocated pointers invalidate four bytes instead of fabricating an address.
-pub(super) fn record_primitive_memory(command: &PrimitiveCommand<'_>, memory: &mut [Option<u8>]) {
-    for (i, value) in std::iter::once(command.callback.native_address())
-        .chain(command.header_words)
-        .enumerate()
-    {
-        memory[i * 4..i * 4 + 4].copy_from_slice(&value.to_le_bytes().map(Some));
+pub(super) fn record_primitive_memory(
+    command: &PrimitiveCommand<'_>,
+    memory: &mut NativeDrawBytes<'_>,
+) {
+    let mut header = [0u8; 16];
+    header[..4].copy_from_slice(&command.callback.native_address().to_le_bytes());
+    for (index, word) in command.header_words.into_iter().enumerate() {
+        let at = 4 + index * 4;
+        header[at..at + 4].copy_from_slice(&word.to_le_bytes());
     }
-    // Branch-free, so the loop vectorises: a known byte replaces, an
-    // unknown one keeps what was there.
-    for (target, value) in memory[16..].iter_mut().zip(&command.payload) {
-        *target = value.or(*target);
+    memory.write_known(0, &header);
+    // A known byte replaces, an unknown one keeps what was there.
+    let values = command.payload.values();
+    let masks = command.payload.known_bytes();
+    let copy = values.len().min(memory.len().saturating_sub(16));
+    if copy != 0 {
+        memory.blend_known(16, &values[..copy], masks);
     }
     if let Some((offset, _)) = command.texture {
-        memory[16 + offset..16 + offset + 4].fill(None);
+        memory.clear_known(16 + offset, 4);
     }
 }
 

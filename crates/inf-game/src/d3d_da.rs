@@ -133,15 +133,15 @@ pub fn read_da<'a>(command: &PrimitiveCommand<'a>) -> Result<Option<DaTriangle<'
     };
     let fog = if far {
         Some([
-            command.payload[0x24].ok_or(DaPixelError::Unknown {
+            command.payload.byte(0x24).ok_or(DaPixelError::Unknown {
                 field: "fog",
                 offset: 0x24,
             })?,
-            command.payload[0x25].ok_or(DaPixelError::Unknown {
+            command.payload.byte(0x25).ok_or(DaPixelError::Unknown {
                 field: "fog",
                 offset: 0x25,
             })?,
-            command.payload[0x26].ok_or(DaPixelError::Unknown {
+            command.payload.byte(0x26).ok_or(DaPixelError::Unknown {
                 field: "fog",
                 offset: 0x26,
             })?,

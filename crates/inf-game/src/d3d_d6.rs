@@ -104,29 +104,45 @@ pub fn read_d6<'a>(command: &PrimitiveCommand<'a>) -> Result<Option<D6Quad<'a>>,
         depth: 0.,
     }; 4];
     for (i, vertex) in vertices.iter_mut().enumerate() {
-        let xy = read(i * 8, "projected XY")?;
-        *vertex = command.corner(xy, read(i * 8 + 4, "signed depth")?);
+        let (xy, depth) = match command.payload.read_u32_pair(i * 8) {
+            Some(pair) => pair,
+            None => (
+                read(i * 8, "projected XY")?,
+                read(i * 8 + 4, "signed depth")?,
+            ),
+        };
+        *vertex = command.corner(xy, depth);
     }
     let mut shades = [[0; 3]; 4];
     for (corner, shade) in shades.iter_mut().enumerate() {
-        for (channel, value) in shade.iter_mut().enumerate() {
-            let offset = 0x28 + corner * 4 + channel;
-            *value = command.payload[offset].ok_or(D6PixelError::Unknown {
-                field: "per-corner shade",
-                offset,
-            })?;
-        }
+        let offset = 0x28 + corner * 4;
+        *shade = match command.payload.read_bytes::<3>(offset) {
+            Some(bytes) => bytes,
+            None => {
+                let channel = (0..3)
+                    .find(|&channel| command.payload.byte(offset + channel).is_none())
+                    .unwrap_or(0);
+                return Err(D6PixelError::Unknown {
+                    field: "per-corner shade",
+                    offset: offset + channel,
+                });
+            }
+        };
     }
     let shading = if command.callback == PrimitiveCallback::D6QuadFar {
         let color = read(0x38, "far color")?;
-        let mut fog = [0; 4];
-        for (index, value) in fog.iter_mut().enumerate() {
-            let offset = 0x3c + index;
-            *value = command.payload[offset].ok_or(D6PixelError::Unknown {
-                field: "fog byte",
-                offset,
-            })?;
-        }
+        let fog = match command.payload.read_bytes::<4>(0x3c) {
+            Some(bytes) => bytes,
+            None => {
+                let index = (0..4)
+                    .find(|&index| command.payload.byte(0x3c + index).is_none())
+                    .unwrap_or(0);
+                return Err(D6PixelError::Unknown {
+                    field: "fog byte",
+                    offset: 0x3c + index,
+                });
+            }
+        };
         crate::d3d_textured::TexturedQuadShading::Far { color, fog }
     } else {
         crate::d3d_textured::TexturedQuadShading::Near

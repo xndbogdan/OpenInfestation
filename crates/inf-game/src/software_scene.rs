@@ -985,8 +985,8 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
                     Some(band) => self
                         .pixels
                         .textures
-                        .resolve_band(*resource, *mode, upload, band),
-                    None => self.pixels.textures.resolve(*resource, *mode, upload),
+                        .resolve_band_ref(resource, *mode, upload, band),
+                    None => self.pixels.textures.resolve_ref(resource, *mode, upload),
                 }
                 .ok()
                 .flatten()
@@ -1391,7 +1391,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
         let texture = self
             .pixels
             .textures
-            .resolve(resource, SpriteRenderMode::Mode0, upload)
+            .resolve_ref(&resource, SpriteRenderMode::Mode0, upload)
             .ok()??;
         Some(texture.mean_colour())
     }
@@ -2001,6 +2001,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
         executor.set_mirror_copy(self.mirror_copy);
         executor.set_hovercraft_fans(self.hovercraft_fans);
         executor.set_exact_twins(exact);
+        executor.set_keep_views(exact);
         executor.set_outside_view(outside_view);
         let result = {
             let mut publication = crate::model_process_publication::ModelProcessPublication {

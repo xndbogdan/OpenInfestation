@@ -216,7 +216,7 @@ fn engine_trail_draw_matches_native_ribbon_packets() {
                 if (0x24..0x28).contains(&offset) {
                     continue;
                 }
-                assert_eq!(command.payload[offset], *expected, "{label} +{offset:02X}");
+                assert_eq!(command.payload.byte(offset), *expected, "{label} +{offset:02X}");
             }
             packets += 1;
         }

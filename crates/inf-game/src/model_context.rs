@@ -300,12 +300,33 @@ pub(crate) fn fistp_low32(value: f64) -> i32 {
         use std::arch::x86_64::{_mm_cvtsd_si64, _mm_set_sd};
         _mm_cvtsd_si64(_mm_set_sd(value)) as i32
     };
-    #[cfg(not(target_arch = "x86_64"))]
+    // ARM64 FCVTNS rounds ties to even like CVTSD2SI. Positive overflow and
+    // +inf saturate to i64::MAX, where x86 returns integer-indefinite (low
+    // DWORD zero); NaN and negative overflow already have low DWORD zero.
+    #[cfg(target_arch = "aarch64")]
+    {
+        let bits: u64;
+        // SAFETY: pure register conversion, no memory or flags.
+        unsafe {
+            std::arch::asm!(
+                "fcvtns {bits}, {value:d}",
+                value = in(vreg) value,
+                bits = lateout(reg) bits,
+                options(pure, nomem, nostack, preserves_flags),
+            );
+        }
+        return if bits == i64::MAX as u64 {
+            0
+        } else {
+            bits as i32
+        };
+    }
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     fistp_low32_portable(value)
 }
 
 /// [`fistp_low32`] without SSE2.
-#[cfg_attr(target_arch = "x86_64", allow(dead_code))]
+#[cfg_attr(any(target_arch = "x86_64", target_arch = "aarch64"), allow(dead_code))]
 fn fistp_low32_portable(value: f64) -> i32 {
     let integral = value.round_ties_even();
     const BOUND: f64 = 9_223_372_036_854_775_808.0;

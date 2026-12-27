@@ -207,7 +207,7 @@ fn terrain_clip_material_policy_uses_raw_signed_bias_and_first_dimensions() {
             assert_eq!(command.texture.unwrap().0, 0x1c);
             assert_eq!(command.read_u32(0x18), Some(0));
             assert_eq!(command.read_u32(0x44), Some(0x12345678));
-            assert!(command.payload[0x4b..].iter().all(Option::is_none));
+            assert!(command.payload.range(0x4b..).iter().all(Option::is_none));
         }
     }
 }
@@ -239,8 +239,8 @@ fn terrain_crossing_ignores_behind_xy_and_preserves_visible_fog() {
     assert!(host
         .commands
         .iter()
-        .flat_map(|c| &c.payload[0x48..0x4b])
-        .any(|fog| *fog == Some(30)));
+        .flat_map(|c| c.payload.range(0x48..0x4b))
+        .any(|fog| fog == Some(30)));
 }
 
 #[test]
@@ -364,7 +364,7 @@ fn terrain_clipping_matches_eight_native_supplied_input_packet_cases() {
                 continue;
             } // Borrowed native texture relocation.
             let actual = if (8..11).contains(&i) {
-                let bytes = &command.payload[i * 4..i * 4 + 3];
+                let bytes = &command.payload.range(i * 4..i * 4 + 3);
                 u32::from_le_bytes([bytes[0].unwrap(), bytes[1].unwrap(), bytes[2].unwrap(), 0])
             } else {
                 command.read_u32(i * 4).unwrap()
@@ -376,6 +376,6 @@ fn terrain_clipping_matches_eight_native_supplied_input_packet_cases() {
                 i * 4
             );
         }
-        assert_eq!(command.payload[0x48..0x4b], fog.map(Some));
+        assert_eq!(command.payload.range(0x48..0x4b), fog.map(Some));
     }
 }

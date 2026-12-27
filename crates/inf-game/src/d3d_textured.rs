@@ -170,7 +170,7 @@ pub fn read_textured_quad<'a>(
         let mut fog = [0; 4];
         for (index, value) in fog.iter_mut().enumerate() {
             let offset = 0x2c + index;
-            *value = command.payload[offset].ok_or(TexturedPixelError::Unknown {
+            *value = command.payload.byte(offset).ok_or(TexturedPixelError::Unknown {
                 field: "fog byte",
                 offset,
             })?;
@@ -185,8 +185,14 @@ pub fn read_textured_quad<'a>(
         depth: 0.,
     }; 4];
     for (i, vertex) in vertices.iter_mut().enumerate() {
-        let xy = read(i * 8, "projected XY")?;
-        *vertex = command.corner(xy, read(i * 8 + 4, "signed depth")?);
+        let (xy, depth) = match command.payload.read_u32_pair(i * 8) {
+            Some(pair) => pair,
+            None => (
+                read(i * 8, "projected XY")?,
+                read(i * 8 + 4, "signed depth")?,
+            ),
+        };
+        *vertex = command.corner(xy, depth);
     }
     Ok(Some(TexturedQuad {
         vertices,

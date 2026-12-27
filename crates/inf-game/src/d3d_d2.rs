@@ -113,7 +113,7 @@ pub fn read_d2<'a>(command: &PrimitiveCommand<'a>) -> Result<Option<D2Triangle<'
         let mut fog = [0; 3];
         for (i, value) in fog.iter_mut().enumerate() {
             let offset = 0x30 + i;
-            *value = command.payload[offset].ok_or(D2PixelError::Unknown {
+            *value = command.payload.byte(offset).ok_or(D2PixelError::Unknown {
                 field: "fog byte",
                 offset,
             })?;
@@ -135,7 +135,7 @@ pub fn read_d2<'a>(command: &PrimitiveCommand<'a>) -> Result<Option<D2Triangle<'
     for (corner, shade) in shades.iter_mut().enumerate() {
         for (channel, value) in shade.iter_mut().enumerate() {
             let offset = 0x20 + corner * 4 + channel;
-            *value = command.payload[offset].ok_or(D2PixelError::Unknown {
+            *value = command.payload.byte(offset).ok_or(D2PixelError::Unknown {
                 field: "per-corner RGB",
                 offset,
             })?;

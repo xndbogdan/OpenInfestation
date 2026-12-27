@@ -6,6 +6,11 @@ license.workspace = true
 repository.workspace = true
 description = "Evidence-backed Infestation runtime foundations"
 
+[lib]
+# The Android app's SDL_main entry lives in this library (libinf_game.so);
+# desktop builds keep using the rlib and the inf-game binary.
+crate-type = ["rlib", "cdylib"]
+
 [dependencies]
 inf-formats = { path = "../inf-formats" }
 clap = { version = "4", features = ["derive"] }
@@ -23,19 +28,24 @@ tinyvec = { version = "1.11", features = ["alloc"] }
 arrayvec = "0.7"
 sha2 = "0.10"
 
+# The Android launcher's JNI glue (raw JNI calls, no Java VM host side).
+[target.'cfg(target_os = "android")'.dependencies]
+jni-sys = "0.4"
+
 # The launcher must start when the EXE is copied alone to another PC, so
 # Windows builds link SDL2 in, as OpenV2K does, rather than load SDL2.dll.
 [target.'cfg(windows)'.dependencies]
 sdl2 = { version = "0.38", features = ["static-link", "bundled"] }
 
 # The Linux launcher's window and folder chooser (the xdg portal); Windows
-# keeps its native Win32 launcher and never builds these.
-[target.'cfg(not(windows))'.dependencies]
+# keeps its native Win32 launcher and Android its own launcher and never
+# build these.
+[target.'cfg(all(not(windows), not(target_os = "android")))'.dependencies]
 eframe = { version = "0.32", default-features = false, features = ["glow", "wayland", "x11", "default_fonts"] }
 rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
 
 # Clicks the Linux launcher's controls headlessly.
-[target.'cfg(not(windows))'.dev-dependencies]
+[target.'cfg(all(not(windows), not(target_os = "android")))'.dev-dependencies]
 egui_kittest = "0.32"
 # kittest turns on egui's accesskit; egui-winit then needs it too.
 eframe = { version = "0.32", default-features = false, features = ["accesskit"] }

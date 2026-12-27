@@ -519,6 +519,125 @@ pub(crate) fn play_state(session: &PortSession<SdlPlatform>) -> (bool, bool) {
     (in_world, in_play)
 }
 
+/// The layout and controls the RetroTouch overlay shows, as last seen by the
+/// frame loop. The codes are the `CONTEXT_*` constants in `GameActivity`.
+#[cfg(target_os = "android")]
+#[repr(i32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ControlsContext {
+    Gameplay = 0,
+    Menu = 1,
+    Map = 2,
+    ShownMenu = 3,
+    Intro = 4,
+    Ending = 5,
+    Credits = 6,
+    Results = 7,
+}
+
+/// The overlay's context for this frame. Gameplay wins while play is on
+/// screen, with the intro, the Alien Brain's ending and a shown menu taking
+/// precedence over it; outside play the final credits, then the results page,
+/// then the map, then the menus.
+#[cfg(target_os = "android")]
+pub(crate) fn controls_context(session: &PortSession<SdlPlatform>) -> ControlsContext {
+    if play_state(session).1 {
+        if intro_state(session) {
+            ControlsContext::Intro
+        } else if ending_state(session) {
+            ControlsContext::Ending
+        } else if shown_menu_state(session) {
+            ControlsContext::ShownMenu
+        } else {
+            ControlsContext::Gameplay
+        }
+    } else if credits_state(session) {
+        ControlsContext::Credits
+    } else if results_state(session) {
+        ControlsContext::Results
+    } else if map_state(session) {
+        ControlsContext::Map
+    } else {
+        ControlsContext::Menu
+    }
+}
+
+/// Whether the full map screen is the linked screen.
+#[cfg(target_os = "android")]
+fn map_state(session: &PortSession<SdlPlatform>) -> bool {
+    session.linked_screen().ok() == Some(PortScreen::Map)
+}
+
+/// Whether the in-engine intro cutscene (selector 88's retained script) is on
+/// screen during play.
+#[cfg(target_os = "android")]
+fn intro_state(session: &PortSession<SdlPlatform>) -> bool {
+    play_state(session).1
+        && session
+            .world()
+            .is_some_and(|world| world.intro_runtime.is_some())
+}
+
+/// Whether a shown menu (the Shipboard CPU, one of its submenus, or the
+/// docked factory shop) is open during play. Plain tutorial and hint boxes are
+/// not menus and keep the gameplay layout.
+#[cfg(target_os = "android")]
+fn shown_menu_state(session: &PortSession<SdlPlatform>) -> bool {
+    if !play_state(session).1 {
+        return false;
+    }
+    let Some(world) = session.world() else {
+        return false;
+    };
+    let Some(player) = world.arena.first_player() else {
+        return false;
+    };
+    world
+        .arena
+        .player_shown_menu(player)
+        .is_some_and(|menu| menu.stack.current().is_some())
+}
+
+/// Whether the Alien Brain's ending sequence is playing during play: its
+/// director has left state 1, which waits for the player's vehicle to lock on
+/// to the brain, and is taking the player through states 2 to 6.
+#[cfg(target_os = "android")]
+fn ending_state(session: &PortSession<SdlPlatform>) -> bool {
+    if !play_state(session).1 {
+        return false;
+    }
+    let Some(world) = session.world() else {
+        return false;
+    };
+    world.arena.actor_list().iter().any(|&actor| {
+        world
+            .arena
+            .ending_director(actor)
+            .is_ok_and(|director| director.state_160 >= 2)
+    })
+}
+
+/// Whether the phase-8 screen is rolling the final world's credits.
+#[cfg(target_os = "android")]
+fn credits_state(session: &PortSession<SdlPlatform>) -> bool {
+    session.linked_screen().ok() == Some(PortScreen::IntroResults)
+        && session
+            .intro_results_screen()
+            .is_some_and(|screen| screen.credits().is_some())
+}
+
+/// Whether an ordinary results page is on screen: the phase-8 screen before
+/// the final world's credits, without a profile menu shown over it. The page
+/// offers Save (S) and Continue (Escape/Back); the profile menu shown over it
+/// keeps the navigation layout.
+#[cfg(target_os = "android")]
+fn results_state(session: &PortSession<SdlPlatform>) -> bool {
+    session.linked_screen().ok() == Some(PortScreen::IntroResults)
+        && session
+            .intro_results_screen()
+            .is_some_and(|screen| screen.credits().is_none() && !screen.menu_shown())
+}
+
 /// The overlay's state: open or closed, the start hint and the labels.
 #[derive(Default)]
 pub struct ControlsOverlay {

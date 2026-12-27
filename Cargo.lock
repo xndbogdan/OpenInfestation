@@ -1663,6 +1663,7 @@ dependencies = [
  "gl_generator",
  "gpu-allocator",
  "inf-formats",
+ "jni-sys 0.4.1",
  "lewton",
  "libloading",
  "png 0.17.16",

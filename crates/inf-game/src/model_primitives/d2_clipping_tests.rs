@@ -197,6 +197,6 @@ fn triangle_mapped_unknown_shades_preserve_packet_occupancy() {
         let outcome =
             prepare_d2(&fixture.request(far), state(input), &tables(), &mut host).unwrap();
         assert_eq!(outcome.commands, 1);
-        assert_eq!(host.attempted[0].payload[0x20..0x2c], [None; 12]);
+        assert_eq!(host.attempted[0].payload.range(0x20..0x2c), [None; 12]);
     }
 }

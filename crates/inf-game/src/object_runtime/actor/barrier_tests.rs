@@ -589,7 +589,7 @@ fn barrier_draws_match_00411570() {
                             continue;
                         }
                         assert_eq!(
-                            command.payload[offset], *expected,
+                            command.payload.byte(offset), *expected,
                             "{label} byte {offset:#x}"
                         );
                     }

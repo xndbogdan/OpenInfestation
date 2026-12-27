@@ -140,13 +140,13 @@ fn exact_star_packet_ignores_unused_tail_and_preserves_full_signed_depth() {
     assert_eq!(prepared.vertices.map(|v| v.diffuse), [[255; 4]; 4]);
     for offset in 0..0x28 {
         let mut missing = command.clone();
-        missing.payload[offset] = None;
+        missing.payload.set_byte(offset, None);
         assert!(matches!(
             read_solid_quad(&missing),
             Err(SoftwarePixelError::Unknown { .. })
         ));
     }
-    command.payload[0x28..].fill(Some(0x12));
+    command.payload.fill_range(0x28.., Some(0x12));
     assert_eq!(
         prepare_solid_quad(&read_solid_quad(&command).unwrap(), state),
         prepared

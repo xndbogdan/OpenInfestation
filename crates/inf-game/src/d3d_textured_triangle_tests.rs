@@ -194,16 +194,16 @@ fn packet_reads_signed_inputs_and_only_significant_color_bytes() {
         assert_eq!(triangle.vertices[i].depth, f64::from(i32::MIN + i as i32));
         assert_eq!(triangle.shades[i], [128 + i as u8, 64, 32]);
         assert_eq!(triangle.uv[i], [-1, 65535]);
-        assert_eq!(command.payload[0x23 + i * 4], None);
+        assert_eq!(command.payload.byte(0x23 + i * 4), None);
     }
-    assert!(command.payload[0x44..].iter().all(Option::is_none));
+    assert!(command.payload.range(0x44..).iter().all(Option::is_none));
     // Every significant shade byte must exist; an absent byte never becomes
     // a white/black default. Color high bytes and tail remain unknown.
     for corner in 0..3 {
         for channel in 0..3 {
             let offset = 0x20 + corner * 4 + channel;
             let mut missing = complete_packet(&entry, 0);
-            missing.payload[offset] = None;
+            missing.payload.set_byte(offset, None);
             assert!(matches!(
                 read_textured_triangle(&missing),
                 Err(TexturedPixelError::Unknown { field: "corner shade byte", offset: found }) if found == offset
@@ -212,7 +212,7 @@ fn packet_reads_signed_inputs_and_only_significant_color_bytes() {
     }
     for offset in [0x2c, 0x30, 0x34, 0x38, 0x3c, 0x40] {
         let mut missing = complete_packet(&entry, 0);
-        missing.payload[offset] = None;
+        missing.payload.set_byte(offset, None);
         assert!(matches!(
             read_textured_triangle(&missing),
             Err(TexturedPixelError::Unknown { offset: found, .. }) if found == offset
@@ -245,7 +245,7 @@ fn far_tail_has_required_color_and_corner_fog_but_no_padding_default() {
             fog: [0, 127, 255],
         }
     );
-    assert!(command.payload[0x4b..].iter().all(Option::is_none));
+    assert!(command.payload.range(0x4b..).iter().all(Option::is_none));
     let entry = sprite([255, 0], &[]);
     let mut command = packet(&entry, 0);
     command.callback = PrimitiveCallback::TexturedTriangleFar;
@@ -560,7 +560,7 @@ fn far_de_packet(entry: &SpriteEntry, mode: u32, shade: u32) -> PrimitiveCommand
 fn de_far_tail_requires_exact_inputs_and_ignores_padding_after_selector() {
     let entry = sprite([0, 0], &[0]);
     let mut command = far_de_packet(&entry, 0, 0xccbb_aa99);
-    command.payload[0x23] = None;
+    command.payload.set_byte(0x23, None);
     let triangle = read_de_triangle(&command).unwrap().unwrap();
     assert_eq!(triangle.shared_rgb, [0x99, 0xaa, 0xbb]);
     assert_eq!(
@@ -572,13 +572,13 @@ fn de_far_tail_requires_exact_inputs_and_ignores_padding_after_selector() {
     );
     for offset in 0x24..0x2b {
         let mut missing = command.clone();
-        missing.payload[offset] = None;
+        missing.payload.set_byte(offset, None);
         assert!(matches!(
             read_de_triangle(&missing),
             Err(TexturedPixelError::Unknown { .. })
         ));
     }
-    command.payload[0x2b..].fill(Some(0xff));
+    command.payload.fill_range(0x2b.., Some(0xff));
     let expected = prepare_de_triangle(&triangle, renderer(), 0, false, [0., 0., 1., 1.]).unwrap();
     assert_eq!(
         prepare_de_triangle(

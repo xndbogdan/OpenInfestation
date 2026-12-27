@@ -178,12 +178,12 @@ fn far_tail_reads_are_required_after_ff_and_before_geometry_with_unread_padding(
             command.write_byte(tail + 4 + i, i as u8);
         }
         assert!(read_textured_uv(&command).unwrap().is_some());
-        assert!(command.payload[tail + 4 + count..]
+        assert!(command.payload.range(tail + 4 + count..)
             .iter()
             .all(Option::is_none));
         for offset in tail..tail + 4 + count {
             let mut missing = command.clone();
-            missing.payload[offset] = None;
+            missing.payload.set_byte(offset, None);
             // A required DWORD reports its starting offset even when one of
             // its later bytes is absent; fog bytes are consumed individually.
             let expected_offset = if offset < tail + 4 { tail } else { offset };
@@ -192,8 +192,8 @@ fn far_tail_reads_are_required_after_ff_and_before_geometry_with_unread_padding(
             );
         }
         let mut missing = command.clone();
-        missing.payload[0] = None;
-        missing.payload[tail] = None;
+        missing.payload.set_byte(0, None);
+        missing.payload.set_byte(tail, None);
         assert!(
             matches!(read_textured_uv(&missing), Err(TexturedPixelError::Unknown {
             field: "far color", offset }) if offset == tail)
@@ -491,7 +491,7 @@ fn uv_admission_failures_precede_secondary_and_ff_suppresses_unknown_tail() {
         let entry = sprite([255; 2], &[0x202]);
         let mut command = pixel_packet(&entry, callback, 0x20, 20, 0);
         for offset in (0..count * 8).chain(count * 8 + 8..command.payload.len()) {
-            command.payload[offset] = None;
+            command.payload.set_byte(offset, None);
         }
         let mut state = texture_state(true);
         state.upload.global_policy = 0;

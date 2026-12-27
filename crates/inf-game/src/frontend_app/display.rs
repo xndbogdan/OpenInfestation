@@ -142,8 +142,16 @@ impl Output {
         }
         if choice != RendererChoice::Software {
             let attributes = video.gl_attr();
-            attributes.set_context_profile(GLProfile::Compatibility);
-            attributes.set_context_version(2, 1);
+            #[cfg(target_os = "android")]
+            {
+                attributes.set_context_profile(GLProfile::GLES);
+                attributes.set_context_version(3, 0);
+            }
+            #[cfg(not(target_os = "android"))]
+            {
+                attributes.set_context_profile(GLProfile::Compatibility);
+                attributes.set_context_version(2, 1);
+            }
             attributes.set_double_buffer(true);
             let opened = window(WindowKind::OpenGl).and_then(|window| {
                 let device = GlDevice::new(&window).map_err(|error| error.to_string())?;
@@ -173,6 +181,29 @@ impl Output {
                     );
                 }
                 Err(error) => return Err(format!("OpenGL renderer unavailable: {error}")),
+            }
+        }
+        #[cfg(target_os = "android")]
+        {
+            // Android has no SDL software window surface: the software canvas
+            // would draw through a texture-backed window surface and scale on
+            // the CPU. Draw the CPU raster through the GLES renderer instead,
+            // so only the finished frame's upload and scaling touch the GPU.
+            let opened = window(WindowKind::Canvas).and_then(|window| {
+                window
+                    .into_canvas()
+                    .accelerated()
+                    .present_vsync()
+                    .build()
+                    .map_err(|error| error.to_string())
+            });
+            match opened {
+                Ok(canvas) => return Ok(Self::Canvas(canvas)),
+                Err(error) => {
+                    eprintln!(
+                        "Infestation: OpenGL ES presentation unavailable ({error}); using SDL's software canvas"
+                    );
+                }
             }
         }
         window(WindowKind::Canvas)?
@@ -518,6 +549,21 @@ pub(super) fn present_observed(
         };
         Ok::<_, String>((size, pixels, capture.elapsed_ns() - start))
     });
+    #[cfg(target_os = "android")]
+    {
+        let size = output.output_size().unwrap_or([0, 0]);
+        let rects = crate::android::touch_overlay_rects(size);
+        if !rects.is_empty() {
+            match &mut *output {
+                Output::Canvas(canvas) => crate::android::draw_touch_controls(canvas, &rects),
+                Output::Hardware { device, .. } => {
+                    if let Device::OpenGl(gl) = device {
+                        gl.draw_overlay(size, &rects);
+                    }
+                }
+            }
+        }
+    }
     match output {
         Output::Canvas(canvas) => canvas.present(),
         Output::Hardware { device, window } => device.swap(window),

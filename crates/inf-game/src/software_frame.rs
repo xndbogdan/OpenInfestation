@@ -168,7 +168,7 @@ pub fn read_flat_triangle_far(
         .ok_or_else(|| unknown("far color", 0x2c))?;
     let mut fog = [0u8; 3];
     for (index, byte) in fog.iter_mut().enumerate() {
-        *byte = command.payload[0x30 + index].ok_or_else(|| unknown("fog byte", 0x30 + index))?;
+        *byte = command.payload.byte(0x30 + index).ok_or_else(|| unknown("fog byte", 0x30 + index))?;
     }
     Ok((triangle, FlatFog { color, fog }))
 }
@@ -226,7 +226,7 @@ pub fn read_dc_triangle(
         .ok_or_else(|| unknown("material word", 0x1c))?;
     let mut rgb = [0u8; 3];
     for (channel, slot) in rgb.iter_mut().enumerate() {
-        *slot = command.payload[0x20 + channel]
+        *slot = command.payload.byte(0x20 + channel)
             .ok_or_else(|| unknown("shared shade RGB", 0x20 + channel))?;
     }
     let fog = if far {
@@ -236,7 +236,7 @@ pub fn read_dc_triangle(
         let mut fog = [0u8; 3];
         for (index, byte) in fog.iter_mut().enumerate() {
             *byte =
-                command.payload[0x28 + index].ok_or_else(|| unknown("fog byte", 0x28 + index))?;
+                command.payload.byte(0x28 + index).ok_or_else(|| unknown("fog byte", 0x28 + index))?;
         }
         Some(FlatFog { color, fog })
     } else {
@@ -302,7 +302,7 @@ fn read_flat_layout(
     for (index, corner) in rgb.iter_mut().enumerate() {
         let offset = 0x20 + index * 4;
         for (channel, slot) in corner.iter_mut().enumerate() {
-            *slot = command.payload[offset + channel]
+            *slot = command.payload.byte(offset + channel)
                 .ok_or_else(|| unknown("corner RGB", offset + channel))?;
         }
     }
@@ -602,6 +602,12 @@ impl SoftwareFrame {
         }
     }
 
+    /// Whether the frame's device carries the Vulkan raster's per-draw state
+    /// (OpenGL and the CPU raster ignore those setters).
+    pub fn tracks_draw_state(&self) -> bool {
+        self.device.as_ref().is_some_and(FrameDevice::is_vulkan)
+    }
+
     /// The next submissions are a shaft of light, which fades into what it
     /// meets over a traced world and lies over the raster's water whole.
     pub fn set_draw_shaft(&mut self, shaft: bool) {
@@ -716,6 +722,7 @@ impl SoftwareFrame {
 
     /// The clip bounds for `viewport`: inside the canvas while one is set,
     /// as the whole 4:3 display bounds retail's viewport.
+    #[inline]
     fn clip_bounds(&self, viewport: [i16; 4]) -> [i16; 4] {
         match self.canvas {
             None => viewport,
@@ -735,6 +742,7 @@ impl SoftwareFrame {
     }
 
     /// `vertex` as the world under the water draws it, else as it is.
+    #[inline]
     pub(crate) fn wet_vertex(&self, vertex: D3dTlVertex) -> D3dTlVertex {
         match &self.wet {
             Some(wet) => wet.apply(vertex),
@@ -745,6 +753,7 @@ impl SoftwareFrame {
     /// A textured draw's fog under the water, dimmed as its vertex colours
     /// are: a flat draw bakes its fog into those colours, so both reach the
     /// same colour where the fog is whole.
+    #[inline]
     pub(crate) fn wet_fog(&self, fog: D3dTextureFog) -> D3dTextureFog {
         match (self.wet, fog) {
             (Some(wet), D3dTextureFog::Vertex { color }) => D3dTextureFog::Vertex {
@@ -755,6 +764,7 @@ impl SoftwareFrame {
     }
 
     /// Move clipped canvas coordinates onto the frame.
+    #[inline]
     fn place(&self, polygon: &mut [D3dTlVertex]) {
         if let Some(canvas) = self.canvas {
             for vertex in polygon {
@@ -1170,7 +1180,12 @@ impl SoftwareFrame {
             pipeline.alpha_blend_enabled && submission.policy.blend == D3dFlatBlend::Additive;
         let mut polygons: [ClippedPolygon; T] = [const { ClippedPolygon::new_const() }; T];
         for (polygon, indices) in polygons.iter_mut().zip(submission.triangles) {
-            let vertices = indices.map(|i| self.wet_vertex(submission.vertices[i]));
+            let [a, b, c] = indices;
+            let vertices = [
+                self.wet_vertex(submission.vertices[a]),
+                self.wet_vertex(submission.vertices[b]),
+                self.wet_vertex(submission.vertices[c]),
+            ];
             if submission.clip == D3dFlatClip::Bypass {
                 polygon
                     .try_extend_from_slice(&vertices)
@@ -1461,7 +1476,7 @@ impl<'f, 'r> SoftwarePixelBackend<'f, 'r> {
     pub(crate) fn effect_mode(&mut self, quad: &EffectQuad<'r>) -> Result<u32, SoftwarePixelError> {
         let texture = self
             .textures
-            .resolve(quad.resource, quad.sprite_mode, self.texture_state.upload)?
+            .resolve_ref(&quad.resource, quad.sprite_mode, self.texture_state.upload)?
             .expect("selected descriptor was checked before upload");
         Ok(settle_effect_mode(
             quad,
@@ -1481,15 +1496,15 @@ impl<'f, 'r> SoftwarePixelBackend<'f, 'r> {
         ) -> Result<D3dTexturedSubmission<V, T>, SoftwarePixelError>,
     ) -> Result<usize, SoftwarePixelError> {
         let texture = match self.band {
-            Some(band) => self.textures.resolve_band(
-                resource,
+            Some(band) => self.textures.resolve_band_ref(
+                &resource,
                 sprite_mode(mode),
                 self.texture_state.upload,
                 band,
             )?,
             None => {
                 self.textures
-                    .resolve(resource, sprite_mode(mode), self.texture_state.upload)?
+                    .resolve_ref(&resource, sprite_mode(mode), self.texture_state.upload)?
             }
         }
         .expect("selected descriptor was checked before upload");
@@ -1515,7 +1530,7 @@ impl<'f, 'r> SoftwarePixelBackend<'f, 'r> {
         mode: u32,
     ) -> Result<(), SoftwarePixelError> {
         let upload = self.texture_state.upload;
-        if let Some(texture) = self.textures.resolve(resource, sprite_mode(mode), upload)? {
+        if let Some(texture) = self.textures.resolve_ref(&resource, sprite_mode(mode), upload)? {
             self.frame.warm_texture(texture);
         }
         Ok(())
@@ -1524,7 +1539,7 @@ impl<'f, 'r> SoftwarePixelBackend<'f, 'r> {
 
 /// The bounds of `part` of the sprite within `bounds`
 /// ([`PrimitiveCommand::part`]).
-fn sprite_part(mut bounds: [f32; 4], part: Option<[[f32; 2]; 2]>) -> [f32; 4] {
+fn sprite_part(mut bounds: [f32; 4], part: Option<&[[f32; 2]; 2]>) -> [f32; 4] {
     for (axis, ends) in part.into_iter().flatten().enumerate() {
         let [start, end] = [bounds[axis], bounds[axis + 2]];
         [bounds[axis], bounds[axis + 2]] = ends.map(|share| start + (end - start) * share);
@@ -1542,7 +1557,7 @@ impl<'r> PixelBackend<'r> for SoftwarePixelBackend<'_, 'r> {
     ) -> Result<(), Self::Error> {
         // Under the raster's own modern sky the painting goes, but for its
         // land, laid over the sky by its cut's alpha, and the art it keeps.
-        let band = match command.sky {
+        let band = match command.sky.as_deref() {
             Some(crate::scene_capture::RasterSkyDraw::Skip) => return Ok(()),
             Some(crate::scene_capture::RasterSkyDraw::Land(band)) => Some(band),
             _ => None,
@@ -1553,43 +1568,53 @@ impl<'r> PixelBackend<'r> for SoftwarePixelBackend<'_, 'r> {
         if command.water && self.frame.wet.is_some() {
             return Ok(());
         }
-        self.band = band;
-        self.frame.set_draw_band(band.is_some());
-        // A moving model's fans carry its motion to a device following it,
-        // and a flaring crystal's its tint.
-        self.frame.set_draw_motion(command.motion);
-        self.frame.set_draw_tint(command.tint);
-        self.frame.set_draw_covered(command.covered);
-        self.frame.set_draw_shaft(command.shaft);
-        // A metal face's, whose metal the device mirrors the sky in.
-        let metal = command.metal.is_some();
-        if metal {
-            self.frame.set_draw_metal(command.metal.clone());
+        self.band = band.copied();
+        // Only Vulkan's raster reads these per-submission states (a moving
+        // model's motion, a crystal's tint, the ground or sky band). The CPU
+        // raster and OpenGL ignore every setter, so skip their calls there.
+        let tracked = self.frame.tracks_draw_state();
+        if tracked {
+            self.frame.set_draw_band(band.is_some());
+            // A moving model's fans carry its motion to a device following it,
+            // and a flaring crystal's its tint.
+            self.frame.set_draw_motion(command.motion.as_deref().copied());
+            self.frame.set_draw_tint(command.tint.as_deref().copied());
+            self.frame.set_draw_covered(command.covered);
+            self.frame.set_draw_shaft(command.shaft);
+            // A metal face's, whose metal the device mirrors the sky in.
+            let metal = command.metal.is_some();
+            if metal {
+                self.frame.set_draw_metal(command.metal.clone());
+            }
+            self.frame.set_draw_water(command.water);
+            // Retail's ground, which the device wets in the rain, with the
+            // colour a far ring's fogged quad mixed into its corners.
+            let ground = command.ground.then(|| match command.callback {
+                PrimitiveCallback::ColoredQuadFar => read_colored_terrain(command)
+                    .ok()
+                    .and_then(|quad| colored_terrain_fog(&quad, self.renderer))
+                    .unwrap_or_default(),
+                _ => [0; 3],
+            });
+            self.frame.set_draw_ground(ground);
+            let drawn = self.draw_command(invocation, command);
+            self.frame.set_draw_motion(None);
+            self.frame.set_draw_tint(None);
+            self.frame.set_draw_covered(false);
+            self.frame.set_draw_shaft(false);
+            if metal {
+                self.frame.set_draw_metal(None);
+            }
+            self.frame.set_draw_water(false);
+            self.frame.set_draw_ground(None);
+            self.frame.set_draw_band(false);
+            self.band = None;
+            drawn
+        } else {
+            let drawn = self.draw_command(invocation, command);
+            self.band = None;
+            drawn
         }
-        self.frame.set_draw_water(command.water);
-        // Retail's ground, which the device wets in the rain, with the
-        // colour a far ring's fogged quad mixed into its corners.
-        let ground = command.ground.then(|| match command.callback {
-            PrimitiveCallback::ColoredQuadFar => read_colored_terrain(command)
-                .ok()
-                .and_then(|quad| colored_terrain_fog(&quad, self.renderer))
-                .unwrap_or_default(),
-            _ => [0; 3],
-        });
-        self.frame.set_draw_ground(ground);
-        let drawn = self.draw_command(invocation, command);
-        self.frame.set_draw_motion(None);
-        self.frame.set_draw_tint(None);
-        self.frame.set_draw_covered(false);
-        self.frame.set_draw_shaft(false);
-        if metal {
-            self.frame.set_draw_metal(None);
-        }
-        self.frame.set_draw_water(false);
-        self.frame.set_draw_ground(None);
-        self.frame.set_draw_band(false);
-        self.band = None;
-        drawn
     }
 }
 
@@ -1607,6 +1632,45 @@ impl<'r> SoftwarePixelBackend<'_, 'r> {
         // The tracer drew this primitive with the world.
         if command.scene_fed && self.frame.traced_world() {
             self.stats.traced += 1;
+            return Ok(());
+        }
+        // Terrain's textured quads arrive every strip; dispatch them before
+        // the other callback tables so the common terrain packet does not walk
+        // every branch below.
+        if matches!(
+            command.callback,
+            PrimitiveCallback::D6QuadNear | PrimitiveCallback::D6QuadFar
+        ) {
+            let Some(quad) = read_d6(command)? else {
+                self.stats.skipped += 1;
+                return Ok(());
+            };
+            let texture = self
+                .textures
+                .resolve_ref(
+                    &quad.resource,
+                    sprite_mode(quad.mode),
+                    self.texture_state.upload,
+                )?
+                .expect("selected descriptor was checked before upload");
+            let submission = prepare_d6(
+                &quad,
+                self.renderer,
+                self.texture_state.upload.global_policy,
+                self.texture_state.secondary_texture,
+                sprite_part(texture.uv_bounds, command.part.as_deref()),
+            );
+            let fragments = self.frame.fill_textured_submission(
+                &submission.primary,
+                texture,
+                &mut self.pipeline,
+                self.texture_state.sampling,
+            )?;
+            self.stats.d6_quads += 1;
+            self.stats.fragments += fragments;
+            if submission.continuation == D6QuadContinuation::SecondaryPassRequired {
+                return Err(D6PixelError::SecondaryPass.into());
+            }
             return Ok(());
         }
         if matches!(
@@ -1650,8 +1714,8 @@ impl<'r> SoftwarePixelBackend<'_, 'r> {
             };
             let texture = self
                 .textures
-                .resolve(
-                    primitive.resource,
+                .resolve_ref(
+                    &primitive.resource,
                     sprite_mode(primitive.mode),
                     self.texture_state.upload,
                 )?
@@ -1706,8 +1770,8 @@ impl<'r> SoftwarePixelBackend<'_, 'r> {
             };
             let texture = self
                 .textures
-                .resolve(
-                    primitive.resource,
+                .resolve_ref(
+                    &primitive.resource,
                     sprite_mode(primitive.mode),
                     self.texture_state.upload,
                 )?
@@ -1757,8 +1821,8 @@ impl<'r> SoftwarePixelBackend<'_, 'r> {
             };
             let texture = self
                 .textures
-                .resolve(
-                    triangle.resource,
+                .resolve_ref(
+                    &triangle.resource,
                     sprite_mode(triangle.mode),
                     self.texture_state.upload,
                 )?
@@ -1821,7 +1885,7 @@ impl<'r> SoftwarePixelBackend<'_, 'r> {
             };
             let texture = self
                 .textures
-                .resolve(quad.resource, quad.sprite_mode, self.texture_state.upload)?
+                .resolve_ref(&quad.resource, quad.sprite_mode, self.texture_state.upload)?
                 .expect("selected descriptor was checked before upload");
             let mode = settle_effect_mode(
                 &quad,
@@ -1834,7 +1898,7 @@ impl<'r> SoftwarePixelBackend<'_, 'r> {
                 self.renderer,
                 self.texture_state.upload.global_policy,
                 self.texture_state.secondary_texture,
-                sprite_part(texture.uv_bounds, command.part),
+                sprite_part(texture.uv_bounds, command.part.as_deref()),
             );
             let fragments = self.frame.fill_textured_submission(
                 &submission.primary,
@@ -1886,8 +1950,8 @@ impl<'r> SoftwarePixelBackend<'_, 'r> {
             };
             let texture = self
                 .textures
-                .resolve(
-                    triangle.resource,
+                .resolve_ref(
+                    &triangle.resource,
                     sprite_mode(triangle.mode),
                     self.texture_state.upload,
                 )?
@@ -1936,8 +2000,8 @@ impl<'r> SoftwarePixelBackend<'_, 'r> {
             };
             let texture = self
                 .textures
-                .resolve(
-                    quad.resource,
+                .resolve_ref(
+                    &quad.resource,
                     sprite_mode(quad.mode),
                     self.texture_state.upload,
                 )?
@@ -1959,42 +2023,6 @@ impl<'r> SoftwarePixelBackend<'_, 'r> {
             self.stats.fragments += fragments;
             if submission.continuation == TexturedShadeUvContinuation::SecondaryPassRequired {
                 return Err(TexturedShadeUvPixelError::SecondaryPass.into());
-            }
-            return Ok(());
-        }
-        if matches!(
-            command.callback,
-            PrimitiveCallback::D6QuadNear | PrimitiveCallback::D6QuadFar
-        ) {
-            let Some(quad) = read_d6(command)? else {
-                self.stats.skipped += 1;
-                return Ok(());
-            };
-            let texture = self
-                .textures
-                .resolve(
-                    quad.resource,
-                    sprite_mode(quad.mode),
-                    self.texture_state.upload,
-                )?
-                .expect("selected descriptor was checked before upload");
-            let submission = prepare_d6(
-                &quad,
-                self.renderer,
-                self.texture_state.upload.global_policy,
-                self.texture_state.secondary_texture,
-                sprite_part(texture.uv_bounds, command.part),
-            );
-            let fragments = self.frame.fill_textured_submission(
-                &submission.primary,
-                texture,
-                &mut self.pipeline,
-                self.texture_state.sampling,
-            )?;
-            self.stats.d6_quads += 1;
-            self.stats.fragments += fragments;
-            if submission.continuation == D6QuadContinuation::SecondaryPassRequired {
-                return Err(D6PixelError::SecondaryPass.into());
             }
             return Ok(());
         }

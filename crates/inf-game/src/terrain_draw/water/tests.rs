@@ -219,7 +219,7 @@ impl<'a> TerrainClippingHost<'a> for Host<'a> {
         self.emit(
             c.callback.native_address(),
             c.depth,
-            &c.payload,
+            &c.payload.range(0..c.payload.len()),
             c.texture.is_some(),
         )
     }
@@ -269,7 +269,7 @@ impl<'a> TerrainDrawHost<'a> for Host<'a> {
         self.emit(
             c.callback.native_address(),
             c.depth,
-            &c.payload,
+            &c.payload.range(0..c.payload.len()),
             c.texture.is_some(),
         )
     }
@@ -395,7 +395,8 @@ fn water_crt_projection_matches_original_word_and_unwritten_byte_rules() {
         let terrain = terrain(spec);
         let r = request(spec, &terrain, &tables, &[]);
         let mut output = ModelVertexProjection::default();
-        let depth = project(r, vector(spec, "point", [0; 3]), &mut output);
+        let transform = super::super::strip::terrain_transform(&r);
+        let depth = project(r, transform, vector(spec, "point", [0; 3]), &mut output);
         assert_eq!(
             depth as u32,
             spec["returned"].as_u64().unwrap() as u32,

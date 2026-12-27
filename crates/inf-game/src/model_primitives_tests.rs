@@ -100,14 +100,14 @@ fn payload_retains_unknown_padding_and_borrowed_texture_relocation() {
         .unwrap();
     let mut command = PrimitiveCommand::new(PrimitiveCallback::TexturedTriangleNear, 123, 5);
     assert_eq!(command.payload.len(), 80);
-    assert!(command.payload.iter().all(Option::is_none));
+    assert!(command.payload.iter().all(|byte| byte.is_none()));
     command.write_u32(0, 0x1234_5678);
     command.write_rgb(0x20, [1, 2, 3]);
     command.write_texture(0x1c, Some(resource));
     assert_eq!(command.read_u32(0), Some(0x1234_5678));
     assert_eq!(command.read_u32(0x20), None);
     assert_eq!(
-        command.payload[0x20..0x24],
+        command.payload.range(0x20..0x24),
         [Some(1), Some(2), Some(3), None]
     );
     assert_eq!(command.read_u32(0x1c), None);

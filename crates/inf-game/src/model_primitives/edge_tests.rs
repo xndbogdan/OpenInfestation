@@ -350,7 +350,7 @@ fn far_edge_emits_the_exact_effect_far_packet() {
     assert_eq!(command.texture.map(|(offset, _)| offset), Some(0x24));
     for (offset, expected) in [(0x30, 10), (0x31, 20), (0x32, 20), (0x33, 10)] {
         assert_eq!(
-            command.payload[offset],
+            command.payload.byte(offset),
             Some(expected),
             "fog byte {offset:#x}"
         );
@@ -525,7 +525,7 @@ fn near_edge_emits_the_exact_effect_near_packet() {
     assert_eq!(command.read_u32(0x20), Some(0x100));
     assert_eq!(command.read_u32(0x28), Some(0x8765_4321));
     assert_eq!(command.texture.map(|(offset, _)| offset), Some(0x24));
-    assert!(command.payload[0x2c..].iter().all(Option::is_none));
+    assert!(command.payload.range(0x2c..).iter().all(Option::is_none));
 }
 
 #[test]
@@ -682,10 +682,10 @@ fn retail_first_firing_reproduces_its_packet_bytes() {
         assert_eq!(command.read_u32(offset), Some(expected), "word {offset:#x}");
     }
     assert_eq!(command.texture.map(|(offset, _)| offset), Some(0x24));
-    assert!(command.payload[0x24..0x28].iter().all(Option::is_none));
+    assert!(command.payload.range(0x24..0x28).iter().all(Option::is_none));
     for (offset, expected) in [(0x30, 0xbf), (0x31, 0xbf), (0x32, 0xbf), (0x33, 0xbf)] {
         assert_eq!(
-            command.payload[offset],
+            command.payload.byte(offset),
             Some(expected),
             "fog byte {offset:#x}"
         );
@@ -733,7 +733,7 @@ fn retail_second_firing_reproduces_its_packet_bytes() {
     }
     for (offset, expected) in [(0x30, 0xf4), (0x31, 0xf5), (0x32, 0xf5), (0x33, 0xf4)] {
         assert_eq!(
-            command.payload[offset],
+            command.payload.byte(offset),
             Some(expected),
             "fog byte {offset:#x}"
         );
@@ -978,7 +978,7 @@ fn drawn(command: &PrimitiveCommand<'_>, index: usize) -> ([f64; 3], u8) {
     let at = command.corner(word(0), word(4));
     (
         [f64::from(at.x), f64::from(at.y), at.depth],
-        command.payload[0x30 + index].unwrap(),
+        command.payload.byte(0x30 + index).unwrap(),
     )
 }
 
@@ -991,7 +991,7 @@ fn a_wire_in_view_draws_where_retails_does() {
     let (_, retail) = wire(ends, false);
     let (outcome, exact) = wire(ends, true);
     assert_eq!((outcome.commands, outcome.rejected), (1, 0));
-    assert_eq!(exact[0].part, Some([[0.0, 1.0]; 2]));
+    assert_eq!(exact[0].part.as_deref().copied(), Some([[0.0, 1.0]; 2]));
     assert_eq!(exact[0].read_u32(0x20), retail[0].read_u32(0x20));
     for corner in 0..4 {
         let [(retail, _), (exact, fog)] =
@@ -1009,7 +1009,7 @@ fn a_wire_in_view_draws_where_retails_does() {
     let (outcome, parts) = wire([[-150.0, 30.0, 900.0], [-60.0, 30.0, 200.0]], true);
     assert_eq!((outcome.commands, outcome.rejected), (2, 0));
     assert_eq!(
-        [0, 1].map(|part: usize| parts[part].part.unwrap()[0]),
+        [0, 1].map(|part: usize| parts[part].part.as_deref().copied().unwrap()[0]),
         [[0.0, 0.0625], [0.0625, 1.0]]
     );
 }
@@ -1028,7 +1028,7 @@ fn a_wire_that_leaves_the_view_keeps_what_is_in_it() {
     // texels), then the line to where it fades, then to where it is cut.
     let along: Vec<_> = parts
         .iter()
-        .map(|command| command.part.unwrap()[0])
+        .map(|command| command.part.as_deref().copied().unwrap()[0])
         .collect();
     let share = |depth: f32| 4.0 / 64.0 + (400.0 - depth) / 500.0 * 56.0 / 64.0;
     for (at, expected) in along.concat().into_iter().zip([

@@ -351,12 +351,12 @@ fn textured_near_command_preserves_uv_rgb_unknown_bytes_and_native_null_texture(
         .enumerate()
     {
         assert_eq!(
-            command.payload[0x20 + index * 4..0x23 + index * 4],
+            command.payload.range(0x20 + index * 4..0x23 + index * 4),
             rgb.map(Some)
         );
-        assert_eq!(command.payload[0x23 + index * 4], None);
+        assert_eq!(command.payload.byte(0x23 + index * 4), None);
     }
-    assert!(command.payload[68..].iter().all(Option::is_none));
+    assert!(command.payload.range(68..).iter().all(Option::is_none));
     assert_eq!(command.header_words, [0; 3]);
     assert!(command.texture.is_none());
 }
@@ -407,7 +407,7 @@ fn all_four_callback_layouts_keep_exact_allocations_and_far_fog_bytes() {
         let written_end = if let Some(offset) = far_offset {
             assert_eq!(command.read_u32(offset), Some(0x1234_5678));
             assert_eq!(
-                command.payload[offset + 4..offset + 7],
+                command.payload.range(offset + 4..offset + 7),
                 [Some(10), Some(20), Some(30)]
             );
             offset + 7
@@ -416,7 +416,7 @@ fn all_four_callback_layouts_keep_exact_allocations_and_far_fog_bytes() {
         } else {
             68
         };
-        assert!(command.payload[written_end..].iter().all(Option::is_none));
+        assert!(command.payload.range(written_end..).iter().all(Option::is_none));
     }
 }
 
@@ -822,7 +822,7 @@ fn all_six_retail_fan_models_resolve_textures_and_prepare_actual_triangles() {
                 .expect("resident original texture relocation");
             assert_eq!(offset, 0x1c);
             assert!(matches!(texture.data, RenderResourceData::Sprite(_)));
-            assert_eq!(command.payload[0x23], None);
+            assert_eq!(command.payload.byte(0x23), None);
             assert!(command.read_u32(0x2c).is_some());
         }
     }

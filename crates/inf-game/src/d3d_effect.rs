@@ -145,13 +145,18 @@ pub fn read_effect_quad<'a>(
     // fog bytes are consumed by either branch; no missing shade is invented.
     let shading = if far {
         let color = read(0x2c, "far color")?;
-        let mut fog = [0; 4];
-        for (i, value) in fog.iter_mut().enumerate() {
-            *value = command.payload[0x30 + i].ok_or(EffectPixelError::Unknown {
-                field: "fog byte",
-                offset: 0x30 + i,
-            })?;
-        }
+        let fog = match command.payload.read_bytes::<4>(0x30) {
+            Some(bytes) => bytes,
+            None => {
+                let index = (0..4)
+                    .find(|&index| command.payload.byte(0x30 + index).is_none())
+                    .unwrap_or(0);
+                return Err(EffectPixelError::Unknown {
+                    field: "fog byte",
+                    offset: 0x30 + index,
+                });
+            }
+        };
         EffectQuadShading::Far { color, fog }
     } else {
         EffectQuadShading::Near
@@ -162,16 +167,27 @@ pub fn read_effect_quad<'a>(
         depth: 0.,
     }; 4];
     for (i, vertex) in vertices.iter_mut().enumerate() {
-        let xy = read(i * 8, "projected XY")?;
-        *vertex = command.corner(xy, read(i * 8 + 4, "signed depth")?);
+        let (xy, depth) = match command.payload.read_u32_pair(i * 8) {
+            Some(pair) => pair,
+            None => (
+                read(i * 8, "projected XY")?,
+                read(i * 8 + 4, "signed depth")?,
+            ),
+        };
+        *vertex = command.corner(xy, depth);
     }
-    let mut effect_rgb = [0; 3];
-    for (i, channel) in effect_rgb.iter_mut().enumerate() {
-        *channel = command.payload[0x28 + i].ok_or(EffectPixelError::Unknown {
-            field: "effect RGB",
-            offset: 0x28 + i,
-        })?;
-    }
+    let effect_rgb = match command.payload.read_bytes::<3>(0x28) {
+        Some(bytes) => bytes,
+        None => {
+            let index = (0..3)
+                .find(|&index| command.payload.byte(0x28 + index).is_none())
+                .unwrap_or(0);
+            return Err(EffectPixelError::Unknown {
+                field: "effect RGB",
+                offset: 0x28 + index,
+            });
+        }
+    };
     Ok(Some(EffectQuad {
         vertices,
         mode,

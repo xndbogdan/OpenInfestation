@@ -168,6 +168,32 @@ to 8%: Terra Nova 47.7 to 50.3 fps, Pelagia 44.5 to 48.1, Stendahl 50.7
 to 53.7, Altair 48.3 to 51.7 (`.tmp/linux-pgo/mac-after.txt`); its weak
 GPU holds part of each frame, which no build of the game's code shortens.
 
+The Android build (`scripts/build-android.ps1`, [android.md](android.md)) uses
+the same `ship` fat-LTO profile for both `arm64-v8a` and `x86_64`, and supports
+per-ABI PGO training through `-PgoGenerate` and `-PgoUseDir`. Its continuous
+training profiles keep block and branch counts but disable LLVM value
+profiling, as continuous mode does not write value-profile data.
+
+On a Nothing Phone (1) (Snapdragon 778G+, Adreno 642L, Android 17, 2400x1080
+at 120 Hz, on charge), the tutorial world after skipping the intro and
+briefing, stationary, logged:
+
+| Android build (arm64-v8a) | OpenGL ES 3.2 gameplay | Software raster, 320x240 | `libinf_game.so` |
+| --- | --- | --- | --- |
+| release | 80.1 fps | 21.7 fps | 18.9 MB |
+| ship (fat LTO) | 80.2 fps | 21.9 fps | 16.6 MB |
+| ship + PGO | 82.7 fps | 23.8 fps | 16.3 MB |
+
+The OpenGL ES column is the mean of the 300-frame logs at frames 3000 to 4500
+(six logs per run, two runs per build); the software column uses the steady
+300-frame gameplay logs after the briefing transition. Run means differ by at
+most 0.8 fps (OpenGL ES) and 0.1 fps (software). Fat LTO alone was within noise
+on OpenGL ES (+0.1%) and +1.1% on software; adding PGO gave +3.2% and +9.7%
+over release (+3.1% and +8.5% over LTO alone), and the final library is 13.8%
+smaller than release. The title screen hits the 120 Hz vsync cap in all three
+builds. The x86_64 slice was checked on an Android 16 x86_64 emulator; these
+performance measurements are from the arm64 phone.
+
 ## CPU trims after the one draw (2026-11-01)
 
 Commits `41ac13f`, `d05ca06` and `b8cad7c`, each checked

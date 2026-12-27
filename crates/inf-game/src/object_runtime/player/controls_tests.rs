@@ -406,6 +406,69 @@ fn the_joystick_reaches_the_control_block_in_both_modes() {
     assert_eq!(controls.axes_08, [0x10000, 0x10000, z]);
 }
 
+/// The on-screen move stick's synthetic type-2 pad sample takes the screen
+/// offset through the same calibration and play table as a physical
+/// joystick: right and up produce positive analog turn and pitch axes.
+#[test]
+fn the_touch_move_stick_drives_the_players_analog_axes() {
+    use crate::platform_input::{touch_stick_sample, InputNotification};
+    let centre = [0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0];
+    let (mut input, mut clock, ids, mut devices, _sub) = sub_object_chain(2, 5, centre);
+    let reading = |x, y| InputNotification::Pad {
+        native_type: 2,
+        axes: 5,
+        sample: touch_stick_sample(2, x, y),
+    };
+    devices
+        .update(reading(1.0, -1.0), &mut input, &mut clock)
+        .unwrap();
+    poll(&mut input, &mut clock, 1_000);
+    let (x, y) = (
+        input.analog_value(ids.analog_5c).unwrap(),
+        input.analog_value(ids.analog_60).unwrap(),
+    );
+    assert!(
+        x > 0 && y > 0,
+        "up-right must give positive turn and pitch: {x}, {y}"
+    );
+    let (mut arena, player) = self::player();
+    arena
+        .update_player_controls(
+            player,
+            PlayerUpdateInputs {
+                input_mode_08: 1,
+                ..inputs(10_000)
+            },
+            &mut input,
+            &ids,
+            DRIVING,
+            None,
+            None,
+        )
+        .unwrap();
+    let controls = arena.world_player(player).unwrap().controls;
+    assert_eq!(controls.analog_04, 1);
+    assert_eq!(
+        controls.axes_08,
+        [x.clamp(-0x10000, 0x10000), y.clamp(-0x10000, 0x10000), 0]
+    );
+
+    // Down-left reverses both axes, so the game's own analog dead zones and
+    // curves see a single centered stick rather than digital directions.
+    devices
+        .update(reading(-1.0, 1.0), &mut input, &mut clock)
+        .unwrap();
+    poll(&mut input, &mut clock, 2_000);
+    let (x, y) = (
+        input.analog_value(ids.analog_5c).unwrap(),
+        input.analog_value(ids.analog_60).unwrap(),
+    );
+    assert!(
+        x < 0 && y < 0,
+        "down-left must give negative turn and pitch: {x}, {y}"
+    );
+}
+
 /// The PlayStation pad (native type 9) in play: the sub-object's slots 8/9
 /// table 00523238 sends its left stick's X to +5C at 1024 and Y to +60 and
 /// the right stick's vertical (axis 3) to +64 at -1024, after 00533764's

@@ -454,7 +454,7 @@ fn flat_packet_reads_exact_geometry_material_and_rgb() {
 #[test]
 fn flat_packet_with_unknown_byte_or_wrong_shape_fails_closed() {
     let mut command = near_flat([(0, 0, 10), (4, 0, 10), (0, 4, 10)], 0x7fff);
-    command.payload[0x21] = None;
+    command.payload.set_byte(0x21, None);
     assert!(matches!(
         read_flat_triangle(&command),
         Err(SoftwarePixelError::Unknown { .. })
@@ -520,8 +520,8 @@ fn flat_packet_ignores_unwritten_rgb_high_bytes_and_padding() {
     // Each RGB high byte and the final four padding bytes remain unwritten
     // by the producer. Neither unknown nor arbitrary values are pixel inputs.
     for offset in [0x23, 0x27, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f] {
-        assert_eq!(command.payload[offset], None);
-        command.payload[offset] = Some(offset as u8);
+        assert_eq!(command.payload.byte(offset), None);
+        command.payload.set_byte(offset, Some(offset as u8));
     }
     assert_eq!(read_flat_triangle(&command).unwrap(), expected);
 }
@@ -863,7 +863,7 @@ fn far_flat_packet_reads_its_fourth_block_and_rejects_the_near_shape() {
         Err(SoftwarePixelError::Unsupported { .. })
     ));
     let mut missing = command.clone();
-    missing.payload[0x32] = None;
+    missing.payload.set_byte(0x32, None);
     assert!(matches!(
         read_flat_triangle_far(&missing),
         Err(SoftwarePixelError::Unknown { offset: 0x32, .. })
@@ -897,7 +897,7 @@ fn dc_packets_render_as_the_flat_triangle_with_one_shade() {
         let mut command = flat_command(callback, 3, corners, 0x20, 0x7fff, [[0; 3]; 3]);
         // DC stores one shade DWORD at +20; +24.. belong to Far only.
         for offset in 0x24..0x30 {
-            command.payload[offset] = None;
+            command.payload.set_byte(offset, None);
         }
         command.write_rgb(0x20, shade);
         command
@@ -947,13 +947,13 @@ fn dc_packets_render_as_the_flat_triangle_with_one_shade() {
 
     // Unknown required bytes and foreign shapes fail closed.
     let mut missing = near.clone();
-    missing.payload[0x22] = None;
+    missing.payload.set_byte(0x22, None);
     assert!(matches!(
         read_dc_triangle(&missing),
         Err(SoftwarePixelError::Unknown { offset: 0x22, .. })
     ));
     let mut fogless = far.clone();
-    fogless.payload[0x2a] = None;
+    fogless.payload.set_byte(0x2a, None);
     assert!(matches!(
         read_dc_triangle(&fogless),
         Err(SoftwarePixelError::Unknown { offset: 0x2a, .. })

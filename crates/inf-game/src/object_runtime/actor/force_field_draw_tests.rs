@@ -287,7 +287,7 @@ fn force_field_draw_matches_native_dome_packets() {
                     }
                     (text, _) => Some(u8::from_str_radix(text, 16).unwrap()),
                 };
-                assert_eq!(command.payload[offset], expected, "{label} +{offset:02X}");
+                assert_eq!(command.payload.byte(offset), expected, "{label} +{offset:02X}");
             }
             packets += 1;
         }
@@ -337,7 +337,7 @@ fn a_quad_past_the_eye_shows_up_to_the_near_clip() {
     for command in quad.pieces(1, None, 0, &projection) {
         let word = |at: usize| {
             u32::from_le_bytes(std::array::from_fn(|byte| {
-                command.payload[at + byte].unwrap()
+                command.payload.byte(at + byte).unwrap()
             }))
         };
         let [a, b, c] = [0, 1, 2].map(|index| {

@@ -533,7 +533,9 @@ impl ProcessModelScratch {
             .checked_add(N)
             .filter(|end| *end <= MODEL_SCRATCH_BYTES)
             .ok_or(ModelScratchError::PoolRange { offset, width: N })?;
-        Ok(std::array::from_fn(|i| arena.bytes[offset..end][i]))
+        Ok(arena.bytes[offset..end]
+            .try_into()
+            .expect("validated pool range"))
     }
 
     /// Validate read custody even when a view has no slots to read.
@@ -572,7 +574,11 @@ impl ProcessModelScratch {
         let start = allocation.layout.start;
         for index in 0..usize::from(allocation.layout.vertex_count) {
             let at = start + index * 24;
-            each(std::array::from_fn(|i| arena.bytes[at + i]));
+            each(
+                arena.bytes[at..at + 24]
+                    .try_into()
+                    .expect("24-byte vertex slot"),
+            );
         }
         Ok(())
     }
@@ -647,7 +653,9 @@ impl ProcessModelScratch {
             .try_borrow()
             .map_err(|_| ModelScratchError::BorrowConflict)?;
         let at = arena.slot_offset(allocation, index, offset, N, kind, false)?;
-        Ok(std::array::from_fn(|i| arena.bytes[at + i]))
+        Ok(arena.bytes[at..at + N]
+            .try_into()
+            .expect("validated slot range"))
     }
 
     fn write_slot<const N: usize>(

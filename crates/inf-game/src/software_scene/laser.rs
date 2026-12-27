@@ -149,7 +149,7 @@ impl SoftwareScene<'_, '_> {
             let mut command =
                 quad.command(sort, LASER_MODE, texture, effect_color, context.far_color);
             command.glow_fed = true;
-            command.part = along.map(|along| [[0.0, 1.0], along]);
+            command.part = along.map(|along| Box::new([[0.0, 1.0], along]));
             queue
                 .submit(DrawSubmission {
                     depth: command.depth,

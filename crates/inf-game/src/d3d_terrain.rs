@@ -52,9 +52,6 @@ pub fn read_colored_terrain(
             .read_u32(offset)
             .ok_or(SoftwarePixelError::Unknown { field, offset })
     };
-    let byte = |offset: usize, field| {
-        command.payload[offset].ok_or(SoftwarePixelError::Unknown { field, offset })
-    };
     let mut vertices = [FlatVertex {
         x: 0.,
         y: 0.,
@@ -62,11 +59,27 @@ pub fn read_colored_terrain(
     }; 4];
     let mut shades = [[0; 3]; 4];
     for index in 0..4 {
-        let xy = read(index * 8, "projected XY")?;
-        vertices[index] = command.corner(xy, read(index * 8 + 4, "signed depth")?);
-        for channel in 0..3 {
-            shades[index][channel] = byte(0x28 + index * 4 + channel, "shade RGB")?;
-        }
+        let (xy, depth) = match command.payload.read_u32_pair(index * 8) {
+            Some(pair) => pair,
+            None => (
+                read(index * 8, "projected XY")?,
+                read(index * 8 + 4, "signed depth")?,
+            ),
+        };
+        vertices[index] = command.corner(xy, depth);
+        let offset = 0x28 + index * 4;
+        shades[index] = match command.payload.read_bytes::<3>(offset) {
+            Some(bytes) => bytes,
+            None => {
+                let channel = (0..3)
+                    .find(|&channel| command.payload.byte(offset + channel).is_none())
+                    .unwrap_or(0);
+                return Err(SoftwarePixelError::Unknown {
+                    field: "shade RGB",
+                    offset: offset + channel,
+                });
+            }
+        };
     }
     Ok(ColoredTerrainQuad {
         vertices,
@@ -74,15 +87,20 @@ pub fn read_colored_terrain(
         mode: read(0x20, "mode")?,
         material: read(0x24, "material")?,
         far: if far {
-            Some((
-                read(0x38, "far material")?,
-                [
-                    byte(0x3c, "fog")?,
-                    byte(0x3d, "fog")?,
-                    byte(0x3e, "fog")?,
-                    byte(0x3f, "fog")?,
-                ],
-            ))
+            let word = read(0x38, "far material")?;
+            let fog = match command.payload.read_bytes::<4>(0x3c) {
+                Some(bytes) => bytes,
+                None => {
+                    let index = (0..4)
+                        .find(|&index| command.payload.byte(0x3c + index).is_none())
+                        .unwrap_or(0);
+                    return Err(SoftwarePixelError::Unknown {
+                        field: "fog",
+                        offset: 0x3c + index,
+                    });
+                }
+            };
+            Some((word, fog))
         } else {
             None
         },

@@ -151,7 +151,9 @@ impl LineQuad {
                 command.write_byte(0x30 + index, fog);
             }
         }
-        command.part = Some([self.along, self.across].map(|ends| ends.map(|share| share as f32)));
+        command.part = Some(Box::new(
+            [self.along, self.across].map(|ends| ends.map(|share| share as f32)),
+        ));
         command
     }
 }

@@ -261,7 +261,7 @@ pub fn read_shared_shade_quad(
         .ok_or_else(|| unknown("material word", 0x24))?;
     let mut rgb = [0u8; 3];
     for (channel, slot) in rgb.iter_mut().enumerate() {
-        *slot = command.payload[0x28 + channel]
+        *slot = command.payload.byte(0x28 + channel)
             .ok_or_else(|| unknown("shared shade RGB", 0x28 + channel))?;
     }
     let fog = if far {
@@ -271,7 +271,7 @@ pub fn read_shared_shade_quad(
         let mut fog = [0u8; 4];
         for (index, slot) in fog.iter_mut().enumerate() {
             *slot =
-                command.payload[0x30 + index].ok_or_else(|| unknown("fog byte", 0x30 + index))?;
+                command.payload.byte(0x30 + index).ok_or_else(|| unknown("fog byte", 0x30 + index))?;
         }
         Some(FlatFog { color, fog })
     } else {

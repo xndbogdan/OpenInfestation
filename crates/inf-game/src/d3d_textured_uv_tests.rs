@@ -151,10 +151,10 @@ fn callback_extent_relocation_and_every_consumed_byte_are_required() {
             assert_eq!(uv[i], [-1, 65535]);
         }
         let used_end = count * 16 + 8;
-        assert!(complete.payload[used_end..].iter().all(Option::is_none));
+        assert!(complete.payload.range(used_end..).iter().all(Option::is_none));
         for byte in (0..count * 8 + 4).chain(count * 8 + 8..used_end) {
             let mut missing = complete.clone();
-            missing.payload[byte] = None;
+            missing.payload.set_byte(byte, None);
             assert!(matches!(
                 read_textured_uv(&missing),
                 Err(TexturedPixelError::Unknown { .. })

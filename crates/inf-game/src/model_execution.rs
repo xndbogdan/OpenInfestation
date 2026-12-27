@@ -384,6 +384,9 @@ pub struct ModelExecutor<'a> {
     /// Non-native: the slots keep exact twins for Vulkan's drawing (the
     /// plan's item 15).
     exact: bool,
+    /// Non-native: each invocation's slots keep the whole-unit view-space
+    /// points the scene feed and the Vulkan raster read (`drawn_view`).
+    keep_views: bool,
     /// Non-native: the tracer's models outside the view
     /// ([`Self::set_outside_view`]).
     outside_view: bool,
@@ -425,6 +428,7 @@ impl<'a> ModelExecutor<'a> {
             mirror_copy: crate::model_vertices::MirrorCopySource::Partner,
             hovercraft_fans: false,
             exact: false,
+            keep_views: true,
             outside_view: false,
             stopped: false,
         }
@@ -435,6 +439,12 @@ impl<'a> ModelExecutor<'a> {
     /// smooth, while the game reads retail's whole units.
     pub fn set_exact_twins(&mut self, on: bool) {
         self.exact = on;
+    }
+
+    /// Whether slots retain their whole-unit view-space points. The scene
+    /// feed and the Vulkan raster read them; other renderers do not.
+    pub fn set_keep_views(&mut self, on: bool) {
+        self.keep_views = on;
     }
 
     /// The models draw for the tracer's feed alone, outside the view
@@ -892,8 +902,12 @@ impl<'a, 't> Run<'a, '_, 't> {
             surface: self.surface,
             dispatch,
             transform,
-            vertices: ModelVertices::in_scratch(self.scratch, allocation.clone())
-                .map_err(vertex_fault)?,
+            vertices: {
+                let mut vertices =
+                    ModelVertices::in_scratch(self.scratch, allocation.clone()).map_err(vertex_fault)?;
+                vertices.set_keep_views(self.executor.keep_views);
+                vertices
+            },
             shades: ModelShades::in_process_scratch(
                 self.scratch,
                 allocation.clone(),

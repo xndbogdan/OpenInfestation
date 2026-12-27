@@ -68,6 +68,8 @@ struct SceneTerrainHost<'s, 'a, 'f, 'r> {
     water: bool,
     /// The tiles' textures resolved in this draw (a pure lookup), by slot.
     textures: crate::fast_hash::FastMap<i16, RenderResource<'r>>,
+    /// The last few resolved slots, checked before the map.
+    recent: [Option<(i16, RenderResource<'r>)>; 16],
 }
 
 impl SceneTerrainHost<'_, '_, '_, '_> {
@@ -109,6 +111,7 @@ impl<'f, 'r> SoftwareScene<'f, 'r> {
             first_hard: None,
             water: false,
             textures: Default::default(),
+            recent: [None; 16],
         };
         let water_before = host.scene.stats.water_commands;
         let traversal_result = draw_terrain(traversal, &mut host);
@@ -207,7 +210,14 @@ impl<'r> TerrainDrawHost<'r> for SceneTerrainHost<'_, '_, '_, 'r> {
         {
             return Ok(None);
         }
+        let recent_index = slot as u16 as usize & (self.recent.len() - 1);
+        if let Some((cached, resource)) = self.recent[recent_index] {
+            if cached == slot {
+                return Ok(Some(resource));
+            }
+        }
         if let Some(&resource) = self.textures.get(&slot) {
+            self.recent[recent_index] = Some((slot, resource));
             return Ok(Some(resource));
         }
         let request = RenderResourceRequest {
@@ -216,6 +226,7 @@ impl<'r> TerrainDrawHost<'r> for SceneTerrainHost<'_, '_, '_, 'r> {
         };
         let resource = self.scene.resources.resolve(request)?;
         self.textures.insert(slot, resource);
+        self.recent[recent_index] = Some((slot, resource));
         Ok(Some(resource))
     }
 
@@ -332,24 +343,29 @@ impl<'r> TerrainDrawHost<'r> for SceneTerrainHost<'_, '_, '_, 'r> {
     }
     fn submit_quad(&mut self, packet: TerrainQuadCommand<'r>) -> Result<(), Self::Error> {
         self.required_entry()?;
-        let callback = match packet.callback {
+        let TerrainQuadCommand {
+            callback,
+            depth,
+            payload,
+            texture,
+        } = packet;
+        let callback = match callback {
             TerrainQuadCallback::TexturedNear => PrimitiveCallback::D6QuadNear,
             TerrainQuadCallback::TexturedFar => PrimitiveCallback::D6QuadFar,
             TerrainQuadCallback::ColoredNear => PrimitiveCallback::ColoredQuadNear,
             TerrainQuadCallback::ColoredFar => PrimitiveCallback::ColoredQuadFar,
         };
-        let mut command = PrimitiveCommand::new(callback, packet.depth, 4);
-        command.payload.copy_from_slice(&packet.payload);
+        let mut command = PrimitiveCommand::with_payload(callback, depth, 4, payload);
         command.scene_fed = self.traced_ground();
         command.water = self.water;
         command.ground = !self.water;
-        if let Some(texture) = packet.texture {
+        if let Some(texture) = texture {
             command.write_texture(0x24, Some(texture));
         }
         self.scene
             .queue
             .submit(DrawSubmission {
-                depth: packet.depth,
+                depth,
                 payload_blocks: 4,
                 receiver_offset: 0,
                 command,

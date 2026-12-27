@@ -74,7 +74,7 @@ pub fn read_textured_triangle<'a>(
         let mut fog = [0; 3];
         for (index, value) in fog.iter_mut().enumerate() {
             let offset = 0x48 + index;
-            *value = command.payload[offset].ok_or(TexturedPixelError::Unknown {
+            *value = command.payload.byte(offset).ok_or(TexturedPixelError::Unknown {
                 field: "fog byte",
                 offset,
             })?;
@@ -91,11 +91,17 @@ pub fn read_textured_triangle<'a>(
     let mut shades = [[0; 3]; 3];
     let mut uv = [[0; 2]; 3];
     for i in 0..3 {
-        let xy = read(i * 8, "projected XY")?;
-        vertices[i] = command.corner(xy, read(i * 8 + 4, "signed depth")?);
+        let (xy, depth) = match command.payload.read_u32_pair(i * 8) {
+            Some(pair) => pair,
+            None => (
+                read(i * 8, "projected XY")?,
+                read(i * 8 + 4, "signed depth")?,
+            ),
+        };
+        vertices[i] = command.corner(xy, depth);
         for channel in 0..3 {
             let offset = 0x20 + i * 4 + channel;
-            shades[i][channel] = command.payload[offset].ok_or(TexturedPixelError::Unknown {
+            shades[i][channel] = command.payload.byte(offset).ok_or(TexturedPixelError::Unknown {
                 field: "corner shade byte",
                 offset,
             })?;
@@ -174,7 +180,7 @@ pub fn read_de_triangle<'a>(
         let mut fog = [0; 3];
         for (index, value) in fog.iter_mut().enumerate() {
             let offset = 0x28 + index;
-            *value = command.payload[offset].ok_or(TexturedPixelError::Unknown {
+            *value = command.payload.byte(offset).ok_or(TexturedPixelError::Unknown {
                 field: "fog byte",
                 offset,
             })?;
@@ -195,7 +201,7 @@ pub fn read_de_triangle<'a>(
     let mut shared_rgb = [0; 3];
     for (channel, value) in shared_rgb.iter_mut().enumerate() {
         let offset = 0x20 + channel;
-        *value = command.payload[offset].ok_or(TexturedPixelError::Unknown {
+        *value = command.payload.byte(offset).ok_or(TexturedPixelError::Unknown {
             field: "shared shade RGB",
             offset,
         })?;

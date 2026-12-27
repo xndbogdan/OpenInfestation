@@ -50,6 +50,7 @@ pub(crate) struct DeviceVertex {
 /// so the fragment divides by the interpolated reciprocal depth, as the CPU
 /// raster does; affine ones carry `uv, 1`. Fog colour rides with the vertex
 /// so state changes do not split batches; visibility is specular alpha.
+#[inline]
 pub(crate) fn device_vertex(
     vertex: &D3dTlVertex,
     texturing: Option<&DeviceTexturing<'_>>,
@@ -200,6 +201,10 @@ pub enum FrameDevice {
 }
 
 impl FrameDevice {
+    pub(crate) fn is_vulkan(&self) -> bool {
+        matches!(self, Self::Vulkan(_))
+    }
+
     /// Append one clipped TL fan.
     pub(crate) fn fan(&mut self, polygon: &[D3dTlVertex], draw: &DeviceDraw<'_>) {
         match self {

@@ -7,9 +7,8 @@ use super::{
     TerrainStripMode, TerrainStripRequest, TerrainVertex,
 };
 use crate::{
-    menu::MenuBasis,
-    model_context::ModelContext,
-    model_primitives::TextureSortIdentity,
+    model_context::ModelTransform,
+    model_primitives::{PrimitivePayload, TextureSortIdentity},
     render_resources::{RenderResource, RenderResourceData},
 };
 
@@ -53,25 +52,21 @@ pub struct TerrainQuadCommand<'a> {
     pub callback: TerrainQuadCallback,
     pub depth: u32,
     /// Native4A42B0 reserves four16-byte payload blocks, descriptor words0.
-    pub payload: [Option<u8>; 64],
+    pub payload: PrimitivePayload,
     /// Near-strip packets contain this relocation at+24. Far-strip packets
     /// contain the material DWORD there; their H3 lookup only affects sorting.
     pub texture: Option<RenderResource<'a>>,
 }
 
 impl TerrainQuadCommand<'_> {
+    #[inline]
     pub(super) fn write(&mut self, offset: usize, value: u32) {
-        for (target, byte) in self.payload[offset..offset + 4]
-            .iter_mut()
-            .zip(value.to_le_bytes())
-        {
-            *target = Some(byte);
-        }
+        self.payload.write_u32(offset, value);
     }
     /// Reads a 32-bit value of the command.
+    #[inline]
     pub fn read_u32(&self, offset: usize) -> Option<u32> {
-        let b = self.payload.get(offset..offset + 4)?;
-        Some(u32::from_le_bytes([b[0]?, b[1]?, b[2]?, b[3]?]))
+        self.payload.read_u32(offset)
     }
 }
 
@@ -82,8 +77,20 @@ pub(super) struct TerrainTileCoordinates {
     pub z: [u16; 2],
 }
 
+#[cfg(test)]
 pub(super) fn submit_tile<'a, H: TerrainDrawHost<'a>>(
     request: TerrainStripRequest<'_>,
+    corners: [TerrainVertex; 4],
+    coordinates: TerrainTileCoordinates,
+    host: &mut H,
+) -> Result<bool, TerrainDrawError<H::Error>> {
+    let transform = super::strip::terrain_transform(&request);
+    submit_tile_with(request, transform, corners, coordinates, host)
+}
+
+pub(super) fn submit_tile_with<'a, H: TerrainDrawHost<'a>>(
+    request: TerrainStripRequest<'_>,
+    transform: ModelTransform,
     corners: [TerrainVertex; 4],
     coordinates: TerrainTileCoordinates,
     host: &mut H,
@@ -153,8 +160,7 @@ pub(super) fn submit_tile<'a, H: TerrainDrawHost<'a>>(
                 corners,
                 eye_relative,
                 context: TerrainClipContext {
-                    transform: ModelContext::new(request.draw.view.eye, MenuBasis::INITIAL)
-                        .publish(request.draw.view, request.draw.coordinate_shift),
+                    transform,
                     projection,
                     fog_factor: if request.fade[1] > request.fade[0] {
                         0x1000000 / (request.fade[1] - request.fade[0])
@@ -193,81 +199,116 @@ pub(super) fn submit_tile<'a, H: TerrainDrawHost<'a>>(
         (TerrainStripMode::Far, false) => TerrainQuadCallback::ColoredNear,
         (TerrainStripMode::Far, true) => TerrainQuadCallback::ColoredFar,
     };
-    let mut output = TerrainQuadCommand {
+    let mut payload = PrimitivePayload::new(64);
+    {
+        let (values, masks) = payload.values_and_masks_mut();
+        let mut known = 0u64;
+        let diagonal =
+            (corners[1].cell_flags & 8) >> 3 == (!blend.orientation_word & 1) as u8;
+        write_word(
+            values,
+            &mut known,
+            0x20,
+            if diagonal { 0x4000 } else { 0 },
+        );
+        if request.mode == TerrainStripMode::Far {
+            write_word(values, &mut known, 0x24, request.material);
+        } else if texture.is_none() {
+            write_word(values, &mut known, 0x24, 0);
+        }
+        let orientation = blend.orientation_word;
+        let indices: [usize; 4] =
+            std::array::from_fn(|index| ((orientation >> (index * 8)) & 15) as usize);
+        let mut seen = 0u8;
+        for &index in &indices {
+            if index > 3 || seen & (1 << index) != 0 {
+                return Err(TerrainDrawFault::Orientation(orientation).into());
+            }
+            seen |= 1 << index;
+        }
+        let fade_start =
+            (((request.fade[1].wrapping_mul(2) / 3).wrapping_mul(55) / 100) + 256) as i16;
+        for (source, target) in indices.into_iter().enumerate() {
+            let corner = corners[source];
+            write_word(
+                values,
+                &mut known,
+                target * 8,
+                corner.projection.read_u32(0).ok_or_else(|| unknown("XY"))?,
+            );
+            let original_depth = corner
+                .projection
+                .read_u32(4)
+                .ok_or_else(|| unknown("depth"))?;
+            write_word(
+                values,
+                &mut known,
+                target * 8 + 4,
+                original_depth.wrapping_add(if request.mode == TerrainStripMode::Far {
+                    0x400
+                } else {
+                    0
+                }),
+            );
+            let rgb = if request.mode == TerrainStripMode::Far {
+                far_shade(corner.rgb, original_depth as i32, fade_start)?
+            } else {
+                corner.rgb
+            };
+            // A copied native RGB DWORD retains the terrain-cell flags high byte.
+            let offset = 0x28 + target * 4;
+            values[offset..offset + 3].copy_from_slice(&rgb);
+            known |= 0x7u64 << offset;
+            // D030's negative-delta branch copies context+54 as a DWORD. BC30
+            // wrote only its three128 bytes: the high byte remains unwritten.
+            if request.mode == TerrainStripMode::Near
+                || (original_depth as i32).wrapping_sub(i32::from(fade_start)) >= 0
+            {
+                values[offset + 3] = corner.cell_flags;
+                known |= 1u64 << (offset + 3);
+            }
+            if fogged {
+                write_byte(values, &mut known, 0x3c + target, fog[source]);
+            }
+        }
+        if fogged {
+            write_word(
+                values,
+                &mut known,
+                0x38,
+                if request.mode == TerrainStripMode::Near {
+                    request.material
+                } else {
+                    request.far_color
+                },
+            );
+        }
+        masks.copy_from_slice(&known.to_le_bytes());
+    }
+    let output = TerrainQuadCommand {
         callback,
         depth,
-        payload: [None; 64],
+        payload,
         texture: if request.mode == TerrainStripMode::Near {
             texture
         } else {
             None
         },
     };
-    let diagonal = (corners[1].cell_flags & 8) >> 3 == (!blend.orientation_word & 1) as u8;
-    output.write(0x20, if diagonal { 0x4000 } else { 0 });
-    if request.mode == TerrainStripMode::Far {
-        output.write(0x24, request.material);
-    } else if texture.is_none() {
-        output.write(0x24, 0);
-    }
-    let orientation = blend.orientation_word;
-    let indices: [usize; 4] =
-        std::array::from_fn(|index| ((orientation >> (index * 8)) & 15) as usize);
-    if indices.iter().any(|i| *i > 3) || (0..4).any(|i| indices[..i].contains(&indices[i])) {
-        return Err(TerrainDrawFault::Orientation(orientation).into());
-    }
-    let fade_start = (((request.fade[1].wrapping_mul(2) / 3).wrapping_mul(55) / 100) + 256) as i16;
-    for (source, target) in indices.into_iter().enumerate() {
-        let corner = corners[source];
-        output.write(
-            target * 8,
-            corner.projection.read_u32(0).ok_or_else(|| unknown("XY"))?,
-        );
-        let original_depth = corner
-            .projection
-            .read_u32(4)
-            .ok_or_else(|| unknown("depth"))?;
-        output.write(
-            target * 8 + 4,
-            original_depth.wrapping_add(if request.mode == TerrainStripMode::Far {
-                0x400
-            } else {
-                0
-            }),
-        );
-        let rgb = if request.mode == TerrainStripMode::Far {
-            far_shade(corner.rgb, original_depth as i32, fade_start)?
-        } else {
-            corner.rgb
-        };
-        // A copied native RGB DWORD retains the terrain-cell flags high byte.
-        let offset = 0x28 + target * 4;
-        for (channel, byte) in rgb.into_iter().enumerate() {
-            output.payload[offset + channel] = Some(byte);
-        }
-        // D030's negative-delta branch copies context+54 as a DWORD. BC30
-        // wrote only its three128 bytes: the high byte remains unwritten.
-        if request.mode == TerrainStripMode::Near
-            || (original_depth as i32).wrapping_sub(i32::from(fade_start)) >= 0
-        {
-            output.payload[offset + 3] = Some(corner.cell_flags);
-        }
-        if fogged {
-            output.payload[0x3c + target] = Some(fog[source]);
-        }
-    }
-    if fogged {
-        output.write(
-            0x38,
-            if request.mode == TerrainStripMode::Near {
-                request.material
-            } else {
-                request.far_color
-            },
-        );
-    }
     host.submit_quad(output).map_err(TerrainDrawError::Host)?;
     Ok(true)
+}
+
+#[inline]
+fn write_word(values: &mut [u8], known: &mut u64, offset: usize, value: u32) {
+    values[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    *known |= 0xFu64 << offset;
+}
+
+#[inline]
+fn write_byte(values: &mut [u8], known: &mut u64, offset: usize, byte: u8) {
+    values[offset] = byte;
+    *known |= 1u64 << offset;
 }
 
 pub(super) fn texture_sort<'a, E>(

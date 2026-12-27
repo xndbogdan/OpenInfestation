@@ -142,7 +142,7 @@ pub fn read_shared_shade_uv<'a>(
     let mut rgb = [0; 3];
     for (channel, value) in rgb.iter_mut().enumerate() {
         let offset = mode_offset + 8 + channel;
-        *value = command.payload[offset].ok_or(SharedShadeUvPixelError::Unknown {
+        *value = command.payload.byte(offset).ok_or(SharedShadeUvPixelError::Unknown {
             field: "shared RGB",
             offset,
         })?;
@@ -190,7 +190,7 @@ fn read_geometry<const N: usize>(
         let mut fog = [0; N];
         for (i, value) in fog.iter_mut().enumerate() {
             let offset = color_offset + 4 + i;
-            *value = command.payload[offset].ok_or(SharedShadeUvPixelError::Unknown {
+            *value = command.payload.byte(offset).ok_or(SharedShadeUvPixelError::Unknown {
                 field: "fog byte",
                 offset,
             })?;

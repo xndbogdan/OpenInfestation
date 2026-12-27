@@ -34,13 +34,19 @@ use crate::{
     d3d_texture::{CpuTexture, TEXTURE_SURFACE_SIZE},
     d3d_textured::D3dTextureBlend,
     d3d_viewport::D3dTlVertex,
-    frame_device::{device_vertex, DeviceDraw, DeviceVertex},
-    gl::{
-        self,
-        types::{GLchar, GLenum, GLint, GLsizei, GLsizeiptr, GLuint},
-    },
+    frame_device::{DeviceDraw, DeviceVertex},
     presentation::PresentationRect,
     software_frame::D3dTextureSampling,
+};
+#[cfg(not(target_os = "android"))]
+use crate::{
+    gl,
+    gl::types::{GLchar, GLenum, GLint, GLsizei, GLsizeiptr, GLuint},
+};
+#[cfg(target_os = "android")]
+use crate::{
+    gles::types::{GLchar, GLenum, GLint, GLsizei, GLsizeiptr, GLuint},
+    gles::{self as gl},
 };
 
 /// Device textures unused for this many presentations are released. Content
@@ -62,6 +68,7 @@ const FOG: GLuint = 3;
 /// the window presentation flips it. Colour, fog and depth interpolate linearly
 /// in screen space (w = 1), as in the CPU raster, and UV divides by the
 /// interpolated reciprocal depth when the submission is perspective-correct.
+#[cfg(not(target_os = "android"))]
 const PRIMITIVE_VERTEX: &str = r#"#version 120
 uniform vec2 u_scale;
 attribute vec3 a_position;
@@ -81,9 +88,31 @@ void main() {
 }
 "#;
 
+#[cfg(target_os = "android")]
+const PRIMITIVE_VERTEX: &str = r#"#version 300 es
+precision highp float;
+uniform vec2 u_scale;
+in vec3 a_position;
+in vec3 a_texture;
+in vec4 a_diffuse;
+in vec4 a_fog;
+out vec3 v_texture;
+out vec4 v_diffuse;
+out vec4 v_fog;
+out float v_depth;
+void main() {
+    gl_Position = vec4((a_position.xy + 0.5) * u_scale - 1.0, 0.0, 1.0);
+    v_depth = a_position.z;
+    v_texture = a_texture;
+    v_diffuse = a_diffuse;
+    v_fog = a_fog;
+}
+"#;
+
 /// Depth comes from the fragment, so no TL depth is clipped by the GL near or
 /// far plane; the CPU raster does not clip depth either. Stored depth never
 /// exceeds the cleared 1.0, so LESSEQUAL rejects every fragment beyond it.
+#[cfg(not(target_os = "android"))]
 const FLAT_FRAGMENT: &str = r#"#version 120
 uniform float u_depth_test;
 varying vec4 v_diffuse;
@@ -95,8 +124,23 @@ void main() {
 }
 "#;
 
+#[cfg(target_os = "android")]
+const FLAT_FRAGMENT: &str = r#"#version 300 es
+precision highp float;
+uniform float u_depth_test;
+in vec4 v_diffuse;
+in float v_depth;
+out vec4 frag_color;
+void main() {
+    if (u_depth_test > 0.5 && v_depth > 1.0) discard;
+    gl_FragDepth = clamp(v_depth, 0.0, 1.0);
+    frag_color = v_diffuse;
+}
+"#;
+
 /// D3DTBLEND_MODULATEALPHA, then vertex fog: visibility rides in specular
 /// alpha and fogs RGB after texturing, before destination blending.
+#[cfg(not(target_os = "android"))]
 const TEXTURED_FRAGMENT: &str = r#"#version 120
 uniform sampler2D u_texture;
 uniform float u_depth_test;
@@ -113,6 +157,26 @@ void main() {
 }
 "#;
 
+#[cfg(target_os = "android")]
+const TEXTURED_FRAGMENT: &str = r#"#version 300 es
+precision highp float;
+uniform sampler2D u_texture;
+uniform float u_depth_test;
+in vec3 v_texture;
+in vec4 v_diffuse;
+in vec4 v_fog;
+in float v_depth;
+out vec4 frag_color;
+void main() {
+    if (u_depth_test > 0.5 && v_depth > 1.0) discard;
+    vec4 color = texture(u_texture, v_texture.xy / v_texture.z) * v_diffuse;
+    color.rgb = mix(v_fog.rgb, color.rgb, v_fog.a);
+    gl_FragDepth = clamp(v_depth, 0.0, 1.0);
+    frag_color = color;
+}
+"#;
+
+#[cfg(not(target_os = "android"))]
 const BLIT_VERTEX: &str = r#"#version 120
 attribute vec2 a_position;
 attribute vec2 a_texture;
@@ -123,6 +187,19 @@ void main() {
 }
 "#;
 
+#[cfg(target_os = "android")]
+const BLIT_VERTEX: &str = r#"#version 300 es
+precision highp float;
+in vec2 a_position;
+in vec2 a_texture;
+out vec2 v_texture;
+void main() {
+    gl_Position = vec4(a_position, 0.0, 1.0);
+    v_texture = a_texture;
+}
+"#;
+
+#[cfg(not(target_os = "android"))]
 const BLIT_FRAGMENT: &str = r#"#version 120
 uniform sampler2D u_texture;
 uniform float u_opaque;
@@ -130,6 +207,42 @@ varying vec2 v_texture;
 void main() {
     vec4 color = texture2D(u_texture, v_texture);
     gl_FragColor = vec4(color.rgb, max(color.a, u_opaque));
+}
+"#;
+
+#[cfg(target_os = "android")]
+const BLIT_FRAGMENT: &str = r#"#version 300 es
+precision highp float;
+uniform sampler2D u_texture;
+uniform float u_opaque;
+in vec2 v_texture;
+out vec4 frag_color;
+void main() {
+    vec4 color = texture(u_texture, v_texture);
+    frag_color = vec4(color.rgb, max(color.a, u_opaque));
+}
+"#;
+
+/// The touch controls' coloured rectangles share the frame blit's output.
+#[cfg(target_os = "android")]
+const OVERLAY_VERTEX: &str = r#"#version 300 es
+precision highp float;
+in vec2 a_position;
+in vec4 a_color;
+out vec4 v_color;
+void main() {
+    gl_Position = vec4(a_position, 0.0, 1.0);
+    v_color = a_color;
+}
+"#;
+
+#[cfg(target_os = "android")]
+const OVERLAY_FRAGMENT: &str = r#"#version 300 es
+precision highp float;
+in vec4 v_color;
+out vec4 frag_color;
+void main() {
+    frag_color = v_color;
 }
 "#;
 
@@ -178,7 +291,6 @@ struct BlitProgram {
 
 #[derive(Default)]
 struct TextureCache {
-    presents: u64,
     entries: HashMap<u64, CachedTexture>,
 }
 
@@ -197,9 +309,19 @@ pub struct GlDevice {
     flat: Program,
     textured: Program,
     blit: BlitProgram,
+    /// Coloured rectangles for the Android touch controls.
+    #[cfg(target_os = "android")]
+    overlay: GLuint,
     vertices: GLuint,
     quad: GLuint,
     textures: RefCell<TextureCache>,
+    /// Presentations the device has retired textures through; kept outside
+    /// the cache borrow so a texture's per-frame hit needs no `RefCell` borrow.
+    presents: std::cell::Cell<u64>,
+    /// Last texture bound to the always-active `TEXTURE0` unit.
+    bound_texture: std::cell::Cell<Option<GLuint>>,
+    /// Last array buffer bound.
+    bound_buffer: std::cell::Cell<Option<GLuint>>,
     /// Tells textures' cached names ([`CpuTexture::device_name`]) apart
     /// from another device's.
     serial: u64,
@@ -255,6 +377,13 @@ impl GlDevice {
         // SAFETY: the context created above is current on this thread and
         // every entry point used below was loaded for it.
         unsafe {
+            #[cfg(target_os = "android")]
+            let description = format!(
+                "OpenGL ES {} ({})",
+                gl_string(gl::VERSION),
+                gl_string(gl::RENDERER)
+            );
+            #[cfg(not(target_os = "android"))]
             let description = format!(
                 "OpenGL {} ({})",
                 gl_string(gl::VERSION),
@@ -278,6 +407,12 @@ impl GlDevice {
                 texture: uniform(blit_id, "u_texture"),
                 opaque: uniform(blit_id, "u_opaque"),
             };
+            #[cfg(target_os = "android")]
+            let overlay = link(
+                OVERLAY_VERTEX,
+                OVERLAY_FRAGMENT,
+                &[(POSITION, "a_position"), (DIFFUSE, "a_color")],
+            )?;
             let mut buffers = [0; 2];
             gl::GenBuffers(2, buffers.as_mut_ptr());
             let device = Self {
@@ -285,9 +420,14 @@ impl GlDevice {
                 flat,
                 textured,
                 blit,
+                #[cfg(target_os = "android")]
+                overlay,
                 vertices: buffers[0],
                 quad: buffers[1],
                 textures: RefCell::default(),
+                presents: std::cell::Cell::new(0),
+                bound_texture: std::cell::Cell::new(None),
+                bound_buffer: std::cell::Cell::new(None),
                 serial: {
                     static SERIAL: std::sync::atomic::AtomicU64 =
                         std::sync::atomic::AtomicU64::new(0);
@@ -315,6 +455,7 @@ impl GlDevice {
         // width*height RGBA bytes with byte packing.
         unsafe {
             gl::BindFramebuffer(gl::FRAMEBUFFER, 0);
+            #[cfg(not(target_os = "android"))]
             gl::ReadBuffer(gl::BACK);
             gl::PixelStorei(gl::PACK_ALIGNMENT, 1);
             gl::ReadPixels(
@@ -335,9 +476,29 @@ impl GlDevice {
         flipped
     }
 
+    /// Binds `texture` on the active `TEXTURE0` unit, skipping repeats.
+    #[inline]
+    fn bind_texture(&self, texture: GLuint) {
+        if self.bound_texture.get() != Some(texture) {
+            // SAFETY: the device context is current; `TEXTURE0` is active.
+            unsafe { gl::BindTexture(gl::TEXTURE_2D, texture) };
+            self.bound_texture.set(Some(texture));
+        }
+    }
+
+    /// Binds `buffer` as `ARRAY_BUFFER`, skipping repeats.
+    #[inline]
+    fn bind_array_buffer(&self, buffer: GLuint) {
+        if self.bound_buffer.get() != Some(buffer) {
+            // SAFETY: the device context is current.
+            unsafe { gl::BindBuffer(gl::ARRAY_BUFFER, buffer) };
+            self.bound_buffer.set(Some(buffer));
+        }
+    }
+
+    #[inline]
     fn texture(&self, texture: &CpuTexture) -> GLuint {
-        let mut cache = self.textures.borrow_mut();
-        let presents = cache.presents;
+        let presents = self.presents.get();
         // Looked up since the last retirement: its entry is used this
         // presentation already, so it is live.
         if let Some((serial, at, name)) = texture.device_name.get() {
@@ -345,6 +506,11 @@ impl GlDevice {
                 return name;
             }
         }
+        self.texture_in_cache(texture, presents)
+    }
+
+    fn texture_in_cache(&self, texture: &CpuTexture, presents: u64) -> GLuint {
+        let mut cache = self.textures.borrow_mut();
         let key = texture.content_key();
         if let Some(entry) = cache.entries.get_mut(&key) {
             entry.last_used = presents;
@@ -358,7 +524,10 @@ impl GlDevice {
         // complete 256x256 RGBA surface.
         unsafe {
             gl::GenTextures(1, &mut name);
-            gl::BindTexture(gl::TEXTURE_2D, name);
+        }
+        self.bind_texture(name);
+        // SAFETY: the device context is current with `name` bound.
+        unsafe {
             // No mipmaps: the base level alone is complete. Each batch sets
             // the submission's filter and address modes.
             set_sampling(gl::NEAREST, gl::CLAMP_TO_EDGE);
@@ -400,9 +569,10 @@ impl GlDevice {
     }
 
     fn retire_idle_textures(&self) {
+        let presents = self.presents.get() + 1;
+        self.presents.set(presents);
         let mut cache = self.textures.borrow_mut();
-        cache.presents += 1;
-        let presents = cache.presents;
+        let mut deleted = false;
         cache.entries.retain(|_, entry| {
             let keep = entry.pinned || entry.last_used + TEXTURE_IDLE_PRESENTS >= presents;
             if !keep {
@@ -410,9 +580,14 @@ impl GlDevice {
                 // flushes its batch before presenting, so no pending draw
                 // names a texture idle for this long.
                 unsafe { gl::DeleteTextures(1, &entry.name) };
+                deleted = true;
             }
             keep
         });
+        drop(cache);
+        if deleted {
+            self.bound_texture.set(None);
+        }
     }
 
     /// Draw `texture` over the current viewport, opaque or with its alpha.
@@ -426,7 +601,7 @@ impl GlDevice {
         gl::DepthMask(gl::FALSE);
         gl::UseProgram(self.blit.id);
         gl::ActiveTexture(gl::TEXTURE0);
-        gl::BindTexture(gl::TEXTURE_2D, texture);
+        self.bind_texture(texture);
         gl::Uniform1i(self.blit.texture, 0);
         gl::Uniform1f(self.blit.opaque, if opaque { 1.0 } else { 0.0 });
         let (top, bottom) = if flip { (0.0, 1.0) } else { (1.0, 0.0) };
@@ -434,7 +609,7 @@ impl GlDevice {
             -1.0, -1.0, 0.0, bottom, 1.0, -1.0, 1.0, bottom, -1.0, 1.0, 0.0, top, 1.0, 1.0, 1.0,
             top,
         ];
-        gl::BindBuffer(gl::ARRAY_BUFFER, self.quad);
+        self.bind_array_buffer(self.quad);
         gl::BufferData(
             gl::ARRAY_BUFFER,
             std::mem::size_of_val(&quad) as GLsizeiptr,
@@ -450,6 +625,69 @@ impl GlDevice {
         self.batch_layout.set(false);
         gl::DrawArrays(gl::TRIANGLE_STRIP, 0, 4);
     }
+
+    /// Draw the Android touch controls as coloured, alpha-blended rectangles
+    /// in output pixels on top of the presented frame (default framebuffer,
+    /// before the swap).
+    #[cfg(target_os = "android")]
+    pub(crate) fn draw_overlay(&self, output: [u32; 2], rects: &[crate::android::OverlayRect]) {
+        if rects.is_empty() || output.contains(&0) {
+            return;
+        }
+        let mut vertices: Vec<f32> = Vec::with_capacity(rects.len() * 36);
+        for rect in rects {
+            if rect.w <= 0 || rect.h <= 0 {
+                continue;
+            }
+            let x0 = rect.x as f32 / output[0] as f32 * 2.0 - 1.0;
+            let x1 = (rect.x + rect.w) as f32 / output[0] as f32 * 2.0 - 1.0;
+            let y0 = 1.0 - rect.y as f32 / output[1] as f32 * 2.0;
+            let y1 = 1.0 - (rect.y + rect.h) as f32 / output[1] as f32 * 2.0;
+            let [red, green, blue, alpha] = rect.rgba.map(|channel| f32::from(channel) / 255.0);
+            for [x, y] in [[x0, y0], [x1, y0], [x0, y1], [x0, y1], [x1, y0], [x1, y1]] {
+                vertices.extend_from_slice(&[x, y, red, green, blue, alpha]);
+            }
+        }
+        if vertices.is_empty() {
+            return;
+        }
+        let stride = (6 * std::mem::size_of::<f32>()) as GLsizei;
+        // SAFETY: the device context is current; the vertex buffer copies
+        // `vertices` before it is dropped, and the default framebuffer is the
+        // window surface just drawn to.
+        unsafe {
+            gl::BindFramebuffer(gl::FRAMEBUFFER, 0);
+            gl::Viewport(0, 0, output[0] as GLsizei, output[1] as GLsizei);
+            gl::Disable(gl::DEPTH_TEST);
+            gl::Disable(gl::SCISSOR_TEST);
+            gl::Disable(gl::CULL_FACE);
+            gl::DepthMask(gl::FALSE);
+            gl::ColorMask(gl::TRUE, gl::TRUE, gl::TRUE, gl::TRUE);
+            gl::Enable(gl::BLEND);
+            gl::BlendFuncSeparate(
+                gl::SRC_ALPHA,
+                gl::ONE_MINUS_SRC_ALPHA,
+                gl::ONE,
+                gl::ONE_MINUS_SRC_ALPHA,
+            );
+            gl::UseProgram(self.overlay);
+            self.bind_array_buffer(self.quad);
+            gl::BufferData(
+                gl::ARRAY_BUFFER,
+                std::mem::size_of_val(vertices.as_slice()) as GLsizeiptr,
+                vertices.as_ptr().cast(),
+                gl::STREAM_DRAW,
+            );
+            gl::VertexAttribPointer(POSITION, 2, gl::FLOAT, gl::FALSE, stride, std::ptr::null());
+            gl::VertexAttribPointer(DIFFUSE, 4, gl::FLOAT, gl::FALSE, stride, 8 as *const c_void);
+            gl::EnableVertexAttribArray(POSITION);
+            gl::DisableVertexAttribArray(TEXTURE);
+            gl::EnableVertexAttribArray(DIFFUSE);
+            gl::DisableVertexAttribArray(FOG);
+            gl::DrawArrays(gl::TRIANGLES, 0, (vertices.len() / 6) as GLsizei);
+        }
+        self.batch_layout.set(false);
+    }
 }
 
 impl Drop for GlDevice {
@@ -460,6 +698,8 @@ impl Drop for GlDevice {
             for program in [self.flat.id, self.textured.id, self.blit.id] {
                 gl::DeleteProgram(program);
             }
+            #[cfg(target_os = "android")]
+            gl::DeleteProgram(self.overlay);
             gl::DeleteBuffers(2, [self.vertices, self.quad].as_ptr());
             for entry in self.textures.get_mut().entries.values() {
                 gl::DeleteTextures(1, &entry.name);
@@ -501,6 +741,13 @@ struct TextureBinding {
     address: GLenum,
 }
 
+#[derive(Clone, Copy)]
+struct BatchRange {
+    first: usize,
+    count: usize,
+    key: BatchKey,
+}
+
 /// The offscreen colour and depth surface of one frame, plus the pending
 /// triangles that share one device state. Submissions are in native pixels;
 /// the surface is `target` pixels, the native size or a larger presented size.
@@ -513,7 +760,62 @@ pub struct GlFrame {
     depth: GLuint,
     surface: GLuint,
     batch: Vec<DeviceVertex>,
+    /// Contiguous vertex ranges in `batch`, each drawn with one state key.
+    /// They stay pending until the frame is cleared, read or presented so the
+    /// whole sequence shares one vertex-buffer upload.
+    ranges: Vec<BatchRange>,
+    /// Start of the range open under `key`.
+    batch_start: usize,
     key: Option<BatchKey>,
+    /// Last texture this frame resolved, kept until the next present; most
+    /// consecutive fans draw the same sprite through the same binding.
+    last_texture: Option<(*const CpuTexture, GLuint)>,
+    state: GlFrameState,
+}
+
+/// Device state a frame has set, so consecutive batches do not repeat the
+/// same driver calls. Every entry is reset around a blit, which changes them.
+struct GlFrameState {
+    bound: bool,
+    blend: Option<Option<(GLenum, GLenum)>>,
+    depth_test: Option<bool>,
+    depth_mask: Option<bool>,
+    program: Option<GLuint>,
+    scale_set: [bool; 2],
+    depth_uniform: [Option<bool>; 2],
+    texture_uniform: bool,
+    active_texture: bool,
+    /// Last sampling mode set for each texture name this frame, four modes.
+    sampling: [(GLuint, u8); 32],
+}
+
+impl GlFrameState {
+    fn new() -> Self {
+        Self {
+            bound: false,
+            blend: None,
+            depth_test: None,
+            depth_mask: None,
+            program: None,
+            scale_set: [false; 2],
+            depth_uniform: [None; 2],
+            texture_uniform: false,
+            active_texture: false,
+            sampling: [(0, 0); 32],
+        }
+    }
+
+    fn reset_pipeline(&mut self) {
+        self.blend = None;
+        self.depth_test = None;
+        self.depth_mask = None;
+        self.program = None;
+        self.scale_set = [false; 2];
+        self.depth_uniform = [None; 2];
+        self.texture_uniform = false;
+        self.active_texture = false;
+        self.sampling = [(0, 0); 32];
+    }
 }
 
 impl fmt::Debug for GlFrame {
@@ -544,13 +846,17 @@ impl GlFrame {
             depth: 0,
             surface: 0,
             batch: Vec::new(),
+            ranges: Vec::new(),
+            batch_start: 0,
             key: None,
+            last_texture: None,
+            state: GlFrameState::new(),
         };
         // SAFETY: the device context is current. `frame` owns each object
         // as soon as it exists, so an early return releases them.
         unsafe {
             gl::GenTextures(1, &mut frame.color);
-            gl::BindTexture(gl::TEXTURE_2D, frame.color);
+            frame.device.bind_texture(frame.color);
             set_sampling(gl::NEAREST, gl::CLAMP_TO_EDGE);
             gl::TexImage2D(
                 gl::TEXTURE_2D,
@@ -596,34 +902,83 @@ impl GlFrame {
         Ok(frame)
     }
 
-    /// Append one clipped TL fan, drawing the pending batch first when the
-    /// device state changes.
+    /// Append one clipped TL fan as a range under its device state; ranges
+    /// stay pending until the frame's clear, read or present.
+    #[inline]
     pub(crate) fn fan(&mut self, polygon: &[D3dTlVertex], draw: &DeviceDraw<'_>) {
         if polygon.len() < 3 {
             return;
         }
+        let texture = match draw.texture.as_ref() {
+            Some(texturing) => {
+                let name = match self.last_texture {
+                    Some((source, name)) if std::ptr::eq(source, texturing.texture) => name,
+                    _ => {
+                        let name = self.device.texture(texturing.texture);
+                        self.last_texture = Some((texturing.texture as *const CpuTexture, name));
+                        name
+                    }
+                };
+                Some(TextureBinding {
+                    name,
+                    filter: filter(texturing.sampling),
+                    address: address(texturing.sampling),
+                })
+            }
+            None => None,
+        };
         let key = BatchKey {
-            texture: draw.texture.as_ref().map(|texturing| TextureBinding {
-                name: self.device.texture(texturing.texture),
-                filter: filter(texturing.sampling),
-                address: address(texturing.sampling),
-            }),
+            texture,
             blend: draw.blend,
             depth_test: draw.depth_test,
             depth_write: draw.depth_write,
         };
         if self.key != Some(key) {
-            self.flush();
+            self.close_range();
             self.key = Some(key);
         }
-        let texturing = draw.texture.as_ref();
-        // Each corner converted once, then fanned from the first.
-        let first = device_vertex(&polygon[0], texturing);
-        let mut previous = device_vertex(&polygon[1], texturing);
-        for vertex in &polygon[2..] {
-            let next = device_vertex(vertex, texturing);
-            self.batch.extend([first, previous, next]);
-            previous = next;
+        self.batch.reserve((polygon.len() - 2) * 3);
+        if let Some(texturing) = draw.texture.as_ref() {
+            let perspective = texturing.perspective;
+            let fog_color = match texturing.fog {
+                crate::d3d_textured::D3dTextureFog::Disabled => None,
+                crate::d3d_textured::D3dTextureFog::Vertex { color } => Some(color),
+            };
+            let convert = |vertex: &D3dTlVertex| {
+                let q = if perspective { vertex.rhw } else { 1.0 };
+                let fog = match fog_color {
+                    Some(color) => [color[0], color[1], color[2], (vertex.specular >> 24) as u8],
+                    None => [0, 0, 0, 255],
+                };
+                DeviceVertex {
+                    position: [vertex.x, vertex.y, vertex.depth],
+                    texture: [vertex.uv[0] * q, vertex.uv[1] * q, q],
+                    diffuse: vertex.diffuse,
+                    fog,
+                }
+            };
+            // Each corner converted once, then fanned from the first.
+            let first = convert(&polygon[0]);
+            let mut previous = convert(&polygon[1]);
+            for vertex in &polygon[2..] {
+                let next = convert(vertex);
+                self.batch.extend([first, previous, next]);
+                previous = next;
+            }
+        } else {
+            let convert = |vertex: &D3dTlVertex| DeviceVertex {
+                position: [vertex.x, vertex.y, vertex.depth],
+                texture: [0.0, 0.0, 1.0],
+                diffuse: vertex.diffuse,
+                fog: [0, 0, 0, 255],
+            };
+            let first = convert(&polygon[0]);
+            let mut previous = convert(&polygon[1]);
+            for vertex in &polygon[2..] {
+                let next = convert(vertex);
+                self.batch.extend([first, previous, next]);
+                previous = next;
+            }
         }
     }
 
@@ -652,9 +1007,13 @@ impl GlFrame {
         unsafe {
             self.bind();
             gl::DepthMask(gl::TRUE);
+            #[cfg(target_os = "android")]
+            gl::ClearDepthf(1.0);
+            #[cfg(not(target_os = "android"))]
             gl::ClearDepth(1.0);
             gl::Clear(gl::DEPTH_BUFFER_BIT);
         }
+        self.state.depth_mask = Some(true);
     }
 
     /// The size of the drawn surface and of [`Self::read_rgba`]'s image.
@@ -677,7 +1036,7 @@ impl GlFrame {
         unsafe {
             if self.surface == 0 {
                 gl::GenTextures(1, &mut self.surface);
-                gl::BindTexture(gl::TEXTURE_2D, self.surface);
+                self.device.bind_texture(self.surface);
                 set_sampling(gl::NEAREST, gl::CLAMP_TO_EDGE);
                 gl::TexImage2D(
                     gl::TEXTURE_2D,
@@ -691,7 +1050,7 @@ impl GlFrame {
                     std::ptr::null(),
                 );
             }
-            gl::BindTexture(gl::TEXTURE_2D, self.surface);
+            self.device.bind_texture(self.surface);
             gl::PixelStorei(gl::UNPACK_ALIGNMENT, 1);
             gl::TexSubImage2D(
                 gl::TEXTURE_2D,
@@ -708,6 +1067,7 @@ impl GlFrame {
             // Texture row 0 and frame row 0 are both the surface's top row.
             self.device.blit(self.surface, false, false);
         }
+        self.state.reset_pipeline();
     }
 
     /// The frame's pixels at the target size, top row first, as the CPU
@@ -757,65 +1117,55 @@ impl GlFrame {
             self.device.blit(self.color, true, true);
         }
         self.device.retire_idle_textures();
+        self.last_texture = None;
+        self.state = GlFrameState::new();
     }
 
     /// # Safety
     /// The device context must be current.
-    unsafe fn bind(&self) {
+    unsafe fn bind(&mut self) {
+        if self.state.bound {
+            return;
+        }
         gl::BindFramebuffer(gl::FRAMEBUFFER, self.framebuffer);
         gl::Viewport(0, 0, self.target[0] as GLsizei, self.target[1] as GLsizei);
         gl::Disable(gl::SCISSOR_TEST);
         gl::Disable(gl::CULL_FACE);
+        self.state.bound = true;
+    }
+
+    /// Close the current state range at the current end of `batch`.
+    fn close_range(&mut self) {
+        if let Some(key) = self.key {
+            let count = self.batch.len() - self.batch_start;
+            if count != 0 {
+                self.ranges.push(BatchRange {
+                    first: self.batch_start,
+                    count,
+                    key,
+                });
+            }
+        }
+        self.batch_start = self.batch.len();
     }
 
     fn flush(&mut self) {
-        if self.batch.is_empty() {
+        self.close_range();
+        if self.ranges.is_empty() {
+            self.batch.clear();
+            self.batch_start = 0;
+            self.key = None;
             return;
         }
-        let key = self.key.expect("pending vertices have a device state");
-        let device = &*self.device;
-        let program = if key.texture.is_some() {
-            &device.textured
-        } else {
-            &device.flat
-        };
-        let stride = std::mem::size_of::<DeviceVertex>() as GLsizei;
         // SAFETY: the device context is current; the vertex buffer upload
-        // copies the batch before it is cleared.
+        // copies the frame's batch before it is cleared.
         unsafe {
             self.bind();
-            match blend_factors(key.blend) {
-                None => gl::Disable(gl::BLEND),
-                Some((source, destination)) => {
-                    gl::Enable(gl::BLEND);
-                    gl::BlendFunc(source, destination);
-                }
-            }
-            if key.depth_test {
-                gl::Enable(gl::DEPTH_TEST);
-                gl::DepthFunc(gl::LEQUAL);
-            } else {
-                gl::Disable(gl::DEPTH_TEST);
-            }
-            gl::DepthMask(if key.depth_test && key.depth_write {
-                gl::TRUE
-            } else {
-                gl::FALSE
-            });
-            gl::UseProgram(program.id);
-            gl::Uniform2f(
-                program.scale,
-                2.0 / self.native[0] as f32,
-                2.0 / self.native[1] as f32,
-            );
-            gl::Uniform1f(program.depth_test, if key.depth_test { 1.0 } else { 0.0 });
-            if let Some(binding) = key.texture {
-                gl::ActiveTexture(gl::TEXTURE0);
-                gl::BindTexture(gl::TEXTURE_2D, binding.name);
-                set_sampling(binding.filter, binding.address);
-                gl::Uniform1i(program.texture, 0);
-            }
-            gl::BindBuffer(gl::ARRAY_BUFFER, device.vertices);
+        }
+        let device = &*self.device;
+        let stride = std::mem::size_of::<DeviceVertex>() as GLsizei;
+        unsafe {
+            device.bind_array_buffer(device.vertices);
             gl::BufferData(
                 gl::ARRAY_BUFFER,
                 std::mem::size_of_val(self.batch.as_slice()) as GLsizeiptr,
@@ -861,9 +1211,88 @@ impl GlFrame {
                     gl::EnableVertexAttribArray(attribute);
                 }
             }
-            gl::DrawArrays(gl::TRIANGLES, 0, self.batch.len() as GLsizei);
+            for range in &self.ranges {
+                let key = range.key;
+                let textured = key.texture.is_some();
+                let program_index = usize::from(textured);
+                let program = if textured {
+                    &device.textured
+                } else {
+                    &device.flat
+                };
+                let blend = blend_factors(key.blend);
+                if self.state.blend != Some(blend) {
+                    match blend {
+                        None => gl::Disable(gl::BLEND),
+                        Some((source, destination)) => {
+                            gl::Enable(gl::BLEND);
+                            gl::BlendFunc(source, destination);
+                        }
+                    }
+                    self.state.blend = Some(blend);
+                }
+                if self.state.depth_test != Some(key.depth_test) {
+                    if key.depth_test {
+                        gl::Enable(gl::DEPTH_TEST);
+                        gl::DepthFunc(gl::LEQUAL);
+                    } else {
+                        gl::Disable(gl::DEPTH_TEST);
+                    }
+                    self.state.depth_test = Some(key.depth_test);
+                }
+                let depth_mask = key.depth_test && key.depth_write;
+                if self.state.depth_mask != Some(depth_mask) {
+                    gl::DepthMask(if depth_mask { gl::TRUE } else { gl::FALSE });
+                    self.state.depth_mask = Some(depth_mask);
+                }
+                if self.state.program != Some(program.id) {
+                    gl::UseProgram(program.id);
+                    self.state.program = Some(program.id);
+                }
+                if !self.state.scale_set[program_index] {
+                    gl::Uniform2f(
+                        program.scale,
+                        2.0 / self.native[0] as f32,
+                        2.0 / self.native[1] as f32,
+                    );
+                    self.state.scale_set[program_index] = true;
+                }
+                if self.state.depth_uniform[program_index] != Some(key.depth_test) {
+                    gl::Uniform1f(
+                        program.depth_test,
+                        if key.depth_test { 1.0 } else { 0.0 },
+                    );
+                    self.state.depth_uniform[program_index] = Some(key.depth_test);
+                }
+                if let Some(binding) = key.texture {
+                    if !self.state.active_texture {
+                        gl::ActiveTexture(gl::TEXTURE0);
+                        self.state.active_texture = true;
+                    }
+                    device.bind_texture(binding.name);
+                    let mode = u8::from(binding.filter == gl::LINEAR)
+                        | (u8::from(binding.address == gl::REPEAT) << 1);
+                    let slot = binding.name as usize & (self.state.sampling.len() - 1);
+                    if self.state.sampling[slot] != (binding.name, mode) {
+                        set_sampling(binding.filter, binding.address);
+                        self.state.sampling[slot] = (binding.name, mode);
+                    }
+                    if !self.state.texture_uniform {
+                        gl::Uniform1i(program.texture, 0);
+                        self.state.texture_uniform = true;
+                    }
+                }
+                gl::DrawArrays(
+                    gl::TRIANGLES,
+                    range.first as GLint,
+                    range.count as GLsizei,
+                );
+            }
         }
         self.batch.clear();
+        self.ranges.clear();
+        self.batch_start = 0;
+        self.key = None;
     }
 }
 
@@ -892,6 +1321,7 @@ fn blend_factors(blend: D3dTextureBlend) -> Option<(GLenum, GLenum)> {
 
 /// The shared consumer admits only point (1) and linear (2) filters, with
 /// equal MIN and MAG, before a fan reaches either device.
+#[inline]
 fn filter(sampling: D3dTextureSampling) -> GLenum {
     match sampling.min_filter {
         2 => gl::LINEAR,
@@ -900,6 +1330,7 @@ fn filter(sampling: D3dTextureSampling) -> GLenum {
 }
 
 /// Wrap (1) or clamp (3), as admitted by the shared consumer.
+#[inline]
 fn address(sampling: D3dTextureSampling) -> GLenum {
     match sampling.address {
         1 => gl::REPEAT,

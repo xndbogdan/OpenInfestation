@@ -626,7 +626,7 @@ fn mapped_unknown_per_corner_shades_queue_without_fabricating_rgb_or_high() {
             };
             let color_offset = corners * 8 + 8;
             assert_eq!(
-                command.payload[color_offset..color_offset + corners * 4],
+                command.payload.range(color_offset..color_offset + corners * 4),
                 vec![None; corners * 4]
             );
         }

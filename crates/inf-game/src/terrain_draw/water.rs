@@ -14,9 +14,12 @@ use super::{
     TerrainVertex,
 };
 use crate::{
-    menu::MenuBasis, model_context::ModelContext, model_vertices::ModelVertexProjection,
+    model_context::ModelTransform, model_vertices::ModelVertexProjection,
     terrain_runtime::TerrainWaterSurfaceRequest,
 };
+
+#[cfg(test)]
+use crate::menu::MenuBasis;
 
 /// Native00537010 has sixteen8-byte entries. The intervening WORD is unused.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -61,6 +64,7 @@ fn water_height(request: TerrainStripRequest<'_>, xz: [u16; 2]) -> i16 {
 
 fn fill_row(
     request: TerrainStripRequest<'_>,
+    transform: ModelTransform,
     z: i16,
     left: i16,
     right: i16,
@@ -99,7 +103,7 @@ fn fill_row(
             std::array::from_fn(
                 |axis| i32::from(vertex.world[axis].wrapping_sub(eye[axis]) as i16),
             );
-        let depth = project(request, delta, &mut vertex.projection);
+        let depth = project(request, transform, delta, &mut vertex.projection);
         if (depth as i16) < 64 {
             let xy = vertex.projection.read_u32(0).unwrap();
             vertex.projection.write_u32(
@@ -118,11 +122,10 @@ fn fill_row(
 /// separate clipping projector and must not be changed to this order.
 fn project(
     request: TerrainStripRequest<'_>,
+    transform: ModelTransform,
     point: [i32; 3],
     output: &mut ModelVertexProjection,
 ) -> i32 {
-    let transform = ModelContext::new(request.draw.view.eye, MenuBasis::INITIAL)
-        .publish(request.draw.view, request.draw.coordinate_shift);
     let [x, y, z] = point.map(f64::from);
     let component = |axis: usize| {
         let [bx, by, bz] = std::array::from_fn(|source| {
@@ -188,6 +191,7 @@ fn project(
 
 fn submit_tile<'a, H: TerrainDrawHost<'a>>(
     request: TerrainStripRequest<'_>,
+    transform: ModelTransform,
     corners: [TerrainVertex; 4],
     coordinates: TerrainTileCoordinates,
     host: &mut H,
@@ -241,8 +245,7 @@ fn submit_tile<'a, H: TerrainDrawHost<'a>>(
                 corners,
                 eye_relative,
                 context: TerrainClipContext {
-                    transform: ModelContext::new(request.draw.view.eye, MenuBasis::INITIAL)
-                        .publish(request.draw.view, request.draw.coordinate_shift),
+                    transform,
                     projection,
                     fog_factor: if request.fade[1] > request.fade[0] {
                         0x1000000 / (request.fade[1] - request.fade[0])
@@ -286,7 +289,7 @@ fn submit_tile<'a, H: TerrainDrawHost<'a>>(
             TerrainQuadCallback::TexturedNear
         },
         depth,
-        payload: [None; 64],
+        payload: crate::model_primitives::PrimitivePayload::new(64),
         texture,
     };
     output.write(0x20, 0);
@@ -295,8 +298,12 @@ fn submit_tile<'a, H: TerrainDrawHost<'a>>(
     }
     let indices: [usize; 4] =
         std::array::from_fn(|i| ((tile.orientation >> (i * 8)) & 15) as usize);
-    if indices.iter().any(|i| *i > 3) || (0..4).any(|i| indices[..i].contains(&indices[i])) {
-        return Err(TerrainDrawFault::Orientation(tile.orientation).into());
+    let mut seen = 0u8;
+    for &index in &indices {
+        if index > 3 || seen & (1 << index) != 0 {
+            return Err(TerrainDrawFault::Orientation(tile.orientation).into());
+        }
+        seen |= 1 << index;
     }
     for (source, target) in indices.into_iter().enumerate() {
         let corner = corners[source];
@@ -321,7 +328,9 @@ fn submit_tile<'a, H: TerrainDrawHost<'a>>(
             ]),
         );
         if fogged {
-            output.payload[0x3c + target] = Some(fog[source]);
+            output
+                .payload
+                .set_byte(0x3c + target, Some(fog[source]));
         }
     }
     if fogged {

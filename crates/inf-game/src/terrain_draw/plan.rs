@@ -216,11 +216,35 @@ const RETAIL_FAR_LIMIT: i32 = 0x3100;
 /// CRT 00511BA8 switches to truncation for FISTP QWORD, then returns the
 /// low DWORD. Rust's saturating float-to-i32 cast is not that conversion.
 pub(super) fn ftol_low32(value: f64) -> i32 {
-    let integral = value.trunc();
-    const BOUND: f64 = 9_223_372_036_854_775_808.0;
-    if integral.is_finite() && (-BOUND..BOUND).contains(&integral) {
-        integral as i64 as i32
-    } else {
-        0
+    // ARM64 FCVTZS truncates toward zero; positive overflow and +inf
+    // saturate to i64::MAX, where CRT/x87 leaves low DWORD zero. NaN and
+    // negative overflow already have low DWORD zero.
+    #[cfg(target_arch = "aarch64")]
+    {
+        let bits: u64;
+        // SAFETY: pure register conversion, no memory or flags.
+        unsafe {
+            core::arch::asm!(
+                "fcvtzs {bits}, {value:d}",
+                value = in(vreg) value,
+                bits = lateout(reg) bits,
+                options(pure, nomem, nostack, preserves_flags),
+            );
+        }
+        return if bits == i64::MAX as u64 {
+            0
+        } else {
+            bits as i32
+        };
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    {
+        let integral = value.trunc();
+        const BOUND: f64 = 9_223_372_036_854_775_808.0;
+        if integral.is_finite() && (-BOUND..BOUND).contains(&integral) {
+            integral as i64 as i32
+        } else {
+            0
+        }
     }
 }

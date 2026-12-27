@@ -555,6 +555,10 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
     // Windows: SDL's device detection and raw input run on its own thread, so
     // a pad plugged in or out does not stall a frame (DirectInput rescans).
     sdl2::hint::set("SDL_JOYSTICK_THREAD", "1");
+    // Android: SDL otherwise lists the accelerometer as a fake 3-axis
+    // joystick (default on), which the port would open as its pad and feed
+    // tilt into the controls. The port has no tilt controls.
+    sdl2::hint::set("SDL_ACCELEROMETER_AS_JOYSTICK", "0");
     let sdl = sdl2::init().map_err(FrontendAppError::Sdl)?;
     let video = sdl.video().map_err(FrontendAppError::Sdl)?;
     let audio = sdl.audio().map_err(FrontendAppError::Sdl)?;
@@ -651,7 +655,18 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
     // The Filtering and Vulkan rows the device runs now, which a change in
     // the in-world Options replaces from the next frame.
     let mut applied_options = (frontend.settings.filtering(), frontend.settings.modern());
-    let tier = chosen.tier(modes.desktop);
+    let saved_tier = chosen.tier(modes.desktop);
+    // The Android launcher's resolution row selects the CPU rasterizer's
+    // native frame size; hardware renderers keep the display's own tier, as
+    // the desktop window does.
+    #[cfg(target_os = "android")]
+    let tier = if output.backend() == crate::presentation::RendererBackend::Software {
+        crate::android::tier_override().unwrap_or(saved_tier)
+    } else {
+        saved_tier
+    };
+    #[cfg(not(target_os = "android"))]
+    let tier = saved_tier;
     frontend.display_variant = tier;
     if request.record_session.is_some() && output_dimensions != [1024, 768] {
         return Err(FrontendAppError::Request(
@@ -667,6 +682,11 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
         original_size(tier),
         presentation.output,
         presentation.scaling,
+    );
+    #[cfg(target_os = "android")]
+    eprintln!(
+        "[android] display {:?}, output {:?}, tier {tier}, scaling {:?}, native frame {:?}",
+        chosen, output_dimensions, presentation.scaling, native_frame
     );
     // A replay draws at its recording's frame, which its game sees by.
     if let Some(pinned) = replayed.as_ref().and_then(|game| game.frame) {
@@ -850,8 +870,13 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
     // As retail, input only while the game's window has focus, and no pointer
     // over it: the pad is read, and the mouse held in relative mode (hidden,
     // kept in the window), only then.
+    #[cfg(not(target_os = "android"))]
     let mouse = sdl.mouse();
+    #[cfg(target_os = "android")]
+    let mut focused = !request.hidden;
+    #[cfg(not(target_os = "android"))]
     let mut focused = !request.hidden && output.window().has_input_focus();
+    #[cfg(not(target_os = "android"))]
     mouse.set_relative_mouse_mode(focused);
     let mut director = match (&request.director, request.clock) {
         (Some(orders), FrontendAppClock::FixedStep { micros }) => Some(
@@ -903,6 +928,8 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
     // After a rebind the admitted iteration continues at its draw.
     let mut present_pending = false;
     let mut carry = Carry::Fresh(startup.scene);
+    #[cfg(target_os = "android")]
+    let mut android_fps_last = (std::time::Instant::now(), 0_u64);
 
     let stop = 'epochs: loop {
         let snapshot_runtime = session.residency().clone();
@@ -976,6 +1003,11 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
             // The frame the [input] and [phase] lines number.
             crate::crash_log::heartbeat(frames + 1);
             if !present_pending {
+                #[cfg(target_os = "android")]
+                {
+                    let size = output.output_size().unwrap_or(presentation.output);
+                    crate::android::set_touch_surface_size(size);
+                }
                 let polled = notifications.len();
                 for event in events.poll_iter() {
                     if let (
@@ -1029,6 +1061,7 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                             ..
                         } if id == window_id && !request.hidden => {
                             focused = true;
+                            #[cfg(not(target_os = "android"))]
                             mouse.set_relative_mouse_mode(true);
                             None
                         }
@@ -1038,15 +1071,57 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                             ..
                         } if id == window_id => {
                             focused = false;
+                            #[cfg(not(target_os = "android"))]
                             mouse.set_relative_mouse_mode(false);
                             if let Some(pads) = pads.as_mut() {
                                 pads.release(&mut notifications);
                             }
+                            #[cfg(target_os = "android")]
+                            crate::android::release_touch_notifications(&mut notifications);
                             // 0x4F4980 deactivation reaches the screen's +14.
                             // A hidden probe or scripted run has no user to
                             // leave, so the host's focus events never count.
                             (!request.hidden && request.input_replay.is_empty())
                                 .then_some(InputNotification::FocusLost)
+                        }
+                        Event::FingerDown {
+                            finger_id, x, y, ..
+                        } => {
+                            #[cfg(target_os = "android")]
+                            crate::android::touch_event(
+                                finger_id as u64,
+                                crate::android::TouchPhase::Down,
+                                x,
+                                y,
+                            );
+                            let _ = (finger_id, x, y);
+                            None
+                        }
+                        Event::FingerMotion {
+                            finger_id, x, y, ..
+                        } => {
+                            #[cfg(target_os = "android")]
+                            crate::android::touch_event(
+                                finger_id as u64,
+                                crate::android::TouchPhase::Motion,
+                                x,
+                                y,
+                            );
+                            let _ = (finger_id, x, y);
+                            None
+                        }
+                        Event::FingerUp {
+                            finger_id, x, y, ..
+                        } => {
+                            #[cfg(target_os = "android")]
+                            crate::android::touch_event(
+                                finger_id as u64,
+                                crate::android::TouchPhase::Up,
+                                x,
+                                y,
+                            );
+                            let _ = (finger_id, x, y);
+                            None
                         }
                         _ => None,
                     };
@@ -1076,6 +1151,16 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                 }
                 if let Some(pads) = pads.as_mut().filter(|_| focused) {
                     pads.poll(&mut notifications);
+                }
+                #[cfg(target_os = "android")]
+                {
+                    let in_play = crate::controls_overlay::play_state(&session).1;
+                    crate::android::set_control_context(
+                        crate::controls_overlay::controls_context(&session),
+                    );
+                    crate::android::touch_notifications(&mut notifications, in_play);
+                    let layout = session.platform().frontend.settings.controller_layout();
+                    crate::android::move_stick_notifications(&mut notifications, in_play, layout);
                 }
                 // Sound only while the window has focus, as input (all
                 // sound is cut off when the window is not focused); a hidden run stays silent. The mix runs on, so
@@ -1146,8 +1231,16 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                         scripted
                     };
                 let settings = &session.platform().frontend.settings;
+                // Android with the on-screen controls already shows the
+                // buttons, so the "H for controls" start hint is only for
+                // gameplay without them (gamepad/keyboard play).
+                #[cfg(target_os = "android")]
+                let show_hint =
+                    settings.controls_hint() && !crate::android::touch_controls_enabled();
+                #[cfg(not(target_os = "android"))]
+                let show_hint = settings.controls_hint();
                 let hint = (
-                    settings.controls_hint(),
+                    show_hint,
                     crate::controls_overlay::key_free(settings.key_bindings()),
                 );
                 if controls_overlay.take_input(
@@ -1309,6 +1402,18 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                 break 'frames Stop::Failed(error);
             }
             frames += 1;
+            #[cfg(target_os = "android")]
+            if frames % 300 == 0 {
+                let elapsed = android_fps_last.0.elapsed().as_secs_f64();
+                if elapsed > 0.0 {
+                    eprintln!(
+                        "[android] frame {frames}: {:.1} fps (last {} frames)",
+                        (frames - android_fps_last.1) as f64 / elapsed,
+                        frames - android_fps_last.1
+                    );
+                }
+                android_fps_last = (std::time::Instant::now(), frames);
+            }
             crate::crash_log::step(crate::crash_log::Step::AfterFrame);
             let after_present = crate::cpu_profile::scope("frame: after present (audio, ambience)");
             // The bed of the world in play, under Vulkan with the Ambience up.

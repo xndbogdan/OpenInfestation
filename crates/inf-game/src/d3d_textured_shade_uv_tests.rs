@@ -165,20 +165,20 @@ fn exact_packet_fields_preserve_signed_uv_and_ignore_shade_high_and_near_tail() 
         assert_eq!([quad.vertices[0].x, quad.vertices[0].y], [32767., -32768.]);
         assert_eq!(quad.vertices[0].depth, f64::from(i32::MIN));
         assert_eq!(quad.uv[0][0], -1);
-        assert!(command.payload[0x2b].is_none());
+        assert!(command.payload.byte(0x2b).is_none());
         let mut required = (0..0x24).chain(0x38..0x58).collect::<Vec<_>>();
         for i in 0..4 {
             required.extend(0x28 + i * 4..0x2b + i * 4);
-            assert!(command.payload[0x2b + i * 4].is_none());
+            assert!(command.payload.byte(0x2b + i * 4).is_none());
         }
         if callback == CALLBACKS[1] {
             required.extend(0x58..0x60);
         } else {
-            assert!(command.payload[0x58..].iter().all(Option::is_none));
+            assert!(command.payload.range(0x58..).iter().all(Option::is_none));
         }
         for byte in required {
             let mut missing = command.clone();
-            missing.payload[byte] = None;
+            missing.payload.set_byte(byte, None);
             assert!(
                 matches!(
                     read_shade_uv_quad(&missing),

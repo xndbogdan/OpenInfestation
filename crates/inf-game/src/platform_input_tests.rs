@@ -96,6 +96,55 @@ fn key(
         .unwrap()
 }
 
+fn axes(sample: PadSample) -> [u32; 6] {
+    match sample {
+        PadSample::Read { buttons: 0, axes } => axes,
+        other => panic!("expected a zero-button axis sample, got {other:?}"),
+    }
+}
+
+/// The on-screen move stick's normalized offset (x right, y down) maps to
+/// the same native axis domains as the configured physical pad: 16-bit
+/// words around 0x8000 for the PC joystick, bytes around 0x80 for the
+/// PlayStation/Remastered pads, with up on screen lowering Y so the play
+/// table's negative multiplier reads pitch in the expected direction.
+#[test]
+fn touch_stick_samples_follow_the_native_axis_domains_and_signs() {
+    assert_eq!(
+        axes(touch_stick_sample(2, 0.0, 0.0)),
+        [0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0]
+    );
+    assert_eq!(
+        axes(touch_stick_sample(2, 1.0, -1.0)),
+        [0xffff, 0x0000, 0x8000, 0x8000, 0x8000, 0]
+    );
+    assert_eq!(
+        axes(touch_stick_sample(2, -1.0, 1.0)),
+        [0x0000, 0xffff, 0x8000, 0x8000, 0x8000, 0]
+    );
+    assert_eq!(
+        axes(touch_stick_sample(8, 1.0, -1.0)),
+        [0xff, 0x00, 0x80, 0x80, 0x80, 0x80]
+    );
+    assert_eq!(
+        axes(touch_stick_sample(9, -1.0, 1.0)),
+        [0x00, 0xff, 0x80, 0x80, 0x80, 0x80]
+    );
+    // Components clamp separately to their unit range, and non-finite
+    // values return to rest rather than casting to an edge value.
+    assert_eq!(
+        axes(touch_stick_sample(2, 2.0, -2.0)),
+        axes(touch_stick_sample(2, 1.0, -1.0))
+    );
+    assert_eq!(
+        axes(touch_stick_sample(9, f32::NAN, f32::INFINITY)),
+        [0x80, 0x80, 0x80, 0x80, 0x80, 0x80]
+    );
+    let upper_right = axes(touch_stick_sample(2, 0.5, -0.5));
+    assert!(upper_right[0] > 0x8000 && upper_right[0] < 0xffff);
+    assert!(upper_right[1] < 0x8000 && upper_right[1] > 0x0000);
+}
+
 #[test]
 fn every_authored_keyboard_code_is_supported_without_keypad_or_modifier_aliases() {
     let bytes = executable();

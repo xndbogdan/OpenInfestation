@@ -186,11 +186,34 @@ struct CachedTexture<'a> {
 /// The borrow retains exact source/descriptor allocation custody across draws
 /// and prevents resource residency mutation while textures are cached. IDs
 /// name CPU allocations; they are never substituted for native addresses.
-#[derive(Default)]
 pub struct CpuTextureStore<'a> {
     textures: Vec<CachedTexture<'a>>,
     /// The textures made from each source bytes and descriptor addresses.
     by_source: crate::fast_hash::FastMap<(usize, usize, usize), Vec<usize>>,
+    /// Recently resolved unbanded sprites, direct-mapped by their entry
+    /// address, so consecutive tiles and objects skip the selector, key and
+    /// map lookup. Banded modern-sky textures go through the exact map.
+    recent: [Option<RecentTexture>; 256],
+}
+
+impl Default for CpuTextureStore<'_> {
+    fn default() -> Self {
+        Self {
+            textures: Vec::new(),
+            by_source: Default::default(),
+            recent: [None; 256],
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct RecentTexture {
+    source: usize,
+    source_len: usize,
+    entry: usize,
+    state: NativeTextureUploadState,
+    mode: SpriteRenderMode,
+    index: usize,
 }
 
 impl<'a> CpuTextureStore<'a> {
@@ -215,17 +238,49 @@ impl<'a> CpuTextureStore<'a> {
     }
 
     /// Finds the uploaded texture for a resource, uploading it first if needed.
+    #[inline]
     pub fn resolve(
         &mut self,
         resource: RenderResource<'a>,
         mode: SpriteRenderMode,
         state: NativeTextureUploadState,
     ) -> Result<Option<&CpuTexture>, TextureUploadError> {
-        self.resolve_cut(resource, mode, state, None)
+        self.resolve_ref(&resource, mode, state)
+    }
+
+    /// [`Self::resolve`] from a borrowed resource, avoiding a copy at hot call sites.
+    #[inline]
+    pub fn resolve_ref(
+        &mut self,
+        resource: &RenderResource<'a>,
+        mode: SpriteRenderMode,
+        state: NativeTextureUploadState,
+    ) -> Result<Option<&CpuTexture>, TextureUploadError> {
+        let RenderResourceData::Sprite(entry) = &resource.data else {
+            return self.resolve_cut_slow(resource, mode, state, None);
+        };
+        let entry = *entry;
+        let source = resource.source.bytes.as_ptr() as usize;
+        let source_len = resource.source.bytes.len();
+        let entry_ptr = std::ptr::from_ref(entry) as usize;
+        let slot = ((entry_ptr >> 5) ^ (entry_ptr >> 11) ^ (source >> 4))
+            & (self.recent.len() - 1);
+        if let Some(cached) = &self.recent[slot] {
+            if cached.source == source
+                && cached.source_len == source_len
+                && cached.entry == entry_ptr
+                && cached.mode == mode
+                && cached.state == state
+            {
+                return Ok(Some(&self.textures[cached.index].texture));
+            }
+        }
+        self.resolve_cut_slow(resource, mode, state, None)
     }
 
     /// [`Self::resolve`]'s texture as the modern sky's land band: a copy
     /// with its painted sky cut away ([`cut_band`]).
+    #[inline]
     pub fn resolve_band(
         &mut self,
         resource: RenderResource<'a>,
@@ -233,12 +288,25 @@ impl<'a> CpuTextureStore<'a> {
         state: NativeTextureUploadState,
         band: BandTuning,
     ) -> Result<Option<&CpuTexture>, TextureUploadError> {
-        self.resolve_cut(resource, mode, state, Some(band))
+        self.resolve_band_ref(&resource, mode, state, band)
     }
 
-    fn resolve_cut(
+    /// [`Self::resolve_band`] from a borrowed resource.
+    #[inline]
+    pub fn resolve_band_ref(
         &mut self,
-        resource: RenderResource<'a>,
+        resource: &RenderResource<'a>,
+        mode: SpriteRenderMode,
+        state: NativeTextureUploadState,
+        band: BandTuning,
+    ) -> Result<Option<&CpuTexture>, TextureUploadError> {
+        self.resolve_cut_slow(resource, mode, state, Some(band))
+    }
+
+    #[inline(never)]
+    fn resolve_cut_slow(
+        &mut self,
+        resource: &RenderResource<'a>,
         mode: SpriteRenderMode,
         state: NativeTextureUploadState,
         band: Option<BandTuning>,
@@ -246,6 +314,12 @@ impl<'a> CpuTextureStore<'a> {
         let RenderResourceData::Sprite(entry) = resource.data else {
             return Err(TextureUploadError::ResourceKind);
         };
+        let source = resource.source.bytes.as_ptr() as usize;
+        let source_len = resource.source.bytes.len();
+        let entry_ptr = std::ptr::from_ref(entry) as usize;
+        let recent_slot = band.is_none().then(|| {
+            ((entry_ptr >> 5) ^ (entry_ptr >> 11) ^ (source >> 4)) & (self.recent.len() - 1)
+        });
         let Some(selector) = entry.selectors.variant_index(mode) else {
             return Ok(None);
         };
@@ -254,8 +328,8 @@ impl<'a> CpuTextureStore<'a> {
             .get(selector)
             .ok_or(TextureUploadError::Selector { selector })?;
         let key = (
-            resource.source.bytes.as_ptr() as usize,
-            resource.source.bytes.len(),
+            source,
+            source_len,
             std::ptr::from_ref(descriptor) as usize,
         );
         if let Some(&index) = self.by_source.get(&key).and_then(|made| {
@@ -267,6 +341,16 @@ impl<'a> CpuTextureStore<'a> {
                     && cached.cut == band
             })
         }) {
+            if let Some(slot) = recent_slot {
+                self.recent[slot] = Some(RecentTexture {
+                    source,
+                    source_len,
+                    entry: entry_ptr,
+                    state,
+                    mode,
+                    index,
+                });
+            }
             return Ok(Some(&self.textures[index].texture));
         }
         let mut texture = upload(
@@ -287,6 +371,7 @@ impl<'a> CpuTextureStore<'a> {
             .entry(key)
             .or_default()
             .push(self.textures.len());
+        let index = self.textures.len();
         self.textures.push(CachedTexture {
             source_bytes: resource.source.bytes,
             descriptor,
@@ -294,9 +379,17 @@ impl<'a> CpuTextureStore<'a> {
             cut: band,
             texture,
         });
-        Ok(Some(
-            &self.textures.last().expect("just inserted texture").texture,
-        ))
+        if let Some(slot) = recent_slot {
+            self.recent[slot] = Some(RecentTexture {
+                source,
+                source_len,
+                entry: entry_ptr,
+                state,
+                mode,
+                index,
+            });
+        }
+        Ok(Some(&self.textures[index].texture))
     }
 }
 

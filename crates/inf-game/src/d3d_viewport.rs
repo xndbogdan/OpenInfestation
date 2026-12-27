@@ -25,27 +25,39 @@ pub struct D3dTlVertex {
 }
 
 impl D3dTlVertex {
+    #[inline]
     pub(crate) fn finite(self) -> bool {
-        [self.x, self.y, self.depth, self.rhw, self.uv[0], self.uv[1]]
-            .into_iter()
-            .all(f32::is_finite)
+        finite_one(self.x)
+            & finite_one(self.y)
+            & finite_one(self.depth)
+            & finite_one(self.rhw)
+            & finite_one(self.uv[0])
+            & finite_one(self.uv[1])
     }
 
     /// A packet depth of zero: the conversions load it with FILD and divide
     /// one by it (`004D5603`), so `rhw` is infinite and the depth
     /// `1 - near * rhw` infinite or NaN, while the screen position, colours
     /// and texture coordinates stay as converted.
+    #[inline]
     pub(crate) fn at_depth_pole(self) -> bool {
-        self.rhw.is_infinite()
-            && [self.x, self.y, self.uv[0], self.uv[1]]
-                .into_iter()
-                .all(f32::is_finite)
+        (self.rhw.to_bits() & 0x7fff_ffff) == 0x7f80_0000
+            && finite_one(self.x)
+            && finite_one(self.y)
+            && finite_one(self.uv[0])
+            && finite_one(self.uv[1])
     }
+}
+
+#[inline(always)]
+fn finite_one(value: f32) -> bool {
+    value.to_bits() & 0x7f80_0000 != 0x7f80_0000
 }
 
 /// Whether every triangle of a fan covers no screen area. D3D rasterizes no
 /// pixel of such a triangle, so its depth, colours and texture coordinates
 /// are never consumed. A non-finite position is never zero area.
+#[inline]
 pub(crate) fn zero_screen_area(vertices: &[D3dTlVertex], triangles: &[[usize; 3]]) -> bool {
     triangles.iter().all(|&[a, b, c]| {
         let [a, b, c] = [vertices[a], vertices[b], vertices[c]];
@@ -164,19 +176,25 @@ pub(crate) fn clip_finite_into(
     let [left, top, right, bottom] = state.bounds;
     out.clear();
     out.try_extend_from_slice(vertices).expect("3 or 4 vertices");
-    let planes = [
-        Plane::minimum(Axis::Y, top),
-        Plane::minimum(Axis::X, left),
-        Plane::maximum(Axis::Y, bottom),
-        Plane::maximum(Axis::X, right),
+    let [left, top, right, bottom] = [
+        f32::from(left),
+        f32::from(top),
+        f32::from(right),
+        f32::from(bottom),
     ];
     // Every pass copies a polygon inside its plane unchanged.
     if vertices
         .iter()
-        .all(|&v| planes.iter().all(|plane| plane.contains(v)))
+        .all(|v| v.x >= left && v.x <= right && v.y >= top && v.y <= bottom)
     {
         return Ok(());
     }
+    let planes = [
+        Plane::minimum(Axis::Y, state.bounds[1]),
+        Plane::minimum(Axis::X, state.bounds[0]),
+        Plane::maximum(Axis::Y, state.bounds[3]),
+        Plane::maximum(Axis::X, state.bounds[2]),
+    ];
     // Two lists, each pass filling one from the other; four passes end in
     // `out`.
     let mut scratch = ClippedPolygon::new();

@@ -29,6 +29,15 @@ fn main() {
     )
     .write_bindings(GlobalGenerator, &mut bindings)
     .expect("write GL bindings");
+    if std::env::var("CARGO_CFG_TARGET_OS").ok().as_deref() == Some("android") {
+        // Android's GLES 3.0 context: ES3 shaders, FBOs, depth textures and
+        // gl_FragDepth are all core; the window surface is EGL.
+        let mut gles =
+            File::create(out_dir.join("gles_bindings.rs")).expect("create GLES bindings");
+        Registry::new(Api::Gles2, (3, 0), Profile::Core, Fallbacks::All, [])
+            .write_bindings(GlobalGenerator, &mut gles)
+            .expect("write GLES bindings");
+    }
 
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let icon = manifest_dir.join("assets/infestation.ico");

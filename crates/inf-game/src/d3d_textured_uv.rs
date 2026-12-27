@@ -131,7 +131,7 @@ pub fn read_textured_uv<'a>(
         let mut fog = [0; 4];
         for (index, value) in fog.iter_mut().enumerate().take(count) {
             let offset = color_offset + 4 + index;
-            *value = command.payload[offset].ok_or(TexturedPixelError::Unknown {
+            *value = command.payload.byte(offset).ok_or(TexturedPixelError::Unknown {
                 field: "fog byte",
                 offset,
             })?;

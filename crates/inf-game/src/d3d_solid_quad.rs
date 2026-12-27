@@ -118,7 +118,7 @@ fn read_solid<const N: usize>(
             let mut amount = [0; N];
             for (corner, fog) in amount.iter_mut().enumerate() {
                 let offset = mode + 12 + corner;
-                *fog = command.payload[offset].ok_or(SoftwarePixelError::Unknown {
+                *fog = command.payload.byte(offset).ok_or(SoftwarePixelError::Unknown {
                     field: "fog bytes",
                     offset,
                 })?;

@@ -337,8 +337,8 @@ fn terrain_quad_callbacks_keep_far_depth_shades_and_material_order() {
     assert_eq!(command.read_u32(4), Some(3024));
     assert_eq!(command.read_u32(0x24), Some(0x605040));
     assert_eq!(
-        &command.payload[0x28..0x2c],
-        &[Some(128), Some(128), Some(128), None]
+        command.payload.range(0x28..0x2c),
+        [Some(128), Some(128), Some(128), None]
     );
     assert_eq!(command.read_u32(0x38), Some(0x102030));
 }

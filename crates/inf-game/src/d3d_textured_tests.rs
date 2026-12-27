@@ -133,7 +133,7 @@ fn packet_keeps_signed_words_and_depth_without_consuming_shared_shade_or_padding
     let entry = sprite([1, 0], &[8, 0x30]);
     let mut command = packet(&entry, 0x4120);
     write_vertices(&mut command);
-    assert!(command.payload[0x28..].iter().all(Option::is_none));
+    assert!(command.payload.range(0x28..).iter().all(Option::is_none));
     let quad = read_textured_quad(&command).unwrap().unwrap();
     assert_eq!(quad.flags, 0x30);
     assert_eq!(quad.mode, 0x4120);
@@ -146,7 +146,7 @@ fn packet_keeps_signed_words_and_depth_without_consuming_shared_shade_or_padding
         [64, i32::MIN, i32::MAX, -12345].map(f64::from)
     );
     let original = prepare_textured_quad(&quad, renderer(), 8, false, [0., 0., 1., 1.]).unwrap();
-    command.payload[0x28..].fill(Some(0x13));
+    command.payload.fill_range(0x28.., Some(0x13));
     let filled = read_textured_quad(&command).unwrap().unwrap();
     assert_eq!(
         prepare_textured_quad(&filled, renderer(), 8, false, [0., 0., 1., 1.]).unwrap(),
@@ -162,7 +162,7 @@ fn packet_requires_exact_callback_extent_and_borrowed_h3_relocation() {
     write_vertices(&mut command);
     for byte in 0..0x24 {
         let mut missing = command.clone();
-        missing.payload[byte] = None;
+        missing.payload.set_byte(byte, None);
         assert!(matches!(
             read_textured_quad(&missing),
             Err(TexturedPixelError::Unknown { .. })
@@ -312,7 +312,7 @@ fn far_quad_requires_color_and_four_fog_bytes_after_selector() {
     );
     for offset in 0x28..0x30 {
         let mut missing = command.clone();
-        missing.payload[offset] = None;
+        missing.payload.set_byte(offset, None);
         assert!(matches!(read_textured_quad(&missing),
             Err(TexturedPixelError::Unknown { offset: found, .. }) if found == offset || found == 0x28));
     }

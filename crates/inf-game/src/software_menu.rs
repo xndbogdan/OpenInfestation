@@ -304,9 +304,9 @@ pub(crate) fn glyph_command(
     command.write_u32(0x20, glyph.pass as u32);
     command.write_texture(0x24, Some(resource));
     for (channel, value) in glyph.color.rgb.into_iter().enumerate() {
-        command.payload[0x28 + channel] = Some(value);
+        command.payload.set_byte(0x28 + channel, Some(value));
     }
-    command.payload[0x2b] = glyph.color.high_byte;
+    command.payload.set_byte(0x2b, glyph.color.high_byte);
     Ok(command)
 }
 

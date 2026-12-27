@@ -100,7 +100,7 @@ impl RibbonQuad {
                 command.write_byte(0x3c + index, *fog);
             }
         }
-        command.part = self.along.map(|along| [along, [0.0, 1.0]]);
+        command.part = self.along.map(|along| Box::new([along, [0.0, 1.0]]));
         command
     }
 }

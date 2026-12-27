@@ -18,6 +18,8 @@
 //! backends remain open.
 
 pub mod ambience;
+#[cfg(target_os = "android")]
+pub mod android;
 pub mod attract_cycle;
 pub mod audio_out;
 pub mod briefing_camera;
@@ -68,6 +70,7 @@ pub mod event_log;
 pub mod factory_shop;
 pub mod factory_shop_draw;
 pub mod fast_hash;
+pub mod fix_rows;
 pub mod frame_device;
 pub mod free_look_view;
 pub mod fresh_heap;
@@ -93,6 +96,8 @@ pub mod gameplay_screen;
 pub mod gate_sound;
 mod gl;
 pub mod gl_device;
+#[cfg(target_os = "android")]
+mod gles;
 pub mod grant_text;
 pub mod harness_start;
 pub mod input;
@@ -103,6 +108,7 @@ pub mod key_bindings;
 pub mod key_config_draw;
 pub mod key_config_screen;
 pub mod key_text;
+pub mod launcher_bridge;
 pub mod launcher_setup;
 pub mod loading_draw;
 pub mod loading_integration;

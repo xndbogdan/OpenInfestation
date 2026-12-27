@@ -223,11 +223,13 @@ fn local_coordinates(
     transform: ModelTransform,
     dispatch: ModelDispatch,
 ) -> [i32; 3] {
+    let words = transform.view_basis.words;
+    let position = transform.view_position;
+    let basis = |index: usize| f64::from(f32::from_bits(words[index]));
+    let [x, y, z] = point.map(f64::from);
     let component = |axis: usize| {
-        let vector = std::array::from_fn(|source_axis| {
-            transform.view_basis.words[1 + source_axis * 3 + axis]
-        });
-        dot(point, vector).wrapping_add(transform.view_position[axis])
+        fistp_low32((z * basis(7 + axis) + y * basis(4 + axis)) + x * basis(1 + axis))
+            .wrapping_add(position[axis])
     };
     match dispatch {
         ModelDispatch::Near => {

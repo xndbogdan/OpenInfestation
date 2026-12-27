@@ -451,7 +451,7 @@ impl VkDevice {
         let available = entry
             .enumerate_instance_layer_properties()
             .unwrap_or_default();
-        let layers: Vec<*const i8> = if validation_wanted()
+        let layers: Vec<*const std::ffi::c_char> = if validation_wanted()
             && available
                 .iter()
                 .any(|layer| layer.layer_name_as_c_str() == Ok(validation))
@@ -461,7 +461,7 @@ impl VkDevice {
         } else {
             Vec::new()
         };
-        let extension_pointers: Vec<*const i8> =
+        let extension_pointers: Vec<*const std::ffi::c_char> =
             extensions.iter().map(|name| name.as_ptr()).collect();
         let application = vk::ApplicationInfo::default()
             .application_name(c"Infestation")
@@ -532,7 +532,7 @@ impl VkDevice {
             physical,
             ash::khr::get_memory_requirements2::NAME,
         );
-        let mut device_extensions: Vec<*const i8> = Vec::new();
+        let mut device_extensions: Vec<*const std::ffi::c_char> = Vec::new();
         if !hidden {
             device_extensions.push(ash::khr::swapchain::NAME.as_ptr());
         }

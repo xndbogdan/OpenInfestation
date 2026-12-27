@@ -205,7 +205,7 @@ fn far_consumes_fog_tail_and_special_blends_fade_before_normalization() {
     command.write_u32(0x3c, 0xff804000);
     // Only RGB bytes are consumed; shade high bytes can remain unwritten.
     for i in 0..4 {
-        command.payload[0x2b + i * 4] = None;
+        command.payload.set_byte(0x2b + i * 4, None);
     }
     let quad = read_d6(&command).unwrap().unwrap();
     let mut state = renderer();

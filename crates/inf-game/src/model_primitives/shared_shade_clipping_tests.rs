@@ -559,7 +559,7 @@ fn mapped_unknown_nominal_shade_is_queued_without_zero_filling() {
                 | PrimitiveCallback::SharedShadeUvTriangleFar => 0x20,
                 other => panic!("unexpected clipped callback {other:?}"),
             };
-            assert_eq!(command.payload[shade_offset..shade_offset + 4], [None; 4]);
+            assert_eq!(command.payload.range(shade_offset..shade_offset + 4), [None; 4]);
             assert_eq!(command.header_words, [0; 3]);
             assert!(command.texture.is_some());
         }

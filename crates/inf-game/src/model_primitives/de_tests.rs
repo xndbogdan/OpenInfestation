@@ -417,7 +417,7 @@ fn signed_mapped_nominal_shade_retains_unknown_bytes_after_sorting() {
         1
     );
     assert_eq!(host.events, ["texture:-1", "sorting", "submit"]);
-    assert_eq!(host.commands[0].payload[0x20..0x24], [None; 4]);
+    assert_eq!(host.commands[0].payload.range(0x20..0x24), [None; 4]);
     fixture.shades = ModelShades::new_invocation(2, 0xff80_8080).unwrap();
     let mut isolated_host = Host::default();
     assert!(matches!(

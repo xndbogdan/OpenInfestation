@@ -142,7 +142,7 @@ struct Packet {
     callback: PrimitiveCallback,
     depth: u32,
     headers: [u32; 3],
-    payload: Vec<Option<u8>>,
+    payload: crate::model_primitives::PrimitivePayload,
     texture: Option<(usize, u16, u16, u8)>,
 }
 
@@ -163,7 +163,7 @@ fn snapshot(
             resident.source.registration
         ));
         assert!(std::ptr::eq(texture.source.bytes, resident.source.bytes));
-        assert!(command.payload[offset..offset + 4]
+        assert!(command.payload.range(offset..offset + 4)
             .iter()
             .all(Option::is_none));
         (
@@ -326,17 +326,17 @@ fn original_thirteen_model_closure_executes_actual_primitives_and_queue_at_four_
                         PrimitiveCallback::TexturedTriangleNear
                         | PrimitiveCallback::TexturedTriangleFar => {
                             for index in [0x23, 0x27, 0x2b] {
-                                assert_eq!(packet.payload[index], None);
+                                assert_eq!(packet.payload.byte(index), None);
                             }
                         }
                         PrimitiveCallback::TexturedQuadNear => {
-                            assert!(packet.payload[0x28..].iter().all(Option::is_none))
+                            assert!(packet.payload.range(0x28..).iter().all(Option::is_none))
                         }
                         PrimitiveCallback::EffectQuadNear => {
-                            assert!(packet.payload[0x2c..].iter().all(Option::is_none))
+                            assert!(packet.payload.range(0x2c..).iter().all(Option::is_none))
                         }
                         PrimitiveCallback::EffectQuadFar => {
-                            assert!(packet.payload[0x34..].iter().all(Option::is_none))
+                            assert!(packet.payload.range(0x34..).iter().all(Option::is_none))
                         }
                         _ => {}
                     }

@@ -331,9 +331,9 @@ impl<'a, S: ModelCommandServices<'a>> PrimitiveHost<'a> for ModelCommandBackend<
         self.ensure_running()?;
         command.scene_fed = self.scene_fed;
         command.glow_fed = self.glow_fed;
-        command.motion = self.motion;
-        command.tint = self.tint;
-        command.sky = self.sky;
+        command.motion = self.motion.map(Box::new);
+        command.tint = self.tint.map(Box::new);
+        command.sky = self.sky.map(Box::new);
         command.metal = self.metal.clone();
         // Over the traced picture a face stands at its exact depth, as the
         // traced one it lies on does: whole units, up to two and a half off,

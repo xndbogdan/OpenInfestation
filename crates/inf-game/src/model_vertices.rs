@@ -41,13 +41,9 @@ impl ModelVertexProjection {
     }
 
     /// Offsets are relative to slot +0C. Only a complete native DWORD is set.
+    #[inline]
     pub fn write_u32(&mut self, offset: usize, value: u32) {
-        for (target, byte) in self.bytes[offset..offset + 4]
-            .iter_mut()
-            .zip(value.to_le_bytes())
-        {
-            *target = Some(byte);
-        }
+        self.bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes().map(Some));
     }
 }
 
@@ -311,9 +307,12 @@ pub struct ModelVertices {
     views: Vec<Option<[i32; 3]>>,
     biased: std::collections::BTreeSet<usize>,
     grounded: std::collections::BTreeSet<usize>,
-    /// Non-native, while the frame draws from them: each slot's exact twin
+    /// Non-native, while frames draw from them: each slot's exact twin
     /// ([`exact`]).
     exact: Option<Box<exact::ExactTwins>>,
+    /// Non-native: whether projections retain their whole-unit view-space
+    /// point for [`Self::view_point`] and [`Self::drawn_view`].
+    keep_views: bool,
 }
 
 /// Renderer+50's selected +10/+14 pair, independently of packed-value
@@ -536,6 +535,7 @@ impl ModelVertices {
             biased: Default::default(),
             grounded: Default::default(),
             exact: None,
+            keep_views: true,
         }
     }
 
@@ -561,7 +561,13 @@ impl ModelVertices {
             biased: Default::default(),
             grounded: Default::default(),
             exact: None,
+            keep_views: true,
         })
+    }
+
+    /// Whether this view keeps its slots' whole-unit view-space points.
+    pub(crate) fn set_keep_views(&mut self, keep: bool) {
+        self.keep_views = keep;
     }
 
     /// Seeds one slot's world triple in an isolated fixture.
@@ -1362,15 +1368,37 @@ impl ModelVertices {
     ) -> Result<(), ModelVertexError<C, P::Error>> {
         // Reacquire current tail before the call; no RefCell borrow is retained
         // while a projector or callback runs. Pure owned projector changes are
-        // committed bytewise on either return, without replacing padding.
+        // committed on either return, without replacing padding.
         self.residue_tail.remove(&index);
-        self.views[index] = None;
+        let keeps_exact = self.exact.is_some();
+        let keeps_views = self.keep_views || keeps_exact;
+        if keeps_views {
+            self.views[index] = None;
+        }
         self.refresh_projection(index)?;
         let before = self.slots[index].projection.bytes;
         let result = projector.project(input, &mut self.slots[index].projection);
-        self.commit_projection_changes(index, before)?;
-        let value = result.map_err(ModelVertexError::Projection)?;
-        self.views[index] = projector.view_point(input);
+        let current = self.slots[index].projection.bytes;
+        let value = match result {
+            Ok(value) => value,
+            Err(error) => {
+                self.commit_projection_bytes(index, before, current)?;
+                return Err(ModelVertexError::Projection(error));
+            }
+        };
+        // The native EAX store completes the depth field only on success, so
+        // one write commits the projector's output and that store together.
+        let mut final_bytes = current;
+        let depth = value.wrapping_sub(bias);
+        final_bytes[4..8].copy_from_slice(&depth.to_le_bytes().map(Some));
+        self.commit_projection_bytes(index, before, final_bytes)?;
+        self.slots[index].projection.bytes = final_bytes;
+        if keeps_views {
+            // The whole-unit view is port-only, for the scene feed and the
+            // Vulkan raster. The plain raster does not read it, so skip the
+            // second coordinate projection there.
+            self.views[index] = projector.view_point(input);
+        }
         if let Some(exact) = self.exact.as_deref_mut() {
             let from = match input {
                 ModelVertexInput::Local(_) => exact.origin,
@@ -1393,15 +1421,16 @@ impl ModelVertices {
                 );
             }
         }
-        self.grounded.remove(&index);
+        if !self.grounded.is_empty() {
+            self.grounded.remove(&index);
+        }
         if bias == 0 {
-            self.biased.remove(&index);
+            if !self.biased.is_empty() {
+                self.biased.remove(&index);
+            }
         } else {
             self.biased.insert(index);
         }
-        // The native caller's EAX store is a full DWORD and occurs only after
-        // normal projector return (004EC642 additionally subtracts20).
-        self.write_projection_depth(index, value.wrapping_sub(bias))?;
         Ok(())
     }
 
@@ -1417,26 +1446,28 @@ impl ModelVertices {
         Ok(())
     }
 
-    fn commit_projection_changes(
+    fn commit_projection_bytes(
         &self,
         index: usize,
         before: [Option<u8>; 12],
+        after: [Option<u8>; 12],
     ) -> Result<(), ModelVertexFault> {
         if let ModelVertexStorage::ProcessView {
             scratch,
             allocation,
         } = &self.storage
         {
-            for (offset, old) in before.into_iter().enumerate() {
-                let current = self.slots[index].projection.bytes[offset];
-                if current != old {
-                    scratch.write_vertex::<1>(allocation, index as u16, 12 + offset, [current])?;
-                }
+            if before != after {
+                // Every changed byte is written from the same validated slot;
+                // one store of the whole unchanged-padding-preserving tail is
+                // the same scratch bytes as one store per changed byte.
+                scratch.write_vertex::<12>(allocation, index as u16, 12, after)?;
             }
         }
         Ok(())
     }
 
+    #[cfg(test)]
     fn write_projection_depth(&mut self, index: usize, value: u32) -> Result<(), ModelVertexFault> {
         if let ModelVertexStorage::ProcessView {
             scratch,

@@ -325,5 +325,5 @@ fn mapped_negative_shades_retain_unknown_bytes_after_single_texture_lookup() {
             json!(["submit"])
         ]
     );
-    assert_eq!(host.commands[0].payload[0x20..0x24], [None; 4]);
+    assert_eq!(host.commands[0].payload.range(0x20..0x24), [None; 4]);
 }

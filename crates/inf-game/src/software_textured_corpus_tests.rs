@@ -153,7 +153,7 @@ fn original_resident_frontend_quads_reach_textured_pixels() {
                     original.source.registration
                 ));
                 assert!(std::ptr::eq(texture.source.bytes, original.source.bytes));
-                assert!(command.payload[offset..offset + 4]
+                assert!(command.payload.range(offset..offset + 4)
                     .iter()
                     .all(Option::is_none));
                 let quad = read_textured_quad(command).unwrap().unwrap();

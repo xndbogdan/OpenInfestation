@@ -417,7 +417,7 @@ fn admission_failures_precede_secondary_and_ff_skips_every_other_field() {
         let entry = sprite([255; 2], &[0x202]);
         let mut command = pixel_packet(&entry, callback, 0x20, 20, [64, 32, 16]);
         for offset in (0..0x18).chain(0x20..command.payload.len()) {
-            command.payload[offset] = None;
+            command.payload.set_byte(offset, None);
         }
         let mut state = texture_state(true);
         state.upload.global_policy = 0;

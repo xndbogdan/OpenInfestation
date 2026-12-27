@@ -22,6 +22,9 @@ use crate::{
 };
 
 mod clipping;
+mod payload;
+/// Packed command payload bytes and their written mask.
+pub use payload::PrimitivePayload;
 /// Model drawing instruction D0.
 pub mod d0;
 /// Model drawing instruction D2.
@@ -359,16 +362,14 @@ impl PrimitiveCallback {
 /// reservation, including unknown padding and color high bytes. A texture
 /// pointer is represented by a borrowed relocation instead of a fabricated
 /// process address. The pixel backend must follow the callback's read contract.
+///
+/// Field order is the renderer's cache-line layout: the callback, state flags,
+/// sky and depth share the first line; the payload follows, then the texture.
+/// The optional tracer/Vulkan fields sit at the end.
+#[repr(C)]
 #[derive(Clone, Debug)]
 pub struct PrimitiveCommand<'a> {
     pub callback: PrimitiveCallback,
-    /// Native descriptor DWORDs +04/+08/+0C, separate from payload bytes.
-    pub header_words: [u32; 3],
-    /// The native signed sort word; it need not represent geometric depth.
-    pub depth: u32,
-    pub payload_blocks: usize,
-    pub payload: Vec<Option<u8>>,
-    pub texture: Option<(usize, RenderResource<'a>)>,
     /// Non-native: the scene feed took the primitive this came from
     /// ([`crate::scene_capture`]), so a frame the tracer drew leaves it
     /// unless its texture is translucent.
@@ -379,10 +380,6 @@ pub struct PrimitiveCommand<'a> {
     /// player, which nothing mirrors, so the raster still draws it for the
     /// primary view while queue emitter capture skips it.
     pub glow_fed: bool,
-    /// Non-native: the scene feed's submission of the blended faces this
-    /// came from, which a traced face drawn after them may cover
-    /// ([`crate::scene_feed::SceneFeedBuilder::covered`]).
-    pub feed_order: Option<u32>,
     /// Non-native, under the tracer: a traced face drawn after this
     /// blended one over the same corners covers it, so it shows only
     /// through that face's keyed texels.
@@ -391,12 +388,6 @@ pub struct PrimitiveCommand<'a> {
     /// wide: over a traced world it fades into what it meets, over the
     /// raster's it lies over the water whole.
     pub shaft: bool,
-    /// Non-native: how far along its sprite, then across it, an effect quad
-    /// that is only a part of one starts and ends ([`crate::screen_line`]).
-    pub part: Option<[[f32; 2]; 2]>,
-    /// Non-native: where the moving model this came from stood in the last
-    /// frame, for the Vulkan raster's motion ([`crate::raster_motion`]).
-    pub motion: Option<crate::raster_motion::ViewMotion>,
     /// The water's surface, which Vulkan's modern raster mirrors the world
     /// in (its screen-space reflections, `docs/rt-plans/modern-raster.md`).
     pub water: bool,
@@ -405,10 +396,27 @@ pub struct PrimitiveCommand<'a> {
     pub ground: bool,
     /// Non-native: how Vulkan's raster draws the sky's models while it
     /// draws the modern sky itself; none for every other primitive.
-    pub sky: Option<crate::scene_capture::RasterSkyDraw>,
+    pub sky: Option<Box<crate::scene_capture::RasterSkyDraw>>,
+    /// The native signed sort word; it need not represent geometric depth.
+    pub depth: u32,
+    pub payload_blocks: usize,
+    /// Native descriptor DWORDs +04/+08/+0C, separate from payload bytes.
+    pub header_words: [u32; 3],
+    /// Non-native: how far along its sprite, then across it, an effect quad
+    /// that is only a part of one starts and ends ([`crate::screen_line`]).
+    pub part: Option<Box<[[f32; 2]; 2]>>,
+    pub payload: PrimitivePayload,
+    pub texture: Option<(usize, RenderResource<'a>)>,
+    /// Non-native: the scene feed's submission of the blended faces this
+    /// came from, which a traced face drawn after them may cover
+    /// ([`crate::scene_feed::SceneFeedBuilder::covered`]).
+    pub feed_order: Option<u32>,
+    /// Non-native: where the moving model this came from stood in the last
+    /// frame, for the Vulkan raster's motion ([`crate::raster_motion`]).
+    pub motion: Option<Box<crate::raster_motion::ViewMotion>>,
     /// Non-native, under Vulkan: a spark its faces are laid in again,
     /// added (a struck crystal's).
-    pub tint: Option<crate::crystal_flares::CrystalSpark>,
+    pub tint: Option<Box<crate::crystal_flares::CrystalSpark>>,
     /// Non-native: the metal face it draws, which Vulkan's modern raster
     /// mirrors the sky in ([`crate::raster_metal`]).
     pub metal: Option<std::sync::Arc<crate::raster_metal::MetalFace>>,
@@ -428,7 +436,7 @@ impl<'a> PrimitiveCommand<'a> {
             header_words: [0; 3],
             depth,
             payload_blocks,
-            payload: recycled_payload(payload_blocks * 16),
+            payload: PrimitivePayload::new(payload_blocks * 16),
             texture: None,
             scene_fed: false,
             glow_fed: false,
@@ -442,54 +450,84 @@ impl<'a> PrimitiveCommand<'a> {
             sky: None,
             tint: None,
             metal: None,
-            exact_corners: PAYLOAD_POOL
-                .with_borrow_mut(|pool| pool.1.pop())
+            exact_corners: CORNER_POOL
+                .with_borrow_mut(|pool| pool.pop())
+                .unwrap_or_default(),
+        }
+    }
+
+    /// Starts a command that already owns its payload bytes.
+    pub fn with_payload(
+        callback: PrimitiveCallback,
+        depth: u32,
+        payload_blocks: usize,
+        payload: PrimitivePayload,
+    ) -> Self {
+        Self {
+            callback,
+            header_words: [0; 3],
+            depth,
+            payload_blocks,
+            payload,
+            texture: None,
+            scene_fed: false,
+            glow_fed: false,
+            feed_order: None,
+            covered: false,
+            shaft: false,
+            part: None,
+            motion: None,
+            water: false,
+            ground: false,
+            sky: None,
+            tint: None,
+            metal: None,
+            exact_corners: CORNER_POOL
+                .with_borrow_mut(|pool| pool.pop())
                 .unwrap_or_default(),
         }
     }
 
     /// Where a corner whose payload holds `xy` and `depth` draws: its exact
     /// twin where the command carries one, else its whole pixels and depth.
+    #[inline]
     pub fn corner(&self, xy: u32, depth: u32) -> FlatVertex {
-        self.exact_corners
-            .iter()
-            .find(|(whole, _)| *whole == [xy, depth])
-            .map_or(
-                FlatVertex {
-                    x: f32::from(xy as i16),
-                    y: f32::from((xy >> 16) as i16),
-                    depth: f64::from(depth as i32),
-                },
-                |&(_, [x, y, depth])| FlatVertex {
+        let whole = [xy, depth];
+        for &(at, [x, y, depth]) in &self.exact_corners {
+            if at == whole {
+                return FlatVertex {
                     x: x as f32,
                     y: y as f32,
                     depth,
-                },
-            )
+                };
+            }
+        }
+        FlatVertex {
+            x: f32::from(xy as i16),
+            y: f32::from((xy >> 16) as i16),
+            depth: f64::from(depth as i32),
+        }
     }
     /// Writes a 32-bit value into the draw command.
+    #[inline]
     pub fn write_u32(&mut self, offset: usize, value: u32) {
-        for (target, byte) in self.payload[offset..offset + 4]
-            .iter_mut()
-            .zip(value.to_le_bytes())
-        {
-            *target = Some(byte);
-        }
+        self.payload.write_u32(offset, value);
     }
     /// Writes a colour into the draw command.
+    #[inline]
     pub fn write_rgb(&mut self, offset: usize, rgb: [u8; 3]) {
-        for (target, byte) in self.payload[offset..offset + 3].iter_mut().zip(rgb) {
-            *target = Some(byte);
-        }
+        self.payload.write_bytes(offset, &rgb);
     }
     /// Writes a byte into the draw command.
+    #[inline]
     pub fn write_byte(&mut self, offset: usize, byte: u8) {
-        self.payload[offset] = Some(byte);
+        self.payload.set_byte(offset, Some(byte));
     }
     /// Writes a texture into the draw command.
+    #[inline]
     pub fn write_texture(&mut self, offset: usize, resource: Option<RenderResource<'a>>) {
         if let Some(resource) = resource {
-            self.payload[offset..offset + 4].fill(None);
+            self.payload.clear_known(offset, 4);
             self.texture = Some((offset, resource));
         } else {
             self.write_u32(offset, 0);
@@ -497,48 +535,36 @@ impl<'a> PrimitiveCommand<'a> {
         }
     }
     /// Reads a 32-bit value from the draw command.
+    #[inline]
     pub fn read_u32(&self, offset: usize) -> Option<u32> {
-        let bytes = self.payload.get(offset..offset.checked_add(4)?)?;
-        Some(u32::from_le_bytes([
-            bytes[0]?, bytes[1]?, bytes[2]?, bytes[3]?,
-        ]))
+        self.payload.read_u32(offset)
     }
 }
 
-// A frame's commands drop with the draw queue's reset; their payload and
-// corner lists come back here for the next frame's commands, so a primitive
-// costs no heap allocation once the pool has filled.
-const PAYLOAD_POOL_LIMIT: usize = 1 << 16;
-type PayloadPool = (Vec<Vec<Option<u8>>>, Vec<Vec<([u32; 2], [f64; 3])>>);
+// A frame's commands drop with the draw queue's reset; their exact-corner
+// lists come back here for the next frame's commands, so a primitive costs no
+// heap allocation once the pool has filled.
+const CORNER_POOL_LIMIT: usize = 1 << 16;
+type CornerPool = Vec<Vec<([u32; 2], [f64; 3])>>;
 thread_local! {
-    static PAYLOAD_POOL: std::cell::RefCell<PayloadPool> =
-        const { std::cell::RefCell::new((Vec::new(), Vec::new())) };
-}
-
-fn recycled_payload(len: usize) -> Vec<Option<u8>> {
-    let mut payload = PAYLOAD_POOL
-        .with_borrow_mut(|pool| pool.0.pop())
-        .unwrap_or_default();
-    payload.resize(len, None);
-    payload
+    static CORNER_POOL: std::cell::RefCell<CornerPool> =
+        const { std::cell::RefCell::new(Vec::new()) };
 }
 
 impl Drop for PrimitiveCommand<'_> {
     fn drop(&mut self) {
-        let mut payload = std::mem::take(&mut self.payload);
+        if self.exact_corners.capacity() == 0 {
+            return;
+        }
         let mut corners = std::mem::take(&mut self.exact_corners);
         // try_with: a command dropped while the thread exits just frees.
-        let _ = PAYLOAD_POOL.try_with(|pool| {
+        let _ = CORNER_POOL.try_with(|pool| {
             let Ok(mut pool) = pool.try_borrow_mut() else {
                 return;
             };
-            if pool.0.len() < PAYLOAD_POOL_LIMIT && payload.capacity() != 0 {
-                payload.clear();
-                pool.0.push(payload);
-            }
-            if pool.1.len() < PAYLOAD_POOL_LIMIT && corners.capacity() != 0 {
+            if pool.len() < CORNER_POOL_LIMIT {
                 corners.clear();
-                pool.1.push(corners);
+                pool.push(corners);
             }
         });
     }

@@ -381,9 +381,9 @@ fn glyph_packet_preserves_absolute_words_pass_order_and_unknown_color_byte() {
         }
         assert_eq!(command.read_u32(0x20), Some(pass as u32));
         assert_eq!(command.texture.unwrap().1.request.argument, argument);
-        assert_eq!(command.payload[0x28..0x2b], color.rgb.map(Some));
-        assert_eq!(command.payload[0x2b], color.high_byte);
-        assert!(command.payload[0x2c..].iter().all(Option::is_none));
+        assert_eq!(command.payload.range(0x28..0x2b), color.rgb.map(Some));
+        assert_eq!(command.payload.byte(0x2b), color.high_byte);
+        assert!(command.payload.range(0x2c..).iter().all(Option::is_none));
     }
 }
 

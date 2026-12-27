@@ -406,10 +406,10 @@ fn far_submit_carries_far_color_and_fog_bytes() {
     assert_eq!(command.read_u32(0x28), Some(0xff80_8080));
     // Far color plus per-corner fog bytes follow the shade DWORD.
     assert_eq!(command.read_u32(0x2c), Some(state().far_color));
-    assert_eq!(command.payload[0x30], Some(10));
-    assert_eq!(command.payload[0x31], Some(20));
-    assert_eq!(command.payload[0x32], Some(30));
-    assert_eq!(command.payload[0x33], Some(40));
+    assert_eq!(command.payload.byte(0x30), Some(10));
+    assert_eq!(command.payload.byte(0x31), Some(20));
+    assert_eq!(command.payload.byte(0x32), Some(30));
+    assert_eq!(command.payload.byte(0x33), Some(40));
 }
 
 #[test]
@@ -845,7 +845,7 @@ mod direct_native {
         assert_eq!(host.events, ["texture:-1", "sorting", "submit"]);
         let packet = &host.commands[0];
         assert_eq!(packet.read_u32(0x24), Some(0));
-        assert_eq!(&packet.payload[0x28..0x2c], &[None; 4]);
+        assert_eq!(&packet.payload.range(0x28..0x2c), &[None; 4]);
         // An isolated invocation has no evidence for memory before its base.
         f.shades = ModelShades::new_invocation(2, 0xff808080).unwrap();
         assert!(matches!(

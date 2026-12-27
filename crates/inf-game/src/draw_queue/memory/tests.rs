@@ -5,9 +5,9 @@ use super::*;
 #[derive(Debug)]
 struct Writes(Vec<(usize, u8)>);
 
-fn record(command: &Writes, bytes: &mut [Option<u8>]) {
+fn record(command: &Writes, bytes: &mut NativeDrawBytes<'_>) {
     for &(offset, byte) in &command.0 {
-        bytes[offset] = Some(byte);
+        bytes.set_byte(offset, Some(byte));
     }
 }
 
@@ -23,10 +23,7 @@ fn submit(queue: &mut DrawQueue<Writes>, blocks: usize, writes: &[(usize, u8)]) 
 }
 
 fn word(memory: &NativeDrawMemory<Writes>, offset: usize) -> Option<u32> {
-    let bytes = &memory.bytes[offset..offset + 4];
-    Some(u32::from_le_bytes([
-        bytes[0]?, bytes[1]?, bytes[2]?, bytes[3]?,
-    ]))
+    memory.word_at(offset)
 }
 
 #[test]
@@ -72,8 +69,8 @@ fn a_renewed_arena_is_a_new_one() {
         assert_eq!(queue.state(), fresh.state());
         assert_eq!(queue.next_payload_word(0x20), fresh.next_payload_word(0x20));
         assert_eq!(
-            queue.memory.as_ref().unwrap().bytes,
-            fresh.memory.as_ref().unwrap().bytes
+            queue.memory.as_ref().unwrap().options(),
+            fresh.memory.as_ref().unwrap().options()
         );
     }
     // Another size is made anew.
@@ -131,14 +128,14 @@ fn native_draw_memory_unsorted_close_copies_padding_sorted_close_preserves_desti
             .unwrap();
         submit(&mut queue, 1, &[]);
         let memory = queue.memory.as_ref().unwrap();
-        let old_destination_padding = memory.bytes[68..80].to_vec();
+        let old_destination_padding = memory.options_range(68..80);
         let pending_padding =
-            memory.bytes[queue.back as usize + 4..queue.back as usize + 16].to_vec();
+            memory.options_range(queue.back as usize + 4..queue.back as usize + 16);
         queue.end_group().unwrap();
         let memory = queue.memory.as_ref().unwrap();
         assert_eq!(word(memory, 64), None);
         assert_eq!(
-            memory.bytes[68..80],
+            memory.options_range(68..80),
             if sorting {
                 old_destination_padding
             } else {
@@ -147,8 +144,11 @@ fn native_draw_memory_unsorted_close_copies_padding_sorted_close_preserves_desti
         );
         assert_eq!(word(memory, 0), Some(0x4a4430));
         assert_eq!(word(memory, 4), Some(0));
-        assert_eq!(memory.bytes[16], Some(u8::from(sorting)));
-        assert_eq!(&memory.bytes[17..20], &[Some(17), Some(18), Some(19)]);
+        assert_eq!(memory.options_range(16..17), [Some(u8::from(sorting))]);
+        assert_eq!(
+            memory.options_range(17..20),
+            [Some(17), Some(18), Some(19)]
+        );
         assert_eq!(word(memory, 20), None);
         assert_eq!(word(memory, 24), None);
         assert_eq!(word(memory, 28), None);

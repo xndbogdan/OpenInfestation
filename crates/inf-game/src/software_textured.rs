@@ -32,41 +32,43 @@ pub struct SoftwareTextureState {
 
 impl D3dTextureSampling {
     fn validate(self) -> Result<(), TexturedPixelError> {
-        for (field, value, supported) in [
-            (
-                "TEXTUREMIN",
-                self.min_filter,
-                matches!(self.min_filter, 1 | 2),
-            ),
-            (
-                "TEXTUREMAG",
-                self.mag_filter,
-                self.mag_filter == self.min_filter,
-            ),
-            (
-                "TEXTUREMAPBLEND",
-                self.texture_blend,
-                self.texture_blend == 4,
-            ),
-            (
-                "TEXTUREADDRESS",
-                self.address,
-                matches!(self.address, 1 | 3),
-            ),
-            (
-                "COLORKEYENABLE",
-                u32::from(self.color_key_enabled),
-                !self.color_key_enabled,
-            ),
-            (
-                "ALPHATESTENABLE",
-                u32::from(self.alpha_test_enabled),
-                !self.alpha_test_enabled,
-            ),
-        ] {
-            if !supported {
-                return Err(TexturedPixelError::State { field, value });
-            }
+        // Checked in the original field order, without building a field array
+        // for every primitive.
+        if !matches!(self.min_filter, 1 | 2) {
+            return Err(TexturedPixelError::State {
+                field: "TEXTUREMIN",
+                value: self.min_filter,
+            });
+        }
+        if self.mag_filter != self.min_filter {
+            return Err(TexturedPixelError::State {
+                field: "TEXTUREMAG",
+                value: self.mag_filter,
+            });
+        }
+        if self.texture_blend != 4 {
+            return Err(TexturedPixelError::State {
+                field: "TEXTUREMAPBLEND",
+                value: self.texture_blend,
+            });
+        }
+        if !matches!(self.address, 1 | 3) {
+            return Err(TexturedPixelError::State {
+                field: "TEXTUREADDRESS",
+                value: self.address,
+            });
+        }
+        if self.color_key_enabled {
+            return Err(TexturedPixelError::State {
+                field: "COLORKEYENABLE",
+                value: 1,
+            });
+        }
+        if self.alpha_test_enabled {
+            return Err(TexturedPixelError::State {
+                field: "ALPHATESTENABLE",
+                value: 1,
+            });
         }
         Ok(())
     }
@@ -88,22 +90,43 @@ impl SoftwareFrame {
         if let Some(value) = submission.policy.depth_write {
             pipeline.depth_write = native_bool("ZWRITEENABLE", value)?;
         }
-        for (field, value, supported) in [
-            ("ZFUNC", pipeline.depth_function, 4),
-            ("SHADEMODE", pipeline.shade_mode, 2),
-            ("CULLMODE", pipeline.cull_mode, 1),
-        ] {
-            if value != supported && (field != "ZFUNC" || pipeline.depth_enabled) {
-                return Err(SoftwarePixelError::State { field, value });
-            }
+        if pipeline.depth_function != 4 && pipeline.depth_enabled {
+            return Err(SoftwarePixelError::State {
+                field: "ZFUNC",
+                value: pipeline.depth_function,
+            });
         }
-        // One pass for the finite and 1/z checks below, kept in their order.
+        if pipeline.shade_mode != 2 {
+            return Err(SoftwarePixelError::State {
+                field: "SHADEMODE",
+                value: pipeline.shade_mode,
+            });
+        }
+        if pipeline.cull_mode != 1 {
+            return Err(SoftwarePixelError::State {
+                field: "CULLMODE",
+                value: pipeline.cull_mode,
+            });
+        }
+        // One pass for the finite, 1/z and unchanged-viewport checks below,
+        // kept in their order.
         let (mut finite, mut zero, mut negative, mut positive) = (true, false, false, false);
+        let unchanged_bounds = (self.wet.is_none()
+            && self.canvas.is_none()
+            && submission.mode & 0x20 == 0)
+            .then(|| self.clip_bounds(pipeline.viewport));
+        let mut unchanged = true;
         for v in &submission.vertices {
             finite &= v.finite();
             zero |= v.rhw == 0.0;
             negative |= v.rhw < 0.0;
             positive |= v.rhw > 0.0;
+            if let Some([left, top, right, bottom]) = unchanged_bounds {
+                unchanged &= v.x >= f32::from(left)
+                    && v.x <= f32::from(right)
+                    && v.y >= f32::from(top)
+                    && v.y <= f32::from(bottom);
+            }
         }
         if !finite {
             return super::depth_pole(&submission.vertices, &submission.triangles, true);
@@ -124,10 +147,75 @@ impl SoftwareFrame {
         } else {
             D3dTextureBlend::Copy
         };
+        // On a device, a polygon inside the viewport (or bypassing clipping)
+        // with no wet or canvas transform reaches the fan unchanged. Emit the
+        // original triangles directly without building clipped copies.
+        if self.wet.is_none() && self.canvas.is_none() {
+            let unchanged = if let Some([left, top, right, bottom]) = unchanged_bounds {
+                left <= right && top <= bottom && unchanged
+            } else {
+                true
+            };
+            if unchanged {
+                if let Some(device) = &mut self.device {
+                    let draw = DeviceDraw {
+                        blend,
+                        depth_test: pipeline.depth_enabled,
+                        depth_write: pipeline.depth_write,
+                        texture: Some(DeviceTexturing {
+                            texture,
+                            sampling,
+                            perspective: submission.policy.perspective,
+                            fog: submission.policy.fog,
+                        }),
+                    };
+                    let triangles = submission.triangles.as_slice();
+                    if let [first, second] = triangles {
+                        let [a, b, c] = *first;
+                        let [d, e, f] = *second;
+                        if a == d && c == e {
+                            let fan = [
+                                submission.vertices[a],
+                                submission.vertices[b],
+                                submission.vertices[c],
+                                submission.vertices[f],
+                            ];
+                            device.fan(&fan, &draw);
+                        } else {
+                            for &indices in triangles {
+                                let [a, b, c] = indices;
+                                let triangle = [
+                                    submission.vertices[a],
+                                    submission.vertices[b],
+                                    submission.vertices[c],
+                                ];
+                                device.fan(&triangle, &draw);
+                            }
+                        }
+                    } else {
+                        for &indices in triangles {
+                            let [a, b, c] = indices;
+                            let triangle = [
+                                submission.vertices[a],
+                                submission.vertices[b],
+                                submission.vertices[c],
+                            ];
+                            device.fan(&triangle, &draw);
+                        }
+                    }
+                    return Ok(0);
+                }
+            }
+        }
         // Validate both clipped polygons before the first pixel submission.
         let mut polygons: [ClippedPolygon; T] = [const { ClippedPolygon::new_const() }; T];
         for (polygon, indices) in polygons.iter_mut().zip(submission.triangles) {
-            let vertices = indices.map(|i| self.wet_vertex(submission.vertices[i]));
+            let [a, b, c] = indices;
+            let vertices = [
+                self.wet_vertex(submission.vertices[a]),
+                self.wet_vertex(submission.vertices[b]),
+                self.wet_vertex(submission.vertices[c]),
+            ];
             if submission.mode & 0x20 != 0 {
                 polygon.try_extend_from_slice(&vertices).expect("3 or 4 vertices");
             } else {
@@ -150,13 +238,22 @@ impl SoftwareFrame {
         // A reciprocal-depth pole is not a supported CPU sampling policy.
         // Reject both polygons before writes, while retaining native signed
         // conversion in the submission adapter for inspection.
-        if submission.policy.perspective
-            && polygons.iter().any(|polygon| {
-                polygon.iter().any(|v| v.rhw == 0.0)
-                    || (polygon.iter().any(|v| v.rhw < 0.0) && polygon.iter().any(|v| v.rhw > 0.0))
-            })
-        {
-            return Err(TexturedPixelError::ReciprocalDepthSign.into());
+        if submission.policy.perspective {
+            let mixed = polygons.iter().any(|polygon| {
+                let (mut zero, mut negative, mut positive) = (false, false, false);
+                for vertex in polygon {
+                    zero |= vertex.rhw == 0.0;
+                    negative |= vertex.rhw < 0.0;
+                    positive |= vertex.rhw > 0.0;
+                    if zero || (negative && positive) {
+                        return true;
+                    }
+                }
+                false
+            });
+            if mixed {
+                return Err(TexturedPixelError::ReciprocalDepthSign.into());
+            }
         }
         if let Some(device) = &mut self.device {
             // The device samples every texel the CPU raster would; texels

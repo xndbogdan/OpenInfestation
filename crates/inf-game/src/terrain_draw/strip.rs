@@ -9,7 +9,7 @@ use super::{
 };
 use crate::{
     menu::MenuBasis,
-    model_context::{ModelContext, ModelDispatch},
+    model_context::{ModelContext, ModelDispatch, ModelTransform},
     model_projection::ModelProjectionBackend,
     model_vertices::{ModelVertexInput, ModelVertexProjection, ModelVertexProjector},
 };
@@ -78,7 +78,14 @@ pub(super) fn draw_strip<'a, H: TerrainDrawHost<'a>>(
     request: TerrainStripRequest<'_>,
     host: &mut H,
 ) -> Result<TerrainDrawOutcome, TerrainDrawError<H::Error>> {
-    walk_strip(request, host, fill_row, quad::submit_tile)
+    walk_strip(request, host, fill_row, quad::submit_tile_with)
+}
+
+/// The view-space transform a terrain strip projects through. It depends
+/// only on the strip's view and shift, not on its rows or tiles.
+pub(super) fn terrain_transform(request: &TerrainStripRequest<'_>) -> ModelTransform {
+    ModelContext::new(request.draw.view.eye, MenuBasis::INITIAL)
+        .publish(request.draw.view, request.draw.coordinate_shift)
 }
 
 /// C130 and C6A0 share the row-buffer lifetime and metadata traversal.
@@ -93,6 +100,7 @@ where
     H: TerrainDrawHost<'a>,
     F: FnMut(
         TerrainStripRequest<'_>,
+        ModelTransform,
         i16,
         i16,
         i16,
@@ -100,6 +108,7 @@ where
     ) -> Result<(), TerrainDrawFault>,
     S: FnMut(
         TerrainStripRequest<'_>,
+        ModelTransform,
         [TerrainVertex; 4],
         quad::TerrainTileCoordinates,
         &mut H,
@@ -108,8 +117,16 @@ where
     let Some(first) = request.rows.first() else {
         return Ok(TerrainDrawOutcome::default());
     };
+    let transform = terrain_transform(&request);
     let mut buffers = [RowBuffer::default(), RowBuffer::default()];
-    fill(request, first.z, first.left, first.right, &mut buffers[0])?;
+    fill(
+        request,
+        transform,
+        first.z,
+        first.left,
+        first.right,
+        &mut buffers[0],
+    )?;
     buffers[0].tiles = first.right.wrapping_sub(first.left);
     let mut old_index = 0;
     let mut outcome = TerrainDrawOutcome::default();
@@ -119,6 +136,7 @@ where
         let new = &mut buffers[new_index];
         fill(
             request,
+            transform,
             row.z,
             row.left.min(next.left),
             row.right.max(next.right),
@@ -128,6 +146,7 @@ where
         new.tiles = next.right.wrapping_sub(next.left);
         emit_row_pair(
             request,
+            transform,
             &buffers[old_index],
             &buffers[new_index],
             host,
@@ -141,6 +160,7 @@ where
     let new_index = old_index ^ 1;
     fill(
         request,
+        transform,
         last.z,
         last.left,
         last.right,
@@ -150,6 +170,7 @@ where
     // Preserve its actual offset when reusing a buffer: C130 never resets it.
     emit_row_pair(
         request,
+        transform,
         &buffers[old_index],
         &buffers[new_index],
         host,
@@ -161,6 +182,7 @@ where
 
 fn fill_row(
     request: TerrainStripRequest<'_>,
+    transform: ModelTransform,
     z: i16,
     left: i16,
     right: i16,
@@ -188,8 +210,7 @@ fn fill_row(
     let mut projection = request.draw.context_projection;
     projection.fade = request.fade;
     let mut projector = ModelProjectionBackend {
-        transform: ModelContext::new(request.draw.view.eye, MenuBasis::INITIAL)
-            .publish(request.draw.view, request.draw.coordinate_shift),
+        transform,
         view: request.draw.view,
         projection,
         dispatch: ModelDispatch::Far,
@@ -281,6 +302,7 @@ fn fill_row(
 
 fn emit_row_pair<'a, H: TerrainDrawHost<'a>, S>(
     request: TerrainStripRequest<'_>,
+    transform: ModelTransform,
     old: &RowBuffer,
     new: &RowBuffer,
     host: &mut H,
@@ -290,6 +312,7 @@ fn emit_row_pair<'a, H: TerrainDrawHost<'a>, S>(
 where
     S: FnMut(
         TerrainStripRequest<'_>,
+        ModelTransform,
         [TerrainVertex; 4],
         quad::TerrainTileCoordinates,
         &mut H,
@@ -325,7 +348,7 @@ where
             }),
             z: [old.world_z, new.world_z],
         };
-        if submit(request, corners, coordinates, host)? {
+        if submit(request, transform, corners, coordinates, host)? {
             outcome.quads += 1;
         } else {
             outcome.rejected += 1;

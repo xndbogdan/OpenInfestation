@@ -170,15 +170,15 @@ fn each_packet_requires_only_its_native_fields_and_exact_relocation() {
         assert_eq!(vertices[0].depth, f64::from(i32::MIN));
         assert_eq!(uv[0][0], -1);
         assert_eq!(primitive.rgb, [64, 32, 16]);
-        assert!(command.payload[count * 8 + 11].is_none()); // shared DWORD high byte
+        assert!(command.payload.byte(count * 8 + 11).is_none()); // shared DWORD high byte
         let end = count * 16 + 12 + if far { 4 + count } else { 0 };
-        assert!(command.payload[end..].iter().all(Option::is_none));
+        assert!(command.payload.range(end..).iter().all(Option::is_none));
         let required = (0..count * 8 + 4)
             .chain(count * 8 + 8..count * 8 + 11)
             .chain(count * 8 + 12..end);
         for byte in required {
             let mut missing = command.clone();
-            missing.payload[byte] = None;
+            missing.payload.set_byte(byte, None);
             assert!(
                 matches!(
                     read_shared_shade_uv(&missing),

@@ -244,7 +244,7 @@ fn direct_quad_emits_exact_near_far_payloads_and_no_shade_lookup() {
             assert_eq!(command.read_u32(0x28), Some(state().far_color));
             assert_eq!(command.read_u32(0x2c), Some(0x281e_140a));
         } else {
-            assert!(command.payload[0x28..].iter().all(Option::is_none));
+            assert!(command.payload.range(0x28..).iter().all(Option::is_none));
         }
     }
 }
@@ -340,14 +340,14 @@ fn clipped_five_vertices_emit_quad_then_triangle_with_native_uv_and_fog_layouts(
             assert_eq!(quad.read_u32(0x4c), Some(0x1e14_2800));
             assert_eq!(triangle.read_u32(0x38), Some(state().far_color));
             assert_eq!(
-                triangle.payload[0x3c..0x40],
+                triangle.payload.range(0x3c..0x40),
                 [Some(0), Some(30), Some(0), None]
             );
         } else {
             assert_eq!(quad.callback, PrimitiveCallback::TexturedUvQuadNear);
             assert_eq!(triangle.callback, PrimitiveCallback::TexturedUvTriangleNear);
-            assert!(quad.payload[0x48..].iter().all(Option::is_none));
-            assert!(triangle.payload[0x38..].iter().all(Option::is_none));
+            assert!(quad.payload.range(0x48..).iter().all(Option::is_none));
+            assert!(triangle.payload.range(0x38..).iter().all(Option::is_none));
         }
     }
 }
@@ -454,7 +454,7 @@ fn mapped_stale_shade_reads_preserve_native_uv_payloads_and_viewport_rejection()
                 }
                 if let Some(byte) = byte {
                     assert_eq!(
-                        *byte, expected.payload[offset],
+                        byte, expected.payload[offset],
                         "case {case_index} byte{offset:#x}"
                     );
                 }
@@ -566,10 +566,10 @@ fn retail_effect_sprite_uses_first_dimensions_and_retains_full_color_and_far_fog
         if dispatch == ModelDispatch::Far {
             assert_eq!(command.callback, PrimitiveCallback::EffectQuadFar);
             assert_eq!(command.read_u32(0x30), Some(0x6363_6363));
-            assert!(command.payload[0x34..].iter().all(Option::is_none));
+            assert!(command.payload.range(0x34..).iter().all(Option::is_none));
         } else {
             assert_eq!(command.callback, PrimitiveCallback::EffectQuadNear);
-            assert!(command.payload[0x2c..].iter().all(Option::is_none));
+            assert!(command.payload.range(0x2c..).iter().all(Option::is_none));
         }
     }
 }
@@ -670,7 +670,7 @@ fn clipped_straddle_through_backend_and_queue_preserves_uv_layouts_order_and_rep
                 assert_eq!(command.payload.len(), command.payload_blocks * 16);
                 assert_eq!(command.header_words, [0; 3]);
                 let texture = command.texture.map(|(offset, texture)| {
-                    assert!(command.payload[offset..offset + 4]
+                    assert!(command.payload.range(offset..offset + 4)
                         .iter()
                         .all(Option::is_none));
                     assert!(matches!(texture.data, RenderResourceData::Sprite(_)));
@@ -687,7 +687,7 @@ fn clipped_straddle_through_backend_and_queue_preserves_uv_layouts_order_and_rep
                     depth: command.depth,
                     blocks: command.payload_blocks,
                     offset: invocation.command_offset,
-                    payload: command.payload.clone(),
+                    payload: command.payload.range(0..command.payload.len()),
                     texture,
                 });
                 Ok::<_, Infallible>(())
@@ -732,7 +732,7 @@ fn clipped_straddle_through_backend_and_queue_preserves_uv_layouts_order_and_rep
                     depth: command.depth,
                     blocks: command.payload_blocks,
                     offset: invocation.command_offset,
-                    payload: command.payload.clone(),
+                    payload: command.payload.range(0..command.payload.len()),
                     texture: command.texture.map(|(offset, _)| offset),
                 });
                 Ok::<_, Infallible>(())

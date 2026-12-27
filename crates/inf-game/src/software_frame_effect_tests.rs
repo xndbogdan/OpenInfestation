@@ -360,7 +360,7 @@ fn effect_primary_admission_precedes_secondary_and_ff_still_suppresses_all_work(
         let entry = sprite(0x202, [255, 255]);
         let mut command = effect(&entry, callback, 0x20);
         for offset in (0..0x20).chain(0x28..command.payload.len()) {
-            command.payload[offset] = None;
+            command.payload.set_byte(offset, None);
         }
         let mut state = texture_state();
         state.secondary_texture = true;

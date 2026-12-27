@@ -231,9 +231,9 @@ fn world_flash_draw_matches_9_actual_allocator_packets_and_keeps_failed_sequence
         assert_eq!(packet.callback, PrimitiveCallback::EffectQuadNear);
         assert_eq!(json!(packet.depth), case["sort"], "{index}");
         let mut payload = packet.payload.clone();
-        for (i, byte) in payload.iter_mut().enumerate() {
-            if !(0x24..0x28).contains(&i) && byte.is_none() {
-                *byte = Some(carry);
+        for i in 0..payload.len() {
+            if !(0x24..0x28).contains(&i) && payload.byte(i).is_none() {
+                payload.set_byte(i, Some(carry));
             }
         }
         assert_eq!(json!(payload), case["payload"], "{index}");
