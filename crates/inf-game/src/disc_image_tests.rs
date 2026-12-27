@@ -186,7 +186,7 @@ fn open_wants_the_sheet_beside_an_image_and_refuses_other_files() {
     let dir = scratch("open");
     image(&dir.join("lone.img"), 1);
     let error = DiscImage::open(&dir.join("lone.img")).unwrap_err();
-    assert!(error.contains("holds the track boundaries"), "{error}");
+    assert!(error.contains("is this the retail CD image?"), "{error}");
     let error = DiscImage::open(&dir.join("disc.nrg")).unwrap_err();
     assert!(error.contains(".ccd"), "{error}");
     let error = DiscImage::open(&dir.join("missing.iso")).unwrap_err();
@@ -199,6 +199,56 @@ fn open_wants_the_sheet_beside_an_image_and_refuses_other_files() {
     assert!(DiscImage::open(&dir.join("huge.ccd"))
         .unwrap_err()
         .contains("too large"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_lone_img_uses_the_retail_discs_track_layout() {
+    let dir = scratch("lone-img");
+    let path = dir.join("Infestation.img");
+    let mut header = vec![0u8; RAW_SECTOR as usize];
+    header[..12].copy_from_slice(&[
+        0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00,
+    ]);
+    header[15] = 1;
+    fs::write(&path, &header).unwrap();
+    let total = RETAIL_DATA_TRACK_SECTORS
+        + TRACK_SECTORS
+            .iter()
+            .map(|&length| u64::from(length))
+            .sum::<u64>();
+    let tracks = retail_img_tracks(&path, total).unwrap();
+    assert_eq!(tracks.len(), 9);
+    assert!(!tracks[0].audio);
+    assert_eq!(tracks[0].payload, 16);
+    assert_eq!(
+        tracks[0].segments,
+        Ok(vec![Segment {
+            file: 0,
+            start: 0,
+            end: RETAIL_DATA_TRACK_SECTORS,
+        }])
+    );
+    let mut start = RETAIL_DATA_TRACK_SECTORS;
+    for (index, &length) in TRACK_SECTORS.iter().enumerate() {
+        let end = start + u64::from(length);
+        let track = &tracks[index + 1];
+        assert_eq!(track.number, (index + 2) as u8);
+        assert!(track.audio);
+        assert_eq!(
+            track.segments,
+            Ok(vec![Segment {
+                file: 0,
+                start,
+                end,
+            }])
+        );
+        start = end;
+    }
+    assert_eq!(start, total);
+    assert!(retail_img_tracks(&path, total - 1)
+        .unwrap_err()
+        .contains("is this the retail CD image?"));
     fs::remove_dir_all(dir).unwrap();
 }
 

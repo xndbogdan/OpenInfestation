@@ -1,21 +1,21 @@
 package org.openinfestation.port;
 
-import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
+import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -39,6 +39,10 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -86,8 +90,8 @@ public class LauncherActivity extends Activity {
     private static final String[] CONTROLLER_LAYOUT_VALUES = { "pc", "console", "remastered" };
     private static final String[] CONTROLLER_HINT_LABELS = { "Retail", "Follow last input" };
     private static final String[] CONTROLLER_HINT_VALUES = { "retail", "follow-last-input" };
-    private static final String[] IMAGE_EXTENSIONS = { "ccd", "cue", "iso", "img", "bin" };
 
+    private static final int REQUEST_PICK_DISC_IMAGE = 2;
     private static final int SCREEN_LOADING = 0;
     private static final int SCREEN_INSTALL = 1;
     private static final int SCREEN_INSTALLING = 2;
@@ -112,7 +116,6 @@ public class LauncherActivity extends Activity {
     private FrameLayout screenHost;
     private AnimatedHeaderView header;
     private JSONObject report;
-    private File lastImageDir;
     private int screen = SCREEN_LOADING;
     private int operationToken;
     private boolean checking;
@@ -350,11 +353,6 @@ public class LauncherActivity extends Activity {
         return new File(getFilesDir(), "retail");
     }
 
-    private File appStorageDir() {
-        File external = getExternalFilesDir(null);
-        return external != null ? external : getFilesDir();
-    }
-
     private File initialRoot() {
         String saved = prefs.getString("data_root", null);
         if (saved != null && !saved.trim().isEmpty()) {
@@ -471,10 +469,10 @@ public class LauncherActivity extends Activity {
 
         content.addView(titleText("Install Infestation", TEXT, 26));
         TextView intro = text(
-                "Choose your Infestation disc image (.ccd, .cue or .iso). The game files, "
-                        + "title video and music tracks are copied into the app's folder "
-                        + "automatically. Keep a companion .img or .bin file beside its "
-                        + ".ccd or .cue.",
+                "Choose your Infestation disc image (.img, .ccd, .cue or .iso) from Downloads. "
+                        + "The game files, title video and music tracks are copied into the "
+                        + "app's folder automatically. Infestation.img can be selected on its "
+                        + "own; for .ccd or .cue, select its .img or .bin companion too.",
                 MUTED, 14);
         intro.setLineSpacing(dp(2), 1f);
         content.addView(intro, withTop(ViewGroup.LayoutParams.WRAP_CONTENT, 6));
@@ -511,21 +509,6 @@ public class LauncherActivity extends Activity {
         destination.addView(path, withTop(ViewGroup.LayoutParams.WRAP_CONTENT, 2));
         content.addView(destination, withTop(ViewGroup.LayoutParams.WRAP_CONTENT, 12));
 
-        if (!hasSharedStorageAccess()) {
-            LinearLayout permission = panel();
-            permission.addView(titleText("Shared storage access", WARN, 13));
-            TextView detail = text(
-                    "Allow file access to browse Downloads and other shared folders. A disc "
-                            + "image inside the app folder can be chosen without it.",
-                    MUTED, 12);
-            detail.setLineSpacing(dp(2), 1f);
-            permission.addView(detail, withTop(ViewGroup.LayoutParams.WRAP_CONTENT, 4));
-            Button grant = button("Allow file access", Color.rgb(46, 62, 82),
-                    view -> requestFileAccess());
-            permission.addView(grant, withTop(ViewGroup.LayoutParams.WRAP_CONTENT, 8));
-            content.addView(permission, withTop(ViewGroup.LayoutParams.WRAP_CONTENT, 10));
-        }
-
         Button choose = button("Choose disc image...", Color.rgb(40, 92, 140),
                 view -> chooseDiscImage());
         choose.setTextSize(20);
@@ -533,9 +516,9 @@ public class LauncherActivity extends Activity {
         content.addView(choose, withTop(dp(64), 18));
 
         content.addView(note(
-                "Supported: CloneCD (.ccd + .img), CUE/BIN (.cue + .bin), ISO (.iso). "
-                        + "ISO images hold no music. Files already in the install folder are "
-                        + "kept in infestation-backups/ when replaced."),
+                "Supported: CloneCD (.img on its own, or .ccd with .img), CUE/BIN (.cue + "
+                        + ".bin), ISO (.iso). ISO images hold no music. Files already in the "
+                        + "install folder are kept in infestation-backups/ when replaced."),
                 withTop(ViewGroup.LayoutParams.WRAP_CONTENT, 8));
 
         Button quit = button("Quit", Color.rgb(70, 43, 48), view -> finishAffinity());
@@ -543,7 +526,7 @@ public class LauncherActivity extends Activity {
         setScreenView(scroll);
     }
 
-    private void showInstallingScreen(File image) {
+    private void showInstallingScreen(String imageLabel) {
         screen = SCREEN_INSTALLING;
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -559,7 +542,7 @@ public class LauncherActivity extends Activity {
 
         LinearLayout imagePanel = panel();
         imagePanel.addView(text("Disc image", MUTED, 12));
-        TextView imagePath = text(image.getAbsolutePath(), TEXT, 13);
+        TextView imagePath = text(imageLabel, TEXT, 13);
         imagePanel.addView(imagePath, withTop(ViewGroup.LayoutParams.WRAP_CONTENT, 2));
         content.addView(imagePanel, withTop(ViewGroup.LayoutParams.WRAP_CONTENT, 14));
 
@@ -776,197 +759,95 @@ public class LauncherActivity extends Activity {
         startActivity(intent);
     }
 
-    private boolean hasSharedStorageAccess() {
-        if (Build.VERSION.SDK_INT >= 30) {
-            return Environment.isExternalStorageManager();
-        }
-        return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
-                == PackageManager.PERMISSION_GRANTED;
-    }
-
-    private void requestFileAccess() {
-        if (Build.VERSION.SDK_INT >= 30) {
-            if (Environment.isExternalStorageManager()) {
-                Toast.makeText(this, "All files access is already granted", Toast.LENGTH_SHORT).show();
-                if (screen == SCREEN_INSTALL) {
-                    showInstallScreen(null);
-                }
-                return;
-            }
-            try {
-                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:" + getPackageName())));
-            } catch (Exception error) {
-                try {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
-                } catch (Exception inner) {
-                    Toast.makeText(this, "Cannot open file access settings: " + inner,
-                            Toast.LENGTH_LONG).show();
-                }
-            }
-        } else {
-            requestPermissions(new String[] {
-                    Manifest.permission.READ_EXTERNAL_STORAGE,
-                    Manifest.permission.WRITE_EXTERNAL_STORAGE
-            }, 1);
-        }
-    }
-
     @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions,
-            int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 1 && screen == SCREEN_INSTALL) {
-            showInstallScreen(null);
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_PICK_DISC_IMAGE || resultCode != RESULT_OK || data == null) {
+            return;
         }
+        List<Uri> uris = new ArrayList<>();
+        ClipData clips = data.getClipData();
+        if (clips != null) {
+            for (int i = 0; i < clips.getItemCount(); i++) {
+                Uri uri = clips.getItemAt(i).getUri();
+                if (uri != null) {
+                    uris.add(uri);
+                }
+            }
+        } else if (data.getData() != null) {
+            uris.add(data.getData());
+        }
+        if (uris.isEmpty()) {
+            showMessage("No disc image chosen",
+                    "Select the Infestation disc image (.ccd, .cue or .iso).");
+            return;
+        }
+        startDiscImageImport(uris);
     }
 
     private void chooseDiscImage() {
         if (installing || fixing) {
             return;
         }
-        File appDir = appStorageDir();
-        appDir.mkdirs();
-        File start;
-        if (lastImageDir != null && lastImageDir.isDirectory()) {
-            start = lastImageDir;
-        } else if (hasSharedStorageAccess()) {
-            File shared = Environment.getExternalStorageDirectory();
-            File downloads = new File(shared, "Download");
-            start = downloads.isDirectory() ? downloads : shared;
-        } else {
-            start = appDir;
-        }
-        showImageBrowser(start);
-    }
-
-    private void showImageBrowser(File currentDir) {
-        File current = currentDir != null ? currentDir : appStorageDir();
-        File[] entries;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
         try {
-            entries = current.listFiles();
-        } catch (SecurityException error) {
-            entries = null;
+            startActivityForResult(intent, REQUEST_PICK_DISC_IMAGE);
+        } catch (Exception error) {
+            showMessage("Cannot open file picker", error.toString());
         }
-        if (entries == null) {
-            if (!hasSharedStorageAccess()) {
-                new AlertDialog.Builder(this)
-                        .setTitle("Cannot read folder")
-                        .setMessage("Android needs All files access to browse shared storage, "
-                                + "or place the disc image in:\n\n"
-                                + appStorageDir().getAbsolutePath())
-                        .setPositiveButton("Allow file access",
-                                (dialog, which) -> requestFileAccess())
-                        .setNeutralButton("App folder",
-                                (dialog, which) -> showImageBrowser(appStorageDir()))
-                        .setNegativeButton("Cancel", null)
-                        .show();
-            } else {
-                showMessage("Cannot read folder", "Cannot list " + current.getAbsolutePath());
-            }
+    }
+
+    private void startDiscImageImport(List<Uri> uris) {
+        if (installing || fixing) {
             return;
         }
-
-        List<String> labels = new ArrayList<>();
-        List<File> targets = new ArrayList<>();
-        File parent = current.getParentFile();
-        if (parent != null) {
-            labels.add("Up: " + parent.getAbsolutePath());
-            targets.add(parent);
-        }
-        List<File> directories = new ArrayList<>();
-        List<File> images = new ArrayList<>();
-        for (File entry : entries) {
-            if (entry.getName().startsWith(".")) {
-                continue;
-            }
-            if (entry.isDirectory()) {
-                directories.add(entry);
-            } else if (isDiscImage(entry)) {
-                images.add(entry);
-            }
-        }
-        directories.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-        images.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-        for (File directory : directories) {
-            labels.add(directory.getName() + "/");
-            targets.add(directory);
-        }
-        for (File image : images) {
-            labels.add(image.getName() + "  (" + formatSize(image.length()) + ")");
-            targets.add(image);
-        }
-        if (labels.isEmpty()) {
-            labels.add("(no subfolders or disc images)");
-            targets.add(null);
-        }
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle(current.getAbsolutePath());
-        builder.setItems(labels.toArray(new String[0]), (dialog, which) -> {
-            File target = targets.get(which);
-            if (target == null) {
-                return;
-            }
-            if (target.isDirectory()) {
-                showImageBrowser(target);
-            } else {
-                onDiscImageSelected(target);
-            }
-        });
-        if (!hasSharedStorageAccess()) {
-            builder.setNeutralButton("Allow access", (dialog, which) -> requestFileAccess());
-        } else {
-            builder.setNeutralButton("App folder",
-                    (dialog, which) -> showImageBrowser(appStorageDir()));
-        }
-        builder.setNegativeButton("Cancel", null);
-        builder.show();
-    }
-
-    private boolean isDiscImage(File file) {
-        String name = file.getName();
-        int dot = name.lastIndexOf('.');
-        if (dot < 0 || dot + 1 >= name.length()) {
-            return false;
-        }
-        String extension = name.substring(dot + 1).toLowerCase(Locale.ROOT);
-        for (String supported : IMAGE_EXTENSIONS) {
-            if (supported.equals(extension)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private String formatSize(long bytes) {
-        if (bytes >= 1L << 30) {
-            return String.format(Locale.US, "%.2f GB", bytes / (double) (1L << 30));
-        }
-        if (bytes >= 1L << 20) {
-            return String.format(Locale.US, "%.1f MB", bytes / (double) (1L << 20));
-        }
-        if (bytes >= 1L << 10) {
-            return String.format(Locale.US, "%.1f KB", bytes / (double) (1L << 10));
-        }
-        return bytes + " B";
-    }
-
-    private void onDiscImageSelected(File image) {
-        if (installing) {
-            return;
-        }
-        lastImageDir = image.getParentFile();
         installing = true;
         checking = false;
         fixing = false;
         final int token = ++operationToken;
-        showInstallingScreen(image);
+        StringBuilder labels = new StringBuilder();
+        for (Uri uri : uris) {
+            if (labels.length() > 0) {
+                labels.append(", ");
+            }
+            labels.append(displayName(uri));
+        }
+        showInstallingScreen(labels.toString());
+        final List<Uri> selected = new ArrayList<>(uris);
         worker.execute(() -> {
-            String json = nativeInstallImage(
-                    image.getAbsolutePath(),
-                    dataRoot.getAbsolutePath(),
-                    settingsFile.getAbsolutePath());
+            File importDir = new File(getCacheDir(), "disc-import-" + token);
+            String json = null;
+            String error = null;
+            try {
+                deleteTree(importDir);
+                if (!importDir.mkdirs()) {
+                    throw new IOException("Cannot prepare " + importDir.getAbsolutePath());
+                }
+                List<File> copied = new ArrayList<>();
+                for (Uri uri : selected) {
+                    String name = uniqueName(importDir, displayName(uri));
+                    onNativeProgress("Copying " + name + "...");
+                    File target = new File(importDir, name);
+                    copySelectedFile(uri, target);
+                    copied.add(target);
+                }
+                File sheet = findDiscSheet(copied);
+                onNativeProgress("Reading the disc image...");
+                json = nativeInstallImage(
+                        sheet.getAbsolutePath(),
+                        dataRoot.getAbsolutePath(),
+                        settingsFile.getAbsolutePath());
+            } catch (Exception failure) {
+                error = failure.getMessage() != null ? failure.getMessage() : failure.toString();
+            } finally {
+                deleteTree(importDir);
+            }
+            final String resultJson = json;
+            final String failure = error;
             mainHandler.post(() -> {
                 if (token != operationToken) {
                     return;
@@ -975,9 +856,161 @@ public class LauncherActivity extends Activity {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
-                handleInstallResult(parseJson(json));
+                if (failure != null) {
+                    showInstallScreen(null);
+                    showMessage("Installation failed", failure);
+                    return;
+                }
+                handleInstallResult(parseJson(resultJson));
             });
         });
+    }
+
+    private String displayName(Uri uri) {
+        String name = null;
+        try (Cursor cursor = getContentResolver().query(
+                uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (column >= 0) {
+                    name = cursor.getString(column);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        if (name == null || name.trim().isEmpty()) {
+            name = uri.getLastPathSegment();
+        }
+        if (name == null || name.trim().isEmpty()) {
+            name = "disc-image";
+        }
+        name = name.replace('/', '_').replace('\\', '_').trim();
+        while (name.startsWith(".")) {
+            name = "_" + name.substring(1);
+        }
+        return name.isEmpty() ? "disc-image" : name;
+    }
+
+    private String uniqueName(File directory, String name) {
+        if (!new File(directory, name).exists()) {
+            return name;
+        }
+        int dot = name.lastIndexOf('.');
+        String stem = dot > 0 ? name.substring(0, dot) : name;
+        String extension = dot > 0 ? name.substring(dot) : "";
+        for (int number = 2; ; number++) {
+            String candidate = stem + "-" + number + extension;
+            if (!new File(directory, candidate).exists()) {
+                return candidate;
+            }
+        }
+    }
+
+    private void copySelectedFile(Uri uri, File target) throws IOException {
+        ContentResolver resolver = getContentResolver();
+        try (InputStream input = resolver.openInputStream(uri);
+             OutputStream output = new FileOutputStream(target)) {
+            if (input == null) {
+                throw new IOException("Cannot open " + uri);
+            }
+            byte[] buffer = new byte[1 << 20];
+            int read;
+            while ((read = input.read(buffer)) >= 0) {
+                if (read > 0) {
+                    output.write(buffer, 0, read);
+                }
+            }
+        }
+    }
+
+    private File findDiscSheet(List<File> files) throws IOException {
+        File ccd = null;
+        File cue = null;
+        File iso = null;
+        File img = null;
+        for (File file : files) {
+            String extension = extensionOf(file.getName());
+            if ("ccd".equals(extension)) {
+                if (ccd != null) {
+                    throw new IOException("Select one disc image at a time.");
+                }
+                ccd = file;
+            } else if ("cue".equals(extension)) {
+                if (cue != null) {
+                    throw new IOException("Select one disc image at a time.");
+                }
+                cue = file;
+            } else if ("iso".equals(extension)) {
+                if (iso != null) {
+                    throw new IOException("Select one disc image at a time.");
+                }
+                iso = file;
+            } else if ("img".equals(extension)) {
+                if (img != null) {
+                    throw new IOException("Select one disc image at a time.");
+                }
+                img = file;
+            }
+        }
+        if (ccd != null && (cue != null || iso != null)) {
+            throw new IOException("Select one disc image at a time.");
+        }
+        if (ccd != null) {
+            String wanted = stemOf(ccd.getName()) + ".img";
+            boolean found = false;
+            for (File file : files) {
+                if (!file.equals(ccd) && file.getName().equalsIgnoreCase(wanted)) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                throw new IOException("Also select " + wanted + " beside " + ccd.getName()
+                        + " in the file picker, or select " + wanted + " on its own.");
+            }
+            return ccd;
+        }
+        if (cue != null && iso != null) {
+            throw new IOException("Select one disc image at a time.");
+        }
+        if (cue != null) {
+            if (files.size() < 2) {
+                throw new IOException("Also select the .bin file that goes with " + cue.getName()
+                        + " in the file picker.");
+            }
+            return cue;
+        }
+        if (iso != null) {
+            return iso;
+        }
+        if (img != null) {
+            return img;
+        }
+        throw new IOException("Choose a .img, .ccd, .cue or .iso disc image.");
+    }
+
+    private String extensionOf(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot < 0 || dot + 1 >= name.length()
+                ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
+    }
+
+    private String stemOf(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot <= 0 ? name : name.substring(0, dot);
+    }
+
+    private void deleteTree(File file) {
+        if (file == null || !file.exists()) {
+            return;
+        }
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteTree(child);
+            }
+        }
+        file.delete();
     }
 
     private void handleInstallResult(JSONObject result) {

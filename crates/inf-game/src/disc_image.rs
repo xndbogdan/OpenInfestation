@@ -28,6 +28,11 @@ use crate::retail_path;
 
 /// One raw CD sector: 588 stereo 16-bit frames of audio.
 const RAW_SECTOR: u64 = 2352;
+/// The retail disc's table of contents puts audio track 2 at this raw sector,
+/// after the track 1 data; its audio tracks then run for [`TRACK_SECTORS`] to
+/// the lead-out at sector 217630. A lone CloneCD `.img` has no `.ccd` sheet,
+/// so these fixed retail boundaries are what its tracks are read with.
+const RETAIL_DATA_TRACK_SECTORS: u64 = 90_090;
 /// A data sector's user data, all an `.iso` keeps of it.
 pub(crate) const DATA_SECTOR: u64 = 2048;
 /// A `.ccd` or `.cue` is a few KB; refuse anything that is plainly not one.
@@ -177,9 +182,16 @@ impl DiscImage {
         }
         let sheet = match extension.as_str() {
             "ccd" | "cue" => path.to_path_buf(),
-            "img" | "bin" => {
-                let kind = if extension == "img" { "ccd" } else { "cue" };
-                let sheet = companion(path, kind)?;
+            "img" => {
+                let sheet = companion(path, "ccd")?;
+                if sheet.is_file() {
+                    sheet
+                } else {
+                    return open_retail_img(path);
+                }
+            }
+            "bin" => {
+                let sheet = companion(path, "cue")?;
                 if !sheet.is_file() {
                     return Err(format!(
                         "{} has no {} beside it, which holds the track boundaries; select that \
@@ -192,7 +204,7 @@ impl DiscImage {
             }
             _ => {
                 return Err(
-                    "Select the disc image's .ccd (CloneCD), .cue (BIN/CUE) or .iso file"
+                    "Select the disc image's .img or .ccd (CloneCD), .cue (BIN/CUE) or .iso file"
                         .to_string(),
                 )
             }
@@ -370,6 +382,79 @@ impl DiscImage {
             .map_err(|error| error.into_error())?
             .sync_all()
     }
+}
+
+/// Opens a CloneCD `.img` with no `.ccd` beside it. The retail disc's data
+/// track is track 1 and its eight music tracks follow at the lengths the CD
+/// player checks, so no table of contents is needed for the retail image
+/// itself; any other image size is refused.
+fn open_retail_img(path: &Path) -> Result<DiscImage, String> {
+    let file = image_file(path.to_path_buf(), RAW_SECTOR);
+    let sectors = file
+        .sectors
+        .ok_or_else(|| format!("Cannot open {}", path.display()))?;
+    let tracks = retail_img_tracks(path, sectors)?;
+    Ok(DiscImage {
+        files: vec![file],
+        tracks,
+    })
+}
+
+fn retail_img_tracks(path: &Path, sectors: u64) -> Result<Vec<Track>, String> {
+    let total = RETAIL_DATA_TRACK_SECTORS
+        + TRACK_SECTORS
+            .iter()
+            .map(|&length| u64::from(length))
+            .sum::<u64>();
+    if sectors != total {
+        return Err(format!(
+            "{} has {sectors} raw sectors, not the Infestation disc's {total}; is this the \
+             retail CD image?",
+            path.display()
+        ));
+    }
+    let mut file =
+        File::open(path).map_err(|error| format!("Cannot open {}: {error}", path.display()))?;
+    let mut header = [0u8; 16];
+    file.read_exact(&mut header)
+        .map_err(|error| format!("Cannot read {}: {error}", path.display()))?;
+    const SYNC: [u8; 12] = [
+        0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00,
+    ];
+    if header[..12] != SYNC {
+        return Err(format!(
+            "{} has no raw CD sector header; is it a CloneCD .img?",
+            path.display()
+        ));
+    }
+    let payload = if header[15] == 2 { 24 } else { 16 };
+    let mut tracks = Vec::with_capacity(1 + TRACK_SECTORS.len());
+    tracks.push(Track {
+        number: 1,
+        audio: false,
+        payload,
+        segments: Ok(vec![Segment {
+            file: 0,
+            start: 0,
+            end: RETAIL_DATA_TRACK_SECTORS,
+        }]),
+    });
+    let mut start = RETAIL_DATA_TRACK_SECTORS;
+    for (index, &length) in TRACK_SECTORS.iter().enumerate() {
+        let end = start + u64::from(length);
+        tracks.push(Track {
+            number: (index + 2) as u8,
+            audio: true,
+            payload: 0,
+            segments: Ok(vec![Segment {
+                file: 0,
+                start,
+                end,
+            }]),
+        });
+        start = end;
+    }
+    Ok(tracks)
 }
 
 /// `path`'s sibling with the same stem and `extension`, in any case.

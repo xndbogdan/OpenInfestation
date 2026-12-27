@@ -162,13 +162,15 @@ directory:
 ```
 
 A fresh install with no game files there opens the **Install Infestation**
-screen. Choose a disc image — a CloneCD `.ccd` with its `.img`, a BIN/CUE
-`.cue` with its `.bin`, or an `.iso` — and the launcher copies the game files
-and extracts any CD audio tracks into the install folder automatically, then
-shows the main screen. Keep the companion file beside its `.ccd` or `.cue`;
-`.iso` images contain no music. Images in the app's folder can be picked
-without a storage permission; tap **Allow file access** to grant All files
-access and browse Downloads or other shared folders.
+screen. Tap **Choose disc image...** to open Android's system file picker and
+select a disc image: a CloneCD `.img` on its own (the retail disc layout is
+built in), a `.ccd` with its `.img`, a BIN/CUE `.cue` with its `.bin`, or an
+`.iso`. For a `.ccd` or `.cue` image, select its companion file in the same
+picker (multi-select). The launcher copies the selected files to its
+temporary cache, copies the game files into the install folder and extracts
+any CD audio tracks automatically, then cleans the temporary copies and shows
+the main screen. No shared-storage permission is needed; `.iso` images contain
+no music.
 
 The manual push route still works:
 
@@ -187,9 +189,9 @@ needs the desktop `video/` transcode to play.
 The pre-game launcher has three screens:
 
 - **Install Infestation**: shown while the game files are missing or damaged
-  (always on a fresh install). It shows the install folder, storage-access
-  state and **Choose disc image...**; picking a disc image copies the game
-  files and music, showing progress and then the main screen.
+  (always on a fresh install). It shows the install folder and **Choose disc
+  image...**; picking a disc image opens the system file picker, copies the
+  game files and music, shows progress and then the main screen.
 - **Main**: the animated OpenInfestation header flipbook (the tracked
   `header-animation.json` / `infestation-header-animation.png` atlas, 192
   frames at 20 ms each), **Game files OK** with checked overlays, music tracks
