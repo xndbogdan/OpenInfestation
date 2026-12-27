@@ -37,11 +37,11 @@ covers (865 not needed are [omitted](docs/progress/README.md#omitted)),
 ## Playing
 
 Releases have Windows and Linux (x86-64) builds: a `windows-x64` zip with
-`OpenInfestation.exe` and a Linux tarball with `openinfestation`. SDL2 is
-built into the binary. Both carry `Remastered.pak`, the port's own sounds,
-which the game finds beside the executable or beside the game's data. The
-Windows zip also carries the upscalers' libraries beside the executable
-(see [Renderers](#renderers)).
+`OpenInfestation.exe` and a Linux tarball with `openinfestation`. SDL2 and
+`Remastered.pak`, the port's own sounds, are built into the binary. (A build
+made without the pak reads `Remastered.pak` beside the executable or beside
+the game's data.) The Windows zip also carries the upscalers' libraries
+beside the executable (see [Renderers](#renderers)).
 
 **What you need from your copy.** The launcher checks the installation
 before Play turns on:
@@ -233,9 +233,10 @@ bridge ([`ngx-bridge/`](ngx-bridge/)) and copies them:
 
 A missing library makes its upscaler unavailable, and the log says so once.
 
-The remastered ambience under Vulkan plays from `Remastered.pak` beside the
-game's data. Without it retail's sound plays as always. The pak is built
-from your own sound files ([`ambience/`](ambience/README.md)); see
+The remastered ambience under Vulkan plays from the `Remastered.pak` built
+into release executables; a build without one reads it beside the game's
+data. Without a pak retail's sound plays as always. The pak is built from
+your own sound files ([`ambience/`](ambience/README.md)); see
 [Building](#building).
 
 **Display.** Display offers In a Window, Full Screen (a real mode change)
@@ -291,13 +292,17 @@ cargo build --release -p inf-game --features sdl2/bundled,sdl2/static-link
 **Remastered.pak.** `python -I scripts/build-remastered-pak.py` builds the
 pak from the sound folders [`ambience/manifest.json`](ambience/manifest.json)
 names (it needs ffmpeg). `--release` leaves out every sound no licence lets
-the port ship. The sounds themselves are not in this repository.
+the port ship. The sounds themselves are not in this repository. Release
+builds embed the pak in the executable (`INF_REMASTERED_PAK` names it while
+building, read by `build.rs`); other builds read `Remastered.pak` beside the
+game's data or executable.
 
 **Releases.** `scripts/release.ps1` builds the Windows package and, in an
 `ubuntu:22.04` Docker container, the Linux one, each with the release
-`Remastered.pak` (from your sound folders, `-Packs4` and `-Splice`), the
-third-party licences and a checksum file; the Windows zip adds the
-upscalers' libraries. Each build takes the Sentry DSN its crash reports go
+`Remastered.pak` (from your sound folders, `-Packs4` and `-Splice`) built
+into the executable, the third-party licences and a checksum file; the
+Windows zip adds the upscalers' libraries. Each build takes the Sentry DSN
+its crash reports go
 to from `-SentryDsn`, `OPENINFESTATION_SENTRY_DSN` or the ignored
 `.sentry-dsn` file; a build without one cannot send them. `-Publish` creates
 the GitHub Release from a clean `main`. The GitHub workflows run only when started by hand.
@@ -437,5 +442,5 @@ listed in [DISCLOSURE.md](DISCLOSURE.md)) keeps its own terms.
 - Release packages include `THIRD_PARTY_LICENSES.html` for the Rust
   dependencies, and in the Windows zip the upscalers' licence texts.
 - [`DISCLOSURE.md`](DISCLOSURE.md) lists the third-party content release
-  archives carry (the remastered sounds in `Remastered.pak`, and the
+  executables carry (the remastered sounds in `Remastered.pak`, and the
   runtime components) and the terms each comes under.

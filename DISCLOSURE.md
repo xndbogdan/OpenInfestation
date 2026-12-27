@@ -6,10 +6,11 @@ is, where it comes from and on what terms.
 
 ## The remastered sounds (`Remastered.pak`)
 
-Release archives include `Remastered.pak`, the ambience, weather and crystal
-sounds the Vulkan renderer adds. Copy it into your Infestation folder (beside
-`PreLoad.dat`); the game reads it from there. Without it the game plays
-retail's sound only.
+Release executables include `Remastered.pak`, the ambience, weather and
+crystal sounds the Vulkan renderer adds, built into the binary. Nothing needs
+to be copied beside your game files. Builds made without it read
+`Remastered.pak` beside `PreLoad.dat` or the executable; without a pak the
+game plays retail's sound only.
 
 The pak is built by [`scripts/build-remastered-pak.py`](scripts/build-remastered-pak.py)
 `--release` from the list in [`ambience/manifest.json`](ambience/manifest.json),
@@ -38,9 +39,9 @@ which names every sound's source file, its licence and its processing. Its
 
 That is why the audio is not in this repository: a public repository of the
 converted files would hand them out as standalone files. The pak in a
-release is part of the game, read only by it, so it ships in the release
-archives and nowhere else. Please do not extract the sounds from it and
-redistribute them. A sound whose licence does not allow shipping it in a
+release is part of the game, read only by it, so it ships embedded in the
+release executables and nowhere else. Please do not extract the sounds from
+it and redistribute them. A sound whose licence does not allow shipping it in a
 game is marked `"shippable": false` in the manifest and left out of release
 paks.
 

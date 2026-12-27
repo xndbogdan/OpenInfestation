@@ -4,9 +4,9 @@
 # requirement low, so it runs on more distributions. SDL2 is bundled and linked
 # statically so players need no SDL install.
 #
-# Expects the repository at /src, THIRD_PARTY_LICENSES.html and Remastered.pak
-# already in the output directory, and RELEASE_NAME and RELEASE_OUT in the
-# environment.
+# Expects the repository at /src and THIRD_PARTY_LICENSES.html already in the
+# output directory, and RELEASE_NAME and RELEASE_OUT in the environment. The
+# Remastered.pak in the output directory is built into the executable.
 set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
@@ -25,6 +25,7 @@ fi
 export PATH="$HOME/.cargo/bin:$PATH"
 
 cd /src
+export INF_REMASTERED_PAK="${INF_REMASTERED_PAK:-$RELEASE_OUT/Remastered.pak}"
 # The profile-guided build, its training run on /src/retail.
 tr -d '\r' < scripts/build-pgo-linux.sh | bash
 
@@ -33,7 +34,7 @@ package="/tmp/$RELEASE_NAME"
 rm -rf "$package"
 mkdir -p "$package"
 cp README.md DISCLOSURE.md LICENSE-MIT LICENSE-APACHE "$package/"
-cp "$RELEASE_OUT/THIRD_PARTY_LICENSES.html" "$RELEASE_OUT/Remastered.pak" "$package/"
+cp "$RELEASE_OUT/THIRD_PARTY_LICENSES.html" "$package/"
 chmod 644 "$package"/*
 cp "$CARGO_TARGET_DIR/ship/inf-game" "$package/openinfestation"
 chmod 755 "$package/openinfestation"

@@ -15,9 +15,10 @@ param(
 
 # Builds the release packages locally, as OpenV2K's release.ps1 does:
 # OpenInfestation-v<version>-windows-x64.zip, OpenInfestation-v<version>-linux-x64.tar.gz
-# and SHA256SUMS.txt. Both carry Remastered.pak, built from your sound folders
-# with only the sounds a release may ship; the Windows zip also carries the
-# upscalers' libraries (scripts/build-upscalers.ps1, from .tmp/sdks). The
+# and SHA256SUMS.txt. Both build Remastered.pak from your sound folders with
+# only the sounds a release may ship and embed it in the executable; the
+# Windows zip also carries the upscalers' libraries
+# (scripts/build-upscalers.ps1, from .tmp/sdks). The
 # Linux package is built in an ubuntu:22.04 Docker container
 # (scripts/release-linux.sh). Versions with a suffix (0.2.0-rc1) are published
 # as pre-releases.
@@ -95,7 +96,7 @@ try {
     if (Test-Path $out) { Remove-Item -Recurse -Force $out }
     New-Item -ItemType Directory -Force $out | Out-Null
 
-    # The pak a release carries: no sound whose licence forbids shipping it.
+    # The pak a release embeds: no sound whose licence forbids shipping it.
     $pak = Join-Path $out 'Remastered.pak'
     Invoke-Checked 'Remastered.pak' 'python' @(
         '-I', 'scripts/build-remastered-pak.py', '--release', '--out', $pak,
@@ -116,7 +117,8 @@ try {
     # MSYS2's GCC 15 defaults to C23, which SDL2's bundled sources reject.
     $env:CFLAGS = '-std=gnu17'
     # Windows: the profile-guided MSVC build, its training run on the retail
-    # installation in retail/ (scripts/build-pgo.ps1).
+    # installation in retail/ (scripts/build-pgo.ps1). The pak rides inside.
+    $env:INF_REMASTERED_PAK = $pak
     Invoke-Checked 'build (Windows)' 'pwsh' @('-NoProfile', '-File', 'scripts/build-pgo.ps1')
     $upscalers = Join-Path $out 'upscalers'
     New-Item -ItemType Directory $upscalers | Out-Null
@@ -132,7 +134,7 @@ try {
     $windowsName = "OpenInfestation-$tag-windows-x64"
     $windowsDir = Join-Path $out $windowsName
     New-Item -ItemType Directory $windowsDir | Out-Null
-    Copy-Item README.md, DISCLOSURE.md, LICENSE-MIT, LICENSE-APACHE, $licenses, $pak $windowsDir
+    Copy-Item README.md, DISCLOSURE.md, LICENSE-MIT, LICENSE-APACHE, $licenses $windowsDir
     Copy-Item ($libraries | ForEach-Object { Join-Path $upscalers $_ }) $windowsDir
     Copy-Item 'target/pgo/use/x86_64-pc-windows-msvc/ship/inf-game.exe' (Join-Path $windowsDir 'OpenInfestation.exe')
     Push-Location $out
@@ -153,6 +155,7 @@ try {
             '-v', 'openinfestation-release-target:/target',
             '-e', 'CARGO_TARGET_DIR=/target',
             '-e', "OPENINFESTATION_SENTRY_DSN=$SentryDsn",
+            '-e', "INF_REMASTERED_PAK=/src/target/dist/$tag/Remastered.pak",
             '-e', "RELEASE_NAME=OpenInfestation-$tag-linux-x64",
             '-e', "RELEASE_OUT=/src/target/dist/$tag",
             'ubuntu:22.04',

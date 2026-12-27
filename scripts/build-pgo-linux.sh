@@ -5,6 +5,7 @@
 # of scripts/build-pgo.ps1 on Mesa's software OpenGL and the software
 # raster; the container has no GPU for Vulkan), LLVM merges its profile and
 # the `ship` build is made again from it, at $CARGO_TARGET_DIR/ship.
+# INF_REMASTERED_PAK (set by release-linux.sh) is built in by build.rs.
 set -euo pipefail
 cd /src
 features=sdl2/bundled,sdl2/static-link

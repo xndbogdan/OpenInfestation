@@ -16,6 +16,20 @@ use gl_generator::{Api, Fallbacks, GlobalGenerator, Profile, Registry};
 
 fn main() {
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    // Release builds pass the built Remastered.pak here so it travels inside
+    // the executable; ordinary builds keep reading it beside the game data.
+    println!("cargo:rerun-if-env-changed=INF_REMASTERED_PAK");
+    println!("cargo:rustc-check-cfg=cfg(embedded_remastered_pak)");
+    if let Some(pak) = std::env::var_os("INF_REMASTERED_PAK").filter(|path| !path.is_empty()) {
+        let pak = PathBuf::from(pak);
+        if !pak.is_file() {
+            panic!("INF_REMASTERED_PAK names no file: {}", pak.display());
+        }
+        std::fs::copy(&pak, out_dir.join("Remastered.pak"))
+            .expect("copy Remastered.pak into the build output");
+        println!("cargo:rerun-if-changed={}", pak.display());
+        println!("cargo:rustc-cfg=embedded_remastered_pak");
+    }
     // OpenGL 2.1 with framebuffer objects, as the V2000 port's backend uses:
     // old enough for any desktop driver, and offscreen frames keep the
     // native framebuffer size apart from the window.

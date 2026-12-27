@@ -833,8 +833,9 @@ pub struct PlatformAudio {
     cue_parameters: [u32; 4],
     cd_open: bool,
     tmsf: bool,
-    /// The port's sounds, from `Remastered.pak` beside the game's data;
-    /// none without it, when the remastered sounds stay off.
+    /// The port's sounds, from the executable's built-in pack or
+    /// `Remastered.pak` beside the game's data; none without one, when the
+    /// remastered sounds stay off.
     remastered: Option<remastered_pak::RemasteredPak>,
 }
 
@@ -1117,13 +1118,13 @@ impl PlatformAudio {
             &mut voices,
         )?;
         device.resume();
-        let pak = remastered_pak::locate(data_root);
-        let remastered = match remastered_pak::RemasteredPak::open(&pak) {
-            Ok(opened) => Some(opened),
-            Err(error) => {
+        let remastered = match remastered_pak::load(data_root) {
+            Some(Ok(opened)) => Some(opened),
+            Some(Err(error)) => {
                 eprintln!("The remastered sounds are off: {error}");
                 None
             }
+            None => None,
         };
         Ok(Self {
             device,

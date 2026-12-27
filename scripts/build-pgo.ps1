@@ -14,6 +14,7 @@ param(
 # again from it, SDL2 built from its bundled sources and the C runtime
 # linked in (no Visual C++ redistributable). Replays unchanged
 # (docs/PERFORMANCE.md). Needs Visual Studio's C++ build tools and CMake.
+# When INF_REMASTERED_PAK names a pak, build.rs embeds it in the executable.
 # Prints the game's path last.
 
 $ErrorActionPreference = 'Stop'

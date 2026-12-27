@@ -300,7 +300,8 @@ effects: its own voices, never retail's pool or its RNG.
   down to about 3.6 kHz. A sound ahead is what the pan gives it in the
   middle. The beds and the sweeteners keep their stereo. Off, the pan
   runs as before; at Ambience 0 the mix is retail's.
-- **The sounds** come from `Remastered.pak` beside the game's data
+- **The sounds** come from `Remastered.pak`, embedded by release builds or
+  read beside the game's data by other builds
   (`platform_audio/remastered_pak.rs`): our own archive (an index of named
   entries with their SHA-256, then the files), Ogg Vorbis at 44.1 kHz,
   built from the port's own sounds by `scripts/build-remastered-pak.py`

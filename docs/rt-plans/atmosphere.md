@@ -620,10 +620,10 @@ One file to drop into the game folder was wanted (2026-10-23), and
 the question was whether a missing one should turn off Vulkan or the
 weather.
 
-- **One file, `Remastered.pak`**, beside the game's data: the player's
-  game folder, and `infestation/` for development. A release's zip
-  carries it, so unpacking the zip into the game folder is the whole
-  install.
+- **One file, `Remastered.pak`**: release executables embed the release pak
+  (`INF_REMASTERED_PAK` in `build.rs`), so installing the game is the whole
+  install. Other builds read it beside the game's data (the player's game
+  folder or `infestation/` for development).
 - **Our own small archive, not an OVL.** It has a header, an index (name,
   offset, length, SHA-256) and the files stored as they are. Ogg Vorbis
   is already compressed, so a loop streams straight from its offset.

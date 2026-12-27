@@ -8,6 +8,10 @@
 //! Little-endian: the magic `INFPAK1\0`, a u32 version (1), the manifest's
 //! name (u32 length, UTF-8), a u32 entry count, then each entry's name (u16
 //! length, UTF-8), u64 offset from the file's start, u64 length and SHA-256.
+//!
+//! Release builds may embed the pack in the executable (`INF_REMASTERED_PAK`
+//! at build time); other builds read `Remastered.pak` beside the game data or
+//! the executable.
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -56,12 +60,43 @@ struct Entry {
     sha256: [u8; 32],
 }
 
+/// Where an opened pak's bytes come from.
+#[derive(Clone, Debug)]
+enum Storage {
+    File(PathBuf),
+    Embedded(&'static [u8]),
+}
+
+impl Storage {
+    fn label(&self) -> PathBuf {
+        match self {
+            Self::File(path) => path.clone(),
+            Self::Embedded(_) => PathBuf::from("built-in Remastered.pak"),
+        }
+    }
+}
+
 /// An opened pak: its index; the files are read when asked for.
 #[derive(Clone, Debug)]
 pub struct RemasteredPak {
-    path: PathBuf,
+    storage: Storage,
     manifest: String,
     entries: BTreeMap<String, Entry>,
+}
+
+#[cfg(embedded_remastered_pak)]
+static EMBEDDED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/Remastered.pak"));
+
+/// The pack built into this executable, on release builds that asked for one.
+fn embedded_bytes() -> Option<&'static [u8]> {
+    #[cfg(embedded_remastered_pak)]
+    {
+        Some(EMBEDDED)
+    }
+    #[cfg(not(embedded_remastered_pak))]
+    {
+        None
+    }
 }
 
 /// A sound decoded for the mixer: 16-bit frames at 44.1 kHz, interleaved
@@ -97,8 +132,8 @@ impl<'a> Cursor<'a> {
     }
 }
 
-/// Where `Remastered.pak` is: beside the game's data, else beside the
-/// executable, where a release package puts it.
+/// Where an external `Remastered.pak` is: beside the game's data, else beside
+/// the executable, for builds that do not embed one.
 pub fn locate(data_root: &Path) -> std::path::PathBuf {
     let beside_data = data_root.join("Remastered.pak");
     if beside_data.is_file() {
@@ -109,6 +144,20 @@ pub fn locate(data_root: &Path) -> std::path::PathBuf {
         .and_then(|exe| exe.parent().map(|folder| folder.join("Remastered.pak")))
         .filter(|path| path.is_file())
         .unwrap_or(beside_data)
+}
+
+/// The pack the game should use: the built-in one when this build has one,
+/// else `Remastered.pak` beside the data or executable when present.
+pub fn load(data_root: &Path) -> Option<Result<RemasteredPak, PakError>> {
+    if let Some(bytes) = embedded_bytes() {
+        return Some(RemasteredPak::parse(
+            Storage::Embedded(bytes),
+            bytes,
+            bytes.len() as u64,
+        ));
+    }
+    let path = locate(data_root);
+    path.is_file().then(|| RemasteredPak::open(&path))
 }
 
 impl RemasteredPak {
@@ -127,18 +176,22 @@ impl RemasteredPak {
             .take(head)
             .read_to_end(&mut bytes)
             .map_err(io)?;
-        let mut index = Cursor {
-            bytes: &bytes,
-            at: 0,
-            path,
-        };
+        Self::parse(Storage::File(path.to_path_buf()), &bytes, size)
+    }
+
+    /// Reads a pack's index from `bytes` (the front of the file, or the whole
+    /// embedded pack); `size` is the length of the whole source.
+    fn parse(storage: Storage, bytes: &[u8], size: u64) -> Result<Self, PakError> {
+        let label = storage.label();
+        let path = label.as_path();
+        let mut index = Cursor { bytes, at: 0, path };
         if index.take(8)? != MAGIC {
-            return Err(PakError::Format(path.into()));
+            return Err(PakError::Format(label));
         }
         let u32_at = |slice: &[u8]| u32::from_le_bytes(slice.try_into().expect("four bytes"));
         let u64_at = |slice: &[u8]| u64::from_le_bytes(slice.try_into().expect("eight bytes"));
         if u32_at(index.take(4)?) != VERSION {
-            return Err(PakError::Format(path.into()));
+            return Err(PakError::Format(label));
         }
         let length = u32_at(index.take(4)?) as usize;
         let manifest = String::from_utf8_lossy(index.take(length)?).into_owned();
@@ -153,7 +206,7 @@ impl RemasteredPak {
             let length = u64_at(index.take(8)?);
             let sha256: [u8; 32] = index.take(32)?.try_into().expect("32 bytes");
             if offset.checked_add(length).is_none_or(|end| end > size) {
-                return Err(PakError::Index(path.into()));
+                return Err(PakError::Index(label));
             }
             entries.insert(
                 name,
@@ -165,10 +218,15 @@ impl RemasteredPak {
             );
         }
         Ok(Self {
-            path: path.into(),
+            storage,
             manifest,
             entries,
         })
+    }
+
+    /// Whether this is the executable's built-in pack.
+    pub fn is_embedded(&self) -> bool {
+        matches!(self.storage, Storage::Embedded(_))
     }
 
     /// The manifest the pak was built from.
@@ -198,14 +256,26 @@ impl RemasteredPak {
             .entries
             .get(name)
             .ok_or_else(|| PakError::Missing(name.into()))?;
-        let io = |source| PakError::Io {
-            path: self.path.clone(),
-            source,
+        let bytes = match &self.storage {
+            Storage::File(path) => {
+                let io = |source| PakError::Io {
+                    path: path.clone(),
+                    source,
+                };
+                let mut file = File::open(path).map_err(io)?;
+                file.seek(SeekFrom::Start(entry.offset)).map_err(io)?;
+                let mut bytes = vec![0; entry.length as usize];
+                file.read_exact(&mut bytes).map_err(io)?;
+                bytes
+            }
+            Storage::Embedded(pak) => {
+                let start = entry.offset as usize;
+                let end = start + entry.length as usize;
+                pak.get(start..end)
+                    .ok_or_else(|| PakError::Index(self.storage.label()))?
+                    .to_vec()
+            }
         };
-        let mut file = File::open(&self.path).map_err(io)?;
-        file.seek(SeekFrom::Start(entry.offset)).map_err(io)?;
-        let mut bytes = vec![0; entry.length as usize];
-        file.read_exact(&mut bytes).map_err(io)?;
         if <[u8; 32]>::from(Sha256::digest(&bytes)) != entry.sha256 {
             return Err(PakError::Checksum(name.into()));
         }
@@ -246,13 +316,8 @@ impl RemasteredPak {
 mod tests {
     use super::*;
 
-    /// A pak as the builder writes it, its index read back and an entry
-    /// checked against its checksum.
-    #[test]
-    fn a_pak_reads_back_its_index_and_checks_its_files() {
-        let folder = std::env::temp_dir().join(format!("remastered-pak-{}", std::process::id()));
-        std::fs::create_dir_all(&folder).unwrap();
-        let path = folder.join("Remastered.pak");
+    /// A pak as the builder writes it.
+    fn sample_pak() -> Vec<u8> {
         let files: [(&str, &[u8]); 2] = [("credits.txt", b"thanks"), ("beds/a.ogg", b"OggS....")];
         let manifest = b"manifest v1";
         let mut index = Vec::new();
@@ -280,9 +345,21 @@ mod tests {
         for (_, bytes) in files {
             pak.extend(bytes);
         }
+        pak
+    }
+
+    /// A pak as the builder writes it, its index read back and an entry
+    /// checked against its checksum.
+    #[test]
+    fn a_pak_reads_back_its_index_and_checks_its_files() {
+        let folder = std::env::temp_dir().join(format!("remastered-pak-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("Remastered.pak");
+        let mut pak = sample_pak();
         std::fs::write(&path, &pak).unwrap();
         let opened = RemasteredPak::open(&path).unwrap();
         assert_eq!(opened.manifest(), "manifest v1");
+        assert!(!opened.is_embedded());
         assert!(opened.contains("beds/a.ogg"));
         assert_eq!(opened.read("credits.txt").unwrap(), b"thanks");
         assert!(matches!(opened.read("nothing"), Err(PakError::Missing(_))));
@@ -295,5 +372,28 @@ mod tests {
             Err(PakError::Checksum(_))
         ));
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// A pak built into the executable reads its entries from memory.
+    #[test]
+    fn an_embedded_pak_reads_its_entries_from_memory() {
+        let pak: &'static [u8] = Box::leak(sample_pak().into_boxed_slice());
+        let opened = RemasteredPak::parse(Storage::Embedded(pak), pak, pak.len() as u64).unwrap();
+        assert!(opened.is_embedded());
+        assert_eq!(opened.len(), 2);
+        assert_eq!(opened.manifest(), "manifest v1");
+        assert_eq!(opened.read("credits.txt").unwrap(), b"thanks");
+        assert!(matches!(opened.read("nothing"), Err(PakError::Missing(_))));
+    }
+
+    /// A build given `INF_REMASTERED_PAK` uses it even with no file beside
+    /// the data.
+    #[cfg(embedded_remastered_pak)]
+    #[test]
+    fn the_built_in_pak_loads_without_a_file_beside_the_data() {
+        let opened = load(Path::new("a data root with no pak")).unwrap().unwrap();
+        assert!(opened.is_embedded());
+        assert!(opened.len() > 0);
+        assert!(opened.contains("credits.txt"));
     }
 }
