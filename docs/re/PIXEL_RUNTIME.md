@@ -1324,7 +1324,7 @@ any of it would change the game.
     a loop can leave out the kinds it has no use for; a bounce weighs and
     picks its one light in the same walk (`sampled_light`). With every loop
     over the whole list and two walks a bounce the fences had cost 2.5 ms.
-  - *The enemy factory's lamp pairs.* `f03base`'s additive billboards stand
+  - *The enemy factory's light emitters.* `f03base`'s additive billboards stand
     in two pairs 120 units apart across its body, 132 between the sides. The
     first tuning put `gather` at 120.0, exactly on the 120-unit spacing: the
     quantized camera basis (`camera_basis`) changes the reconstructed world
