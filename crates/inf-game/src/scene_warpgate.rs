@@ -2079,13 +2079,23 @@ const FLASH_LIGHT: f32 = 5.0;
 const RASTER_SHEDS: f32 = 0.4;
 
 /// The jolt pass's push constants for `gate`, over the whole frame: none
-/// where nothing jolts. With the launcher's option off the view holds
-/// still: only the shocks and the flash stay.
+/// where nothing jolts or the gate lies outside the view. With the
+/// launcher's option off the view holds still: only the shocks and the
+/// flash stay.
 pub fn jolt_push(warp: &GateWarp, gate: &SceneGate) -> Option<[u32; WARP_WORDS]> {
     if !gate.jolts() {
         return None;
     }
     let camera = &warp.camera;
+    // Only a gate the view faces jolts it: its ring's bounding sphere must
+    // reach the camera's frustum, so a gate behind or off to the side leaves
+    // the picture still. The depth fade does not decide facing.
+    let mut facing = *camera;
+    facing.far = f32::INFINITY;
+    if !crate::world_scene::ViewFrustum::of(&facing).meets(gate.centre, gate.centre, gate.radius())
+    {
+        return None;
+    }
     let [right, up, forward] = camera.basis;
     let centre = [
         dot(gate.centre, right),
@@ -2709,6 +2719,23 @@ mod tests {
         let words = jolt_push(&warp, &jolted).unwrap();
         assert_eq!(f32::from_bits(words[19]), 0.05);
         assert_eq!(words[31], 1);
+        // A gate behind the eye or outside the view does not jolt it.
+        let behind = SceneGate {
+            centre: [-700.0, 10.0, 0.0],
+            ..jolted
+        };
+        assert_eq!(jolt_push(&warp, &behind), None);
+        let aside = SceneGate {
+            centre: [700.0, 3000.0, 0.0],
+            ..jolted
+        };
+        assert_eq!(jolt_push(&warp, &aside), None);
+        // A ring whose edge reaches the view still jolts it.
+        let edge = SceneGate {
+            centre: [700.0, 500.0, 0.0],
+            ..jolted
+        };
+        assert!(jolt_push(&warp, &edge).is_some());
         warp.jolts = false;
         let words = jolt_push(&warp, &jolted).unwrap();
         assert_eq!(f32::from_bits(words[19]), 0.0);

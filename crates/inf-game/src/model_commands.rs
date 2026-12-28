@@ -327,6 +327,9 @@ impl<'a, S: ModelCommandServices<'a>> PrimitiveHost<'a> for ModelCommandBackend<
     fn exact_depths(&mut self) -> bool {
         self.services.scene_feed().is_some()
     }
+    fn apart(&self) -> bool {
+        self.apart.is_some()
+    }
     fn submit(&mut self, mut command: PrimitiveCommand<'a>) -> Result<(), Self::Error> {
         self.ensure_running()?;
         command.scene_fed = self.scene_fed;

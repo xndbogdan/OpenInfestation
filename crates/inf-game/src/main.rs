@@ -308,8 +308,8 @@ struct Args {
     traced_particles: Option<bool>,
 
     /// Port option, on unless saved off: under Vulkan, a warpgate opening,
-    /// crossed or closing jolts the picture. `false` keeps the gate's look
-    /// without the jolt; either value replaces the saved setting.
+    /// crossed or closing in view jolts the picture. `false` keeps the gate's
+    /// look without the jolt; either value replaces the saved setting.
     #[arg(long, value_name = "BOOL", action = clap::ArgAction::Set)]
     gate_bend: Option<bool>,
     /// Port fix, on unless saved off: the laser mine's HUD icon shows its

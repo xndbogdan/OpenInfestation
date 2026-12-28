@@ -255,7 +255,10 @@ effects: its own voices, never retail's pool or its RNG.
   square of its share of its range, and loses its highs through a one-pole
   low-pass (16 kHz at it, 2.4 kHz at its range), fading in and out over
   half a second. A transformer's crackle and lava's pops play from their
-  place now and then. `placed`, `shot` and `gone` event-log lines.
+  place now and then; a custom warpgate's arcs and hum keep full level
+  through the in-world menu and stay on when the map stops the world's
+  voices, with the gate's own sound. `placed`, `shot` and `gone` event-log
+  lines.
 - **Occlusion**: each frame the survey tests the ground at fifteen points
   between the camera and each placed sound (raised 100 units off its
   place, the line given 32 units of room); a sound behind a ridge goes to

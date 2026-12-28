@@ -21,7 +21,7 @@ use inf_formats::ModelInstructionKind;
 
 use super::{
     clip_or_skip,
-    effect::{expanded_sprite_corners, screen_clip},
+    effect::{expanded_sprite_points, pack_xy, screen_clip},
     textured_sort_depth, vertex_depth, vertex_fog, vertex_xy, PrimitiveCallback, PrimitiveCommand,
     PrimitiveError, PrimitiveHost, PrimitiveOutcome, PrimitiveState, PrimitiveTables,
 };
@@ -109,7 +109,7 @@ pub fn prepare_ground<'a, H: PrimitiveHost<'a>>(
             reason: "nonzero sprite dimensions at native integer division",
         });
     }
-    let corners = expanded_sprite_corners(
+    let points = expanded_sprite_points(
         vertex_xy(request, index)?,
         depth as i32,
         [size, angle],
@@ -117,6 +117,20 @@ pub fn prepare_ground<'a, H: PrimitiveHost<'a>>(
         state.projection.focal,
         &tables.sine_table,
     );
+    // As 1B: a model running apart for Vulkan alone must not turn wrapped
+    // off-screen corners into a screen-spanning sprite.
+    if host.apart()
+        && !points
+            .iter()
+            .flatten()
+            .all(|&coordinate| i16::try_from(coordinate).is_ok())
+    {
+        return Ok(PrimitiveOutcome {
+            commands: 0,
+            rejected: 1,
+        });
+    }
+    let corners = points.map(|[x, y]| pack_xy(x, y));
     // The same 0055F234/38 viewport codes as1B: unsigned below the bound is
     // inside (2/0x10), otherwise negative (1/8) or beyond (4/0x20).
     let clip = corners.iter().fold(0, |combined, xy| {

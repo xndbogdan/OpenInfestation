@@ -177,6 +177,7 @@ struct Host<'a> {
     commands: Vec<PrimitiveCommand<'a>>,
     texture: Option<RenderResource<'a>>,
     values: Vec<u16>,
+    apart: bool,
 }
 impl ModelValueCallback for Host<'_> {
     type Error = &'static str;
@@ -215,6 +216,9 @@ impl<'a> PrimitiveHost<'a> for Host<'a> {
         self.events.push("submit".into());
         self.commands.push(command);
         Ok(())
+    }
+    fn apart(&self) -> bool {
+        self.apart
     }
 }
 
@@ -533,6 +537,39 @@ fn depth_below_64_and_missing_inputs_fail_closed() {
         ),
         Err(PrimitiveError::Unsupported { opcode: 0x1a, .. })
     ));
+}
+
+#[test]
+fn apart_sprite_with_corners_past_i16_is_rejected() {
+    // A model retail's frustum gate left out can run apart for Vulkan's
+    // picture alone. Its sprite anchor may then sit far off-screen while its
+    // rolled corners wrap into a screen-spanning quad; the apart draw rejects
+    // that overflow, where an admitted model keeps the native packet.
+    let entry = sprite_entry(1, 1);
+    let fixture = Fixture::new(
+        &[0x1a, 0, 585, 0x81, 0x82, 0],
+        vec![point(32767, 0, 64, 0, None), point(0, 0, 256, 0, None)],
+    );
+    let mut tables = synthetic_tables();
+    tables.clip_acceptance = [1; 256];
+    for (apart, expected) in [(false, (1, 0)), (true, (0, 1))] {
+        let mut host = passing_host(&entry, 585, vec![65535, 0]);
+        host.apart = apart;
+        let mut eval = values();
+        let outcome = prepare_ground(
+            &fixture.request(ModelDispatch::Near),
+            state(),
+            &tables,
+            &mut eval,
+            &mut host,
+        )
+        .unwrap();
+        assert_eq!(
+            (outcome.commands, outcome.rejected),
+            expected,
+            "apart {apart}"
+        );
+    }
 }
 
 #[test]

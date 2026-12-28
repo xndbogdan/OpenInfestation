@@ -11,7 +11,9 @@
 //! 20 to 41 times a second, which fluttered, so it is [`evened`]; the
 //! crossing measured no flutter, and the open body holds its level and pitch
 //! through the light's flicker and a crossing. Retail's own gate hum, which
-//! only follows how near the nearest thing is, is hushed while these play.
+//! only follows how near the nearest thing is, is hushed while these play,
+//! including in the in-world menu and the map where these keep going (the
+//! arcs' placed sound keeps on with them).
 //!
 //! Every sound is made when a world with a gate is first heard, by
 //! processing sounds the game ships ([`SOURCES`]). Nothing is recorded or
@@ -28,7 +30,7 @@
 use std::sync::Arc;
 
 use crate::platform_audio::remastered_pak::DecodedSound;
-use crate::platform_audio::PlatformAudio;
+use crate::platform_audio::{AmbienceStop, PlatformAudio};
 use crate::scene_warpgate::{hash, unit, CueKind, GateEars};
 
 /// Retail's sounds (H9 slots) the gate's are made from: the gate's hum
@@ -622,6 +624,7 @@ pub struct GateSound {
     charge: bool,
     body: bool,
     shots: u32,
+    shot_active: bool,
     turn: u64,
 }
 
@@ -659,8 +662,9 @@ impl GateSound {
         });
     }
 
-    /// Bring the gates' sound to `effects` (none: no world in play, its
-    /// in-world menu up, or the port's sound off).
+    /// Bring the gates' sound to `effects` (none: outside play except the
+    /// map, or the port's sound off). Its voices keep going in the
+    /// in-world menu and the map.
     pub fn update(&mut self, effects: Option<&GateEars>, audio: &mut PlatformAudio) {
         let Some(effects) = effects.filter(|effects| !effects.heard.is_empty()) else {
             self.quiet(audio);
@@ -698,7 +702,7 @@ impl GateSound {
             |id: u32, on: &mut bool, sound: &Arc<DecodedSound>, level: f32, pitch: f32| {
                 let Some(gate) = nearest.filter(|_| level > 0.0) else {
                     if std::mem::take(on) {
-                        audio.stop_ambience(Some(id));
+                        audio.stop_ambience(AmbienceStop::Voice(id));
                     }
                     return;
                 };
@@ -706,6 +710,7 @@ impl GateSound {
                 if !std::mem::replace(on, true) {
                     audio.play_ambience(id, sound.clone(), true, level * gain, pan);
                     audio.effect_ambience(id);
+                    audio.keep_ambience(id);
                     audio.send_ambience(id, SEND);
                 }
                 audio.steer_ambience(id, level * gain, pan);
@@ -752,8 +757,10 @@ impl GateSound {
             }
             let id = BODY_VOICE + 1 + self.shots % SHOT_VOICES;
             self.shots += 1;
+            self.shot_active = true;
             audio.play_ambience(id, sound.clone(), false, level * gain, pan);
             audio.effect_ambience(id);
+            audio.keep_ambience(id);
             audio.send_ambience(id, SEND);
             audio.aim_ambience(id, aim);
             audio.pitch_ambience(id, pitch);
@@ -763,10 +770,15 @@ impl GateSound {
     /// Stop the gates' sound and let retail's hum sound again.
     fn quiet(&mut self, audio: &mut PlatformAudio) {
         if std::mem::take(&mut self.charge) {
-            audio.stop_ambience(Some(CHARGE_VOICE));
+            audio.stop_ambience(AmbienceStop::Voice(CHARGE_VOICE));
         }
         if std::mem::take(&mut self.body) {
-            audio.stop_ambience(Some(BODY_VOICE));
+            audio.stop_ambience(AmbienceStop::Voice(BODY_VOICE));
+        }
+        if std::mem::take(&mut self.shot_active) {
+            for slot in 0..SHOT_VOICES {
+                audio.stop_ambience(AmbienceStop::Voice(BODY_VOICE + 1 + slot));
+            }
         }
         audio.hush_effect(None);
     }

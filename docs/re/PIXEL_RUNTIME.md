@@ -1324,6 +1324,15 @@ any of it would change the game.
     a loop can leave out the kinds it has no use for; a bounce weighs and
     picks its one light in the same walk (`sampled_light`). With every loop
     over the whole list and two walks a bounce the fences had cost 2.5 ms.
+  - *The enemy factory's lamp pairs.* `f03base`'s additive billboards stand
+    in two pairs 120 units apart across its body, 132 between the sides. The
+    first tuning put `gather` at 120.0, exactly on the 120-unit spacing: the
+    quantized camera basis (`camera_basis`) changes the reconstructed world
+    positions by a few thousandths as the view turns, so the pairs crossed the
+    threshold every frame, merging into two lights or splitting into four and
+    making the factory flash. `gather` is 126.0 now, keeping each pair one
+    light and the sides apart with six units of margin on both sides; the
+    joins stay merged at every view.
   - *The rest of the survey* (the user's picks from composite pictures of
     all of them; the arrows and the bulb stay out). Buildings: the factories'
     windows (`factory1`), the enemy's factory (`f03base`, `f03charge`), the
@@ -1674,9 +1683,11 @@ any of it would change the game.
     crossing or a snap, and as the waking ends, when the view draws back: a
     shock only bends the picture as it passes, harder in places, the
     flash is short (a fifth of a second) and local to the gate, and, with
-    the launcher's "Vulkan: a warpgate opening, crossed or closing jolts
-    the view" (`--gate-bend`, on by default), the view is yanked toward the
-    gate and shaken. The HUD is drawn after both and stays put.
+    the launcher's "Vulkan: a warpgate opening, crossed or closing in view
+    jolts the view" (`--gate-bend`, on by default), the view is yanked
+    toward the gate and shaken only while the gate's ring reaches the
+    camera's frustum; a gate behind or off to the side leaves the picture
+    still. The HUD is drawn after both and stays put.
   - *The light.* Traced, each lit gate is a glow light at the opening in
     the hue of the far horizon at its fullest, with a little cold light of
     the gate's own (`spill`; `light`: 0.64 over 3.6 radii, 880 units for
@@ -1715,10 +1726,11 @@ any of it would change the game.
     which a card that can trace rays always traces, only the bolts, sparks
     and dust show; on one that cannot, retail's gate.
   - *The sound* (`gate_sound.rs`; with the Ambience volume above zero,
-    in a playing world). Six sounds are cut from the game's own (H9 slots)
-    the first time a world with such a gate is heard: a rising charge while
-    it wakes (the gate's hum, 0x1A, which 0048BB99 plays, with the impact
-    spark's crack, 0x46, backwards in it), a deep discharge at the breach
+    from play through its menu and map). Six sounds are cut from the
+    game's own (H9 slots) the first time a world with such a gate is heard:
+    a rising charge while it wakes (the gate's hum, 0x1A, which 0048BB99
+    plays, with the impact spark's crack, 0x46, backwards in it), a deep
+    discharge at the breach
     (the hum alone, twice slowed, with its highs half as fast again, its
     level evened), a low body while open (the hum, at a steady level, rising
     in pitch only as the gate shuts), a zap with each ground strike (0x08 at
@@ -1738,8 +1750,12 @@ any of it would change the game.
     near 1.6 kHz outlasts the rest by 230 ms), so it is never played
     forwards. Each is placed at the gate, the strike's where the bolt lands.
     Retail's hum still starts and stops as the game orders; only its level
-    in the mix is held down while these play. Where retail's gate is drawn
-    they stop. They use the ambience's voices, never the game's sound slots.
+    in the mix is held down while these play, including in the in-world
+    menu and the map, where these keep going: their voices and the arcs'
+    placed voices stay on the ambience bus through its map stop, and the
+    arcs keep their full level through the menu's fade. Where retail's gate
+    is drawn they stop and retail's hum sounds again, as it does with
+    Ambience 0. They use the ambience's voices, never the game's sound slots.
   - *Reads only.* Nothing here writes game state, draws a game random
     number, takes a particle or a sound slot, or reaches the network. A
     replay through the Altair Prime gate gives the same event log as the

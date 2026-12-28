@@ -489,7 +489,13 @@ nothing written back.
   [`model_execution.rs`](../../crates/inf-game/src/model_execution.rs)):
   what it writes of the game, its registers, its scratch and its random
   numbers go again, the event log hears nothing of it, and one that fails
-  stays out.
+  stays out. An apart model's 1A/1B sprite corners that leave the native
+  signed 16-bit packet fields are rejected rather than wrapped
+  ([`effect.rs`](../../crates/inf-game/src/model_primitives/effect.rs),
+  [`ground.rs`](../../crates/inf-game/src/model_primitives/ground.rs)):
+  its far off-screen anchor could otherwise wrap into a picture-spanning
+  sprite (the main menu's sun billboard flashed a whole frame). Admitted
+  models keep retail's wrapping.
 - **Objects and scenery** (`world_scene::left_out`). Of the objects the
   view's object pass turned away and the scenery the terrain walk did not
   meet, those that reach into the view's frustum are drawn last, on copies

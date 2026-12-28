@@ -404,6 +404,21 @@ struct AmbienceVoice {
     /// CD track): at the Music volume, as retail's CD audio is, and never
     /// dipped under the effects.
     music: bool,
+    /// Kept playing when the world's voices stop ([`AmbienceStop::World`]):
+    /// the warpgates' own sound, which continues in the menu and map.
+    keep: bool,
+}
+
+/// Which ambience voices [`PlatformAudio::stop_ambience`] fades out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AmbienceStop {
+    /// One voice, by its id.
+    Voice(u32),
+    /// Every voice, including the kept ones.
+    All,
+    /// The world's voices, leaving the kept ones (the warpgates' own sound)
+    /// playing.
+    World,
 }
 
 /// How far an ambience voice's gain and pan move a frame: across their
@@ -605,6 +620,21 @@ struct Mixer {
 }
 
 impl Mixer {
+    /// Fade `stop`'s ambience voices out, then let the mixer drop them.
+    fn stop_ambience(&mut self, stop: AmbienceStop) {
+        for voice in &mut self.ambience {
+            let matched = match stop {
+                AmbienceStop::Voice(id) => voice.id == id,
+                AmbienceStop::All => true,
+                AmbienceStop::World => !voice.keep,
+            };
+            if matched {
+                voice.stopping = true;
+                voice.target = 0.0;
+            }
+        }
+    }
+
     /// `play_range`'s voice: a voice of the hushed track starts hushed.
     fn start_music(&mut self, voice: MusicVoice) {
         self.music_hush = f32::from(u8::from(self.hushed_track == Some(voice.track)));
@@ -935,6 +965,7 @@ impl PlatformAudio {
             ears: Ears::default(),
             effect: false,
             music: false,
+            keep: false,
         });
     }
 
@@ -957,6 +988,18 @@ impl PlatformAudio {
         for voice in self.device.lock().ambience.iter_mut() {
             if voice.id == id {
                 voice.music = true;
+            }
+        }
+    }
+
+    /// Keep ambience voice `id` playing when the world's voices stop
+    /// ([`AmbienceStop::World`]): the warpgates' own sound, which plays on
+    /// in the in-world menu and the map. An explicit stop of its id still
+    /// stops it.
+    pub fn keep_ambience(&mut self, id: u32) {
+        for voice in self.device.lock().ambience.iter_mut() {
+            if voice.id == id {
+                voice.keep = true;
             }
         }
     }
@@ -1080,14 +1123,9 @@ impl PlatformAudio {
         self.device.lock().hushed_effect = samples;
     }
 
-    /// Fade ambience voice `id` out, or every one for none.
-    pub fn stop_ambience(&mut self, id: Option<u32>) {
-        for voice in self.device.lock().ambience.iter_mut() {
-            if id.is_none_or(|id| voice.id == id) {
-                voice.stopping = true;
-                voice.target = 0.0;
-            }
-        }
+    /// Fade the ambience voices `stop` names out.
+    pub fn stop_ambience(&mut self, stop: AmbienceStop) {
+        self.device.lock().stop_ambience(stop);
     }
     /// Opens the sound output.
     pub fn open(

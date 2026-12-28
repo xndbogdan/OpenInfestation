@@ -425,9 +425,10 @@ pub struct PortFixes {
     /// [`crate::process_particles::draw::ParticleDrawRequest::keep_within`].
     #[serde(default = "fix_enabled")]
     pub traced_particles: bool,
-    /// Vulkan only: a warpgate tearing open, crossed or snapping shut
-    /// jolts the whole picture (a short yank toward the gate and a shake;
-    /// the HUD stays put). Off, the gate keeps everything else, its shock
+    /// Vulkan only: a warpgate tearing open, crossed or snapping shut in
+    /// view jolts the whole picture (a short yank toward the gate and a
+    /// shake; the HUD stays put). A gate behind or off to the side of the
+    /// view leaves it still. Off, the gate keeps everything else, its shock
     /// rings and flash among it. A picture only: the game is the same
     /// either way. See [`crate::scene_warpgate::SceneGate::jolts`].
     #[serde(default = "fix_enabled")]

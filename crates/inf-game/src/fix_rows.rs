@@ -26,7 +26,7 @@ pub const FIX_LABELS: [&str; FIXES] = [
     "Pelagia rework: the lagoon, crystals, return gate and factories reshape world 1",
     "L cycles infrared and headlights",
     "Path tracing: particles behind the camera still light and reflect",
-    "Vulkan: a warpgate opening, crossed or closing jolts the view",
+    "Vulkan: a warpgate opening, crossed or closing in view jolts the view",
 ];
 /// The number of fix rows.
 pub const FIXES: usize = 21;

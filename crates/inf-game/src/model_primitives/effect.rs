@@ -92,7 +92,7 @@ pub fn prepare_effect<'a, H: PrimitiveHost<'a>>(
             reason: "nonzero sprite dimensions at native integer division",
         });
     }
-    let corners = expanded_sprite_corners(
+    let points = expanded_sprite_points(
         vertex_xy(request, index)?,
         depth as i32,
         [size, angle],
@@ -100,6 +100,24 @@ pub fn prepare_effect<'a, H: PrimitiveHost<'a>>(
         state.projection.focal,
         &tables.sine_table,
     );
+    // A model retail's view gate turned away can run apart for Vulkan's
+    // picture alone: its anchor can then lie far outside the view while its
+    // screen-space corners leave the signed 16-bit packet fields. Native
+    // wrapping would turn that off-screen sprite into one spanning the
+    // screen (the main menu's sun billboard). An admitted model keeps the
+    // native packet and its wrapping.
+    if host.apart()
+        && !points
+            .iter()
+            .flatten()
+            .all(|&coordinate| i16::try_from(coordinate).is_ok())
+    {
+        return Ok(PrimitiveOutcome {
+            commands: 0,
+            rejected: 1,
+        });
+    }
+    let corners = points.map(|[x, y]| pack_xy(x, y));
     let clip = corners.iter().fold(0, |combined, xy| {
         combined | screen_clip(*xy, state.projection.viewport)
     });
@@ -143,6 +161,7 @@ pub fn prepare_effect<'a, H: PrimitiveHost<'a>>(
 /// Shared native1A/1B corner expansion. Admission, lookup, packed callbacks,
 /// clipping and packet layouts stay in each producer.
 /// 1A Near4A1DC7..1F2A and Far4A2F81..30E4 match1B's retained scale/Q31 phase.
+#[cfg(test)]
 pub(super) fn expanded_sprite_corners(
     center: u32,
     depth: i32,
@@ -151,6 +170,20 @@ pub(super) fn expanded_sprite_corners(
     focal: [i32; 2],
     sine: &[u16; 4096],
 ) -> [u32; 4] {
+    expanded_sprite_points(center, depth, operands, dimensions, focal, sine)
+        .map(|[x, y]| pack_xy(x, y))
+}
+
+/// The same native corners before their signed 16-bit packet packing, which
+/// wraps coordinates outside `i16`.
+pub(super) fn expanded_sprite_points(
+    center: u32,
+    depth: i32,
+    operands: [u16; 2],
+    dimensions: [u16; 2],
+    focal: [i32; 2],
+    sine: &[u16; 4096],
+) -> [[i32; 2]; 4] {
     let [size, angle] = operands;
     // Division precedes either focal multiply; the ratio remains at53-bit
     // x87 precision. No f32 spill is present at4A2267..228C.
@@ -180,22 +213,22 @@ pub(super) fn expanded_sprite_corners(
     let cx = i32::from(center as i16);
     let cy = i32::from((center >> 16) as i16);
     [
-        pack_xy(
+        [
             cx.wrapping_sub(cw).wrapping_add(sh),
             cy.wrapping_sub(ch).wrapping_sub(sw),
-        ),
-        pack_xy(
+        ],
+        [
             cx.wrapping_add(sh).wrapping_add(cw),
             cy.wrapping_sub(ch).wrapping_add(sw),
-        ),
-        pack_xy(
+        ],
+        [
             cx.wrapping_sub(sh).wrapping_add(cw),
             cy.wrapping_add(ch).wrapping_add(sw),
-        ),
-        pack_xy(
+        ],
+        [
             cx.wrapping_sub(sh).wrapping_sub(cw),
             cy.wrapping_sub(sw).wrapping_add(ch),
-        ),
+        ],
     ]
 }
 

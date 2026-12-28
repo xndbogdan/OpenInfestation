@@ -163,9 +163,9 @@ pub struct FrontendAppRequest {
     /// ([`crate::frontend_settings::PortFixes::traced_particles`]). None
     /// retains the saved setting, which is on by default.
     pub traced_particles: Option<bool>,
-    /// Vulkan's picture jolted by a warpgate opening, crossed or closing
-    /// ([`crate::frontend_settings::PortFixes::gate_bend`]). None retains
-    /// the saved setting, which is on by default.
+    /// Vulkan's picture jolted by a warpgate opening, crossed or closing in
+    /// view ([`crate::frontend_settings::PortFixes::gate_bend`]). None
+    /// retains the saved setting, which is on by default.
     pub gate_bend: Option<bool>,
     /// The laser mine HUD icon's grey top
     /// ([`crate::frontend_settings::PortFixes::hud_laser_top`]). None
@@ -1482,19 +1482,25 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                     (struck, world.crystal_flares.levels())
                 })
                 .unwrap_or_default();
-            let active = playing.is_some() && session.platform().frontend.settings.ambience() > 0;
+            let phase = driver.state().current_phase();
+            let ambience_on = session.platform().frontend.settings.ambience() > 0;
+            let active = playing.is_some() && ambience_on;
             ambience.survey(session.world().filter(|_| active), session.residency());
-            // The warpgates' sound, from their effects as drawn (Vulkan's);
-            // quiet in the in-world menu, and retail's own with the
-            // Ambience volume at 0.
+            // The warpgates' sound follows the world's effects as drawn:
+            // where Vulkan draws its own gate (`heard` holds its gates), its
+            // voices and placed arcs keep going through the in-world menu
+            // and the map while retail's hum stays hushed; where retail's
+            // gate is drawn, or with the Ambience volume at 0, retail's own
+            // hum sounds. Leaving play for anything but the map stops it.
+            let gate_playing = ambience_on && (playing.is_some() || phase == SessionPhase::Phase7);
             let gate_ears = session
                 .world()
-                .filter(|_| active && playing == Some(false))
+                .filter(|_| gate_playing)
                 .map(|world| world.gate_effects.ears());
-            if gate_ears
+            let gate_heard = gate_ears
                 .as_ref()
-                .is_some_and(|ears| !ears.heard.is_empty())
-            {
+                .is_some_and(|ears| !ears.heard.is_empty());
+            if gate_heard {
                 gate_sound.prepare(session.residency());
             }
             // Port option: the remastered camera under the water, while the
@@ -1524,12 +1530,7 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
             // the world's play, where the beds stop: there track 5 plays, as
             // retail's music does through them.
             let hushed = brain
-                .filter(|_| {
-                    !matches!(
-                        driver.state().current_phase(),
-                        SessionPhase::Phase7 | SessionPhase::Phase8
-                    )
-                })
+                .filter(|_| !matches!(phase, SessionPhase::Phase7 | SessionPhase::Phase8))
                 .map(|world| world.music_native_argument.wrapping_add(1) as u8);
             let brain = brain.map(|world| world.mission.current_world_a0);
             let platform = &mut session.platform_mut().frontend;
@@ -1542,6 +1543,7 @@ pub fn run_frontend(request: FrontendAppRequest) -> Result<FrontendAppReport, Fr
                 }),
                 music: brain,
                 menu: playing == Some(true),
+                keep_gates: gate_heard,
                 now: clock.last,
                 light,
                 weather,

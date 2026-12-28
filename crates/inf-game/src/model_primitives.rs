@@ -632,6 +632,11 @@ pub trait PrimitiveHost<'a>: ModelValueCallback {
     fn exact_depths(&mut self) -> bool {
         true
     }
+    /// Whether the model runs apart from the game, for Vulkan's picture
+    /// alone ([`crate::model_execution::ModelExecutionHost::begin_apart`]).
+    fn apart(&self) -> bool {
+        false
+    }
 }
 
 /// What preparing one draw instruction produced.

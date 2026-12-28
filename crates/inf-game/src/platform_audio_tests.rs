@@ -1210,6 +1210,7 @@ fn ambience_voice(id: u32, samples: Vec<i16>, channels: u8, looping: bool) -> Am
         ears: Ears::default(),
         effect: false,
         music: false,
+        keep: false,
     }
 }
 
@@ -1577,6 +1578,39 @@ fn the_limiter_only_touches_what_would_clip() {
     let last = out[3499];
     let source = input[3499 - delay];
     assert!((last[0] - source[0]).abs() < 1.0e-6 && (last[1] - source[1]).abs() < 1.0e-6);
+}
+
+/// The kept warpgates' voices survive the world's stop, an explicit stop of
+/// one still stops it, and `All` stops everything.
+#[test]
+fn kept_ambience_voices_survive_the_worlds_stop() {
+    let bed = || {
+        [
+            ambience_voice(1, vec![16000; 4096], 1, true),
+            ambience_voice(2, vec![16000; 4096], 1, true),
+        ]
+    };
+    let mut voices = bed();
+    voices[0].keep = true;
+    let mut mixer = Mixer {
+        ambience: voices.into_iter().collect(),
+        ambience_volume: 1.0,
+        ..Mixer::default()
+    };
+    mixer.stop_ambience(AmbienceStop::World);
+    assert!(!mixer.ambience[0].stopping, "the kept gate voice plays on");
+    assert!(mixer.ambience[1].stopping, "the world's bed stops");
+    mixer.stop_ambience(AmbienceStop::Voice(1));
+    assert!(mixer.ambience[0].stopping, "its own stop still stops it");
+    let mut voices = bed();
+    voices[0].keep = true;
+    let mut mixer = Mixer {
+        ambience: voices.into_iter().collect(),
+        ambience_volume: 1.0,
+        ..Mixer::default()
+    };
+    mixer.stop_ambience(AmbienceStop::All);
+    assert!(mixer.ambience.iter().all(|voice| voice.stopping));
 }
 
 /// The Ambience volume follows retail's Sound curve: full at 15, silent at

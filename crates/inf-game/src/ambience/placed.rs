@@ -17,7 +17,9 @@
 //! over half a second. A ridge between a sound and the camera makes it 6 dB
 //! quieter and much duller over 0.3 s, and every placed sound sends a share
 //! to the place's reverb, whose tail grows as the ground walls the camera
-//! in.
+//! in. A custom warpgate's arcs are the exception to the menu's fade and
+//! the map's stop: they play at full level in the menu, and their voice is
+//! kept through the map with the gate's own sound.
 
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
@@ -26,7 +28,7 @@ use std::sync::Arc;
 use crate::modern_tuning::{AtmosphereTuning, PlacedTuning};
 use crate::object_runtime::ObjectId;
 use crate::platform_audio::remastered_pak::DecodedSound;
-use crate::platform_audio::PlatformAudio;
+use crate::platform_audio::{AmbienceStop, PlatformAudio};
 use crate::residency::ResidentRuntime;
 use crate::terrain_runtime::TerrainRuntime;
 use crate::world_backend::WorldSession;
@@ -459,12 +461,25 @@ pub(crate) struct PlacedFrame<'a> {
     pub send: f32,
 }
 
+/// One placed one-shot sounding: its voice, gain before the menu's fade,
+/// pan, low-pass share, when it ends, and whether it keeps its level through
+/// the menu and map (the warpgates' arcs).
+#[derive(Clone, Copy, Debug)]
+struct Sounding {
+    id: u32,
+    gain: f32,
+    pan: f32,
+    cut: f32,
+    ends: u64,
+    full: bool,
+}
+
 /// The placed sounds playing, in the order they started (so a fixed-step
 /// run mixes them the same way each time), and their one-shots.
 #[derive(Debug, Default)]
 pub(crate) struct Placed {
     voices: Vec<(Place, Voice)>,
-    sounding: Vec<(u32, f32, f32, f32, u64)>,
+    sounding: Vec<Sounding>,
     /// The crystals' rings so far, and the last one rung.
     rung: u32,
     last_rung: Option<usize>,
@@ -543,9 +558,22 @@ impl Placed {
             .map(|(_, voice)| voice)
     }
 
-    /// Forget every voice (the bus has stopped them).
-    pub(crate) fn clear(&mut self) {
-        self.voices.clear();
+    /// Stop the placed voices, keeping the warpgates' arcs and hum when
+    /// `keep_gates` is set (the map keeps the gate's sound going).
+    pub(crate) fn clear(&mut self, audio: &mut PlatformAudio, keep_gates: bool) {
+        self.voices.retain(|(place, voice)| {
+            if keep_gates && matches!(place, Place::Gate(_)) {
+                true
+            } else {
+                audio.stop_ambience(AmbienceStop::Voice(voice.id));
+                false
+            }
+        });
+        if !keep_gates {
+            for shot in &self.sounding {
+                audio.stop_ambience(AmbienceStop::Voice(shot.id));
+            }
+        }
         self.sounding.clear();
         self.rings.clear();
         self.ringing.clear();
@@ -632,8 +660,10 @@ impl Placed {
             audio.send_ambience(id, frame.send);
             audio.aim_ambience(id, aim);
             if matches!(candidate.place, Place::Gate(_)) {
-                // At the Sound volume, as the gate's other sounds.
+                // At the Sound volume, as the gate's other sounds, and kept
+                // through the menu and the map.
                 audio.effect_ambience(id);
+                audio.keep_ambience(id);
             }
             let label = candidate
                 .source
@@ -675,7 +705,7 @@ impl Placed {
             let target = if voice.loudness > 0.0 { 1.0 } else { 0.0 };
             voice.presence += (target - voice.presence).clamp(-step, step);
             if voice.presence <= 0.0 && voice.loudness <= 0.0 {
-                audio.stop_ambience(Some(voice.id));
+                audio.stop_ambience(AmbienceStop::Voice(voice.id));
                 crate::event_log::ambience("", &voice.sound, "gone");
                 gone.push(*place);
                 continue;
@@ -688,11 +718,14 @@ impl Placed {
                 1.0 - 0.5 * voice.occlusion,
                 voice.cut * (1.0 - 0.8 * voice.occlusion),
             );
-            let gain = level * voice.loudness.max(0.0) * voice.presence * frame.presence * shade;
+            let gate = matches!(place, Place::Gate(_));
+            let presence = if gate { 1.0 } else { frame.presence };
+            let gain = level * voice.loudness.max(0.0) * voice.presence * presence * shade;
             audio.steer_ambience(voice.id, gain, voice.pan);
             audio.aim_ambience(voice.id, voice.aim);
             audio.filter_ambience(voice.id, cut);
-            // Its one-shots from the same place, not in the menu.
+            // Its one-shots from the same place, not in the menu; the
+            // warpgates' arcs crackle on there as they do in play.
             let Some(place_tuning) = tuning(voice.source) else {
                 continue;
             };
@@ -708,35 +741,33 @@ impl Placed {
                 _ => super::pick(frame.world, key, count),
             };
             let name = &place_tuning.shots[index];
-            if let (Some(sound), false, true) =
-                (frame.sounds.get(name), frame.menu, voice.loudness > 0.0)
-            {
+            if let (Some(sound), true, true) = (
+                frame.sounds.get(name),
+                !frame.menu || gate,
+                voice.loudness > 0.0,
+            ) {
                 let shot = super::next_voice(frame.next_voice);
                 let pitch = 0.96 + super::pick(frame.world, key ^ 3, 801) as f32 / 10_000.0;
                 let gain = level * voice.loudness * shade;
-                audio.play_ambience(
-                    shot,
-                    Arc::clone(sound),
-                    false,
-                    gain * frame.presence,
-                    voice.pan,
-                );
+                audio.play_ambience(shot, Arc::clone(sound), false, gain * presence, voice.pan);
                 audio.pitch_ambience(shot, pitch);
                 audio.filter_ambience(shot, cut);
                 audio.send_ambience(shot, frame.send);
                 audio.aim_ambience(shot, voice.aim);
-                if matches!(place, Place::Gate(_)) {
+                if gate {
                     audio.effect_ambience(shot);
+                    audio.keep_ambience(shot);
                 }
                 let seconds =
                     sound.frames() as f32 / crate::platform_audio::OUTPUT_RATE as f32 / pitch;
-                self.sounding.push((
-                    shot,
+                self.sounding.push(Sounding {
+                    id: shot,
                     gain,
-                    voice.pan,
+                    pan: voice.pan,
                     cut,
-                    frame.now + (seconds * 1.0e6) as u64,
-                ));
+                    ends: frame.now + (seconds * 1.0e6) as u64,
+                    full: gate,
+                });
                 voice.last_shot = Some(index);
                 crate::event_log::ambience(&voice.sound, name, "shot");
             }
@@ -746,10 +777,11 @@ impl Placed {
         }
         self.voices.retain(|(place, _)| !gone.contains(place));
         let now = frame.now;
-        self.sounding.retain(|&(.., ends)| ends > now);
-        for &(shot, gain, pan, cut, _) in &self.sounding {
-            audio.steer_ambience(shot, gain * frame.presence, pan);
-            audio.filter_ambience(shot, cut);
+        self.sounding.retain(|shot| shot.ends > now);
+        for shot in &self.sounding {
+            let presence = if shot.full { 1.0 } else { frame.presence };
+            audio.steer_ambience(shot.id, shot.gain * presence, shot.pan);
+            audio.filter_ambience(shot.id, shot.cut);
         }
     }
 }
@@ -788,8 +820,8 @@ impl Placed {
         };
         if evict {
             let (oldest, ..) = self.ringing.remove(0);
-            audio.stop_ambience(Some(oldest));
-            self.sounding.retain(|&(id, ..)| id != oldest);
+            audio.stop_ambience(AmbienceStop::Voice(oldest));
+            self.sounding.retain(|shot| shot.id != oldest);
             self.rings.retain(|ring| ring.id != oldest);
         }
         self.rung = self.rung.wrapping_add(1);
@@ -844,7 +876,14 @@ impl Placed {
                 released: None,
             });
         } else {
-            self.sounding.push((id, gain, pan, cut, ends));
+            self.sounding.push(Sounding {
+                id,
+                gain,
+                pan,
+                cut,
+                ends,
+                full: false,
+            });
         }
         self.ringing.push((id, frame.now, ends));
         crate::event_log::ambience("crystal", name, "shield");
@@ -897,7 +936,7 @@ impl Placed {
                 || level <= 0.0
                 || ring.released.is_some_and(|at| seconds(at) >= attack);
             if done {
-                audio.stop_ambience(Some(ring.id));
+                audio.stop_ambience(AmbienceStop::Voice(ring.id));
                 gone.push(ring.id);
                 continue;
             }

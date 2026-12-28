@@ -17,9 +17,10 @@
 //! ([`placed`]). The recordings decode on a thread of their own when a world starts (the
 //! Brain's from its load, ready when its play begins). The beds fade out in
 //! the in-world menu (not the Brain's: they are its music, at the Music
-//! volume and the CD's loudness) and stop outside play. Only a sound: it
-//! reads the session, never writes it, and never draws the game's random
-//! numbers.
+//! volume and the CD's loudness) and stop outside play. A custom warpgate's
+//! placed arcs and hum keep going through that menu and stay on through the
+//! map, as the gate's own sound does. Only a sound: it reads the session,
+//! never writes it, and never draws the game's random numbers.
 
 use std::collections::HashMap;
 use std::f32::consts::FRAC_PI_2;
@@ -28,7 +29,7 @@ use std::sync::Arc;
 
 use crate::modern_tuning::{AtmosphereTuning, BedTuning};
 use crate::platform_audio::remastered_pak::{DecodedSound, RemasteredPak};
-use crate::platform_audio::PlatformAudio;
+use crate::platform_audio::{AmbienceStop, PlatformAudio};
 
 mod placed;
 mod weather;
@@ -49,6 +50,10 @@ pub struct AmbienceInputs {
     /// as it keeps the music.
     pub music: Option<u32>,
     pub menu: bool,
+    /// A custom gate's sound is active: the gate's placed arc sound is kept
+    /// when the world leaves play for the map, and resumes with it; false
+    /// stops it with the world's other voices.
+    pub keep_gates: bool,
     pub now: u64,
     pub light: Option<f32>,
     /// The rain and the ACAM's speed, for the weather's sound.
@@ -267,7 +272,7 @@ impl Ambience {
         }
         if self.world != world {
             self.world = world;
-            self.enter(world, atmosphere, audio, inputs.now);
+            self.enter(world, atmosphere, audio, inputs.now, inputs.keep_gates);
             // A world reached in the dark starts dark.
             self.light = light;
         }
@@ -348,22 +353,24 @@ impl Ambience {
         }
     }
 
-    /// The world in play changed: the old beds fade out, and the new ones
-    /// start as their recordings decode.
+    /// The world in play changed: the old beds fade out, the new ones start
+    /// as their recordings decode, and a custom gate's placed voices stay
+    /// when `keep_gates` is set (the map keeps the gate's sound going).
     fn enter(
         &mut self,
         world: Option<u32>,
         atmosphere: &AtmosphereTuning,
         audio: &mut PlatformAudio,
         now: u64,
+        keep_gates: bool,
     ) {
         // The first levels after this hold the time before: not logged.
         self.levels_at = 0;
         for bed in self.beds.drain(..) {
             crate::event_log::ambience(&bed.name, "", "stop");
         }
-        audio.stop_ambience(None);
-        self.placed.clear();
+        audio.stop_ambience(AmbienceStop::World);
+        self.placed.clear(audio, keep_gates);
         self.weather = weather::Weather::default();
         if let (Some(world), Some(pak)) = (world, audio.remastered()) {
             self.beds = beds(world, atmosphere, pak, now);
@@ -590,7 +597,7 @@ impl Bed {
             let mut layers = vec![current.voice];
             if let Some(leaving) = self.leaving {
                 if t >= 1.0 {
-                    audio.stop_ambience(Some(leaving.voice));
+                    audio.stop_ambience(AmbienceStop::Voice(leaving.voice));
                     self.leaving = None;
                 } else {
                     audio.steer_ambience(leaving.voice, (t * FRAC_PI_2).cos() * level, 0.0);

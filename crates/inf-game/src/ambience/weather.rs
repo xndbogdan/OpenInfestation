@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use crate::modern_tuning::WeatherSoundTuning;
 use crate::platform_audio::remastered_pak::DecodedSound;
-use crate::platform_audio::{PlatformAudio, OUTPUT_RATE};
+use crate::platform_audio::{AmbienceStop, PlatformAudio, OUTPUT_RATE};
 
 use super::{next_voice, pick};
 
@@ -265,7 +265,7 @@ impl Weather {
             // The older ones give way.
             if self.thundering.len() >= 2 {
                 let (voice, ..) = self.thundering.remove(0);
-                audio.stop_ambience(Some(voice));
+                audio.stop_ambience(AmbienceStop::Voice(voice));
             }
             for (voice, gain, _) in &mut self.thundering {
                 *gain *= 0.5;

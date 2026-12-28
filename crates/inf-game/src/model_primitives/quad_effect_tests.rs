@@ -19,7 +19,8 @@ use crate::{
 };
 use inf_formats::{
     decode_model_program, ByteSpan, FrontendExecutable, ModelEntry, ModelFlags, ModelHeader,
-    ModelIdentity, ModelVectorI16, RequestKind,
+    ModelIdentity, ModelVectorI16, RequestKind, SpriteAtlasOrigin, SpriteEncoding, SpriteEntry,
+    SpriteFlags, SpriteModeSelectors, SpriteVariant,
 };
 use std::{convert::Infallible, path::Path};
 
@@ -164,6 +165,7 @@ struct Host<'a> {
     texture: Option<RenderResource<'a>>,
     values: Vec<u16>,
     fail_submit: bool,
+    apart: bool,
 }
 impl ModelValueCallback for Host<'_> {
     type Error = &'static str;
@@ -207,6 +209,9 @@ impl<'a> PrimitiveHost<'a> for Host<'a> {
             self.commands.push(command);
             Ok(())
         }
+    }
+    fn apart(&self) -> bool {
+        self.apart
     }
 }
 fn four() -> Vec<ModelVertexProjection> {
@@ -460,6 +465,80 @@ fn mapped_stale_shade_reads_preserve_native_uv_payloads_and_viewport_rejection()
                 }
             }
         }
+    }
+}
+
+fn sprite_entry(width: u16, height: u16) -> SpriteEntry {
+    SpriteEntry {
+        local_index: 0,
+        span: ByteSpan::new(0, 0),
+        selectors: SpriteModeSelectors {
+            mode0: 0,
+            mode1: 0,
+            reserved: 0,
+        },
+        variants: vec![SpriteVariant {
+            physical_index: 0,
+            span: ByteSpan::new(0, 0),
+            sprite_id: 0,
+            reserved: 0,
+            flags: SpriteFlags::new(0),
+            color_count: 0,
+            atlas_offset_bytes: 0,
+            palette_offset: 0,
+            width,
+            height,
+            runtime_slots: [0; 2],
+            atlas_origin: SpriteAtlasOrigin { x_bytes: 0, y: 0 },
+            atlas_record_index: 0,
+            encoding: SpriteEncoding::DirectRgb555 {
+                pixels: ByteSpan::new(0, 2),
+            },
+        }],
+    }
+}
+
+#[test]
+fn apart_effect_sprite_with_corners_past_i16_is_rejected() {
+    // A model retail's frustum gate left out can run apart for Vulkan's
+    // picture alone. Its 1B sprite anchor can then sit far off-screen while
+    // the rolled corners wrap into a screen-spanning quad; the apart draw
+    // rejects that overflow, where an admitted model keeps the native packet.
+    let fixture = Fixture::new(
+        &[0x1b, 0, 585, 0x81, 0x82, 0],
+        vec![point(32767, 0, 64, 0x12, None); 2],
+    );
+    let entry = sprite_entry(1, 1);
+    let table = tables();
+    for (apart, expected) in [(false, 1), (true, 0)] {
+        let resource = RenderResource {
+            request: RenderResourceRequest {
+                kind: RenderResourceKind::Sprite,
+                argument: 585,
+            },
+            source: RenderSource {
+                registration: &fixture.registration,
+                bytes: &[],
+            },
+            data: RenderResourceData::Sprite(&entry),
+        };
+        let mut values = ModelValues::new_invocation(table.sine_table.clone());
+        let mut host = Host {
+            texture: Some(resource),
+            values: vec![65535, 0],
+            apart,
+            ..Host::default()
+        };
+        let outcome = prepare_effect(
+            &fixture.request(ModelDispatch::Near),
+            state(),
+            &table,
+            &mut values,
+            &mut host,
+        )
+        .unwrap();
+        assert_eq!(outcome.commands, expected, "apart {apart}");
+        assert_eq!(host.commands.len(), expected, "apart {apart}");
     }
 }
 
